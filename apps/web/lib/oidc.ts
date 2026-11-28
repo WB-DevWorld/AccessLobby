@@ -36,6 +36,12 @@ export async function seal(value: Record<string, unknown>, seconds: number) {
   return new EncryptJWT(value).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
     .setIssuedAt().setExpirationTime(`${seconds}s`).encrypt(key());
 }
+/** Absolute cutoff for sessions: callback work must not extend token/receipt life. */
+export async function sealUntil(value: Record<string, unknown>, expiresAt: number) {
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= Math.floor(Date.now() / 1000)) throw new Error('Invalid session expiry');
+  return new EncryptJWT(value).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
+    .setIssuedAt().setExpirationTime(expiresAt).encrypt(key());
+}
 export async function unseal(value: string) {
   const { payload } = await jwtDecrypt(value, key(), { clockTolerance: 5 });
   return payload;
@@ -72,7 +78,8 @@ export async function exchange(code: string, verifier: string, nonce: string) {
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, cache: 'no-store', signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error('Code exchange failed');
   const tokens = await response.json() as { access_token: string; id_token: string; expires_in: number };
-  if (!tokens.access_token || !tokens.id_token || !Number.isFinite(tokens.expires_in)) throw new Error('Invalid token response');
+  if (typeof tokens.access_token !== 'string' || !tokens.access_token || typeof tokens.id_token !== 'string' || !tokens.id_token ||
+      !Number.isSafeInteger(tokens.expires_in) || tokens.expires_in <= 0) throw new Error('Invalid token response');
   await jwtVerify(tokens.id_token, createRemoteJWKSet(new URL(doc.jwks_uri)), {
     issuer: issuer(), audience: clientId(), algorithms: ['RS256'], clockTolerance: 5
   }).then(({ payload }) => { if (payload.nonce !== nonce) throw new Error('Nonce mismatch'); });

@@ -10,6 +10,7 @@ import { Notes, NoteError, notesList, noteEditor, testNotesNotice } from './note
 import { traceRequest } from './diagnostics.mjs';
 import { loadMemberships, selectedMembership } from './memberships.mjs';
 import { AppEntryError, loadAppEntry } from './app-entry.mjs';
+import { negotiatePeerSession, PeerSessionReconciler } from './peer-sessions.mjs';
 
 const required = name => {
   const value = process.env[name];
@@ -41,6 +42,7 @@ const pendingAccounts = new Map();
 const legacyFailures = new Map();
 const links = new AccountLinks();
 const processedLogoutTokens = new Map();
+const peerSessions = new PeerSessionReconciler(api, clientId);
 for (const url of [origin, issuer, api]) {
   const parsed = new URL(url);
   if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname))) {
@@ -110,6 +112,19 @@ const formBody = async (request, limit = 1024) => {
   return new URLSearchParams(Buffer.concat(chunks).toString());
 };
 const clearAuthCookies = () => [cookie(flowName, '', 0), cookie(sessionName, '', 0), cookie(pendingName, '', 0)];
+async function checkSession(response, store, id, session) {
+  const result = await peerSessions.check(store, id, session);
+  if (result === 'active') return true;
+  const unavailable = result === 'unavailable';
+  // Do not clear a browser cookie here: an older in-flight request may finish
+  // after a different OIDC callback has installed a fresh session cookie.
+  sendPage(response, unavailable ? 503 : 401, {
+    title: unavailable ? 'Session check unavailable' : 'Sign in required',
+    message: unavailable ? 'The app cannot check your session now. Please try again later.' : 'Sign in again to continue using this app.',
+    content: unavailable ? '' : '<div class="actions"><a class="button button-primary" href="/login">Sign in</a><a class="button" href="/">Return home</a></div>',
+  });
+  return false;
+}
 async function checkAppEntry(response, session) {
   if (!entryRequired) return true;
   try { await loadAppEntry(api, session, clientId); return true; }
@@ -161,6 +176,7 @@ function createConsumerSession(person, localUserId) {
     sid: person.sid,
     expires: person.expires,
     accessToken: person.accessToken, // Server memory only; the cookie holds an opaque session key.
+    ...(Object.hasOwn(person, 'peerSession') ? { peerSession: person.peerSession } : {}),
     selectedOrganizationId: null,
   });
   return id;
@@ -262,25 +278,37 @@ async function handle(request, response) {
     const jwks = createRemoteJWKSet(new URL(doc.jwks_uri));
     const { payload: identity } = await jwtVerify(tokens.id_token, jwks,
       { issuer, audience: clientId, algorithms: ['RS256'], clockTolerance: 5 });
-    if (identity.nonce !== pendingFlow.nonce || !identity.sub || typeof identity.sid !== 'string') throw new Error('ID token subject/nonce/session rejected');
+    if (identity.nonce !== pendingFlow.nonce || !identity.sub || typeof identity.sid !== 'string' || !identity.sid ||
+        !Number.isSafeInteger(identity.exp) || identity.exp * 1000 <= Date.now()) throw new Error('ID token subject/nonce/session rejected');
     const { payload: access } = await jwtVerify(tokens.access_token, jwks,
       { issuer, audience: 'accesslobby-api', algorithms: ['RS256'], clockTolerance: 5 });
-    if (access.azp !== clientId || access.sub !== identity.sub) throw new Error('Access token client/subject rejected');
-    const personResponse = await fetch(`${api}/v1/me`, { headers: { authorization: `Bearer ${tokens.access_token}` }, signal: AbortSignal.timeout(5000) });
+    if (access.azp !== clientId || access.sub !== identity.sub || !Number.isSafeInteger(access.exp) || access.exp * 1000 <= Date.now() ||
+        (access.sid !== undefined && access.sid !== identity.sid)) throw new Error('Access token client/subject/session rejected');
+    const requestedAt = Date.now();
+    const personResponse = await fetch(`${api}/v1/me`, {
+      headers: { authorization: `Bearer ${tokens.access_token}`, 'x-accesslobby-session-receipt': '1' }, signal: AbortSignal.timeout(5000),
+    });
     if (!personResponse.ok) throw new Error('Identity resolution rejected');
     const result = await personResponse.json();
     if (result.contract !== 'accesslobby.identity.v0.1' || !result.person?.id || result.person.status !== 'active') {
       throw new Error('Identity response rejected');
     }
+    const peerSession = negotiatePeerSession(result, access.exp, requestedAt);
+    if (peerSession && (typeof access.sid !== 'string' || !access.sid || access.sid !== identity.sid)) {
+      throw new Error('Receipt token session rejected');
+    }
+    const localExpires = Date.now() + Math.min(3600, tokens.expires_in || 3600) * 1000;
     const authenticated = {
       personId: result.person.id,
       issuer,
       subject: identity.sub,
       sid: identity.sid,
-      expires: Date.now() + Math.min(3600, tokens.expires_in || 3600) * 1000,
+      expires: peerSession ? Math.min(localExpires, identity.exp * 1000, access.exp * 1000, peerSession.expiresAt * 1000) : localExpires,
       accessToken: tokens.access_token,
+      ...(peerSession ? { peerSession } : {}),
     };
     if (!await checkAppEntry(response, authenticated)) return;
+    if (!Number.isFinite(authenticated.expires) || authenticated.expires <= Date.now()) throw new Error('Authentication expired');
     let localUserId;
     if (pendingFlow.intent === 'link') {
       const stillLegacy = legacySessions.get(jar[legacyName]);
@@ -311,6 +339,7 @@ async function handle(request, response) {
         content: '<div class="actions"><a class="button button-primary" href="/login">Sign in</a><a class="button" href="/">Return home</a></div>',
       }, { 'set-cookie': [cookie(pendingName, '', 0)] });
     }
+    if (!await checkSession(response, pendingAccounts, jar[pendingName], activePending)) return;
     const existingAccount = activeLegacy
       ? '<form method="post" action="/connect"><button type="submit">Connect the signed-in existing account</button></form>'
       : process.env.LEGACY_TEST_PASSWORD_SCRYPT
@@ -342,7 +371,9 @@ async function handle(request, response) {
   if (path.pathname === '/join' && request.method === 'POST') {
     if (request.headers.origin !== origin) return sendPage(response, 403, { title: 'Request rejected', message: 'Please use the form on this app to continue.' });
     if (!activePending) return sendPage(response, 401, { title: 'Account setup expired', message: 'Sign in again to continue.' });
+    if (!await checkSession(response, pendingAccounts, jar[pendingName], activePending)) return;
     if (!await checkAppEntry(response, activePending)) return;
+    if (!await checkSession(response, pendingAccounts, jar[pendingName], activePending)) return;
     let localUserId;
     try { localUserId = links.join(activePending.issuer, activePending.subject, activePending.personId); }
     catch { return sendPage(response, 409, { title: 'This app account already exists', message: 'Return home and sign in again.' }); }
@@ -394,12 +425,15 @@ async function handle(request, response) {
       if (processedLogoutTokens.has(event.jti)) return send(response, 400, 'Replay rejected');
       processedLogoutTokens.set(event.jti, now + 300000);
       removeSessions(sessions, event);
+      removeSessions(pendingAccounts, event);
       return send(response, 200, 'OK');
     } catch { return send(response, 400, 'Invalid logout token'); }
   }
 
   const session = sessions.get(jar[sessionName]);
   const active = session && session.expires > Date.now() ? session : null;
+  if (session && !active && sessions.get(jar[sessionName]) === session) sessions.delete(jar[sessionName]);
+  if (active && !await checkSession(response, sessions, jar[sessionName], active)) return;
   if (notesMode && (path.pathname === '/notes' || path.pathname.startsWith('/notes/'))) {
     if (!active) return sendPage(response, 401, { title: 'Sign in required', message: 'Sign in to open your notes.',
       content: '<div class="actions"><a class="button button-primary" href="/login">Sign in with AccessLobby</a><a class="button" href="/">Return home</a></div>' });
@@ -410,6 +444,7 @@ async function handle(request, response) {
     }
     if (request.method === 'POST' && request.headers.origin !== origin) return sendPage(response, 403, { title: 'Request rejected', message: 'Use the form on Enben to save your note.' });
     if (!await checkAppEntry(response, active)) return;
+    if (!await checkSession(response, sessions, jar[sessionName], active)) return;
     try {
       if (request.method === 'GET') return sendPage(response, 200, match[1]
         ? { title: 'Edit note', content: noteEditor(notes.get(active.localUserId, match[1])) }
@@ -418,6 +453,7 @@ async function handle(request, response) {
       if (request.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') return sendPage(response, 415, { title: 'Request rejected', message: 'Use the note form to save your note.' });
       const fields = await formBody(request, 131072);
       if (!fields) return sendPage(response, 413, { title: 'Note too large', message: 'Please use a smaller note.' });
+      if (!await checkSession(response, sessions, jar[sessionName], active)) return;
       if (fields.getAll('title').length !== 1 || fields.getAll('body').length !== 1) throw new NoteError(400, 'Use the title and note fields to save your note.');
       if (match[1]) notes.update(active.localUserId, match[1], fields.get('title'), fields.get('body'));
       else notes.create(active.localUserId, fields.get('title'), fields.get('body'));
@@ -433,6 +469,7 @@ async function handle(request, response) {
     if (request.headers.origin !== origin) return sendPage(response, 403, { title: 'Request rejected', message: 'Please use the form on this app to continue.' });
     const fields = await formBody(request);
     if (!fields) return sendPage(response, 413, { title: 'Form too large', message: 'Please return and try again.' });
+    if (!await checkSession(response, sessions, jar[sessionName], active)) return;
     const selection = fields.get('organizationId');
     if (selection === 'personal') {
       active.selectedOrganizationId = null;
@@ -444,6 +481,7 @@ async function handle(request, response) {
       title: 'Membership check unavailable',
       message: 'The organization context could not be checked. Please try again later.',
     }); }
+    if (!await checkSession(response, sessions, jar[sessionName], active)) return;
     if (!organizations.some(org => org.id === selection)) return sendPage(response, 403, {
       title: 'Organization membership unavailable',
       message: 'You cannot use this organization context. Return home to choose an active membership.',
@@ -458,6 +496,7 @@ async function handle(request, response) {
       content: '<div class="actions"><a class="button button-primary" href="/login">Sign in</a><a class="button" href="/">Return home</a></div>',
     });
     if (!await checkAppEntry(response, active)) return;
+    if (!await checkSession(response, sessions, jar[sessionName], active)) return;
     if (!mayViewPrivate(active.personId, grants)) return sendPage(response, 403, {
       title: 'This app has not given you access',
       message: 'AccessLobby confirmed who you are, but this app still controls access to this protected resource.',
@@ -467,6 +506,7 @@ async function handle(request, response) {
       let organizations;
       try { organizations = await loadMemberships(api, active); }
       catch { return sendPage(response, 503, { title: 'Membership check unavailable', message: 'Return to the app and try again later, or choose your personal context.' }); }
+      if (!await checkSession(response, sessions, jar[sessionName], active)) return;
       if (!selectedMembership(active, organizations)) return sendPage(response, 403, {
         title: 'Organization membership ended',
         message: 'This organization context is no longer active. Return home and choose your personal context.',
@@ -500,6 +540,7 @@ async function handle(request, response) {
     let organizations;
     try { organizations = await loadMemberships(api, active); }
     catch { organizations = null; }
+    if (!await checkSession(response, sessions, jar[sessionName], active)) return;
     const selected = organizations && selectedMembership(active, organizations);
     const contextChoices = organizations === null
       ? '<p class="muted">Organization memberships are unavailable right now. You can still choose your personal context.</p>'

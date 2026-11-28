@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
-import { OperatorError, OperatorStore } from './operators.js';
+import { OperatorError, OperatorStore, adminDirectoryStatus } from './operators.js';
 import { validId } from './organizations.js';
 import { proofHost, verifiableOrigin } from './origin-proof.js';
+import type { AuthenticatedSubject } from './auth.js';
 
 const contract = 'accesslobby.admin.v0.1' as const;
 const pageSize = 25;
@@ -56,24 +57,28 @@ function cursorValue(after: unknown) {
 export class ApplicationReviewStore {
   constructor(private readonly pool: Pool, private readonly operators: OperatorStore) {}
 
-  async list(actor: string, q?: unknown, after?: unknown) {
+  async list(actor: string, q?: unknown, after?: unknown, status?: unknown, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'read');
     const search = queryValue(q).replace(/[\\%_]/g, '\\$&');
     const cursor = cursorValue(after);
-    const result = await this.pool.query<ReviewApplicationRow & { review_decision: string | null; reviewed_hash: string | null; review_authority_current: boolean }>(`
-      SELECT a.*, r.decision AS review_decision, r.configuration_hash AS reviewed_hash,
-        (rp.status='active' AND rr.revoked_at IS NULL AND rr.grant_version=r.reviewer_grant_version
-          AND rp.status_version=r.reviewer_person_version) AS review_authority_current FROM applications a
-      LEFT JOIN LATERAL (SELECT * FROM application_reviews WHERE application_id=a.id ORDER BY id DESC LIMIT 1) r ON true
-      LEFT JOIN persons rp ON rp.id=r.reviewer_person_id
-      LEFT JOIN platform_operator_roles rr ON rr.person_id=r.reviewer_person_id AND rr.role='application_reviewer'
-      WHERE ($1::text='' OR a.name ILIKE '%' || $1 || '%' ESCAPE '\\' OR a.client_id ILIKE '%' || $1 || '%' ESCAPE '\\')
-        AND ($2::uuid IS NULL OR a.id > $2::uuid)
-      ORDER BY a.id LIMIT $3`, [search, cursor, pageSize + 1]);
-    const rows = result.rows.slice(0, pageSize);
-    return { contract, applications: rows.map(row => ({ ...summary(row), reviewDecision: row.reviewed_hash === applicationConfigurationHash(row) &&
-      (row.review_decision === 'rejected' || row.review_authority_current === true) ? row.review_decision : null })),
-      nextCursor: result.rows.length > pageSize ? rows.at(-1)!.id : null };
+    const selectedStatus = adminDirectoryStatus('applications', status);
+    return this.operators.read(actor, async db => {
+      const result = await db.query<ReviewApplicationRow & { review_decision: string | null; reviewed_hash: string | null; review_authority_current: boolean }>(`
+        SELECT a.*, r.decision AS review_decision, r.configuration_hash AS reviewed_hash,
+          (rp.status='active' AND rr.revoked_at IS NULL AND rr.grant_version=r.reviewer_grant_version
+            AND rp.status_version=r.reviewer_person_version) AS review_authority_current FROM applications a
+        LEFT JOIN LATERAL (SELECT * FROM application_reviews WHERE application_id=a.id ORDER BY id DESC LIMIT 1) r ON true
+        LEFT JOIN persons rp ON rp.id=r.reviewer_person_id
+        LEFT JOIN platform_operator_roles rr ON rr.person_id=r.reviewer_person_id AND rr.role='application_reviewer'
+        WHERE ($1::text='' OR a.name ILIKE '%' || $1 || '%' ESCAPE '\\' OR a.client_id ILIKE '%' || $1 || '%' ESCAPE '\\')
+          AND ($2::uuid IS NULL OR a.id > $2::uuid)
+          AND ($3::text IS NULL OR a.status=$3)
+        ORDER BY a.id LIMIT $4`, [search, cursor, selectedStatus, pageSize + 1]);
+      const rows = result.rows.slice(0, pageSize);
+      return { contract, applications: rows.map(row => ({ ...summary(row), reviewDecision: row.reviewed_hash === applicationConfigurationHash(row) &&
+        (row.review_decision === 'rejected' || row.review_authority_current === true) ? row.review_decision : null })),
+        nextCursor: result.rows.length > pageSize ? rows.at(-1)!.id : null };
+    }, auth);
   }
 
   async detail(actor: string, appId: string) {

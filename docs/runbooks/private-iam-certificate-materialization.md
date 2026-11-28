@@ -54,6 +54,20 @@ The current path, bind root, mount and leaf are checked again around stable read
 
 Successful synthetic CI establishes the implementation's checks, not compatibility with the operator host. Record only categorical outcomes from actual host execution. The original manager/store must remain unchanged, and private-console acceptance is still required separately.
 
+### Metadata-only diagnosis of a source refusal
+
+An actual `manager_mount_changed` does not identify which comparison failed. The separate reviewed `diagnose_manager_source.py`, kept beside `manager_source.py` from the same qualified source, can report fixed boolean comparisons and a stage without reading source contents:
+
+```text
+python3 /PROTECTED_TOOLING/diagnose_manager_source.py \
+  --manager-container-id FULL_64_CHARACTER_EXISTING_MANAGER_ID \
+  --manager-storage-path /EXISTING_MANAGER_BIND/acme.json
+```
+
+Use the existing authorized root host route. It pins the same local manager/process and opens source components with `O_PATH|O_NOFOLLOW`; even its held leaf descriptor cannot read file bytes. It compares current bind/root/leaf mount IDs and device metadata, namespace membership and repeat process/mapping/identity fences. Output includes no path, container ID, raw mount table, environment, account, certificate or key. It changes no source, permission, mount, container or materialization guard.
+
+The failed stage distinguishes path mount IDs, path device, Docker mapping, covering mount, process/root and reopened bind/leaf identity. `metadataConsistent:true` means only these metadata checks passed; `materialized`, `certificateValidated` and `deployed` remain false. A difference is diagnostic evidence, never permission to skip the guard. Synthetic unit cases include file and declared nested bind layouts; native coverage explicitly records its actual owned layout. Unsupported actual layouts remain unaccepted until separately understood and qualified.
+
 ## Private-console handoff and renewal
 
 Use the resulting protected file paths as the existing renderer's `--certificate` and `--private-key` inputs, with a different new directory for its generated Compose package. Follow [private-console preflight, native acceptance and rollback](private-iam-console.md) unchanged. Materialization alone does not prove the host listener, tunnel, authenticated console or realm/client controls work.

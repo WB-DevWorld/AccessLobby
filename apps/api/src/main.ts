@@ -21,7 +21,13 @@ import { OrganizationInspectionStore } from './organization-inspection.js';
 import { AccountSessionsStore } from './account-sessions.js';
 import { ApplicationLaunchStore } from './application-launch.js';
 import { AuditToolsStore, auditCsvFilename } from './audit-tools.js';
-import { ApplicationGrantsStore } from './application-grants.js';
+import { ApplicationGrantsStore, applicationGrantsCsvFilename } from './application-grants.js';
+import { parseAdminDirectoryQuery } from './admin-directory-query.js';
+import { ApplicationReadinessStore } from './application-readiness.js';
+import { PersonRelationshipsStore } from './person-relationships.js';
+import { OperatorAccessDirectoryStore } from './operator-access-directory.js';
+import { AccountApplicationAccessStore } from './account-application-access.js';
+import { InvitationLinksStore } from './invitation-links.js';
 
 const settings = config();
 const pool = new Pool({ connectionString: settings.databaseUrl, max: 10 });
@@ -32,6 +38,11 @@ const verifyLogout = logoutVerifier(settings.issuer, jwksUri, 'accesslobby-web')
 const store = new PostgresIdentityStore(pool);
 const revocations = new SessionRevocations(pool);
 const peerSessions = new PeerSessions(pool, settings.issuer, client => applications.allowedClient(client), async (person, client) => {
+  // The first-party account portal already serves every current eligible person;
+  // an ordinary consumer grant must not become a prerequisite for its own access
+  // management screens. Client registry/trust/status and person/session gates
+  // remain enforced by the verifier and receipt store, including for this client.
+  if (client === 'accesslobby-web') return true;
   try { await applications.entry(person, client); return true; }
   catch (error) { if (error instanceof ApplicationError && error.status === 403) return false; throw error; }
 });
@@ -48,6 +59,11 @@ const accountSessions = new AccountSessionsStore(pool);
 const applicationLaunch = new ApplicationLaunchStore(pool, operators);
 const auditTools = new AuditToolsStore(pool, operators);
 const applicationGrants = new ApplicationGrantsStore(pool);
+const applicationReadiness = new ApplicationReadinessStore(pool, operators);
+const personRelationships = new PersonRelationshipsStore(pool, operators);
+const operatorDirectory = new OperatorAccessDirectoryStore(pool);
+const accountApplicationAccess = new AccountApplicationAccessStore(pool);
+const invitationLinks = new InvitationLinksStore(pool);
 
 @Controller()
 class ApiController {
@@ -197,13 +213,32 @@ class ApiController {
   }
 
   @Get('v1/admin/people')
-  operatorPeople(@Req() req: any, @Res() res: any, @Query('q') q?: string, @Query('after') after?: string) {
-    return this.withPerson(req, res, id => operators.people(id, q, after), true);
+  operatorPeople(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, async (id, _requestId, actor) => {
+      await operators.require(id, 'read');
+      const query = parseAdminDirectoryQuery(req.query, 'people');
+      return operators.people(id, query.q, query.after, query.status, actor);
+    }, true);
+  }
+
+  @Get('v1/admin/operators')
+  operatorDirectoryList(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => operatorDirectory.list(id, actor, req.query), true);
   }
 
   @Get('v1/admin/people/:personId')
   operatorPerson(@Req() req: any, @Res() res: any, @Param('personId') personId: string) {
     return this.withPerson(req, res, id => personControls.detail(id, personId), true);
+  }
+
+  @Get('v1/admin/people/:personId/relationships/memberships')
+  operatorPersonMemberships(@Req() req: any, @Res() res: any, @Param('personId') personId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => personRelationships.memberships(id, personId, req.query, actor), true);
+  }
+
+  @Get('v1/admin/people/:personId/relationships/applications')
+  operatorPersonApplications(@Req() req: any, @Res() res: any, @Param('personId') personId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => personRelationships.applications(id, personId, req.query, actor), true);
   }
 
   @Post('v1/admin/people/:personId/status')
@@ -225,8 +260,12 @@ class ApiController {
   }
 
   @Get('v1/admin/organizations')
-  operatorOrganizations(@Req() req: any, @Res() res: any, @Query('q') q?: string, @Query('after') after?: string) {
-    return this.withPerson(req, res, id => operators.organizations(id, q, after), true);
+  operatorOrganizations(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, async (id, _requestId, actor) => {
+      await operators.require(id, 'read');
+      const query = parseAdminDirectoryQuery(req.query, 'organizations');
+      return operators.organizations(id, query.q, query.after, query.status, actor);
+    }, true);
   }
 
   @Get('v1/admin/organizations/:organizationId')
@@ -235,8 +274,8 @@ class ApiController {
   }
 
   @Get('v1/admin/organizations/:organizationId/members')
-  operatorOrganizationMembers(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string, @Query('after') after?: string) {
-    return this.withPerson(req, res, id => organizationInspection.members(id, organizationId, after), true);
+  operatorOrganizationMembers(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInspection.members(id, organizationId, req.query, actor), true);
   }
 
   @Get('v1/admin/organizations/:organizationId/invitations')
@@ -279,13 +318,26 @@ class ApiController {
   }
 
   @Get('v1/admin/applications')
-  operatorApplications(@Req() req: any, @Res() res: any, @Query('q') q?: string, @Query('after') after?: string) {
-    return this.withPerson(req, res, id => applicationReviews.list(id, q, after), true);
+  operatorApplications(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, async (id, _requestId, actor) => {
+      await operators.require(id, 'read');
+      const query = parseAdminDirectoryQuery(req.query, 'applications');
+      return applicationReviews.list(id, query.q, query.after, query.status, actor);
+    }, true);
   }
 
   @Get('v1/admin/applications/:applicationId')
   operatorApplication(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
     return this.withPerson(req, res, id => applicationReviews.detail(id, appId), true);
+  }
+
+  @Get('v1/admin/applications/:applicationId/readiness')
+  operatorApplicationReadiness(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, async (id, _requestId, actor) => {
+      await operators.require(id, 'read');
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_admin_query');
+      return applicationReadiness.detail(id, appId, actor);
+    }, true);
   }
 
   @Get('v1/admin/applications/:applicationId/suspension')
@@ -407,6 +459,38 @@ class ApiController {
     }, true);
   }
 
+  @Get('v1/applications/:applicationId/grants/export')
+  applicationGrantExport(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new ApplicationError(400, 'invalid_grant_export_query');
+      return applicationGrants.export(id, appId, actor);
+    }, true, value => {
+      const result = value as Awaited<ReturnType<ApplicationGrantsStore['export']>>;
+      res.setHeader('content-type', 'text/csv; charset=utf-8');
+      res.setHeader('content-disposition', `attachment; filename="${applicationGrantsCsvFilename}"`);
+      res.setHeader('x-content-type-options', 'nosniff');
+      res.setHeader('x-accesslobby-export-count', String(result.count));
+      res.setHeader('x-accesslobby-export-truncated', String(result.truncated));
+      return res.status(200).send(result.csv);
+    });
+  }
+
+  @Get('v1/account/application-access')
+  accountApplicationAccessList(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).some(key => key !== 'after')) throw new OperatorError(400, 'invalid_account_application_access_query');
+      return accountApplicationAccess.list(id, actor, req.query.after);
+    }, true);
+  }
+
+  @Get('v1/invitations/:invitationId')
+  invitationLink(@Req() req: any, @Res() res: any, @Param('invitationId') invitationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_invitation_query');
+      return invitationLinks.get(id, actor, invitationId);
+    }, true);
+  }
+
   @Delete('v1/applications/:applicationId/grants/:personId')
   revokeApplication(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Param('personId') personId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => applications.revoke(id, appId, personId, actor), true);
@@ -429,7 +513,7 @@ class ApiController {
 
   @Post('v1/invitations/:invitationId/respond')
   respond(@Req() req: any, @Res() res: any, @Param('invitationId') invitationId: string, @Body() body: any) {
-    return this.withPerson(req, res, id => organizations.respond(id, this.id(invitationId), this.response(body?.decision)), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => invitationLinks.respond(id, actor, invitationId, body), true);
   }
 
   @Delete('v1/organizations/:organizationId/invitations/:invitationId')

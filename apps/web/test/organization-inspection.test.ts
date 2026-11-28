@@ -3,7 +3,8 @@ import test from 'node:test';
 import { adminContract } from '../lib/admin-model';
 import { loadOrganizationInspection } from '../lib/organization-inspection-data';
 import { organizationEventLabels, organizationInspectionHref, organizationInspectionPath, organizationSection, organizationDetailPath,
-  parseOrganizationEvents, parseOrganizationInspection, parseOrganizationInvitations, parseOrganizationMembers } from '../lib/organization-inspection';
+  parseOrganizationEvents, parseOrganizationInspection, parseOrganizationInvitations, parseOrganizationMembers,
+  parseOrganizationInspectionQuery, parseOrganizationMemberFilters } from '../lib/organization-inspection';
 
 const id = '31111111-0000-4000-8000-000000000001';
 const personId = '21111111-0000-4000-8000-000000000001';
@@ -108,6 +109,72 @@ test('inspection transport distinguishes unknown records, access loss and unavai
   for (const [org, section, after] of [['../audit', 'detail', undefined], [id, 'members', [personId]], [id, 'events', '0'], [id, 'detail', personId]] as const) {
     assert.deepEqual(await loadOrganizationInspection(org, section, after, () => organization,
       async () => { calls++; return Response.json(organization); }), { state: 'invalid-query' });
+  }
+  assert.equal(calls, 0);
+});
+
+test('roster filter contract accepts only stored membership statuses, roles and bounded literal UUID prefixes', () => {
+  assert.deepEqual(parseOrganizationMemberFilters(undefined), {});
+  assert.deepEqual(parseOrganizationMemberFilters({ membershipStatus: '', role: '', personIdPrefix: '' }), {});
+  const filters = { membershipStatus: 'removed', role: 'administrator', personIdPrefix: '21111111-0000-4000' };
+  assert.deepEqual(parseOrganizationMemberFilters(filters), filters);
+  const alphabeticPrefix = 'abcdabcd-ABCD-4000';
+  assert.deepEqual(parseOrganizationMemberFilters({ personIdPrefix: alphabeticPrefix }), { personIdPrefix: alphabeticPrefix.toLowerCase() });
+  for (const status of ['active', 'left', 'removed']) assert.deepEqual(parseOrganizationMemberFilters({ membershipStatus: status }), { membershipStatus: status });
+  for (const role of ['owner', 'administrator', 'member']) assert.deepEqual(parseOrganizationMemberFilters({ role }), { role });
+  for (const invalid of [null, [], 'owner', { status: 'active' }, { membershipStatus: ['active', 'left'] }, { role: ['owner'] },
+    { personIdPrefix: [personId] }, { membershipStatus: 'suspended' }, { role: 'operator' }, { personIdPrefix: 'abc' },
+    { personIdPrefix: 'abcd%' }, { personIdPrefix: 'abcd_' }, { personIdPrefix: 'abcd\\' }, { personIdPrefix: 'abcde-' },
+    { personIdPrefix: 'a'.repeat(37) }, { personIdPrefix: 'private@example.test' }, { personIdPrefix: 'abcd\n' }, Object.create({ role: 'owner' })]) {
+    assert.equal(parseOrganizationMemberFilters(invalid), null);
+  }
+});
+
+test('roster native GET links preserve combined filters through pagination and discard them on section changes', () => {
+  const filters = { membershipStatus: 'active', role: 'administrator', personIdPrefix: '21111111' };
+  const encoded = 'membershipStatus=active&role=administrator&personIdPrefix=21111111';
+  assert.equal(organizationInspectionPath(id, 'members', personId, filters), `/v1/admin/organizations/${id}/members?${encoded}&after=${personId}`);
+  assert.equal(organizationInspectionHref(id, 'members', personId, filters), `/admin/organizations/${id}?section=members&${encoded}&after=${personId}`);
+  assert.equal(organizationInspectionHref(id, 'members', undefined, filters), `/admin/organizations/${id}?section=members&${encoded}`);
+  assert.equal(organizationInspectionHref(id, 'invitations'), `/admin/organizations/${id}?section=invitations`);
+  assert.equal(organizationInspectionHref(id, 'events'), `/admin/organizations/${id}?section=events`);
+  assert.deepEqual(parseOrganizationInspectionQuery({ section: 'members', ...filters, after: personId }), { section: 'members', after: personId, filters });
+  assert.deepEqual(parseOrganizationInspectionQuery({}), { section: 'members', filters: {} });
+  assert.deepEqual(parseOrganizationInspectionQuery({ section: 'members', membershipStatus: '', role: '', personIdPrefix: '' }), { section: 'members', filters: {} });
+  assert.deepEqual(parseOrganizationInspectionQuery({ section: 'events', after: '9' }), { section: 'events', after: '9', filters: {} });
+  for (const invalid of [null, [], { section: ['members', 'events'] }, { section: 'members', after: [personId] }, { section: 'members', after: '' },
+    { section: 'members', name: 'Invented person name' }, { section: 'invitations', ...filters }, { section: 'events', role: '' },
+    { section: 'members', role: ['member'] }, { personIdPrefix: '//evil.example' }]) assert.equal(parseOrganizationInspectionQuery(invalid), null);
+  assert.equal(organizationInspectionPath(id, 'members', undefined, { role: ['member'] }), null);
+  assert.equal(organizationInspectionPath(id, 'events', undefined, filters), null);
+  assert.equal(organizationInspectionHref(id, 'invitations', undefined, filters), null);
+});
+
+test('roster response validation enforces filtered metadata, native key order and requested cursor', () => {
+  const filters = { membershipStatus: 'active', role: 'administrator', personIdPrefix: '2111' };
+  assert.deepEqual(parseOrganizationMembers(envelope('members', [member]), id, filters)?.items, [member]);
+  for (const invalid of [{ membershipStatus: 'removed' }, { role: 'owner' }, { personIdPrefix: '4111' }, { role: ['administrator'] }]) {
+    assert.equal(parseOrganizationMembers(envelope('members', [member]), id, invalid), null);
+  }
+  const later = { ...member, personId: '21111111-0000-4000-8000-000000000002' };
+  assert.deepEqual(parseOrganizationMembers(envelope('members', [later]), id, filters, personId)?.items, [later]);
+  assert.equal(parseOrganizationMembers(envelope('members', [member]), id, filters, personId), null);
+  assert.equal(parseOrganizationMembers(envelope('members', [later, member]), id, filters), null);
+  assert.equal(parseOrganizationMembers(envelope('members', [member, member]), id, filters), null);
+  assert.equal(parseOrganizationMembers(envelope('members', [member]), id, filters, [personId]), null);
+});
+
+test('roster transport sends only validated member filters to the authenticated fixed internal endpoint', async () => {
+  const filters = { membershipStatus: 'active', role: 'administrator', personIdPrefix: '2111' };
+  const paths: string[] = [];
+  const result = await loadOrganizationInspection(id, 'members', undefined, value => parseOrganizationMembers(value, id, filters),
+    async path => { paths.push(path); return Response.json(envelope('members', [member])); }, filters);
+  assert.deepEqual(result, { state: 'ready', data: { organizationId: id, items: [member], nextCursor: null } });
+  assert.deepEqual(paths, [`/v1/admin/organizations/${id}/members?membershipStatus=active&role=administrator&personIdPrefix=2111`]);
+  let calls = 0;
+  for (const section of ['members', 'invitations', 'events', 'detail'] as const) {
+    assert.deepEqual(await loadOrganizationInspection(id, section, undefined, value => parseOrganizationMembers(value, id),
+      async () => { calls++; return Response.json({}); }, { role: ['member'] }), { state: 'invalid-query' });
   }
   assert.equal(calls, 0);
 });

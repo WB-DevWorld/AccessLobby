@@ -1,5 +1,13 @@
 # AccessLobby consumer contract v0.1 (MVP-PROVISIONAL)
 
+## Round-five client participation and first-party interfaces
+
+The reference consumer and first-party web now negotiate the existing optional peer-session receipt on genuine new identity resolution. Absent-only older API compatibility remains; malformed optional data or denied receipt issuance never triggers a retry without negotiation. Both clients retain the bounded30second check/90second grace contract and authentication/receipt expiry. The reference capability stays server-memory only; the web capability stays in the existing encrypted HttpOnly session cookie. Protected web reads write no cookie, so an old response cannot overwrite or delete fresh authentication. A dead encrypted cookie may remain until ordinary expiry, explicit logout or replacement; it has no protected authority.
+
+The exact first-party `accesslobby-web` account portal retains its existing person eligibility rather than requiring an ordinary application-entry grant to reach access-management screens. Current client allowlisting/registry trust/status, person/link/cutoff, signed session and expiry still apply. Other consumers must satisfy the current registry/application-entry predicate for receipt issuance and checking. This is not resource authorization or an external-publisher profile.
+
+New first-party-only response contracts include `accesslobby.account-application-access.v0.1` for a person's own explicit grant assignments, `accesslobby.invitation-link.v0.1` for its intended recipient's existing-ID invitation, `accesslobby.application-readiness.v0.1` for operator stored prerequisites, and `accesslobby.operator-directory.v0.1` for read-only platform grant visibility. None changes `/v1/me` identity meaning, delegates operator authority, supplies peer-local roles or represents OAuth consent. Invitation GET never accepts; the native response remains deliberate and recipient-bound. Owner grant CSV is a bounded private projection, not a bulk permission mutation.
+
 ## Discovery and client
 
 Any compatible human-facing application can register as an OIDC client. Each environment publishes its explicit AccessLobby-controlled OIDC issuer at `OIDC_ISSUER` and its discovery at `${OIDC_ISSUER}/.well-known/openid-configuration`. Keycloak operates the issuer in MVP-0; the application integrates by protocol and AccessLobby's versioned identity API, never Keycloak's database or administration API. Consumer configuration pins the full issuer and unique client ID; redirect URIs are exact HTTPS callback URLs (localhost HTTP only for development). Use Authorization Code + PKCE S256 and `state`, with `nonce` for ID tokens. Allowed base scopes: `openid profile email`. Do not infer identity from email.

@@ -6,7 +6,7 @@ import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { lifecycleUuid } from '@/lib/application-lifecycle';
-import { applicationGrantNotices, applicationGrantsHref, parseApplicationGrants, type ApplicationGrantsPage } from '@/lib/application-grants';
+import { applicationGrantNotices, applicationGrantsExportHref, applicationGrantsHref, parseApplicationGrants, type ApplicationGrantsPage } from '@/lib/application-grants';
 import './grants.css';
 
 export const dynamic = 'force-dynamic';
@@ -47,6 +47,8 @@ export default async function ApplicationGrantPage({ params, searchParams }: {
       </ActionForm>
     </SurfaceCard>
     <SurfaceCard title="Recorded grants">
+      <p><a className="text-link" href={applicationGrantsExportHref(page.application.id)!}>Download grants CSV</a></p>
+      <small>First 1,000 current stored assignments, in person ID order. The download starts from the first row and may be truncated.</small>
       <p className="hero-note">Expiry and person status affect entry. Changes apply to the selected person; app sessions follow their existing checks and expiry.</p>
       {!page.grants.length ? <p role="status">No grants on this results page.</p> : <div className="grant-results" role="region" aria-label="Application entry grants" tabIndex={0}>
         <table><thead><tr>{['Person', 'Person status', 'Stored grant status', 'Expiry (UTC)', 'Granted / revoked', 'Actions'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>

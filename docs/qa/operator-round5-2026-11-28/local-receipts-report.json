@@ -1,0 +1,57 @@
+{
+  "observedAt": "2026-11-28T18:42:39.413Z",
+  "scope": "dirty integrated candidate; real local PostgreSQL API and production Next/reference; synthetic signed Code PKCE",
+  "result": "PASS",
+  "checks": [
+    {
+      "name": "round5 genuine local web and reference callbacks perform Code PKCE and record their own actual API receipt sessions",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 genuine callbacks cap their local authentication to actual short signed receipt expiry",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 ordinary browser natively ends only selected older genuine web and reference records",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 actual receipt rechecks deny ended sessions without ending the control browser client or IAM cookie",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 actual signed receipt expiry rejects saved-cookie replay in both genuine clients",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 older API absence preserves explicit bounded legacy while present malformed receipt refuses both genuine callbacks",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 signed-out invitation link survives genuine sealed Code PKCE return without accepting on GET or permitting arbitrary redirects",
+      "result": "PASS"
+    }
+  ],
+  "summary": {
+    "genuineCodePkce": true,
+    "syntheticIssuer": true,
+    "liveIam": "NOT RUN",
+    "staging": "NOT RUN",
+    "webRecorded": true,
+    "referenceRecorded": true,
+    "selectiveEnding": true,
+    "controlsPreserved": true,
+    "expiredReplayDenied": true,
+    "absentLegacy": true,
+    "malformedRefused": true,
+    "receiptCapabilitiesInUi": 0,
+    "runtimeErrors": 0,
+    "outageGraceRuntime": "NOT RUN; deterministic client tests cover the full90second policy",
+    "rollbackReaderDenied": true,
+    "staleDenialPreservesFreshLogin": true,
+    "genuineInvitationReturn": true,
+    "receiptEnvelopeSharedLogout": true,
+    "pkceExchanges": 12,
+    "actualStatusRequests": 9
+  }
+}

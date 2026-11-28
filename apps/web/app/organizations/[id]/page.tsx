@@ -6,6 +6,9 @@ import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components
 import { contextError, contextNotice } from '@/lib/context-errors';
 import { getOrganization } from '@/lib/contexts';
 import { getCurrentIdentity } from '@/lib/current-identity';
+import { InvitationShareLink } from '@/components/invitation-share-link';
+import { invitationUrl } from '@/lib/invitation-links';
+import { origin } from '@/lib/oidc';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Personal & organizations', robots: { index: false, follow: false } };
@@ -60,6 +63,7 @@ export default async function OrganizationPage({ params, searchParams }: {
           <h3>Pending invitations</h3>
           {data.invitations.length === 0 ? <p>None pending.</p> : <ul className="context-list">{data.invitations.map(invite => <li key={invite.id}>
             <code>{invite.personId}</code> · {invite.role}
+            {invitationUrl(origin(), invite.id) && <InvitationShareLink href={invitationUrl(origin(), invite.id)!} />}
             {(data.role === 'owner' || invite.role === 'member') && <ActionForm action="/contexts/action" method="post">
               <input type="hidden" name="intent" value="revoke" /><input type="hidden" name="organizationId" value={id} />
               <input type="hidden" name="invitationId" value={invite.id} /><button className="button button-secondary" type="submit" data-confirm="Revoke this invitation? The person will no longer be able to accept it.">Revoke invitation</button>

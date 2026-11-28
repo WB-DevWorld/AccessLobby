@@ -4,12 +4,68 @@ import { validId } from './organizations.js';
 import type { AuthenticatedSubject } from './auth.js';
 
 export const applicationGrantsContract = 'accesslobby.application-grants.v0.1' as const;
+export const applicationGrantsCsvFilename = 'app-entry-grants.csv';
+export const applicationGrantsExportLimit = 1000;
+export const applicationGrantsCsvByteLimit = 1024 * 1024;
+export const applicationGrantsCsvHeader = '"personId","personStatus","grantStatus","effectiveStatus","grantedAt","grantedByPersonId","expiresAt","revokedAt","entryAllowed"';
 const pageSize = 25;
 const fail = (status: number, code: string): never => { throw new ApplicationError(status, code); };
+
+interface ExportRow { person_id: string; person_status: 'active' | 'suspended'; status: 'active' | 'revoked';
+  granted_at: Date; granted_by: string; expires_at: Date | null; revoked_at: Date | null }
+/** Fully quoted UTF-8 CSV. Neutralize expressions even after invisible whitespace. */
+export function applicationGrantCsvCell(value: string | null): string {
+  const text = value ?? '';
+  const safe = /^[\s\p{Cc}\p{Cf}]*[=+\-@]/u.test(text) ? `'${text}` : text;
+  return `"${safe.replaceAll('"', '""')}"`;
+}
+export function applicationGrantRowsCsv(rows: readonly ExportRow[], now = Date.now()): string {
+  if (rows.length > applicationGrantsExportLimit) throw new Error('Grant export row limit exceeded');
+  const lines = rows.map(row => {
+    const effective = row.status === 'revoked' ? 'revoked' : row.expires_at !== null && row.expires_at.getTime() <= now ? 'expired' : 'active';
+    return [row.person_id, row.person_status, row.status, effective, row.granted_at.toISOString(), row.granted_by,
+      row.expires_at?.toISOString() ?? null, row.revoked_at?.toISOString() ?? null,
+      String(row.person_status === 'active' && effective === 'active')].map(applicationGrantCsvCell).join(',');
+  });
+  const csv = [applicationGrantsCsvHeader, ...lines].join('\r\n') + '\r\n';
+  if (Buffer.byteLength(csv, 'utf8') > applicationGrantsCsvByteLimit) throw new Error('Grant export byte limit exceeded');
+  return csv;
+}
 
 /** App owners inspect their own stored grants; platform/organization roles confer no authority here. */
 export class ApplicationGrantsStore {
   constructor(private readonly pool: Pool) {}
+
+  /** First 1000 stored assignments in person-ID order; not an unbounded or historical snapshot. */
+  async export(actor: string, appId: string, auth: AuthenticatedSubject) {
+    if (!validId(actor) || !validId(appId)) return fail(404, 'application_not_found');
+    if (!auth) return fail(401, 'session_ended');
+    const db = await this.pool.connect();
+    try {
+      await db.query('BEGIN');
+      await db.query("SET LOCAL statement_timeout='5000ms'");
+      const app = (await db.query<{ owner_person_id: string; status: string; trust_class: string; admission: string }>(
+        'SELECT owner_person_id,status,trust_class,admission FROM applications WHERE id=$1 FOR SHARE', [appId])).rows[0];
+      if (!app || app.owner_person_id !== actor.toLowerCase()) return fail(404, 'application_not_found');
+      const owner = (await db.query<{ status: string; session_not_before: string }>(
+        'SELECT status,session_not_before FROM persons WHERE id=$1 FOR SHARE', [actor])).rows[0];
+      if (!owner) return fail(403, 'application_owner_unavailable');
+      await currentGrantOwnerAuthentication(db, actor, owner, auth);
+      if (app.status !== 'active' || app.trust_class !== 'first_party' || app.admission !== 'grant_required') return fail(409, 'application_grants_unavailable');
+      const found = (await db.query<ExportRow>(`SELECT g.person_id,p.status AS person_status,g.status,g.granted_at,g.granted_by,g.expires_at,g.revoked_at
+        FROM application_grants g JOIN persons p ON p.id=g.person_id WHERE g.application_id=$1
+        ORDER BY g.person_id LIMIT $2 FOR SHARE OF g`, [appId, applicationGrantsExportLimit + 1])).rows;
+      const rows = found.slice(0, applicationGrantsExportLimit);
+      // A table/row wait can outlive a session even while the owner person is
+      // locked. Session ending does not need that person lock; recheck it now.
+      await currentGrantOwnerAuthentication(db, actor, owner, auth);
+      const result = { csv: applicationGrantRowsCsv(rows), count: rows.length, truncated: found.length > applicationGrantsExportLimit };
+      if (!Number.isSafeInteger(auth.expiresAt) || auth.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'session_ended');
+      await db.query('COMMIT');
+      return result;
+    } catch (error) { await db.query('ROLLBACK'); throw error; }
+    finally { db.release(); }
+  }
 
   async list(actor: string, appId: string, after?: unknown, auth?: AuthenticatedSubject) {
     if (!validId(actor) || !validId(appId)) return fail(404, 'application_not_found');

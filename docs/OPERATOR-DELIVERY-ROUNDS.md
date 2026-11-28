@@ -1,5 +1,11 @@
 # Parallel delivery rounds
 
+## Round five — owner-expanded ten-feature implementation
+
+On28November the owner authorized the next seven features, then expanded the same round to ten. Six agents use isolated file ownership while root integrates one candidate/PR. [Issue90](https://github.com/WB-DevWorld/AccessLobby/issues/90) covers directory filters, person relationships, recorded readiness, reference/web receipts, invitation links, own app assignments, operator grant visibility, organization roster filters and owner grant CSV. [Design boundaries](adr/019-operator-round5-and-receipt-clients.md) and [acceptance procedure](runbooks/operator-round-5.md) preserve source/CI/artifact/live separation.
+
+Cursor retains all existing live qualification and fixtures. Current selected application source8f63578 remains until a separate immutable release handoff; new source work does not authorize an automatic promotion. No duplicate bootstrap, mail configuration, WordPress acceptance or TXT rotation belongs to this round.
+
 Owner direction, 2026-11-25: make the AccessLobby administrator console an immediate priority, allow agents and Cursor to work simultaneously, and organize each round around two or three complete features.
 
 A round is bounded by demonstrable behavior, not a fixed number of agents or a promise that dependencies will be available. Count a feature complete only when its stated implementation, CI, qualified artifact, controlled staging and real operator acceptance gates are met. Report a tested candidate honestly while deployment or live acceptance remains open. Do not close an umbrella release/qualification issue because one slice merged.
