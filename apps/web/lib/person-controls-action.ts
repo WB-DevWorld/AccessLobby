@@ -1,7 +1,8 @@
 import { adminContract, adminUuid, type AdminAccess } from './admin-model';
 import { personControlNotices, validPersonReference, validPersonVersion } from './person-controls-model';
+import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
-type AccessResult = { state: 'ready'; access: AdminAccess } | { state: 'signed-out' | 'forbidden' | 'unavailable' };
+type AccessResult = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
 type Dependencies = { getAccess: () => Promise<AccessResult>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 const headers = { 'cache-control': 'private, no-store, max-age=0' };
 const error = (text: string, status: number) => new Response(text, { status, headers });
@@ -32,6 +33,7 @@ export async function handlePersonStatusChange(request: Request, expectedOrigin:
   let access: AccessResult;
   try { access = await dependencies.getAccess(); } catch { return error('Administration is unavailable', 503); }
   if (access.state === 'signed-out') return redirect('/auth/login', expectedOrigin);
+  if (needsOperatorVerification(access)) return operatorStepUpRedirect('/admin/people');
   if (access.state === 'forbidden') return error('Operator access required', 403);
   if (access.state !== 'ready') return error('Administration is unavailable', 503);
   if (access.access.capabilities.managePeople !== true) return error('Person administration access required', 403);
@@ -53,6 +55,7 @@ export async function handlePersonStatusChange(request: Request, expectedOrigin:
     const body = await response.json().catch(() => ({})) as {
       contract?: string; changed?: boolean; person?: { id?: string; status?: string; statusVersion?: string }; error?: string;
     };
+    if (operatorStepUpDenied(response.status, body)) return operatorStepUpRedirect(`/admin/people/${personId}`);
     if (response.status === 403 && !['self_status_change_forbidden', 'protected_operator_person'].includes(body.error ?? '')) {
       return error('Person administration access required', 403);
     }

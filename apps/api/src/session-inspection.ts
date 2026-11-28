@@ -1,3 +1,5 @@
+import { currentOperatorAuthentication } from './operator-authentication.js';
+import type { AuthenticatedSubject } from './auth.js';
 import { createHash } from 'node:crypto';
 import type { Pool } from 'pg';
 import { OperatorError, OperatorStore, operatorContract, validOperatorReference } from './operators.js';
@@ -20,31 +22,33 @@ const snapshot = (rows: ReceiptMetadata[]) => createHash('sha256').update(JSON.s
 export class SessionInspectionStore {
   constructor(private readonly pool: Pool, private readonly operators: OperatorStore) {}
 
-  async list(actor: string, target: string, after?: unknown) {
+  async list(actor: string, target: string, after?: unknown, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'read');
-    if (!validId(target)) return fail(404, 'person_not_found');
-    if (after !== undefined && after !== '' && !validId(after)) return fail(400, 'invalid_admin_cursor');
-    const person = await this.pool.query<{ id: string; protected_operator: boolean }>(`SELECT p.id,
-      EXISTS(SELECT 1 FROM platform_operator_roles g WHERE g.person_id=p.id AND g.revoked_at IS NULL) AS protected_operator
-      FROM persons p WHERE p.id=$1`, [target]);
-    if (!person.rows[0]) return fail(404, 'person_not_found');
-    const result = await this.pool.query<GroupRow>(`WITH associations AS (
-      SELECT min(r.console_handle::text)::uuid AS handle,r.client_id,min(r.created_at) AS created_at,
-        max(r.expires_at) AS expires_at,count(*)::int AS receipt_count,
-        json_agg(json_build_object('handle',r.console_handle,'createdAt',r.created_at,'expiresAt',r.expires_at)) AS receipts
-      FROM peer_session_receipts r WHERE r.person_id=$1 AND r.expires_at>now()
-      GROUP BY r.issuer,r.sid,r.client_id
-    ) SELECT s.*,a.name AS application_name FROM associations s LEFT JOIN applications a ON a.client_id=s.client_id
-      WHERE ($2::uuid IS NULL OR s.handle>$2::uuid) ORDER BY s.handle LIMIT $3`,
-    [target, after || null, pageSize + 1]);
-    const rows = result.rows.slice(0, pageSize);
-    return { contract: operatorContract, person: { id: person.rows[0].id, protectedOperator: person.rows[0].protected_operator },
-      sessions: rows.map(row => ({ handle: row.handle, clientId: row.client_id, applicationName: row.application_name,
-        createdAt: row.created_at.toISOString(), expiresAt: row.expires_at.toISOString(), receiptCount: row.receipt_count,
-        expectedState: snapshot(row.receipts) })), nextCursor: result.rows.length > pageSize ? rows.at(-1)!.handle : null };
+    return this.operators.read(actor, async db => {
+      if (!validId(target)) return fail(404, 'person_not_found');
+      if (after !== undefined && after !== '' && !validId(after)) return fail(400, 'invalid_admin_cursor');
+      const person = await db.query<{ id: string; protected_operator: boolean }>(`SELECT p.id,
+        EXISTS(SELECT 1 FROM platform_operator_roles g WHERE g.person_id=p.id AND g.revoked_at IS NULL) AS protected_operator
+        FROM persons p WHERE p.id=$1`, [target]);
+      if (!person.rows[0]) return fail(404, 'person_not_found');
+      const result = await db.query<GroupRow>(`WITH associations AS (
+        SELECT min(r.console_handle::text)::uuid AS handle,r.client_id,min(r.created_at) AS created_at,
+          max(r.expires_at) AS expires_at,count(*)::int AS receipt_count,
+          json_agg(json_build_object('handle',r.console_handle,'createdAt',r.created_at,'expiresAt',r.expires_at)) AS receipts
+        FROM peer_session_receipts r WHERE r.person_id=$1 AND r.expires_at>now()
+        GROUP BY r.issuer,r.sid,r.client_id
+      ) SELECT s.*,a.name AS application_name FROM associations s LEFT JOIN applications a ON a.client_id=s.client_id
+        WHERE ($2::uuid IS NULL OR s.handle>$2::uuid) ORDER BY s.handle LIMIT $3`,
+      [target, after || null, pageSize + 1]);
+      const rows = result.rows.slice(0, pageSize);
+      return { contract: operatorContract, person: { id: person.rows[0].id, protectedOperator: person.rows[0].protected_operator },
+        sessions: rows.map(row => ({ handle: row.handle, clientId: row.client_id, applicationName: row.application_name,
+          createdAt: row.created_at.toISOString(), expiresAt: row.expires_at.toISOString(), receiptCount: row.receipt_count,
+          expectedState: snapshot(row.receipts) })), nextCursor: result.rows.length > pageSize ? rows.at(-1)!.handle : null };
+    }, auth);
   }
 
-  async end(actor: string, target: string, handle: string, input: unknown) {
+  async end(actor: string, target: string, handle: string, input: unknown, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'people');
     if (!validId(target)) return fail(404, 'person_not_found');
     if (!validId(handle)) return fail(404, 'app_session_not_found');
@@ -56,6 +60,7 @@ export class SessionInspectionStore {
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN');
+      await db.query("SET LOCAL statement_timeout = '5000ms'");
       // Person-first deterministic locks match person controls/private role CLI.
       // issue() takes a person SHARE lock; new receipts wait until this commits.
       const people = await db.query<{ id: string; status: string }>(
@@ -64,6 +69,7 @@ export class SessionInspectionStore {
       const role = await db.query(`SELECT person_id FROM platform_operator_roles
         WHERE person_id=$1 AND role='identity_operator' AND revoked_at IS NULL FOR SHARE`, [actor]);
       if (!role.rowCount) return fail(403, 'operator_access_denied');
+      await currentOperatorAuthentication(db, actor, auth);
       const person = people.rows.find(row => row.id === target.toLowerCase());
       if (!person) return fail(404, 'person_not_found');
       const protectedTarget = await db.query(`SELECT person_id FROM platform_operator_roles
@@ -83,6 +89,7 @@ export class SessionInspectionStore {
         if (prior.actor_person_id !== actor.toLowerCase() || prior.expected_state !== body.expectedState || prior.reference !== body.reference) {
           return fail(409, 'app_session_end_already_recorded');
         }
+        await currentOperatorAuthentication(db, actor, auth);
         await db.query('COMMIT');
         return { contract: operatorContract, personId: target.toLowerCase(), handle: handle.toLowerCase(),
           ended: true as const, changed: false, receiptCount: prior.receipt_count };
@@ -103,6 +110,7 @@ export class SessionInspectionStore {
         VALUES($1,$2,$3,$4,$5,$6)`, [handle, target, actor, body.expectedState, body.reference, removed.rowCount]);
       await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
         VALUES($1,'person.app_session_ended','person',$2,$3)`, [actor, target, body.reference]);
+      await currentOperatorAuthentication(db, actor, auth);
       await db.query('COMMIT');
       return { contract: operatorContract, personId: target.toLowerCase(), handle: handle.toLowerCase(),
         ended: true as const, changed: true, receiptCount: removed.rowCount };

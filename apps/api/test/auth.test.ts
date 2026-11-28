@@ -4,10 +4,11 @@ import { validateClaims } from '../src/auth.js';
 import type { Config } from '../src/config.js';
 
 const settings: Config = { databaseUrl: '', issuer: 'https://identity.example/realms/first-party',
-  audience: 'accesslobby-api', allowedClients: ['accesslobby-web', 'poii'], port: 3001, version: 'test' };
+  audience: 'accesslobby-api', allowedClients: ['accesslobby-web', 'poii'], port: 3001, version: 'test', operatorMfaRequired: false };
+const expiresAt = 1795630300;
 test('requires issuer, subject and allowlisted client', () => {
-  assert.deepEqual(validateClaims({ iss: settings.issuer, sub: 'subject', azp: 'poii' }, settings),
-    { issuer: settings.issuer, subject: 'subject', client: 'poii' });
+  assert.deepEqual(validateClaims({ iss: settings.issuer, sub: 'subject', azp: 'poii', exp: expiresAt }, settings),
+    { issuer: settings.issuer, subject: 'subject', client: 'poii', expiresAt });
   for (const claim of [
     { iss: 'https://wrong', sub: 'subject', azp: 'poii' },
     { iss: settings.issuer, sub: '', azp: 'poii' },
@@ -16,9 +17,19 @@ test('requires issuer, subject and allowlisted client', () => {
 });
 
 test('only safe integer token issue times are exposed for lifecycle checks', () => {
-  const base = { iss: settings.issuer, sub: 'subject', azp: 'poii' };
+  const base = { iss: settings.issuer, sub: 'subject', azp: 'poii', exp: expiresAt };
   assert.equal(validateClaims({ ...base, iat: 1795630000 }, settings).issuedAt, 1795630000);
   for (const iat of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1, '1795630000']) {
     assert.equal(validateClaims({ ...base, iat } as any, settings).issuedAt, undefined);
   }
+});
+
+test('every validated bearer has a finite explicit integer expiry while legacy issue-time absence remains supported', () => {
+  const base = { iss: settings.issuer, sub: 'subject', azp: 'poii' };
+  for (const exp of [undefined, null, 0, -1, 0.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1, '1795630300']) {
+    assert.throws(() => validateClaims({ ...base, exp } as any, settings));
+  }
+  const accepted = validateClaims({ ...base, exp: expiresAt }, settings);
+  assert.equal(accepted.expiresAt, expiresAt);
+  assert.equal(accepted.issuedAt, undefined);
 });

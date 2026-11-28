@@ -25,7 +25,7 @@ async function list(path: string): Promise<App[] | null> {
 }
 
 const notices: Record<string, string> = {
-  requested: 'Request saved. Domain verification and first-party approval are required before activation.',
+  requested: 'Request saved. Verify the domain and obtain first-party approval before activation.',
   verified: 'Domain verified. First-party approval is still required.',
   origin_proof_missing: 'DNS record not found. Check the TXT value and allow time for propagation.',
   origin_verification_unavailable: 'DNS verification is unavailable. Please try again.',
@@ -60,9 +60,46 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
     description="Connect and manage applications you own." actions={<Link className="button button-secondary button-compact" href="/apps">Back to apps</Link>}
     personStatus={identity.person.status}>
     {notice && <p className="context-alert" role={["requested", "verified", "granted", "revoked"].includes((await searchParams).notice ?? "") ? "status" : "alert"}>{notice}</p>}
+    <section aria-label="Applications you manage">
+      <h2>Applications you manage</h2>
+      {!mine ? <AvailabilityPanel title="Your applications cannot be checked" description="Try again when AccessLobby is available." action={<RetryButton />} /> :
+        mine.length === 0 ? <p>No applications yet.</p> :
+          <div className="context-grid">{mine.map(app => <SurfaceCard title={app.name} key={app.id}>
+            <p><strong>{app.status === 'active' ? 'Active' : app.status === 'suspended' ? 'Suspended' : app.status === 'cancelled' ? 'Cancelled' : 'Requested'}</strong> · {app.admission === 'grant_required' ? 'Grant required' : 'Open to signed-in people'}</p>
+            <p><Link className="text-link" href={`/apps/manage/${app.id}`}>{app.status === 'requested' || app.status === 'cancelled' ? 'Manage request' : 'View request'}</Link></p>
+            {app.status === 'requested' && app.originVerificationHost && app.originVerificationValue && <>
+              <p>DNS TXT record:</p>
+              <p><code>{app.originVerificationHost}</code> → <code>{app.originVerificationValue}</code></p>
+              <p>Domain proof: <strong>{app.originVerifiedAt ? 'Verified' : 'Waiting for verification'}</strong></p>
+              <ActionForm action="/apps/action" method="post"><input type="hidden" name="applicationId" value={app.id} />
+                <button className="button button-secondary" name="intent" value="verify" type="submit">Verify DNS record</button></ActionForm>
+            </>}
+            {app.status === 'active' && app.admission === 'grant_required' && <>
+              <p><Link className="text-link" href={`/apps/manage/${app.id}/grants`}>Manage entry grants</Link></p>
+              <p>App roles stay unchanged.</p>
+              <ActionForm className="context-form" action="/apps/action" method="post">
+                <input type="hidden" name="applicationId" value={app.id} />
+                <label htmlFor={`grant-${app.id}`}>Person ID</label>
+                <input id={`grant-${app.id}`} name="personId" required pattern="[0-9a-fA-F-]{36}" autoCapitalize="none" spellCheck={false} placeholder="AccessLobby ID" />
+                <label htmlFor={`grant-expiry-${app.id}`}>Expiry (UTC, optional)</label>
+                <input id={`grant-expiry-${app.id}`} name="expiresAt" type="text" maxLength={24} pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{3})?Z" placeholder="2027-01-01T18:30:00Z" autoCapitalize="none" spellCheck={false} aria-describedby={`grant-expiry-help-${app.id}`} />
+                <small id={`grant-expiry-help-${app.id}`}>Blank means no expiry. Use UTC with Z. Grant entry also renews this person’s grant.</small>
+                <div className="context-actions">
+                  <button className="button button-primary" type="submit" name="intent" value="grant">Grant entry</button>
+                  <button className="button button-secondary" type="submit" name="intent" value="revoke" data-confirm="Revoke this person’s entry? Existing app sessions follow that app’s expiry and recheck policy.">Revoke entry</button>
+                </div>
+              </ActionForm>
+            </>}
+            <details className="information-details"><summary>Connection details</summary>
+              <p>Client ID: <code>{app.clientId}</code></p>
+              <p>Platform: {app.platform === 'wordpress' ? 'WordPress' : 'Web application'}</p>
+              <p>Backchannel logout: {app.backchannelLogoutUri ? <code>{app.backchannelLogoutUri}</code> : 'Not registered'}</p>
+            </details>
+          </SurfaceCard>)}</div>}
+    </section>
     <section className="context-grid" aria-label="Application access">
       <SurfaceCard title="Connect your app">
-        <p>Requests need domain verification and first-party approval.</p>
+        <p>Domain verification and first-party approval are required before activation.</p>
         <ActionForm className="context-form" action="/apps/action" method="post">
           <input type="hidden" name="intent" value="request" />
           <label htmlFor="app-name">Application name</label><input id="app-name" name="name" required minLength={2} maxLength={120} />
@@ -70,7 +107,7 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
           <label htmlFor="app-platform">Platform</label><select id="app-platform" name="platform">
             <option value="web">Web application</option><option value="wordpress">WordPress</option>
           </select>
-          <p>WordPress: copy URLs from the plugin settings.</p>
+          <small>WordPress: copy URLs from the plugin settings.</small>
           <label htmlFor="app-callback">Exact HTTPS callback URL</label><input id="app-callback" name="redirectUri" type="url" pattern="https://.+" required />
           <label htmlFor="app-logout">Exact HTTPS logout return URL</label><input id="app-logout" name="logoutUri" type="url" pattern="https://.+" required />
           <details className="information-details"><summary>Shared sign-out (optional)</summary><label htmlFor="app-backchannel">Backchannel logout URL (optional)</label>
@@ -85,43 +122,6 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
           <button className="button button-primary" type="submit">Save app request</button>
         </ActionForm>
       </SurfaceCard>
-    </section>
-    <section aria-label="Applications you manage">
-      <h2>Applications you manage</h2>
-      {!mine ? <AvailabilityPanel title="Your applications cannot be checked" description="Try again when AccessLobby is available." action={<RetryButton />} /> :
-        mine.length === 0 ? <p>You have not requested an application yet.</p> :
-          <div className="context-grid">{mine.map(app => <SurfaceCard title={app.name} key={app.id}>
-            <p>Status: <strong>{app.status === 'active' ? 'Active' : app.status === 'suspended' ? 'Suspended' : app.status === 'cancelled' ? 'Cancelled' : 'Requested'}</strong>. Entry: {app.admission === 'grant_required' ? 'Grant required' : 'Authenticated open'}.</p>
-            <p><Link className="text-link" href={`/apps/manage/${app.id}`}>{app.status === 'requested' || app.status === 'cancelled' ? 'Manage request' : 'View request'}</Link></p>
-            <details className="information-details"><summary>Connection details</summary>
-              <p>Client ID: <code>{app.clientId}</code></p>
-              <p>Platform: {app.platform === 'wordpress' ? 'WordPress' : 'Web application'}</p>
-              <p>Backchannel logout: {app.backchannelLogoutUri ? <code>{app.backchannelLogoutUri}</code> : 'Not registered'}</p>
-            </details>
-            {app.status === 'requested' && app.originVerificationHost && app.originVerificationValue && <>
-              <p>Add this DNS TXT record:</p>
-              <p><code>{app.originVerificationHost}</code> → <code>{app.originVerificationValue}</code></p>
-              <p>Domain proof: <strong>{app.originVerifiedAt ? 'Verified' : 'Waiting for verification'}</strong></p>
-              <ActionForm action="/apps/action" method="post"><input type="hidden" name="applicationId" value={app.id} />
-                <button className="button button-secondary" name="intent" value="verify" type="submit">Verify DNS record</button></ActionForm>
-            </>}
-            {app.status === 'active' && app.admission === 'grant_required' && <>
-              <p><Link className="text-link" href={`/apps/manage/${app.id}/grants`}>Manage entry grants</Link></p>
-              <p>Use an AccessLobby ID. The app’s roles stay unchanged.</p>
-              <ActionForm className="context-form" action="/apps/action" method="post">
-                <input type="hidden" name="applicationId" value={app.id} />
-                <label htmlFor={`grant-${app.id}`}>Person ID</label>
-                <input id={`grant-${app.id}`} name="personId" required pattern="[0-9a-fA-F-]{36}" autoCapitalize="none" spellCheck={false} placeholder="AccessLobby ID" />
-                <label htmlFor={`grant-expiry-${app.id}`}>Expiry (UTC, optional)</label>
-                <input id={`grant-expiry-${app.id}`} name="expiresAt" type="text" maxLength={24} pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{3})?Z" placeholder="2027-01-01T18:30:00Z" autoCapitalize="none" spellCheck={false} aria-describedby={`grant-expiry-help-${app.id}`} />
-                <small id={`grant-expiry-help-${app.id}`}>Blank means no expiry. Use UTC with Z; the grant button also renews only the selected person.</small>
-                <div className="context-actions">
-                  <button className="button button-primary" type="submit" name="intent" value="grant">Grant entry</button>
-                  <button className="button button-secondary" type="submit" name="intent" value="revoke" data-confirm="Revoke this person’s entry? Existing app sessions follow that app’s expiry and recheck policy.">Revoke entry</button>
-                </div>
-              </ActionForm>
-            </>}
-          </SurfaceCard>)}</div>}
     </section>
     <details className="information-details"><summary>External integrations</summary><p>External apps require a separate identity and data-sharing contract before activation.</p></details>
   </AppShell>;

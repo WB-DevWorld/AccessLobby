@@ -92,7 +92,7 @@ jobs:
             /opt/keycloak/themes/accesslobby/login/messages/messages_en.properties
       - uses: actions/setup-node@v4
         with:
-          node-version: '24.19.0'
+          node-version: '24.22.3'
       - name: Install browser qualification dependencies
         run: |
           npm install -g pnpm@11.19.0

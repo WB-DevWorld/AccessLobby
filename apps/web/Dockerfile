@@ -1,4 +1,4 @@
-FROM node:24.19.0-alpine AS build
+FROM node:24.22.3-alpine AS build
 WORKDIR /app
 RUN npm install -g pnpm@11.19.0
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
@@ -7,7 +7,7 @@ COPY apps/web/package.json apps/web/package.json
 RUN pnpm install --frozen-lockfile
 COPY apps/web apps/web
 RUN pnpm --filter @accesslobby/web build
-FROM node:24.19.0-alpine
+FROM node:24.22.3-alpine
 ENV NODE_ENV=production
 ENV HOSTNAME=0.0.0.0
 ENV PORT=3000

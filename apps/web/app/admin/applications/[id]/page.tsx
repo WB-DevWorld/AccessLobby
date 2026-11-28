@@ -30,22 +30,26 @@ export default async function AdminApplication({ params, searchParams }: {
   const requested = app.status === 'requested' && app.trustClass === 'unreviewed';
   const independent = context.personId !== app.ownerPersonId;
   const canReview = requested && independent && context.access.capabilities.reviewApplications && !currentReview;
-  return <AdminFrame active="applications" title={app.name} description="Review this app and its connection settings.">
-    <p><Link className="text-link" href={`/admin/applications/${app.id}/readiness`}>Check readiness</Link></p>
-    {app.status === 'active' && app.trustClass === 'first_party' && !['accesslobby-web', 'accesslobby-api'].includes(app.clientId) &&
-      <Link className="text-link" href={`/admin/applications/${app.id}/launch`}>Manage launch link</Link>}
+  return <AdminFrame active="applications" title={app.name} description="Review and connection settings.">
+    <div className="context-actions">
+      <Link className="text-link" href={`/admin/applications/${app.id}/readiness`}>Check readiness</Link>
+      {app.status === 'active' && app.trustClass === 'first_party' && !['accesslobby-web', 'accesslobby-api'].includes(app.clientId) &&
+        <Link className="text-link" href={`/admin/applications/${app.id}/launch`}>Manage launch link</Link>}
+      <Link className="text-link" href={`/admin/applications/${id}/suspension`}>Application suspension controls</Link>
+    </div>
     {notice && <p className={`context-alert${noticeKey === 'approved' || noticeKey === 'rejected' ? ' context-success' : ''}`} role={noticeKey === 'approved' || noticeKey === 'rejected' ? 'status' : 'alert'}>{notice}</p>}
-    <p><Link className="text-link" href={`/admin/applications/${id}/suspension`}>Application suspension controls</Link></p>
     <section className="context-grid" aria-label="Application configuration">
       <SurfaceCard title="Registered request"><dl className="admin-detail">
-        <DataRow label="Application ID" mono>{app.id}</DataRow><DataRow label="Client ID" mono>{app.clientId}</DataRow>
+        <DataRow label="State">{applicationState({ status: app.status, reviewDecision: currentReview?.decision==='approved'&&!reviewAuthorityCurrent?null:currentReview?.decision ?? null })}</DataRow>
+        <DataRow label="Client ID" mono>{app.clientId}</DataRow>
         <DataRow label="Owner AccessLobby ID" mono>{app.ownerPersonId}</DataRow>
         <DataRow label="Platform">{app.platform === 'wordpress' ? 'WordPress' : 'Web application'}</DataRow>
-        <DataRow label="State">{applicationState({ status: app.status, reviewDecision: currentReview?.decision==='approved'&&!reviewAuthorityCurrent?null:currentReview?.decision ?? null })}</DataRow>
         <DataRow label="Classification">{app.trustClass === 'first_party' ? 'First party' : app.trustClass === 'external' ? 'External' : 'Unreviewed'}</DataRow>
+      </dl><details className="information-details"><summary>Registration details</summary><dl className="admin-detail">
+        <DataRow label="Application ID" mono>{app.id}</DataRow>
         <DataRow label="Visibility">{app.visibility === 'discoverable' ? 'Discoverable' : 'Hidden'}</DataRow>
         <DataRow label="Entry policy">{app.admission === 'grant_required' ? 'Requires an individual grant' : 'Open to authenticated people'}</DataRow>
-      </dl></SurfaceCard>
+      </dl></details></SurfaceCard>
       <SurfaceCard title="Callback, logout and domain proof"><dl className="admin-detail">
         <DataRow label="Exact callback URL"><code>{app.redirectUri}</code></DataRow>
         <DataRow label="Logout return URL"><code>{app.logoutUri}</code></DataRow>
@@ -56,16 +60,17 @@ export default async function AdminApplication({ params, searchParams }: {
     </section>
     {app.review && <SurfaceCard title={currentReview ? 'Recorded decision' : 'Earlier configuration decision'}>
       <dl className="admin-detail"><DataRow label="Decision">{app.review.decision === 'approved' ? 'Approved' : 'Rejected'}</DataRow>
-        <DataRow label="Review reference">{app.review.reference}</DataRow>
+        <DataRow label="Review reference">{app.review.reference}</DataRow></dl>
+      <details className="information-details"><summary>Decision details</summary><dl className="admin-detail">
         <DataRow label="Reviewer AccessLobby ID" mono>{app.review.reviewerPersonId}</DataRow>
-        <DataRow label="Recorded"><AdminDate value={app.review.reviewedAt} /></DataRow></dl>
+        <DataRow label="Recorded"><AdminDate value={app.review.reviewedAt} /></DataRow></dl></details>
       {!currentReview && <p className="context-alert">The app has changed. This earlier decision no longer applies.</p>}
       {currentReview?.decision === 'approved' && requested && (reviewAuthorityCurrent?
         <p>Approved; awaiting private activation.</p>:
         <p className="context-alert">Reviewer access has changed. The app owner must verify DNS again before a fresh independent review. This decision cannot be reused.</p>)}
     </SurfaceCard>}
     {requested&&currentReview?.decision==='approved'&&reviewAuthorityCurrent&&<SurfaceCard title="Private activation request">
-      <p>The app stays inactive until its approval, domain and connection settings pass.</p>
+      <p>Inactive until approval, DNS and connection checks pass.</p>
       {context.access.capabilities.activateApplications?<ActionForm action="/admin/activations/action" method="post" pendingLabel="Queuing activation…">
         <input type="hidden" name="intent" value="queue"/><input type="hidden" name="applicationId" value={app.id}/>
         <input type="hidden" name="configurationHash" value={app.configurationHash}/><input type="hidden" name="reviewReference" value={currentReview.reference}/>
@@ -74,15 +79,15 @@ export default async function AdminApplication({ params, searchParams }: {
       <Link className="text-link" href="/admin/activations">View activation jobs</Link>
     </SurfaceCard>}
     {requested && !currentReview && <SurfaceCard title="Independent first-party review">
-      <p>Check the owner, domain and exact URLs. Approval does not activate the app.</p>
+      <p>Check the owner, domain and exact URLs. Approval leaves the app inactive.</p>
       {!context.access.capabilities.reviewApplications ? <p>A reviewer grant is required to record a decision.</p> :
-        !independent ? <p>The application owner cannot review their own request. Ask another authorized reviewer.</p> : canReview &&
+        !independent ? <p>Another authorized reviewer must review your request.</p> : canReview &&
           <ActionForm action="/admin/action" method="post" className="context-form admin-review-reference" pendingLabel="Recording decision…">
             <input type="hidden" name="intent" value="review" /><input type="hidden" name="applicationId" value={app.id} />
             <input type="hidden" name="configurationHash" value={app.configurationHash} />
             <label htmlFor="review-reference">Review reference</label>
             <input id="review-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:/-]{4,120}" aria-describedby="review-reference-help" autoCapitalize="none" spellCheck={false} />
-            <small id="review-reference-help">Use a ticket or review reference. Do not enter credentials or personal information.</small>
+            <small id="review-reference-help">Use a review reference; no credentials or personal information.</small>
             {!app.originVerifiedAt && <p className="context-alert">The app owner must verify the callback domain before approval. You can still reject this request.</p>}
             <div className="context-actions">
               <button className="button button-primary" type="submit" name="decision" value="approved" disabled={!app.originVerifiedAt}

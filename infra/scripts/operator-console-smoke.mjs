@@ -16,6 +16,9 @@ import { runOperatorWorkerSmoke } from './operator-console-worker-smoke.mjs';
 import { runOperatorRound4Smoke } from './operator-round4-smoke.mjs';
 import { runOperatorRound5Smoke } from './operator-round5-smoke.mjs';
 import { runApplicationGrantsSmoke } from './application-grants-smoke.mjs';
+import { runOrganizationJourneysSmoke } from './organization-journeys-smoke.mjs';
+import { runProductionAuthorizationSmoke } from './production-authorization-smoke.mjs';
+import { runProductionCapacitySmoke } from './production-capacity-smoke.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const web = resolve(root, 'apps/web');
@@ -43,7 +46,7 @@ const key = randomBytes(32);
 const actors = Object.fromEntries(['reviewer', 'reader', 'owner', 'suspended', 'fullOperator'].map(name => [name, {
   id: randomUUID(), subject: `private-subject-canary-${name}-${randomUUID()}`, sid: randomUUID(),
 }]));
-let issuer, apiOrigin, origin, app, selfApp, browserApp, reviewerToken, readerToken, ownerToken, operatorToken, workerSummary, roundFourSummary, roundFiveSummary, grantsSummary;
+let issuer, apiOrigin, origin, app, selfApp, browserApp, reviewerToken, readerToken, ownerToken, operatorToken, workerSummary, roundFourSummary, roundFiveSummary, grantsSummary, organizationJourneysSummary, productionAuthorizationSummary, capacitySummary;
 const appName = 'Independent console review fixture';
 
 async function freePort() {
@@ -300,7 +303,11 @@ try {
 
   roundFourSummary = await runOperatorRound4Smoke({ browser, pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues });
   roundFiveSummary = await runOperatorRound5Smoke({ browser, pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues });
+  organizationJourneysSummary = await runOrganizationJourneysSmoke({ browser, pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues });
+  productionAuthorizationSummary = await runProductionAuthorizationSmoke({ browser, pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues });
   grantsSummary = await runApplicationGrantsSmoke({ browser, pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues });
+
+  capacitySummary = await runProductionCapacitySmoke({ pool, issuer, apiOrigin, mint, check, noPrivateValues });
 
   await check('reader cannot submit reviews and operator revocation takes effect with the same bearer', async () => {
     const readerContext = await contextFor(readerToken), readerPage = await readerContext.newPage();
@@ -334,5 +341,8 @@ try {
     ...(roundFourSummary ? { roundFourSummary } : {}),
     ...(roundFiveSummary ? { roundFiveSummary } : {}),
     ...(grantsSummary ? { grantsSummary } : {}),
+    ...(organizationJourneysSummary ? { organizationJourneysSummary } : {}),
+    ...(productionAuthorizationSummary ? { productionAuthorizationSummary } : {}),
+    ...(capacitySummary ? { capacitySummary } : {}),
   }, null, 2) + '\n');
 }

@@ -27,6 +27,7 @@ async function fixture() {
   const apps = new ApplicationStore(pool, []), controls = new ApplicationSuspensionStore(pool, new OperatorStore(pool));
   const issuer = 'https://iam.suspension.example.test/realms/accesslobby-first-party';
   const actor = { issuer, subject: randomUUID(), client: clientId, sid: randomUUID(), issuedAt: Math.floor(Date.now() / 1000) - 1, expiresAt: Math.floor(Date.now() / 1000) + 300 };
+  await pool.query('INSERT INTO iam_subject_links(issuer,subject,person_id) VALUES($1,$2,$3)', [issuer, actor.subject, owner]);
   const peers = new PeerSessions(pool, issuer, client => apps.allowedClient(client), async (person, client) => {
     try { await apps.entry(person, client); return true; } catch { return false; }
   });
@@ -160,10 +161,17 @@ test('an in-flight receipt holding its app lock completes before suspension remo
     await personLock.query('BEGIN'); await personLock.query('SELECT id FROM persons WHERE id=$1 FOR UPDATE', [f.owner]);
     // Receipt issuance locks the app first, then blocks on this person. A
     // suspension must wait for issuance, then remove the newly committed row.
-    issue = f.peers.issue(f.actor, f.owner);
+    // Skip only the external admission preflight for this lock-order fixture.
+    // Its production path now locks the person itself; the receipt transaction
+    // still checks current person/provider/session and locked DB admission.
+    const issuing = new PeerSessions(f.pool, f.actor.issuer, client => f.apps.allowedClient(client), async () => true);
+    issue = issuing.issue(f.actor, f.owner);
+    const blockerPid = Number((await personLock.query('SELECT pg_backend_pid() AS pid')).rows[0].pid);
     let waiting = false;
     for (let n = 0; n < 200; n++) {
-      const row = await f.pool.query("SELECT 1 FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE '%SELECT status,session_not_before FROM persons WHERE id=$1 FOR SHARE%'");
+      const row = await f.pool.query(`SELECT 1 FROM pg_stat_activity WHERE datname=current_database()
+        AND $1=ANY(pg_blocking_pids(pid)) AND wait_event_type='Lock'
+        AND query LIKE '%SELECT status,session_not_before FROM persons WHERE id=$1 FOR SHARE%'`, [blockerPid]);
       if (row.rowCount) { waiting = true; break; } await new Promise(resolve => setTimeout(resolve, 10));
     }
     assert(waiting, 'receipt reached its person lock after holding the application lock');

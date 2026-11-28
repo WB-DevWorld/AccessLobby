@@ -20,7 +20,7 @@ test('cryptographic verification rejects wrong issuer, audience, expiry and sign
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('No local server');
     const settings: Config = { databaseUrl: '', issuer: 'https://issuer.example/realms/test',
-      audience: 'accesslobby-api', allowedClients: ['pilot'], port: 0, version: 'test' };
+      audience: 'accesslobby-api', allowedClients: ['pilot'], port: 0, version: 'test', operatorMfaRequired: false };
     const verify = tokenVerifier(settings, `http://127.0.0.1:${address.port}/jwks`);
     const sign = (claims: { issuer?: string; audience?: string; expiry?: number; key?: typeof privateKey } = {}) =>
       new SignJWT({ azp: 'pilot' }).setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
@@ -28,6 +28,17 @@ test('cryptographic verification rejects wrong issuer, audience, expiry and sign
         .setAudience(claims.audience ?? settings.audience).setIssuedAt()
         .setExpirationTime(claims.expiry ?? '5m').sign(claims.key ?? privateKey);
     assert.equal((await verify(await sign())).subject, 'subject');
+    const missingExpiry = await new SignJWT({ azp: 'pilot' }).setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
+      .setIssuer(settings.issuer).setSubject('subject').setAudience(settings.audience).setIssuedAt().sign(privateKey);
+    await assert.rejects(verify(missingExpiry));
+    const legacyIssueTime = await new SignJWT({ azp: 'pilot' }).setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
+      .setIssuer(settings.issuer).setSubject('subject').setAudience(settings.audience).setExpirationTime('5m').sign(privateKey);
+    assert.equal((await verify(legacyIssueTime)).issuedAt, undefined);
+    for (const exp of [null, '1795630300', Number.MAX_SAFE_INTEGER + 1, Math.floor(Date.now() / 1000) + 60.5]) {
+      const malformedExpiry = await new SignJWT({ azp: 'pilot', exp } as any).setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
+        .setIssuer(settings.issuer).setSubject('subject').setAudience(settings.audience).setIssuedAt().sign(privateKey);
+      await assert.rejects(verify(malformedExpiry));
+    }
     const dynamic = tokenVerifier({ ...settings, allowedClients: [] }, `http://127.0.0.1:${address.port}/jwks`,
       async clientId => clientId === 'pilot');
     assert.equal((await dynamic(await sign())).client, 'pilot');

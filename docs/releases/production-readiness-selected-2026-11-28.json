@@ -18,12 +18,23 @@
   "rollbackWebBeforeApi": true,
   "newReceiptCookieRequiresFreshAuthenticationInOlderWeb": true,
   "doNotPromotePublishedIamOrGateway": true,
-  "liveObservationProvenance": "Cursor qualification evidence20595397; coordinator public lookup unavailable",
+  "liveObservationProvenance": "Cursor20595397 plus fresh public live/ready at2026-11-28T20:55:07Z in docs/qa/production-readiness-2026-11-28/public-health.json; health/source only",
   "reportedLive": {
     "source": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
     "api": "ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada",
     "web": "ghcr.io/wb-devworld/accesslobby-web@sha256:f6d9fce02f4d21a5dfd7528fefe8d4211c829b0870c95e005aa8dc1ffe0db7fb"
   },
   "productionReady": false,
-  "productionPromoted": false
+  "productionPromoted": false,
+  "successorCandidate": {
+    "branch": "feat/production-readiness-batch1",
+    "source": "exact PR head/Actions checkout; not yet qualified or published",
+    "promotion": "HOLD pending exact CI/native/image and actual host evidence",
+    "operatorMfaDefault": false,
+    "runtimeBaseChanges": [
+      "Node24.22.3 API/web/consumer",
+      "NGINX1.31.10 gateway; separate selected qualified gateway rollout required"
+    ],
+    "newMigrations": []
+  }
 }

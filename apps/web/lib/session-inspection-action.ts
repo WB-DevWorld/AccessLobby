@@ -1,8 +1,9 @@
 import { adminContract, adminUuid, type AdminAccess } from './admin-model';
 import { validPersonReference } from './person-controls-model';
 import { sessionInspectionNotices, validSessionSnapshot } from './session-inspection-model';
+import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
-type Access = { state: 'ready'; access: AdminAccess } | { state: 'signed-out' | 'forbidden' | 'unavailable' };
+type Access = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
 type Dependencies = { getAccess: () => Promise<Access>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 const noStore = { 'cache-control': 'private, no-store, max-age=0' };
 const error = (value: string, status: number) => new Response(value, { status, headers: noStore });
@@ -26,6 +27,7 @@ export async function handleSessionEnd(request: Request, origin: string, personI
   let access: Access;
   try { access = await dependencies.getAccess(); } catch { return error('Administration unavailable', 503); }
   if (access.state === 'signed-out') return redirect('/auth/login', origin);
+  if (needsOperatorVerification(access)) return operatorStepUpRedirect(`/admin/people/${personId}/sessions`);
   if (access.state === 'forbidden') return error('Operator access required', 403);
   if (access.state !== 'ready') return error('Administration unavailable', 503);
   if (access.access.capabilities.managePeople !== true) return error('Person administration access required', 403);
@@ -39,6 +41,7 @@ export async function handleSessionEnd(request: Request, origin: string, personI
     const response = await dependencies.api(`/v1/admin/people/${target}/sessions/${normalizedHandle}/end`, { method: 'POST', body: { expectedState, reference } });
     if (response.status === 401) return redirect('/auth/login', origin);
     const value = await response.json().catch(() => ({})) as { contract?: string; personId?: string; handle?: string; ended?: boolean; changed?: boolean; error?: string };
+    if (operatorStepUpDenied(response.status, value)) return operatorStepUpRedirect(`/admin/people/${target}/sessions`);
     if (response.status === 403 && !['self_session_end_forbidden', 'protected_operator_person'].includes(value.error ?? '')) return error('Person administration access required', 403);
     if (response.ok && value.contract === adminContract && value.personId === target && value.handle === normalizedHandle && value.ended === true && typeof value.changed === 'boolean') notice = value.changed ? 'ended' : 'unchanged';
     else if (!response.ok && typeof value.error === 'string' && Object.hasOwn(sessionInspectionNotices, value.error)) notice = value.error;

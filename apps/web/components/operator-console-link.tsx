@@ -5,6 +5,13 @@ import { identityApi } from '@/lib/current-identity';
 export async function OperatorConsoleLink({ active }: { active: boolean }) {
   try {
     const response = await identityApi('/v1/admin/access');
+    if (response.status === 403) {
+      const denied = await response.json();
+      if (denied?.error === 'operator_step_up_required') {
+        return <Link href="/admin" aria-current={active ? 'page' : undefined}>Operator console</Link>;
+      }
+      return null;
+    }
     if (!response.ok) return null;
     const body = await response.json();
     if (body?.contract !== 'accesslobby.admin.v0.1' || body?.capabilities?.read !== true ||

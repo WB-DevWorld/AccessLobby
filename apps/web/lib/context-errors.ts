@@ -11,6 +11,8 @@ const messages: Record<string, string> = {
   organization_not_found: 'This organization is unavailable to your account.',
   invalid_role: 'Choose a supported organization role.',
   identity_unavailable: 'Account information is temporarily unavailable. Please try again.',
+  cannot_invite_self: 'You already belong to this organization.',
+  action_unconfirmed: 'The change could not be confirmed. Check the current page before trying again.',
 };
 export function contextError(code?: string): string | null { return code ? messages[code] ?? null : null; }
 

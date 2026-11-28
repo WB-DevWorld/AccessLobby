@@ -15,7 +15,7 @@ Open intervals count only through their last recorded observed boundary. The led
 
 Main and merged PR91 source are `3ac2df7db0131b7f5c9fedce7b6b574d5b1f3891`, tree `99f520abb5a344bae97dec365af299468656adc3`. All ten R1 source packages retain their existing review, tests, CI and source-bound publication evidence. They are not rebuilt for the task count. Their affected staging journeys remain separately unaccepted.
 
-The latest remote Cursor evidence remains `20595397a8c9e0bd97462d36ba7ed3aed76acbf4`: selected staging source `8f63578`, proof-verified requested fixture and preserved WordPress state. This coordinator's public-web lookup was unavailable; no fresh runtime observation is claimed. Existing worktrees and qualification branch are preserved.
+The latest remote Cursor evidence remains `20595397a8c9e0bd97462d36ba7ed3aed76acbf4`: selected staging source `8f63578`, proof-verified requested fixture and preserved WordPress state. A fresh direct HTTPS observation at20:55UTC returned live/ready200 and the same8f63578 source. It proves health/source only; no newer feature or deployment acceptance is inferred. Existing worktrees and qualification branch are preserved.
 
 | Package | Owner | Ready work |
 |---|---|---|
@@ -34,6 +34,10 @@ Six new isolated branches/worktrees start at the reconciled main. Coordinator ow
 
 ## Current release hold
 
-Initial code inspection found older administrative and organization paths that authenticate before a queued database operation without checking that same authentication at transaction completion. Reproductions and bounded fixes are assigned. The migration runner also lacks cross-process serialization. Do not promote the previously published pair as a final production-ready release while these findings remain unresolved. Independent private-IAM diagnosis, recovery and read-only operations inspection can continue.
+The combined candidate fixes administrative, owner, organization and receipt completion checks, first-login/database deadlines, protocol validation and concurrent migration delivery. Local functional results are recorded in the candidate evidence. Native engine, exact-source CI, image audit and actual host acceptance remain distinct gates. Do not promote the previously published pair as a final production-ready release while these findings remain unresolved. Independent private-IAM diagnosis, recovery and read-only operations inspection can continue.
 
 Code-ready, CI-qualified, staging-accepted, operations-ready, production-ready, production-promoted and pilot-accepted remain separate evidence fields. Merges, published images, empty pages and health checks cannot fill missing fields.
+
+## Integrated candidate
+
+See [the current implementation/evidence](../qa/production-readiness-2026-11-28/README.md), [daily operator instructions](../runbooks/accesslobby-operator-daily-guide.md), [request budgets](../runbooks/request-budgets.md), [privileged verification/recovery](../runbooks/privileged-mfa.md), and [backup/monitoring operations](../runbooks/production-operations.md). Public promotion instructions for3ac2df7 were marked superseded; Cursor should use only the current bounded batch.

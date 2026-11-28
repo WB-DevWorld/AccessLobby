@@ -1,7 +1,9 @@
 import 'reflect-metadata';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Module, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { Pool } from 'pg';
+import { createDatabasePool } from './database.js';
+import { lockRequestAuthentication, RequestAuthenticationError } from './request-authentication.js';
+import { RequestBudgets, loadRequestBudgetConfig, type PrivateBudgetClass, type RequestBudgetDecision } from './request-budget.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { config } from './config.js';
 import { discovery, tokenVerifier, type AuthenticatedSubject, type VerifyToken } from './auth.js';
@@ -11,6 +13,7 @@ import { OrganizationError, OrganizationStore, validId } from './organizations.j
 import { ApplicationError, ApplicationStore, ClientRegistryUnavailable } from './applications.js';
 import { PeerSessions, PeerSessionError } from './peer-sessions.js';
 import { OperatorError, OperatorStore } from './operators.js';
+import { assertOperatorAssurance, operatorAssuranceCapability } from './operator-assurance.js';
 import { ApplicationReviewStore } from './application-reviews.js';
 import { PersonControlStore } from './person-controls.js';
 import { ApplicationLifecycleStore } from './application-lifecycle.js';
@@ -30,7 +33,8 @@ import { AccountApplicationAccessStore } from './account-application-access.js';
 import { InvitationLinksStore } from './invitation-links.js';
 
 const settings = config();
-const pool = new Pool({ connectionString: settings.databaseUrl, max: 10 });
+const requestBudgets = new RequestBudgets(loadRequestBudgetConfig());
+const pool = createDatabasePool(settings.databaseUrl, event => console.error(JSON.stringify(event)));
 const jwksUri = await discovery(settings.issuer);
 const applications = new ApplicationStore(pool, settings.allowedClients);
 const verify = tokenVerifier(settings, jwksUri, clientId => applications.allowedClient(clientId));
@@ -80,8 +84,9 @@ class ApiController {
   }
 
   @Get('v1/consumer-capabilities')
-  capabilities(@Res() res: any) {
+  capabilities(@Req() req: any, @Res() res: any) {
     res.setHeader('cache-control', 'no-store');
+    if (!this.acceptBudget(res, requestBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
     return res.json({ contract: 'accesslobby.consumer-capabilities.v0.1', peerSessions: 'accesslobby.peer-session.v0.1' });
   }
 
@@ -105,6 +110,7 @@ class ApiController {
     res.setHeader('x-request-id', requestId); res.setHeader('cache-control', 'no-store');
     const match = /^Bearer ([^\s]+)$/.exec(req.headers.authorization ?? '');
     if (!match || Object.keys(req.body ?? {}).length) return res.status(401).json({ error: 'unauthorized', requestId });
+    if (!this.acceptBudget(res, requestBudgets.decideAnonymous('auth-resolution', req.socket?.remoteAddress), requestId)) return;
     let actor;
     try { actor = await this.verifyToken(match[1]!); }
     catch (error) {
@@ -117,9 +123,12 @@ class ApiController {
       if (person.status !== 'active') return res.status(403).json({ error: 'identity_suspended', requestId });
       if (!isCurrentPersonAuthentication(person, actor)) return res.status(401).json({ error: 'session_ended', requestId });
       const event = 'self-end:' + createHash('sha256').update(JSON.stringify([actor.issuer, actor.client, actor.sid])).digest('hex');
-      await revocations.revoke(actor.issuer, actor.sid, event);
+      await revocations.revokeAuthenticated(actor, person.id, event);
       return res.status(200).json({ contract: 'accesslobby.browser-session.v0.1', ended: true, requestId });
-    } catch { return res.status(503).json({ error: 'session_service_unavailable', requestId }); }
+    } catch (error) {
+      if (error instanceof RequestAuthenticationError) return res.status(error.status).json({ error: error.code, requestId });
+      return res.status(503).json({ error: 'session_service_unavailable', requestId });
+    }
   }
 
   private async peerSession(req: any, res: any, end: boolean) {
@@ -130,6 +139,7 @@ class ApiController {
     if (!match || typeof client !== 'string' || Object.keys(req.body ?? {}).length) {
       return res.status(401).json({ error: 'invalid_peer_session', requestId });
     }
+    if (!this.acceptBudget(res, requestBudgets.decideAnonymous('capability', req.socket?.remoteAddress), requestId)) return;
     try {
       const result = end ? await peerSessions.end(match[1]!, client) : await peerSessions.status(match[1]!, client);
       return res.status(200).json({ ...result, requestId });
@@ -141,13 +151,14 @@ class ApiController {
 
   private async withPerson(req: any, res: any,
     work: (id: string, requestId: string, actor: AuthenticatedSubject) => Promise<unknown>, firstParty = false,
-    write?: (value: unknown) => unknown) {
+    write?: (value: unknown) => unknown, budgetClass?: PrivateBudgetClass) {
     const requestId = typeof req.headers['x-request-id'] === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(req.headers['x-request-id'])
       ? req.headers['x-request-id'] : randomUUID();
     res.setHeader('x-request-id', requestId);
     res.setHeader('cache-control', 'no-store');
     const match = /^Bearer ([^\s]+)$/.exec(req.headers.authorization ?? '');
     if (!match) return res.status(401).json({ error: 'unauthorized', requestId });
+    if (!this.acceptBudget(res, requestBudgets.decideAnonymous('auth-resolution', req.socket?.remoteAddress), requestId)) return;
     let actor;
     try { actor = await this.verifyToken(match[1]!); }
     catch (error) {
@@ -164,10 +175,22 @@ class ApiController {
       const person = await this.identities.resolve(actor);
       if (person.status !== 'active') return res.status(403).json({ error: 'identity_suspended', requestId });
       if (!isCurrentPersonAuthentication(person, actor)) return res.status(401).json({ error: 'session_ended', requestId });
+      if (!this.acceptBudget(res, requestBudgets.decidePrivate(budgetClass ?? (req.method === 'GET' ? 'private-read' : 'invitation-write'),
+        { personId: person.id, clientId: actor.client }), requestId)) return;
       const result = await work(person.id, requestId, actor);
+      // Domain mutations check authority inside their own transactions. This
+      // final bounded read also covers responses with later metadata enrichment.
+      const responseDb = await pool.connect();
+      try {
+        await responseDb.query('BEGIN');
+        await lockRequestAuthentication(responseDb, person.id, actor);
+        await responseDb.query('COMMIT');
+      } catch (error) { await responseDb.query('ROLLBACK'); throw error; }
+      finally { responseDb.release(); }
       console.info(JSON.stringify({ event: 'identity.resolved', requestId, client: actor.client }));
-      return write ? write(result) : res.json(result);
+      return write ? await write(result) : res.json(result);
     } catch (error) {
+      if (error instanceof RequestAuthenticationError) return res.status(error.status).json({ error: error.code, requestId });
       if (error instanceof OrganizationError) return res.status(error.status).json({ error: error.code, requestId });
       if (error instanceof ApplicationError) return res.status(error.status).json({ error: error.code, requestId });
       if (error instanceof PeerSessionError) return res.status(error.status).json({ error: error.code, requestId });
@@ -175,6 +198,29 @@ class ApiController {
       console.error(JSON.stringify({ event: 'identity.unavailable', requestId }));
       return res.status(503).json({ error: 'identity_unavailable', requestId });
     }
+  }
+
+  /** Every platform route uses this explicit wrapper. A path spelling or token
+   * role cannot substitute for the current database grant and signed assurance. */
+  private async withOperatorPerson(req: any, res: any,
+    work: (id: string, requestId: string, actor: AuthenticatedSubject) => Promise<unknown>,
+    write?: (value: unknown) => unknown, budgetClass?: PrivateBudgetClass) {
+    return this.withPerson(req, res, async (id, requestId, actor) => {
+      const before = await operators.access(id, actor);
+      assertOperatorAssurance(actor, before.roles, settings.operatorMfaRequired);
+      const result = await work(id, requestId, actor);
+      const after = await operators.access(id, actor);
+      assertOperatorAssurance(actor, after.roles, settings.operatorMfaRequired);
+      return result;
+    }, true, write, budgetClass);
+  }
+
+  private acceptBudget(res: any, decision: RequestBudgetDecision, requestId?: string): boolean {
+    if (decision.allowed) return true;
+    res.setHeader('cache-control', 'no-store');
+    res.setHeader('retry-after', String(decision.retryAfterSeconds));
+    res.status(decision.status).json({ error: decision.error, ...(requestId ? { requestId } : {}) });
+    return false;
   }
 
   @Get('v1/account/sessions')
@@ -201,7 +247,7 @@ class ApiController {
 
   @Get('v1/contexts')
   contexts(@Req() req: any, @Res() res: any) {
-    return this.withPerson(req, res, id => organizations.list(id), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => organizations.list(id, actor), true);
   }
 
   // Platform authority is separate from organizations, application ownership and
@@ -209,93 +255,93 @@ class ApiController {
   // the live database role on every operator request.
   @Get('v1/admin/access')
   operatorAccess(@Req() req: any, @Res() res: any) {
-    return this.withPerson(req, res, id => operators.access(id), true);
+    return this.withOperatorPerson(req, res, async (id, _requestId, actor) => ({ ...await operators.access(id, actor), ...operatorAssuranceCapability(settings.operatorMfaRequired) }));
   }
 
   @Get('v1/admin/people')
   operatorPeople(@Req() req: any, @Res() res: any) {
-    return this.withPerson(req, res, async (id, _requestId, actor) => {
+    return this.withOperatorPerson(req, res, async (id, _requestId, actor) => {
       await operators.require(id, 'read');
       const query = parseAdminDirectoryQuery(req.query, 'people');
       return operators.people(id, query.q, query.after, query.status, actor);
-    }, true);
+    });
   }
 
   @Get('v1/admin/operators')
   operatorDirectoryList(@Req() req: any, @Res() res: any) {
-    return this.withPerson(req, res, (id, _requestId, actor) => operatorDirectory.list(id, actor, req.query), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => operatorDirectory.list(id, actor, req.query));
   }
 
   @Get('v1/admin/people/:personId')
   operatorPerson(@Req() req: any, @Res() res: any, @Param('personId') personId: string) {
-    return this.withPerson(req, res, id => personControls.detail(id, personId), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => personControls.detail(id, personId, actor));
   }
 
   @Get('v1/admin/people/:personId/relationships/memberships')
   operatorPersonMemberships(@Req() req: any, @Res() res: any, @Param('personId') personId: string) {
-    return this.withPerson(req, res, (id, _requestId, actor) => personRelationships.memberships(id, personId, req.query, actor), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => personRelationships.memberships(id, personId, req.query, actor));
   }
 
   @Get('v1/admin/people/:personId/relationships/applications')
   operatorPersonApplications(@Req() req: any, @Res() res: any, @Param('personId') personId: string) {
-    return this.withPerson(req, res, (id, _requestId, actor) => personRelationships.applications(id, personId, req.query, actor), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => personRelationships.applications(id, personId, req.query, actor));
   }
 
   @Post('v1/admin/people/:personId/status')
   @HttpCode(200)
   operatorPersonStatus(@Req() req: any, @Res() res: any, @Param('personId') personId: string, @Body() body: any) {
-    return this.withPerson(req, res, id => personControls.change(id, personId, body), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => personControls.change(id, personId, body, actor));
   }
 
   @Get('v1/admin/people/:personId/sessions')
   operatorPersonSessions(@Req() req: any, @Res() res: any, @Param('personId') personId: string, @Query('after') after?: string) {
-    return this.withPerson(req, res, id => sessionInspection.list(id, personId, after), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => sessionInspection.list(id, personId, after, actor));
   }
 
   @Post('v1/admin/people/:personId/sessions/:handle/end')
   @HttpCode(200)
   operatorEndPersonSession(@Req() req: any, @Res() res: any, @Param('personId') personId: string,
     @Param('handle') handle: string, @Body() body: any) {
-    return this.withPerson(req, res, id => sessionInspection.end(id, personId, handle, body), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => sessionInspection.end(id, personId, handle, body, actor));
   }
 
   @Get('v1/admin/organizations')
   operatorOrganizations(@Req() req: any, @Res() res: any) {
-    return this.withPerson(req, res, async (id, _requestId, actor) => {
+    return this.withOperatorPerson(req, res, async (id, _requestId, actor) => {
       await operators.require(id, 'read');
       const query = parseAdminDirectoryQuery(req.query, 'organizations');
       return operators.organizations(id, query.q, query.after, query.status, actor);
-    }, true);
+    });
   }
 
   @Get('v1/admin/organizations/:organizationId')
   operatorOrganizationDetail(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
-    return this.withPerson(req, res, id => organizationInspection.detail(id, organizationId), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => organizationInspection.detail(id, organizationId, actor));
   }
 
   @Get('v1/admin/organizations/:organizationId/members')
   operatorOrganizationMembers(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
-    return this.withPerson(req, res, (id, _requestId, actor) => organizationInspection.members(id, organizationId, req.query, actor), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => organizationInspection.members(id, organizationId, req.query, actor));
   }
 
   @Get('v1/admin/organizations/:organizationId/invitations')
   operatorOrganizationInvitations(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string, @Query('after') after?: string) {
-    return this.withPerson(req, res, id => organizationInspection.invitations(id, organizationId, after), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => organizationInspection.invitations(id, organizationId, after, actor));
   }
 
   @Get('v1/admin/organizations/:organizationId/events')
   operatorOrganizationEvents(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string, @Query('after') after?: string) {
-    return this.withPerson(req, res, id => organizationInspection.events(id, organizationId, after), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => organizationInspection.events(id, organizationId, after, actor));
   }
 
   @Get('v1/admin/audit')
   operatorAudit(@Req() req: any, @Res() res: any) {
-    return this.withPerson(req, res, id => auditTools.list(id, req.query), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => auditTools.list(id, req.query, actor));
   }
 
   @Get('v1/admin/audit/export')
   operatorAuditExport(@Req() req: any, @Res() res: any) {
-    return this.withPerson(req, res, id => auditTools.export(id, req.query), true, value => {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => auditTools.export(id, req.query, actor), value => {
       const result = value as Awaited<ReturnType<AuditToolsStore['export']>>;
       res.setHeader('content-type', 'text/csv; charset=utf-8');
       res.setHeader('content-disposition', `attachment; filename="${auditCsvFilename}"`);
@@ -303,147 +349,146 @@ class ApiController {
       res.setHeader('x-accesslobby-export-count', String(result.count));
       res.setHeader('x-accesslobby-export-truncated', String(result.truncated));
       return res.status(200).send(result.csv);
-    });
+    }, 'expensive-export');
   }
 
   @Get('v1/admin/applications/:applicationId/launch')
   operatorApplicationLaunch(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
-    return this.withPerson(req, res, id => applicationLaunch.get(id, appId), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationLaunch.get(id, appId, actor));
   }
 
   @Post('v1/admin/applications/:applicationId/launch')
   @HttpCode(200)
   operatorSetApplicationLaunch(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
-    return this.withPerson(req, res, id => applicationLaunch.set(id, appId, body), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationLaunch.set(id, appId, body, actor));
   }
 
   @Get('v1/admin/applications')
   operatorApplications(@Req() req: any, @Res() res: any) {
-    return this.withPerson(req, res, async (id, _requestId, actor) => {
+    return this.withOperatorPerson(req, res, async (id, _requestId, actor) => {
       await operators.require(id, 'read');
       const query = parseAdminDirectoryQuery(req.query, 'applications');
       return applicationReviews.list(id, query.q, query.after, query.status, actor);
-    }, true);
+    });
   }
 
   @Get('v1/admin/applications/:applicationId')
   operatorApplication(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
-    return this.withPerson(req, res, id => applicationReviews.detail(id, appId), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationReviews.detail(id, appId, actor));
   }
 
   @Get('v1/admin/applications/:applicationId/readiness')
   operatorApplicationReadiness(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
-    return this.withPerson(req, res, async (id, _requestId, actor) => {
+    return this.withOperatorPerson(req, res, async (id, _requestId, actor) => {
       await operators.require(id, 'read');
       if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_admin_query');
       return applicationReadiness.detail(id, appId, actor);
-    }, true);
+    });
   }
 
   @Get('v1/admin/applications/:applicationId/suspension')
   operatorApplicationSuspension(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
-    return this.withPerson(req, res, id => applicationSuspension.detail(id, appId), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationSuspension.detail(id, appId, actor));
   }
 
   @Post('v1/admin/applications/:applicationId/suspension')
   @HttpCode(200)
   operatorSuspendApplication(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
-    return this.withPerson(req, res, id => applicationSuspension.suspend(id, appId, body), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationSuspension.suspend(id, appId, body, actor));
   }
 
   @Post('v1/admin/applications/:applicationId/review')
   @HttpCode(200)
   operatorReview(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
-    return this.withPerson(req, res, id => applicationReviews.record(id, appId, body), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationReviews.record(id, appId, body, actor));
   }
 
   @Get('v1/admin/activation-jobs')
   operatorActivationJobs(@Req() req: any, @Res() res: any, @Query('after') after?: string) {
-    return this.withPerson(req, res, id => activationJobs.list(id, after), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => activationJobs.list(id, after, actor));
   }
 
   @Get('v1/admin/activation-jobs/:jobId')
   operatorActivationJob(@Req() req: any, @Res() res: any, @Param('jobId') jobId: string) {
-    return this.withPerson(req, res, id => activationJobs.detail(id, jobId), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => activationJobs.detail(id, jobId, actor));
   }
 
   @Post('v1/admin/applications/:applicationId/activation-jobs')
   @HttpCode(202)
   operatorQueueActivation(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
-    return this.withPerson(req, res, id => activationJobs.enqueue(id, appId, body), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => activationJobs.enqueue(id, appId, body, actor));
   }
 
   @Post('v1/admin/activation-jobs/:jobId/retry')
   @HttpCode(202)
   operatorRetryActivation(@Req() req: any, @Res() res: any, @Param('jobId') jobId: string, @Body() body: any) {
-    return this.withPerson(req, res, id => activationJobs.retry(id, jobId, body), true);
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => activationJobs.retry(id, jobId, body, actor));
   }
 
   @Get('v1/my-organizations')
   myOrganizations(@Req() req: any, @Res() res: any) {
     res.setHeader('cache-control', 'no-store');
-    return this.withPerson(req, res, async (id, requestId) => ({
+    return this.withPerson(req, res, async (id, requestId, actor) => ({
       contract: 'accesslobby.memberships.v0.1',
       person: { id },
-      organizations: await organizations.activeMemberships(id),
+      organizations: await organizations.activeMemberships(id, actor),
       requestId,
     }));
   }
 
   @Post('v1/applications')
   requestApplication(@Req() req: any, @Res() res: any, @Body() body: any) {
-    return this.withPerson(req, res, id => applications.request(id, body), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => applications.request(id, body, actor), true, undefined, 'app-registration-write');
   }
 
   @Get('v1/applications/mine')
   myApplications(@Req() req: any, @Res() res: any) {
-    return this.withPerson(req, res, async id => ({ contract: 'accesslobby.applications.v0.1',
-      applications: await applications.mine(id) }), true);
+    return this.withPerson(req, res, async (id, _requestId, actor) => ({ contract: 'accesslobby.applications.v0.1',
+      applications: await applications.mine(id, actor) }), true);
   }
 
   @Post('v1/applications/:applicationId/verify-origin')
   verifyApplicationOrigin(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
-    return this.withPerson(req, res, id => applications.verifyOrigin(id, appId), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => applications.verifyOrigin(id, appId, actor), true);
   }
 
   @Get('v1/applications/visible')
   visibleApplications(@Req() req: any, @Res() res: any) {
-    return this.withPerson(req, res, async id => {
-      const visible = await applications.visible(id);
-      const links = await applicationLaunch.forApplications(visible.filter(app => app.admitted === true).map(app => app.id));
-      return { contract: 'accesslobby.applications.v0.1', applications: visible.map(app => ({ ...app,
-        ...(app.admitted === true && links.has(app.id) ? { launchUrl: links.get(app.id) } : {}),
-      })) };
-    }, true);
+    // The final response check precedes this fully fenced metadata transaction;
+    // no later launch lookup can outlive the grant or current authentication.
+    return this.withPerson(req, res, async (id, _requestId, actor) => ({ id, actor }), true, async value => {
+      const { id, actor } = value as { id: string; actor: AuthenticatedSubject };
+      return res.json({ contract: 'accesslobby.applications.v0.1', applications: await applications.visible(id, actor, true) });
+    });
   }
 
   @Get('v1/application-entry')
   applicationEntry(@Req() req: any, @Res() res: any) {
     return this.withPerson(req, res, async (id, requestId, actor) => ({
-      contract: 'accesslobby.app-entry.v0.1', ...await applications.entry(id, actor.client), requestId,
+      contract: 'accesslobby.app-entry.v0.1', ...await applications.entry(id, actor.client, actor), requestId,
     }));
   }
 
   @Get('v1/applications/:applicationId')
   ownerApplication(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
-    return this.withPerson(req, res, id => applicationLifecycle.detail(id, appId), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationLifecycle.detail(id, appId, actor), true);
   }
 
   @Patch('v1/applications/:applicationId')
   ownerEditApplication(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
-    return this.withPerson(req, res, id => applicationLifecycle.edit(id, appId, body), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationLifecycle.edit(id, appId, body, actor), true);
   }
 
   @Post('v1/applications/:applicationId/cancel')
   @HttpCode(200)
   ownerCancelApplication(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
-    return this.withPerson(req, res, id => applicationLifecycle.cancel(id, appId, body), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationLifecycle.cancel(id, appId, body, actor), true);
   }
 
   @Post('v1/applications/:applicationId/resubmit')
   @HttpCode(200)
   ownerResubmitApplication(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
-    return this.withPerson(req, res, id => applicationLifecycle.resubmit(id, appId, body), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationLifecycle.resubmit(id, appId, body, actor), true);
   }
 
   @Post('v1/applications/:applicationId/grants')
@@ -472,7 +517,7 @@ class ApiController {
       res.setHeader('x-accesslobby-export-count', String(result.count));
       res.setHeader('x-accesslobby-export-truncated', String(result.truncated));
       return res.status(200).send(result.csv);
-    });
+    }, 'expensive-export');
   }
 
   @Get('v1/account/application-access')
@@ -498,17 +543,17 @@ class ApiController {
 
   @Post('v1/organizations')
   createOrganization(@Req() req: any, @Res() res: any, @Body() body: any) {
-    return this.withPerson(req, res, id => organizations.create(id, body?.name), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => organizations.create(id, body?.name, actor), true);
   }
 
   @Get('v1/organizations/:organizationId')
   organization(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
-    return this.withPerson(req, res, id => organizations.detail(id, this.id(orgId)), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => organizations.detail(id, this.id(orgId), actor), true);
   }
 
   @Post('v1/organizations/:organizationId/invitations')
   invite(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: any) {
-    return this.withPerson(req, res, id => organizations.invite(id, this.id(orgId), body?.personId, body?.role), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => organizations.invite(id, this.id(orgId), body?.personId, body?.role, actor), true);
   }
 
   @Post('v1/invitations/:invitationId/respond')
@@ -518,17 +563,17 @@ class ApiController {
 
   @Delete('v1/organizations/:organizationId/invitations/:invitationId')
   revokeInvitation(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('invitationId') invitationId: string) {
-    return this.withPerson(req, res, id => organizations.revoke(id, this.id(orgId), this.id(invitationId)), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => organizations.revoke(id, this.id(orgId), this.id(invitationId), actor), true);
   }
 
   @Patch('v1/organizations/:organizationId/members/:personId')
   updateMember(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('personId') personId: string, @Body() body: any) {
-    return this.withPerson(req, res, id => organizations.changeRole(id, this.id(orgId), this.id(personId), body?.role), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => organizations.changeRole(id, this.id(orgId), this.id(personId), body?.role, actor), true);
   }
 
   @Delete('v1/organizations/:organizationId/members/:personId')
   removeMember(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('personId') personId: string) {
-    return this.withPerson(req, res, id => organizations.leaveOrRemove(id, this.id(orgId), this.id(personId)), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => organizations.leaveOrRemove(id, this.id(orgId), this.id(personId), actor), true);
   }
 
   private id(value: string) {

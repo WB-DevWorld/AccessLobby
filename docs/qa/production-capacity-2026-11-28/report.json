@@ -1,0 +1,286 @@
+{
+  "contract": "accesslobby.production-capacity.v0.1",
+  "result": "PASS",
+  "startedAt": "2026-11-28T20:04:00.412Z",
+  "scope": "owned isolated local API and PostgreSQL; synthetic signed issuer; controlled cohort only",
+  "staging": "NOT RUN",
+  "production": "NOT RUN",
+  "liveIam": "NOT RUN",
+  "productionCapacity": "NOT QUALIFIED",
+  "sla": "NOT DEFINED",
+  "syntheticTokenLifetimeSeconds": 300,
+  "requestDeadlineMs": 8000,
+  "responseLimitsBytes": {
+    "json": 131072,
+    "csv": 1048576
+  },
+  "requestAccounting": "all HTTP requests issued by this helper, including fixture creation and negative controls; caller health checks and other helpers excluded",
+  "configuredApiPoolMax": {
+    "value": 10,
+    "basis": "joined caller candidate database factory; not an inferred saturation limit"
+  },
+  "latencyDefinition": "request start through full bounded body read, parsing, privacy and result validation; nearest-rank percentiles; no warmup excluded",
+  "cleanup": "caller drops its entire owned schema; no shared rows changed",
+  "checks": [
+    {
+      "name": "capacity initial identity cohort resolves 12 fresh subjects twice with concurrency 4 and no duplicate people",
+      "result": "PASS"
+    },
+    {
+      "name": "capacity repeat identity resolution observes 48 successful requests with concurrency 4",
+      "result": "PASS"
+    },
+    {
+      "name": "capacity operator paging returns only the 51 owned filtered people across 25 row pages",
+      "result": "PASS"
+    },
+    {
+      "name": "capacity owner grant paging stays bounded at 25 rows and returns exact owned first second and tail pages",
+      "result": "PASS"
+    },
+    {
+      "name": "capacity owner CSV exports remain private bounded and explicitly truncated at 1000 of 1001 stored grants",
+      "result": "PASS"
+    },
+    {
+      "name": "capacity authorization denies anonymous ordinary foreign expired and currently revoked actors without private rows",
+      "result": "PASS"
+    }
+  ],
+  "workloads": {
+    "fixture_setup": {
+      "requests": 1,
+      "errors": 0,
+      "statusCounts": {
+        "201": 1
+      },
+      "errorCategories": {},
+      "concurrencyLimit": 1,
+      "peakInFlight": 1,
+      "elapsedMs": 20.132,
+      "latencyMs": {
+        "p50": 20.132,
+        "p95": 20.132,
+        "max": 20.132
+      },
+      "responseBytes": {
+        "total": 395,
+        "max": 395
+      },
+      "responseRows": {
+        "total": 0,
+        "max": 0
+      }
+    },
+    "identity_initial": {
+      "requests": 24,
+      "errors": 0,
+      "statusCounts": {
+        "200": 24
+      },
+      "errorCategories": {},
+      "concurrencyLimit": 4,
+      "peakInFlight": 4,
+      "elapsedMs": 34.492,
+      "latencyMs": {
+        "p50": 4.712,
+        "p95": 10.958,
+        "max": 11.254
+      },
+      "responseBytes": {
+        "total": 3936,
+        "max": 164
+      },
+      "responseRows": {
+        "total": 24,
+        "max": 1
+      }
+    },
+    "identity_existing": {
+      "requests": 48,
+      "errors": 0,
+      "statusCounts": {
+        "200": 48
+      },
+      "errorCategories": {},
+      "concurrencyLimit": 4,
+      "peakInFlight": 4,
+      "elapsedMs": 42.934,
+      "latencyMs": {
+        "p50": 3.302,
+        "p95": 5.532,
+        "max": 5.838
+      },
+      "responseBytes": {
+        "total": 7872,
+        "max": 164
+      },
+      "responseRows": {
+        "total": 48,
+        "max": 1
+      }
+    },
+    "operator_paging": {
+      "requests": 24,
+      "errors": 0,
+      "statusCounts": {
+        "200": 24
+      },
+      "errorCategories": {},
+      "concurrencyLimit": 4,
+      "peakInFlight": 4,
+      "elapsedMs": 46.321,
+      "latencyMs": {
+        "p50": 7.22,
+        "p95": 10.882,
+        "max": 12.974
+      },
+      "responseBytes": {
+        "total": 61696,
+        "max": 3750
+      },
+      "responseRows": {
+        "total": 408,
+        "max": 25
+      }
+    },
+    "owner_grant_paging": {
+      "requests": 24,
+      "errors": 0,
+      "statusCounts": {
+        "200": 24
+      },
+      "errorCategories": {},
+      "concurrencyLimit": 4,
+      "peakInFlight": 4,
+      "elapsedMs": 35.545,
+      "latencyMs": {
+        "p50": 5.221,
+        "p95": 8.815,
+        "max": 9.235
+      },
+      "responseBytes": {
+        "total": 106144,
+        "max": 6370
+      },
+      "responseRows": {
+        "total": 408,
+        "max": 25
+      }
+    },
+    "owner_csv": {
+      "requests": 8,
+      "errors": 0,
+      "statusCounts": {
+        "200": 8
+      },
+      "errorCategories": {},
+      "concurrencyLimit": 2,
+      "peakInFlight": 2,
+      "elapsedMs": 52.871,
+      "latencyMs": {
+        "p50": 11.02,
+        "p95": 16.628,
+        "max": 16.628
+      },
+      "responseBytes": {
+        "total": 1169040,
+        "max": 146130
+      },
+      "responseRows": {
+        "total": 8000,
+        "max": 1000
+      }
+    },
+    "negative_authorization": {
+      "requests": 7,
+      "errors": 0,
+      "statusCounts": {
+        "200": 1,
+        "401": 2,
+        "403": 2,
+        "404": 2
+      },
+      "errorCategories": {},
+      "concurrencyLimit": 1,
+      "peakInFlight": 1,
+      "elapsedMs": 14.119,
+      "latencyMs": {
+        "p50": 1.821,
+        "p95": 2.777,
+        "max": 2.777
+      },
+      "responseBytes": {
+        "total": 6858,
+        "max": 6370
+      },
+      "responseRows": {
+        "total": 25,
+        "max": 25
+      }
+    }
+  },
+  "source": {
+    "commit": "b4229cc1839a73b3cb36accff7e77a2d037c3bdf",
+    "dirtyWorktree": true,
+    "helperSha256": "bc71796b879962c9b73d226e5b16b9104e6aaf59db8276ce2729218849a95f6f",
+    "apiSourceSha256": "b38f18bf120bf425c0d2683fa76006fa7bd9a61568e5cb30c46ebb1df0e264cf",
+    "apiCompiledSha256": "a01178c5a3e0c50632b1231b3ac92c85111274153ae67c68f3b823f63168f2ac",
+    "dependencyLockSha256": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff"
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "arch": "x64",
+    "logicalCpus": 9,
+    "availableParallelism": 9,
+    "hostMemoryBytes": 10451427328,
+    "postgresVersionNum": 170011,
+    "postgresMaxConnections": 100,
+    "callerResidentBytesAtStart": 58253312,
+    "loopbackOnly": true,
+    "schemaIsolationVerified": true,
+    "callerResidentBytesAtEnd": 85659648
+  },
+  "dataBefore": {
+    "persons": 0,
+    "subject_links": 0,
+    "applications": 0,
+    "grants": 0,
+    "schemaTableAndIndexBytes": 598016
+  },
+  "fixture": {
+    "prelinkedActors": 3,
+    "unresolvedIdentitySubjects": 12,
+    "directoryPersons": 51,
+    "grantPersons": 1001,
+    "applications": 1,
+    "grants": 1001,
+    "roles": 1,
+    "signed300secondTokens": 15,
+    "expiredNegativeTokens": 1,
+    "priorActivation": "synthetic SQL fixture; no live activation"
+  },
+  "dataWithFixture": {
+    "persons": 1055,
+    "subject_links": 3,
+    "applications": 1,
+    "grants": 1001,
+    "schemaTableAndIndexBytes": 1097728
+  },
+  "dataAfter": {
+    "persons": 1067,
+    "subject_links": 15,
+    "applications": 1,
+    "grants": 1001,
+    "schemaTableAndIndexBytes": 1097728
+  },
+  "sourceUnchanged": true,
+  "completedAt": "2026-11-28T20:04:00.709Z",
+  "http": {
+    "requests": 136,
+    "completedResponses": 136,
+    "errors": 0
+  },
+  "interpretation": "Single short local controlled-cohort observation. No saturation point, sustained demand, production hardware, distributed network, live IAM or production SLA is qualified."
+}

@@ -1,0 +1,11 @@
+[Unit]
+Description=AccessLobby protected configuration backup schedule
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 UTC
+RandomizedDelaySec=300
+Persistent=true
+Unit=accesslobby-backup@configuration.service
+
+[Install]
+WantedBy=timers.target

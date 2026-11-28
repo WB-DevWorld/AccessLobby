@@ -1,0 +1,22 @@
+{
+  "recordedAt": "2026-11-28T20:55:07.689230+00:00",
+  "scope": "fresh unauthenticated public health only; no feature or deployment acceptance inferred",
+  "checks": [
+    {
+      "path": "/health/live",
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+      }
+    },
+    {
+      "path": "/health/ready",
+      "status": 200,
+      "body": {
+        "status": "ready",
+        "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+      }
+    }
+  ]
+}

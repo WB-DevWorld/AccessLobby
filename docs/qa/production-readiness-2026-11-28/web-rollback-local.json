@@ -1,0 +1,253 @@
+{
+  "contract": "accesslobby.production-web-rollback.v1",
+  "result": "PASS",
+  "observedAt": "2026-11-28T19:54:10.639Z",
+  "completedAt": "2026-11-28T19:54:29.298Z",
+  "observedElapsedMs": 18658,
+  "candidateSource": "3ac2df7db0131b7f5c9fedce7b6b574d5b1f3891",
+  "dirtyCandidate": true,
+  "sourceUnchanged": true,
+  "candidateBinariesUnchanged": true,
+  "sources": {
+    "infra/scripts/production-web-rollback.mjs": "d2a66d0b70e6333a39738a26e3fc42be30758f1379ec9648c8b396fdccd98500",
+    "infra/scripts/production-web-rollback-archive.mjs": "b31420833be46904686e6271661919817bc28d88737005165ba1c61735df168b",
+    "apps/web/lib/session-receipt.ts": "f0dfd8e7d3511eea5e837e86a241765a5020f1e595704fde592957516a09105d",
+    "apps/web/lib/current-identity.ts": "7c104ac225ddad17d3171fb82b8f5380435681c9a476329137fd141a723516c0",
+    "apps/web/app/auth/callback/route.ts": "8c007fc4a24e59dc2796656f5b197f30f06074f1334764bd7631c1e795f12c88",
+    "apps/api/src/main.ts": "9138750a2f9ca52437fb73b92fa11010d6dbe8c1b096204d13f562869de108e2"
+  },
+  "checks": [
+    {
+      "name": "previous web and API binaries are built from the exact owned public Git archive without running old migrations",
+      "result": "PASS",
+      "elapsedMs": 12804
+    },
+    {
+      "name": "API-first deployment preserves the actual old web legacy profile and durable identity",
+      "result": "PASS",
+      "elapsedMs": 1027
+    },
+    {
+      "name": "genuine candidate nested receipt ending is enforced before rollback without mutating the saved cookie",
+      "result": "PASS",
+      "elapsedMs": 1135
+    },
+    {
+      "name": "actual previous web reader rejects ended and unended nested cookies on protected reads and mutations",
+      "result": "PASS",
+      "elapsedMs": 570
+    },
+    {
+      "name": "fresh old-profile sign-in succeeds only through a new genuine flow and old web precedes old API rollback",
+      "result": "PASS",
+      "elapsedMs": 682
+    },
+    {
+      "name": "new web with old API is explicitly unsupported and fails closed for negotiated cookies and fresh login",
+      "result": "PASS",
+      "elapsedMs": 534
+    },
+    {
+      "name": "API-first roll-forward permits fresh candidate authentication without reviving the ended cookie or losing audit data",
+      "result": "PASS",
+      "elapsedMs": 945
+    }
+  ],
+  "summary": {
+    "previousSource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+    "candidateSource": "3ac2df7db0131b7f5c9fedce7b6b574d5b1f3891",
+    "localOnly": true,
+    "syntheticIssuer": true,
+    "liveIam": "NOT RUN",
+    "staging": "NOT RUN",
+    "tokenLifetimeSeconds": 300,
+    "oldMigratorRun": false,
+    "downMigrationRun": false,
+    "newWebOldApiSupported": false,
+    "previousReleaseSecurityApproved": false,
+    "availabilityRehearsalOnly": true,
+    "candidateBinaries": {
+      "api": "c5b4f91de91cd823f03f24da6e1e27ae42a1a8f5405320e25b1bab6d76c16077",
+      "webServer": "1c7dd7077ec9503195abff2eebed7ff283106e02ef78a1fcc11b74f2e68f1322",
+      "webAccount": "32e350d5cd2558a8034be83f7793def4c6202c31e038edd13df138f4f2fa30a2",
+      "webCallback": "9542c230466a66c18d005934845db0a9c1e912279436597849580c327dbf5c31"
+    },
+    "candidateBuildProvidedByCaller": true,
+    "order": [
+      {
+        "web": "stopped",
+        "api": "candidate"
+      },
+      {
+        "web": "previous",
+        "api": "candidate"
+      },
+      {
+        "web": "candidate",
+        "api": "candidate"
+      },
+      {
+        "web": "candidate",
+        "api": "candidate"
+      },
+      {
+        "web": "previous",
+        "api": "candidate"
+      },
+      {
+        "web": "previous",
+        "api": "previous"
+      },
+      {
+        "web": "candidate",
+        "api": "previous"
+      },
+      {
+        "web": "candidate",
+        "api": "candidate"
+      }
+    ],
+    "shutdowns": [
+      {
+        "binary": "web",
+        "version": "previous",
+        "forced": false,
+        "elapsedMs": 8
+      },
+      {
+        "binary": "web",
+        "version": "candidate",
+        "forced": false,
+        "elapsedMs": 8
+      },
+      {
+        "binary": "web",
+        "version": "candidate",
+        "forced": false,
+        "elapsedMs": 6
+      },
+      {
+        "binary": "api",
+        "version": "candidate",
+        "forced": false,
+        "elapsedMs": 8
+      },
+      {
+        "binary": "web",
+        "version": "previous",
+        "forced": false,
+        "elapsedMs": 10
+      },
+      {
+        "binary": "api",
+        "version": "previous",
+        "forced": false,
+        "elapsedMs": 5
+      },
+      {
+        "binary": "api",
+        "version": "candidate",
+        "forced": false,
+        "elapsedMs": 9
+      },
+      {
+        "binary": "web",
+        "version": "candidate",
+        "forced": false,
+        "elapsedMs": 7
+      },
+      {
+        "binary": "api",
+        "version": "previous",
+        "forced": false,
+        "elapsedMs": 0
+      },
+      {
+        "binary": "web",
+        "version": "previous",
+        "forced": false,
+        "elapsedMs": 0
+      },
+      {
+        "binary": "web",
+        "version": "candidate",
+        "forced": false,
+        "elapsedMs": 0
+      },
+      {
+        "binary": "web",
+        "version": "candidate",
+        "forced": false,
+        "elapsedMs": 0
+      },
+      {
+        "binary": "web",
+        "version": "previous",
+        "forced": false,
+        "elapsedMs": 0
+      },
+      {
+        "binary": "api",
+        "version": "candidate",
+        "forced": false,
+        "elapsedMs": 0
+      }
+    ],
+    "previousBinary": {
+      "source": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "sources": {
+        "apps/web/lib/current-identity.ts": "18f8ef8693988ffb8cf502bddfd9cdc316eb873034a6d1ac9a303fce0f7ff65c",
+        "apps/web/lib/oidc.ts": "737b328c3f87c2cc98b0199ac431e9b544f901086c5a1323df4ce66a3cd7e34a",
+        "apps/web/app/auth/callback/route.ts": "b0acbbc323e8bb389547aa80d479ce631c7053d03e34bed2b6edd5823f7ba648",
+        "apps/web/app/account/page.tsx": "5bae00ced621dbca42d20991b2ea3dd7f28e9215933c560cd6e37235be4ff2bd",
+        "apps/web/components/ui.tsx": "05fae03855f69c42421e9eaf19aa29147a882305e88088ef7d01f967886c3b83",
+        "apps/api/src/main.ts": "9df0d6fc59d9f0916834ce0d6f3f00579d66302d08cb69d422468b19713ce89c",
+        "apps/web/package.json": "4f62ae39bfd1bcdb1baac332626e819eaf11d2059778fe15a7dbd55d5b72f640",
+        "apps/api/package.json": "70da478623354d644dde7e0ae8027918153a6685811ab9a418f56511d2ca83c2"
+      },
+      "binaries": {
+        "webServer": "1c331835f79133b5ad7b53d218722cc32e0bd5a0e3ed7ee7ac6d480163b8ba15",
+        "webAccount": "094eb82c74385b3cf92094b7df0d68d4b6b62b3dee9aaca9b6352ed44c7313d7",
+        "apiServer": "ab78ba1c0806ce99ef54a23e1ad999023b656882a4f8597bb449e95918e917c5"
+      },
+      "archiveVerified": true,
+      "productSourcesUnchanged": true,
+      "dependencyManifestsMatch": true,
+      "oldMigratorRun": false,
+      "portableImageQualified": false
+    },
+    "apiFirstLegacyProfile": true,
+    "candidateEndingObserved": true,
+    "actualPreviousReaderDeniedNestedCookie": true,
+    "actualPreviousReaderDeniedEndedCookie": true,
+    "freshOldProfileAuthentication": true,
+    "webBeforeApiRollback": true,
+    "unsupportedNegotiatedCookieDenied": true,
+    "unsupportedFreshNegotiationFailedClosed": true,
+    "apiFirstRollForward": true,
+    "dataAndHistoryPreserved": true,
+    "pkceExchanges": 6,
+    "realStatusRequests": 7,
+    "runtimeErrors": 0,
+    "manifest": [
+      "001_identity.sql",
+      "002_session_revocation.sql",
+      "003_organizations.sql",
+      "004_applications.sql",
+      "005_peer_session_receipts.sql",
+      "006_wordpress_platform.sql",
+      "009_platform_operators.sql",
+      "010_application_reviews.sql",
+      "011_person_controls.sql",
+      "012_application_lifecycle.sql",
+      "013_activation_jobs.sql",
+      "014_application_suspension.sql",
+      "015_session_inspection.sql",
+      "016_application_launch.sql",
+      "017_account_sessions.sql"
+    ],
+    "retainedMigrationCount": 15,
+    "ownedCleanupVerified": true,
+    "quiescedFixtureGracefulShutdownObserved": true
+  }
+}

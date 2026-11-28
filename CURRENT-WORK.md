@@ -1,3 +1,15 @@
+## 72-active-hour mission: integrated implementation and qualified-release hold — 2026-11-28 UTC
+
+The owner gave standing execution authorization and then directed finalizing the existing AccessLobby/Cursor setup. The complete brief was read; all60 original work-package definitions and a single union-of-active-intervals72hour clock are persisted in [the canonical mission](docs/production-readiness/README.md). Earlier history, waits and unknown intervals are excluded; parallel workers count once.
+
+PR91/main3ac2df7 and its exact CI/publication were reconciled rather than rebuilt. Fresh public live/ready at20:55UTC still return8f63578; remote qualification remains20595397. Historical3ac2 promotion instructions were marked superseded. Root made no live realm/role/DNS/SMTP/WordPress/deployment mutation. Cursor alone owns those serialized live lanes through [the current batch](docs/production-readiness/cursor-batch-01.md).
+
+The combined source fixes stale authentication after queued private work, real receipt/grant deadlines, first-login/database failure bounds, signed protocol claims and concurrent migrations; adds genuine native recovery/MFA/API qualification, manual operator verification and protected authentication invalidation; implements bounded request budgets, encrypted backup/readback/retention and monitoring/timers; retains actual90second outage and old/new binary/session rollback rehearsals; and shortens four administrative/app-owner pages while preserving controls/confirmations. Native organization forms now render authorized content without a client-only route reveal.
+
+Combined localAPI225/web205/reference41 tests pass; production UI15 and verification-browser10groups pass within their documented synthetic/owned scope. The [evidence package](docs/qa/production-readiness-2026-11-28/README.md) separates component snapshots, required exact-source CI, native engine, images, actual host and human/device acceptance. Node/NGINX same-line security source updates require newly qualified images; publishing is not promotion. Operator MFA remains defaultfalse until genuine engine/enrollment/recovery acceptance.
+
+Production remains NO-GO: exact candidate CI/image/native qualification, applicable staging activation/consumer/owner journeys, private IAM route, current offhost schedules/full IAM recovery/rollback, monitoring response, human MFA and installed mobile gates remain open. Source tools, documentation and health do not fill them. Preserve all existing owner grants, SMTP/token/policy settings, accepted WordPress mappings/accounts/orders/roles and later legitimate activity. Issues59/72/74/76/85/90 stay open for their remaining Definitions of Done.
+
 # Execution ledger — MVP-0
 
 ## PR91 first-head CI and exact mount comparison correction — 2026-11-28 UTC

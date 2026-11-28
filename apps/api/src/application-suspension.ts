@@ -1,3 +1,5 @@
+import { currentOperatorAuthentication } from './operator-authentication.js';
+import type { AuthenticatedSubject } from './auth.js';
 import type { Pool, PoolClient } from 'pg';
 import { OperatorError, OperatorStore, validOperatorReference } from './operators.js';
 import { validId } from './organizations.js';
@@ -26,15 +28,18 @@ function envelope(app: ApplicationRow, maySuspend = true) {
 export class ApplicationSuspensionStore {
   constructor(private readonly pool: Pool, private readonly operators: OperatorStore) {}
 
-  async detail(actor: string, target: string) {
-    const roles = await this.operators.require(actor, 'read');
-    if (!validId(target)) return fail(404, 'application_not_found');
-    const result = await this.pool.query<ApplicationRow>(`SELECT ${columns} FROM applications WHERE id=$1`, [target]);
-    if (!result.rows[0]) return fail(404, 'application_not_found');
-    return envelope(result.rows[0], roles.includes('application_operator'));
+  async detail(actor: string, target: string, auth?: AuthenticatedSubject) {
+    await this.operators.require(actor, 'read');
+    return this.operators.read(actor, async db => {
+      if (!validId(target)) return fail(404, 'application_not_found');
+      const result = await db.query<ApplicationRow>(`SELECT ${columns} FROM applications WHERE id=$1`, [target]);
+      if (!result.rows[0]) return fail(404, 'application_not_found');
+      const roles = (await db.query<{ role: string }>('SELECT role FROM platform_operator_roles WHERE person_id=$1 AND revoked_at IS NULL', [actor])).rows.map(row => row.role);
+      return envelope(result.rows[0], roles.includes('application_operator'));
+    }, auth);
   }
 
-  async suspend(actor: string, target: string, input: unknown) {
+  async suspend(actor: string, target: string, input: unknown, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'activate');
     if (!validId(target)) return fail(404, 'application_not_found');
     if (!input || typeof input !== 'object' || Array.isArray(input)) return fail(400, 'invalid_application_suspension');
@@ -48,11 +53,13 @@ export class ApplicationSuspensionStore {
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN');
+      await db.query("SET LOCAL statement_timeout = '5000ms'");
       // Same lock order as lifecycle/provisioning: application, then people,
       // then grants. Current authority remains locked through audit commit.
       const result = await db.query<ApplicationRow>(`SELECT ${columns} FROM applications WHERE id=$1 FOR UPDATE`, [target]);
       const app = result.rows[0];
       await this.lockAuthority(db, actor);
+      await currentOperatorAuthentication(db, actor, auth);
       if (!app) return fail(404, 'application_not_found');
       if (protectedClients.has(app.client_id)) return fail(403, 'protected_application');
       if (body.confirmationClientId !== app.client_id) return fail(409, 'suspension_confirmation_mismatch');
@@ -60,6 +67,7 @@ export class ApplicationSuspensionStore {
         app.suspended_by === actor.toLowerCase() && app.suspension_reference === body.reference &&
         BigInt(app.administration_version) === BigInt(body.expectedVersion) + 1n;
       if (sameRetry) {
+        await currentOperatorAuthentication(db, actor, auth);
         await db.query('COMMIT');
         return { ...envelope(app), changed: false };
       }
@@ -74,6 +82,7 @@ export class ApplicationSuspensionStore {
         VALUES($1,$2,'application.suspended')`, [target, actor]);
       await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
         VALUES($1,'application.suspended','application',$2,$3)`, [actor, target, body.reference]);
+      await currentOperatorAuthentication(db, actor, auth);
       await db.query('COMMIT');
       return { ...envelope(updated.rows[0]!), changed: true };
     } catch (error) { await db.query('ROLLBACK'); throw error; }

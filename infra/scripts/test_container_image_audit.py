@@ -1,0 +1,433 @@
+"""Source-only adversarial tests. These never download or execute a scanner."""
+from contextlib import redirect_stdout
+from copy import deepcopy
+from datetime import datetime, timedelta, timezone
+import io
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from infra.scripts import container_image_audit as audit
+
+
+NOW = datetime(2026, 11, 28, 20, 0, tzinfo=timezone.utc)
+IMAGE = "sha256:" + "a" * 64
+PRIVATE = "SESSION_SECRET=never-export-image-config-or-provider-values"
+
+
+def db_metadata():
+    def database(schema):
+        return {"Version": schema, "UpdatedAt": (NOW - timedelta(hours=1)).isoformat(),
+                "NextUpdate": (NOW + timedelta(hours=5)).isoformat(), "DownloadedAt": NOW.isoformat()}
+    return {"Version": audit.SCANNER_VERSION, "VulnerabilityDB": database(2), "JavaDB": database(1),
+            "ImageConfig": PRIVATE}
+
+
+def report(*, role="api", severity=None, fixed=""):
+    package = {"Name": "org.keycloak:keycloak-core", "Version": "26.7.4"} if role == "iam" else {
+        "Name": "jose", "Version": "6.2.12"}
+    package.update({"Path": PRIVATE, "Layer": {"DiffID": PRIVATE}})
+    result = {"SchemaVersion": 2, "Trivy": {"Version": audit.SCANNER_VERSION},
+              "CreatedAt": NOW.isoformat(), "ArtifactType": "container_image", "ArtifactName": IMAGE,
+              "Metadata": {"ImageID": IMAGE, "OS": {"Family": "alpine", "Name": "3.24.0"},
+                           "ImageConfig": {"config": {"Env": [PRIVATE]}}, "RepoTags": [PRIVATE]},
+              "Results": [{"Class": "os-pkgs", "Type": "alpine", "Target": PRIVATE,
+                           "Packages": [{"Name": "musl", "Version": "1.2.5-r10", "FilePath": PRIVATE}]},
+                          {"Class": "lang-pkgs", "Type": "jar" if role == "iam" else "node-pkg",
+                           "Target": PRIVATE, "Packages": [package]}]}
+    if severity:
+        result["Results"][1]["Vulnerabilities"] = [{"VulnerabilityID": "CVE-2026-12345",
+            "PkgName": package["Name"], "InstalledVersion": package["Version"], "Severity": severity,
+            "FixedVersion": fixed, "Description": PRIVATE, "PkgPath": PRIVATE,
+            "PrimaryURL": "https://nvd.nist.gov/vuln/detail/CVE-2026-12345"}]
+    return result
+
+
+def build_text(**overrides):
+    fields = {"GOOS": "linux", "GOARCH": "amd64", "vcs.revision": audit.SCANNER_COMMIT,
+              "vcs.modified": "false"}
+    fields.update(overrides)
+    return ("/private/path/trivy: go1.27.1\n\tpath\tgithub.com/aquasecurity/trivy/cmd/trivy\n"
+            "\tmod\tgithub.com/aquasecurity/trivy\t(devel)\n" +
+            "".join("\tbuild\t" + key + "=" + value + "\n" for key, value in fields.items()))
+
+
+class MetadataTests(unittest.TestCase):
+    def test_fresh_explicit_databases_project_only_fixed_metadata(self):
+        safe = audit.database_metadata(db_metadata(), NOW, NOW)
+        self.assertEqual(set(safe), {"VulnerabilityDB", "JavaDB"})
+        self.assertNotIn(PRIVATE, json.dumps(safe))
+
+    def test_missing_wrong_schema_or_scanner_version_refuse(self):
+        for change in (lambda x: x.pop("JavaDB"), lambda x: x.update(Version="dev"),
+                       lambda x: x["JavaDB"].update(Version=True)):
+            value = db_metadata()
+            change(value)
+            with self.subTest(value=value), self.assertRaises(audit.Refusal):
+                audit.database_metadata(value, NOW, NOW)
+
+    def test_stale_expired_future_or_prior_download_cannot_pass(self):
+        changes = [("VulnerabilityDB", "UpdatedAt", NOW - timedelta(hours=25)),
+                   ("JavaDB", "UpdatedAt", NOW - timedelta(hours=73)),
+                   ("JavaDB", "NextUpdate", NOW),
+                   ("VulnerabilityDB", "UpdatedAt", NOW + timedelta(minutes=6)),
+                   ("JavaDB", "DownloadedAt", NOW - timedelta(minutes=2)),
+                   ("VulnerabilityDB", "NextUpdate", NOW + timedelta(days=8))]
+        for key, field, value in changes:
+            raw = db_metadata()
+            raw[key][field] = value.isoformat()
+            with self.subTest(key=key, field=field), self.assertRaisesRegex(audit.Refusal, "database_not_fresh"):
+                audit.database_metadata(raw, NOW, NOW)
+
+    def test_non_utc_or_naive_timestamps_refuse(self):
+        for value in ("2026-11-28T20:00:00", "2026-11-28T20:00:00+01:00", PRIVATE):
+            with self.subTest(value=value), self.assertRaises(audit.Refusal):
+                audit.timestamp(value)
+
+    def test_duplicate_keys_nan_and_malformed_json_refuse(self):
+        for value in (b'{"Version":1,"Version":2}', b'{"value":NaN}', b'{"x":'):
+            with self.subTest(value=value), self.assertRaises(audit.Refusal):
+                audit.parse_json(value)
+
+
+class ReportTests(unittest.TestCase):
+    def clean(self, value=None, role="api", expected=None):
+        return audit.sanitize_report(value or report(role=role), role, IMAGE,
+            expected if expected is not None else {("jose", "6.2.12")}, NOW, NOW)
+
+    def test_real_package_coverage_sanitizes_config_paths_and_free_text(self):
+        safe = self.clean(report(severity="LOW", fixed="6.2.13"))
+        self.assertEqual(safe["osPackageCount"], 1)
+        self.assertEqual(safe["languagePackageCount"], 1)
+        encoded = json.dumps(safe)
+        self.assertNotIn(PRIVATE, encoded)
+        self.assertNotIn("Target", encoded)
+        self.assertNotIn("ImageConfig", encoded)
+        self.assertEqual(safe["highCriticalCount"], 0)
+        self.assertEqual(safe["results"][1]["vulnerabilities"][0]["fixedVersion"], "6.2.13")
+
+    def test_high_and_critical_unfixed_remain_counted(self):
+        for severity in ("HIGH", "CRITICAL"):
+            safe = self.clean(report(severity=severity))
+            self.assertEqual(safe["highCriticalCount"], 1)
+            self.assertEqual(safe["results"][1]["vulnerabilities"][0]["fixedVersion"], "")
+
+    def test_maven_coordinate_and_version_required_for_iam(self):
+        self.clean(report(role="iam"), "iam", {("org.keycloak:keycloak-core", "26.7.4")})
+        for field, value in (("Type", "node-pkg"), ("Packages", [{"Name": "unrelated", "Version": "1"}])):
+            raw = report(role="iam")
+            raw["Results"][1][field] = value
+            with self.subTest(field=field), self.assertRaisesRegex(audit.Refusal, "language_coverage_missing"):
+                self.clean(raw, "iam", {("org.keycloak:keycloak-core", "26.7.4")})
+
+    def test_missing_os_packages_or_eosl_refuse(self):
+        for change in (lambda x: x["Results"][0].update(Packages=[]),
+                       lambda x: x["Metadata"]["OS"].update(EOSL=True),
+                       lambda x: x["Results"][0].update(Type="debian")):
+            raw = report()
+            change(raw)
+            with self.assertRaisesRegex(audit.Refusal, "os_coverage_missing"):
+                self.clean(raw)
+
+    def test_missing_node_packages_or_actual_version_refuse(self):
+        for expected in ({("jose", "0.0.0")}, {("@nestjs/core", "12.6.0")}):
+            with self.assertRaisesRegex(audit.Refusal, "language_coverage_missing"):
+                self.clean(expected=expected)
+
+    def test_gateway_requires_os_but_no_language_packages(self):
+        raw = report()
+        raw["Results"] = raw["Results"][:1]
+        self.assertEqual(self.clean(raw, "iam-gateway", set())["languagePackageCount"], 0)
+
+    def test_wrong_image_schema_tool_or_creation_refuse(self):
+        for change in (lambda x: x["Metadata"].update(ImageID="sha256:" + "b" * 64),
+                       lambda x: x.update(ArtifactName="accesslobby-api:ci"),
+                       lambda x: x.update(SchemaVersion=True),
+                       lambda x: x["Trivy"].update(Version="dev"),
+                       lambda x: x.update(CreatedAt=(NOW - timedelta(minutes=2)).isoformat())):
+            raw = report()
+            change(raw)
+            with self.assertRaises(audit.Refusal):
+                self.clean(raw)
+
+    def test_malformed_severity_package_and_control_characters_refuse(self):
+        for change in (lambda x: x["Results"][1]["Vulnerabilities"][0].update(Severity="unrated"),
+                       lambda x: x["Results"][1]["Packages"][0].update(Name=PRIVATE),
+                       lambda x: x["Results"][1]["Vulnerabilities"][0].update(FixedVersion="1\nSECRET"),
+                       lambda x: x["Results"][1]["Vulnerabilities"][0].update(FixedVersion=PRIVATE)):
+            raw = report(severity="LOW")
+            change(raw)
+            with self.assertRaises(audit.Refusal):
+                self.clean(raw)
+
+    def test_private_or_credentialed_urls_are_not_exported(self):
+        for url in ("https://user:password@nvd.nist.gov/a", "https://127.0.0.1/private", 
+                    "https://github.com/a?secret=" + PRIVATE, "file:///private"):
+            raw = report(severity="LOW")
+            raw["Results"][1]["Vulnerabilities"][0]["PrimaryURL"] = url
+            safe = self.clean(raw)
+            self.assertNotIn("primaryUrl", safe["results"][1]["vulnerabilities"][0])
+
+
+class ProvenanceTests(unittest.TestCase):
+    def test_exact_clean_source_go_build_only_exports_identity(self):
+        result = audit.build_info(build_text())
+        self.assertEqual(result["sourceCommit"], audit.SCANNER_COMMIT)
+        self.assertNotIn("/private", json.dumps(result))
+
+    def test_old_go_wrong_commit_modified_or_wrong_arch_refuse(self):
+        for raw in (build_text().replace("go1.27.1", "go1.26.9"),
+                    build_text(**{"vcs.modified": "true"}),
+                    build_text(**{"vcs.revision": "b" * 40}), build_text(GOARCH="wasm")):
+            with self.assertRaises(audit.Refusal):
+                audit.build_info(raw)
+
+    def test_ci_profile_requires_all_markers_and_external_temporary_root(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            root, temp = base / "candidate", base / "temporary"
+            root.mkdir()
+            temp.mkdir()
+            env = {"GITHUB_ACTIONS": "true", "CI": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+                   "RUNNER_OS": "Linux", "GITHUB_WORKSPACE": str(root), "RUNNER_TEMP": str(temp),
+                   "GITHUB_SHA": "a" * 40}
+            self.assertEqual(audit.ci_profile(env, root), temp)
+            for key in env:
+                changed = dict(env)
+                changed.pop(key)
+                with self.subTest(missing=key), self.assertRaises(audit.Refusal):
+                    audit.ci_profile(changed, root)
+            env["RUNNER_TEMP"] = str(root)
+            with self.assertRaises(audit.Refusal):
+                audit.ci_profile(env, root)
+
+    def test_local_entry_point_refuses_before_any_process(self):
+        output = io.StringIO()
+        with patch.dict(os.environ, {}, clear=True), patch.object(audit.sys, "argv", ["audit"]), \
+             patch.object(audit.subprocess, "Popen", side_effect=AssertionError("must not execute")), \
+             redirect_stdout(output):
+            self.assertEqual(audit.main(), 1)
+        self.assertEqual(json.loads(output.getvalue())["reason"], "disposable_github_ci_required")
+
+    def test_cli_command_or_configuration_override_refuses(self):
+        with patch.object(audit.sys, "argv", ["audit", "--scanner", "/tmp/arbitrary"]), \
+             redirect_stdout(io.StringIO()), \
+             patch.object(audit.subprocess, "Popen", side_effect=AssertionError("must not execute")):
+            self.assertEqual(audit.main(), 1)
+
+
+class InvocationTests(unittest.TestCase):
+    def test_runtime_uses_only_immutable_no_network_isolated_container_and_cleans(self):
+        instance = audit.Audit.__new__(audit.Audit)
+        calls = []
+        def docker(*args, **kwargs):
+            calls.append((args, kwargs))
+            if args[0] == "run":
+                return 0, b"v24.22.3\n", b""
+            return 0, b"", b""
+        instance.docker = docker
+        self.assertEqual(instance.runtime("api", IMAGE)["version"], "24.22.3")
+        run = calls[0][0]
+        for option, value in (("--network", "none"), ("--pull", "never"), ("--cap-drop", "ALL"),
+                              ("--security-opt", "no-new-privileges"), ("--entrypoint", "node")):
+            self.assertEqual(run[run.index(option) + 1], value)
+        self.assertIn("--read-only", run)
+        self.assertEqual(run[-2:], (IMAGE, "--version"))
+        self.assertEqual(calls[1][0][:3], ("container", "rm", "--force"))
+        self.assertEqual(calls[2][0][:3], ("container", "ls", "--all"))
+
+    def test_wrong_runtime_or_failed_process_still_cleans_and_refuses(self):
+        for error in (False, True):
+            instance = audit.Audit.__new__(audit.Audit)
+            calls = []
+            def docker(*args, **kwargs):
+                calls.append(args)
+                if args[0] == "run":
+                    if error:
+                        raise audit.Refusal("command_timeout")
+                    return 0, b"v24.19.0\n", b""
+                return 0, b"", b""
+            instance.docker = docker
+            with self.assertRaises(audit.Refusal):
+                instance.runtime("api", IMAGE)
+            self.assertEqual(len(calls), 3)
+
+    def test_nginx_readback_is_version_only_and_not_full_configuration(self):
+        instance = audit.Audit.__new__(audit.Audit)
+        calls = []
+        def docker(*args, **kwargs):
+            calls.append(args)
+            return (0, b"", b"nginx version: nginx/1.31.10\n") if args[0] == "run" else (0, b"", b"")
+        instance.docker = docker
+        self.assertEqual(instance.runtime("iam-gateway", IMAGE)["version"], "1.31.10")
+        self.assertEqual(calls[0][-2:], (IMAGE, "-v"))
+        self.assertNotIn("-V", calls[0])
+
+    def test_scanner_environment_discards_caller_secrets_and_configuration(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            root, runner = base / "candidate", base / "temporary"
+            root.mkdir()
+            runner.mkdir()
+            (runner / "accesslobby-image-audit-tool").mkdir(mode=0o700)
+            with patch.dict(os.environ, {"TRIVY_IGNORE_UNFIXED": "true", "SECRET": PRIVATE,
+                                         "DOCKER_HOST": "tcp://private"}):
+                instance = audit.Audit(root, runner, "a" * 40)
+            try:
+                self.assertNotIn("SECRET", instance.env)
+                self.assertNotIn("TRIVY_IGNORE_UNFIXED", instance.env)
+                self.assertEqual(instance.env["DOCKER_HOST"], "unix:///var/run/docker.sock")
+                calls = []
+                instance.command = lambda args, **kwargs: calls.append((args, kwargs))
+                instance.scanner_command("version", "--format", "json")
+                self.assertEqual(calls[0][0][0], str(runner / "accesslobby-image-audit-tool/bin/trivy"))
+                self.assertEqual(calls[0][0][1], "--cache-dir")
+            finally:
+                instance.cleanup()
+
+    def test_raw_exception_text_never_reaches_cli_or_artifact(self):
+        class Failed:
+            def __init__(self, *args):
+                self.report = {"passed": False, "failures": []}
+                self.private = Path("/does-not-exist-test-path")
+            def run(self):
+                raise RuntimeError(PRIVATE)
+            def cleanup(self):
+                pass
+            def save(self):
+                self.saved = deepcopy(self.report)
+                self_test.assertNotIn(PRIVATE, json.dumps(self.saved))
+        self_test = self
+        output = io.StringIO()
+        with patch.object(audit, "ci_profile", return_value=Path("/tmp")), \
+             patch.dict(os.environ, {"GITHUB_SHA": "a" * 40}), patch.object(audit, "Audit", Failed), \
+             patch.object(audit.sys, "argv", ["audit"]), redirect_stdout(output):
+            self.assertEqual(audit.main(), 1)
+        self.assertNotIn(PRIVATE, output.getvalue())
+        self.assertEqual(json.loads(output.getvalue())["reason"], "unexpected_internal_failure")
+
+    def test_command_errors_are_categorical_without_raw_stderr_or_exception(self):
+        with tempfile.TemporaryDirectory() as folder:
+            instance = audit.Audit.__new__(audit.Audit)
+            instance.private = Path(folder)
+            instance.env = {}
+            with patch.object(audit.subprocess, "Popen", side_effect=OSError(PRIVATE)):
+                with self.assertRaisesRegex(audit.Refusal, "^command_unavailable$"):
+                    instance.command(["fixed-test-command"])
+
+    def test_cleanup_failure_is_recorded_before_saving_and_cannot_leave_passed_artifact(self):
+        saved = []
+        class Failed:
+            def __init__(self, *args):
+                self.report = {"passed": False, "failures": []}
+                self.private = Path("/does-not-exist-test-path")
+            def run(self):
+                self.report["passed"] = True
+            def cleanup(self):
+                raise OSError(PRIVATE)
+            def save(self):
+                saved.append(deepcopy(self.report))
+        output = io.StringIO()
+        with patch.object(audit, "ci_profile", return_value=Path("/tmp")), \
+             patch.dict(os.environ, {"GITHUB_SHA": "a" * 40}), patch.object(audit, "Audit", Failed), \
+             patch.object(audit.sys, "argv", ["audit"]), redirect_stdout(output):
+            self.assertEqual(audit.main(), 1)
+        self.assertFalse(saved[0]["passed"])
+        self.assertEqual(saved[0]["failures"], ["raw_cleanup_failed"])
+        self.assertNotIn(PRIVATE, output.getvalue() + json.dumps(saved))
+
+
+class FakeFlow(audit.Audit):
+    """No subprocesses; exercises orchestration and sanitized outcome handling."""
+    def __init__(self, folder, *, severe=None, failure=None, change_tag=None):
+        self.private = Path(folder)
+        self.scanner = self.private / "scanner-placeholder-not-executable"
+        self.scanner.write_text("source-only fixture, never executed")
+        self.started, self.root = NOW, self.private
+        self.severe, self.failure, self.change_tag = severe, failure, change_tag
+        self.calls, self.identities = [], {}
+        self.report = {"passed": False, "images": [], "scanner": {"binarySha256": audit.sha256(self.scanner)}}
+    def provenance(self):
+        pass
+    def scanner_command(self, *args, **kwargs):
+        self.calls.append(args)
+        if "--output" in args:
+            target = Path(args[args.index("--output") + 1])
+            role = target.stem
+            if role == self.failure:
+                raise audit.Refusal("command_failed")
+            target.write_text(json.dumps(report(role=role, severity="CRITICAL" if role == self.severe else None)))
+        return 0, b"", b""
+    def databases(self):
+        return audit.database_metadata(db_metadata(), NOW, NOW)
+    def expected_packages(self, role):
+        if role == "iam-gateway":
+            return set()
+        return {("org.keycloak:keycloak-core", "26.7.4")} if role == "iam" else {("jose", "6.2.12")}
+    def image_id(self, role):
+        self.identities[role] = self.identities.get(role, 0) + 1
+        return "sha256:" + "b" * 64 if role == self.change_tag and self.identities[role] == 2 else IMAGE
+    def runtime(self, role, image_id):
+        return {"sourceOnlyFixture": True}
+    def git(self, *args):
+        return b""
+
+
+class FlowTests(unittest.TestCase):
+    def test_source_only_full_flow_uses_all_fixed_roles_and_explicit_unsuppressed_configuration(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(audit, "utcnow", return_value=NOW):
+            instance = FakeFlow(folder)
+            instance.run()
+            self.assertTrue(instance.report["passed"])
+            self.assertEqual([item["role"] for item in instance.report["images"]], list(audit.ROLES))
+            scans = [args for args in instance.calls if "--output" in args]
+            self.assertEqual(len(scans), 5)
+            for args in scans:
+                for flag in ("--include-dev-deps", "--list-all-pkgs", "--ignore-unfixed=false"):
+                    self.assertIn(flag, args)
+                self.assertEqual(args[-1], IMAGE)
+                self.assertEqual(args[args.index("--image-src") + 1], "docker")
+                self.assertNotIn("--skip-db-update", args)
+                self.assertNotIn("--skip-java-db-update", args)
+            self.assertNotIn(PRIVATE, json.dumps(instance.report))
+
+    def test_unfixed_critical_fails_after_retaining_sanitized_findings_for_all_roles(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(audit, "utcnow", return_value=NOW):
+            instance = FakeFlow(folder, severe="api")
+            with self.assertRaisesRegex(audit.Refusal, "^high_critical_vulnerability$"):
+                instance.run()
+            self.assertFalse(instance.report["passed"])
+            self.assertEqual(len(instance.report["images"]), 5)
+            self.assertEqual(instance.report["images"][0]["highCriticalCount"], 1)
+
+    def test_scanner_failure_and_tag_race_are_failures_not_zero_vulnerabilities(self):
+        for option, code in (({"failure": "web"}, "command_failed"),
+                             ({"change_tag": "api"}, "image_tag_changed")):
+            with tempfile.TemporaryDirectory() as folder, patch.object(audit, "utcnow", return_value=NOW):
+                instance = FakeFlow(folder, **option)
+                with self.assertRaisesRegex(audit.Refusal, "^" + code + "$"):
+                    instance.run()
+                self.assertFalse(instance.report["passed"])
+
+    def test_workflow_pins_source_and_disables_download_selection_before_first_go_invocation(self):
+        patch_text = Path(__file__).with_name("container-image-audit-workflow.patch").read_text()
+        added = "\n".join(line[1:] for line in patch_text.splitlines()[3:] if line.startswith("+"))
+        self.assertLess(added.index("export GOTOOLCHAIN=local GOWORK=off GOENV=off"),
+                        added.index('"$go_bin" version'))
+        self.assertLess(added.index('cd "$tool"'), added.index('"$go_bin" version'))
+        self.assertIn(audit.SCANNER_COMMIT, added)
+        self.assertIn('tool="$RUNNER_TEMP/accesslobby-image-audit-tool"', added)
+        self.assertNotIn("curl", added)
+        self.assertNotIn("setup-go", added)
+        self.assertIn("build -mod=readonly -trimpath -buildvcs=true", added)
+        for line in added.splitlines():
+            if "env -i" in line:
+                for item in ("GOTOOLCHAIN=local", "GOWORK=off", "GOENV=off"):
+                    self.assertIn(item, line)
+
+
+if __name__ == "__main__":
+    unittest.main()

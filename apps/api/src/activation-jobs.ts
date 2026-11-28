@@ -1,3 +1,5 @@
+import { currentOperatorAuthentication } from './operator-authentication.js';
+import type { AuthenticatedSubject } from './auth.js';
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { OperatorError, OperatorStore, validOperatorReference } from './operators.js';
@@ -94,25 +96,29 @@ export async function completeActivationJob(db: PoolClient, job: ActivationJobRo
 export class ActivationJobStore {
   constructor(private readonly pool: Pool, private readonly operators: OperatorStore) {}
 
-  async list(actor: string, after?: unknown) {
+  async list(actor: string, after?: unknown, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'read');
-    if (after !== undefined && after !== '' && !validId(after)) return fail(400, 'invalid_activation_cursor');
-    const result = await this.pool.query<PresentJob>(`SELECT ${fields} FROM application_activation_jobs j
-      JOIN applications a ON a.id=j.application_id WHERE ($1::uuid IS NULL OR j.id>$1::uuid) ORDER BY j.id LIMIT 26`, [after || null]);
-    const rows = result.rows.slice(0, 25);
-    return { contract: activationContract, jobs: rows.map(present), nextCursor: result.rows.length > 25 ? rows.at(-1)!.id : null };
+    return this.operators.read(actor, async db => {
+      if (after !== undefined && after !== '' && !validId(after)) return fail(400, 'invalid_activation_cursor');
+      const result = await db.query<PresentJob>(`SELECT ${fields} FROM application_activation_jobs j
+        JOIN applications a ON a.id=j.application_id WHERE ($1::uuid IS NULL OR j.id>$1::uuid) ORDER BY j.id LIMIT 26`, [after || null]);
+      const rows = result.rows.slice(0, 25);
+      return { contract: activationContract, jobs: rows.map(present), nextCursor: result.rows.length > 25 ? rows.at(-1)!.id : null };
+    }, auth);
   }
 
-  async detail(actor: string, jobId: string) {
+  async detail(actor: string, jobId: string, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'read');
-    if (!validId(jobId)) return fail(404, 'activation_job_not_found');
-    const result = await this.pool.query<PresentJob>(`SELECT ${fields} FROM application_activation_jobs j
-      JOIN applications a ON a.id=j.application_id WHERE j.id=$1`, [jobId]);
-    if (!result.rows[0]) return fail(404, 'activation_job_not_found');
-    return { contract: activationContract, job: present(result.rows[0]) };
+    return this.operators.read(actor, async db => {
+      if (!validId(jobId)) return fail(404, 'activation_job_not_found');
+      const result = await db.query<PresentJob>(`SELECT ${fields} FROM application_activation_jobs j
+        JOIN applications a ON a.id=j.application_id WHERE j.id=$1`, [jobId]);
+      if (!result.rows[0]) return fail(404, 'activation_job_not_found');
+      return { contract: activationContract, job: present(result.rows[0]) };
+    }, auth);
   }
 
-  async enqueue(actor: string, appId: string, body: unknown) {
+  async enqueue(actor: string, appId: string, body: unknown, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'activate');
     if (!validId(appId)) return fail(404, 'application_not_found');
     if (!exact(body, ['configurationHash','reviewReference']) || !safeHash(body.configurationHash) || !validOperatorReference(body.reviewReference)) {
@@ -122,6 +128,7 @@ export class ActivationJobStore {
     let jobId: string;
     try {
       await db.query('BEGIN');
+      await db.query("SET LOCAL statement_timeout = '5000ms'");
       const found = await db.query<ReviewApplicationRow & { owner_active: boolean }>(`SELECT a.*,(p.status='active') AS owner_active
         FROM applications a JOIN persons p ON p.id=a.owner_person_id WHERE a.id=$1 FOR UPDATE OF a`, [appId]);
       const app = found.rows[0];
@@ -129,6 +136,7 @@ export class ActivationJobStore {
       if (applicationConfigurationHash(app) !== body.configurationHash) return fail(409, 'activation_configuration_changed');
       const review = await currentApproval(db, app, body.reviewReference,[actor]);
       const requester=await lockActivationRequester(db, actor);
+      await currentOperatorAuthentication(db, actor, auth);
       const ownerVersion=await lockedOwnerVersion(db,app.owner_person_id);
       const existing = await db.query<ActivationJobRow>(`SELECT * FROM application_activation_jobs
         WHERE application_id=$1 AND configuration_hash=$2 AND review_id=$3 AND requested_by=$4
@@ -144,13 +152,14 @@ export class ActivationJobStore {
         await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
           VALUES($1,'application.activation_job.queued','activation_job',$2,$3)`, [actor, jobId, body.reviewReference]);
       }
+      await currentOperatorAuthentication(db, actor, auth);
       await db.query('COMMIT');
     } catch (error) { await db.query('ROLLBACK'); throw error; }
     finally { db.release(); }
-    return this.detail(actor, jobId!);
+    return this.detail(actor, jobId!, auth);
   }
 
-  async retry(actor: string, jobId: string, body: unknown) {
+  async retry(actor: string, jobId: string, body: unknown, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'activate');
     if (!validId(jobId)) return fail(404, 'activation_job_not_found');
     if (!exact(body, ['expectedAttempt']) || !Number.isSafeInteger(body.expectedAttempt) || Number(body.expectedAttempt)<1) return fail(400, 'invalid_activation_retry');
@@ -160,6 +169,7 @@ export class ActivationJobStore {
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN');
+      await db.query("SET LOCAL statement_timeout = '5000ms'");
       const found = await db.query<ReviewApplicationRow & { owner_active: boolean; activation_job_id: string | null }>(`SELECT a.*,(p.status='active') AS owner_active
         FROM applications a JOIN persons p ON p.id=a.owner_person_id WHERE a.id=$1 FOR UPDATE OF a`, [lookup.rows[0].application_id]);
       const result = await db.query<ActivationJobRow>('SELECT * FROM application_activation_jobs WHERE id=$1 FOR UPDATE', [jobId]);
@@ -172,6 +182,7 @@ export class ActivationJobStore {
       const review=await currentApproval(db,app,job.review_reference,[actor,job.requested_by]);
       if(await lockedOwnerVersion(db,app.owner_person_id)!==String(job.owner_person_version)) return fail(403,'activation_authority_changed');
       await lockActivationRequester(db, actor);
+      await currentOperatorAuthentication(db, actor, auth);
       if (String(review.id)!==String(job.review_id)) return fail(409,'activation_review_required');
       // A different current operator may retry, but authority of the original
       // requester remains required by private execution. No silent reassignment.
@@ -182,10 +193,11 @@ export class ActivationJobStore {
         lease_token=NULL,lease_expires_at=NULL,updated_at=now() WHERE id=$1`, [jobId]);
       await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
         VALUES($1,'application.activation_job.retried','activation_job',$2,$3)`, [actor,jobId,job.review_reference]);
+      await currentOperatorAuthentication(db, actor, auth);
       await db.query('COMMIT');
     } catch (error) { await db.query('ROLLBACK'); throw error; }
     finally { db.release(); }
-    return this.detail(actor,jobId);
+    return this.detail(actor,jobId,auth);
   }
 }
 

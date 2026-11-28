@@ -1,7 +1,6 @@
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
-import { parseAdminAccess, type AdminAccess } from '@/lib/admin-model';
-
-export type AdminContext = { state: 'ready'; personId: string; access: AdminAccess } | { state: 'signed-out' | 'forbidden' | 'unavailable' };
+import { operatorAccessContext, type AdminContext } from '@/lib/operator-step-up';
+export type { AdminContext } from '@/lib/operator-step-up';
 
 // Every page and action calls this independently. No layout, cookie or token-role
 // cache can preserve administrative access after its database grant is revoked.
@@ -10,11 +9,7 @@ export async function getAdminContext(): Promise<AdminContext> {
   if (identity.state !== 'ready') return { state: identity.state === 'signed-out' ? 'signed-out' : identity.state === 'restricted' ? 'forbidden' : 'unavailable' };
   try {
     const response = await identityApi('/v1/admin/access');
-    if (response.status === 401) return { state: 'signed-out' };
-    if (response.status === 403) return { state: 'forbidden' };
-    if (!response.ok) return { state: 'unavailable' };
-    const access = parseAdminAccess(await response.json());
-    return access ? { state: 'ready', personId: identity.person.id, access } : { state: 'unavailable' };
+    return await operatorAccessContext(identity.person.id, response);
   } catch { return { state: 'unavailable' }; }
 }
 

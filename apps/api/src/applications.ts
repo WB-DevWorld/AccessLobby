@@ -4,6 +4,8 @@ import { validId } from './organizations.js';
 import { originProofPresent, proofHost, proofValue, verifiableOrigin } from './origin-proof.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
+import { lockRequestAuthentication } from './request-authentication.js';
+import { applicationLaunchUrl } from './application-launch.js';
 
 export class ApplicationError extends Error {
   constructor(public readonly status: number, public readonly code: string) { super(code); }
@@ -54,14 +56,14 @@ export function applicationGrantExpiry(value: unknown, now = Date.now()): string
 export async function currentGrantOwnerAuthentication(db: PoolClient, owner: string,
   person: { status: string; session_not_before: string }, auth?: AuthenticatedSubject) {
   if (person.status !== 'active') return fail(403, 'application_owner_unavailable');
-  if (!auth) return; // Existing trusted internal callers have no browser authentication context.
-  if (auth.client !== 'accesslobby-web' || !auth.sid || !Number.isSafeInteger(auth.expiresAt) ||
+  if (auth === undefined) return; // Existing trusted internal callers have no browser authentication context.
+  if (!auth || auth.client !== 'accesslobby-web' || !auth.sid || !Number.isSafeInteger(auth.expiresAt) ||
       auth.expiresAt! <= Math.floor(Date.now() / 1000) ||
       !isCurrentPersonAuthentication({ sessionNotBefore: Number(person.session_not_before) }, auth)) return fail(401, 'session_ended');
   const link = await db.query('SELECT 1 FROM iam_subject_links WHERE person_id=$1 AND issuer=$2 AND subject=$3', [owner, auth.issuer, auth.subject]);
   if (!link.rowCount) return fail(401, 'session_ended');
   const revoked = await db.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()', [auth.issuer, auth.sid]);
-  if (revoked.rowCount) return fail(401, 'session_ended');
+  if (revoked.rowCount || auth.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'session_ended');
 }
 
 export class ApplicationStore {
@@ -70,9 +72,19 @@ export class ApplicationStore {
 
   private async transaction<T>(work: (db: PoolClient) => Promise<T>): Promise<T> {
     const db = await this.pool.connect();
-    try { await db.query('BEGIN'); const result = await work(db); await db.query('COMMIT'); return result; }
+    try { await db.query('BEGIN'); await db.query("SET LOCAL statement_timeout='5000ms'"); const result = await work(db); await db.query('COMMIT'); return result; }
     catch (error) { await db.query('ROLLBACK'); throw error; }
     finally { db.release(); }
+  }
+
+  private async ownerAuthentication(db: PoolClient, owner: string, auth?: AuthenticatedSubject) {
+    // Historical protected upgrade fixtures use this trusted internal entry
+    // before migration011. HTTP always supplies auth and requires the real cutoff.
+    const columns = auth === undefined ? 'status,0::bigint AS session_not_before' : 'status,session_not_before';
+    const person = (await db.query<{ status: string; session_not_before: string }>(
+      `SELECT ${columns} FROM persons WHERE id=$1 FOR SHARE`, [owner])).rows[0];
+    if (!person) return fail(403, 'application_owner_unavailable');
+    await currentGrantOwnerAuthentication(db, owner, person, auth);
   }
 
   async allowedClient(clientId: string): Promise<boolean> {
@@ -84,7 +96,7 @@ export class ApplicationStore {
     } catch { throw new ClientRegistryUnavailable('Client registry unavailable'); }
   }
 
-  async request(personId: string, input: RequestInput) {
+  async request(personId: string, input: RequestInput, auth?: AuthenticatedSubject) {
     const clientId = input?.clientId;
     const name = typeof input?.name === 'string' ? input.name.trim() : '';
     if (typeof clientId !== 'string' || clientId.length > 80 || !/^[a-z0-9_-]+$/.test(clientId) ||
@@ -109,6 +121,7 @@ export class ApplicationStore {
       if (taken.rowCount) return fail(409, 'client_id_taken');
       // Serialize a person's requests and bound pending review work.
       await db.query('SELECT id FROM persons WHERE id = $1 FOR UPDATE', [personId]);
+      await this.ownerAuthentication(db, personId, auth);
       const pending = await db.query<{ count: string }>(
         "SELECT count(*) FROM applications WHERE owner_person_id = $1 AND status = 'requested'", [personId]);
       if (Number(pending.rows[0]?.count ?? 0) >= 10) return fail(429, 'too_many_application_requests');
@@ -122,22 +135,27 @@ export class ApplicationStore {
         throw error;
       }
       await this.event(db, id, personId, 'application.requested');
+      await this.ownerAuthentication(db, personId, auth);
       return { id, clientId, name, platform, visibility: input.visibility, admission: input.admission, status: 'requested', backchannelLogoutUri,
         originVerificationHost: proofHost(redirectUri), originVerificationValue: proofValue(challenge) };
     });
   }
 
-  async mine(personId: string) {
-    const result = await this.pool.query(
-      `SELECT id, client_id AS "clientId", name, platform, visibility, admission, status, created_at AS "createdAt",
-        redirect_uri AS "redirectUri", backchannel_logout_uri AS "backchannelLogoutUri",
-        origin_challenge AS "originChallenge", origin_verified_at AS "originVerifiedAt"
-        FROM applications WHERE owner_person_id = $1 ORDER BY created_at DESC, id`, [personId]);
-    return result.rows.map(({ redirectUri, originChallenge, ...row }) => ({ ...row,
-      originVerificationHost: proofHost(redirectUri), originVerificationValue: proofValue(originChallenge) }));
+  async mine(personId: string, auth?: AuthenticatedSubject) {
+    return this.transaction(async db => {
+      await this.ownerAuthentication(db, personId, auth);
+      const result = await db.query(
+        `SELECT id, client_id AS "clientId", name, platform, visibility, admission, status, created_at AS "createdAt",
+          redirect_uri AS "redirectUri", backchannel_logout_uri AS "backchannelLogoutUri",
+          origin_challenge AS "originChallenge", origin_verified_at AS "originVerifiedAt"
+          FROM applications WHERE owner_person_id = $1 ORDER BY created_at DESC, id`, [personId]);
+      await this.ownerAuthentication(db, personId, auth);
+      return result.rows.map(({ redirectUri, originChallenge, ...row }) => ({ ...row,
+        originVerificationHost: proofHost(redirectUri), originVerificationValue: proofValue(originChallenge) }));
+    });
   }
 
-  async verifyOrigin(actor: string, appId: string) {
+  async verifyOrigin(actor: string, appId: string, auth?: AuthenticatedSubject) {
     if (!validId(appId)) return fail(400, 'invalid_id');
     return this.transaction(async db => {
       const result = await db.query<{ owner_person_id: string; status: string; redirect_uri: string; origin_challenge: string }>(
@@ -145,6 +163,7 @@ export class ApplicationStore {
       const app = result.rows[0];
       if (!app || app.owner_person_id !== actor) return fail(404, 'application_not_found');
       if (app.status !== 'requested') return fail(409, 'application_verification_unavailable');
+      await this.ownerAuthentication(db, actor, auth);
       const host = proofHost(app.redirect_uri);
       if (!verifiableOrigin(app.redirect_uri)) return fail(409, 'public_domain_required');
       let found: boolean;
@@ -153,32 +172,72 @@ export class ApplicationStore {
       if (!found) return fail(409, 'origin_proof_missing');
       await db.query('UPDATE applications SET origin_verified_at = now(), origin_verified_host = $2 WHERE id = $1', [appId, host]);
       await this.event(db, appId, actor, 'application.origin_verified');
+      await this.ownerAuthentication(db, actor, auth);
       return { applicationId: appId, originVerified: true, originVerificationHost: host };
     });
   }
 
-  async visible(personId: string) {
-    const result = await this.pool.query(
-      `SELECT a.id, a.client_id AS "clientId", a.name, a.platform, a.visibility, a.admission,
-         (a.admission = 'authenticated_open' OR
-           (g.status = 'active' AND (g.expires_at IS NULL OR g.expires_at > now()))) IS TRUE AS admitted
-       FROM applications a LEFT JOIN application_grants g ON g.application_id = a.id AND g.person_id = $1
-       WHERE a.status = 'active' AND a.trust_class = 'first_party'
-         AND (a.visibility = 'discoverable' OR (g.status = 'active' AND (g.expires_at IS NULL OR g.expires_at > now())))
-       ORDER BY a.name, a.id`, [personId]);
-    return result.rows;
+  async visible(personId: string, auth?: AuthenticatedSubject, includeLaunch = false) {
+    if (auth && auth.client !== 'accesslobby-web') return fail(403, 'first_party_only');
+    const present = await this.transaction(async db => {
+      type Row = { id: string; clientId: string; name: string; platform: ApplicationPlatform;
+        visibility: 'discoverable' | 'hidden'; admission: 'authenticated_open' | 'grant_required';
+        redirect_uri: string; grant_status: string | null; grant_expires_at: Date | null };
+      const sql = `SELECT a.id, a.client_id AS "clientId", a.name, a.platform, a.visibility, a.admission,
+          a.redirect_uri,g.status AS grant_status,g.expires_at AS grant_expires_at
+        FROM applications a LEFT JOIN application_grants g ON g.application_id=a.id AND g.person_id=$1
+        WHERE a.status='active' AND a.trust_class='first_party'
+          AND (a.visibility='discoverable' OR (g.status='active' AND (g.expires_at IS NULL OR g.expires_at>clock_timestamp())))
+          AND ($2::uuid[] IS NULL OR a.id=ANY($2::uuid[])) ORDER BY a.name,a.id`;
+      // First lock candidate app rows, matching grant/suspension writers. Read
+      // grants again at a fresh statement snapshot after those locks are held.
+      const locked = await db.query<Row>(sql + ' FOR SHARE OF a', [personId, null]);
+      if (auth !== undefined) await lockRequestAuthentication(db, personId, auth);
+      else await this.ownerAuthentication(db, personId);
+      const rows = (await db.query<Row>(sql, [personId, locked.rows.map(row => row.id)])).rows;
+      const launches = includeLaunch && rows.length ? (await db.query<{ application_id: string; launch_url: string | null }>(
+        'SELECT application_id,launch_url FROM application_launches WHERE application_id=ANY($1::uuid[]) FOR SHARE',
+        [rows.map(row => row.id)])).rows : [];
+      if (auth !== undefined) await lockRequestAuthentication(db, personId, auth);
+      else await this.ownerAuthentication(db, personId);
+      // Materialize after COMMIT with the final wall clock. An expiry during
+      // metadata/authentication waits cannot retain hidden discovery or a link.
+      return () => rows.flatMap(row => {
+        const granted = row.grant_status === 'active' && (row.grant_expires_at === null || row.grant_expires_at.getTime() > Date.now());
+        if (row.visibility === 'hidden' && !granted) return [];
+        const admitted = row.admission === 'authenticated_open' || granted;
+        let launchUrl: string | undefined;
+        const stored = launches.find(link => link.application_id === row.id)?.launch_url;
+        if (admitted && stored && !['accesslobby-web', 'accesslobby-api'].includes(row.clientId)) {
+          try { launchUrl = applicationLaunchUrl(stored, row.redirect_uri); } catch { /* Invalid navigation metadata supplies no link. */ }
+        }
+        return [{ id: row.id, clientId: row.clientId, name: row.name, platform: row.platform,
+          visibility: row.visibility, admission: row.admission, admitted, ...(launchUrl ? { launchUrl } : {}) }];
+      });
+    });
+    return present();
   }
 
-  async entry(personId: string, clientId: string) {
-    const result = await this.pool.query<{ id: string; admission: string; status: string; trust_class: string; granted: boolean }>(
-      `SELECT a.id, a.admission, a.status, a.trust_class,
-       (g.status = 'active' AND (g.expires_at IS NULL OR g.expires_at > now())) AS granted
-       FROM applications a LEFT JOIN application_grants g ON g.application_id = a.id AND g.person_id = $1
-       WHERE a.client_id = $2`, [personId, clientId]);
-    const app = result.rows[0];
-    if (!app || app.status !== 'active' || app.trust_class !== 'first_party') return fail(403, 'application_unavailable');
-    if (app.admission === 'grant_required' && app.granted !== true) return fail(403, 'application_entry_denied');
-    return { applicationId: app.id, clientId, admitted: true };
+  async entry(personId: string, clientId: string, auth?: AuthenticatedSubject) {
+    if (auth && auth.client !== clientId) return fail(401, 'session_ended');
+    return this.transaction(async db => {
+      const result = await db.query<{ id: string; admission: string; status: string; trust_class: string }>(
+        'SELECT id,admission,status,trust_class FROM applications WHERE client_id=$1 FOR SHARE', [clientId]);
+      const app = result.rows[0];
+      if (!app || app.status !== 'active' || app.trust_class !== 'first_party') return fail(403, 'application_unavailable');
+      if (auth !== undefined) await lockRequestAuthentication(db, personId, auth);
+      else {
+        const person = await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR SHARE', [personId]);
+        if (person.rows[0]?.status !== 'active') return fail(403, 'identity_suspended');
+      }
+      const grant = app.admission === 'grant_required' ? (await db.query<{ status: string; expires_at: Date | null }>(
+        'SELECT status,expires_at FROM application_grants WHERE application_id=$1 AND person_id=$2 FOR SHARE',
+        [app.id, personId])).rows[0] : undefined;
+      if (auth !== undefined) await lockRequestAuthentication(db, personId, auth);
+      if (app.admission === 'grant_required' && (!grant || grant.status !== 'active' ||
+          (grant.expires_at !== null && grant.expires_at.getTime() <= Date.now()))) return fail(403, 'application_entry_denied');
+      return { applicationId: app.id, clientId, admitted: true };
+    });
   }
 
   private async ownedGrantApp(db: PoolClient, appId: string, actor: string) {
@@ -213,6 +272,8 @@ export class ApplicationStore {
         DO UPDATE SET status = 'active', granted_by = EXCLUDED.granted_by, granted_at = now(), expires_at = EXCLUDED.expires_at, revoked_at = NULL`,
       [appId, personId, actor, expiry ?? null]);
       await this.event(db, appId, actor, 'application.granted', personId);
+      await this.ownerAuthentication(db, actor, auth);
+      if (expiry && Date.parse(expiry) <= Date.now()) return fail(400, 'invalid_expiry');
       return { applicationId: appId, personId, status: 'active', expiresAt: expiry ?? null };
     });
   }
@@ -226,6 +287,7 @@ export class ApplicationStore {
         WHERE application_id = $1 AND person_id = $2 AND status = 'active' RETURNING person_id`, [appId, personId]);
       if (!result.rows[0]) return fail(404, 'grant_not_found');
       await this.event(db, appId, actor, 'application.revoked', personId);
+      await this.ownerAuthentication(db, actor, auth);
       return { applicationId: appId, personId, status: 'revoked' };
     });
   }

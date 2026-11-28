@@ -1,0 +1,61 @@
+{
+  "contract": "accesslobby.operator-step-up-browser.v1",
+  "productionNextRuntime": true,
+  "syntheticLoopbackIssuer": true,
+  "syntheticApi": true,
+  "nativeMfaQualified": false,
+  "actualApiGateQualified": false,
+  "liveChanges": false,
+  "startedAt": "2026-11-28T20:51:02.828Z",
+  "checks": [
+    {
+      "name": "signed-out console keeps its ordinary sign-in action",
+      "result": "PASS"
+    },
+    {
+      "name": "ordinary login retains normal Code+PKCE callback and receipt envelope",
+      "result": "PASS"
+    },
+    {
+      "name": "weak operator sees one manual action preserving only its supported admin pathname",
+      "result": "PASS"
+    },
+    {
+      "name": "low or missing assurance completion remains denied without automatic authorization loops",
+      "result": "PASS"
+    },
+    {
+      "name": "issuer-signed string assurance plus current API approval enables the requested page",
+      "result": "PASS"
+    },
+    {
+      "name": "nested verification return is server rendered with JavaScript disabled",
+      "result": "PASS"
+    },
+    {
+      "name": "role denial and dependency failure never masquerade as a verification success",
+      "result": "PASS"
+    },
+    {
+      "name": "callback revalidates even an authenticated encrypted flow return before exchanging a code",
+      "result": "PASS"
+    },
+    {
+      "name": "failed or cancelled callback and arbitrary returns preserve bounded truthful behavior",
+      "result": "PASS"
+    },
+    {
+      "name": "direct invitation return, switching people and closed registration remain supported",
+      "result": "PASS"
+    }
+  ],
+  "passed": true,
+  "counts": {
+    "authorizations": 16,
+    "exchanges": 8,
+    "negotiated": 7,
+    "dataReads": 1
+  },
+  "cleanup": "owned_process_browser_and_servers_closed",
+  "finishedAt": "2026-11-28T20:51:16.275Z"
+}

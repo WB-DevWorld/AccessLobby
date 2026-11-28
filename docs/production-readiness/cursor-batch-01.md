@@ -26,7 +26,7 @@ Existing Forward Email delivery and genuine WordPress registration/verification 
 
 Prepare a recoverable fixture baseline. Through the genuine supported password-reset flow, request the delivered message, complete it privately, prove the old credential no longer signs in and the new credential does, then check re-entry/durable person continuity. Test single-use/expired behavior on controlled links without publishing them or weakening token/action lifetimes. Record actual behavior; SMTP connection, delivered mail, reset completion and fresh authentication are separate facts. Keep fixture credentials in the established private route.
 
-If reset is disabled or the receiving session is absent, return that exact prerequisite and continue read-only operations work. Do not silently enable realm-wide policy to manufacture a pass. The human/recovery source lane will supply any reviewed bounded configuration/continuation correction and exact test procedure. This task is R2.02.
+If public reset is disabled, the existing protected IAM route may send a targeted native UPDATE_PASSWORD action email to this same controlled synthetic account. Complete the genuinely delivered action and fresh login; do not manually set a password or treat an admin API response as recovery. Leave realm-wide public reset and registration policy unchanged. If the private send route or receiving session is absent, return that exact prerequisite and continue independent work. Single-use/expiry results must describe the actual link profile exercised. This task is R2.02.
 
 ## Lane C — inspect current recovery and monitoring machinery
 

@@ -54,6 +54,21 @@ class SharedClockTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             summary({**ledger(row('root', 0, 60)), 'mission_start_observed_at': '2026-11-28T19:00:01Z'})
 
+    def test_measured_unpositioned_wait_corrects_effort_when_another_lane_covers_it(self):
+        worker = {**row('agent', 60, 600), 'unpositioned_unattended_seconds': 20.169}
+        result = summary(ledger(row('root', 0, 660), worker))
+        self.assertEqual(result['project_active_seconds'], 660)
+        self.assertEqual(result['worker_active_seconds']['agent'], 519.831)
+
+    def test_unpositioned_wait_without_exact_other_coverage_cannot_charge_project_time(self):
+        with self.assertRaises(ValueError):
+            summary(ledger({**row('agent', 0, 600), 'unpositioned_unattended_seconds': 20.169}))
+
+    def test_negative_or_unbounded_effort_adjustment_is_rejected(self):
+        for value in [-1, 601, float('nan'), '20', True]:
+            with self.assertRaises(ValueError):
+                summary(ledger(row('root', 0, 660), {**row('agent', 0, 600), 'unpositioned_unattended_seconds': value}))
+
 
 if __name__ == '__main__':
     unittest.main()

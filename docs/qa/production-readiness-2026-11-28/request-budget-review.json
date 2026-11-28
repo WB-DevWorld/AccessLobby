@@ -1,0 +1,83 @@
+{
+  "contract": "accesslobby.request-budget-independent-review.v1",
+  "verdict": "NO_BLOCKER_WITH_DECLARED_SCOPE",
+  "reviewOnly": true,
+  "sourceEdits": false,
+  "inputs": {
+    "budgetSourceSha256": "c1d287ec655fb3534b22f8877b3e77aa88269acac179a429ea649f1ee587014e",
+    "deterministicTestSha256": "017c9d57cdf7c0142149fd9aebc5d8db96a56463097a0f15c75d0f8908380477",
+    "authorRunbookSha256": "5f4894ef4531d640718bf5ce9ae5e6e62309a787373e5a5bbd4ad07325e2bd03",
+    "integratedRunbookSha256": "01ce6adaf74aae87ca7a25b2e1d4879395ebcbc86dddc624e978108e2ce2658f",
+    "mainSourceSha256": "cb614c3d13db292aa1c266f68aba1e7c7ffbe7132cc5c1a7b936aa51104ceab3",
+    "mainCompiledSha256": "979368d42290247b534930da2d6e7d40b86ceccff8ec788d1bf619f70b7ee82a",
+    "httpFixtureSha256": "2634ff5fa5c93383b80ae991f624f9a04985218bad75f2e0dc48dcd159424a11"
+  },
+  "independentDeterministicTests": {
+    "passed": 16,
+    "failed": 0,
+    "skipped": 0,
+    "durationMs": 275.558674
+  },
+  "authorObservedHttp": {
+    "independentRerun": false,
+    "reportSha256": "2e766907dcbc98e0c3c2944690264404f003c697b16415cbec9cd4d963f0a989",
+    "result": "PASS",
+    "groups": 5,
+    "requests": 18,
+    "startedAt": "2026-11-28T21:00:44.710Z",
+    "completedAt": "2026-11-28T21:00:45.923Z",
+    "records": {
+      "before": {
+        "tableCount": 23,
+        "rowCount": 21,
+        "sha256": "5d03157a4d8553482206aab5316ca88e422e262e80f1ee8d0135dd7e78dd8021"
+      },
+      "after": {
+        "tableCount": 23,
+        "rowCount": 21,
+        "sha256": "5d03157a4d8553482206aab5316ca88e422e262e80f1ee8d0135dd7e78dd8021"
+      },
+      "unchanged": true
+    },
+    "cleanup": {
+      "apiChildrenExited": true,
+      "issuerClosed": true,
+      "schemaAbsent": true,
+      "poolsClosed": true
+    }
+  },
+  "reviewed": [
+    "integer refill and retry arithmetic",
+    "bounded class tables and bounded cleanup",
+    "no depleted eviction or premature reset",
+    "strict immutable configuration",
+    "direct socket anonymous identity and verified person/client private identity",
+    "actual server-selected class mapping",
+    "429 no-store and Retry-After before CSV attachment",
+    "ordinary positive controls and read-only record preservation",
+    "fixture failure cleanup isolation and bounded child exit"
+  ],
+  "resolvedFindings": [
+    "Root documented deliberate common private-write fallback scope",
+    "Author guarded failed spawn and bounded forced child cleanup"
+  ],
+  "notQualified": [
+    "IAM login/registration/reset and recovery delivery budgets",
+    "live proxy topology and shared-address limits",
+    "distributed or durable quotas",
+    "load/stress capacity",
+    "staging or production acceptance",
+    "native MFA or Code+PKCE"
+  ],
+  "attendedIntervals": [
+    [
+      "2026-11-28T20:55:29Z",
+      "2026-11-28T20:57:22Z"
+    ],
+    [
+      "2026-11-28T20:59:41Z",
+      "2026-11-28T21:02:03Z"
+    ]
+  ],
+  "attendedSeconds": 255
+}

@@ -1,7 +1,6 @@
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
-import { isCurrentPersonAuthentication } from './identity.js';
-import { OperatorError, OperatorStore, operatorContract, validOperatorRole } from './operators.js';
+import { OperatorError, OperatorStore, operatorContract } from './operators.js';
 import { validId } from './organizations.js';
 
 const pageSize = 25;
@@ -65,53 +64,37 @@ export function parseOrganizationMembersQuery(value: unknown): OrganizationMembe
 export class OrganizationInspectionStore {
   constructor(private readonly pool: Pool, private readonly operators: OperatorStore) {}
 
-  private async organization(actor: string, id: unknown): Promise<string> {
-    await this.operators.require(actor, 'read');
+  private async organization(id: unknown, db: PoolClient): Promise<string> {
     if (!validId(id)) throw new OperatorError(404, 'organization_not_found');
-    const result = await this.pool.query('SELECT id FROM organizations WHERE id = $1', [id]);
+    const result = await db.query('SELECT id FROM organizations WHERE id = $1', [id]);
     if (!result.rowCount) throw new OperatorError(404, 'organization_not_found');
     return id.toLowerCase();
   }
 
-  async detail(actor: string, id: unknown) {
-    const organizationId = await this.organization(actor, id);
-    const result = await this.pool.query<{ id: string; name: string; status: 'active' | 'suspended'; created_by: string; created_at: Date;
-      active_member_count: number; active_owner_count: number; total_membership_count: number; total_invitation_count: number }>(`SELECT o.id, o.name, o.status, o.created_by, o.created_at,
-      (SELECT count(*)::int FROM organization_memberships m JOIN persons p ON p.id = m.person_id
-        WHERE m.organization_id = o.id AND m.status = 'active' AND p.status = 'active') AS active_member_count,
-      (SELECT count(*)::int FROM organization_memberships m JOIN persons p ON p.id = m.person_id
-        WHERE m.organization_id = o.id AND m.status = 'active' AND p.status = 'active' AND m.role = 'owner') AS active_owner_count,
-      (SELECT count(*)::int FROM organization_memberships m WHERE m.organization_id = o.id) AS total_membership_count,
-      (SELECT count(*)::int FROM organization_invitations i WHERE i.organization_id = o.id) AS total_invitation_count
-      FROM organizations o WHERE o.id = $1`, [organizationId]);
-    const row = result.rows[0];
-    if (!row) throw new OperatorError(404, 'organization_not_found');
-    return { contract: operatorContract, organization: { id: row.id, name: row.name, status: row.status,
-      createdByPersonId: row.created_by, createdAt: iso(row.created_at), activeMemberCount: row.active_member_count,
-      activeOwnerCount: row.active_owner_count, totalMembershipCount: row.total_membership_count, totalInvitationCount: row.total_invitation_count } };
+  async detail(actor: string, id: unknown, auth?: AuthenticatedSubject) {
+    return this.operators.read(actor, async db => {
+      const organizationId = await this.organization(id, db);
+      const result = await db.query<{ id: string; name: string; status: 'active' | 'suspended'; created_by: string; created_at: Date;
+        active_member_count: number; active_owner_count: number; total_membership_count: number; total_invitation_count: number }>(`SELECT o.id, o.name, o.status, o.created_by, o.created_at,
+        (SELECT count(*)::int FROM organization_memberships m JOIN persons p ON p.id = m.person_id
+          WHERE m.organization_id = o.id AND m.status = 'active' AND p.status = 'active') AS active_member_count,
+        (SELECT count(*)::int FROM organization_memberships m JOIN persons p ON p.id = m.person_id
+          WHERE m.organization_id = o.id AND m.status = 'active' AND p.status = 'active' AND m.role = 'owner') AS active_owner_count,
+        (SELECT count(*)::int FROM organization_memberships m WHERE m.organization_id = o.id) AS total_membership_count,
+        (SELECT count(*)::int FROM organization_invitations i WHERE i.organization_id = o.id) AS total_invitation_count
+        FROM organizations o WHERE o.id = $1`, [organizationId]);
+      const row = result.rows[0];
+      if (!row) throw new OperatorError(404, 'organization_not_found');
+      return { contract: operatorContract, organization: { id: row.id, name: row.name, status: row.status,
+        createdByPersonId: row.created_by, createdAt: iso(row.created_at), activeMemberCount: row.active_member_count,
+        activeOwnerCount: row.active_owner_count, totalMembershipCount: row.total_membership_count, totalInvitationCount: row.total_invitation_count } };
+    }, auth);
   }
 
   async members(actor: string, id: unknown, source?: unknown, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'read');
-    const db = await this.pool.connect();
-    try {
-      await db.query('BEGIN');
-      await db.query("SET LOCAL statement_timeout = '5000ms'");
-      const person = await db.query<{ status: string; session_not_before: string }>('SELECT status,session_not_before FROM persons WHERE id=$1 FOR SHARE', [actor]);
-      const grants = await db.query<{ role: string }>(`SELECT role FROM platform_operator_roles
-        WHERE person_id=$1 AND revoked_at IS NULL ORDER BY role FOR SHARE`, [actor]);
-      if (person.rows[0]?.status !== 'active' || !grants.rows.some(row => validOperatorRole(row.role))) {
-        throw new OperatorError(403, 'operator_access_denied');
-      }
-      if (!auth || auth.client !== 'accesslobby-web' || !auth.sid || !Number.isSafeInteger(auth.expiresAt) ||
-          auth.expiresAt! <= Math.floor(Date.now() / 1000) ||
-          !isCurrentPersonAuthentication({ sessionNotBefore: Number(person.rows[0].session_not_before) }, auth)) {
-        throw new OperatorError(401, 'session_ended');
-      }
-      const link = await db.query('SELECT 1 FROM iam_subject_links WHERE person_id=$1 AND issuer=$2 AND subject=$3', [actor, auth.issuer, auth.subject]);
-      const revoked = await db.query(`SELECT 1 FROM revoked_oidc_sessions
-        WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()`, [auth.issuer, auth.sid]);
-      if (!link.rowCount || revoked.rowCount) throw new OperatorError(401, 'session_ended');
+    if (!auth) throw new OperatorError(401, 'session_ended');
+    return this.operators.read(actor, async db => {
       if (!validId(id)) throw new OperatorError(404, 'organization_not_found');
       const organizationId = id.toLowerCase();
       const organization = await db.query('SELECT id FROM organizations WHERE id=$1', [organizationId]);
@@ -130,41 +113,38 @@ export class OrganizationInspectionStore {
         personStatus: row.person_status, role: row.role, membershipStatus: row.status, joinedAt: iso(row.joined_at),
         endedAt: row.ended_at === null ? null : iso(row.ended_at) })),
         nextCursor: result.rows.length > pageSize ? rows.at(-1)!.person_id : null };
-      // Table waits cannot extend a bearer or preserve a browser session that ended meanwhile.
-      if (auth.expiresAt! <= Math.floor(Date.now() / 1000)) throw new OperatorError(401, 'session_ended');
-      const ended = await db.query(`SELECT 1 FROM revoked_oidc_sessions
-        WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()`, [auth.issuer, auth.sid]);
-      if (ended.rowCount || auth.expiresAt! <= Math.floor(Date.now() / 1000)) throw new OperatorError(401, 'session_ended');
-      await db.query('COMMIT');
       return response;
-    } catch (error) { await db.query('ROLLBACK'); throw error; }
-    finally { db.release(); }
+    }, auth);
   }
 
-  async invitations(actor: string, id: unknown, after?: unknown) {
-    const organizationId = await this.organization(actor, id);
-    const next = uuidCursor(after);
-    const result = await this.pool.query<{ id: string; invited_person_id: string; invited_by: string; role: 'administrator' | 'member';
-      status: 'pending' | 'accepted' | 'declined' | 'revoked'; expires_at: Date; created_at: Date; decided_at: Date | null; pending_expired: boolean }>(`SELECT id,
-      invited_person_id, invited_by, role, status, expires_at, created_at, decided_at,
-      (status = 'pending' AND expires_at <= now()) AS pending_expired FROM organization_invitations
-      WHERE organization_id = $1 AND ($2::uuid IS NULL OR id > $2::uuid) ORDER BY id LIMIT $3`, [organizationId, next, pageSize + 1]);
-    const rows = result.rows.slice(0, pageSize);
-    return { contract: operatorContract, organizationId, invitations: rows.map(row => ({ id: row.id, personId: row.invited_person_id,
-      invitedByPersonId: row.invited_by, role: row.role, status: row.status, expiresAt: iso(row.expires_at), createdAt: iso(row.created_at),
-      decidedAt: row.decided_at === null ? null : iso(row.decided_at), pendingExpired: row.pending_expired })),
-      nextCursor: result.rows.length > pageSize ? rows.at(-1)!.id : null };
+  async invitations(actor: string, id: unknown, after?: unknown, auth?: AuthenticatedSubject) {
+    return this.operators.read(actor, async db => {
+      const organizationId = await this.organization(id, db);
+      const next = uuidCursor(after);
+      const result = await db.query<{ id: string; invited_person_id: string; invited_by: string; role: 'administrator' | 'member';
+        status: 'pending' | 'accepted' | 'declined' | 'revoked'; expires_at: Date; created_at: Date; decided_at: Date | null; pending_expired: boolean }>(`SELECT id,
+        invited_person_id, invited_by, role, status, expires_at, created_at, decided_at,
+        (status = 'pending' AND expires_at <= now()) AS pending_expired FROM organization_invitations
+        WHERE organization_id = $1 AND ($2::uuid IS NULL OR id > $2::uuid) ORDER BY id LIMIT $3`, [organizationId, next, pageSize + 1]);
+      const rows = result.rows.slice(0, pageSize);
+      return { contract: operatorContract, organizationId, invitations: rows.map(row => ({ id: row.id, personId: row.invited_person_id,
+        invitedByPersonId: row.invited_by, role: row.role, status: row.status, expiresAt: iso(row.expires_at), createdAt: iso(row.created_at),
+        decidedAt: row.decided_at === null ? null : iso(row.decided_at), pendingExpired: row.pending_expired })),
+        nextCursor: result.rows.length > pageSize ? rows.at(-1)!.id : null };
+    }, auth);
   }
 
-  async events(actor: string, id: unknown, after?: unknown) {
-    const organizationId = await this.organization(actor, id);
-    const next = eventCursor(after);
-    const result = await this.pool.query<{ id: string; actor_person_id: string; target_person_id: string | null; action: string; occurred_at: Date }>(`SELECT id,
-      actor_person_id, target_person_id, action, occurred_at FROM organization_events
-      WHERE organization_id = $1 AND ($2::bigint IS NULL OR id < $2::bigint) ORDER BY id DESC LIMIT $3`, [organizationId, next, pageSize + 1]);
-    const rows = result.rows.slice(0, pageSize);
-    return { contract: operatorContract, organizationId, events: rows.map(row => ({ id: row.id, actorPersonId: row.actor_person_id,
-      targetPersonId: row.target_person_id, action: safeActions.has(row.action) ? row.action : 'organization.event', occurredAt: iso(row.occurred_at) })),
-      nextCursor: result.rows.length > pageSize ? rows.at(-1)!.id : null };
+  async events(actor: string, id: unknown, after?: unknown, auth?: AuthenticatedSubject) {
+    return this.operators.read(actor, async db => {
+      const organizationId = await this.organization(id, db);
+      const next = eventCursor(after);
+      const result = await db.query<{ id: string; actor_person_id: string; target_person_id: string | null; action: string; occurred_at: Date }>(`SELECT id,
+        actor_person_id, target_person_id, action, occurred_at FROM organization_events
+        WHERE organization_id = $1 AND ($2::bigint IS NULL OR id < $2::bigint) ORDER BY id DESC LIMIT $3`, [organizationId, next, pageSize + 1]);
+      const rows = result.rows.slice(0, pageSize);
+      return { contract: operatorContract, organizationId, events: rows.map(row => ({ id: row.id, actorPersonId: row.actor_person_id,
+        targetPersonId: row.target_person_id, action: safeActions.has(row.action) ? row.action : 'organization.event', occurredAt: iso(row.occurred_at) })),
+        nextCursor: result.rows.length > pageSize ? rows.at(-1)!.id : null };
+    }, auth);
   }
 }

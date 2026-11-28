@@ -1,7 +1,8 @@
 import { adminHash, adminUuid, type AdminAccess } from './admin-model';
 import { activationNotices, parseActivationJob } from './activation-model';
+import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
-type Access = {state:'ready';access:AdminAccess}|{state:'signed-out'|'forbidden'|'unavailable'};
+type Access = {state:'ready';access:AdminAccess}|OperatorDeniedState;
 type Dependencies={getAccess:()=>Promise<Access>;api:(path:string,init:{method:string;body:object})=>Promise<Response>};
 const response=(message:string,status:number)=>new Response(message,{status,headers:{'cache-control':'private, no-store, max-age=0'}});
 const redirect=(path:string,origin:string)=>new Response(null,{status:303,headers:{location:new URL(path,origin).href,'cache-control':'private, no-store, max-age=0'}});
@@ -18,6 +19,7 @@ export async function handleActivationAction(request:Request,origin:string,depen
   if(request.headers.get('origin')!==origin)return response('Origin rejected',403);
   let access:Access;try{access=await dependencies.getAccess();}catch{return response('Administration unavailable',503);}
   if(access.state==='signed-out')return redirect('/auth/login',origin);
+  if(needsOperatorVerification(access))return operatorStepUpRedirect('/admin/activations');
   if(access.state==='forbidden')return response('Operator access required',403);
   if(access.state!=='ready')return response('Administration unavailable',503);
   if(!access.access.capabilities.activateApplications)return response('Application operator access required',403);
@@ -38,7 +40,11 @@ export async function handleActivationAction(request:Request,origin:string,depen
   try{
     const result=await dependencies.api(path,{method:'POST',body});
     if(result.status===401)return redirect('/auth/login',origin);
-    if(result.status===403)return response('Application operator access required',403);
+    if(result.status===403){
+      const denied=await result.json().catch(()=>null);
+      if(operatorStepUpDenied(result.status,denied))return operatorStepUpRedirect(back);
+      return response('Application operator access required',403);
+    }
     const data=await result.json().catch(()=>null);
     const parsed=result.ok?parseActivationJob(data):null;
     if(parsed && (intent!=='queue' || parsed.applicationId===values.get('applicationId')) && (intent!=='retry' || parsed.id===values.get('jobId'))){

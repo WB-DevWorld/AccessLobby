@@ -106,6 +106,7 @@ test('person transition and receipt invalidation roll back together if the audit
   const f = await fixture();
   try {
     const actor = { issuer: 'https://person-rollback.example', subject: randomUUID(), client: 'person-peer', sid: randomUUID(), expiresAt: Math.floor(Date.now() / 1000) + 300 };
+    await f.pool.query('INSERT INTO iam_subject_links(issuer,subject,person_id) VALUES($1,$2,$3)', [actor.issuer, actor.subject, f.target]);
     const peers = new PeerSessions(f.pool, actor.issuer, async () => true);
     const receipt = await peers.issue(actor, f.target);
     await f.pool.query(`CREATE FUNCTION fail_person_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN

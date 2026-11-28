@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-28T19:39:07Z",
-  "project_active_seconds": 1180,
-  "remaining_seconds": 258020,
+  "as_of": "2026-11-28T21:01:15Z",
+  "project_active_seconds": 6108,
+  "remaining_seconds": 253092,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -22,129 +22,556 @@
       ],
       "start": "2026-11-28T19:19:27Z",
       "end": null,
-      "last_observed_at": "2026-11-28T19:39:07Z",
+      "last_observed_at": "2026-11-28T21:01:15Z",
       "state": "active",
-      "provenance": "First reliable tool-observed UTC time in this mission; coordinator read/reconciliation and active implementation."
+      "provenance": "Continuous observed active reconciliation, coding, review and orchestration through this checkpoint; parallel work counts once."
     },
     {
-      "interval_id": "human-recovery-0001",
-      "worker": "/root/round5_web_receipts",
-      "lane": "human-recovery",
-      "session": "AL-PROD-20261128-01",
-      "task_ids": [
-        "R2.01",
-        "R2.02"
-      ],
-      "start": "2026-11-28T19:21:20Z",
-      "end": "2026-11-28T19:35:26Z",
-      "last_observed_at": "2026-11-28T19:35:26Z",
-      "state": "paused",
-      "provenance": "Worker-reported first observed UTC start. Later intervals/boundaries require worker reports; do not autoaccrue during unattended waiting."
-    },
-    {
-      "interval_id": "identity-authority-0001",
+      "interval_id": "round5_person_relations-0002",
       "worker": "/root/round5_person_relations",
-      "lane": "identity-authority",
+      "lane": "round5_person_relations",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
-        "R2.03",
-        "R2.05"
+        "R6.01"
       ],
       "start": "2026-11-28T19:21:27Z",
       "end": "2026-11-28T19:31:36Z",
       "last_observed_at": "2026-11-28T19:31:36Z",
       "state": "paused",
-      "provenance": "Worker-reported first observed UTC start. Later intervals/boundaries require worker reports; do not autoaccrue during unattended waiting."
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
     },
     {
-      "interval_id": "organization-journeys-0001",
-      "worker": "/root/round5_self_service",
-      "lane": "organization-journeys",
+      "interval_id": "round5_person_relations-0003",
+      "worker": "/root/round5_person_relations",
+      "lane": "round5_person_relations",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
-        "R2.08"
+        "R6.01"
+      ],
+      "start": "2026-11-28T19:32:28Z",
+      "end": "2026-11-28T19:41:39Z",
+      "last_observed_at": "2026-11-28T19:41:39Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_person_relations-0004",
+      "worker": "/root/round5_person_relations",
+      "lane": "round5_person_relations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T19:42:51Z",
+      "end": "2026-11-28T19:54:31Z",
+      "last_observed_at": "2026-11-28T19:54:31Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_person_relations-0005",
+      "worker": "/root/round5_person_relations",
+      "lane": "round5_person_relations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T19:59:06Z",
+      "end": "2026-11-28T20:06:40Z",
+      "last_observed_at": "2026-11-28T20:06:40Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_person_relations-0006",
+      "worker": "/root/round5_person_relations",
+      "lane": "round5_person_relations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T20:07:48Z",
+      "end": "2026-11-28T20:19:05Z",
+      "last_observed_at": "2026-11-28T20:19:05Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_person_relations-0007",
+      "worker": "/root/round5_person_relations",
+      "lane": "round5_person_relations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T20:24:19Z",
+      "end": "2026-11-28T20:27:01Z",
+      "last_observed_at": "2026-11-28T20:27:01Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_person_relations-0008",
+      "worker": "/root/round5_person_relations",
+      "lane": "round5_person_relations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T20:29:06Z",
+      "end": "2026-11-28T20:41:36Z",
+      "last_observed_at": "2026-11-28T20:41:36Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_person_relations-0009",
+      "worker": "/root/round5_person_relations",
+      "lane": "round5_person_relations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T20:43:57Z",
+      "end": "2026-11-28T20:48:22Z",
+      "last_observed_at": "2026-11-28T20:48:22Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_web_receipts-0010",
+      "worker": "/root/round5_web_receipts",
+      "lane": "round5_web_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T19:21:20Z",
+      "end": "2026-11-28T19:35:26Z",
+      "last_observed_at": "2026-11-28T19:35:26Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_web_receipts-0011",
+      "worker": "/root/round5_web_receipts",
+      "lane": "round5_web_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T19:36:28Z",
+      "end": "2026-11-28T19:49:41Z",
+      "last_observed_at": "2026-11-28T19:49:41Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_web_receipts-0012",
+      "worker": "/root/round5_web_receipts",
+      "lane": "round5_web_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T19:52:44Z",
+      "end": "2026-11-28T20:08:31Z",
+      "last_observed_at": "2026-11-28T20:08:31Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_web_receipts-0013",
+      "worker": "/root/round5_web_receipts",
+      "lane": "round5_web_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T20:12:46Z",
+      "end": "2026-11-28T20:13:38Z",
+      "last_observed_at": "2026-11-28T20:13:38Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_web_receipts-0014",
+      "worker": "/root/round5_web_receipts",
+      "lane": "round5_web_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T20:19:43Z",
+      "end": "2026-11-28T20:21:27Z",
+      "last_observed_at": "2026-11-28T20:21:27Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_web_receipts-0015",
+      "worker": "/root/round5_web_receipts",
+      "lane": "round5_web_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T20:28:58Z",
+      "end": "2026-11-28T20:41:03Z",
+      "last_observed_at": "2026-11-28T20:41:03Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_web_receipts-0016",
+      "worker": "/root/round5_web_receipts",
+      "lane": "round5_web_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T20:41:03Z",
+      "end": "2026-11-28T20:42:58Z",
+      "last_observed_at": "2026-11-28T20:42:58Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_web_receipts-0017",
+      "worker": "/root/round5_web_receipts",
+      "lane": "round5_web_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T20:44:16Z",
+      "end": "2026-11-28T20:44:29Z",
+      "last_observed_at": "2026-11-28T20:44:29Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_self_service-0018",
+      "worker": "/root/round5_self_service",
+      "lane": "round5_self_service",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
       ],
       "start": "2026-11-28T19:21:43Z",
       "end": "2026-11-28T19:36:31Z",
       "last_observed_at": "2026-11-28T19:36:31Z",
       "state": "paused",
-      "provenance": "Worker-reported first observed UTC start. Later intervals/boundaries require worker reports; do not autoaccrue during unattended waiting."
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
     },
     {
-      "interval_id": "receipt-failure-0001",
-      "worker": "/root/round5_reference_receipts",
-      "lane": "receipt-failure",
+      "interval_id": "round5_self_service-0019",
+      "worker": "/root/round5_self_service",
+      "lane": "round5_self_service",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
-        "R3.09",
-        "R4.07"
+        "R6.01"
+      ],
+      "start": "2026-11-28T19:36:53Z",
+      "end": "2026-11-28T19:45:32Z",
+      "last_observed_at": "2026-11-28T19:45:32Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_self_service-0020",
+      "worker": "/root/round5_self_service",
+      "lane": "round5_self_service",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T19:47:28Z",
+      "end": "2026-11-28T19:53:21Z",
+      "last_observed_at": "2026-11-28T19:53:21Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_reference_receipts-0021",
+      "worker": "/root/round5_reference_receipts",
+      "lane": "round5_reference_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
       ],
       "start": "2026-11-28T19:22:23Z",
-      "end": "2026-11-28T19:38:15Z",
-      "last_observed_at": "2026-11-28T19:38:15Z",
+      "end": "2026-11-28T19:41:13Z",
+      "last_observed_at": "2026-11-28T19:41:13Z",
       "state": "paused",
-      "provenance": "Worker-reported first observed UTC start. Later intervals/boundaries require worker reports; do not autoaccrue during unattended waiting."
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently. Exact measured unattended wait excluded from worker effort; root covers entire enclosing interval.",
+      "unpositioned_unattended_seconds": 20.169
     },
     {
-      "interval_id": "operations-0001",
-      "worker": "/root/round5_directories",
-      "lane": "operations",
+      "interval_id": "round5_reference_receipts-0022",
+      "worker": "/root/round5_reference_receipts",
+      "lane": "round5_reference_receipts",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
-        "R5.04",
-        "R5.08"
+        "R6.01"
+      ],
+      "start": "2026-11-28T19:42:44Z",
+      "end": "2026-11-28T19:54:45Z",
+      "last_observed_at": "2026-11-28T19:54:45Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_reference_receipts-0023",
+      "worker": "/root/round5_reference_receipts",
+      "lane": "round5_reference_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T19:56:33Z",
+      "end": "2026-11-28T20:16:53Z",
+      "last_observed_at": "2026-11-28T20:16:53Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_reference_receipts-0024",
+      "worker": "/root/round5_reference_receipts",
+      "lane": "round5_reference_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T20:29:52Z",
+      "end": "2026-11-28T20:42:22Z",
+      "last_observed_at": "2026-11-28T20:42:22Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_directories-0025",
+      "worker": "/root/round5_directories",
+      "lane": "round5_directories",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
       ],
       "start": "2026-11-28T19:22:04Z",
-      "end": null,
-      "last_observed_at": "2026-11-28T19:22:04Z",
-      "state": "active",
-      "provenance": "Worker-reported first observed UTC start. Later intervals/boundaries require worker reports; do not autoaccrue during unattended waiting."
+      "end": "2026-11-28T19:50:14Z",
+      "last_observed_at": "2026-11-28T19:50:14Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
     },
     {
-      "interval_id": "migration-rollback-0001",
-      "worker": "/root/round5_acceptance",
-      "lane": "migration-rollback",
+      "interval_id": "round5_directories-0026",
+      "worker": "/root/round5_directories",
+      "lane": "round5_directories",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
-        "R5.03",
-        "R5.07"
+        "R6.01"
+      ],
+      "start": "2026-11-28T19:52:31Z",
+      "end": "2026-11-28T20:21:57Z",
+      "last_observed_at": "2026-11-28T20:21:57Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_directories-0027",
+      "worker": "/root/round5_directories",
+      "lane": "round5_directories",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T20:29:17Z",
+      "end": "2026-11-28T20:45:19Z",
+      "last_observed_at": "2026-11-28T20:45:19Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_acceptance-0028",
+      "worker": "/root/round5_acceptance",
+      "lane": "round5_acceptance",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
       ],
       "start": "2026-11-28T19:22:03Z",
-      "end": null,
-      "last_observed_at": "2026-11-28T19:22:03Z",
-      "state": "active",
-      "provenance": "Worker-reported first observed UTC start. Later intervals/boundaries require worker reports; do not autoaccrue during unattended waiting."
+      "end": "2026-11-28T19:45:35Z",
+      "last_observed_at": "2026-11-28T19:45:35Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
     },
     {
-      "interval_id": "independent-security-review-0001",
-      "worker": "/root/round5_person_relations",
-      "lane": "independent-security-review",
+      "interval_id": "round5_acceptance-0029",
+      "worker": "/root/round5_acceptance",
+      "lane": "round5_acceptance",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
-        "R2.05",
-        "R3.09",
-        "R4.02"
+        "R6.01"
       ],
-      "start": "2026-11-28T19:32:28Z",
-      "end": null,
-      "last_observed_at": "2026-11-28T19:32:28Z",
-      "state": "active",
-      "provenance": "Worker reported observed independent-review start. Subsequent unreported effort not yet accrued."
+      "start": "2026-11-28T19:47:38Z",
+      "end": "2026-11-28T19:52:49Z",
+      "last_observed_at": "2026-11-28T19:52:49Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
     },
     {
-      "interval_id": "independent-operations-review-0001",
+      "interval_id": "round5_acceptance-0030",
+      "worker": "/root/round5_acceptance",
+      "lane": "round5_acceptance",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T19:53:13Z",
+      "end": "2026-11-28T19:53:59Z",
+      "last_observed_at": "2026-11-28T19:53:59Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_acceptance-0031",
+      "worker": "/root/round5_acceptance",
+      "lane": "round5_acceptance",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T19:57:37Z",
+      "end": "2026-11-28T20:04:22Z",
+      "last_observed_at": "2026-11-28T20:04:22Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_acceptance-0032",
+      "worker": "/root/round5_acceptance",
+      "lane": "round5_acceptance",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T20:04:52Z",
+      "end": "2026-11-28T20:05:43Z",
+      "last_observed_at": "2026-11-28T20:05:43Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_acceptance-0033",
+      "worker": "/root/round5_acceptance",
+      "lane": "round5_acceptance",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T20:18:09Z",
+      "end": "2026-11-28T20:21:38Z",
+      "last_observed_at": "2026-11-28T20:21:38Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_acceptance-0034",
+      "worker": "/root/round5_acceptance",
+      "lane": "round5_acceptance",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T20:26:41Z",
+      "end": "2026-11-28T20:27:02Z",
+      "last_observed_at": "2026-11-28T20:27:02Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "round5_acceptance-0035",
+      "worker": "/root/round5_acceptance",
+      "lane": "round5_acceptance",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "start": "2026-11-28T20:30:05Z",
+      "end": "2026-11-28T20:31:33Z",
+      "last_observed_at": "2026-11-28T20:31:33Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC boundaries. Root shared interval measured independently."
+    },
+    {
+      "interval_id": "stale-form-remedy-36",
       "worker": "/root/round5_web_receipts",
-      "lane": "independent-operations-review",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
-        "R5.04",
-        "R5.08"
+        "R6.09"
       ],
-      "start": "2026-11-28T19:36:28Z",
+      "lane": "stale-form-remedy",
+      "start": "2026-11-28T20:44:29Z",
+      "end": "2026-11-28T20:48:21Z",
+      "last_observed_at": "2026-11-28T20:48:21Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC interval; no unreported wait charged."
+    },
+    {
+      "interval_id": "concise-ui-37",
+      "worker": "/root/round5_directories",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.09"
+      ],
+      "lane": "concise-ui",
+      "start": "2026-11-28T20:46:59Z",
+      "end": "2026-11-28T20:55:03Z",
+      "last_observed_at": "2026-11-28T20:55:03Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC interval; no unreported wait charged."
+    },
+    {
+      "interval_id": "request-budgets-38",
+      "worker": "/root/round5_reference_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.05"
+      ],
+      "lane": "request-budgets",
+      "start": "2026-11-28T20:43:40Z",
+      "end": "2026-11-28T20:51:14Z",
+      "last_observed_at": "2026-11-28T20:51:14Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC interval; no unreported wait charged."
+    },
+    {
+      "interval_id": "budget-functional-review-39",
+      "worker": "/root/round5_person_relations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.05"
+      ],
+      "lane": "budget-functional-review",
+      "start": "2026-11-28T20:55:29Z",
+      "end": "2026-11-28T20:57:22Z",
+      "last_observed_at": "2026-11-28T20:57:22Z",
+      "state": "paused",
+      "provenance": "Worker-reported observed UTC interval; no unreported wait charged."
+    },
+    {
+      "interval_id": "budget-http-review-40",
+      "worker": "/root/round5_person_relations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.05"
+      ],
+      "lane": "budget-http-review",
+      "start": "2026-11-28T20:59:41Z",
       "end": null,
-      "last_observed_at": "2026-11-28T19:36:28Z",
+      "last_observed_at": "2026-11-28T20:59:41Z",
       "state": "active",
-      "provenance": "Worker reported observed independent-review start. Subsequent unreported effort not yet accrued."
+      "provenance": "Worker-reported observed UTC interval; no unreported wait charged."
     }
   ],
   "checkpoints": [
@@ -189,6 +616,70 @@
       "worker": "/root",
       "operation": "observe",
       "note": "Observed active source integration/review; workers report pauses separately; Cursor batch published but not claimed executed."
+    },
+    {
+      "as_of": "2026-11-28T20:45:00Z",
+      "project_active_seconds": 5133,
+      "remaining_seconds": 254067,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 5133,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 3456,
+        "/root/round5_person_relations": 3903,
+        "/root/round5_reference_receipts": 3800.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 3582
+      },
+      "worker": "/root",
+      "operation": "reconcile",
+      "note": "Reconciled exact reported worker boundaries, preserving known pauses and measured unattended correction; root continuous active union only."
+    },
+    {
+      "as_of": "2026-11-28T20:59:45Z",
+      "project_active_seconds": 6018,
+      "remaining_seconds": 253182,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 6018,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 3456,
+        "/root/round5_person_relations": 3903,
+        "/root/round5_reference_receipts": 3800.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 3582
+      },
+      "worker": "/root",
+      "operation": "observe",
+      "note": "Observed continuous code integration, current release fixes, full local checks and bounded release preparation."
+    },
+    {
+      "as_of": "2026-11-28T21:01:15Z",
+      "project_active_seconds": 6108,
+      "remaining_seconds": 253092,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 6108,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 4902,
+        "/root/round5_person_relations": 4281,
+        "/root/round5_reference_receipts": 4254.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 3827
+      },
+      "operation": "reconcile",
+      "worker": "/root",
+      "note": "Closed exactly reported agent phases and preserved explicit idle gaps. Root remains actively integrating/reviewing/qualifying code."
+    }
+  ],
+  "accounting_corrections": [
+    {
+      "recorded_at": "2026-11-28T20:45:00Z",
+      "note": "The earlier receipt-worker planned stop at 19:38:15 was retracted by the worker. Actual enclosing interval ended 19:41:13; measured 20.169 seconds unattended wait has unknown UTC position and is excluded only from worker effort, with exact continuous root coverage. Other agent waits are omitted between explicit intervals."
+    },
+    {
+      "recorded_at": "2026-11-28T20:45:00Z",
+      "note": "Failed secondary review turns after 19:57:14 (self_service) and 20:37:26 (acceptance) have no reliably reported ending. Their unmeasured tails are excluded from worker effort. They do not count as completed independent reviews. No completed work was inferred from those failures."
     }
   ]
 }

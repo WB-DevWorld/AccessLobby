@@ -49,6 +49,20 @@ class KeycloakThemeTests(unittest.TestCase):
         for token in ("IAM_LOGIN_THEME", "IAM_DISPLAY_NAME", "loginTheme", "displayName"):
             self.assertIn(token, script)
 
+    def test_native_recovery_messages_are_neutral_and_give_safe_restart_paths(self) -> None:
+        values = dict(line.split("=", 1) for line in
+                      (THEME / "messages/messages_en.properties").read_text().splitlines()
+                      if line and not line.startswith("#"))
+        self.assertEqual(values["emailForgotTitle"], "Reset your password")
+        self.assertEqual(values["emailVerifyTitle"], "Verify your email")
+        self.assertIn("If this account can receive email", values["emailSentMessage"])
+        self.assertNotIn("{0}", values["emailSentMessage"])
+        self.assertIn("latest verification email", values["emailVerifyInstruction3"])
+        for key in ("expiredActionMessage", "expiredActionTokenNoSessionMessage",
+                    "expiredActionTokenSessionExistsMessage", "invalidCodeMessage"):
+            self.assertIn("sign-in again", values[key])
+        self.assertIn("Return to your app", values["accountPasswordUpdatedMessage"])
+
 
 if __name__ == "__main__":
     unittest.main()

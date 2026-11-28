@@ -70,6 +70,19 @@ export function challenge() {
   const codeChallenge = base64url(createHash('sha256').update(verifier).digest());
   return { state, nonce, verifier, codeChallenge };
 }
+/** Request assurance from the issuer; this URL never establishes authority. */
+export function authorizationUrl(doc: Pick<Discovery, 'authorization_endpoint'>,
+  flow: { state: string; nonce: string; codeChallenge: string }, intent: 'register' | 'switch' | 'operator' | null) {
+  const url = new URL(doc.authorization_endpoint);
+  for (const [name, value] of Object.entries({ client_id: clientId(), redirect_uri: callbackUrl(), response_type: 'code',
+    scope: 'openid profile email', state: flow.state, nonce: flow.nonce, code_challenge: flow.codeChallenge, code_challenge_method: 'S256' })) {
+    url.searchParams.set(name, value);
+  }
+  if (intent === 'register') url.searchParams.set('prompt', 'create');
+  if (intent === 'switch') url.searchParams.set('prompt', 'login');
+  if (intent === 'operator') url.searchParams.set('acr_values', '2');
+  return url;
+}
 export async function exchange(code: string, verifier: string, nonce: string) {
   const doc = await discover();
   const body = new URLSearchParams({ grant_type: 'authorization_code', client_id: clientId(), code,
@@ -80,8 +93,30 @@ export async function exchange(code: string, verifier: string, nonce: string) {
   const tokens = await response.json() as { access_token: string; id_token: string; expires_in: number };
   if (typeof tokens.access_token !== 'string' || !tokens.access_token || typeof tokens.id_token !== 'string' || !tokens.id_token ||
       !Number.isSafeInteger(tokens.expires_in) || tokens.expires_in <= 0) throw new Error('Invalid token response');
-  await jwtVerify(tokens.id_token, createRemoteJWKSet(new URL(doc.jwks_uri)), {
-    issuer: issuer(), audience: clientId(), algorithms: ['RS256'], clockTolerance: 5
-  }).then(({ payload }) => { if (payload.nonce !== nonce) throw new Error('Nonce mismatch'); });
+  const keys = createRemoteJWKSet(new URL(doc.jwks_uri));
+  const client = clientId();
+  const { payload: identity } = await jwtVerify(tokens.id_token, keys, {
+    issuer: doc.issuer, audience: client, algorithms: ['RS256'], clockTolerance: 5,
+    requiredClaims: ['sub', 'exp', 'iat', 'nonce'],
+  });
+  // No other ID-token audiences are configured as trusted for this relying party.
+  const audiences = Array.isArray(identity.aud) ? identity.aud : [identity.aud];
+  if (!audiences.every(audience => audience === client) ||
+      (identity.azp !== undefined && identity.azp !== client) ||
+      typeof identity.sub !== 'string' || !identity.sub ||
+      !Number.isSafeInteger(identity.exp) || identity.exp! <= 0 ||
+      !Number.isSafeInteger(identity.iat) || identity.iat! < 0 || identity.nonce !== nonce) {
+    throw new Error('ID token claims rejected');
+  }
+  const { payload: access } = await jwtVerify(tokens.access_token, keys, {
+    issuer: doc.issuer, audience: 'accesslobby-api', algorithms: ['RS256'], clockTolerance: 5,
+    requiredClaims: ['sub', 'exp', 'azp'],
+  });
+  if (access.azp !== client || access.sub !== identity.sub ||
+      !Number.isSafeInteger(access.exp) || access.exp! <= 0 ||
+      ((identity.sid !== undefined || access.sid !== undefined) &&
+        (typeof identity.sid !== 'string' || !identity.sid || access.sid !== identity.sid))) {
+    throw new Error('Access token binding rejected');
+  }
   return tokens;
 }

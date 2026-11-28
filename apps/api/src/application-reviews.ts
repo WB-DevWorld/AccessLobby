@@ -1,3 +1,4 @@
+import { currentOperatorAuthentication } from './operator-authentication.js';
 import { createHash } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { OperatorError, OperatorStore, adminDirectoryStatus } from './operators.js';
@@ -81,28 +82,30 @@ export class ApplicationReviewStore {
     }, auth);
   }
 
-  async detail(actor: string, appId: string) {
+  async detail(actor: string, appId: string, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'read');
-    if (!validId(appId)) throw new OperatorError(404, 'application_not_found');
-    const result = await this.pool.query<ReviewApplicationRow>('SELECT * FROM applications WHERE id=$1', [appId]);
-    const row = result.rows[0];
-    if (!row) throw new OperatorError(404, 'application_not_found');
-    const review = await this.pool.query<ReviewRow>(
-      'SELECT * FROM application_reviews WHERE application_id=$1 ORDER BY id DESC LIMIT 1', [appId]);
-    const latest = review.rows[0];
-    const authority = latest ? await this.pool.query<{ valid: boolean }>(`SELECT
-      (p.status='active' AND p.status_version=$2::bigint AND r.grant_version=$3::bigint) AS valid
-      FROM persons p JOIN platform_operator_roles r ON r.person_id=p.id
-      WHERE p.id=$1 AND r.role='application_reviewer' AND r.revoked_at IS NULL`,
-      [latest.reviewer_person_id, latest.reviewer_person_version, latest.reviewer_grant_version]) : null;
-    const authorizationCurrent = !!latest && latest.configuration_hash === applicationConfigurationHash(row) && authority?.rows[0]?.valid === true;
-    return { contract, application: { ...summary(row), redirectUri: row.redirect_uri, logoutUri: row.logout_uri,
-      backchannelLogoutUri: row.backchannel_logout_uri, visibility: row.visibility, admission: row.admission,
-      originVerifiedHost: row.origin_verified_host, configurationHash: applicationConfigurationHash(row),
-      review: presentReview(latest, authorizationCurrent) } };
+    return this.operators.read(actor, async db => {
+      if (!validId(appId)) throw new OperatorError(404, 'application_not_found');
+      const result = await db.query<ReviewApplicationRow>('SELECT * FROM applications WHERE id=$1', [appId]);
+      const row = result.rows[0];
+      if (!row) throw new OperatorError(404, 'application_not_found');
+      const review = await db.query<ReviewRow>(
+        'SELECT * FROM application_reviews WHERE application_id=$1 ORDER BY id DESC LIMIT 1', [appId]);
+      const latest = review.rows[0];
+      const authority = latest ? await db.query<{ valid: boolean }>(`SELECT
+        (p.status='active' AND p.status_version=$2::bigint AND r.grant_version=$3::bigint) AS valid
+        FROM persons p JOIN platform_operator_roles r ON r.person_id=p.id
+        WHERE p.id=$1 AND r.role='application_reviewer' AND r.revoked_at IS NULL`,
+        [latest.reviewer_person_id, latest.reviewer_person_version, latest.reviewer_grant_version]) : null;
+      const authorizationCurrent = !!latest && latest.configuration_hash === applicationConfigurationHash(row) && authority?.rows[0]?.valid === true;
+      return { contract, application: { ...summary(row), redirectUri: row.redirect_uri, logoutUri: row.logout_uri,
+        backchannelLogoutUri: row.backchannel_logout_uri, visibility: row.visibility, admission: row.admission,
+        originVerifiedHost: row.origin_verified_host, configurationHash: applicationConfigurationHash(row),
+        review: presentReview(latest, authorizationCurrent) } };
+    }, auth);
   }
 
-  async record(actor: string, appId: string, input: { decision?: unknown; reference?: unknown; configurationHash?: unknown } | null | undefined) {
+  async record(actor: string, appId: string, input: { decision?: unknown; reference?: unknown; configurationHash?: unknown } | null | undefined, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'review');
     if (!validId(appId)) throw new OperatorError(404, 'application_not_found');
     if (!input || (input.decision !== 'approved' && input.decision !== 'rejected') ||
@@ -114,12 +117,14 @@ export class ApplicationReviewStore {
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN');
+      await db.query("SET LOCAL statement_timeout = '5000ms'");
       const found = await db.query<ReviewApplicationRow & { owner_active: boolean }>(`
         SELECT a.*, (p.status='active') AS owner_active FROM applications a
         JOIN persons p ON p.id=a.owner_person_id WHERE a.id=$1 FOR UPDATE OF a`, [appId]);
       const app = found.rows[0];
       if (!app) throw new OperatorError(404, 'application_not_found');
       const authority = await lockCurrentReviewer(db, actor, [app.owner_person_id]);
+      await currentOperatorAuthentication(db, actor, auth);
       const owner = await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1', [app.owner_person_id]);
       if (app.owner_person_id === actor) throw new OperatorError(403, 'independent_reviewer_required');
       if (app.status !== 'requested' || app.trust_class !== 'unreviewed' || owner.rows[0]?.status !== 'active') {
@@ -137,6 +142,7 @@ export class ApplicationReviewStore {
         if (prior.reviewer_grant_version !== authority.grantVersion || prior.reviewer_person_version !== authority.personVersion) {
           throw new OperatorError(409, 'review_authority_changed');
         }
+        await currentOperatorAuthentication(db, actor, auth);
         await db.query('COMMIT');
         return { contract, decision, applicationId: appId };
       }
@@ -146,6 +152,7 @@ export class ApplicationReviewStore {
         VALUES($1,$2,$3,$4,$5,$6,$7)`, [appId, actor, decision, input.reference, fingerprint, authority.grantVersion, authority.personVersion]);
       await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
         VALUES($1,$2,'application',$3,$4)`, [actor, `application.review_${decision}`, appId, input.reference]);
+      await currentOperatorAuthentication(db, actor, auth);
       await db.query('COMMIT');
       return { contract, decision, applicationId: appId };
     } catch (error) { await db.query('ROLLBACK'); throw error; }

@@ -43,6 +43,9 @@ const api = createServer(async (req, res) => {
     if (req.url === `/v1/applications/${appId}/grants/${otherId}` && req.method === 'DELETE') {
       return json({ applicationId: appId, personId: otherId, status: 'revoked' });
     }
+    if (req.url === `/v1/organizations/${organizationId}/members/${otherId}` && req.method === 'DELETE') {
+      return json({ personId: otherId, status: 'removed' });
+    }
     return json({ id: organizationId });
   }
   await new Promise(resolve => setTimeout(resolve, req.url === '/v1/me' ? identityDelay : sectionDelay));
@@ -92,11 +95,21 @@ try {
     await page.getByRole('heading', { name: 'Understand what belongs where.', exact: true }).waitFor();
   });
   await check('protected routes do not assert identity without a session', async () => {
-    for (const path of ['/account', '/apps', '/apps/manage', '/identity', '/contexts', `/organizations/${organizationId}`, '/recovery', '/sign-out']) {
+    for (const path of ['/account', '/apps', '/apps/manage', '/identity', '/contexts', `/organizations/${organizationId}`, '/sign-out']) {
       await page.goto(origin + path); await page.getByRole('heading', { name: 'Sign in to continue', exact: true }).waitFor();
       assert.equal(await page.getByRole('heading', { name: "You're signed in", exact: true }).count(), 0);
       assert.match((await page.request.get(origin + path)).headers()['cache-control'] ?? '', /no-store/);
     }
+  });
+  await check('signed-out recovery gives public instructions without asserting a signed-in identity', async () => {
+    const response = await page.goto(origin + '/recovery');
+    assert.equal(response.status(), 200);
+    assert.match(response.headers()['cache-control'] ?? '', /no-store/);
+    await page.getByRole('heading', { name: 'Recovery & help', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Forgot your password?', exact: true }).waitFor();
+    assert.equal(await page.getByRole('heading', { name: "You're signed in", exact: true }).count(), 0);
+    assert.equal(await page.getByRole('navigation', { name: 'Account navigation', exact: true }).count(), 0);
+    assert.equal(await page.getByRole('link', { name: 'Open sign-in', exact: true }).getAttribute('href'), '/auth/login?intent=switch');
   });
   const token = await new EncryptJWT({ accessToken: 'ui-test-only' }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('1h').encrypt(key);
   const session = () => context.addCookies([{ name: 'al-session', value: token, url: origin, httpOnly: true, sameSite: 'Lax' }]);

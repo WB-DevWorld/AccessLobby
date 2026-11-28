@@ -17,6 +17,7 @@ async function fixture() {
   await manageOperatorRole(pool, reader, 'grant', 'support_reader', 'session-fixture-reader');
   const issuer = 'https://private-issuer.example/realms/private', sid = randomUUID(), subject = randomUUID();
   const tokenActor = { issuer, sid, subject, client: 'session-app-a', expiresAt: Math.floor(Date.now() / 1000) + 300 };
+  await pool.query('INSERT INTO iam_subject_links(issuer,subject,person_id) VALUES($1,$2,$3)', [issuer, subject, target]);
   const peers = new PeerSessions(pool, issuer, async () => true);
   const store = new SessionInspectionStore(pool, new OperatorStore(pool));
   return { ...database, actor, reader, target, other, issuer, sid, subject, tokenActor, peers, store };

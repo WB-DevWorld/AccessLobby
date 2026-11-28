@@ -1,3 +1,5 @@
+import { currentOperatorAuthentication } from './operator-authentication.js';
+import type { AuthenticatedSubject } from './auth.js';
 import type { Pool, PoolClient } from 'pg';
 import { OperatorError, OperatorStore, operatorContract, validOperatorReference } from './operators.js';
 import { validId } from './organizations.js';
@@ -15,25 +17,27 @@ const validVersion = (value: unknown): value is string => typeof value === 'stri
 export class PersonControlStore {
   constructor(private readonly pool: Pool, private readonly operators: OperatorStore) {}
 
-  async detail(actor: string, target: string) {
+  async detail(actor: string, target: string, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'read');
-    if (!validId(target)) return fail(404, 'person_not_found');
-    const result = await this.pool.query<PersonRow & {
-      protected_operator: boolean; organization_count: number; application_count: number;
-    }>(`SELECT p.id,p.status,p.created_at,p.status_version,
-      EXISTS(SELECT 1 FROM platform_operator_roles r WHERE r.person_id=p.id AND r.revoked_at IS NULL) AS protected_operator,
-      (SELECT count(*)::int FROM organization_memberships m JOIN organizations o ON o.id=m.organization_id
-        WHERE m.person_id=p.id AND m.status='active' AND o.status='active') AS organization_count,
-      (SELECT count(*)::int FROM applications a WHERE a.owner_person_id=p.id) AS application_count
-      FROM persons p WHERE p.id=$1`, [target]);
-    const row = result.rows[0];
-    if (!row) return fail(404, 'person_not_found');
-    return { contract: operatorContract, person: { id: row.id, status: row.status, createdAt: row.created_at.toISOString(),
-      organizationCount: row.organization_count, applicationCount: row.application_count,
-      protectedOperator: row.protected_operator, statusVersion: row.status_version } };
+    return this.operators.read(actor, async db => {
+      if (!validId(target)) return fail(404, 'person_not_found');
+      const result = await db.query<PersonRow & {
+        protected_operator: boolean; organization_count: number; application_count: number;
+      }>(`SELECT p.id,p.status,p.created_at,p.status_version,
+        EXISTS(SELECT 1 FROM platform_operator_roles r WHERE r.person_id=p.id AND r.revoked_at IS NULL) AS protected_operator,
+        (SELECT count(*)::int FROM organization_memberships m JOIN organizations o ON o.id=m.organization_id
+          WHERE m.person_id=p.id AND m.status='active' AND o.status='active') AS organization_count,
+        (SELECT count(*)::int FROM applications a WHERE a.owner_person_id=p.id) AS application_count
+        FROM persons p WHERE p.id=$1`, [target]);
+      const row = result.rows[0];
+      if (!row) return fail(404, 'person_not_found');
+      return { contract: operatorContract, person: { id: row.id, status: row.status, createdAt: row.created_at.toISOString(),
+        organizationCount: row.organization_count, applicationCount: row.application_count,
+        protectedOperator: row.protected_operator, statusVersion: row.status_version } };
+    }, auth);
   }
 
-  async change(actor: string, target: string, input: unknown) {
+  async change(actor: string, target: string, input: unknown, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'people');
     if (!validId(target)) return fail(404, 'person_not_found');
     if (!input || typeof input !== 'object' || Array.isArray(input)) return fail(400, 'invalid_person_change');
@@ -45,6 +49,7 @@ export class PersonControlStore {
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN');
+      await db.query("SET LOCAL statement_timeout = '5000ms'");
       // Order person locks deterministically. The private role CLI locks its
       // target person first, so grants/revocations cannot race this protection.
       const people = await db.query<PersonRow>(`SELECT id,status,created_at,status_version,status_change_reference,status_changed_by
@@ -53,6 +58,7 @@ export class PersonControlStore {
       const currentActor = people.rows.find(person => person.id === actor.toLowerCase());
       if (currentActor?.status !== 'active') return fail(403, 'operator_access_denied');
       await this.lockAuthority(db, actor);
+      await currentOperatorAuthentication(db, actor, auth);
       if (!row) return fail(404, 'person_not_found');
       const protectedTarget = await db.query(`SELECT person_id FROM platform_operator_roles
         WHERE person_id=$1 AND revoked_at IS NULL FOR SHARE`, [target]);
@@ -63,11 +69,13 @@ export class PersonControlStore {
       const sameRetry = row.status === body.status && row.status_change_reference === body.reference &&
         row.status_changed_by === actor.toLowerCase() && BigInt(row.status_version) === BigInt(body.expectedVersion) + 1n;
       if (sameRetry) {
+        await currentOperatorAuthentication(db, actor, auth);
         await db.query('COMMIT');
         return { contract: operatorContract, person: { id: row.id, status: row.status, statusVersion: row.status_version }, changed: false };
       }
       if (row.status_version !== body.expectedVersion) return fail(409, 'stale_person_change');
       if (row.status === body.status) {
+        await currentOperatorAuthentication(db, actor, auth);
         await db.query('COMMIT');
         return { contract: operatorContract, person: { id: row.id, status: row.status, statusVersion: row.status_version }, changed: false };
       }
@@ -80,6 +88,7 @@ export class PersonControlStore {
       await db.query('DELETE FROM peer_session_receipts WHERE person_id=$1', [target]);
       await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
         VALUES($1,$2,'person',$3,$4)`, [actor, body.status === 'suspended' ? 'person.suspended' : 'person.reenabled', target, body.reference]);
+      await currentOperatorAuthentication(db, actor, auth);
       await db.query('COMMIT');
       const person = changed.rows[0]!;
       return { contract: operatorContract, person: { id: person.id, status: person.status, statusVersion: person.status_version }, changed: true };

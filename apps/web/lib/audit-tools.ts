@@ -1,4 +1,5 @@
 import { adminUuid } from './admin-model';
+import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
 export type AuditFilters = { action?: string; actorPersonId?: string; targetId?: string; reference?: string;
   from?: string; to?: string; after?: string };
@@ -46,7 +47,7 @@ export function auditExportHref(filters: AuditFilters): string {
 
 const headers = { 'cache-control': 'private, no-store, max-age=0', 'x-content-type-options': 'nosniff' };
 const error = (code: string, status: number) => Response.json({ error: code }, { status, headers });
-type AccessResult = { state: 'ready'; access: { capabilities: { read: true } } } | { state: 'signed-out' | 'forbidden' | 'unavailable' };
+type AccessResult = { state: 'ready'; access: { capabilities: { read: true } } } | OperatorDeniedState;
 type ExportDependencies = { getAccess: () => Promise<AccessResult>; api: (path: string) => Promise<Response> };
 
 async function boundedCsv(response: Response): Promise<string | null> {
@@ -106,6 +107,7 @@ export async function handleAuditExport(request: Request, dependencies: ExportDe
   let access: AccessResult;
   try { access = await dependencies.getAccess(); } catch { return error('audit_export_unavailable', 503); }
   if (access.state === 'signed-out') return error('unauthorized', 401);
+  if (needsOperatorVerification(access)) return operatorStepUpRedirect('/admin/audit');
   if (access.state === 'forbidden') return error('operator_access_denied', 403);
   if (access.state !== 'ready' || access.access.capabilities.read !== true) return error('audit_export_unavailable', 503);
   const url = new URL(request.url);
@@ -122,7 +124,11 @@ export async function handleAuditExport(request: Request, dependencies: ExportDe
   try {
     const response = await dependencies.api(`/v1/admin/audit/export${search(filters)}`);
     if (response.status === 401) return error('unauthorized', 401);
-    if (response.status === 403) return error('operator_access_denied', 403);
+    if (response.status === 403) {
+      const denied = await response.json().catch(() => null);
+      if (operatorStepUpDenied(response.status, denied)) return operatorStepUpRedirect('/admin/audit');
+      return error('operator_access_denied', 403);
+    }
     if (!response.ok || response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'text/csv') {
       return error('audit_export_unavailable', 502);
     }

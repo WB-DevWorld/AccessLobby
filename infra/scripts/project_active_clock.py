@@ -3,6 +3,7 @@
 import argparse
 from datetime import datetime, timezone
 import json
+import math
 import os
 from pathlib import Path
 import tempfile
@@ -24,7 +25,7 @@ def summary(ledger):
     start, as_of = instant(ledger['mission_start_observed_at']), instant(ledger['as_of'])
     if as_of < start:
         raise ValueError('checkpoint precedes mission')
-    intervals, workers, ids = [], {}, set()
+    intervals, exact_intervals, uncertain, workers, corrections, ids = [], [], [], {}, {}, set()
     for row in ledger['workers']:
         key, worker = row['interval_id'], row['worker']
         if not isinstance(key, str) or not isinstance(worker, str) or not worker or key in ids:
@@ -41,20 +42,40 @@ def summary(ledger):
             raise ValueError('active interval cannot already be closed')
         workers.setdefault(worker, []).append((began, ended))
         intervals.append((began, ended))
+        excluded = row.get('unpositioned_unattended_seconds', 0)
+        if type(excluded) not in (int, float) or not math.isfinite(excluded) or not 0 <= excluded <= ended - began:
+            raise ValueError('invalid measured unattended effort')
+        if excluded:
+            uncertain.append((began, ended))
+            corrections[worker] = corrections.get(worker, 0) + excluded
+        else:
+            exact_intervals.append((began, ended))
     for rows in workers.values():
         rows.sort()
         if any(left[1] > right[0] for left, right in zip(rows, rows[1:])):
             raise ValueError('overlapping intervals for one worker')
-    union = []
-    for began, ended in sorted(intervals):
-        if union and began <= union[-1][1]:
-            union[-1] = (union[-1][0], max(union[-1][1], ended))
-        else:
-            union.append((began, ended))
+    def merged(rows):
+        union = []
+        for began, ended in sorted(rows):
+            if union and began <= union[-1][1]:
+                union[-1] = (union[-1][0], max(union[-1][1], ended))
+            else:
+                union.append((began, ended))
+        return union
+    exact_union = merged(exact_intervals)
+    # A measured wait with unknown UTC position can correct worker effort only
+    # when another exactly measured lane covers its entire enclosing interval.
+    # Otherwise its effect on the shared clock is unknown: refuse to invent it.
+    for began, ended in uncertain:
+        covered = sum(max(0, min(ended, right) - max(began, left)) for left, right in exact_union)
+        if covered != ended - began:
+            raise ValueError('unpositioned wait needs exact coverage from another active lane')
+    union = merged(intervals)
     active = sum(ended - began for began, ended in union)
     return {'as_of': ledger['as_of'], 'project_active_seconds': active,
             'remaining_seconds': max(0, allowance - active), 'allowance_exceeded': active > allowance,
-            'worker_active_seconds': {worker: sum(b - a for a, b in rows) for worker, rows in sorted(workers.items())}}
+            'worker_active_seconds': {worker: round(sum(b - a for a, b in rows) - corrections.get(worker, 0), 3)
+                                      for worker, rows in sorted(workers.items())}}
 
 
 def save(path, ledger):

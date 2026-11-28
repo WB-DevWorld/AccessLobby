@@ -1,0 +1,152 @@
+/** Production Next/native-form organization qualification in the caller's owned
+ * loopback PostgreSQL/API/Chromium fixture. Synthetic local authentication is
+ * not live IAM, staging, physical-device or production acceptance. */
+import assert from 'node:assert/strict';
+import { randomBytes, randomUUID } from 'node:crypto';
+
+export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues }) {
+  for (const endpoint of [issuer, apiOrigin, origin]) assert(['127.0.0.1', 'localhost'].includes(new URL(endpoint).hostname));
+  const tag = 'organization-journey-' + randomBytes(5).toString('hex'), secrets = new Set(), contexts = [], pages = {};
+  const actors = Object.fromEntries(['owner', 'admin', 'member', 'outside'].map(name => [name, { id: randomUUID(), subject: randomUUID(), sid: randomUUID() }]));
+  const tokens = {};
+  let runtimeErrors = 0, organizationId;
+  const privateAbsent = value => {
+    noPrivateValues(value); const text = typeof value === 'string' ? value : JSON.stringify(value);
+    for (const secret of secrets) assert(!text.includes(secret), 'Private organization fixture authentication reached output');
+  };
+  const api = async (path, name = 'owner', status = 200, method = 'GET', body) => {
+    const response = await fetch(apiOrigin + path, { method, headers: { authorization: 'Bearer ' + tokens[name], ...(body ? { 'content-type': 'application/json' } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(6000) });
+    assert.equal(response.status, status, 'Unexpected organization API status');
+    assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+    const value = await response.json(); privateAbsent(value); return value;
+  };
+  const document = async (name, path, heading) => {
+    const page = pages[name], response = await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
+    assert.match(response.headers()['cache-control'] ?? '', /no-store/);
+    if (heading) await page.getByRole('heading', { name: heading, exact: true }).waitFor({ state: 'visible' });
+    privateAbsent(await page.content()); return page;
+  };
+  const submit = async (page, button, path, key, value) => {
+    const navigation = page.waitForURL(url => url.pathname === path && url.searchParams.get(key) === value);
+    await button.click(); await navigation; privateAbsent(await page.content());
+  };
+  const memberRow = (page, id) => page.locator('li').filter({ hasText: id });
+  const invite = async (actor, target, role = 'member') => {
+    const page = await document(actor, `/organizations/${organizationId}`, tag);
+    await page.getByLabel('AccessLobby ID', { exact: true }).fill(actors[target].id);
+    await page.getByLabel('Organization role', { exact: true }).selectOption(role);
+    await submit(page, page.getByRole('button', { name: 'Create invitation', exact: true }), `/organizations/${organizationId}`, 'notice', 'invite');
+    return (await api('/v1/contexts', target)).invitations.find(row => row.organizationId === organizationId);
+  };
+  const role = async (target, value) => {
+    const page = await document('owner', `/organizations/${organizationId}`, tag), row = memberRow(page, actors[target].id);
+    await row.getByRole('combobox').selectOption(value);
+    await submit(page, row.getByRole('button', { name: 'Save role', exact: true }), `/organizations/${organizationId}`, 'notice', 'role');
+  };
+  try {
+    for (const [name, actor] of Object.entries(actors)) {
+      secrets.add(actor.subject); secrets.add(actor.sid);
+      await pool.query("INSERT INTO persons(id,status) VALUES($1,'active')", [actor.id]);
+      await pool.query('INSERT INTO iam_subject_links(issuer,subject,person_id) VALUES($1,$2,$3)', [issuer, actor.subject, actor.id]);
+      tokens[name] = await mint(actor); secrets.add(tokens[name]);
+      // These fresh owned legacy envelopes intentionally exercise native forms
+      // with scripts disabled. Genuine Code+PKCE is qualified separately.
+      const context = await contextFor(tokens[name], { javaScriptEnabled: false, serviceWorkers: 'block' }); contexts.push(context);
+      pages[name] = await context.newPage(); pages[name].setDefaultTimeout(15000); pages[name].on('pageerror', () => runtimeErrors++);
+    }
+    await check('organization journey creates through a native form and rejects a final-owner departure', async () => {
+      const page = await document('owner', '/contexts', 'Personal & organizations');
+      await page.getByLabel('Organization name', { exact: true }).fill(tag);
+      const navigation = page.waitForURL(url => /^\/organizations\/[a-f0-9-]{36}$/.test(url.pathname) && url.searchParams.get('notice') === 'created');
+      await page.getByRole('button', { name: 'Create organization', exact: true }).click(); await navigation;
+      organizationId = new URL(page.url()).pathname.split('/').at(-1);
+      await submit(page, page.getByRole('button', { name: 'Leave organization', exact: true }), `/organizations/${organizationId}`, 'error', 'last_owner');
+      await page.getByText('Assign another owner before this owner leaves or changes role.', { exact: true }).waitFor();
+      assert.equal((await api(`/v1/organizations/${organizationId}`)).members[0].role, 'owner');
+    });
+    await check('organization journey direct invitation GET is inert and recipient-bound before native acceptance', async () => {
+      const invitation = await invite('owner', 'admin', 'administrator'); assert(invitation);
+      await document('outside', `/invitations/${invitation.id}`, 'Organization invitation');
+      await pages.outside.getByText('This invitation is not available to this account.', { exact: true }).waitFor();
+      const page = await document('admin', `/invitations/${invitation.id}`, 'Organization invitation');
+      assert.equal((await api('/v1/contexts', 'admin')).contexts.length, 1);
+      await page.getByRole('checkbox').check(); await submit(page, page.getByRole('button', { name: 'Accept invitation', exact: true }), `/invitations/${invitation.id}`, 'notice', 'accepted');
+      assert.equal((await api(`/v1/organizations/${organizationId}`, 'admin')).role, 'administrator');
+    });
+    await check('organization journey accepts and selects membership with native account forms without JavaScript', async () => {
+      await invite('admin', 'member'); const page = await document('member', '/contexts', 'Personal & organizations');
+      await submit(page, page.getByRole('button', { name: 'Accept', exact: true }), '/contexts', 'notice', 'accept');
+      await submit(page, page.getByRole('button', { name: 'Select organization', exact: true }), '/contexts', 'notice', 'selected');
+      assert.equal(await page.getByRole('button', { name: 'Selected here', exact: true }).count(), 1);
+    });
+    await check('organization journey ordinary and administrator roles cannot promote themselves or administer owners', async () => {
+      const page = await document('member', `/organizations/${organizationId}`, tag);
+      assert.equal(await page.getByRole('button', { name: 'Create invitation', exact: true }).count(), 0);
+      await api(`/v1/organizations/${organizationId}/members/${actors.admin.id}`, 'admin', 403, 'PATCH', { role: 'owner' });
+      await api(`/v1/organizations/${organizationId}/members/${actors.owner.id}`, 'admin', 403, 'DELETE');
+      await api(`/v1/organizations/${organizationId}/invitations`, 'member', 403, 'POST', { personId: actors.outside.id, role: 'member' });
+    });
+    await check('organization journey native revoke and decline preserve terminal invitation states without membership', async () => {
+      const revoked = await invite('admin', 'outside'); let page = await document('admin', `/organizations/${organizationId}`, tag);
+      await submit(page, memberRow(page, actors.outside.id).getByRole('button', { name: 'Revoke invitation', exact: true }), `/organizations/${organizationId}`, 'notice', 'revoke');
+      assert.equal((await api(`/v1/invitations/${revoked.id}`, 'outside')).invitation.status, 'revoked');
+      const declined = await invite('admin', 'outside'); page = await document('outside', `/invitations/${declined.id}`, 'Organization invitation');
+      await page.getByRole('checkbox').check(); await submit(page, page.getByRole('button', { name: 'Decline invitation', exact: true }), `/invitations/${declined.id}`, 'notice', 'declined');
+      assert.equal((await api('/v1/contexts', 'outside')).contexts.length, 1);
+    });
+    const appId = randomUUID(), client = tag + '-restricted';
+    await pool.query(`INSERT INTO applications(id,client_id,name,owner_person_id,redirect_uri,logout_uri,visibility,admission,status,trust_class,activated_at,origin_challenge,origin_verified_at)
+      VALUES($1,$2,'Organization independent entry',$3,'https://organization-journey.example.test/callback','https://organization-journey.example.test/',
+      'hidden','grant_required','active','first_party',now(),'synthetic-fixture-proof',now())`, [appId, client, actors.owner.id]);
+    tokens.peer = await mint(actors.member, client); secrets.add(tokens.peer);
+    await check('organization journey membership confers no app entry and removal preserves a separately issued entry grant', async () => {
+      await api('/v1/application-entry', 'peer', 403);
+      await api(`/v1/applications/${appId}/grants`, 'owner', 201, 'POST', { personId: actors.member.id });
+      const page = await document('admin', `/organizations/${organizationId}`, tag);
+      await submit(page, memberRow(page, actors.member.id).getByRole('button', { name: 'Remove member', exact: true }), `/organizations/${organizationId}`, 'notice', 'remove');
+      await api(`/v1/organizations/${organizationId}`, 'member', 404);
+      assert.equal((await api('/v1/application-entry', 'peer')).admitted, true);
+      await document('member', '/contexts', 'Personal & organizations');
+      assert.equal(await pages.member.getByRole('button', { name: 'Select organization', exact: true }).count(), 0);
+      assert.equal(await pages.member.getByRole('button', { name: 'Selected here', exact: true }).count(), 1);
+    });
+    await check('organization journey native role transfer and departure leave one current owner protected', async () => {
+      await role('admin', 'owner'); const page = await document('owner', `/organizations/${organizationId}`, tag);
+      await submit(page, page.getByRole('button', { name: 'Leave organization', exact: true }), '/contexts', 'notice', 'leave');
+      const next = await document('admin', `/organizations/${organizationId}`, tag);
+      await submit(next, next.getByRole('button', { name: 'Leave organization', exact: true }), `/organizations/${organizationId}`, 'error', 'last_owner');
+      assert.equal((await api(`/v1/organizations/${organizationId}`, 'admin')).members.filter(row => row.role === 'owner').length, 1);
+    });
+    await check('organization journey native action rejects duplicate authority and cross-origin requests without mutation', async () => {
+      const context = contexts[1], before = (await pool.query('SELECT count(*) FROM organization_events WHERE organization_id=$1', [organizationId])).rows[0].count;
+      const body = new URLSearchParams({ intent: 'role', organizationId, personId: actors.admin.id, role: 'member' }); body.append('role', 'owner');
+      const duplicate = await context.request.post(origin + '/contexts/action', { headers: { origin, 'content-type': 'application/x-www-form-urlencoded' }, data: body.toString(), maxRedirects: 0 });
+      assert.equal(duplicate.status(), 400);
+      const csrf = await context.request.post(origin + '/contexts/action', { headers: { origin: 'https://attacker.invalid', 'content-type': 'application/x-www-form-urlencoded' }, data: body.toString(), maxRedirects: 0 });
+      assert.equal(csrf.status(), 403);
+      assert.equal((await pool.query('SELECT count(*) FROM organization_events WHERE organization_id=$1', [organizationId])).rows[0].count, before);
+    });
+    await check('organization journey HTTP invitation queued behind an organization lock rejects an independently ended SID', async () => {
+      const fresh = await api('/v1/organizations', 'owner', 201, 'POST', { name: tag + ' current-session fence' }), blocker = await pool.connect();
+      try {
+        await blocker.query('BEGIN'); const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+        await blocker.query('SELECT id FROM organizations WHERE id=$1 FOR UPDATE', [fresh.id]);
+        const queued = fetch(apiOrigin + `/v1/organizations/${fresh.id}/invitations`, { method: 'POST', headers: { authorization: 'Bearer ' + tokens.owner, 'content-type': 'application/json' },
+          body: JSON.stringify({ personId: actors.outside.id, role: 'member' }), signal: AbortSignal.timeout(7000) });
+        let blocked = false;
+        for (let i = 0; i < 200; i++) { if ((await pool.query('SELECT 1 FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))', [pid])).rowCount) { blocked = true; break; }
+          await new Promise(resolve => setTimeout(resolve, 10)); }
+        assert(blocked, 'Expected actual HTTP organization lock wait');
+        await pool.query("INSERT INTO revoked_oidc_sessions(issuer,sid,expires_at) VALUES($1,$2,clock_timestamp()+interval '1 hour')", [issuer, actors.owner.sid]);
+        await blocker.query('COMMIT'); const response = await queued; assert.equal(response.status, 401); assert.equal((await response.json()).error, 'session_ended');
+        assert.equal((await pool.query('SELECT count(*) FROM organization_invitations WHERE organization_id=$1', [fresh.id])).rows[0].count, '0');
+        await api(`/v1/organizations/${organizationId}`, 'admin');
+      } finally { await blocker.query('ROLLBACK'); blocker.release(); }
+    });
+    assert.equal(runtimeErrors, 0);
+    return { scope: 'isolated PostgreSQL, Nest, production Next and Chromium; synthetic local authentication', nativeWithoutJavaScript: true,
+      organizations: 'PASS', currentSessionFence: 'PASS', appEntryIndependence: 'PASS', browserRuntimeErrors: runtimeErrors,
+      liveIam: 'NOT RUN', staging: 'NOT RUN', production: 'NOT RUN' };
+  } finally { for (const context of contexts) await context.close(); }
+}
