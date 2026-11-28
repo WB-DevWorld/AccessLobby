@@ -125,6 +125,18 @@ def _selected_mount(mounts, path):
     return {key: item[key] for key in ("Type", "Source", "Destination", "RW", "Propagation")}
 
 
+def _docker_mounts_snapshot(mounts):
+    # Docker's Mounts array is not an ordered identity. Keep every complete
+    # entry and its multiplicity; only the outer entry order is immaterial.
+    try:
+        if not isinstance(mounts, list):
+            raise ValueError()
+        return tuple(sorted(json.dumps(item, sort_keys=True, separators=(",", ":"),
+                                       ensure_ascii=True, allow_nan=False) for item in mounts))
+    except (TypeError, ValueError):
+        raise Refusal("manager_mount_required") from None
+
+
 def _unescape(value):
     return re.sub(r"\\([0-7]{3})", lambda match: chr(int(match[1], 8)), value)
 
@@ -305,7 +317,7 @@ class ManagerSource:
         current = _inspect(self.container_id)
         if any(current[key] != self.baseline[key] for key in ("State", "Id", "Image", "RestartCount")):
             raise Refusal("manager_process_changed")
-        if current["Mounts"] != self.baseline["Mounts"]:
+        if _docker_mounts_snapshot(current["Mounts"]) != _docker_mounts_snapshot(self.baseline["Mounts"]):
             raise Refusal("manager_mount_changed")
         root = os.open("root", os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC, dir_fd=self.proc_fd)
         try:

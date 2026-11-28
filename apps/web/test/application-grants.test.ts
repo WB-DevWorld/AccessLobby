@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applicationGrantsContract, applicationGrantsHref, grantExpiry, handleApplicationGrantAction, parseApplicationGrants } from '../lib/application-grants';
+import { applicationGrantsContract, applicationGrantsHref, grantExpiry, handleApplicationGrantAction, parseApplicationGrants,
+  applicationGrantsCsvFilename, applicationGrantsCsvHeader, applicationGrantsExportHref, handleApplicationGrantsExport, validApplicationGrantsCsv } from '../lib/application-grants';
 import { applicationLifecycleContract } from '../lib/application-lifecycle';
 
 const origin = 'https://accesslobby.example.test';
@@ -158,4 +159,63 @@ test('ordinary native request/DNS/lifecycle forms still delegate through their e
   ]);
   assert.deepEqual((calls[0]!.init as { body: object }).body, { name: 'New app', clientId: 'new-app', platform: 'web',
     redirectUri: requestFields.redirectUri, logoutUri: requestFields.logoutUri, backchannelLogoutUri: '', visibility: 'hidden', admission: 'grant_required' });
+});
+
+const csvRow = `"${personId}","active","active","active","2026-11-28T12:00:00.000Z","${ownerId}","","","true"\r\n`;
+const grantCsv = `${applicationGrantsCsvHeader}\r\n${csvRow}`;
+const exportRequest = (search = '', method = 'GET') => new Request(`${origin}/apps/manage/${applicationId}/grants/export${search}`, { method });
+const exportIdentity = { state: 'ready' as const, person: { id: ownerId, status: 'active' } };
+const csvResponse = (csv = grantCsv, headerOverrides: Record<string, string> = {}) => new Response(csv, { headers: {
+  'content-type': 'text/csv; charset=utf-8', 'x-accesslobby-export-count': '1', 'x-accesslobby-export-truncated': 'false', ...headerOverrides,
+} });
+
+test('owner CSV download uses fixed native route, columns and filename and reports bounded results', async () => {
+  assert.equal(applicationGrantsExportHref(applicationId.toUpperCase()), `/apps/manage/${applicationId}/grants/export`);
+  for (const id of [null, '', [], `${applicationId}?personId=other`, '../admin']) assert.equal(applicationGrantsExportHref(id), null);
+  assert.equal(validApplicationGrantsCsv(grantCsv, 1), true);
+  assert.equal(validApplicationGrantsCsv(`${applicationGrantsCsvHeader}\r\n`, 0), true);
+  let calls = 0;
+  const response = await handleApplicationGrantsExport(exportRequest(), applicationId, { getIdentity: async () => exportIdentity,
+    api: async path => { calls++; assert.equal(path, `/v1/applications/${applicationId}/grants/export`); return csvResponse(); } });
+  assert.equal(calls, 1); assert.equal(response.status, 200); assert.equal(await response.text(), grantCsv);
+  assert.equal(response.headers.get('content-disposition'), `attachment; filename="${applicationGrantsCsvFilename}"`);
+  assert.equal(response.headers.get('content-type'), 'text/csv; charset=utf-8'); assert.match(response.headers.get('cache-control')!, /private.*no-store/);
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff'); assert.equal(response.headers.get('x-accesslobby-export-count'), '1');
+  assert.equal(response.headers.get('x-accesslobby-export-truncated'), 'false');
+});
+
+test('grant CSV refuses extra scope, stale authentication and foreign apps without reflecting upstream private data', async () => {
+  let calls = 0; const api = async () => { calls++; throw new Error('must not read'); };
+  assert.equal((await handleApplicationGrantsExport(exportRequest('', 'POST'), applicationId, { getIdentity: async () => exportIdentity, api })).status, 405);
+  assert.equal((await handleApplicationGrantsExport(exportRequest(), 'not-an-id', { getIdentity: async () => exportIdentity, api })).status, 404);
+  for (const query of ['?after=' + personId, '?personId=' + personId, '?token=private', '?after=x&after=y']) {
+    assert.equal((await handleApplicationGrantsExport(exportRequest(query), applicationId, { getIdentity: async () => exportIdentity, api })).status, 400);
+  }
+  for (const state of ['signed-out', 'restricted', 'unavailable'] as const) {
+    const result = await handleApplicationGrantsExport(exportRequest(), applicationId, { getIdentity: async () => ({ state }), api });
+    assert.equal(result.status, state === 'signed-out' ? 401 : state === 'restricted' ? 403 : 503);
+  }
+  assert.equal(calls, 0);
+  for (const status of [401, 403, 404, 409]) {
+    const result = await handleApplicationGrantsExport(exportRequest(), applicationId, { getIdentity: async () => exportIdentity,
+      api: async () => Response.json({ error: 'private-upstream-error' }, { status }) });
+    assert.equal(result.status, status); assert(!(await result.text()).includes('private-upstream-error'));
+  }
+});
+
+test('grant CSV validation bounds upstream bytes and checks row shape, formulas, count and truncation before serving a file', async () => {
+  for (const csv of ['<html>secret</html>', grantCsv.replace('"personId"', '"password"'), grantCsv.replace('"true"', '"false"'),
+    grantCsv.replace('"active","active","active"', '"active","revoked","active"'), grantCsv.replace(personId, '=SUM(A1)'),
+    grantCsv.replace(personId, '\u200b=SUM(A1)'), grantCsv + csvRow, grantCsv.replace('\r\n', '\n')]) assert.equal(validApplicationGrantsCsv(csv, 1), false);
+  for (const upstream of [csvResponse('secret-provider-response'), csvResponse(grantCsv, { 'content-type': 'text/html' }),
+    csvResponse(grantCsv, { 'x-accesslobby-export-count': '2' }), csvResponse(grantCsv, { 'x-accesslobby-export-count': '1001' }),
+    csvResponse(grantCsv, { 'x-accesslobby-export-truncated': 'true' }), csvResponse(grantCsv, { 'content-length': '1048577' }),
+    csvResponse('x'.repeat(1048577)), new Response(new Uint8Array([0xc3, 0x28]), { headers: { 'content-type': 'text/csv', 'x-accesslobby-export-count': '0', 'x-accesslobby-export-truncated': 'false' } })]) {
+    const result = await handleApplicationGrantsExport(exportRequest(), applicationId, { getIdentity: async () => exportIdentity, api: async () => upstream });
+    assert.equal(result.status, 502); assert.equal(result.headers.get('content-disposition'), null);
+    assert(!(await result.text()).includes('secret-provider-response'));
+  }
+  const unavailable = await handleApplicationGrantsExport(exportRequest(), applicationId, { getIdentity: async () => exportIdentity,
+    api: async () => { throw new Error('private-network-value'); } });
+  assert.equal(unavailable.status, 503); assert(!(await unavailable.text()).includes('private-network-value'));
 });

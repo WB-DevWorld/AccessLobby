@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AccountResolutionError, resolveAccountLanding } from '../lib/account-landing';
+import { AccountResolutionError, resolveAccountLanding, resolveAccountSession } from '../lib/account-landing';
 
 const personId = 'b81b1db0-98b3-4e61-9922-e1bedfefba11';
 const orgId = 'a5421903-4e88-4be0-8ca7-605d26578741';
@@ -52,4 +52,40 @@ test('post-authentication refuses a restricted, mismatched, or unavailable ident
 
   const offline = (async () => { throw new Error('network offline'); }) as typeof fetch;
   await assert.rejects(resolveAccountLanding('token', 'http://api', offline), AccountResolutionError);
+});
+
+test('genuine callback negotiates its receipt exactly once and retains its original check baseline', async () => {
+  const now = 1_800_000_000;
+  const peerSession = { contract: 'accesslobby.peer-session.v0.1', receipt: 'A'.repeat(43),
+    expiresAt: now + 300, checkAfterSeconds: 30, offlineGraceSeconds: 90 };
+  let clock = now * 1000;
+  const paths: string[] = [];
+  const fetcher = (async (url: string, init: RequestInit) => {
+    paths.push(url);
+    assert.equal((init.headers as Record<string, string>).authorization, 'Bearer token');
+    if (url.endsWith('/v1/me')) {
+      assert.equal((init.headers as Record<string, string>)['x-accesslobby-session-receipt'], '1');
+      clock += 1000;
+      return Response.json({ ...identity, peerSession });
+    }
+    assert.equal((init.headers as Record<string, string>)['x-accesslobby-session-receipt'], undefined);
+    clock += 4000;
+    return Response.json(personal);
+  }) as typeof fetch;
+  assert.deepEqual(await resolveAccountSession('token', now + 300, 'http://api', fetcher, () => clock),
+    { destination: '/account', peerSession, receiptCheckedAt: now });
+  assert.deepEqual(paths, ['http://api/v1/me', 'http://api/v1/contexts']);
+});
+
+test('callback absence supports older APIs; present malformed receipts refuse a new local session', async () => {
+  const now = 1_800_000_000;
+  const legacy = service();
+  assert.deepEqual(await resolveAccountSession('token', now + 300, 'http://api', legacy.fetcher, () => now * 1000),
+    { destination: '/account' });
+  for (const peerSession of [null, {}, { contract: 'accesslobby.peer-session.v0.1', receipt: 'A'.repeat(43),
+    expiresAt: now + 300, checkAfterSeconds: 30, offlineGraceSeconds: 900 }]) {
+    const malformed = service({ ...identity, peerSession });
+    await assert.rejects(resolveAccountSession('token', now + 300, 'http://api', malformed.fetcher, () => now * 1000), AccountResolutionError);
+    assert.deepEqual(malformed.called, ['http://api/v1/me']);
+  }
 });

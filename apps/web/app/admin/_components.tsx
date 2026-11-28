@@ -12,6 +12,7 @@ export const adminMetadata = { title: 'Operator console', robots: { index: false
 const sections = [
   { key: 'overview', href: '/admin', label: 'Overview' },
   { key: 'people', href: '/admin/people', label: 'People' },
+  { key: 'operators', href: '/admin/operators', label: 'Operator access' },
   { key: 'organizations', href: '/admin/organizations', label: 'Organizations' },
   { key: 'applications', href: '/admin/applications', label: 'Applications' },
   { key: 'activations', href: '/admin/activations', label: 'Activation progress' },

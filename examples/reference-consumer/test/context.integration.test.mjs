@@ -43,7 +43,7 @@ test('peer selection checks live membership while resource access still needs it
     if (path.endsWith('/protocol/openid-connect/token')) {
       const id_token = await new SignJWT({ nonce, sid: 'test-session' }).setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
         .setIssuer(issuer).setAudience('reference-consumer').setSubject('issuer-subject').setIssuedAt().setExpirationTime('10m').sign(privateKey);
-      const access_token = await new SignJWT({ azp: 'reference-consumer' }).setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
+      const access_token = await new SignJWT({ azp: 'reference-consumer', sid: 'test-session' }).setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
         .setIssuer(issuer).setAudience('accesslobby-api').setSubject('issuer-subject').setIssuedAt().setExpirationTime('10m').sign(privateKey);
       return responseJson(response, { id_token, access_token, expires_in: 600 });
     }

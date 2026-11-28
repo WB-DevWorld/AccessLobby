@@ -9,6 +9,7 @@ export type OrganizationInvitation = { id: string; personId: string; invitedByPe
   status: 'pending' | 'accepted' | 'declined' | 'revoked'; expiresAt: string; createdAt: string; decidedAt: string | null; pendingExpired: boolean };
 export type OrganizationEvent = { id: string; actorPersonId: string; targetPersonId: string | null; action: keyof typeof organizationEventLabels; occurredAt: string };
 export type OrganizationInspectionPage<T> = { organizationId: string; items: T[]; nextCursor: string | null };
+export type OrganizationMemberFilters = { membershipStatus?: 'active' | 'left' | 'removed'; role?: 'owner' | 'administrator' | 'member'; personIdPrefix?: string };
 
 export const organizationEventLabels = {
   'organization.created': 'Organization created', 'invitation.created': 'Invitation created', 'invitation.accepted': 'Invitation accepted',
@@ -25,6 +26,35 @@ const nullableDate = (value: unknown): value is string | null => value === null 
 const count = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 const personStatus = (value: unknown): value is 'active' | 'suspended' => value === 'active' || value === 'suspended';
 const eventId = (value: unknown): value is string => typeof value === 'string' && /^[1-9][0-9]{0,18}$/.test(value) && BigInt(value) <= 9223372036854775807n;
+const uuidLayout = 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx';
+const personPrefix = (value: string): boolean => /^[0-9a-f-]{4,36}$/.test(value) && [...value].every((character, index) =>
+  uuidLayout[index] === '-' ? character === '-' : character !== '-');
+
+export function parseOrganizationMemberFilters(source: unknown): OrganizationMemberFilters | null {
+  if (source === undefined) return {};
+  if (!record(source) || ![Object.prototype, null].includes(Object.getPrototypeOf(source))) return null;
+  const filters: OrganizationMemberFilters = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (!['membershipStatus', 'role', 'personIdPrefix'].includes(key) || typeof value !== 'string') return null;
+    if (!value) continue;
+    if (key === 'membershipStatus' && (value === 'active' || value === 'left' || value === 'removed')) filters.membershipStatus = value;
+    else if (key === 'role' && (value === 'owner' || value === 'administrator' || value === 'member')) filters.role = value;
+    else if (key === 'personIdPrefix' && personPrefix(value.toLowerCase())) filters.personIdPrefix = value.toLowerCase();
+    else return null;
+  }
+  return filters;
+}
+
+export function parseOrganizationInspectionQuery(source: unknown): { section: OrganizationSection; after?: string; filters: OrganizationMemberFilters } | null {
+  if (!record(source) || ![Object.prototype, null].includes(Object.getPrototypeOf(source)) ||
+      Object.keys(source).some(key => !['section', 'after', 'membershipStatus', 'role', 'personIdPrefix'].includes(key))) return null;
+  const section = organizationSection(source.section);
+  if (!section || (source.after !== undefined && !(section === 'events' ? eventId(source.after) : adminUuid(source.after)))) return null;
+  const memberFields = Object.fromEntries(Object.entries(source).filter(([key]) => key !== 'section' && key !== 'after'));
+  if (section !== 'members' && Object.keys(memberFields).length) return null;
+  const filters = parseOrganizationMemberFilters(memberFields);
+  return filters ? { section, ...(typeof source.after === 'string' ? { after: source.after.toLowerCase() } : {}), filters } : null;
+}
 
 export function parseOrganizationInspection(value: unknown): OrganizationInspection | null {
   if (!record(value) || value.contract !== adminContract || !record(value.organization)) return null;
@@ -51,8 +81,10 @@ function page<T>(value: unknown, organizationId: string, key: OrganizationSectio
   return { organizationId: value.organizationId, items, nextCursor: value.nextCursor };
 }
 
-export function parseOrganizationMembers(value: unknown, organizationId: string) {
-  return page<OrganizationMember>(value, organizationId, 'members', item => {
+export function parseOrganizationMembers(value: unknown, organizationId: string, source?: unknown, after?: unknown) {
+  const filters = parseOrganizationMemberFilters(source);
+  if (!filters || (after !== undefined && !adminUuid(after))) return null;
+  const parsed = page<OrganizationMember>(value, organizationId, 'members', item => {
     if (!record(item) || !adminUuid(item.personId) || !personStatus(item.personStatus) ||
         !(item.role === 'owner' || item.role === 'administrator' || item.role === 'member') ||
         !(item.membershipStatus === 'active' || item.membershipStatus === 'left' || item.membershipStatus === 'removed') ||
@@ -60,6 +92,16 @@ export function parseOrganizationMembers(value: unknown, organizationId: string)
     return { personId: item.personId, personStatus: item.personStatus, role: item.role, membershipStatus: item.membershipStatus,
       joinedAt: item.joinedAt, endedAt: item.endedAt };
   });
+  if (!parsed) return null;
+  let previous = typeof after === 'string' ? after.toLowerCase() : '';
+  for (const item of parsed.items) {
+    if (item.personId !== item.personId.toLowerCase() || item.personId <= previous ||
+        (filters.membershipStatus !== undefined && item.membershipStatus !== filters.membershipStatus) ||
+        (filters.role !== undefined && item.role !== filters.role) ||
+        (filters.personIdPrefix !== undefined && !item.personId.startsWith(filters.personIdPrefix))) return null;
+    previous = item.personId;
+  }
+  return parsed;
 }
 export function parseOrganizationInvitations(value: unknown, organizationId: string) {
   return page<OrganizationInvitation>(value, organizationId, 'invitations', item => {
@@ -87,17 +129,20 @@ export function organizationSection(value: unknown): OrganizationSection | null 
 export function organizationDetailPath(id: unknown): string | null {
   return adminUuid(id) ? `/v1/admin/organizations/${id.toLowerCase()}` : null;
 }
-export function organizationInspectionPath(id: unknown, section: unknown, after?: unknown): string | null {
+export function organizationInspectionPath(id: unknown, section: unknown, after?: unknown, source?: unknown): string | null {
   const base = organizationDetailPath(id);
   const selected = organizationSection(section);
-  if (!base || !selected || (after !== undefined && !(selected === 'events' ? eventId(after) : adminUuid(after)))) return null;
-  return `${base}/${selected}${typeof after === 'string' ? `?${new URLSearchParams({ after: after.toLowerCase() })}` : ''}`;
+  const filters = parseOrganizationMemberFilters(source);
+  if (!base || !selected || !filters || (selected !== 'members' && source !== undefined) ||
+      (after !== undefined && !(selected === 'events' ? eventId(after) : adminUuid(after)))) return null;
+  const query = new URLSearchParams(filters);
+  if (typeof after === 'string') query.set('after', after.toLowerCase());
+  return `${base}/${selected}${query.size ? `?${query}` : ''}`;
 }
-export function organizationInspectionHref(id: unknown, section: unknown, after?: unknown): string | null {
-  const path = organizationInspectionPath(id, section, after);
+export function organizationInspectionHref(id: unknown, section: unknown, after?: unknown, filters?: unknown): string | null {
+  const path = organizationInspectionPath(id, section, after, filters);
   const selected = organizationSection(section);
   if (!path || !selected || !adminUuid(id)) return null;
-  const query = new URLSearchParams({ section: selected });
-  if (typeof after === 'string') query.set('after', after.toLowerCase());
+  const query = new URLSearchParams({ section: selected, ...Object.fromEntries(new URLSearchParams(path.split('?')[1])) });
   return `/admin/organizations/${id.toLowerCase()}?${query}`;
 }

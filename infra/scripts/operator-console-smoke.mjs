@@ -14,6 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { runOperatorWorkerSmoke } from './operator-console-worker-smoke.mjs';
 import { runOperatorRound4Smoke } from './operator-round4-smoke.mjs';
+import { runOperatorRound5Smoke } from './operator-round5-smoke.mjs';
 import { runApplicationGrantsSmoke } from './application-grants-smoke.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -42,7 +43,7 @@ const key = randomBytes(32);
 const actors = Object.fromEntries(['reviewer', 'reader', 'owner', 'suspended', 'fullOperator'].map(name => [name, {
   id: randomUUID(), subject: `private-subject-canary-${name}-${randomUUID()}`, sid: randomUUID(),
 }]));
-let issuer, apiOrigin, origin, app, selfApp, browserApp, reviewerToken, readerToken, ownerToken, operatorToken, workerSummary, roundFourSummary, grantsSummary;
+let issuer, apiOrigin, origin, app, selfApp, browserApp, reviewerToken, readerToken, ownerToken, operatorToken, workerSummary, roundFourSummary, roundFiveSummary, grantsSummary;
 const appName = 'Independent console review fixture';
 
 async function freePort() {
@@ -132,7 +133,7 @@ try {
   const mint = async (actor, client = 'accesslobby-web', extra = {}) => new SignJWT({
     azp: client, sid: actor.sid, realm_access: { roles: ['admin', 'application_reviewer'] }, ...extra,
   }).setProtectedHeader({ alg: 'RS256', kid: jwk.kid }).setIssuer(issuer).setSubject(actor.subject)
-    .setAudience('accesslobby-api').setIssuedAt().setExpirationTime('15m').sign(privateKey);
+    .setAudience('accesslobby-api').setIssuedAt().setExpirationTime(extra.exp ?? '15m').sign(privateKey);
   for (const [name, actor] of Object.entries(actors)) {
     await pool.query('INSERT INTO persons(id,status) VALUES($1,$2)', [actor.id, name === 'suspended' ? 'suspended' : 'active']);
     await pool.query('INSERT INTO iam_subject_links(issuer,subject,person_id) VALUES($1,$2,$3)', [issuer, actor.subject, actor.id]);
@@ -298,6 +299,7 @@ try {
   });
 
   roundFourSummary = await runOperatorRound4Smoke({ browser, pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues });
+  roundFiveSummary = await runOperatorRound5Smoke({ browser, pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues });
   grantsSummary = await runApplicationGrantsSmoke({ browser, pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues });
 
   await check('reader cannot submit reviews and operator revocation takes effect with the same bearer', async () => {
@@ -330,6 +332,7 @@ try {
     liveIam: 'NOT RUN', staging: 'NOT RUN', production: 'NOT RUN',
     result: process.exitCode ? 'FAIL' : 'PASS', checks, ...(workerSummary ? { workerSummary } : {}),
     ...(roundFourSummary ? { roundFourSummary } : {}),
+    ...(roundFiveSummary ? { roundFiveSummary } : {}),
     ...(grantsSummary ? { grantsSummary } : {}),
   }, null, 2) + '\n');
 }

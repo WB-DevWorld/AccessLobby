@@ -4,8 +4,8 @@ export type InspectionResult<T> = { state: 'ready'; data: T } | { state: 'signed
 
 /** Fixed internal GET destinations; the authenticated transport applies no-store and its timeout. */
 export async function loadOrganizationInspection<T>(id: unknown, section: OrganizationSection | 'detail', after: unknown,
-  parse: (value: unknown) => T | null, api: (path: string) => Promise<Response>): Promise<InspectionResult<T>> {
-  const path = section === 'detail' ? (after === undefined ? organizationDetailPath(id) : null) : organizationInspectionPath(id, section, after);
+  parse: (value: unknown) => T | null, api: (path: string) => Promise<Response>, memberFilters?: unknown): Promise<InspectionResult<T>> {
+  const path = section === 'detail' ? (after === undefined && memberFilters === undefined ? organizationDetailPath(id) : null) : organizationInspectionPath(id, section, after, memberFilters);
   if (!path) return { state: 'invalid-query' };
   try {
     const response = await api(path);

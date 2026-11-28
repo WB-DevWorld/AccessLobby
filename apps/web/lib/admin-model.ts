@@ -91,17 +91,20 @@ export function parseAdminAudit(value: unknown) {
 }
 
 export type AdminListKind = 'people' | 'organizations' | 'applications' | 'audit';
-export function adminListPath(kind: AdminListKind, q: unknown, after: unknown): string | null {
+export function adminListPath(kind: AdminListKind, q: unknown, after: unknown, status?: unknown): string | null {
   if (q !== undefined && (typeof q !== 'string' || q.length > 120 || /[\x00-\x1f\x7f]/.test(q))) return null;
   if (kind === 'people' && typeof q === 'string' && q.trim() && !/^[0-9a-f][0-9a-f-]{3,35}$/i.test(q.trim())) return null;
   if (after !== undefined && (typeof after !== 'string' || !(kind === 'audit' ? /^[1-9][0-9]{0,18}$/.test(after) : adminUuid(after)))) return null;
+  const statuses = kind === 'applications' ? ['requested', 'active', 'suspended', 'cancelled'] : ['active', 'suspended'];
+  if (status !== undefined && (kind === 'audit' || typeof status !== 'string' || (status !== '' && !statuses.includes(status)))) return null;
   const params = new URLSearchParams();
   if (typeof q === 'string' && q.trim()) params.set('q', q.trim());
   if (typeof after === 'string') params.set('after', after);
+  if (typeof status === 'string' && status) params.set('status', status);
   return `/v1/admin/${kind}${params.size ? `?${params}` : ''}`;
 }
-export function adminNextHref(kind: AdminListKind, q: unknown, after: string): string | null {
-  const path = adminListPath(kind, q, after);
+export function adminNextHref(kind: AdminListKind, q: unknown, after: string, status?: unknown): string | null {
+  const path = adminListPath(kind, q, after, status);
   return path ? path.replace('/v1/admin/', '/admin/') : null;
 }
 

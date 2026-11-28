@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { SignJWT, exportJWK, generateKeyPair, jwtVerify } from 'jose';
@@ -12,15 +12,22 @@ import { listenOnClaimedPort } from './claimed-port.mjs';
 
 const listen = async server => { server.listen(0, '127.0.0.1'); await once(server, 'listening'); return server.address().port; };
 const json = (response, body, status = 200) => { response.writeHead(status, { 'content-type': 'application/json' }); response.end(JSON.stringify(body)); };
-export async function notesFixture() {
+export async function notesFixture(options = {}) {
   const { privateKey, publicKey } = await generateKeyPair('RS256', { extractable: true });
   const jwk = { ...await exportJWK(publicKey), kid: 'notes-fixture', alg: 'RS256', use: 'sig' };
   const clientId = 'enben-staging-open';
   const people = { alice: '8b233ee8-1111-4444-8888-e53089a74eca', bob: '8b233ee8-2222-4444-8888-e53089a74eca' };
   const codes = new Map();
+  const receipts = new Map(), privateValues = new Set(), statusByUser = new Map();
+  let receiptVariant = options.receiptVariant || 'absent', statusMode = 'active', negotiations = 0, statusChecks = 0;
+  const checkAfterSeconds = options.checkAfterSeconds ?? 1, offlineGraceSeconds = options.offlineGraceSeconds ?? 2;
   let origin, upstreamOrigin, issuer, entry = 'allowed', browserUser = 'alice';
-  const jwt = (claims, audience, user) => new SignJWT(claims).setProtectedHeader({ alg: 'RS256', kid: jwk.kid })
-    .setIssuer(issuer).setAudience(audience).setSubject(user).setIssuedAt().setExpirationTime('10m').sign(privateKey);
+  const jwt = async (claims, audience, user, lifetime = options.tokenSeconds ?? 600) => {
+    const token = await new SignJWT(claims).setProtectedHeader({ alg: 'RS256', kid: jwk.kid })
+      .setIssuer(issuer).setAudience(audience).setSubject(user).setIssuedAt().setExpirationTime(`${lifetime}s`).sign(privateKey);
+    privateValues.add(token); privateValues.add(`fixture-${user}`);
+    return token;
+  };
   const upstream = createServer(async (request, response) => {
     try {
       const path = new URL(request.url, upstreamOrigin);
@@ -44,13 +51,39 @@ export async function notesFixture() {
         codes.delete(fields.get('code'));
         if (!code || fields.get('client_id') !== clientId || fields.get('redirect_uri') !== `${origin}/callback` ||
             createHash('sha256').update(fields.get('code_verifier') || '').digest('base64url') !== code.challenge) return json(response, {}, 400);
-        return json(response, { id_token: await jwt({ nonce: code.nonce, sid: `fixture-${code.user}` }, clientId, code.user),
-          access_token: await jwt({ azp: clientId }, 'accesslobby-api', code.user), expires_in: 600 });
+        const accessSid = options.accessSid === 'missing' ? {} : { sid: options.accessSid === 'different' ? 'fixture-other-session' : `fixture-${code.user}` };
+        return json(response, { id_token: await jwt({ nonce: code.nonce, sid: `fixture-${code.user}` }, clientId, code.user, options.idSeconds),
+          access_token: await jwt({ azp: clientId, ...accessSid }, 'accesslobby-api', code.user), expires_in: options.expiresIn ?? 600 });
       }
       if (path.pathname === '/health/ready') return json(response, { status: 'ready' });
+      if (path.pathname === '/v1/peer-sessions/status') {
+        statusChecks++;
+        let body = ''; for await (const chunk of request) body += chunk;
+        const receipt = receipts.get((request.headers.authorization || '').replace(/^PeerSession /, ''));
+        if (request.method !== 'POST' || body || request.headers['x-accesslobby-client-id'] !== clientId || !receipt) return json(response, { error: 'invalid_peer_session' }, 401);
+        const mode = statusByUser.get(receipt.user) ?? statusMode;
+        if (mode === 'unavailable') return json(response, { error: 'session_service_unavailable' }, 503);
+        if (mode === 'invalid') return json(response, { error: 'invalid_peer_session' }, 401);
+        if (mode === 'malformed') return json(response, { contract: 'unknown', active: true });
+        if (mode === 'oversized') return json(response, { padding: 'x'.repeat(4097) });
+        if (mode === 'slow') { await delay(3200); if (response.destroyed) return; }
+        return json(response, { contract: 'accesslobby.peer-session.v0.1', active: mode !== 'ended' && receipt.expiresAt > Date.now() / 1000,
+          expiresAt: receipt.expiresAt, checkAfterSeconds });
+      }
       const { payload } = await jwtVerify((request.headers.authorization || '').replace(/^Bearer /, ''), publicKey, { issuer, audience: 'accesslobby-api' });
       if (!people[payload.sub]) return json(response, {}, 401);
-      if (path.pathname === '/v1/me') return json(response, { contract: 'accesslobby.identity.v0.1', person: { id: people[payload.sub], status: 'active' } });
+      if (path.pathname === '/v1/me') {
+        if (request.headers['x-accesslobby-session-receipt'] === '1') negotiations++;
+        let extra = {};
+        if (receiptVariant !== 'absent') {
+          const receipt = randomBytes(32).toString('base64url'); privateValues.add(receipt);
+          const peerSession = { contract: 'accesslobby.peer-session.v0.1', receipt,
+            expiresAt: Math.min(payload.exp, Math.floor(Date.now() / 1000) + (options.receiptSeconds ?? 600)), checkAfterSeconds, offlineGraceSeconds };
+          receipts.set(receipt, { ...peerSession, user: payload.sub });
+          extra = { peerSession: receiptVariant === 'null' ? null : receiptVariant === 'malformed' ? { contract: 'unknown' } : peerSession };
+        }
+        return json(response, { contract: 'accesslobby.identity.v0.1', person: { id: people[payload.sub], status: 'active' }, ...extra });
+      }
       if (path.pathname === '/v1/application-entry') return entry === 'allowed'
         ? json(response, { contract: 'accesslobby.app-entry.v0.1', applicationId: '8b233ee8-3333-4444-8888-e53089a74eca', clientId, admitted: true })
         : json(response, { error: 'application_entry_denied' }, entry === 'denied' ? 403 : 503);
@@ -59,14 +92,15 @@ export async function notesFixture() {
   });
   upstreamOrigin = `http://127.0.0.1:${await listen(upstream)}`;
   issuer = `${upstreamOrigin}/realms/accesslobby-first-party`;
-  let childStderr = '';
+  let childStderr = '', childLogs = '';
   const child = await listenOnClaimedPort(async port => {
     origin = `http://127.0.0.1:${port}`;
     const spawned = spawn(process.execPath, ['server.mjs'], { cwd: fileURLToPath(new URL('..', import.meta.url)),
       env: { ...process.env, PORT: String(port), CONSUMER_ORIGIN: origin, OIDC_ISSUER: issuer, OIDC_CLIENT_ID: clientId,
         ACCESSLOBBY_API_URL: upstreamOrigin, NOTES_ENABLED: 'true', APP_ENTRY_REQUIRED: 'true', PUBLIC_REGISTRATION_ENABLED: 'false', GRANTED_PERSON_IDS: '' },
-      stdio: ['ignore', 'ignore', 'pipe'] });
+      stdio: ['ignore', 'pipe', 'pipe'] });
     spawned.stderr.on('data', chunk => { childStderr = (childStderr + chunk).slice(-4000); });
+    spawned.stdout.on('data', chunk => { childLogs += chunk; });
     let ready = false;
     for (let i = 0; i < 60; i++) {
       try { ready = (await fetch(`${origin}/health/live`)).ok; if (ready) break; } catch { /* startup */ }
@@ -84,13 +118,24 @@ export async function notesFixture() {
     assert.equal(origin.startsWith('http://127.0.0.1:'), true);
   } catch (error) { await close(); throw error; }
   return { origin, issuer, clientId, close,
+    get negotiations() { return negotiations; }, get statusChecks() { return statusChecks; },
+    setReceiptVariant: value => { receiptVariant = value; },
+    setStatus(value, user) { if (user) statusByUser.set(user, value); else statusMode = value; },
+    assertPrivate(...outputs) {
+      const combined = [childStderr, childLogs, ...outputs].join('\n');
+      for (const value of privateValues) assert.ok(!combined.includes(value), 'Tokens, provider sessions and receipt capabilities must stay private');
+    },
     setEntry: value => { entry = value; }, setBrowserUser: user => { browserUser = user; },
     logoutToken: user => jwt({ sid: `fixture-${user}`, jti: randomUUID(), events: { [BACKCHANNEL_EVENT]: {} } }, clientId, user),
-    async login(user) {
+    async callback(user) {
       const start = await fetch(`${origin}/login`, { redirect: 'manual' });
       const authorization = new URL(start.headers.get('location')); authorization.searchParams.set('fixture_user', user);
       const authorized = await fetch(authorization, { redirect: 'manual' });
       const callback = await fetch(authorized.headers.get('location'), { redirect: 'manual', headers: { cookie: start.headers.getSetCookie()[0].split(';')[0] } });
+      return callback;
+    },
+    async login(user) {
+      const callback = await this.callback(user);
       assert.equal(callback.status, 303);
       if (callback.headers.get('location') === '/account-choice') {
         const pending = callback.headers.getSetCookie().find(value => value.startsWith('ref-pending=')).split(';')[0];

@@ -6,9 +6,9 @@ import { getAdminContext } from '@/lib/admin';
 import { adminUuid } from '@/lib/admin-model';
 import { identityApi } from '@/lib/current-identity';
 import { loadOrganizationInspection } from '@/lib/organization-inspection-data';
-import { organizationEventLabels, organizationInspectionHref, organizationInspectionPath, organizationSection, organizationSectionLabels,
+import { organizationEventLabels, organizationInspectionHref, parseOrganizationInspectionQuery, organizationSectionLabels,
   parseOrganizationEvents, parseOrganizationInspection, parseOrganizationInvitations, parseOrganizationMembers,
-  type OrganizationEvent, type OrganizationInspectionPage, type OrganizationInvitation, type OrganizationMember, type OrganizationSection } from '@/lib/organization-inspection';
+  type OrganizationEvent, type OrganizationInspectionPage, type OrganizationInvitation, type OrganizationMember, type OrganizationMemberFilters, type OrganizationSection } from '@/lib/organization-inspection';
 import { AdminAccessState, AdminDate, AdminFrame, AdminTable, adminMetadata, InvalidAdminQuery } from '../../_components';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +17,23 @@ type InspectionRow = OrganizationMember | OrganizationInvitation | OrganizationE
 
 function PersonLink({ id }: { id: string }) {
   return <Link className="text-link data-mono" href={`/admin/people/${id}`}>{id}</Link>;
+}
+function MemberFilters({ id, filters }: { id: string; filters: OrganizationMemberFilters }) {
+  return <details className="information-details"><summary>Filters</summary>
+    <form className="context-form admin-search" method="get" action={`/admin/organizations/${id}`} role="search" aria-label="Filter organization members">
+      <input type="hidden" name="section" value="members" />
+      <label htmlFor="member-status">Membership status</label><select id="member-status" name="membershipStatus" defaultValue={filters.membershipStatus ?? ''}>
+        <option value="">All statuses</option><option value="active">Active</option><option value="left">Left</option><option value="removed">Removed</option>
+      </select>
+      <label htmlFor="member-role">Role</label><select id="member-role" name="role" defaultValue={filters.role ?? ''}>
+        <option value="">All roles</option><option value="owner">Owner</option><option value="administrator">Administrator</option><option value="member">Member</option>
+      </select>
+      <label htmlFor="member-person-prefix">Person ID starts with</label><input id="member-person-prefix" name="personIdPrefix" minLength={4} maxLength={36}
+        autoCapitalize="none" spellCheck={false} defaultValue={filters.personIdPrefix ?? ''} />
+      <div className="context-actions"><button className="button button-primary" type="submit">Apply filters</button>
+        <Link className="button button-secondary" href={organizationInspectionHref(id, 'members')!}>Clear filters</Link></div>
+    </form>
+  </details>;
 }
 function InspectionTable({ section, page }: { section: OrganizationSection; page: OrganizationInspectionPage<InspectionRow> }) {
   if (!page.items.length) return <AvailabilityPanel title={section === 'members' ? 'No membership records' : section === 'invitations' ? 'No invitation records' : 'No recorded organization events'}
@@ -42,22 +59,23 @@ function InspectionTable({ section, page }: { section: OrganizationSection; page
 }
 
 export default async function AdminOrganization({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ section?: string | string[]; after?: string | string[] }>;
+  params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const context = await getAdminContext();
   if (context.state !== 'ready') return <AdminAccessState context={context} />;
   const { id } = await params;
   if (!adminUuid(id)) notFound();
-  const query = await searchParams;
-  const section = organizationSection(query.section);
-  if (!section || !organizationInspectionPath(id, section, query.after)) return <AdminFrame active="organizations" title="Organization record" description="View members, invitations and history.">
+  const query = parseOrganizationInspectionQuery(await searchParams);
+  if (!query) return <AdminFrame active="organizations" title="Organization record" description="View members, invitations and history.">
     <InvalidAdminQuery /><Link className="text-link" href={`/admin/organizations/${id}`}>Start with this organization</Link>
   </AdminFrame>;
-  const parser = (value: unknown): OrganizationInspectionPage<InspectionRow> | null => section === 'members' ? parseOrganizationMembers(value, id) :
+  const { section, after } = query;
+  const memberFilters = section === 'members' ? query.filters : undefined;
+  const parser = (value: unknown): OrganizationInspectionPage<InspectionRow> | null => section === 'members' ? parseOrganizationMembers(value, id, memberFilters, after) :
     section === 'invitations' ? parseOrganizationInvitations(value, id) : parseOrganizationEvents(value, id);
   const [detail, records] = await Promise.all([
     loadOrganizationInspection(id, 'detail', undefined, parseOrganizationInspection, identityApi),
-    loadOrganizationInspection(id, section, query.after, parser, identityApi),
+    loadOrganizationInspection(id, section, after, parser, identityApi, memberFilters),
   ]);
   // A revoked grant or ended session between requests must replace the whole inspection view.
   for (const result of [detail, records]) {
@@ -93,12 +111,13 @@ export default async function AdminOrganization({ params, searchParams }: {
           aria-current={key === section ? 'page' : undefined}>{organizationSectionLabels[key]}</Link>)}
       </nav>
       <h3>{organizationSectionLabels[section]}</h3>
+      {section === 'members' && <><MemberFilters id={id} filters={query.filters} />{Object.keys(query.filters).length > 0 && <p className="hero-note">Filters applied.</p>}</>}
       {section === 'invitations' && <p className="hero-note">Expired invitations cannot be accepted.</p>}
       {records.state === 'ready' ? <>
         <InspectionTable section={section} page={records.data} />
         <div className="context-actions" aria-label="Organization results pagination">
-          {records.data.nextCursor ? <Link className="button button-secondary" href={organizationInspectionHref(id, section, records.data.nextCursor)!}>Next page</Link> : <p className="hero-note">End of these results.</p>}
-          <Link className="text-link" href={organizationInspectionHref(id, section)!}>First page</Link>
+          {records.data.nextCursor ? <Link className="button button-secondary" href={organizationInspectionHref(id, section, records.data.nextCursor, memberFilters)!}>Next page</Link> : <p className="hero-note">End of these results.</p>}
+          <Link className="text-link" href={organizationInspectionHref(id, section, undefined, memberFilters)!}>First page</Link>
         </div>
       </> : records.state === 'invalid-query' ? <InvalidAdminQuery /> : <AvailabilityPanel title="These records could not be loaded"
         description="This section is unavailable. Try again." action={<RetryButton />} />}

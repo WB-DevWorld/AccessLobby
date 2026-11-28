@@ -1,7 +1,12 @@
 import { lifecycleUuid } from './application-lifecycle';
 import { handleApplicationAction } from './application-lifecycle-action';
+import type { CurrentIdentityResult } from './current-identity-model';
 
 export const applicationGrantsContract = 'accesslobby.application-grants.v0.1' as const;
+export const applicationGrantsCsvFilename = 'app-entry-grants.csv';
+export const applicationGrantsExportLimit = 1000;
+export const applicationGrantsCsvHeader = '"personId","personStatus","grantStatus","effectiveStatus","grantedAt","grantedByPersonId","expiresAt","revokedAt","entryAllowed"';
+const grantExportByteLimit = 1024 * 1024;
 export type ApplicationGrant = { personId: string; personStatus: 'active' | 'suspended'; status: 'active' | 'revoked';
   grantedAt: string; grantedByPersonId: string; expiresAt: string | null; revokedAt: string | null; expired: boolean };
 export type ApplicationGrantsPage = { application: { id: string; clientId: string; name: string; status: 'active'; trustClass: 'first_party'; admission: 'grant_required' };
@@ -40,6 +45,9 @@ export function applicationGrantsHref(appId: unknown, after?: unknown, personId?
   if (typeof after === 'string') params.set('after', after.toLowerCase());
   if (typeof personId === 'string') params.set('personId', personId.toLowerCase());
   return `/apps/manage/${appId.toLowerCase()}/grants${params.size ? `?${params}` : ''}`;
+}
+export function applicationGrantsExportHref(appId: unknown): string | null {
+  return lifecycleUuid(appId) ? `/apps/manage/${appId.toLowerCase()}/grants/export` : null;
 }
 export const applicationGrantNotices: Record<string, string> = {
   granted: 'Entry granted or renewed.', revoked: 'Entry revoked. Existing sessions follow the app’s checks and expiry.',
@@ -95,4 +103,83 @@ export async function handleApplicationGrantAction(request: Request, expectedOri
       (intent === 'grant' && body.expiresAt !== (expiry ?? null))) notice = 'identity_unavailable';
   } catch { notice = 'identity_unavailable'; }
   return redirect(`${destination}?notice=${encodeURIComponent(notice)}`, expectedOrigin);
+}
+
+/** Downloads only the fixed grant columns, never an upstream document with arbitrary content. */
+export function validApplicationGrantsCsv(csv: string, count: number): boolean {
+  if (!Number.isInteger(count) || count < 0 || count > applicationGrantsExportLimit || !csv.startsWith(applicationGrantsCsvHeader + '\r\n')) return false;
+  let index = applicationGrantsCsvHeader.length + 2, rows = 0;
+  const seen = new Set<string>();
+  while (index < csv.length) {
+    const fields: string[] = [];
+    while (true) {
+      if (csv[index++] !== '"') return false;
+      let value = '', closed = false;
+      while (index < csv.length) {
+        const char = csv[index++];
+        if (char !== '"') { value += char; continue; }
+        if (csv[index] === '"') { value += '"'; index++; continue; }
+        closed = true; break;
+      }
+      if (!closed || value.length > 120 || /^[\s\p{Cc}\p{Cf}]*[=+\-@]/u.test(value)) return false;
+      fields.push(value);
+      if (fields.length > 9) return false;
+      if (csv[index] === ',') { index++; continue; }
+      if (csv.slice(index, index + 2) !== '\r\n') return false;
+      index += 2; break;
+    }
+    if (fields.length !== 9 || !lifecycleUuid(fields[0]) || !['active', 'suspended'].includes(fields[1]!) ||
+        !['active', 'revoked'].includes(fields[2]!) || !['active', 'expired', 'revoked'].includes(fields[3]!) ||
+        !utcDate(fields[4]) || !lifecycleUuid(fields[5]) || (fields[6] !== '' && !utcDate(fields[6])) ||
+        (fields[7] !== '' && !utcDate(fields[7])) || !['true', 'false'].includes(fields[8]!) ||
+        (fields[2] === 'revoked' && fields[3] !== 'revoked') || (fields[2] === 'active' && fields[3] === 'revoked') ||
+        (fields[3] === 'expired' && fields[6] === '') || fields[8] !== String(fields[1] === 'active' && fields[3] === 'active') ||
+        seen.has(fields[0]!.toLowerCase())) return false;
+    seen.add(fields[0]!.toLowerCase());
+    if (++rows > applicationGrantsExportLimit) return false;
+  }
+  return rows === count;
+}
+
+async function boundedGrantCsv(response: Response): Promise<string | null> {
+  const declared = response.headers.get('content-length');
+  if (declared && (!/^\d{1,8}$/.test(declared) || Number(declared) > grantExportByteLimit)) return null;
+  const reader = response.body?.getReader();
+  if (!reader) return null;
+  let length = 0; const chunks: Uint8Array[] = [];
+  try {
+    while (true) { const part = await reader.read(); if (part.done) break; length += part.value.byteLength;
+      if (length > grantExportByteLimit) { await reader.cancel(); return null; } chunks.push(part.value); }
+    const bytes = new Uint8Array(length); let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch { return null; } finally { reader.releaseLock(); }
+}
+type ExportDependencies = { getIdentity: () => Promise<CurrentIdentityResult>; api: (path: string) => Promise<Response> };
+export async function handleApplicationGrantsExport(request: Request, appId: unknown, dependencies: ExportDependencies): Promise<Response> {
+  const exportHeaders = { ...headers, 'x-content-type-options': 'nosniff' };
+  const failure = (status: number, code: string) => Response.json({ error: code }, { status, headers: exportHeaders });
+  if (request.method !== 'GET') return failure(405, 'method_not_allowed');
+  if (!lifecycleUuid(appId)) return failure(404, 'application_not_found');
+  if (new URL(request.url).search) return failure(400, 'invalid_grant_export_query');
+  let identity: CurrentIdentityResult;
+  try { identity = await dependencies.getIdentity(); } catch { return failure(503, 'grant_export_unavailable'); }
+  if (identity.state === 'signed-out') return failure(401, 'unauthorized');
+  if (identity.state === 'restricted') return failure(403, 'account_access_denied');
+  if (identity.state !== 'ready' || identity.person.status !== 'active') return failure(503, 'grant_export_unavailable');
+  try {
+    const response = await dependencies.api(`/v1/applications/${appId.toLowerCase()}/grants/export`);
+    if ([401, 403, 404, 409].includes(response.status)) return failure(response.status,
+      response.status === 401 ? 'unauthorized' : response.status === 403 ? 'account_access_denied' :
+        response.status === 404 ? 'application_not_found' : 'application_grants_unavailable');
+    if (!response.ok || response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'text/csv') return failure(502, 'grant_export_unavailable');
+    const count = response.headers.get('x-accesslobby-export-count'), truncated = response.headers.get('x-accesslobby-export-truncated');
+    if (!count || !/^(?:0|[1-9][0-9]{0,3})$/.test(count) || Number(count) > applicationGrantsExportLimit ||
+        !['true', 'false'].includes(truncated ?? '') || (truncated === 'true' && Number(count) !== applicationGrantsExportLimit)) return failure(502, 'grant_export_unavailable');
+    const csv = await boundedGrantCsv(response);
+    if (csv === null || !validApplicationGrantsCsv(csv, Number(count))) return failure(502, 'grant_export_unavailable');
+    return new Response(csv, { headers: { ...exportHeaders, 'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': `attachment; filename="${applicationGrantsCsvFilename}"`,
+      'x-accesslobby-export-count': count, 'x-accesslobby-export-truncated': truncated! } });
+  } catch { return failure(503, 'grant_export_unavailable'); }
 }

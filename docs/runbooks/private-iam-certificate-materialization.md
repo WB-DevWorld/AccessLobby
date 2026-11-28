@@ -52,7 +52,23 @@ The reader uses the protected local `/run/docker.sock` explicitly and inspects o
 
 The current path, bind root, mount and leaf are checked again around stable reads and after real cryptographic validation. A restart, changed namespace/mapping, covering mount or even an identical-byte atomic leaf replacement refuses the operation and cleans only its owned output. Unsupported cgroup/mount layout, a non-bind storage path, missing process permissions or unsafe container-side ancestry remains a blocker. Do not weaken the checks or invent an unqualified fallback. A fresh invocation after an ordinary manager change must establish a new complete baseline.
 
+The configured mount list is compared as complete entries independently of its outer return order. Every field, duplicate count, JSON type and nested array order remains significant; kernel mount identity is still checked separately. An order-only presentation change is not treated as a replaced mount.
+
 Successful synthetic CI establishes the implementation's checks, not compatibility with the operator host. Record only categorical outcomes from actual host execution. The original manager/store must remain unchanged, and private-console acceptance is still required separately.
+
+### Metadata-only diagnosis of a source refusal
+
+An actual `manager_mount_changed` does not identify which comparison failed. The separate reviewed `diagnose_manager_source.py`, kept beside `manager_source.py` from the same qualified source, can report fixed boolean comparisons and a stage without reading source contents:
+
+```text
+python3 /PROTECTED_TOOLING/diagnose_manager_source.py \
+  --manager-container-id FULL_64_CHARACTER_EXISTING_MANAGER_ID \
+  --manager-storage-path /EXISTING_MANAGER_BIND/acme.json
+```
+
+Use the existing authorized root host route. It pins the same local manager/process and opens source components with `O_PATH|O_NOFOLLOW`; even its held leaf descriptor cannot read file bytes. It compares current bind/root/leaf mount IDs and device metadata, namespace membership and repeat process/mapping/identity fences. Output includes no path, container ID, raw mount table, environment, account, certificate or key. It changes no source, permission, mount, container or materialization guard.
+
+The failed stage distinguishes path mount IDs, path device, Docker mapping, covering mount, process/root and reopened bind/leaf identity. `metadataConsistent:true` means only these metadata checks passed; `materialized`, `certificateValidated` and `deployed` remain false. A difference is diagnostic evidence, never permission to skip the guard. Synthetic unit cases include file and declared nested bind layouts; native coverage explicitly records its actual owned layout. Unsupported actual layouts remain unaccepted until separately understood and qualified.
 
 ## Private-console handoff and renewal
 

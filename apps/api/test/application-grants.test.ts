@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { openIsolatedDatabase } from './isolated-database.js';
 import { ApplicationError, ApplicationStore, applicationGrantExpiry } from '../src/applications.js';
-import { ApplicationGrantsStore } from '../src/application-grants.js';
+import { ApplicationGrantsStore, applicationGrantCsvCell, applicationGrantRowsCsv, applicationGrantsCsvHeader,
+  applicationGrantsCsvByteLimit, applicationGrantsExportLimit } from '../src/application-grants.js';
 import { manageOperatorRole } from '../src/manage-operator.js';
 import type { AuthenticatedSubject } from '../src/auth.js';
 
@@ -147,5 +148,83 @@ test('grant writes recheck target status under locks, current owner authenticati
     await f.pool.query("UPDATE persons SET status='suspended' WHERE id=$1", [f.owner]);
     await assert.rejects(f.grants.list(f.owner, f.appId), denied('application_owner_unavailable', 403));
     await assert.rejects(f.apps.revoke(f.owner, f.appId, targetId(0)), denied('application_owner_unavailable', 403));
+  } finally { await blocker.query('ROLLBACK'); blocker.release(); await f.close(); }
+});
+
+test('grant CSV cells quote UTF-8 and neutralize formulas after hidden whitespace', () => {
+  assert.equal(applicationGrantCsvCell('Zoë, "entry"\r\nsecond line'), '"Zoë, ""entry""\r\nsecond line"');
+  assert.equal(applicationGrantCsvCell(null), '""');
+  for (const formula of ['=1+1', '+SUM(A1)', '-2+3', '@SUM(A1)', ' \t=cmd()', '\u200b@evil', '\u2060+evil']) {
+    assert.equal(applicationGrantCsvCell(formula), `"'${formula}"`);
+  }
+  assert.equal(applicationGrantRowsCsv([]), `${applicationGrantsCsvHeader}\r\n`);
+});
+
+test('current owner grant CSV is bounded to 1000 own-app assignments, safely reports truncation and leaves records unchanged', async () => {
+  const f = await fixture(); try {
+    await f.pool.query(`INSERT INTO persons(id,status) SELECT
+      ('31111111-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid,'active' FROM generate_series(0,1000) AS n ON CONFLICT(id) DO NOTHING`);
+    await f.pool.query(`INSERT INTO application_grants(application_id,person_id,status,granted_by,expires_at,revoked_at)
+      SELECT $1,('31111111-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid,
+        CASE WHEN n=2 THEN 'revoked' ELSE 'active' END,$2,
+        CASE WHEN n=3 THEN '2020-01-01T00:00:00Z'::timestamptz ELSE NULL END,
+        CASE WHEN n=2 THEN now() ELSE NULL END FROM generate_series(0,1000) AS n`, [f.appId, f.owner]);
+    await f.pool.query("UPDATE persons SET status='suspended' WHERE id=$1", [targetId(1)]);
+    const before = (await f.pool.query('SELECT * FROM application_grants WHERE application_id=$1 ORDER BY person_id', [f.appId])).rows;
+    const events = (await f.pool.query('SELECT count(*) FROM application_events')).rows[0].count;
+    const exported = await f.grants.export(f.owner, f.appId, f.auth);
+    assert.equal(exported.count, applicationGrantsExportLimit); assert.equal(exported.truncated, true);
+    assert(exported.csv.startsWith(`${applicationGrantsCsvHeader}\r\n`)); assert.equal(exported.csv.split('\r\n').length, 1002);
+    assert(Buffer.byteLength(exported.csv, 'utf8') < applicationGrantsCsvByteLimit);
+    assert(exported.csv.includes(`"${targetId(1)}","suspended","active","active"`));
+    assert(exported.csv.includes(`"${targetId(2)}","active","revoked","revoked"`));
+    assert(exported.csv.includes(`"${targetId(3)}","active","active","expired"`));
+    assert(!exported.csv.includes(targetId(1000)));
+    for (const value of [f.auth.subject, f.auth.sid!, f.auth.issuer, f.foreign, 'callback', 'proof', 'receipt', 'configuration']) assert(!exported.csv.includes(value));
+    assert.deepEqual((await f.pool.query('SELECT * FROM application_grants WHERE application_id=$1 ORDER BY person_id', [f.appId])).rows, before);
+    assert.equal((await f.pool.query('SELECT count(*) FROM application_events')).rows[0].count, events);
+    await f.pool.query('DELETE FROM application_grants WHERE application_id=$1 AND person_id=$2', [f.appId, targetId(1000)]);
+    assert.equal((await f.grants.export(f.owner, f.appId, f.auth)).truncated, false);
+  } finally { await f.close(); }
+});
+
+test('grant CSV retains owner-only authority and rechecks queued cutoff, inactive status and current bearer', async () => {
+  const f = await fixture(), blocker = await f.pool.connect(); try {
+    await f.apps.grant(f.owner, f.appId, targetId(0), undefined, f.auth);
+    await assert.rejects(f.grants.export(f.foreign, f.appId, f.auth), denied('application_not_found', 404));
+    await assert.rejects(f.grants.export(f.owner, randomUUID(), f.auth), denied('application_not_found', 404));
+    for (const auth of [undefined, { ...f.auth, sid: undefined }, { ...f.auth, subject: 'wrong-subject' }, { ...f.auth, client: 'peer-app' }, { ...f.auth, expiresAt: 0 }]) {
+      await assert.rejects(f.grants.export(f.owner, f.appId, auth as AuthenticatedSubject), denied('session_ended', 401));
+    }
+    await blocker.query('BEGIN'); const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM applications WHERE id=$1 FOR UPDATE', [f.appId]);
+    const queued = Promise.allSettled([f.grants.export(f.owner, f.appId, f.auth)]); await blockedOn(f.pool, pid);
+    await f.pool.query('UPDATE persons SET session_not_before=$2 WHERE id=$1', [f.owner, f.auth.issuedAt! + 1]);
+    await blocker.query('COMMIT');
+    const result = (await queued)[0]!; assert.equal(result.status, 'rejected'); if (result.status === 'rejected') assert(denied('session_ended', 401)(result.reason));
+    const fresh = { ...f.auth, issuedAt: f.auth.issuedAt! + 1 };
+    assert.equal((await f.grants.export(f.owner, f.appId, fresh)).count, 1);
+    await f.pool.query("UPDATE applications SET status='suspended' WHERE id=$1", [f.appId]);
+    await assert.rejects(f.grants.export(f.owner, f.appId, fresh), denied('application_grants_unavailable', 409));
+    await f.pool.query("UPDATE applications SET status='active' WHERE id=$1", [f.appId]);
+    await f.pool.query("UPDATE persons SET status='suspended' WHERE id=$1", [f.owner]);
+    await assert.rejects(f.grants.export(f.owner, f.appId, fresh), denied('application_owner_unavailable', 403));
+  } finally { await blocker.query('ROLLBACK'); blocker.release(); await f.close(); }
+});
+
+test('grant CSV rejects a SID ended while its grant SELECT waits on an actual table lock', async () => {
+  const f = await fixture(), blocker = await f.pool.connect(); try {
+    await f.apps.grant(f.owner, f.appId, targetId(0), undefined, f.auth);
+    await blocker.query('BEGIN'); const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('LOCK TABLE application_grants IN ACCESS EXCLUSIVE MODE');
+    const queued = Promise.allSettled([f.grants.export(f.owner, f.appId, f.auth)]);
+    await blockedOn(f.pool, pid);
+    const waiting = (await f.pool.query('SELECT query FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))', [pid])).rows;
+    assert(waiting.some(row => row.query.includes('FROM application_grants g')));
+    await f.pool.query("INSERT INTO revoked_oidc_sessions(issuer,sid,expires_at) VALUES($1,$2,clock_timestamp()+interval '1 hour')", [f.auth.issuer, f.auth.sid]);
+    await blocker.query('COMMIT');
+    const result = (await queued)[0]!;
+    assert.equal(result.status, 'rejected'); if (result.status === 'rejected') assert(denied('session_ended', 401)(result.reason));
+    assert.equal((await f.pool.query('SELECT count(*) FROM application_grants WHERE application_id=$1', [f.appId])).rows[0].count, '1');
   } finally { await blocker.query('ROLLBACK'); blocker.release(); await f.close(); }
 });

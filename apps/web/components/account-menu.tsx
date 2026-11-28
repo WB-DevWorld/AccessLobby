@@ -26,6 +26,7 @@ export function AccountMenu({ mobile = false }: { mobile?: boolean }) {
     }}>
       <Link href="/contexts">Personal & organizations</Link>
       <Link href="/security">App sessions</Link>
+      <Link href="/apps/access">My app access</Link>
       <Link href="/recovery">Recovery & help</Link>
       <Link href="/apps/manage">Developer tools</Link>
       <Link href="/help">Help</Link>

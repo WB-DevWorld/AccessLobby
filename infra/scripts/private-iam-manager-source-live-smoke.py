@@ -214,6 +214,18 @@ def native(image):
         report["checks"]["native_manager_anchor"] = {"passed": True, "defaultHostPathRefused": True, "realEcPairValidated": True,
                                                         "sourceBytesUnchanged": True, "rootOwned0700And0600": True, "fstatPairExact": True}
 
+        phase = "metadata_only_probe"
+        diagnostic_spec = importlib.util.spec_from_file_location("native_manager_metadata_probe", ROOT / "infra/private-iam/diagnose_manager_source.py")
+        diagnostic = importlib.util.module_from_spec(diagnostic_spec)
+        diagnostic_spec.loader.exec_module(diagnostic)
+        metadata = diagnostic.diagnose(manager, STORAGE)
+        require(metadata.get("completed") is True and metadata.get("metadataConsistent") is True and
+                metadata.get("sourceContentRead") is False and metadata.get("materialized") is False and
+                metadata["checks"]["leafMetadataOnly"] is True, "native_metadata_probe_required")
+        require(store.read_bytes() == payload, "source_unchanged_required")
+        report["checks"]["metadata_only_probe"] = {"passed": True, "sourceContentRead": False,
+                                                    "materialized": False, "sourceBytesUnchanged": True}
+
         phase = "negative_source_selection"
         refuses("f" * 64, "wrong-container", reasons={"manager_unavailable"})
         refuses(manager, "unbound-file", "/etc/passwd", reasons={"manager_mount_required"})
@@ -264,6 +276,10 @@ def native(image):
                 refused = True
             finally:
                 adapter.renderer.validate_tls = original_validation
+            fences.setdefault("caseEvidence", {})[name] = {
+                "cryptoValidationReached": state["called"], "sourceRefusalObserved": refused,
+                "ownedOutputAbsent": not destination.exists(),
+            }
             require(state["called"] and refused and not destination.exists(), "post_validation_fence_required")
 
         phase = "atomic_leaf_race"

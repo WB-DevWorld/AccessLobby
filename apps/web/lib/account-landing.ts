@@ -1,5 +1,6 @@
 import { parseCurrentPersonResponse } from './current-identity-model';
 import type { Contexts } from './contexts';
+import { negotiatedSessionReceipt, type SessionReceipt } from './session-receipt';
 
 export class AccountResolutionError extends Error {
   constructor(public readonly code: 'account_restricted' | 'account_unavailable') { super(code); }
@@ -37,12 +38,39 @@ export async function resolveAccountLanding(
   apiUrl = process.env.API_INTERNAL_URL,
   fetcher: typeof fetch = fetch,
 ): Promise<'/account' | '/contexts'> {
+  return (await resolveAccount(accessToken, apiUrl, fetcher)).destination;
+}
+
+export type AccountSessionResolution = Readonly<{
+  destination: '/account' | '/contexts';
+  peerSession?: SessionReceipt;
+  receiptCheckedAt?: number;
+}>;
+
+/** Only the genuine callback negotiates a new receipt, never normal /v1/me reads. */
+export async function resolveAccountSession(
+  accessToken: string,
+  sessionExpiresAt: number,
+  apiUrl = process.env.API_INTERNAL_URL,
+  fetcher: typeof fetch = fetch,
+  now: () => number = Date.now,
+): Promise<AccountSessionResolution> {
+  return resolveAccount(accessToken, apiUrl, fetcher, { sessionExpiresAt, now });
+}
+
+async function resolveAccount(
+  accessToken: string,
+  apiUrl: string | undefined,
+  fetcher: typeof fetch,
+  receiptPolicy?: { sessionExpiresAt: number; now: () => number },
+): Promise<AccountSessionResolution> {
   if (!apiUrl) throw new AccountResolutionError('account_unavailable');
   const request = async (path: string) => {
     let response: Response;
     try {
       response = await fetcher(`${apiUrl}${path}`, {
-        headers: { authorization: `Bearer ${accessToken}` }, cache: 'no-store',
+        headers: { authorization: `Bearer ${accessToken}`,
+          ...(receiptPolicy && path === '/v1/me' ? { 'x-accesslobby-session-receipt': '1' } : {}) }, cache: 'no-store',
         signal: AbortSignal.timeout(5000),
       });
     } catch { throw new AccountResolutionError('account_unavailable'); }
@@ -51,13 +79,19 @@ export async function resolveAccountLanding(
     try { return await response.json() as unknown; }
     catch { throw new AccountResolutionError('account_unavailable'); }
   };
+  const receiptCheckedAt = receiptPolicy ? Math.floor(receiptPolicy.now() / 1000) : undefined;
   const identity = await request('/v1/me');
   const person = parseCurrentPersonResponse(identity);
   if (!isRecord(identity) || identity.contract !== 'accesslobby.identity.v0.1' ||
       !person || !uuid(person.id) || person.status !== 'active') {
     throw new AccountResolutionError('account_unavailable');
   }
+  let peerSession: SessionReceipt | undefined;
+  if (receiptPolicy) {
+    try { peerSession = negotiatedSessionReceipt(identity, Math.floor(receiptPolicy.now() / 1000), receiptPolicy.sessionExpiresAt); }
+    catch { throw new AccountResolutionError('account_unavailable'); }
+  }
   const contexts = parseAccountContexts(await request('/v1/contexts'), person.id);
   if (!contexts) throw new AccountResolutionError('account_unavailable');
-  return accountLanding(contexts);
+  return { destination: accountLanding(contexts), ...(peerSession ? { peerSession, receiptCheckedAt } : {}) };
 }

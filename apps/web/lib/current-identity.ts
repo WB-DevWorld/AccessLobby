@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
-import { sessionCookie, unseal } from '@/lib/oidc';
+import { sessionCookie } from '@/lib/oidc';
+import { protectedWebSession } from '@/lib/session-receipt';
 import {
   parseCurrentPersonResponse,
   type CurrentIdentityResult,
@@ -8,7 +9,9 @@ import {
 const IDENTITY_TIMEOUT_MS = 5_000;
 
 export async function getCurrentIdentity(): Promise<CurrentIdentityResult> {
-  const accessToken = await getCurrentAccessToken();
+  let accessToken: string | null;
+  try { accessToken = await getCurrentAccessToken(); }
+  catch { return { state: 'unavailable' }; }
   if (!accessToken) return { state: 'signed-out' };
 
   try {
@@ -43,15 +46,9 @@ export async function getCurrentAccessToken(): Promise<string | null> {
 
   if (!session) return null;
 
-  try {
-    const payload = await unseal(session);
-    if (typeof payload.accessToken !== 'string' || payload.accessToken.length === 0) {
-      return null;
-    }
-    return payload.accessToken;
-  } catch {
-    return null;
-  }
+  const result = await protectedWebSession(session);
+  if (result.state === 'unavailable') throw new Error('identity_unavailable');
+  return result.state === 'active' ? result.accessToken : null;
 }
 
 export async function identityApi(path: string, init?: { method?: string; body?: object }): Promise<Response> {
