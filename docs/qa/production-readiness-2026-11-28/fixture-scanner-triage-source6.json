@@ -1,0 +1,62 @@
+{
+  "contract": "accesslobby.fixture-scanner-finite-triage.v1",
+  "scope": "Only two named GitGuardian findings; source/data-flow inspection, no broad security approval",
+  "head": "2c46d9377e01d9022ed369dc8749af04dc9b5a7e",
+  "startedAt": "2026-11-28T23:22:07Z",
+  "findings": [
+    {
+      "id": 42405129,
+      "reportedType": "Username Password",
+      "reportedCommit": "2ef68574b9df37c3f20fe99c10ec7a259b3b5a39",
+      "path": "infra/scripts/iam-database-recovery.mjs",
+      "line": 57,
+      "sourceSha256": "e3fa7a75415277739c6cba31af1afbbe9c1832a7b6b42dc63e973f06a778bbb6",
+      "classificationRecommendation": "false_positive_not_a_disclosed_secret",
+      "evidence": [
+        "The flagged source assigns an ordinary disposable fixture password as a fixed prefix concatenated with node:crypto randomBytes(24), encoded as hex. The complete credential includes 192 random bits and is generated afresh per invocation.",
+        "The known prefix by itself is never installed as the password: the composed runtime variable is supplied to the owned disposable native-user creation request (original line224) and the matching fresh browser login input (line167).",
+        "The program requires actual CI=true and GITHUB_ACTIONS=true before creating resources (line174), binds only its loopback owned engine, and labels/checks its created containers. The fixed username is fixture metadata, not an existing live account credential.",
+        "The current source replaces the complete value with randomBytes(48).toString(base64url) at line72 and makes ordinary/admin usernames per-run unique. No prefix or full runtime password is committed.",
+        "Native datastore backup/restoration intentionally preserves the owned fixture credential for fresh-login continuity. Reports contain fixed statuses/checks, not the generated password. Owned containers/volumes/private inputs are explicitly removed; failure cleanup is reported."
+      ],
+      "usableCommittedCredentialFound": false,
+      "fixturePasswordActuallyUsed": true,
+      "fullRuntimeCredentialCommitted": false,
+      "recommendedAction": "Classify only this incident through the supported maintainer false-positive route after confirming the detector match is this source fragment. Do not rotate unrelated live credentials, rewrite history or suppress the file/repository scanner."
+    },
+    {
+      "id": 42406660,
+      "reportedType": "Generic Password",
+      "reportedCommit": "2c46d9377e01d9022ed369dc8749af04dc9b5a7e",
+      "path": "infra/scripts/iam-privileged-mfa-assertions.mjs",
+      "line": 165,
+      "sourceSha256": "d5090bdedba8bca451b70d55e9cf97a44ed56c9d9b3b411b223963e1f7672b50",
+      "boundedFunctionSha256": "8831c69d230ac4bdd2d330f25458489d6727f92bc177ecd1a6f63dc5cd1fa822",
+      "classificationRecommendation": "false_positive_not_a_secret",
+      "evidence": [
+        "The reported line165 is a static array of CSS selectors for username input, password input and native login submit button. These are public DOM element IDs, not username/password values.",
+        "assertNativePasswordRefusal only checks a native document, obtains locators, asserts exactly one visible/enabled field, reads the visible native error message and asserts no completion. It does not fill a credential, submit a login, assign a secret or send a network request.",
+        "Nearby lines173\u2013174 contain pinned native master/platform invalid-credential UI translations. Those are public error messages used for precise refusal assertions, not passwords.",
+        "Focused assertions test wrong hidden/disabled fields, GET methods, generic error text and realm-specific message confusion as refusals. Root CI has separate native authentication evidence; these DOM literals are assertion metadata."
+      ],
+      "usableCommittedCredentialFound": false,
+      "reportedLineIsDomSelector": true,
+      "exactDetectorMatchedSpanAvailable": false,
+      "recommendedAction": "Classify only this incident as false positive through the supported maintainer route after viewing the exact detector span. Preserve the exact negative native assertions; no string obfuscation, source deletion, skip-all or check-status spoofing."
+    }
+  ],
+  "actionsPerformed": {
+    "sourceEdits": false,
+    "gitHistoryChanges": false,
+    "scannerConfigurationChanges": false,
+    "incidentStatusChanges": false,
+    "checksSkipped": false,
+    "liveChanges": false,
+    "testsRepeated": false
+  },
+  "limitations": [
+    "The GitGuardian dashboard matched span is not available in the supplied check summary; this report inspects its exact reported commits/paths/lines and complete value consumers.",
+    "This is not a repository-wide leak audit, an IAM penetration test, production acceptance or authorization to waive unrelated findings."
+  ],
+  "finishedAt": "2026-11-28T23:22:54Z"
+}

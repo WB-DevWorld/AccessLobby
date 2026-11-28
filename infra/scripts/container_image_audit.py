@@ -35,11 +35,32 @@ DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 TOKEN = re.compile(r"[A-Za-z0-9@][A-Za-z0-9._+~:@/!#-]{0,255}\Z")
 SEVERITIES = ("UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL")
+REPORT_FIELDS = frozenset({"unknown", "os_family", "os_version", "result_type", "package_name",
+    "package_version", "vulnerability_id", "vulnerability_package", "installed_version", "fixed_version",
+    "expected_dependency_version"})
+# Pinned native JSON reports include comparison ranges such as >= 2.1.0.
+# Permit equals ONLY as part of < or > comparison operators, never assignments.
+FIXED_VERSION = re.compile(r"(?:[A-Za-z0-9._+~:@/!#,* -]|[<>]=?)*\Z")
 MAX_JSON = 256 * 1024 * 1024
 
 
 class Refusal(Exception):
     """Only fixed categorical codes may cross the CLI boundary."""
+
+
+class ReportFieldRefusal(Refusal):
+    """Retain only bounded field metadata; the rejected value is never retained."""
+
+    def __init__(self, field, value):
+        super().__init__("report_field_invalid")
+        self.field = field if isinstance(field, str) and field in REPORT_FIELDS else "unknown"
+        self.kind = ("string" if isinstance(value, str) else "null" if value is None else
+                     "boolean" if type(value) is bool else "number" if type(value) in {int, float} else
+                     "array" if isinstance(value, list) else "object" if isinstance(value, dict) else "other")
+        self.length = min(len(value), MAX_JSON + 1) if isinstance(value, str) else None
+
+    def diagnostic(self):
+        return {"field": self.field, "kind": self.kind, "stringLength": self.length}
 
 
 def require(condition, code):
@@ -102,8 +123,11 @@ def sha256(path):
     return result.hexdigest()
 
 
-def text(value, code="report_field_invalid"):
-    require(isinstance(value, str) and TOKEN.fullmatch(value) is not None, code)
+def text(value, code="report_field_invalid", *, field="unknown"):
+    if not isinstance(value, str) or TOKEN.fullmatch(value) is None:
+        if code == "report_field_invalid":
+            raise ReportFieldRefusal(field, value)
+        raise Refusal(code)
     return value
 
 
@@ -189,14 +213,15 @@ def sanitize_report(raw, role, image_id, expected, now, started):
             "report_timestamp_invalid")
     os_meta = meta.get("OS")
     require(isinstance(os_meta, dict) and os_meta.get("EOSL", False) is False, "os_coverage_missing")
-    family, name = text(os_meta.get("Family")), text(os_meta.get("Name"))
+    family, name = (text(os_meta.get("Family"), field="os_family"),
+                    text(os_meta.get("Name"), field="os_version"))
     results = raw.get("Results")
     require(isinstance(results, list) and 0 < len(results) <= 20000, "package_coverage_missing")
     output, discovered, os_count, language_count, severe = [], set(), 0, 0, 0
     for result in results:
         require(isinstance(result, dict) and result.get("Class") in {"os-pkgs", "lang-pkgs"},
                 "report_result_invalid")
-        kind, category = text(result.get("Type")), result["Class"]
+        kind, category = text(result.get("Type"), field="result_type"), result["Class"]
         packages = result.get("Packages", [])
         vulnerabilities = result.get("Vulnerabilities", [])
         if vulnerabilities is None:
@@ -206,7 +231,8 @@ def sanitize_report(raw, role, image_id, expected, now, started):
         safe_packages, safe_vulnerabilities = [], []
         for package in packages:
             require(isinstance(package, dict), "report_package_invalid")
-            package_name, version = text(package.get("Name")), text(package.get("Version"))
+            package_name, version = (text(package.get("Name"), field="package_name"),
+                                     text(package.get("Version"), field="package_version"))
             safe_packages.append({"name": package_name, "version": version})
             if (role == "iam" and category == "lang-pkgs" and kind == "jar") or (
                     role not in {"iam", "iam-gateway"} and category == "lang-pkgs" and kind == "node-pkg"):
@@ -219,12 +245,12 @@ def sanitize_report(raw, role, image_id, expected, now, started):
             severity = vulnerability.get("Severity")
             require(severity in SEVERITIES, "report_severity_invalid")
             fixed = vulnerability.get("FixedVersion", "")
-            require(isinstance(fixed, str) and len(fixed) <= 512
-                    and re.fullmatch(r"[A-Za-z0-9._+~:@/!#,* <>-]*", fixed) is not None,
-                    "report_field_invalid")
-            item = {"id": text(vulnerability.get("VulnerabilityID")),
-                    "package": text(vulnerability.get("PkgName")),
-                    "installedVersion": text(vulnerability.get("InstalledVersion")),
+            if (not isinstance(fixed, str) or len(fixed) > 512
+                    or FIXED_VERSION.fullmatch(fixed) is None):
+                raise ReportFieldRefusal("fixed_version", fixed)
+            item = {"id": text(vulnerability.get("VulnerabilityID"), field="vulnerability_id"),
+                    "package": text(vulnerability.get("PkgName"), field="vulnerability_package"),
+                    "installedVersion": text(vulnerability.get("InstalledVersion"), field="installed_version"),
                     "fixedVersion": fixed, "severity": severity}
             url = primary_url(vulnerability.get("PrimaryURL"))
             if url:
@@ -402,7 +428,7 @@ class Audit:
         dependencies = read_json(self.root / folder / "package.json")["dependencies"]
         names = {"api": ("@nestjs/core", "pg", "jose"), "web": ("next", "react"),
                  "reference-consumer": ("jose",)}[role]
-        return {(name, text(dependencies.get(name))) for name in names}
+        return {(name, text(dependencies.get(name), field="expected_dependency_version")) for name in names}
 
     def image_id(self, role):
         value = self.docker("image", "inspect", "--format", "{{.Id}}", "accesslobby-" + role + ":ci")[1]
@@ -459,8 +485,15 @@ class Audit:
                 "ghcr.io/aquasecurity/trivy-java-db:1", "--disable-telemetry", "--skip-version-check",
                 "--timeout", "5m", "--format", "json", "--output", str(raw), image_id)
             self.phase = "report_validation"
-            item = sanitize_report(read_json(raw), role, image_id, self.expected_packages(role),
-                                   utcnow(), self.started)
+            try:
+                item = sanitize_report(read_json(raw), role, image_id, self.expected_packages(role),
+                                       utcnow(), self.started)
+            except ReportFieldRefusal as error:
+                # Only the known role/phase plus fixed field/type/length metadata.
+                # Raw rejected values, paths and scanner reports stay private.
+                self.report.setdefault("reportDiagnostics", []).append({
+                    "phase": "report_validation", "role": role, **error.diagnostic()})
+                raise
             self.phase = "database_metadata"
             item["databases"] = self.databases()
             self.phase = "runtime"

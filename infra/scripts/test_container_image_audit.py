@@ -129,6 +129,51 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(safe["highCriticalCount"], 0)
         self.assertEqual(safe["results"][1]["vulnerabilities"][0]["fixedVersion"], "6.2.13")
 
+    def test_pinned_native_comparison_ranges_remain_visible_and_severe(self):
+        # Exact JSON-decoded FixedVersion values in pinned native
+        # integration/testdata/busybox-with-lockfile.json.golden.
+        for fixed in (">= 2.1.0", ">= 3.1.0, >= 2.1.3, < 3.0.0"):
+            for severity in ("LOW", "HIGH", "CRITICAL"):
+                with self.subTest(fixed=fixed, severity=severity):
+                    safe = self.clean(report(severity=severity, fixed=fixed))
+                    vulnerability = safe["results"][1]["vulnerabilities"][0]
+                    self.assertEqual(vulnerability["fixedVersion"], fixed)
+                    self.assertEqual(safe["highCriticalCount"], int(severity in {"HIGH", "CRITICAL"}))
+
+    def test_fixed_range_equals_cannot_become_a_private_assignment_or_arbitrary_value(self):
+        for value in (PRIVATE, "token=value", "=1.2.3", "1.2.3=token", ">==1.2.3", ">= 1\nsecret",
+                      "x" * 513, None, [], {}):
+            with self.subTest(kind=type(value).__name__), self.assertRaises(audit.ReportFieldRefusal) as raised:
+                self.clean(report(severity="CRITICAL", fixed=value))
+            diagnostic = raised.exception.diagnostic()
+            self.assertEqual(diagnostic["field"], "fixed_version")
+            self.assertEqual(set(diagnostic), {"field", "kind", "stringLength"})
+            self.assertNotIn(PRIVATE, json.dumps(diagnostic))
+            self.assertEqual(str(raised.exception), "report_field_invalid")
+
+    def test_refused_field_diagnostic_identifies_only_fixed_field_kind_and_length(self):
+        changes = [("os_family", lambda x, v: x["Metadata"]["OS"].update(Family=v)),
+                   ("os_version", lambda x, v: x["Metadata"]["OS"].update(Name=v)),
+                   ("result_type", lambda x, v: x["Results"][0].update(Type=v)),
+                   ("package_name", lambda x, v: x["Results"][1]["Packages"][0].update(Name=v)),
+                   ("package_version", lambda x, v: x["Results"][1]["Packages"][0].update(Version=v)),
+                   ("vulnerability_id", lambda x, v: x["Results"][1]["Vulnerabilities"][0].update(VulnerabilityID=v)),
+                   ("vulnerability_package", lambda x, v: x["Results"][1]["Vulnerabilities"][0].update(PkgName=v)),
+                   ("installed_version", lambda x, v: x["Results"][1]["Vulnerabilities"][0].update(InstalledVersion=v))]
+        for field, change in changes:
+            for value, kind, size in ((PRIVATE, "string", len(PRIVATE)), (None, "null", None),
+                                      (True, "boolean", None), (42, "number", None),
+                                      ([], "array", None), ({"private": PRIVATE}, "object", None)):
+                raw = report(severity="CRITICAL"); change(raw, value)
+                with self.subTest(field=field, kind=kind), self.assertRaises(audit.ReportFieldRefusal) as raised:
+                    self.clean(raw)
+                diagnostic = raised.exception.diagnostic()
+                self.assertEqual(diagnostic, {"field": field, "kind": kind, "stringLength": size})
+                self.assertNotIn(PRIVATE, json.dumps(diagnostic))
+                self.assertNotIn(PRIVATE, repr(raised.exception))
+        self.assertEqual(audit.ReportFieldRefusal(PRIVATE, PRIVATE).diagnostic()["field"], "unknown")
+        self.assertEqual(audit.ReportFieldRefusal([], PRIVATE).diagnostic()["field"], "unknown")
+
     def test_high_and_critical_unfixed_remain_counted(self):
         for severity in ("HIGH", "CRITICAL"):
             safe = self.clean(report(severity=severity))
@@ -446,6 +491,26 @@ class FlowTests(unittest.TestCase):
                 self.assertEqual(args[args.index("--image-src") + 1], "docker")
                 self.assertNotIn("--skip-db-update", args)
                 self.assertNotIn("--skip-java-db-update", args)
+            self.assertNotIn(PRIVATE, json.dumps(instance.report))
+
+    def test_invalid_raw_field_records_context_then_still_fails_without_partial_image(self):
+        class InvalidFlow(FakeFlow):
+            def scanner_command(self, *args, **kwargs):
+                result = super().scanner_command(*args, **kwargs)
+                if "--output" in args:
+                    target = Path(args[args.index("--output") + 1])
+                    value = json.loads(target.read_text())
+                    value["Results"][1]["Packages"][0]["Version"] = PRIVATE
+                    target.write_text(json.dumps(value))
+                return result
+        with tempfile.TemporaryDirectory() as folder, patch.object(audit, "utcnow", return_value=NOW):
+            instance = InvalidFlow(folder)
+            with self.assertRaisesRegex(audit.Refusal, "^report_field_invalid$"):
+                instance.run()
+            self.assertFalse(instance.report["passed"])
+            self.assertEqual(instance.report["images"], [])
+            self.assertEqual(instance.report["reportDiagnostics"], [{"phase": "report_validation", "role": "api",
+                "field": "package_version", "kind": "string", "stringLength": len(PRIVATE)}])
             self.assertNotIn(PRIVATE, json.dumps(instance.report))
 
     def test_unfixed_critical_fails_after_retaining_sanitized_findings_for_all_roles(self):

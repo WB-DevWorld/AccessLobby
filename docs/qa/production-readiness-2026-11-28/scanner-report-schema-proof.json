@@ -1,0 +1,67 @@
+{
+  "contract": "accesslobby.scanner-report-schema-source-proof.v1",
+  "scope": "Pinned native primary source and source-only sanitizer tests; no actual image-scan pass",
+  "baselineHead": "2c46d9377e01d9022ed369dc8749af04dc9b5a7e",
+  "scannerCommit": "3f6334d223b52188324af3b9923b4249cd206652",
+  "scannerVersion": "0.76.2",
+  "source6ActualFailure": "report_field_invalid",
+  "exactCiOffendingValueObserved": false,
+  "source6RawReportsIntentionallyRemoved": true,
+  "corpus": {
+    "parsedNativeReportCount": 84,
+    "fieldCounts": {
+      "Vulnerabilities.VulnerabilityID": 128,
+      "Vulnerabilities.PkgName": 128,
+      "Vulnerabilities.InstalledVersion": 128,
+      "Vulnerabilities.FixedVersion": 128,
+      "Packages.Name": 102,
+      "Packages.Version": 102
+    },
+    "oldSanitizerRefusals": {
+      "Vulnerabilities.FixedVersion": {
+        ">= 2.1.0": {
+          "path": "integration/testdata/busybox-with-lockfile.json.golden",
+          "sha256": "44cb081d1c43bfeae62a8c9bb984a68ef29dfdcb40ca604e170d2a4a9eba1589",
+          "kind": "cargo"
+        },
+        ">= 3.1.0, >= 2.1.3, < 3.0.0": {
+          "path": "integration/testdata/busybox-with-lockfile.json.golden",
+          "sha256": "44cb081d1c43bfeae62a8c9bb984a68ef29dfdcb40ca604e170d2a4a9eba1589",
+          "kind": "cargo"
+        }
+      },
+      "Packages.Name": {
+        "_NIODataStructures": {
+          "path": "integration/testdata/cocoapods.json.golden",
+          "sha256": "3af8e304da13143d71dbaa3941604f69ce3fc1e15e5d25b3ee3bd3dd5b5008ef",
+          "kind": "cocoapods"
+        }
+      },
+      "Vulnerabilities.PkgName": {
+        "_NIODataStructures": {
+          "path": "integration/testdata/cocoapods.json.golden",
+          "sha256": "3af8e304da13143d71dbaa3941604f69ce3fc1e15e5d25b3ee3bd3dd5b5008ef",
+          "kind": "cocoapods"
+        }
+      }
+    }
+  },
+  "correction": {
+    "fixedRangeEqualsOnlyAfterComparison": true,
+    "assignmentStillRefused": true,
+    "packageTokenPatternUnchanged": true,
+    "cocoapodsLeadingUnderscoreRemainsRefusedOutsideRequiredImageCoverage": true,
+    "diagnostics": "Fixed allowlisted field name, fixed JSON value kind and bounded string length; no value retained",
+    "vulnerabilityCountsUnchanged": true,
+    "highCriticalAndUnfixedStillBlocking": true,
+    "sourceImageFreshnessCoverageRuntimeAndCleanupUnchanged": true
+  },
+  "tests": {
+    "focusedScannerAndPublisher": 68,
+    "passed": true,
+    "actualDockerAvailable": false,
+    "actualImageAuditPerformed": false
+  },
+  "startedAt": "2026-11-28T23:31:32Z",
+  "completedAt": "2026-11-28T23:35:47Z"
+}
