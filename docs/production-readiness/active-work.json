@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-28T22:00:34Z",
-  "project_active_seconds": 9667,
-  "remaining_seconds": 249533,
+  "as_of": "2026-11-28T22:22:17Z",
+  "project_active_seconds": 10970,
+  "remaining_seconds": 248230,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -751,7 +751,7 @@
       ],
       "start": "2026-11-28T21:51:51Z",
       "end": null,
-      "last_observed_at": "2026-11-28T22:00:34Z",
+      "last_observed_at": "2026-11-28T22:22:17Z",
       "state": "active",
       "provenance": "Resumed observed active compiler/package integration after explicit unattended wait."
     },
@@ -768,6 +768,90 @@
       "last_observed_at": "2026-11-28T21:57:36Z",
       "state": "paused",
       "provenance": "Independent finite source review, exact reported UTC bounds; no passive waits or actual compiler/scanner execution."
+    },
+    {
+      "interval_id": "native-db-recovery-55",
+      "worker": "/root/native_database_recovery",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.05",
+        "R6.06"
+      ],
+      "start": "2026-11-28T22:04:21Z",
+      "end": "2026-11-28T22:15:00Z",
+      "last_observed_at": "2026-11-28T22:15:00Z",
+      "state": "paused",
+      "provenance": "Exact worker-reported observed UTC bounds; no unattended tail or live acceptance inferred."
+    },
+    {
+      "interval_id": "release-evidence-handoff-57",
+      "worker": "/root/release_evidence_handoff",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-28T22:06:12Z",
+      "end": "2026-11-28T22:13:00Z",
+      "last_observed_at": "2026-11-28T22:13:00Z",
+      "state": "paused",
+      "provenance": "Exact worker-reported observed UTC bounds; no unattended tail or live acceptance inferred."
+    },
+    {
+      "interval_id": "native-mfa-browser-58",
+      "worker": "/root/native_mfa_browser",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.04",
+        "R6.06"
+      ],
+      "start": "2026-11-28T22:06:46Z",
+      "end": "2026-11-28T22:15:53Z",
+      "last_observed_at": "2026-11-28T22:15:53Z",
+      "state": "paused",
+      "provenance": "Exact worker-reported observed UTC bounds; no unattended tail or live acceptance inferred."
+    },
+    {
+      "interval_id": "native-reset-binding-56",
+      "worker": "/root/native_reset_binding",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R2.02"
+      ],
+      "start": "2026-11-28T22:05:30Z",
+      "end": "2026-11-28T22:09:44Z",
+      "last_observed_at": "2026-11-28T22:09:44Z",
+      "state": "paused",
+      "provenance": "Exact worker-reported observed UTC interval;254seconds source/browser implementation and validation; no native engine acceptance or unattended charge."
+    },
+    {
+      "interval_id": "native-db-recovery-review-59",
+      "worker": "/root/native_reset_binding",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.05",
+        "R6.02"
+      ],
+      "start": "2026-11-28T22:13:26Z",
+      "end": "2026-11-28T22:16:14Z",
+      "last_observed_at": "2026-11-28T22:16:14Z",
+      "state": "paused",
+      "provenance": "New finite independent recovery source review;2execution defects closed,3JS+4Python and actual refusal checks; nativeDocker acceptance pending."
+    },
+    {
+      "interval_id": "runtime-parser-review-60",
+      "worker": "/root/release_evidence_handoff",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.02"
+      ],
+      "start": "2026-11-28T22:18:59Z",
+      "end": "2026-11-28T22:21:21Z",
+      "last_observed_at": "2026-11-28T22:21:21Z",
+      "state": "paused",
+      "provenance": "New finite functional parser review, exact observed142seconds; source tests and prior/new AST identity; no actual image scan."
     }
   ],
   "checkpoints": [
@@ -1010,6 +1094,49 @@
       "worker": "/root",
       "operation": "reconcile",
       "note": "Final source fixes and compiler/published-digest reviews integrated; exact observed worker intervals close the covered coordinator wait without charging it as root effort."
+    },
+    {
+      "as_of": "2026-11-28T22:08:10Z",
+      "project_active_seconds": 10123,
+      "remaining_seconds": 249077,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 10043,
+        "/root/native_database_recovery": 0,
+        "/root/native_mfa_browser": 0,
+        "/root/release_evidence_handoff": 0,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979
+      },
+      "worker": "/root",
+      "operation": "observe",
+      "note": "Fourth source head remote and actual CI tree verified; genuine native failures preserved and separate finite correction/restore/evidence lanes active."
+    },
+    {
+      "as_of": "2026-11-28T22:22:17Z",
+      "project_active_seconds": 10970,
+      "remaining_seconds": 248230,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 10890,
+        "/root/native_database_recovery": 639,
+        "/root/native_mfa_browser": 547,
+        "/root/native_reset_binding": 422,
+        "/root/release_evidence_handoff": 550,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979
+      },
+      "worker": "/root",
+      "operation": "reconcile",
+      "note": "Fifth source candidate includes reviewed native expiry/MFA fixes, full genuine IAM+identity recovery rehearsal and reviewed source-parser correction; existing runtime unchanged."
     }
   ],
   "accounting_corrections": [

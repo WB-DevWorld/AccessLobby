@@ -257,6 +257,20 @@ def ci_profile(env, root):
     return temp
 
 
+def validate_node_dockerfile(document):
+    """Check every actual FROM line without consuming the following newline.
+
+    All supported Node stages use the exact reviewed Alpine version. Unexpected
+    final bases/options refuse too; selecting only matching Node lines would
+    leave another FROM instruction unchecked.
+    """
+    require(isinstance(document, str) and len(document) <= 65536, "runtime_source_version_invalid")
+    stages = [line for line in document.splitlines() if re.match(r"(?i)^\s*FROM(?:\s|$)", line)]
+    expected = (r"FROM[ \t]+node:" + re.escape(NODE_VERSION) +
+                r"-alpine(?:[ \t]+AS[ \t]+[A-Za-z_][A-Za-z0-9_.-]*)?[ \t]*")
+    require(stages and all(re.fullmatch(expected, line) for line in stages), "runtime_source_version_invalid")
+
+
 class Audit:
     def __init__(self, root, runner_temp, source):
         self.root, self.source, self.started = root, source, utcnow()
@@ -337,9 +351,7 @@ class Audit:
                  "infra/keycloak/Dockerfile", "infra/scripts/container_image_audit.py")
         self.report["inputSha256"] = {path: sha256(self.root / path) for path in paths}
         for path in ("apps/api/Dockerfile", "apps/web/Dockerfile", "examples/reference-consumer/Dockerfile"):
-            bases = re.findall(r"^FROM node:([^ ]+)", (self.root / path).read_text(), re.M)
-            require(bases and all(base == NODE_VERSION + "-alpine" for base in bases),
-                    "runtime_source_version_invalid")
+            validate_node_dockerfile((self.root / path).read_text())
         require((self.root / "infra/iam-gateway/Dockerfile").read_text().splitlines()[0]
                 == "FROM nginx:" + NGINX_VERSION + "-alpine-slim", "runtime_source_version_invalid")
 

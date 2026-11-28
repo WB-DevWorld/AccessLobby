@@ -33,7 +33,7 @@ API_PREFIX = "/repos/" + REPOSITORY + "/actions/"
 REPOSITORIES = {role: "ghcr.io/wb-devworld/accesslobby-" + role for role in scanner.ROLES}
 OUTPUT_ENV = {"api": "PUBLISHED_API_DIGEST", "web": "PUBLISHED_WEB_DIGEST",
               "iam-gateway": "PUBLISHED_IAM_GATEWAY_DIGEST", "reference-consumer": "PUBLISHED_CONSUMER_DIGEST"}
-SCANNER_HELPER_SHA256 = "af131370442e87b0b02ba5e75c6de92a520b5f6a671b96a82aef2b56db78b0d1"
+SCANNER_HELPER_SHA256 = "46bde3baf1eb43a55070fd2e09d34e5786a9e06282806bbea969b3d926ae8ba8"
 MAX_ARCHIVE = 65_536
 MAX_MANIFEST = 8192
 IAM_WAIT_SECONDS = 300

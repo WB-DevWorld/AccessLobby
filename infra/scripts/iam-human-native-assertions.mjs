@@ -2,6 +2,7 @@
  * URL, signed token, subject, or password. Native engine evidence is separate
  * from the assertion unit fixture and from any deployed recovery channel. */
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 
 const heading = 'We could not complete that request';
 const expired = [
@@ -76,6 +77,37 @@ export async function assertNativeResetAcknowledgement(tab, response, issuer) {
   await noCompletionOrPasswordAction(tab);
 }
 
+/** Pin the original native reset session before requesting the short action.
+ * CookiePathResolver uses /realms/{realm}/, so cookies(issuer) would exclude
+ * these cookies at the issuer URL without its trailing slash.26.7.4 also signs
+ * and base64-encodes AUTH_SESSION_ID; it is not a raw root-session identifier.
+ * Keep only the engine-issued SHA384 root hash and the exact form's tab ID.
+ * The later native HS512 acceptance authenticates the action before its root
+ * is compared with this hash. No cookie decoding supplies token authority. */
+export async function nativeResetSessionBinding(tab, response, issuer, clientId, record = () => {}) {
+  nativeDocument(tab, response, issuer, [200], ['/login-actions/reset-credentials']);
+  const base = fixtureIssuer(issuer), form = tab.locator('#kc-reset-password-form');
+  assert(await form.count() === 1 && await form.isVisible() && (await form.getAttribute('method'))?.toLowerCase() === 'post',
+    'Expected the original owned native reset form');
+  const action = new URL(await form.getAttribute('action'), tab.url());
+  assert(action.origin === base.origin && !action.username && !action.password && !action.hash &&
+    action.pathname === base.pathname + '/login-actions/reset-credentials', 'Native reset form left its owned issuer action');
+  const cookies = await tab.context().cookies(tab.url());
+  const sessions = cookies.filter(value => value.name === 'AUTH_SESSION_ID');
+  const hashes = cookies.filter(value => value.name === 'KC_AUTH_SESSION_HASH');
+  const tabId = action.searchParams.get('tab_id');
+  const facts = { authSessionCookiePresent: sessions.length === 1 && sessions[0].value.length > 0 && sessions[0].value.length <= 4096,
+    authSessionHashCookiePresent: hashes.length === 1,
+    authSessionHashIsSha384: hashes.length === 1 && /^[A-Za-z0-9+/]{64}$/.test(hashes[0].value),
+    cookieRealmPathMatched: sessions.length === 1 && hashes.length === 1 &&
+      [sessions[0], hashes[0]].every(cookie => cookie.path === base.pathname + '/' && cookie.domain === base.hostname),
+    formClientMatched: action.searchParams.getAll('client_id').length === 1 && action.searchParams.get('client_id') === clientId,
+    formTabBounded: action.searchParams.getAll('tab_id').length === 1 && typeof tabId === 'string' && /^[A-Za-z0-9_-]{1,256}$/.test(tabId) };
+  record(facts);
+  assert(Object.values(facts).every(value => value === true), 'Native original reset session binding was unavailable');
+  return { rootSessionHash: hashes[0].value, tabId };
+}
+
 /** The supplied authority must validate the exact token before returning its
  * metadata. Public OIDC JWTs use JWKS; native internal HS512 actions instead
  * require the pinned engine's signature/current-time acceptance below. */
@@ -130,11 +162,14 @@ export async function nativeValidatedHumanActionPayload(tab, response, link, iss
   const decode = part => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(part, 'base64url')));
   const header = decode(parts[0]), payload = decode(parts[1]);
   assert(header.alg === 'HS512' && header.typ === 'JWT', 'Unexpected pinned native action signing profile');
-  assert(binding && typeof binding.userId === 'string' && typeof binding.clientId === 'string' &&
-    typeof binding.rootSessionId === 'string' && binding.rootSessionId.length > 0 &&
+  const compound = typeof payload.asid === 'string' && payload.asid.length <= 768 ? payload.asid.split('.') : [];
+  const originalRootMatches = compound.length === 3 && /^[A-Za-z0-9_-]{1,256}$/.test(compound[0]) &&
+    typeof binding?.rootSessionHash === 'string' && /^[A-Za-z0-9+/]{64}$/.test(binding.rootSessionHash) &&
+    createHash('sha384').update(compound[0], 'utf8').digest('base64') === binding.rootSessionHash;
+  assert(binding && typeof binding.userId === 'string' && typeof binding.clientId === 'string' && originalRootMatches &&
     typeof binding.tabId === 'string' && binding.tabId.length > 0 && typeof binding.clientUuid === 'string' && binding.clientUuid.length > 0 &&
     payload.sub === binding.userId && payload.azp === binding.clientId &&
-    payload.asid === `${binding.rootSessionId}.${binding.tabId}.${binding.clientUuid}` && payload.iss === issuer &&
+    compound[1] === binding.tabId && compound[2] === binding.clientUuid && payload.iss === issuer &&
     (payload.aud === issuer || (Array.isArray(payload.aud) && payload.aud.length === 1 && payload.aud[0] === issuer)),
   'Native action metadata did not bind its original owned person/client/session');
   return { payload };

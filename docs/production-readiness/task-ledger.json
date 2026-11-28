@@ -30,9 +30,15 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Cursor bounded release/affected-flow batch; preserve prior accepted results.",
+      "next_action": "On the selected successor, submit each relevant status/search natively, retain filters through actual paging, and record malformed/ordinary/revoked denial; do not repeat accepted overview visibility.",
       "active_worker_interval_ids": [],
-      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun"
+      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R1.02",
@@ -50,9 +56,15 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Cursor bounded release/affected-flow batch; preserve prior accepted results.",
+      "next_action": "Open the actual ordinary fixture person relationships; compare stored organization/app facts, paging and linked history while denying cross-person or raw provider/session disclosure.",
       "active_worker_interval_ids": [],
-      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun"
+      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R1.03",
@@ -70,9 +82,15 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Cursor bounded release/affected-flow batch; preserve prior accepted results.",
+      "next_action": "Read existing requested app readiness before review, after review and after actual worker result; never call stored proof/review state current health or activation.",
       "active_worker_interval_ids": [],
-      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun"
+      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R1.04",
@@ -90,9 +108,16 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Cursor bounded release/affected-flow batch; preserve prior accepted results.",
+      "next_action": "Deploy the exact qualified receipt-capable consumer, negotiate real Code+PKCE/receipt, end one old association and prove valid independent client/browser and fresh entry survive.",
       "active_worker_interval_ids": [],
-      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun"
+      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "ACTIVE_FIXTURE_APP",
+        "CONSUMER_ROUTE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R1.05",
@@ -110,9 +135,15 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Cursor bounded release/affected-flow batch; preserve prior accepted results.",
+      "next_action": "With the normal active worker, negotiate a fresh portal receipt, end it and observe old protected-read denial; retain fresh-authentication controls and the qualified cookie/rollback boundary.",
       "active_worker_interval_ids": [],
-      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun"
+      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R1.06",
@@ -130,9 +161,15 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Cursor bounded release/affected-flow batch; preserve prior accepted results.",
+      "next_action": "Create only an owned existing-person invitation; demonstrate signed-out exact-path continuation, GET remaining pending and deliberate recipient acceptance/decline plus foreign/expired refusal.",
       "active_worker_interval_ids": [],
-      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun"
+      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R1.07",
@@ -150,9 +187,15 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Cursor bounded release/affected-flow batch; preserve prior accepted results.",
+      "next_action": "Compare only the fixture person\u2019s current grants/deadlines and eligible launch navigation; expire/revoke owned access and verify denied navigation cannot authorize entry.",
       "active_worker_interval_ids": [],
-      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun"
+      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "ACTIVE_FIXTURE_APP"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R1.08",
@@ -170,9 +213,15 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Cursor bounded release/affected-flow batch; preserve prior accepted results.",
+      "next_action": "Use the existing grants without rebootstrap; inspect current/revoked filters and actual paging. Use separate disposable authority for denial cases, never revoke the owner\u2019s three grants.",
       "active_worker_interval_ids": [],
-      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun"
+      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R1.09",
@@ -190,9 +239,15 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Cursor bounded release/affected-flow batch; preserve prior accepted results.",
+      "next_action": "Intersect role/status/person-prefix filters on owned organization membership; retain scope/filter paging and prove ordinary membership grants no platform investigation power.",
       "active_worker_interval_ids": [],
-      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun"
+      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R1.10",
@@ -210,9 +265,18 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Cursor bounded release/affected-flow batch; preserve prior accepted results.",
-      "active_worker_interval_ids": [],
-      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun"
+      "next_action": "Root binds final checks/publication to exact source; Cursor downloads the owner\u2019s actual nine-field grant CSV and tests ownership/current-auth denial. Keep source/local limit tests distinct from live row counts.",
+      "active_worker_interval_ids": [
+        "root-0001"
+      ],
+      "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "ACTIVE_FIXTURE_APP",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R2.01",
@@ -230,11 +294,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Public recovery/native IAM messages; genuine registration/verification continuation fixture; historical delivered WordPress Join preserved. Actual owned native843 CI confirms registration/verification delivery and a subsequent native password form; original callback not yet complete, no full native pass claimed.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Finish exact native human fixture and preserve accepted genuine existing-mailbox WordPress registration/verification evidence. Requalify only changed advertised continuation; do not enable realm-wide verification or repeat accepted Join for task count.",
       "active_worker_interval_ids": [],
       "work_state": "in_progress",
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "NATIVE_CI",
+        "RECEIVING_INBOX"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R2.02",
@@ -252,11 +322,23 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Native delivered-action/reset/reuse/expiry fixture plus signed-out help. Actual existing-inbox recovery remains Cursor work.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
-      "active_worker_interval_ids": [],
+      "next_action": "Fix original-reset-session binding in the owned native expiry fixture; require exact native completion. Independently recover existing al-qual-jane through delivered mail, prove old/new credential and same durable identity, genuine link reuse/expiry and supported targeted action when public reset is closed.",
+      "active_worker_interval_ids": [
+        "native-human-fix-43",
+        "native-human-password-continuation-47",
+        "native-expiry-adapter-49",
+        "native-reset-binding-56"
+      ],
       "work_state": "in_progress",
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "NATIVE_CI",
+        "RECEIVING_INBOX",
+        "HOST_ROUTE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R2.03",
@@ -274,11 +356,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Actual PG independent pools/process restart/contact-change/no-email-merge/failed-first-login rollback and bounded wait pass.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Bind durable-map/concurrency/restart tests to final source, then verify existing controlled subject/person continuity through the necessary rollout/recovery without email merge or recreation.",
       "active_worker_interval_ids": [],
       "work_state": "in_progress",
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "HOST_ROUTE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R2.04",
@@ -286,7 +374,7 @@
       "required_action": "Use the existing separate ordinary status fixture for active \u2192 suspended \u2192 re-enabled and fresh sign-in; implement missing denial/freshness protections.",
       "acceptance": "Old bearer/receipt stays unusable after resume; new authentication succeeds; real owner and shared WordPress identity are never suspension targets.",
       "lead_lane": "API + Cursor",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -296,10 +384,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Retained person status/cutoff/receipt controls plus current authenticated actor completion fences; local native tests pass.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Use only al-fixture-status-20261128 after its ownership tests; suspend/re-enable through supported controls, retain old bearer/receipt denial and require fresh same-person authentication.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "OWNER_SESSION",
+        "STATUS_FIXTURE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R2.05",
@@ -317,11 +412,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "All platform HTTP handlers use explicit operator wrapper, same verified actor and current DB roles; all queued mutation/read fences integrated.",
       "remaining_defect": "Successor must carry verified actor through locked transaction and completion fence before promotion.",
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Complete final-source transaction/current-role denials and applicable live native actions; use disposable ordinary/revoked authority, retain self/protected-person guards and existing owner grants.",
       "active_worker_interval_ids": [],
       "work_state": "in_progress",
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R2.06",
@@ -329,7 +430,7 @@
       "required_action": "Complete real worker-controlled /security ending using fresh genuinely negotiated sessions; fix any defect.",
       "acceptance": "Selected old session ends at the contracted recheck; another client/browser survives; stale retry cannot end a new session.",
       "lead_lane": "Web + Consumer + Cursor",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -339,10 +440,16 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Retained genuine local web/reference receipts and selected own-ending groups; completion/admission/expiry races corrected.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Fresh real groups in two clients; control browser authenticated last with verified remaining validity. End one association, distinguish old denial from quiet new SSO and show stale retry cannot end new authentication.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "RECEIPT_CONTROLS"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R2.07",
@@ -350,7 +457,7 @@
       "required_action": "Complete /security/history and the relevant operator inspection behavior.",
       "acceptance": "Real ending action/client/time/count, private paging and own-person isolation; no invented device/IP/full-login-history claim.",
       "lead_lane": "Web + API",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -360,10 +467,16 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Retained own ending history; private current-response checks added without new retention or global-device claims.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Open actual ending history, match action/client/time/count, exercise native own-person paging and current-auth denial without inventing a device or full login inventory.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "RECEIPT_ENDING"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R2.08",
@@ -381,11 +494,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Native create/invite/accept/decline/revoke/role/remove/leave/last-owner and membership/app-entry separation;9 no-JS browser groups pass after real reveal fix.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Run affected native create/invite/recipient/role/removal/leave/last-owner and context-loss journeys on owned organizations; preserve independent application permissions.",
       "active_worker_interval_ids": [],
       "work_state": "in_progress",
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R2.09",
@@ -397,14 +516,19 @@
       "dependency": [],
       "state": "BLOCKED",
       "source_ref": "3ac2df7db0131b7f5c9fedce7b6b574d5b1f3891",
-      "code_result": "NOT RUN",
-      "ci_result": "NOT RUN",
+      "code_result": "PASS (isolated source scope): qualified3ac2 metadata/privateTLS preparation retained; actual host manager refusal cause and usable private console remain unaccepted.",
+      "ci_result": "PASS (isolated fourth CI): private-iam-console141132660259; no real-host console or final successor acceptance inferred.",
       "artifact_identity": null,
       "environment_result": "NOT RUN",
       "observation": null,
       "remaining_defect": null,
-      "next_action": "Owner-forwarded Cursor batch in Issue10 comment7244535672; qualified metadata first, no renewed generic permission.",
-      "active_worker_interval_ids": []
+      "next_action": "Run exact3ac2 metadata diagnostic privately; on actual prerequisites only, complete selected same-host materialization, companion/canonical trusted TLS, real master login/realm+Clients/logout and public administrative denial. Preserve categorical refusal and continue independent lanes if blocked.",
+      "active_worker_interval_ids": [],
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "HOST_ROUTE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R2.10",
@@ -412,7 +536,7 @@
       "required_action": "Repair native forms, errors, expired-session recovery, concise copy and responsive/focus behavior across these journeys.",
       "acceptance": "Ordinary and operator users can complete supported tasks in a real browser; relevant regression passes on the exact candidate.",
       "lead_lane": "Web + QA",
-      "owner": null,
+      "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -422,10 +546,16 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Concise four-page UI and native account rendering;15 production UI groups pass with keyboard/200-percent/no-JS/control preservation.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Retain concise four-page114-control and native no-JavaScript tests; qualify visible changed normal-worker forms, errors/expired-auth recovery, keyboard/focus and narrow-view behavior on the selected deployment.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R3.01",
@@ -433,7 +563,7 @@
       "required_action": "Reconcile the already accepted request/edit/cancel/resubmit and stale-edit refusal; finish foreign-owner and remaining stale/configuration cases.",
       "acceptance": "Current al-qual-consumer proof/challenge remains intact; no duplicate request or SQL state bypass; historical review cannot approve changed configuration.",
       "lead_lane": "API + QA",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -443,10 +573,16 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Owner request/lifecycle current-actor checks and retained inactive lifecycle tests; live stale-edit proof retained.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Retain accepted request/edit/cancel/resubmit/proof/stale refusal. Test only remaining foreign-owner and configuration/current-auth cases against the existing requested fixture without changing its current accepted proof.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R3.02",
@@ -454,7 +590,7 @@
       "required_action": "Complete actual review of the existing proof-verified requested app through a currently authorized independent reviewer.",
       "acceptance": "Reviewer differs from owner; exact current configuration, owner and role are rechecked; one auditable decision.",
       "lead_lane": "Cursor + API",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -464,10 +600,16 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Current independent-review authority at transaction completion, no activation implied by approval; local regressions pass.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "A current authorized reviewer different from requester reviews the exact existing proof-verified request, with one native auditable decision and no self-review or SQL write.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R3.03",
@@ -475,7 +617,7 @@
       "required_action": "Run and repair the reviewed durable job/private worker, IAM readback, lease/retry/recovery and temporary-credential cleanup.",
       "acceptance": "Registry activation occurs only after correct actual IAM readback; mismatch refuses; retry does not duplicate a client; no IAM management credential enters web/API.",
       "lead_lane": "Operations + API + Cursor",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -485,10 +627,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Retained private worker rechecks plus verified actor fences on queue/retry; actual host worker remains unrun.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Queue/execute supported private activation; record lease/retry authority, fresh DNS and exact IAM readback before active registry status, preserve failures and remove only owned temporary worker credentials.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "APP_REVIEW",
+        "HOST_ROUTE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R3.04",
@@ -496,7 +645,7 @@
       "required_action": "Deploy the selected, qualified consumer in its separate route once prerequisites hold; complete genuine authentication and local resource tests.",
       "acceptance": "Exact callback/issuer/client/digest readback; real Code+PKCE; stable mapping; admitted user can still be denied a peer-local resource; existing Enben/reference consumer preserved.",
       "lead_lane": "Consumer + Cursor",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": null,
@@ -506,8 +655,15 @@
       "environment_result": "NOT RUN",
       "observation": "Proof-verified requested disposable app retained from20595397; independent review/activation/separate route not yet performed.",
       "remaining_defect": null,
-      "next_action": null,
-      "active_worker_interval_ids": []
+      "next_action": "Deploy newly selected digest to the separate existing DNS route with admission required; real Code+PKCE/durable mapping/admission/resource denial, exact callbacks and unchanged existing Enben/reference services.",
+      "active_worker_interval_ids": [],
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "ACTIVE_FIXTURE_APP",
+        "CONSUMER_ROUTE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R3.05",
@@ -515,7 +671,7 @@
       "required_action": "Finish native owner listing/grant/expiry/renew/revoke and real entry consequences.",
       "acceptance": "Future/blank/past/impossible UTC cases, owner isolation, suspended target and paging behave correctly; expiry/revoke denies under the documented session contract.",
       "lead_lane": "API + Web + QA",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -525,10 +681,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Current grant ownership/cutoff/SID and real grant expiry after awaited completion; fixed hidden discovery/receipt checks.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Use controlled grants for native list/futureUTC/blank renewal/expiry/revoke and real denial; test impossible/past/foreign-owner/suspended-person/paging without changing accepted customer grants.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "ACTIVE_FIXTURE_APP",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R3.06",
@@ -536,7 +699,7 @@
       "required_action": "Complete actual launch metadata forms and current-admission-dependent app links.",
       "acceptance": "Exact registered-origin HTTPS only; stale/ordinary write denied; unadmitted person cannot gain entry through a button; callback/review/grants unchanged.",
       "lead_lane": "Web + API",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -546,10 +709,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Current launch metadata checks and fully fenced discovery; actual metadata-delay expiry tests pass.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Write launch metadata through actual operator form; require callback-origin HTTPS, unchanged client/review/grants, real admitted open/unadmitted suppression and ordinary/stale/foreign URL refusal.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "ACTIVE_FIXTURE_APP",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R3.07",
@@ -557,7 +727,7 @@
       "required_action": "Suspend only the new controlled application after its active-state tests; verify the registry/receipt boundary and protected IAM disable where its contract requires it.",
       "acceptance": "Current entry denies, targeted receipts stop, audit/retry is sound; preserve local users/data; UI does not claim actions it did not perform.",
       "lead_lane": "API + Operations + Cursor",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -567,10 +737,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Current operator/app/session fences; retained suspension locking and receipt removal regressions pass.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Last, suspend only the new disposable application. Observe actual admission/targeted receipt denial/audit and preserved peer data; distinguish IAM client disable if required and actually performed.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "ACTIVE_FIXTURE_APP",
+        "APP_POSITIVE_TESTS"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R3.08",
@@ -578,7 +755,7 @@
       "required_action": "Implement/fix remaining production-release connector gaps on backed-up controlled sites while preserving accepted local accounts, commerce and policy.",
       "acceptance": "Explicit dual proof, collision refusal, safe optional provisioning, required installed-stack compatibility and tested emergency recovery; keep hybrid/JIT-off/enforced-off unless a separately qualified transition is necessary.",
       "lead_lane": "WordPress + Cursor",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": null,
@@ -588,8 +765,14 @@
       "environment_result": "NOT RUN",
       "observation": "Accepted ForwardEmail delivery, genuine verification, collision refusal/new Join and FLAIROC cross-domain SSO retained; WP alpha.9 hybrid/JIToff/enforcedoff and existing local accounts preserved. No forced migration.",
       "remaining_defect": null,
-      "next_action": null,
-      "active_worker_interval_ids": []
+      "next_action": "Retain all accepted dual-proof/Join/collision/three-site SSO/logout evidence. Finish only still-required installed-stack and emergency recovery gates; backup first, preserve local commerce/policy, keep alpha.9/hybrid/JIToff/enforcedoff.",
+      "active_worker_interval_ids": [],
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "HOST_ROUTE",
+        "CONNECTOR_RECOVERY"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R3.09",
@@ -607,11 +790,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Actual90.131second owned HTTP outage; strict grace/cold restart/recovery and independent control pass at component snapshot; exact candidate re-run required.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Retain accepted WordPress signed logout/isolation and run exact-source actual90second outage/expiry/re-entry fixture; qualify only newly participating portal/reference paths with valid independent controls.",
       "active_worker_interval_ids": [],
       "work_state": "in_progress",
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "RECEIPT_CONTROLS"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R3.10",
@@ -619,7 +808,7 @@
       "required_action": "Finish current consumer conformance, connector packaging, upgrade/rollback documentation and regression fixes.",
       "acceptance": "A separately deployed compatible client follows one versioned contract; no mandatory POII/DonLoft dependency, email linking or peer database access.",
       "lead_lane": "Integrator + QA",
-      "owner": null,
+      "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -629,10 +818,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Contract updated for mandatory expiry, current private response checks, operator policy and bounded API429; peer resource rights unchanged.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Publish exact versioned consumer/connector artifacts and instructions, then complete separate compatible HTTPS consumer conformance/local denial; no mandatory POII/DonLoft adoption or email linking.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "ACTIVE_FIXTURE_APP",
+        "CONSUMER_ROUTE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R4.01",
@@ -640,7 +836,7 @@
       "required_action": "Review the actual ingress, issuer, API, web, worker, connector, admin and recovery trust boundaries; resolve release-blocking findings.",
       "acceptance": "Each critical/high finding has a fix and evidence, or an explicit NO-GO; no paper-only security approval.",
       "lead_lane": "Security",
-      "owner": null,
+      "owner": "/root",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -650,10 +846,15 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Actual identity/authority/protocol/receipt/database findings fixed; source/CI/live boundaries and remaining NO-GO gates recorded.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Close actual boundary findings with independently reviewed final-source evidence. Keep incomplete secondary reviews uncounted and explicit NO-GO for unresolved release blockers.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root",
+      "execution_dependencies": [
+        "FINAL_REVIEW"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R4.02",
@@ -661,7 +862,7 @@
       "required_action": "Finish wrong issuer/audience/signature/algorithm, expired token, state/nonce/PKCE, redirect and callback acceptance.",
       "acceptance": "Cryptographic and live boundary cases fail safely; no unverified JWT authorization or cross-client admission.",
       "lead_lane": "Security + IAM",
-      "owner": null,
+      "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -671,10 +872,16 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Cryptographic API expiry/ID-claim/client-audience/access binding fixes and real signed local tests pass.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Require final signed protocol negatives and applicable real callback/client boundaries; retain issuer/audience/algorithm/expiry/state/nonce/PKCE checks without unverified claims or cross-client authority.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "NATIVE_CI",
+        "RELEASE_SELECTED"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R4.03",
@@ -682,7 +889,7 @@
       "required_action": "Fix secure-cookie, origin/CSRF, escaping, secret exposure, cache/CDN and PWA-private-data issues.",
       "acceptance": "Protected data/tokens/receipts never enter worker caches or logs; mutations reject cross-origin attacks; signed-out history does not expose private authority.",
       "lead_lane": "Security + Web",
-      "owner": null,
+      "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -692,10 +899,15 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Retained secure-cookie/origin/form/cache protections; public recovery and native forms; zero private cache entries required by joined CI.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Retain final cookie/origin/CSRF/escaping/private-cache regression; on deployed normal worker verify private authority, tokens and receipts remain uncached/unlogged and signed-out history is safe.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R4.04",
@@ -703,7 +915,7 @@
       "required_action": "Implement and qualify engine-supported MFA for privileged production operators and IAM administrators, including enrollment and a tested out-of-band break-glass recovery path.",
       "acceptance": "Privileged production access actually enforces the documented MFA policy; lockout recovery works; engine capability alone is not counted as configured protection.",
       "lead_lane": "IAM + Security + Operations",
-      "owner": null,
+      "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -713,10 +925,24 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Native per-client LoA2/OTP policy+protected engine/API cutoff recovery and manual web step-up implemented. Mandatory native engine/API CI and human enrollment/live enforcement still pending; defaultfalse.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
-      "active_worker_interval_ids": [],
+      "next_action": "Finish genuine native engine+compiledAPI MFA and lost-factor recovery. Separately qualify human enrollment, actual narrow policy and independent recovery before coordinated enforcement; flag remainsfalse meanwhile.",
+      "active_worker_interval_ids": [
+        "mfa-runtime-45",
+        "mfa-fixture-correction-46",
+        "native-policy-construction-50",
+        "native-adapter-review-51",
+        "native-mfa-browser-58"
+      ],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "NATIVE_CI",
+        "PRIVATE_IAM",
+        "HUMAN_MFA",
+        "INDEPENDENT_RECOVERY"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R4.05",
@@ -724,7 +950,7 @@
       "required_action": "Implement/fix practical signup, reset, invitation, login and expensive-endpoint limits and enumeration-safe errors.",
       "acceptance": "Bounded abuse tests pass in isolation; no weakening accepted sign-in or sending tests to unapproved recipients.",
       "lead_lane": "IAM + API",
-      "owner": null,
+      "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -734,10 +960,22 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Bounded per-process request budgets implemented and16 deterministic tests pass; actual small HTTP fixture pending. Native IAM login/signup/reset/edge controls remain separate unqualified scope. Actual current compiled API:5/5 groups,18small HTTP requests, private/control/export/capability/health behavior and unchanged records/cleanup pass; synthetic local issuer only.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
-      "active_worker_interval_ids": [],
+      "next_action": "Bind bounded request tests to final source; inspect actual proxy aggregation and native IAM signup/reset/login/invitation policies, then controlled isolated abuse/enumeration cases. Per-instance API budgets alone do not close native IAM/edge coverage.",
+      "active_worker_interval_ids": [
+        "request-budgets-38",
+        "budget-functional-review-39",
+        "budget-http-review-40",
+        "budget-http-41"
+      ],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "HOST_ROUTE",
+        "APPROVED_ALERT_ROUTE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R4.06",
@@ -745,7 +983,7 @@
       "required_action": "Fix stale-session/read races, transaction/audit atomicity, duplicate actions, CSV injection and export bounds.",
       "acceptance": "Deterministic real-database cases prove current authority, safe retries and rollback on audit failure; native exports obey their actual contract.",
       "lead_lane": "API + Security + QA",
-      "owner": null,
+      "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -755,10 +993,16 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Current-lock authority, wall-clock deadlines and bounded CSV; migration/owner/receipt concurrency regressions pass locally.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Require actualPG stale-session/read/receipt/grant/audit atomicity and bounded CSV negatives at final head; perform native controlled exports/current-auth denials, preserving genuine failed records and rollback evidence.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "OWNER_SESSION"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R4.07",
@@ -766,7 +1010,7 @@
       "required_action": "Test and fix DB/IAM/DNS/network timeouts, receipt outage grace, retries and safe user recovery.",
       "acceptance": "New authority fails closed; existing sessions follow stated bounds; no hanging page, unbounded retry or false logout success.",
       "lead_lane": "API + Consumer + Operations",
-      "owner": null,
+      "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -776,10 +1020,16 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Guarded real DB failures, finite connection/queue/query bounds and actual90second receipt dependency outage/recovery implemented and locally exercised.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Finish exact-source actual DB/IAM/DNS/network outage/deadline cases and changed user recovery; do not induce live shared-site outage, extend grace, retry unsafe writes or claim false logout success.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "HOST_ROUTE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R4.08",
@@ -787,7 +1037,7 @@
       "required_action": "Measure realistic controlled-cohort login, identity, admin paging, grant/export and resource use; fix material bottlenecks.",
       "acceptance": "Recorded environment, load, latency and capacity envelope; meaningful bottlenecks resolved; no invented SLA or production password load attack.",
       "lead_lane": "Performance + API",
-      "owner": null,
+      "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -797,10 +1047,16 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Actual PG/API capacity6groups136requests at component snapshot, bounded pages/CSV, independent auth controls. Local p95 not SLA/saturation.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Retain controlled6groups/136request component measurements; record selected environment/resource/cohort envelope and fix observed bottlenecks before any capacity claim. No SLA or password load attack inferred.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "HOST_ROUTE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R4.09",
@@ -808,7 +1064,7 @@
       "required_action": "Fix installed updates, dirty/multiple windows, offline/reconnect, keyboard/focus/touch, narrow viewports and supported device failures.",
       "acceptance": "Real supported-device evidence; safe A\u2192B and no private offline authority; absent physical-device results stay unqualified, never relabeled as passes.",
       "lead_lane": "Web + QA",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -818,10 +1074,16 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Native keyboard/no-JS/UI200-percent/controlling worker regressions prepared and local UI pass; installed mobile/device qualification unrun.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Retain physical Windows and exact-source safe-update evidence; exercise applicable current installed mobile/keyboard/touch/dirty-multiwindow/offline cases on actual supported devices. Missing Android/iOS observations remainNOTRUN.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "DEVICE_ACCESS"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R4.10",
@@ -829,7 +1091,7 @@
       "required_action": "Complete relevant vulnerability/secret/dependency checks and a component inventory; make necessary bounded upgrades.",
       "acceptance": "No unresolved release-blocking known vulnerability; exact rebuilt candidate passes; unrelated major upgrades are avoided.",
       "lead_lane": "Security + Integrator",
-      "owner": null,
+      "owner": "/root",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -839,10 +1101,24 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Node24.22.3/NGINX1.31.10 source updates; npm/signature inventories plus required exact source-built image audit. Actual OS/JAR scans pending CI.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
-      "active_worker_interval_ids": [],
+      "next_action": "Complete fixed official compiler and unchanged pinned scanner execution, fresh immutable local OS/Node/JAR scans and source-bound published-digest audit; preserve exact runtime inventories and resolve release-blocking findings.",
+      "active_worker_interval_ids": [
+        "published-image-audit-0001",
+        "published-audit-review-48",
+        "compiler-setup-52",
+        "/root-0053",
+        "compiler-review-54",
+        "runtime-parser-review-60"
+      ],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root",
+      "execution_dependencies": [
+        "NATIVE_CI",
+        "IMAGE_PUBLICATION",
+        "IMAGE_AUDIT"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R5.01",
@@ -850,7 +1126,7 @@
       "required_action": "Discover and prepare the actual approved production target, domains, issuer, data stores and controlled cohort; keep staging separate.",
       "acceptance": "Exact target and ownership recorded; no substitution of the CETECH ERP deployment and no rename-only production claim.",
       "lead_lane": "Operations + Integrator",
-      "owner": null,
+      "owner": "/root",
       "dependency": [],
       "state": "DEFERRED",
       "source_ref": null,
@@ -860,8 +1136,13 @@
       "environment_result": "NOT RUN",
       "observation": "Owner directs finalizing existing setup now; no distinct production target/promotion accepted.",
       "remaining_defect": null,
-      "next_action": "Finish current deployment/release and report production promotion separately; no repeated target question.",
-      "active_worker_interval_ids": []
+      "next_action": "RemainDEFERRED under owner direction to finish current setup. Do not request another target, rename staging or borrow the ERP deployment; production target/promotion is separately unqualified.",
+      "active_worker_interval_ids": [],
+      "next_execution_owner": "/root",
+      "execution_dependencies": [
+        "DEFERRED_PRODUCTION_SCOPE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R5.02",
@@ -869,7 +1150,7 @@
       "required_action": "Fix Docker/Dokploy configuration, durable/effective pin drift, TLS renewal/ownership, health/resource/network boundaries and secret injection.",
       "acceptance": "Protected stored configuration matches runtime; exact digests; no public administration, secret in Git or management token in public services.",
       "lead_lane": "Operations",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -879,10 +1160,16 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Explicit operator MFA defaultfalse and preserved pinned rollout/session settings; source runtime patches not auto-promoted.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Privately compare current effective/encrypted durable pins/secrets/TLS/resources/networks; apply only selected components in supported order and prove readback/public denials without broad realm/IAM changes.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "HOST_ROUTE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R5.03",
@@ -900,11 +1187,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Bounded cross-process migration transaction/advisory serialization; actual full manifest/late failure/rerun/previous-current binary rehearsal9PASS.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Require exact candidate full15-file/concurrent/atomic rollback rehearsal and read current schema/checksums. No new migration here; stop unexpected drift, preserve absent007/008 and all audit/data.",
       "active_worker_interval_ids": [],
       "work_state": "in_progress",
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "HOST_ROUTE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R5.04",
@@ -922,11 +1215,19 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Encrypted scoped scheduled backup/readback/retention machinery and systemd units;20 local TLS/crypto fixturesPASS; required actual PG-tool CI and actual schedules/offhost pending.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Inspect existing schedules first; install qualified scoped identity/IAM/config jobs only after manual full readback and independent recovery. Observe actual timer-triggered success/retention/failure, protected keys and independent access; no competing Dokploy job.",
       "active_worker_interval_ids": [],
       "work_state": "in_progress",
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "HOST_ROUTE",
+        "OFFHOST_ROUTE",
+        "RECOVERY_KEY"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R5.05",
@@ -934,20 +1235,31 @@
       "required_action": "Restore into isolated, nonpublic instances and verify identity links, operators, client settings, history and a genuine controlled login.",
       "acceptance": "Actual checks and recovery time recorded; no production dump served publicly or restored over live activity.",
       "lead_lane": "Operations + IAM + QA",
-      "owner": null,
+      "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
-      "code_result": "PASS (local scope): Required actual two-store PG dump/restore CI fixture implemented; this does not claim full real IAM restore/login or current offhost recovery.",
+      "code_result": "PASS (source scope): genuine full nativeIAM+identity restore rehearsal implemented, independently reviewed,3JS+4Python/TLS/crypto tests pass. Actual nativeDocker/host/offhost proof remains pending.",
       "ci_result": "Current corrected working candidate not yet qualified; prior committed18ef1c8 passed core business/browser/outage/rollback/build steps, with independent native and scanner failures retained in the candidate CI history.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Required actual two-store PG dump/restore CI fixture implemented; this does not claim full real IAM restore/login or current offhost recovery.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
-      "active_worker_interval_ids": [],
+      "next_action": "Complete newly assigned real IAM+PG native restore fixture; separately download/decrypt actual corresponding host backups into isolated nonpublic stores, verify links/operators/clients/history and genuine login with measured recovery. No live overwrite.",
+      "active_worker_interval_ids": [
+        "native-db-recovery-55",
+        "native-db-recovery-review-59"
+      ],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "NATIVE_CI",
+        "HOST_ROUTE",
+        "OFFHOST_ROUTE",
+        "RECOVERY_KEY"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R5.06",
@@ -955,7 +1267,7 @@
       "required_action": "Rehearse the necessary Dokploy/configuration/key/reference recovery path through independent access.",
       "acceptance": "A usable documented recovery sequence with actual isolated evidence; private credentials stay private.",
       "lead_lane": "Operations",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -965,10 +1277,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Protected configuration backup inventory/independent key custody runbook; actual control-plane and IAM administrative recovery separate live gate.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Rehearse actual protected deployment/configuration/key/reference recovery through independent access on isolated targets. A DB-only fixture or realm JSON is insufficient control-plane proof.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "HOST_ROUTE",
+        "INDEPENDENT_RECOVERY",
+        "RECOVERY_KEY"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R5.07",
@@ -976,7 +1295,7 @@
       "required_action": "Rehearse binary/schema/session compatibility and exact rollback order, including new receipt envelopes and retained audit history.",
       "acceptance": "Actual old/new compatibility verified; no session revival, destructive history deletion or false reliance on additive SQL alone.",
       "lead_lane": "Operations + API + Web",
-      "owner": null,
+      "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -986,10 +1305,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Actual compiled previous/current web/API session rollback7groups plus migration9groups at component snapshots; old release known security limitations explicitly documented.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Bind actual binary/schema/cookie rehearsal to selected exact images; follow web-beforeAPI reversal/freshauth for nested cookies, preserve added history. Do not treat old8f compatibility as security approval.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "QUALIFIED_ROLLBACK",
+        "HOST_ROUTE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R5.08",
@@ -1007,11 +1333,19 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Least-privilege local/external monitoring, fixed aggregates and approved-only alerts; actual schedule/delivery/response pending Cursor.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Install qualified least-privilege monitoring, confirm actual IAM schema/events and source/container binding, exercise owned failure/recovery/approved delivery plus human response; actual scheduled independent host probe covers host loss.",
       "active_worker_interval_ids": [],
       "work_state": "in_progress",
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "HOST_ROUTE",
+        "APPROVED_ALERT_ROUTE",
+        "INDEPENDENT_MONITOR_HOST"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R5.09",
@@ -1019,7 +1353,7 @@
       "required_action": "Promote one reviewed source-bound candidate through the actual supported procedure and fix deployment defects.",
       "acceptance": "API/web/consumer ordering correct; runtime source/digests/schema match; supported critical journeys and public denials pass.",
       "lead_lane": "Cursor + Integrator + QA",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -1029,10 +1363,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Integrated candidate required CI/browser/runtime fixtures; exact live rollout not performed.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Roll exactAPIbeforeweb, selectedconsumer separately, normal worker update; read runtime/durable pins/schema and execute affected owner/ordinary/peer critical journeys. Health or empty page is not staging acceptance.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "QUALIFIED_ROLLBACK",
+        "HOST_ROUTE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R5.10",
@@ -1040,7 +1381,7 @@
       "required_action": "Complete executable deployment, backup, restore, rollback, operator, incident and connector recovery instructions.",
       "acceptance": "A second authorized reviewer/operator can follow the supported procedure; every remaining blocker has an owner and concrete next action.",
       "lead_lane": "Integrator + Operations",
-      "owner": null,
+      "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -1050,10 +1391,17 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Daily operator guide, MFA/recovery/backup/monitor/budget procedures and accurate task/active ledgers.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Have an authorized second operator follow actual installation/recovery/rollback/incident instructions; record remaining concrete blockers/owners and approved protected references without exposing them.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "HOST_ROUTE",
+        "SECOND_OPERATOR"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R6.01",
@@ -1061,7 +1409,7 @@
       "required_action": "Reconcile every original/effective MVP requirement and every shipped release feature against current evidence.",
       "acceptance": "No silently dropped requirement or stale deployment claim; future vision is distinguished from release blockers.",
       "lead_lane": "Integrator",
-      "owner": null,
+      "owner": "/root",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -1071,10 +1419,53 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Original60 definitions preserved; PR91 source/CI reconciled, live deployment and future scope separated. Original O01\u2013O27 and owner extensions mapped individually; all60 id/title/required_action/acceptance values preserved; requirements-matrix.md links current evidence and remaining gates.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
-      "active_worker_interval_ids": [],
+      "next_action": "Reconcile all27original requirements/laterownerextensions and unchanged60definitions against final selected source/CI/runtime. Preserve historical scope and explicitly pending host/device/production gates.",
+      "active_worker_interval_ids": [
+        "root-0001",
+        "round5_person_relations-0002",
+        "round5_person_relations-0003",
+        "round5_person_relations-0004",
+        "round5_person_relations-0005",
+        "round5_person_relations-0006",
+        "round5_person_relations-0007",
+        "round5_person_relations-0008",
+        "round5_person_relations-0009",
+        "round5_web_receipts-0010",
+        "round5_web_receipts-0011",
+        "round5_web_receipts-0012",
+        "round5_web_receipts-0013",
+        "round5_web_receipts-0014",
+        "round5_web_receipts-0015",
+        "round5_web_receipts-0016",
+        "round5_web_receipts-0017",
+        "round5_self_service-0018",
+        "round5_self_service-0019",
+        "round5_self_service-0020",
+        "round5_reference_receipts-0021",
+        "round5_reference_receipts-0022",
+        "round5_reference_receipts-0023",
+        "round5_reference_receipts-0024",
+        "round5_directories-0025",
+        "round5_directories-0026",
+        "round5_directories-0027",
+        "round5_acceptance-0028",
+        "round5_acceptance-0029",
+        "round5_acceptance-0030",
+        "round5_acceptance-0031",
+        "round5_acceptance-0032",
+        "round5_acceptance-0033",
+        "round5_acceptance-0034",
+        "round5_acceptance-0035",
+        "requirements-42",
+        "release-evidence-handoff-57"
+      ],
       "delivery_state": "PARTIAL_EVIDENCE",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root",
+      "execution_dependencies": [
+        "FINAL_EVIDENCE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R6.02",
@@ -1082,7 +1473,7 @@
       "required_action": "Have reviewers outside each feature's author lane inspect identity, authority, receipts, recovery and migrations; implement fixes.",
       "acceptance": "Release-blocking findings closed with evidence; genuine required GitHub approvals obtained without spoofing reviewers or weakening protection.",
       "lead_lane": "Security + Independent QA",
-      "owner": null,
+      "owner": "/root",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -1092,10 +1483,18 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Several independent finite reviews corrected concrete defects. Two secondary review turns did not complete and are not passes; full exact-candidate release review open.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
-      "active_worker_interval_ids": [],
+      "next_action": "Collect genuine independent reviews outside each critical author lane for final exact changes; close actual findings and honor native branch rules. Never count incomplete/blocked review turns, fabricate approvals or weaken protection.",
+      "active_worker_interval_ids": [
+        "native-db-recovery-review-59",
+        "runtime-parser-review-60"
+      ],
       "delivery_state": "PARTIAL_EVIDENCE",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root",
+      "execution_dependencies": [
+        "FINAL_REVIEW"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R6.03",
@@ -1103,7 +1502,7 @@
       "required_action": "Run appropriate complete release checks and genuine supported browser/application flows on the final source.",
       "acceptance": "Green final commit/artifact identity; meaningful negative and failure cases; no use of a previous green head after new changes.",
       "lead_lane": "QA + Integrator",
-      "owner": null,
+      "owner": "/root",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -1113,10 +1512,22 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Current combined local API225/web205/reference41 pass; exact committed CI/image/native proof pending.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
-      "active_worker_interval_ids": [],
+      "next_action": "Require green final head and actual tested-merge tree, meaningful native/helper/outage/rollback/retained gates, final source-bound publisher checkout and audited immutable digests. Earlier green checks cannot transfer after changes.",
+      "active_worker_interval_ids": [
+        "published-image-audit-0001",
+        "/root-0053",
+        "compiler-review-54"
+      ],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root",
+      "execution_dependencies": [
+        "NATIVE_CI",
+        "FINAL_REVIEW",
+        "IMAGE_PUBLICATION",
+        "IMAGE_AUDIT"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R6.04",
@@ -1124,7 +1535,7 @@
       "required_action": "Verify actual target issuer, DNS/TLS, secrets, database/schema, ingress, backup, operator and rollback prerequisites.",
       "acceptance": "All required target facts are observed; missing target/access is explicit and cannot be represented as a completed environment.",
       "lead_lane": "Operations + Cursor",
-      "owner": null,
+      "owner": "/root",
       "dependency": [],
       "state": "DEFERRED",
       "source_ref": null,
@@ -1134,8 +1545,13 @@
       "environment_result": "NOT RUN",
       "observation": "Owner directs finalizing existing setup now; no distinct production target/promotion accepted.",
       "remaining_defect": null,
-      "next_action": "Finish current deployment/release and report production promotion separately; no repeated target question.",
-      "active_worker_interval_ids": []
+      "next_action": "RemainDEFERRED for distinct production preflight under current owner scope; complete analogous existing-staging observations without relabeling them production acceptance or requesting a new target.",
+      "active_worker_interval_ids": [],
+      "next_execution_owner": "/root",
+      "execution_dependencies": [
+        "DEFERRED_PRODUCTION_SCOPE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R6.05",
@@ -1143,7 +1559,7 @@
       "required_action": "Where the existing approved target/cohort and standing scope permit, perform the controlled pilot promotion and smoke. Otherwise deliver the fully prepared exact release and identify only the missing concrete target decision.",
       "acceptance": "Production-ready, deployed and pilot-accepted are reported separately; no broad public signup/enforced WordPress migration/traffic cutover is inferred from readiness alone.",
       "lead_lane": "Integrator + Cursor",
-      "owner": null,
+      "owner": "/root",
       "dependency": [],
       "state": "DEFERRED",
       "source_ref": null,
@@ -1153,8 +1569,13 @@
       "environment_result": "NOT RUN",
       "observation": "Owner directs finalizing existing setup now; no distinct production target/promotion accepted.",
       "remaining_defect": null,
-      "next_action": "Finish current deployment/release and report production promotion separately; no repeated target question.",
-      "active_worker_interval_ids": []
+      "next_action": "Deliver prepared existing-environment release and honest disposition; keep production_ready/promoted separate and false without their own evidence. No broadpublicsignup, enforcedWordPress migration or traffic cutover implied.",
+      "active_worker_interval_ids": [],
+      "next_execution_owner": "/root",
+      "execution_dependencies": [
+        "DEFERRED_PRODUCTION_SCOPE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R6.06",
@@ -1162,7 +1583,7 @@
       "required_action": "Complete the final authorized operator/IAM/recovery and consumer-local-denial checks for the selected release.",
       "acceptance": "Real human/operator path and independent recovery work; no fabricated admin or inherited peer-local permission.",
       "lead_lane": "Security + Operations",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -1172,10 +1593,22 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Protected engine/API recovery machinery and instructions prepared; independent actual human/host recovery remains unrun.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
-      "active_worker_interval_ids": [],
+      "next_action": "Observe actual authorized human/operator enrollment and independent recovery, then separate consumer local denial under the same durable person. Native CI, a flag or inherited peer role is not this host/human proof.",
+      "active_worker_interval_ids": [
+        "native-db-recovery-55",
+        "native-mfa-browser-58"
+      ],
       "delivery_state": "PARTIAL_EVIDENCE",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "RELEASE_SELECTED",
+        "PRIVATE_IAM",
+        "HUMAN_MFA",
+        "INDEPENDENT_RECOVERY",
+        "ACTIVE_FIXTURE_APP"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R6.07",
@@ -1183,7 +1616,7 @@
       "required_action": "Use reserved capacity for failures; rebuild/redeploy only affected reviewed components and rerun the implicated gates.",
       "acceptance": "Every material correction is bound to its final source/digests; a flaky retry preserves the original failure and investigated cause.",
       "lead_lane": "Feature owner + QA",
-      "owner": null,
+      "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -1193,10 +1626,15 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Implemented and revalidated genuine authority/expiry/query-isolation/toolchain/retention/no-JS/rendering defects; no guard weakened.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Fix actual source/native/scan/deployment findings within allowance, preserve original failures/causes, requalify exact changed components and bind final accepted source/digests.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root + Cursor",
+      "execution_dependencies": [
+        "FINAL_EVIDENCE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R6.08",
@@ -1204,7 +1642,7 @@
       "required_action": "Clean up only owned temporary fixtures where appropriate; preserve durable audit and accepted real users/accounts/orders/grants; remove temporary management credentials.",
       "acceptance": "Final fixture inventory and cleanup evidence; no account/identity deletion outside authorized ownership.",
       "lead_lane": "Cursor + Operations",
-      "owner": null,
+      "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -1214,10 +1652,16 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "No root live data mutation; all accepted WP/owner/fixture state preserved, actual fixture cleanup reported per isolated run.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
+      "next_action": "Inventory owned fixtures/jobs/temporary credentials and clean only authorized new temporary resources; preserve accepted real/qualification identities, local users/orders/roles, mappings and durable audit. Record cleanup refusal as failure.",
       "active_worker_interval_ids": [],
       "delivery_state": "IMPLEMENTED_LOCAL",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "Cursor",
+      "execution_dependencies": [
+        "FINAL_EVIDENCE",
+        "HOST_ROUTE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R6.09",
@@ -1225,7 +1669,7 @@
       "required_action": "Close only completed Definitions of Done; update genuine partial/umbrella issues, known limitations and operator/user/developer instructions.",
       "acceptance": "Repository issue state matches actual code/CI/staging/production evidence; no closure from PR merge alone.",
       "lead_lane": "Integrator",
-      "owner": null,
+      "owner": "/root",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -1235,10 +1679,20 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Current docs/contract/guide/task ledger reconciled; historical3ac2 promotion comment superseded; umbrella issues retained.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
-      "active_worker_interval_ids": [],
+      "next_action": "Update canonical ledgers/contract/runbooks/issues to exact source/live evidence, correct stale precedence references and close only completeDoD. Umbrella59/72/74/76/85/90/10remainopen for remaining gates.",
+      "active_worker_interval_ids": [
+        "root-0001",
+        "stale-form-remedy-36",
+        "concise-ui-37",
+        "release-evidence-handoff-57"
+      ],
       "delivery_state": "PARTIAL_EVIDENCE",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root",
+      "execution_dependencies": [
+        "FINAL_EVIDENCE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     },
     {
       "id": "R6.10",
@@ -1246,7 +1700,7 @@
       "required_action": "Deliver exact release/rollback manifests, test results, recovery measurements, known limits, open blockers and the active-work ledger.",
       "acceptance": "Evidence-based GO or NO-GO; production_ready and production_promoted have independent evidence; time used/remaining and a restartable handoff are accurate.",
       "lead_lane": "Integrator + Independent QA",
-      "owner": null,
+      "owner": "/root",
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
@@ -1256,31 +1710,155 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Readiness evidence package and restartable union-clock checkpoint; NO-GO pending exact CI/live/recovery/monitor evidence.",
       "remaining_defect": null,
-      "next_action": "Complete exact-source CI and applicable bounded Cursor/host/human acceptance; no repeated accepted work without a concrete reason.",
-      "active_worker_interval_ids": [],
+      "next_action": "Deliver exact selected/rollbackmanifest, scoped code/CI/image/live/operations/device results, remaining limits/owners, measured recovery and observed shared active-time checkpoint; no background accrual or readiness inflation.",
+      "active_worker_interval_ids": [
+        "root-0001",
+        "release-evidence-handoff-57"
+      ],
       "delivery_state": "PARTIAL_EVIDENCE",
-      "state_scope": "full definition of done; code/local results recorded separately"
+      "state_scope": "full definition of done; code/local results recorded separately",
+      "next_execution_owner": "/root",
+      "execution_dependencies": [
+        "FINAL_EVIDENCE"
+      ],
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-28T22:00:34Z",
+  "as_of": "2026-11-28T22:22:17Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL is a delivery annotation, not full acceptance or production readiness.",
   "current_disposition": {
     "production_ready": false,
     "production_promoted": false,
     "scope": "Finalize existing deployment per owner steering; separate production target not requested again.",
-    "candidate_ci": "Fourth working candidate pending exact CI; prior18ef1c8 business/core/browser/outage/rollback and five builds PASS; native recovery/MFA and scanner bootstrap FAIL and corrected locally.",
+    "candidate_ci": "Corrected successor working tree pending exact CI; aee9690/46194542415 passes core/outage/rollback/builds plus actual source-built compiler, but native fixture bindings and runtime-source parser fail before image scans.",
     "cursor_qualification_head": "20595397a8c9e0bd97462d36ba7ed3aed76acbf4",
     "live_source": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
     "last_tested_candidate": {
-      "source": "18ef1c8ca25ad15acf3ed297477abf60c15db81d",
-      "tree": "ab8f1a8280369d9562d33edb368cc9065b496654",
-      "ci_run": 46191857869,
+      "source": "aee96903e2d2cc6483c403301cbce64ea00216eb",
+      "tree": "0ece840b779613f2ab7f9e842257507df02d90db",
+      "checkout": "db6e42a3100777eb9bb53a77cc05478b66bdb0c9",
+      "ci_run": 46194542415,
       "full_result": "FAIL",
       "core_functional_result": "PASS",
-      "native_recovery_result": "FAIL",
-      "native_mfa_result": "FAIL",
-      "image_scan_result": "NOT RUN: compiler precondition refused"
+      "native_recovery_result": "FAIL: original realm-cookie adapter",
+      "native_mfa_result": "FAIL: fixture omitted native basic scope",
+      "scanner_build_result": "PASS: official checksum-pinned Go1.27.4 and pinned Trivy source",
+      "image_scan_result": "NOT RUN: runtime source parser refused before scans"
+    }
+  },
+  "execution_dependency_catalog": {
+    "ACTIVE_FIXTURE_APP": {
+      "result": "BLOCKED",
+      "scope": "Existing proof-verified requested app still needs independent review and successful worker/IAM readback."
+    },
+    "APPROVED_ALERT_ROUTE": {
+      "result": "NOT RUN",
+      "scope": "Privately discover existing approved recipient/transport; no address or unsolicited test is authorized by a placeholder."
+    },
+    "APP_POSITIVE_TESTS": {
+      "result": "NOT RUN",
+      "scope": "Genuine activation/consumer/admission/resource/session positive cases must finish before disposable app suspension."
+    },
+    "APP_REVIEW": {
+      "result": "NOT RUN",
+      "scope": "Exact current independent owner/reviewer/role-bound native decision remains open."
+    },
+    "CONNECTOR_RECOVERY": {
+      "result": "BLOCKED",
+      "scope": "Actual estate emergency recovery under its HTTPS/proxy/IP topology remains unqualified; enforced mode stays off."
+    },
+    "CONSUMER_ROUTE": {
+      "result": "NOT RUN",
+      "scope": "Existing A/TXT proof accepted; separate consumer runtime and selected receipt-capable digest remain undeployed/unselected."
+    },
+    "DEFERRED_PRODUCTION_SCOPE": {
+      "result": "DEFERRED",
+      "scope": "Owner directs finalizing current deployment; no separate target/promotion is requested or claimed."
+    },
+    "DEVICE_ACCESS": {
+      "result": "NOT RUN",
+      "scope": "Physical supported Android/iOS acceptance remains missing; desktop/browser fixtures cannot substitute."
+    },
+    "FINAL_EVIDENCE": {
+      "result": "NOT RUN",
+      "scope": "Coordinator binds final exact source, artifacts, actual accepted environment and observed clock/issue state; earlier evidence remains scoped."
+    },
+    "FINAL_REVIEW": {
+      "result": "NOT RUN",
+      "scope": "Final critical author-independent review remains open; incomplete secondary reviews are not passes."
+    },
+    "HOST_ROUTE": {
+      "result": "NOT RUN",
+      "scope": "Established protected host lane is reserved to Cursor; current mission execution is unconfirmed, no new credential/host assumption."
+    },
+    "HUMAN_MFA": {
+      "result": "NOT RUN",
+      "scope": "Actual human enrollment/enforced narrow policy remains separate from native CI and default-false flag."
+    },
+    "IMAGE_AUDIT": {
+      "result": "NOT RUN",
+      "scope": "Fresh OS/Node/JAR built-image scans and post-publication immutable-digest audit must execute successfully."
+    },
+    "IMAGE_PUBLICATION": {
+      "result": "NOT RUN",
+      "scope": "Current exact-source producer checkout, digests and IAM manifest require actual successful publications."
+    },
+    "INDEPENDENT_MONITOR_HOST": {
+      "result": "NOT RUN",
+      "scope": "Existing approved independent failure-domain host and its scheduled observation are not yet evidenced."
+    },
+    "INDEPENDENT_RECOVERY": {
+      "result": "NOT RUN",
+      "scope": "Actual authorized out-of-band recovery path and second-operator custody must work without AccessLobby sign-in."
+    },
+    "NATIVE_CI": {
+      "result": "FAIL",
+      "scope": "Coordinator-reported fourth human expiry binding fails after6genuine passes; remaining native/scanner checks were pending at assignment. Root supplies final results."
+    },
+    "OFFHOST_ROUTE": {
+      "result": "NOT RUN",
+      "scope": "Historical OVH bucket/prefix is a lead; current scoped credential/access/scheduled success/integrity requires private observation."
+    },
+    "OWNER_SESSION": {
+      "result": "NOT RUN",
+      "scope": "Use existing authorized Edge profile/quiet SSO first; current active person/capabilities must be observed privately."
+    },
+    "PRIVATE_IAM": {
+      "result": "BLOCKED",
+      "scope": "Actual manager refusal cause/private TLS/browser/master login remains unqualified; exact3ac2 diagnostic is preparation only."
+    },
+    "QUALIFIED_ROLLBACK": {
+      "result": "BLOCKED",
+      "scope": "8f component compatibility is documented; security-approved exact successor fallback selection remains open."
+    },
+    "RECEIPT_CONTROLS": {
+      "result": "NOT RUN",
+      "scope": "Fresh genuine groups in participating clients plus independent browser with observed validity are needed for this successor."
+    },
+    "RECEIPT_ENDING": {
+      "result": "NOT RUN",
+      "scope": "A new actual owned ending must precede its history acceptance; no fabricated history rows."
+    },
+    "RECEIVING_INBOX": {
+      "result": "NOT RUN",
+      "scope": "Existing approved jane inbox/account retained; Cursor confirms current private receiving/fixture session without new mailbox."
+    },
+    "RECOVERY_KEY": {
+      "result": "NOT RUN",
+      "scope": "Confirm supported dedicated encryption certificate and independently usable matching private-key custody; never on backup host."
+    },
+    "RELEASE_SELECTED": {
+      "result": "BLOCKED",
+      "scope": "Current exact successor is unqualified/unselected; root completes review, checks, publication/provenance and image audit."
+    },
+    "SECOND_OPERATOR": {
+      "result": "NOT RUN",
+      "scope": "Actual authorized second operator must follow supported recovery/handover procedures."
+    },
+    "STATUS_FIXTURE": {
+      "result": "NOT RUN",
+      "scope": "Existing al-fixture-status-20261128 is active; complete ownership tests before its supported status cycle."
     }
   }
 }

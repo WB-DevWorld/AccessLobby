@@ -15,7 +15,7 @@ import { homedir } from 'node:os';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
-import { totpCode, assertNativeOtpChallenge, assertNativeOtpEnrollment, assertNativeOtpRefusal, nativeMfaToolFailureCode, nativeMfaToolDiagnostic } from './iam-privileged-mfa-assertions.mjs';
+import { totpCode, assertNativeOtpChallenge, assertNativeOtpEnrollment, assertNativeOtpRefusal, nativeMfaToolFailureCode, nativeMfaToolDiagnostic, nativeMfaBrowserDiagnostic } from './iam-privileged-mfa-assertions.mjs';
 import { createNativeApiQualification } from './iam-privileged-mfa-api.mjs';
 
 const execute = promisify(execFile), repository = resolve(new URL('../..', import.meta.url).pathname);
@@ -32,9 +32,15 @@ const report = { contract: apiRequired ? 'accesslobby.privileged-mfa-api-native.
   scope: apiRequired ? 'isolated_iam_and_compiled_api' : 'isolated_iam_only',
   productionQualified: false, applicationApiPolicyTested: false, humanEnrollmentPerformed: false,
   independentProductionRecoveryTested: false, startedAt: new Date().toISOString(), checks: {}, passed: false,
-  signedTokenEvidence: [], refreshEvidence: [] };
+  signedTokenEvidence: [], refreshEvidence: [], browserDiagnostics: [], callbackDiagnostics: [] };
 let phase = 'prerequisites', container, recoveryContainer, volume, base, callback, browser, privateDirectory, adminToken, adminTokenUntil = 0, independentService = false;
-let apiBridge;
+let apiBridge, activeTab;
+const nativeResponses = new WeakMap();
+function record(target, value) { if (target.length < 96) target.push(value); }
+async function diagnose(stage, tab, actor) {
+  record(report.browserDiagnostics, { stage, ...await nativeMfaBrowserDiagnostic(tab, nativeResponses.get(tab), issuer(actor.realm), callback.origin) });
+}
+let activeActor;
 const contexts = [], pending = new Map(), results = new Map(), seeds = new Map(), usedCodes = new Set();
 let signedCallbacks = 0, runtimeErrors = 0;
 
@@ -94,6 +100,7 @@ async function page() {
 }
 function issuer(targetRealm) { return `${base}/realms/${targetRealm}`; }
 async function start(tab, actor, { acr, prompt = 'login' } = {}) {
+  activeTab = tab; activeActor = actor;
   const verifier = randomBytes(32).toString('base64url'), state = randomBytes(32).toString('base64url'), nonce = randomBytes(32).toString('base64url');
   pending.set(state, { verifier, nonce, actor, expires: Date.now() + 300000 });
   const url = new URL(`${issuer(actor.realm)}/protocol/openid-connect/auth`);
@@ -101,16 +108,22 @@ async function start(tab, actor, { acr, prompt = 'login' } = {}) {
     state, nonce, code_challenge_method: 'S256', code_challenge: createHash('sha256').update(verifier).digest('base64url'), prompt })) if (value !== '') url.searchParams.set(key, value);
   if (acr) url.searchParams.set('acr_values', acr);
   const response = await tab.goto(url.href, { waitUntil: 'domcontentloaded' });
+  nativeResponses.set(tab, response); await diagnose(phase + '_document', tab, actor);
   return { state, response };
 }
 async function submit(tab, selector) {
+  activeTab = tab;
   const [response] = await Promise.all([tab.waitForNavigation({ waitUntil: 'domcontentloaded' }), tab.locator(selector).click()]);
+  nativeResponses.set(tab, response);
   return response;
 }
 async function firstFactor(tab, actor, secret = password, options = {}) {
+  const prefix = phase; phase = prefix + '_auth_open';
   const started = await start(tab, actor, options);
-  await tab.locator('#username').fill(actor.username); await tab.locator('#password').fill(secret);
-  return { ...started, response: await submit(tab, '#kc-login') };
+  phase = prefix + '_username_fill'; await tab.locator('#username').fill(actor.username);
+  phase = prefix + '_password_fill'; await tab.locator('#password').fill(secret);
+  phase = prefix + '_password_submit'; const response = await submit(tab, '#kc-login');
+  await diagnose(phase, tab, actor); phase = prefix; return { ...started, response };
 }
 function invalidCode(secret) {
   const valid = new Set([-30000, 0, 30000].map(offset => totpCode(secret, { nowMs: Date.now() + offset, algorithm: 'HmacSHA1', digits: 6, periodSeconds: 30 })));
@@ -182,7 +195,7 @@ async function refresh(actor, credential, status = 200) {
   if (status !== 200) { await response.body?.cancel(); return; }
   const value = await response.json();
   const keys = createRemoteJWKSet(new URL(`${issuer(actor.realm)}/protocol/openid-connect/certs`));
-  const claims = (await jwtVerify(value.access_token, keys, { issuer: issuer(actor.realm), algorithms: ['RS256'] })).payload;
+  const claims = (await jwtVerify(value.access_token, keys, { issuer: issuer(actor.realm), algorithms: ['RS256'], requiredClaims: ['iss', 'sub', 'iat', 'exp'] })).payload;
   assert.equal(claims.sub, actor.user); assert.equal(claims.azp, actor.client);
   report.refreshEvidence.push({ profile: actor.client === 'security-admin-console' ? 'iam-console' : actor.client === 'accesslobby-web' ? 'platform' : 'ordinary-control',
     accessAcr: ['0', '1', '2'].includes(claims.acr) ? claims.acr : 'other_or_absent', signedAuthTimePresent: Number.isSafeInteger(claims.auth_time) });
@@ -213,7 +226,9 @@ async function createUser(targetRealm, username) {
 function client(clientId) {
   return { clientId, enabled: true, protocol: 'openid-connect', publicClient: true, standardFlowEnabled: true, implicitFlowEnabled: false,
     directAccessGrantsEnabled: false, serviceAccountsEnabled: false, redirectUris: [callback.origin + '/callback'], webOrigins: [callback.origin],
-    defaultClientScopes: ['profile', 'email', 'roles', 'acr'], attributes: { 'pkce.code.challenge.method': 'S256' },
+    // Native basic carries subject/auth_time in26.7.4. Explicit scopes must not
+    // accidentally remove it before the signed API identity checks.
+    defaultClientScopes: ['basic', 'profile', 'email', 'roles', 'acr'], attributes: { 'pkce.code.challenge.method': 'S256' },
     ...(apiRequired ? { protocolMappers: [{ name: 'accesslobby-api-audience', protocol: 'openid-connect', protocolMapper: 'oidc-audience-mapper',
       config: { 'included.client.audience': 'accesslobby-api', 'access.token.claim': 'true', 'id.token.claim': 'false' } }] } : {}) };
 }
@@ -230,9 +245,15 @@ try {
   // still pass the production helper's unchanged full-ancestry protection.
   privateDirectory = await mkdtemp(join(await realpath(homedir()), '.accesslobby-mfa-native-'));
   const server = http.createServer(async (request, response) => {
+    const diagnostic = { requestPathMatched: false, originalFlowBound: false, issuerErrorPresent: false, codePresent: false,
+      exchangeStatus: null, idSignatureVerified: false, nonceMatched: false, idSubjectMatched: false,
+      accessSignatureVerified: false, accessSubjectMatched: false, clientMatched: false, accepted: false };
     try {
       const url = new URL(request.url, callback.origin), state = url.searchParams.get('state'), context = pending.get(state);
-      assert.equal(url.pathname, '/callback'); assert(context && context.expires > Date.now());
+      diagnostic.requestPathMatched = url.pathname === '/callback';
+      diagnostic.originalFlowBound = Boolean(context && context.expires > Date.now());
+      diagnostic.issuerErrorPresent = url.searchParams.has('error'); diagnostic.codePresent = Boolean(url.searchParams.get('code'));
+      assert(diagnostic.requestPathMatched && diagnostic.originalFlowBound);
       pending.delete(state);
       if (url.searchParams.has('error')) {
         assert(['interaction_required', 'login_required', 'consent_required'].includes(url.searchParams.get('error')));
@@ -241,18 +262,23 @@ try {
       const exchanged = await fetch(`${issuer(context.actor.realm)}/protocol/openid-connect/token`, { method: 'POST', redirect: 'error',
         body: new URLSearchParams({ grant_type: 'authorization_code', client_id: context.actor.client, redirect_uri: callback.origin + '/callback',
           code: url.searchParams.get('code'), code_verifier: context.verifier }), signal: AbortSignal.timeout(8000) });
-      assert.equal(exchanged.status, 200); const tokens = await exchanged.json();
+      diagnostic.exchangeStatus = exchanged.status; assert.equal(exchanged.status, 200); const tokens = await exchanged.json();
       const keys = createRemoteJWKSet(new URL(`${issuer(context.actor.realm)}/protocol/openid-connect/certs`));
-      const id = (await jwtVerify(tokens.id_token, keys, { issuer: issuer(context.actor.realm), audience: context.actor.client, algorithms: ['RS256'] })).payload;
-      const access = (await jwtVerify(tokens.access_token, keys, { issuer: issuer(context.actor.realm), algorithms: ['RS256'] })).payload;
-      assert.equal(id.nonce, context.nonce); assert.equal(id.sub, context.actor.user); assert.equal(access.sub, id.sub); assert.equal(access.azp, context.actor.client);
+      const id = (await jwtVerify(tokens.id_token, keys, { issuer: issuer(context.actor.realm), audience: context.actor.client, algorithms: ['RS256'], requiredClaims: ['iss', 'sub', 'iat', 'exp'] })).payload;
+      diagnostic.idSignatureVerified = true;
+      const access = (await jwtVerify(tokens.access_token, keys, { issuer: issuer(context.actor.realm), algorithms: ['RS256'], requiredClaims: ['iss', 'sub', 'iat', 'exp'] })).payload;
+      diagnostic.accessSignatureVerified = true; diagnostic.nonceMatched = id.nonce === context.nonce;
+      diagnostic.idSubjectMatched = id.sub === context.actor.user; diagnostic.accessSubjectMatched = access.sub === id.sub;
+      diagnostic.clientMatched = access.azp === context.actor.client;
+      assert(diagnostic.nonceMatched && diagnostic.idSubjectMatched && diagnostic.accessSubjectMatched && diagnostic.clientMatched);
       report.signedTokenEvidence.push({ profile: context.actor.client === 'security-admin-console' ? 'iam-console' : context.actor.client === 'accesslobby-web' ? 'platform' : 'ordinary-control',
         idAcr: ['0', '1', '2'].includes(id.acr) ? id.acr : 'other_or_absent', accessAcr: ['0', '1', '2'].includes(access.acr) ? access.acr : 'other_or_absent',
         signedIdAuthTimePresent: Number.isSafeInteger(id.auth_time), signedAccessAuthTimePresent: Number.isSafeInteger(access.auth_time) });
-      signedCallbacks++;
+      diagnostic.accepted = true; signedCallbacks++;
       results.set(state, { idAcr: id.acr, accessAcr: access.acr, accessToken: tokens.access_token, refreshToken: tokens.refresh_token });
       response.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }); response.end('<h1>MFA sign-in complete</h1>');
     } catch { response.writeHead(403); response.end('Sign-in refused'); }
+    finally { record(report.callbackDiagnostics, diagnostic); }
   });
   await new Promise(done => server.listen(0, '127.0.0.1', done)); callback = { origin: `http://127.0.0.1:${server.address().port}`, server };
   base = `http://127.0.0.1:${await freePort()}`;
@@ -303,6 +329,7 @@ try {
   browser = await chromium.launch({ headless: true, executablePath: process.env.AL_MFA_CHROMIUM || undefined });
   phase = 'ordinary_default_and_one';
   for (const acr of [undefined, '1']) {
+    phase = acr === undefined ? 'ordinary_default' : 'ordinary_acr_one';
     const tab = await page(), started = await firstFactor(tab, control, password, { acr });
     await tab.getByRole('heading', { name: 'MFA sign-in complete', exact: true }).waitFor(); weak(results.get(started.state));
     assert.equal(await tab.locator('#kc-totp-settings-form').count(), 0);
@@ -461,6 +488,7 @@ try {
   if (apiRequired) { report.api = apiBridge.qualifiedSummary(); report.applicationApiPolicyTested = true; }
   report.passed = true;
 } catch (error) {
+  if (activeTab && activeActor) await diagnose('failure_snapshot', activeTab, activeActor);
   report.failure = { phase, category: ['AssertionError', 'TimeoutError'].includes(error?.name) ? error.name : 'owned_fixture_failure' };
   process.exitCode = 1;
 } finally {

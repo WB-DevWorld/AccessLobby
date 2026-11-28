@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { createHumanMailCapture, humanActionLink } from './iam-human-mail-capture.mjs';
 import { assertNativeActionRefusal, assertNativeCredentialRefusal, assertNativeLoginPage, assertNativeRegistrationClosed,
-  assertNativeResetAcknowledgement, humanExpiryDelayMs, nativeValidatedHumanActionPayload, verifiedHumanActionDeadline } from './iam-human-native-assertions.mjs';
+  assertNativeResetAcknowledgement, humanExpiryDelayMs, nativeResetSessionBinding, nativeValidatedHumanActionPayload, verifiedHumanActionDeadline } from './iam-human-native-assertions.mjs';
 
 const execute = promisify(execFile), repository = resolve(new URL('../..', import.meta.url).pathname);
 const require = createRequire(import.meta.url);
@@ -49,6 +49,7 @@ function safeFailureCategory(error) {
   if (error?.message === 'fixture_mail_not_received') return 'mail_delivery_timeout';
   if (['fixture_action_link_not_unique', 'invalid_fixture_message', 'invalid_fixture_issuer'].includes(error?.message)) return 'mail_action_invalid';
   const native = { 'Native action metadata did not bind its original owned person/client/session': 'native_action_binding_rejected',
+    'Native original reset session binding was unavailable': 'native_reset_session_binding_rejected',
     'Unexpected pinned native action signing profile': 'native_action_signing_profile_rejected',
     'Expected a verified fresh short-lived reset action': 'action_claims_or_deadline_rejected',
     'Action expiry wait is outside its bounded fixture window': 'action_wait_window_rejected',
@@ -228,10 +229,9 @@ async function reset(tab, name = username) {
   phase = prefix + '_reset_form_fill';
   await tab.locator('#kc-reset-password-form #username').fill(name);
   if (prefix === 'expired_reset') {
-    const action = new URL(await tab.locator('#kc-reset-password-form').getAttribute('action'), tab.url());
-    const authCookie = (await tab.context().cookies(issuer)).find(value => value.name === 'AUTH_SESSION_ID');
-    assert(authCookie && action.searchParams.get('client_id') === clientId && action.searchParams.get('tab_id'), 'Expected the original owned reset session');
-    expiryBinding = { rootSessionId: authCookie.value.split('.')[0], tabId: action.searchParams.get('tab_id') };
+    phase = prefix + '_original_session_binding';
+    expiryBinding = await nativeResetSessionBinding(tab, nativeResponses.get(tab), issuer, clientId,
+      facts => boundedNote(report.browserDiagnostics, { stage: phase, ...facts }));
   }
   const after = mailbox.count();
   phase = prefix + '_reset_submit'; const response = await clickNavigation(tab, resetSubmit);
@@ -270,7 +270,8 @@ try {
   mailbox = await createHumanMailCapture([recipient]);
   const callbackServer = http.createServer(async (request, response) => {
     const proof = { requestReceived: true, flowBound: false, codePresent: false, issuerError: false, exchangeStatus: null,
-      idSignatureVerified: false, nonceMatched: false, verifiedEmail: false, subjectPresent: false, accessTokenPresent: false, accepted: false };
+      idSignatureVerified: false, nonceMatched: false, verifiedEmail: false, subjectPresent: false, accessTokenPresent: false,
+      accessSignatureVerified: false, accessSubjectMatched: false, accessClientMatched: false, accepted: false };
     boundedNote(report.callbackDiagnostics, proof, 16);
     try {
       const url = new URL(request.url, callback.origin), state = url.searchParams.get('state'), flow = pending.get(state);
@@ -285,12 +286,17 @@ try {
           code: url.searchParams.get('code'), code_verifier: flow.verifier }), signal: AbortSignal.timeout(8000) });
       proof.exchangeStatus = exchanged.status;
       assert.equal(exchanged.status, 200); const tokens = await exchanged.json();
-      const { payload } = await jwtVerify(tokens.id_token, createRemoteJWKSet(new URL(`${issuer}/protocol/openid-connect/certs`)),
-        { issuer, audience: clientId, algorithms: ['RS256'] });
+      const keys = createRemoteJWKSet(new URL(`${issuer}/protocol/openid-connect/certs`));
+      const { payload } = await jwtVerify(tokens.id_token, keys,
+        { issuer, audience: clientId, algorithms: ['RS256'], requiredClaims: ['iss', 'sub', 'iat', 'exp'] });
       proof.idSignatureVerified = true; proof.nonceMatched = payload.nonce === flow.nonce; proof.verifiedEmail = payload.email_verified === true;
       proof.subjectPresent = typeof payload.sub === 'string'; proof.accessTokenPresent = typeof tokens.access_token === 'string';
       assert.equal(payload.nonce, flow.nonce); assert.equal(payload.email_verified, true);
       assert.equal(typeof payload.sub, 'string'); assert.equal(typeof tokens.access_token, 'string');
+      const access = (await jwtVerify(tokens.access_token, keys,
+        { issuer, algorithms: ['RS256'], requiredClaims: ['iss', 'sub', 'iat', 'exp'] })).payload;
+      proof.accessSignatureVerified = true; proof.accessSubjectMatched = access.sub === payload.sub; proof.accessClientMatched = access.azp === clientId;
+      assert(proof.accessSubjectMatched && proof.accessClientMatched, 'Native recovery access subject/client binding failed');
       results.set(state, { subject: payload.sub, verified: true, accessToken: tokens.access_token });
       proof.accepted = true;
       response.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }); response.end('<h1>Sign-in complete</h1>');
@@ -323,7 +329,7 @@ try {
     clients: [{ clientId, enabled: true, protocol: 'openid-connect', publicClient: true, standardFlowEnabled: true,
       implicitFlowEnabled: false, directAccessGrantsEnabled: false, serviceAccountsEnabled: false,
       redirectUris: [callback.origin + '/callback'], webOrigins: [callback.origin],
-      defaultClientScopes: ['profile', 'email'], attributes: { 'pkce.code.challenge.method': 'S256' } }] }) });
+      defaultClientScopes: ['basic', 'profile', 'email'], attributes: { 'pkce.code.challenge.method': 'S256' } }] }) });
   browser = await chromium.launch({ headless: true, executablePath: process.env.AL_HUMAN_CHROMIUM || undefined });
   phase = 'registration_signup_open';
   const signup = await page(), signupState = await start(signup, 'create');

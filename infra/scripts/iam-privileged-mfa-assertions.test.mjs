@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import { chromium } from 'playwright';
-import { totpCode, assertNativeOtpChallenge, assertNativeOtpEnrollment, assertNativeOtpRefusal, nativeMfaToolFailureCode, nativeMfaToolDiagnostic } from './iam-privileged-mfa-assertions.mjs';
+import { totpCode, assertNativeOtpChallenge, assertNativeOtpEnrollment, assertNativeOtpRefusal, nativeMfaToolFailureCode, nativeMfaToolDiagnostic, nativeMfaBrowserDiagnostic } from './iam-privileged-mfa-assertions.mjs';
 
 test('native tool diagnostics allow only fixed refusal codes and never reflect private output', () => {
   const privateValue = 'private-token-reference-action-url-canary';
@@ -115,5 +115,40 @@ test('actual browser OTP guards require native visible actionable forms and reje
     await assert.rejects(assertNativeOtpRefusal(page, await challenge(), issuer));
     html = otp() + '<span id="input-error-otp-code">Service temporarily unavailable.</span>';
     await assert.rejects(assertNativeOtpRefusal(page, await challenge(), issuer));
+  } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
+});
+
+
+test('native browser diagnostics emit only fixed statuses and booleans, never private page data', async () => {
+  const realm = '/realms/al-mfa-11111111-1111-4111-8111-111111111111';
+  const secret = 'private-otp-password-cookie-action-canary';
+  let html = `<form><input id="username" value="${secret}"><input id="password" value="${secret}"><button id="kc-login">${secret}</button></form>`;
+  const server = createServer((_request, response) => { response.writeHead(200, { 'content-type': 'text/html', 'set-cookie': `fixture=${secret}` }); response.end(html); });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${server.address().port}`, issuer = origin + realm;
+  const executablePath = process.env.AL_HUMAN_CHROMIUM || process.env.UI_BROWSER_EXECUTABLE;
+  let browser;
+  try {
+    browser = await chromium.launch({ ...(executablePath ? { executablePath, args: ['--no-sandbox', '--disable-dev-shm-usage'] } : {}) });
+    const page = await browser.newPage();
+    let response = await page.goto(origin + realm + '/protocol/openid-connect/auth?state=' + secret);
+    const first = await nativeMfaBrowserDiagnostic(page, response, issuer, origin);
+    assert.equal(first.inspected, true); assert.equal(first.httpStatus, 200); assert.equal(first.issuerDocument, true);
+    assert.equal(first.callbackDocument, false); assert.equal(first.usernameVisible, true); assert.equal(first.passwordVisible, true);
+    assert.equal(first.loginVisible, true); assert.equal(first.enrollmentVisible, false);
+    assert(!JSON.stringify(first).includes(secret)); assert(!JSON.stringify(first).includes(origin));
+    assert(Object.entries(first).every(([key, value]) => key === 'httpStatus' ? value === 200 : typeof value === 'boolean'));
+    html = '<h1>MFA sign-in complete</h1>';
+    response = await page.goto(origin + '/callback?code=' + secret);
+    const complete = await nativeMfaBrowserDiagnostic(page, response, issuer, origin);
+    assert.equal(complete.callbackDocument, true); assert.equal(complete.issuerDocument, false); assert.equal(complete.completedHeadingVisible, true);
+    html = '<form id="kc-totp-settings-form" hidden></form><form id="kc-otp-login-form"></form><span id="input-error-otp-code">' + secret + '</span>';
+    response = await page.goto(origin + realm + '/login-actions/authenticate');
+    const refused = await nativeMfaBrowserDiagnostic(page, response, issuer, origin);
+    assert.equal(refused.enrollmentVisible, false); assert.equal(refused.otpChallengeVisible, false); // Empty zero-size fixture form is not visible.
+    assert.equal(refused.nativeErrorVisible, true); assert(!JSON.stringify(refused).includes(secret));
+    assert.deepEqual(await nativeMfaBrowserDiagnostic(page, response, 'https://foreign.invalid/realms/master', origin), { inspected: false });
+    assert.deepEqual(await nativeMfaBrowserDiagnostic(page, response, issuer, origin + '/unexpected'), { inspected: false });
+    await page.close(); assert.deepEqual(await nativeMfaBrowserDiagnostic(page, response, issuer, origin), { inspected: false });
   } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
 });

@@ -173,3 +173,30 @@ export async function assertNativeOtpRefusal(page, response, issuer, { enrollmen
   const text = (await error.innerText()).trim();
   assert(['Invalid authenticator code.', 'Please specify authenticator code.'].includes(text), 'Expected the native OTP refusal reason');
 }
+
+/** Fixed boolean/status diagnostics for an owned fixture only. Do not return
+ * page text, URLs, query values, cookies, user IDs, or exception messages. */
+export async function nativeMfaBrowserDiagnostic(page, response, issuer, callbackOrigin) {
+  try {
+    const expected = fixtureIssuer(issuer), callback = parseUrl(callbackOrigin), current = parseUrl(page.url());
+    assert(callback.protocol === 'http:' && callback.hostname === '127.0.0.1' && Number(callback.port) > 1024 &&
+      callback.pathname === '/' && !callback.username && !callback.password && !callback.search && !callback.hash,
+    'Expected owned callback origin');
+    const visible = async selector => {
+      const values = page.locator(selector);
+      for (let i = 0; i < Math.min(4, await values.count()); i++) if (await values.nth(i).isVisible()) return true;
+      return false;
+    };
+    const status = response?.status();
+    return { inspected: true, httpStatus: Number.isInteger(status) && status >= 100 && status <= 599 ? status : null,
+      htmlResponse: response?.headers()['content-type']?.split(';')[0]?.trim().toLowerCase() === 'text/html',
+      issuerDocument: current.origin === expected.origin && current.pathname.startsWith(expected.pathname + '/'),
+      callbackDocument: current.origin === callback.origin && current.pathname === '/callback',
+      usernameVisible: await visible('#username'), passwordVisible: await visible('#password'), loginVisible: await visible('#kc-login'),
+      otpChallengeVisible: await visible('#kc-otp-login-form'), enrollmentVisible: await visible('#kc-totp-settings-form'),
+      passwordActionVisible: await visible('#kc-passwd-update-form'),
+      nativeErrorVisible: await visible('#input-error, #input-error-otp-code, .pf-v5-c-alert.pf-m-danger, .alert-error'),
+      completedHeadingVisible: await page.getByRole('heading', { name: 'MFA sign-in complete', exact: true }).isVisible(),
+      deniedHeadingVisible: await page.getByRole('heading', { name: 'Additional authentication required', exact: true }).isVisible() };
+  } catch { return { inspected: false }; }
+}

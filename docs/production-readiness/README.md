@@ -7,7 +7,8 @@ The allowance is **72 shared active project hours**, measured as the union of au
 - [Active clock and raw worker intervals](active-work.json)
 - [Sixty-package evidence/task ledger](task-ledger.json)
 - [Original requirements and owner-extension matrix](requirements-matrix.md)
-- [Current Cursor batch](cursor-batch-01.md)
+- [Current independent Cursor batch](cursor-batch-01.md)
+- [Prepared next acceptance batch](cursor-batch-02.md) — successor source/digests remain unselected until exact qualification
 - [Previously qualified artifact selection](../releases/production-readiness-selected-2026-11-28.json)
 
 Open intervals count only through their last recorded observed boundary. The ledger does not accrue background time while the session is stopped. Save a closed checkpoint before yielding, with exact source, worktrees, findings, next commands and remaining allowance. A later session resumes this mission and ledger.

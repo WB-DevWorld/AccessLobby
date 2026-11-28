@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import test from 'node:test';
 import { chromium } from 'playwright';
 import { assertNativeActionRefusal, assertNativeCredentialRefusal, assertNativeLoginPage, assertNativeRegistrationClosed,
-  assertNativeResetAcknowledgement, humanExpiryDelayMs, nativeValidatedHumanActionPayload, verifiedHumanActionDeadline } from './iam-human-native-assertions.mjs';
+  assertNativeResetAcknowledgement, humanExpiryDelayMs, nativeResetSessionBinding, nativeValidatedHumanActionPayload, verifiedHumanActionDeadline } from './iam-human-native-assertions.mjs';
 
 const realmPath = '/realms/al-human-11111111-1111-4111-8111-111111111111';
 const errorHeading = '<h1>We could not complete that request</h1>';
@@ -69,10 +69,52 @@ test('actual browser assertions reject500, hidden reasons, wrong paths and gener
   } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
 });
 
+test('original native reset binding uses the realm-path cookies and signed-cookie-independent SHA384 hash', async () => {
+  const clientId = 'owned-client', tabId = 'owned-tab', rootSessionHash = createHash('sha384').update('owned-root').digest('base64');
+  const signedCookie = Buffer.from('owned-root.signed-fixture-metadata').toString('base64url') + '.owned-route';
+  let issuer, mode = 'normal';
+  const server = createServer((request, response) => {
+    const action = new URL(issuer + '/login-actions/reset-credentials');
+    action.searchParams.set('client_id', mode === 'foreign-client' ? 'other-client' : clientId);
+    action.searchParams.set('tab_id', tabId);
+    if (mode === 'duplicate-client') action.searchParams.append('client_id', clientId);
+    if (mode === 'duplicate-tab') action.searchParams.append('tab_id', tabId);
+    if (mode === 'missing-tab') action.searchParams.delete('tab_id');
+    if (mode === 'foreign-action') action.pathname = realmPath + '/login-actions/required-action';
+    const cookiePath = mode === 'wrong-cookie-path' ? '/' : realmPath + '/';
+    const cookies = [];
+    if (mode !== 'missing-session') cookies.push(`AUTH_SESSION_ID=${signedCookie}; Path=${cookiePath}; HttpOnly; SameSite=Lax`);
+    if (mode !== 'missing-hash') cookies.push(`KC_AUTH_SESSION_HASH=${mode === 'invalid-hash' ? 'not-a-session-hash' : rootSessionHash}; Path=${cookiePath}; SameSite=Lax`);
+    response.writeHead(200, { 'content-type': 'text/html', 'set-cookie': cookies });
+    response.end(`<form id="kc-reset-password-form" method="post" action="${action}"><input id="username"></form>`);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  issuer = `http://127.0.0.1:${server.address().port}${realmPath}`;
+  const executablePath = process.env.AL_HUMAN_CHROMIUM || process.env.UI_BROWSER_EXECUTABLE;
+  let browser;
+  try {
+    browser = await chromium.launch({ ...(executablePath ? { executablePath, args: ['--no-sandbox', '--disable-dev-shm-usage'] } : {}) });
+    const page = await browser.newPage(), facts = [];
+    const visit = () => page.goto(issuer + '/login-actions/reset-credentials', { waitUntil: 'domcontentloaded' });
+    const response = await visit();
+    assert.equal((await page.context().cookies(issuer)).length, 0, 'Issuer URL without slash must reproduce realm-cookie filtering');
+    assert.equal((await page.context().cookies(page.url())).length, 2);
+    assert.deepEqual(await nativeResetSessionBinding(page, response, issuer, clientId, value => facts.push(value)), { rootSessionHash, tabId });
+    assert(Object.values(facts[0]).every(value => value === true));
+    assert.equal(JSON.stringify(facts).includes(rootSessionHash), false);
+    assert.equal(JSON.stringify(facts).includes(signedCookie), false);
+    for (mode of ['foreign-client', 'duplicate-client', 'duplicate-tab', 'missing-tab', 'missing-session', 'missing-hash', 'invalid-hash', 'wrong-cookie-path', 'foreign-action']) {
+      await page.context().clearCookies();
+      await assert.rejects(nativeResetSessionBinding(page, await visit(), issuer, clientId));
+    }
+  } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
+});
+
 test('native HS512 deadline metadata requires exact-link engine acceptance, owned bindings and no password mutation', async () => {
   const require = createRequire(import.meta.url);
   const { SignJWT, jwtVerify } = await import(pathToFileURL(require.resolve('jose', { paths: [new URL('../../apps/web/', import.meta.url).pathname] })).href);
-  const key = randomBytes(64), binding = { userId: 'owned-user', clientId: 'owned-client', rootSessionId: 'owned-root', tabId: 'owned-tab', clientUuid: 'owned-client-uuid' };
+  const rootSessionId = 'owned-root', key = randomBytes(64), binding = { userId: 'owned-user', clientId: 'owned-client',
+    rootSessionHash: createHash('sha384').update(rootSessionId).digest('base64'), tabId: 'owned-tab', clientUuid: 'owned-client-uuid' };
   let issuer, mode = 'normal', accepted = 0, mutations = 0;
   const server = createServer(async (request, response) => {
     try {
@@ -87,7 +129,7 @@ test('native HS512 deadline metadata requires exact-link engine acceptance, owne
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   issuer = `http://127.0.0.1:${server.address().port}${realmPath}`;
   const sign = (expires = Math.floor(Date.now() / 1000) + 3) => new SignJWT({ typ: 'reset-credentials', azp: binding.clientId,
-    asid: `${binding.rootSessionId}.${binding.tabId}.${binding.clientUuid}` }).setSubject(binding.userId).setIssuer(issuer).setAudience(issuer)
+    asid: `${rootSessionId}.${binding.tabId}.${binding.clientUuid}` }).setSubject(binding.userId).setIssuer(issuer).setAudience(issuer)
     .setJti(randomBytes(12).toString('hex')).setIssuedAt().setExpirationTime(expires).setProtectedHeader({ alg: 'HS512', typ: 'JWT' }).sign(key);
   const link = token => issuer + '/login-actions/action-token?key=' + token;
   const executablePath = process.env.AL_HUMAN_CHROMIUM || process.env.UI_BROWSER_EXECUTABLE;
@@ -99,7 +141,9 @@ test('native HS512 deadline metadata requires exact-link engine acceptance, owne
     const authority = await nativeValidatedHumanActionPayload(page, response, exact, issuer, binding);
     assert.equal(await verifiedHumanActionDeadline(exact, issuer, async () => authority), authority.payload.exp);
     assert.equal(accepted, 1); assert.equal(mutations, 0);
-    for (const changed of [{ userId: 'foreign-user' }, { clientId: 'foreign-client' }, { rootSessionId: 'foreign-root' }, { tabId: 'foreign-tab' }, { clientUuid: 'foreign-uuid' }]) {
+    for (const changed of [{ userId: 'foreign-user' }, { clientId: 'foreign-client' },
+      { rootSessionHash: createHash('sha384').update('foreign-root').digest('base64') }, { rootSessionHash: rootSessionId },
+      { tabId: 'foreign-tab' }, { clientUuid: 'foreign-uuid' }]) {
       await assert.rejects(nativeValidatedHumanActionPayload(page, response, exact, issuer, { ...binding, ...changed }));
     }
     const another = link(await sign());

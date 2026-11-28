@@ -558,6 +558,23 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Restore genuine IAM and identity stores and authenticate again
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        env:
+          CI: 'true'
+        run: |
+          node --test infra/scripts/iam-database-recovery.test.mjs
+          python3 infra/scripts/iam-database-recovery-storage.test.py
+          node infra/scripts/iam-database-recovery.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-database-recovery
+          path: artifacts/iam-database-recovery/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Verify public IAM gateway path and proxy headers
         run: |
           docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .

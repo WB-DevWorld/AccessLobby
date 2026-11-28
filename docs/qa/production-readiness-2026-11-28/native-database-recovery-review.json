@@ -1,0 +1,73 @@
+{
+  "contract": "accesslobby.native-database-recovery-independent-review.v1",
+  "reviewer": "/root/native_reset_binding",
+  "scope": "Finite review of the new isolated native IAM and identity backup/restore implementation",
+  "baseSource": "aee96903e2d2cc6483c403301cbce64ea00216eb",
+  "sourceManifestSha256": "645ed6d1fb4bf18c6fa75a18acf6d56c239e68096c8c8a61473accb22c21443f",
+  "reviewedFiles": [
+    {
+      "path": "infra/scripts/iam-database-recovery-storage.py",
+      "sha256": "8c3ed6426624d962a41d775f3badc2faf91fa33b5fa7d940cc1f047452f89d03"
+    },
+    {
+      "path": "infra/scripts/iam-database-recovery-storage.test.py",
+      "sha256": "d00bd176141a30cff008b4e4dda9d9dace73810ced62d6ebab4b709d1ed80b6a"
+    },
+    {
+      "path": "infra/scripts/iam-database-recovery.mjs",
+      "sha256": "e3fa7a75415277739c6cba31af1afbbe9c1832a7b6b42dc63e973f06a778bbb6"
+    },
+    {
+      "path": "infra/scripts/iam-database-recovery.test.mjs",
+      "sha256": "c60840e04c42de26e42e684404b3960cbf9cd83a2d90df0ef210b35a73ce4d87"
+    }
+  ],
+  "sourceVerdict": "NO BLOCKER after two execution-order/environment corrections",
+  "findings": [
+    {
+      "id": "native-child-ci-flags",
+      "initial": "Explicit child environment omitted CI/GITHUB_ACTIONS needed by the native storage refusal guard.",
+      "resolution": "Author forwards only actual public CI/GITHUB_ACTIONS flags alongside fixed PATH/HOME/LANG; no general environment or credentials inherited.",
+      "state": "CLOSED_SOURCE"
+    },
+    {
+      "id": "initial-realm-discovery-order",
+      "initial": "Initial engine startup checked a realm that had not yet been created.",
+      "resolution": "Engine boot/version readiness separated; discovery checked immediately after actual realm creation and after actual restored engine startup.",
+      "state": "CLOSED_SOURCE"
+    }
+  ],
+  "reviewedControls": [
+    "Complete native IAM store is created by actual engine26.7.4 on an owned PG17.11 container; identity uses the actual15migration manifest.",
+    "Original API and IAM writers stop before inventory/dump; restore targets must not already exist; actual pg_restore runs transactionally into new stores only.",
+    "Existing backup implementation supplies custom archives, authenticated AES256GCM/RSAOAEP crypto, TLS SigV4 PUT/GET integrity and private ACL checks.",
+    "Native fresh Code+PKCE login checks actual issuer/signatures/nonce/access audience/azp/current times, native subject and API person/link continuity before/after store restore.",
+    "Realm keys are read only through public JWKS and compared; no key/credential/token/account identifiers are written to report.",
+    "Private HOME inputs are0700/0600 and dumps use bounded owned tmpfs; secrets are not command-line arguments or inherited logs.",
+    "Cleanup verifies exact labelled owned containers; unknown/live targets are never selected; primary failures cannot become passing cleanup reports.",
+    "Actual image IDs/source/API main hashes and fixture-only quiesce-to-fresh-identity timing are recorded without claiming live or production RTO."
+  ],
+  "independentChecks": {
+    "nodeTests": 3,
+    "pythonSourceAndActualTlsCryptoTransportTests": 4,
+    "failed": 0,
+    "skipped": 0,
+    "bothOutsideCiEntryPointsFailClosed": true,
+    "nodeSyntaxPythonCompileAndWhitespace": "PASS"
+  },
+  "boundaries": [
+    "Docker is unavailable in this review environment; no real PostgreSQL/native-engine dump/restore/login was executed by this reviewer.",
+    "The report inventory equality covers every public table count and its column/type/nullability fingerprint; it is not independently a fingerprint of all PostgreSQL constraints/indexes/functions or every row value. Actual full custom archive restore and fresh login remain native CI gates.",
+    "Local TLS storage is an authenticated fixture, not actual OVH, a scheduled backup, independent human recovery, protected-host access or production acceptance."
+  ],
+  "actualNativeCI": "NOT RUN here; required existing GitHub invocation must pass after source integration",
+  "stagingQualified": false,
+  "productionQualified": false,
+  "activeInterval": {
+    "start": "2026-11-28T22:13:26Z",
+    "end": "2026-11-28T22:16:14Z",
+    "unattendedSeconds": 0
+  },
+  "sourceEdits": false,
+  "liveAccess": false
+}

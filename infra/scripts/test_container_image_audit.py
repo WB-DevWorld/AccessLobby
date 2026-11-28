@@ -55,6 +55,26 @@ def build_text(**overrides):
             "".join("\tbuild\t" + key + "=" + value + "\n" for key, value in fields.items()))
 
 
+class RuntimeSourceTests(unittest.TestCase):
+    def test_exact_actual_node_dockerfiles_and_each_terminal_newline(self):
+        root = Path(__file__).resolve().parents[2]
+        for name in ("apps/api/Dockerfile", "apps/web/Dockerfile", "examples/reference-consumer/Dockerfile"):
+            document = (root / name).read_text()
+            with self.subTest(path=name):
+                audit.validate_node_dockerfile(document)
+                audit.validate_node_dockerfile(document.rstrip("\n"))
+        audit.validate_node_dockerfile("FROM node:" + audit.NODE_VERSION + "-alpine AS build\nRUN true\nFROM node:" + audit.NODE_VERSION + "-alpine\nENV NODE_ENV=production\n")
+
+    def test_every_from_is_checked_and_version_or_options_cannot_hide(self):
+        valid = "FROM node:" + audit.NODE_VERSION + "-alpine\n"
+        for document in ("", "# " + valid, "FROM node:24.22.2-alpine\n", valid + "FROM ubuntu:latest\n",
+                         "FROM --platform=linux/amd64 node:" + audit.NODE_VERSION + "-alpine\n",
+                         valid + "FROM node:" + audit.NODE_VERSION + "-alpine-unreviewed\n",
+                         valid + "FROM node:24.22.2-alpine AS final\n", valid + " FROM ubuntu:latest\n"):
+            with self.subTest(document=document), self.assertRaisesRegex(audit.Refusal, "runtime_source_version_invalid"):
+                audit.validate_node_dockerfile(document)
+
+
 class MetadataTests(unittest.TestCase):
     def test_fresh_explicit_databases_project_only_fixed_metadata(self):
         safe = audit.database_metadata(db_metadata(), NOW, NOW)
