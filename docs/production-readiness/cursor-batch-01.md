@@ -1,6 +1,6 @@
 # ACCESSLOBBY — CURSOR BATCH 01: FINALIZE THE EXISTING DEPLOYMENT
 
-Continue implementation and qualification under the owner's standing authorization. Use the current protected host route and qualification Edge profile. Preserve all working trees and `feat/wordpress-estate-qualification`. The coordinator is running six isolated source lanes. You alone serialize live changes.
+Continue implementation and qualification under the owner's standing authorization. Use the current protected host route and qualification Edge profile. Preserve all working trees and `feat/wordpress-estate-qualification`. The coordinator owns source integration and release selection. You alone serialize live changes.
 
 ## Reconcile and preserve
 

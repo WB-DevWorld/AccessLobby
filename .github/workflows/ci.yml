@@ -303,6 +303,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Remove the owned temporary scanner source and build
+        timeout-minutes: 4
         if: always()
         shell: bash
         run: |
@@ -311,11 +312,39 @@ jobs:
           test "$RUNNER_ENVIRONMENT" = github-hosted
           test "$RUNNER_OS" = Linux
           test ! -L "$tool"
+          module_cache_cleaned=false
           if [ -e "$tool" ]; then
             test -d "$tool"
             test "$(realpath "$tool")" = "$(realpath "$RUNNER_TEMP")/accesslobby-image-audit-tool"
+            test "$(stat -c '%u' "$tool")" = "$(id -u)"
+            test "$(stat -c '%a' "$tool")" = 700
+            tool_identity="$(stat -c '%d:%i:%u:%a' "$tool")"
+            cache="$tool/go-modules"
+            if [ -e "$cache" ] || [ -L "$cache" ]; then
+              test ! -L "$cache"
+              test -d "$cache"
+              test "$(realpath "$cache")" = "$tool/go-modules"
+              test "$(stat -c '%u' "$cache")" = "$(id -u)"
+              python3 "$GITHUB_WORKSPACE/infra/scripts/audit_go_toolchain.py" --verify
+              cd "$tool"
+              if /usr/bin/timeout --kill-after=5s 120s env -i PATH=/usr/bin:/bin LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$tool/go-cache" GOMODCACHE="$cache" GOPATH="$tool/go-path" GOPROXY=off GOSUMDB=off "$ACCESSLOBBY_AUDIT_GO" clean -modcache > /dev/null 2>&1; then
+                module_cache_cleaned=true
+              else
+                cleanup_exit=$?
+                printf '{"contract":"accesslobby.scanner-cleanup.v1","passed":false,"reason":"owned_go_module_cache_cleanup_failed","exitCode":%d}\n' "$cleanup_exit"
+                exit 1
+              fi
+              test ! -e "$cache"
+              test ! -L "$cache"
+              cd "$RUNNER_TEMP"
+            fi
+            test ! -L "$tool"
+            test "$(stat -c '%d:%i:%u:%a' "$tool")" = "$tool_identity"
             rm -rf -- "$tool"
           fi
+          test ! -e "$tool"
+          test ! -L "$tool"
+          printf '{"contract":"accesslobby.scanner-cleanup.v1","passed":true,"moduleCacheCleaned":%s,"toolRemoved":true}\n' "$module_cache_cleaned"
       - name: Remove the owned verified audit Go toolchain
         if: always()
         run: python3 infra/scripts/audit_go_toolchain.py --cleanup

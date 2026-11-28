@@ -239,6 +239,37 @@ class ProvenanceTests(unittest.TestCase):
             self.assertEqual(audit.main(), 1)
 
 
+class CommandDiagnosticTests(unittest.TestCase):
+    def test_known_unsupported_flag_has_fixed_context_not_raw_error(self):
+        raw = b"Error: unknown flag: --include-dev-deps\n" + PRIVATE.encode()
+        result = audit.command_diagnostic("image_scan", "api", 2, raw)
+        self.assertEqual(result, {"phase": "image_scan", "role": "api", "exitCode": 2,
+            "category": "unsupported_cli_flag", "knownFlag": "include-dev-deps"})
+        self.assertNotIn(PRIVATE, json.dumps(result))
+
+    def test_unknown_flags_context_codes_and_permission_text_never_escape(self):
+        result = audit.command_diagnostic(PRIVATE, PRIVATE, PRIVATE, b"unknown flag: --private-sensitive-name\n" + PRIVATE.encode())
+        self.assertEqual(result, {"phase": "unknown", "role": None, "exitCode": None,
+            "category": "unsupported_cli_flag", "knownFlag": None})
+        self.assertNotIn(PRIVATE, json.dumps(result))
+        result = audit.command_diagnostic("runtime", "iam-gateway", -9, b"/private/path: Permission denied " + PRIVATE.encode())
+        self.assertEqual(result["category"], "permission_denied")
+        self.assertNotIn("private/path", json.dumps(result))
+
+    def test_actual_failing_child_records_exit_without_printing_or_preserving_stderr(self):
+        import sys
+        with tempfile.TemporaryDirectory() as folder:
+            instance = audit.Audit.__new__(audit.Audit)
+            instance.private, instance.env, instance.report = Path(folder), {"PATH": "/usr/bin:/bin"}, {}
+            instance.phase, instance.role = "image_scan", "web"
+            code = "import sys;sys.stderr.write('unknown flag: --include-dev-deps\\n" + PRIVATE + "');sys.exit(2)"
+            with self.assertRaisesRegex(audit.Refusal, "^command_failed$"):
+                instance.command([sys.executable, "-c", code])
+            self.assertEqual(instance.report["commandDiagnostics"][0]["exitCode"], 2)
+            self.assertEqual(instance.report["commandDiagnostics"][0]["knownFlag"], "include-dev-deps")
+            self.assertNotIn(PRIVATE, json.dumps(instance.report))
+
+
 class InvocationTests(unittest.TestCase):
     def test_runtime_uses_only_immutable_no_network_isolated_container_and_cleans(self):
         instance = audit.Audit.__new__(audit.Audit)
@@ -406,8 +437,11 @@ class FlowTests(unittest.TestCase):
             scans = [args for args in instance.calls if "--output" in args]
             self.assertEqual(len(scans), 5)
             for args in scans:
-                for flag in ("--include-dev-deps", "--list-all-pkgs", "--ignore-unfixed=false"):
+                for flag in ("--list-all-pkgs", "--ignore-unfixed=false", "--disable-telemetry", "--skip-version-check"):
                     self.assertIn(flag, args)
+                self.assertNotIn("--include-dev-deps", args)
+                self.assertEqual(args[args.index("--pkg-types") + 1], "os,library")
+                self.assertEqual(args[args.index("--severity") + 1], ",".join(audit.SEVERITIES))
                 self.assertEqual(args[-1], IMAGE)
                 self.assertEqual(args[args.index("--image-src") + 1], "docker")
                 self.assertNotIn("--skip-db-update", args)

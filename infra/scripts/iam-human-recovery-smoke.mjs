@@ -467,9 +467,14 @@ try {
   await updatePassword(pilot, pilotLink, pilotPassword); await refused(pilotLink);
   assert.equal(await login(await page(), pilotPassword), subject);
   report.checks.privateActionEmailWorksWithPublicResetDisabled = true;
+  phase = 'final_policy_and_browser_readback';
   const current = await (await admin(`/${realm}`)).json();
-  assert.equal(current.accessTokenLifespan, 300); assert.equal(current.verifyEmail, true); assert.equal(current.duplicateEmailsAllowed, false);
-  assert.equal(runtimeErrors, 0); report.checks.verificationAndTokenPolicyRetained = true;
+  const finalFacts = { stage: phase, accessTtlUnchanged: current.accessTokenLifespan === 300,
+    verificationRetained: current.verifyEmail === true, duplicateEmailRefusalRetained: current.duplicateEmailsAllowed === false,
+    browserRuntimeErrorFree: runtimeErrors === 0 };
+  boundedNote(report.browserDiagnostics, finalFacts);
+  assert(Object.values(finalFacts).slice(1).every(value => value === true), 'Native final policy or browser state changed');
+  report.checks.verificationAndTokenPolicyRetained = true;
   report.passed = true;
 } catch (error) {
   await diagnose('failure_snapshot');

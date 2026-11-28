@@ -1,0 +1,26 @@
+{
+  "contract": "accesslobby.native-database-recovery.v1",
+  "scope": "isolated_native_iam_and_identity_database_restore",
+  "disposable": true,
+  "actualOffhostServiceTested": false,
+  "productionRecoveryTested": false,
+  "stagingQualified": false,
+  "productionQualified": false,
+  "startedAt": "2026-11-28T22:25:45.274Z",
+  "checks": {},
+  "passed": false,
+  "source": "b327faab6bda51455ac464a29b1579d6f346c0b2",
+  "dirtyWorktree": false,
+  "iamImageId": "sha256:b57d18dfec44a1c23692812a0b22916d013b10a9a8073e641861a88ddbb32ad5",
+  "postgresImageId": "sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f",
+  "serverVersionNum": 170011,
+  "cleanup": {
+    "passed": true,
+    "failedSteps": []
+  },
+  "failure": {
+    "phase": "postgres_start",
+    "category": "owned_rehearsal_failure"
+  },
+  "completedAt": "2026-11-28T22:25:46.902Z"
+}

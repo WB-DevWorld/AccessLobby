@@ -257,6 +257,31 @@ def ci_profile(env, root):
     return temp
 
 
+COMMAND_PHASES = frozenset({"source_provenance", "vulnerability_database", "java_database",
+    "database_metadata", "image_identity", "image_scan", "report_validation", "runtime", "final_provenance"})
+KNOWN_SCAN_FLAGS = frozenset({"cache-dir", "config", "image-src", "scanners", "pkg-types",
+    "list-all-pkgs", "include-dev-deps", "ignore-unfixed", "severity", "ignorefile", "db-repository",
+    "java-db-repository", "disable-telemetry", "skip-version-check", "timeout", "format", "output",
+    "download-db-only", "download-java-db-only"})
+
+
+def command_diagnostic(phase, role, code, stderr):
+    """Allowlisted context only; never copy an argument, path, or raw stderr."""
+    phase = phase if phase in COMMAND_PHASES else "unknown"
+    role = role if role in ROLES else None
+    code = code if type(code) is int and -128 <= code <= 255 else None
+    category, flag = "other", None
+    if isinstance(stderr, bytes):
+        match = re.search(rb"(?:unknown flag: --|flag provided but not defined: -)([a-z0-9-]+)(?=[\s,:;.]|$)", stderr, re.I)
+        if match:
+            category = "unsupported_cli_flag"
+            candidate = match[1].decode("ascii").lower()
+            flag = candidate if candidate in KNOWN_SCAN_FLAGS else None
+        elif b"permission denied" in stderr.lower():
+            category = "permission_denied"
+    return {"phase": phase, "role": role, "exitCode": code, "category": category, "knownFlag": flag}
+
+
 def validate_node_dockerfile(document):
     """Check every actual FROM line without consuming the following newline.
 
@@ -310,9 +335,14 @@ class Audit:
                 raise Refusal("command_unavailable") from None
             require(out.tell() <= 4 * 1024 * 1024 and err.tell() <= 4 * 1024 * 1024,
                     "command_output_too_large")
-            require(allow_failure or code == 0, "command_failed")
             out.seek(0)
             err.seek(0)
+            if code != 0 and not allow_failure:
+                notes = self.report.setdefault("commandDiagnostics", [])
+                if len(notes) < 32:
+                    notes.append(command_diagnostic(getattr(self, "phase", None),
+                        getattr(self, "role", None), code, err.read()))
+                raise Refusal("command_failed")
             return code, out.read(), err.read()
 
     def git(self, folder, *args):
@@ -404,27 +434,41 @@ class Audit:
             require(remaining == b"", "runtime_container_cleanup_failed")
 
     def run(self):
+        self.phase, self.role = "source_provenance", None
         self.provenance()
+        self.phase = "vulnerability_database"
         self.scanner_command("image", "--download-db-only", "--db-repository", "ghcr.io/aquasecurity/trivy-db:2")
+        self.phase = "java_database"
         self.scanner_command("image", "--download-java-db-only", "--java-db-repository",
                              "ghcr.io/aquasecurity/trivy-java-db:1")
+        self.phase = "database_metadata"
         self.report["databases"] = self.databases()
         for role in ROLES:
+            self.phase, self.role = "image_identity", role
             image_id = self.image_id(role)
             raw = self.private / (role + ".json")
+            self.phase = "image_scan"
+            # Pinned Trivy's image command disables --include-dev-deps. It
+            # scans installed individual Node/JAR packages, not lockfile dev
+            # relationships; retain OS/library/list-all and every severity.
             self.scanner_command("image", "--image-src", "docker", "--scanners", "vuln",
-                "--pkg-types", "os,library", "--list-all-pkgs", "--include-dev-deps",
+                "--pkg-types", "os,library", "--list-all-pkgs",
                 "--ignore-unfixed=false", "--severity", ",".join(SEVERITIES),
                 "--ignorefile", str(self.private / "ignore"), "--db-repository",
                 "ghcr.io/aquasecurity/trivy-db:2", "--java-db-repository",
                 "ghcr.io/aquasecurity/trivy-java-db:1", "--disable-telemetry", "--skip-version-check",
                 "--timeout", "5m", "--format", "json", "--output", str(raw), image_id)
+            self.phase = "report_validation"
             item = sanitize_report(read_json(raw), role, image_id, self.expected_packages(role),
                                    utcnow(), self.started)
+            self.phase = "database_metadata"
             item["databases"] = self.databases()
+            self.phase = "runtime"
             item["runtime"] = self.runtime(role, image_id)
+            self.phase = "image_identity"
             require(self.image_id(role) == image_id, "image_tag_changed")
             self.report["images"].append(item)
+        self.phase, self.role = "final_provenance", None
         require(sha256(self.scanner) == self.report["scanner"]["binarySha256"], "scanner_changed")
         require(not self.git(self.root, "status", "--porcelain", "--untracked-files=normal"),
                 "candidate_checkout_dirty")

@@ -1,0 +1,48 @@
+{
+  "contract": "accesslobby.native-human-theme-integration-review.v1",
+  "reviewer": "/root",
+  "files": [
+    {
+      "path": "infra/scripts/iam-human-recovery-smoke.mjs",
+      "sha256": "7243c00541b78c2c8159c654c031f01fb6fc027ae9af7c9dd1fa82b2050d835e",
+      "priorSha256": "b6a0a310aa31b2cb57939befa85489a2a11e1aa1ff185175c99be1ca85619345"
+    },
+    {
+      "path": "infra/scripts/iam-human-native-assertions.mjs",
+      "sha256": "6990e66619163b7c905d68ebc05f228f7a55a32a17ad23ec1430aa8a5a2353f5",
+      "priorSha256": "22ff343ee1e86ed593fe3c028be76e65ca00ea6aab8f88ec1816549e40d6bdb6"
+    },
+    {
+      "path": "infra/scripts/iam-human-native-assertions.test.mjs",
+      "sha256": "8a16f04d611b7b480a934232dae39192b6aea9212064d7f78e5035e6d3bce95a",
+      "priorSha256": "54384bdfdf6192a9104edfb9161c922c77b8c5bad31ea5dbb191972e6bbe4e8a"
+    },
+    {
+      "path": "infra/keycloak/themes/accesslobby/login/register.ftl",
+      "sha256": "6e26be5e6f49c7ecc23858cf7491ecbf89c0c0ee556fd48410acfd7f3da71ff7",
+      "priorSha256": null
+    },
+    {
+      "path": "infra/scripts/test_keycloak_theme.py",
+      "sha256": "4983c823084092f40791a5d7ddc560a300c2f36670c6511988d9d2fd2e92a174",
+      "priorSha256": "d69f56053a7e67cb8dbbc34fccc848ce530ae69a2bd51f6e217975169199bc2a"
+    }
+  ],
+  "upstreamTemplate": {
+    "url": "https://raw.githubusercontent.com/keycloak/keycloak/26.7.4/themes/src/main/resources/theme/keycloak.v2/login/register.ftl",
+    "sha256": "75661cb29cd3139aa7b8bcfed5bad9192cb3a2f4788f88c98777f0888725dc24",
+    "independentlyFetchedAndMatchedArchive": true,
+    "license": "Apache-2.0 preserved/attributed in FreeMarker comment",
+    "delta": "Only final validators guarded by same passwordRequired?? predicate already guarding actual password fields, plus attribution comment."
+  },
+  "result": "PASS: finite source integration review; exact upstream bytes retained apart from attribution and password-field validator guard",
+  "preserved": [
+    "Every native form field, action, native presence predicate and server validation",
+    "Strict issuer/client/person/original root SHA384/tab binding after exact native HS512 authority",
+    "Strict raw64-or-balanced-quoted66 hash only; foreign paths/domains/duplicates deny",
+    "3second action and300second access lifetimes, positive probe noPOST, zero-JS-error gate",
+    "Existing signed ID/access/nonce/email callbacks remain bound"
+  ],
+  "nativeDistributionResult": "13/13 actual native component; separate report",
+  "candidateDockerOrLiveResult": "NOT RUN until exact successor qualification"
+}

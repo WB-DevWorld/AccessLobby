@@ -1,0 +1,120 @@
+{
+  "contract": "accesslobby.native-console-consumer-review.v1",
+  "reviewer": "/root",
+  "files": [
+    {
+      "path": "infra/scripts/iam-privileged-mfa-smoke.mjs",
+      "priorSha256": "962a528a2316f9249a74fed8a5875bf1edbe95451cb94643b1a41eed8a2752d6",
+      "sha256": "1fadfa295c4ec46274fbb9315fc42275c7a0e534b0002cc2635c9819d7d5f735",
+      "bytes": 48859
+    },
+    {
+      "path": "infra/scripts/iam-privileged-mfa-assertions.mjs",
+      "priorSha256": "88c60353964d3c4b14dcc9f62a6feaf241d931d222e43f722d9e4764293bf983",
+      "sha256": "d5090bdedba8bca451b70d55e9cf97a44ed56c9d9b3b411b223963e1f7672b50",
+      "bytes": 24153
+    },
+    {
+      "path": "infra/scripts/iam-privileged-mfa-assertions.test.mjs",
+      "priorSha256": "7a9d950ebfb5b54e6f64be58e4d57f671016d5937334a714782164fdc767d441",
+      "sha256": "2e36c591219ddc21e3db3506d67beea129f01b1baf451d3d6da4691c9c71a44c",
+      "bytes": 19510
+    }
+  ],
+  "primarySource": {
+    "url": "https://raw.githubusercontent.com/keycloak/keycloak/26.7.4/services/src/main/java/org/keycloak/services/resources/admin/AdminConsole.java",
+    "sha256": "3ea90010f64f764943554ae3a1ca1e7b9f379e662db26d1d6dfba96b4b15100d",
+    "facts": [
+      "whoami GET authenticates AppAuthManager.BearerTokenAuthenticator",
+      "native admin console client issuedFor is required",
+      "whoami returns userId realm realm_access",
+      "master administrators receive native AdminRoles.ADMIN",
+      "nonempty authorized realm access is required"
+    ]
+  },
+  "observedNativeProof": {
+    "authorityPath": "/admin/master/console/whoami",
+    "exactAccessBearerOnly": true,
+    "verifiedSignedIdSubjectAndAcrTwo": true,
+    "signedAccessIssuerSignatureTimesClientAndSessionBound": true,
+    "signedAccessSubjectAbsent": true,
+    "signedAccessAcrAbsent": true,
+    "missingClaimsFabricated": false,
+    "realmAccessMasterAdminActuallyObserved": true,
+    "sameOriginalCodePkceFlow": true,
+    "refreshSignedPairAndOriginalSessionLineageBound": true,
+    "nativeConsoleAuthorityEvidence": [
+      {
+        "stage": "callback",
+        "assuranceSource": "signed_id_and_native_console_whoami",
+        "nativeWhoamiAuthenticated": true,
+        "subjectMatched": true,
+        "privilegedMasterRealmObserved": true,
+        "signedSessionMatched": true,
+        "signedIdAcrTwo": true,
+        "signedAccessSubjectPresent": false,
+        "signedAccessAcrTwo": false
+      },
+      {
+        "stage": "callback",
+        "assuranceSource": "signed_id_and_native_console_whoami",
+        "nativeWhoamiAuthenticated": true,
+        "subjectMatched": true,
+        "privilegedMasterRealmObserved": true,
+        "signedSessionMatched": true,
+        "signedIdAcrTwo": true,
+        "signedAccessSubjectPresent": false,
+        "signedAccessAcrTwo": false
+      },
+      {
+        "stage": "refresh",
+        "assuranceSource": "signed_id_and_native_console_whoami",
+        "nativeWhoamiAuthenticated": true,
+        "subjectMatched": true,
+        "privilegedMasterRealmObserved": true,
+        "signedSessionMatched": true,
+        "signedIdAcrTwo": true,
+        "signedAccessSubjectPresent": false,
+        "signedAccessAcrTwo": false
+      },
+      {
+        "stage": "callback",
+        "assuranceSource": "signed_id_and_native_console_whoami",
+        "nativeWhoamiAuthenticated": true,
+        "subjectMatched": true,
+        "privilegedMasterRealmObserved": true,
+        "signedSessionMatched": true,
+        "signedIdAcrTwo": true,
+        "signedAccessSubjectPresent": false,
+        "signedAccessAcrTwo": false
+      },
+      {
+        "stage": "callback",
+        "assuranceSource": "signed_id_and_native_console_whoami",
+        "nativeWhoamiAuthenticated": true,
+        "subjectMatched": true,
+        "privilegedMasterRealmObserved": true,
+        "signedSessionMatched": true,
+        "signedIdAcrTwo": true,
+        "signedAccessSubjectPresent": false,
+        "signedAccessAcrTwo": false
+      }
+    ],
+    "lightweightFlagChanged": false,
+    "userinfoCompatibilityEnabled": false,
+    "introspectionCompatibilityEnabled": false,
+    "firstPartyAccessSubjectAndAcrRequirementsRetained": true
+  },
+  "sourceResult": "PASS: finite integration review",
+  "preserved": [
+    "All ordinary/AccessLobby/API signed access subject and strong accessACR requirements unchanged",
+    "Exception only actual verified lightweight built-in master/security-admin-console",
+    "SignedIDsubject/nonce/singleaud/ACR2 +signedaccessissuer/time/azp/SID, sameoriginalPKCE response",
+    "Required equal nonempty signedSID +exact-token nativewhoami currentuser/master/admin authority +actualserverinfo200",
+    "Refresh pair tied to original private hashed-token lineage; absentnonce exception console-refresh-only",
+    "No claims fabricated, no lightweight/userinfo/introspection policy/mapper changes, deniedprobesnotrelabeled",
+    "Oldpassword/oldfactor/oldrefresh and independent recovery/control plus temporary-authority removal retained"
+  ],
+  "actualNativeComponentResult": "13/13; separate scope/report",
+  "candidateDockerCompiledApiAndLiveResult": "NOT RUN until exact successorCI"
+}

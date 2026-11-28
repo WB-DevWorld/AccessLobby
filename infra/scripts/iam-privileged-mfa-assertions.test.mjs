@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import { chromium } from 'playwright';
-import { totpCode, assertNativeOtpChallenge, assertNativeOtpEnrollment, assertNativeOtpRefusal, nativeMfaToolFailureCode, nativeMfaToolDiagnostic, nativeMfaBrowserDiagnostic } from './iam-privileged-mfa-assertions.mjs';
+import { totpCode, assertNativeOtpChallenge, assertNativeOtpEnrollment, assertNativeOtpRefusal, nativeMfaToolFailureCode, nativeMfaToolDiagnostic, nativeMfaBrowserDiagnostic, nativeMfaAssertionFailureCode, nativeOtpExecution, assertNativePasswordRefusal, nativeMfaJwtFailureCode, assertNativeMfaTokenBinding } from './iam-privileged-mfa-assertions.mjs';
 
 test('native tool diagnostics allow only fixed refusal codes and never reflect private output', () => {
   const privateValue = 'private-token-reference-action-url-canary';
@@ -63,7 +63,7 @@ test('actual browser OTP guards require native visible actionable forms and reje
   const server = createServer((_request, response) => { response.writeHead(status, { 'content-type': mime }); response.end(html); });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`, issuer = origin + realm;
-  const otp = (path = realm) => `<form id="kc-otp-login-form" method="post" action="${path}/login-actions/authenticate?session_code=fixture">
+  const otp = (path = realm) => `<form id="kc-otp-login-form" method="post" action="${path}/login-actions/authenticate?session_code=fixture&amp;execution=11111111-1111-4111-8111-111111111111">
     <label for="otp">One-time code</label><input id="otp" name="otp" autocomplete="one-time-code"><input id="kc-login" type="submit" value="Sign in"></form>`;
   const setup = () => `<img id="kc-totp-secret-qr-code" alt="Authenticator code" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=">
     <form id="kc-totp-settings-form" method="post" action="${realm}/login-actions/required-action?execution=CONFIGURE_TOTP">
@@ -76,8 +76,16 @@ test('actual browser OTP guards require native visible actionable forms and reje
     const page = await browser.newPage(), visit = path => page.goto(origin + path, { waitUntil: 'domcontentloaded' });
     const challenge = () => visit(realm + '/login-actions/authenticate');
     html = otp(); await assertNativeOtpChallenge(page, await challenge(), issuer);
-    html = otp() + '<span id="input-error-otp-code">Invalid authenticator code.</span>';
+    assert.equal(await nativeOtpExecution(page, issuer), '11111111-1111-4111-8111-111111111111');
+    for (const invalid of ['foreign', '', '11111111-1111-4111-8111-111111111111&amp;execution=11111111-1111-4111-8111-111111111111']) {
+      html = otp().replace('execution=11111111-1111-4111-8111-111111111111', 'execution=' + invalid);
+      await challenge(); await assert.rejects(nativeOtpExecution(page, issuer));
+    }
+    html = otp();
+    html = otp() + '<span id="input-error-otp">Invalid authenticator code.</span>';
     await assertNativeOtpRefusal(page, await challenge(), issuer);
+    html = otp() + '<span id="input-error-otp-code">Invalid authenticator code.</span>';
+    await assert.rejects(assertNativeOtpRefusal(page, await challenge(), issuer));
     for (const failure of [
       { status: 500, html: otp() }, { status: 200, html: '<h1>Service unavailable</h1>' },
       { status: 200, html: otp().replace('id="otp"', 'id="otp" hidden') },
@@ -111,10 +119,27 @@ test('actual browser OTP guards require native visible actionable forms and reje
     ]) {
       html = failure; await assert.rejects(assertNativeOtpEnrollment(page, await enrollment(), issuer));
     }
-    html = otp() + '<span id="input-error-otp-code" hidden>Invalid authenticator code.</span>';
+    html = otp() + '<span id="input-error-otp" hidden>Invalid authenticator code.</span>';
     await assert.rejects(assertNativeOtpRefusal(page, await challenge(), issuer));
-    html = otp() + '<span id="input-error-otp-code">Service temporarily unavailable.</span>';
+    html = otp() + '<span id="input-error-otp">Service temporarily unavailable.</span>';
     await assert.rejects(assertNativeOtpRefusal(page, await challenge(), issuer));
+    const passwordRefusal = () => `<form id="kc-form-login" method="post" action="${realm}/login-actions/authenticate">
+      <input id="username"><input id="password" type="password"><button id="kc-login">Sign in</button></form>
+      <div id="input-error-username">The username, email or password is incorrect.</div>`;
+    html = passwordRefusal(); await assertNativePasswordRefusal(page, await challenge(), issuer);
+    for (const invalid of [passwordRefusal().replace('input-error-username', 'input-error'),
+      passwordRefusal().replace('id="input-error-username"', 'id="input-error-username" hidden'),
+      passwordRefusal().replace('id="password"', 'id="password" disabled'),
+      passwordRefusal().replace('method="post"', 'method="get"'),
+      passwordRefusal() + '<h1 hidden>MFA sign-in complete</h1>',
+      passwordRefusal().replace('The username, email or password is incorrect.', 'Service unavailable')]) {
+      html = invalid; await assert.rejects(assertNativePasswordRefusal(page, await challenge(), issuer));
+    }
+    html = passwordRefusal().replaceAll(realm, '/realms/master').replace('The username, email or password is incorrect.', 'Invalid username or password.');
+    await assertNativePasswordRefusal(page, await visit('/realms/master/login-actions/authenticate'), origin + '/realms/master');
+    html = passwordRefusal().replaceAll(realm, '/realms/master');
+    await assert.rejects(assertNativePasswordRefusal(page, await visit('/realms/master/login-actions/authenticate'), origin + '/realms/master'));
+
   } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
 });
 
@@ -151,4 +176,62 @@ test('native browser diagnostics emit only fixed statuses and booleans, never pr
     assert.deepEqual(await nativeMfaBrowserDiagnostic(page, response, issuer, origin + '/unexpected'), { inspected: false });
     await page.close(); assert.deepEqual(await nativeMfaBrowserDiagnostic(page, response, issuer, origin), { inspected: false });
   } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
+});
+
+
+test('native MFA assertion diagnostics return only reviewed refusal enums', () => {
+  const reason = 'private-password-otp-url-token-canary';
+  assert.equal(nativeMfaAssertionFailureCode(new assert.AssertionError({ message: 'Expected a visible native OTP refusal' })), 'native_otp_refusal_visibility');
+  assert.equal(nativeMfaAssertionFailureCode(new assert.AssertionError({ message: 'Expected a usable native OTP input' })), 'native_otp_input');
+  assert.equal(nativeMfaAssertionFailureCode(new assert.AssertionError({ message: 'Valid native factor did not advance authentication' })), 'native_valid_factor_not_accepted');
+  for (const error of [undefined, null, {}, new Error(reason), new assert.AssertionError({ message: reason }),
+    { name: 'Error', message: 'Expected a visible native OTP refusal' },
+    { get name() { throw new Error(reason); } }, { name: 'AssertionError', get message() { throw new Error(reason); } }]) {
+    const result = nativeMfaAssertionFailureCode(error); assert.equal(result, 'native_assertion_unclassified'); assert(!result.includes(reason));
+  }
+});
+
+
+test('JWT diagnostic reason is a fixed reviewed enum and never reflects private claim/error strings', () => {
+  const secret = 'private-token-issuer-claim-canary';
+  assert.equal(nativeMfaJwtFailureCode({ code: 'ERR_JWT_CLAIM_VALIDATION_FAILED', claim: 'sub', reason: 'missing', message: secret }), 'native_jwt_missing_sub');
+  assert.equal(nativeMfaJwtFailureCode({ code: 'ERR_JWT_EXPIRED', message: secret }), 'native_jwt_expired');
+  for (const value of [undefined, null, {}, { code: secret, claim: secret }, { code: '__proto__' }, { code: 'toString' }, { code: 'ERR_JWT_CLAIM_VALIDATION_FAILED', claim: secret, reason: secret },
+    { get code() { throw new Error(secret); } }]) {
+    const result = nativeMfaJwtFailureCode(value); assert.equal(result, 'native_jwt_unclassified'); assert(!result.includes(secret));
+  }
+});
+
+test('only the actual lightweight master console can use native whoami with signed ID/session authority', () => {
+  const now = Math.floor(Date.now() / 1000), issuer = 'http://127.0.0.1:18081/realms/master';
+  const actor = { realm: 'master', client: 'security-admin-console', user: 'owned-console-user' };
+  const id = { iss: issuer, aud: actor.client, sub: actor.user, nonce: 'owned-original-nonce', sid: 'owned-signed-session',
+    acr: '2', iat: now - 1, exp: now + 300 };
+  const access = { iss: issuer, azp: actor.client, sid: id.sid, iat: now - 1, exp: now + 300 };
+  const authority = { status: 200, userId: actor.user, realm: 'master', realm_access: { master: ['admin'] } };
+  const original = { id, access, actor, issuer, nonce: id.nonce, consoleProfile: true, authority };
+  const result = assertNativeMfaTokenBinding(original);
+  assert.deepEqual(result, { assuranceSource: 'signed_id_and_native_console_whoami', nativeConsoleAuthorityVerified: true,
+    nativeConsoleSignedSessionBound: true });
+  for (const changed of [
+    { id: { ...id, sub: 'foreign-user' } }, { id: { ...id, acr: '1' } }, { id: { ...id, nonce: 'foreign' } },
+    { id: { ...id, aud: [actor.client, 'foreign'] } }, { id: { ...id, sid: undefined } },
+    { access: { ...access, sid: 'foreign-session' } }, { access: { ...access, azp: 'other-client' } },
+    { access: { ...access, sub: 'foreign-user' } }, { access: { ...access, acr: '1' } },
+    { access: { ...access, exp: now } }, { actor: { ...actor, realm: 'other' } },
+    { authority: { ...authority, status: 401 } }, { authority: { ...authority, userId: 'foreign-user' } },
+    { authority: { ...authority, realm: 'other' } }, { authority: { ...authority, realm_access: { master: [] } } },
+    { consoleProfile: false }, { priorSid: 'other-session', refresh: true },
+  ]) assert.throws(() => assertNativeMfaTokenBinding({ ...original, ...changed }));
+  const platformIssuer = 'http://127.0.0.1:18081/realms/al-mfa-11111111-1111-4111-8111-111111111111';
+  const platformActor = { ...actor, realm: platformIssuer.split('/').at(-1), client: 'accesslobby-web' };
+  const platform = { ...original, issuer: platformIssuer, actor: platformActor, consoleProfile: false,
+    id: { ...id, iss: platformIssuer, aud: platformActor.client }, access: { ...access, iss: platformIssuer, azp: platformActor.client } };
+  assert.throws(() => assertNativeMfaTokenBinding(platform));
+  assert.equal(assertNativeMfaTokenBinding({ ...platform, access: { ...platform.access, sub: actor.user, acr: '2' } }).assuranceSource,
+    'signed_access_token');
+  assert.throws(() => assertNativeMfaTokenBinding({ ...platform, consoleProfile: true }));
+  assert.throws(() => assertNativeMfaTokenBinding({ ...platform, access: { ...platform.access, sub: actor.user },
+    id: { ...platform.id, nonce: undefined }, refresh: true, priorSid: id.sid }));
+  assert.equal(assertNativeMfaTokenBinding({ ...original, refresh: true, priorSid: id.sid, id: { ...id, nonce: undefined } }).nativeConsoleAuthorityVerified, true);
 });

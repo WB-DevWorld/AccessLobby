@@ -15,7 +15,7 @@ import { homedir } from 'node:os';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
-import { totpCode, assertNativeOtpChallenge, assertNativeOtpEnrollment, assertNativeOtpRefusal, nativeMfaToolFailureCode, nativeMfaToolDiagnostic, nativeMfaBrowserDiagnostic } from './iam-privileged-mfa-assertions.mjs';
+import { totpCode, assertNativeOtpChallenge, assertNativeOtpEnrollment, assertNativeOtpRefusal, nativeMfaToolFailureCode, nativeMfaToolDiagnostic, nativeMfaBrowserDiagnostic, nativeMfaAssertionFailureCode, nativeOtpExecution, assertNativePasswordRefusal, nativeMfaJwtFailureCode, assertNativeMfaTokenBinding } from './iam-privileged-mfa-assertions.mjs';
 import { createNativeApiQualification } from './iam-privileged-mfa-api.mjs';
 
 const execute = promisify(execFile), repository = resolve(new URL('../..', import.meta.url).pathname);
@@ -32,9 +32,10 @@ const report = { contract: apiRequired ? 'accesslobby.privileged-mfa-api-native.
   scope: apiRequired ? 'isolated_iam_and_compiled_api' : 'isolated_iam_only',
   productionQualified: false, applicationApiPolicyTested: false, humanEnrollmentPerformed: false,
   independentProductionRecoveryTested: false, startedAt: new Date().toISOString(), checks: {}, passed: false,
-  signedTokenEvidence: [], refreshEvidence: [], browserDiagnostics: [], callbackDiagnostics: [] };
+  signedTokenEvidence: [], refreshEvidence: [], browserDiagnostics: [], callbackDiagnostics: [], nativeConsoleAuthorityEvidence: [] };
 let phase = 'prerequisites', container, recoveryContainer, volume, base, callback, browser, privateDirectory, adminToken, adminTokenUntil = 0, independentService = false;
-let apiBridge, activeTab;
+let apiBridge, activeTab, nativeConsoleProfileVerified = false;
+const consoleRefreshBindings = new Map();
 const nativeResponses = new WeakMap();
 function record(target, value) { if (target.length < 96) target.push(value); }
 async function diagnose(stage, tab, actor) {
@@ -145,48 +146,96 @@ async function unusedCode(secret) {
   throw new Error('fresh_native_factor_window_unavailable');
 }
 async function finish(tab, actor, started, { newPassword, rejectWrong = false } = {}) {
+  const prefix = phase;
   let response = started.response;
   for (let action = 0; action < 8; action++) {
     if (results.has(started.state)) {
-      const value = results.get(started.state); assert.equal(value.denied, undefined, 'Authentication did not complete'); return value;
+      const value = results.get(started.state); assert.equal(value.denied, undefined, 'Authentication did not complete'); phase = prefix; return value;
     }
     if (await tab.locator('#kc-passwd-update-form').isVisible()) {
+      phase = prefix + '_password_action';
       assert(newPassword, 'Unexpected password action');
       await tab.locator('#password-new').fill(newPassword); await tab.locator('#password-confirm').fill(newPassword);
       response = await submit(tab, '#kc-passwd-update-form button#kc-submit[type="submit"]'); continue;
     }
     if (await tab.locator('#kc-totp-settings-form').isVisible()) {
+      phase = prefix + '_enrollment_action';
       await assertNativeOtpEnrollment(tab, response, issuer(actor.realm));
       const secret = await tab.locator('#totpSecret').inputValue();
       seeds.set(actor.user, secret);
       if (rejectWrong) {
+        phase = prefix + '_enrollment_wrong_submit';
         await tab.locator('#totp').fill(invalidCode(secret));
         response = await submit(tab, '#saveTOTPBtn');
         await assertNativeOtpRefusal(tab, response, issuer(actor.realm), { enrollment: true });
         assert.equal(results.has(started.state), false, 'Wrong enrollment factor produced authorization');
         rejectWrong = false;
       }
+      phase = prefix + '_enrollment_valid_submit';
       await tab.locator('#totp').fill(await unusedCode(secret));
       if (await tab.locator('#userLabel').count()) await tab.locator('#userLabel').fill('Owned CI authenticator');
-      response = await submit(tab, '#saveTOTPBtn'); continue;
+      response = await submit(tab, '#saveTOTPBtn');
+      assert(!await tab.locator('#kc-totp-settings-form').isVisible(), 'Valid native enrollment did not advance authentication');
+      continue;
     }
+    phase = prefix + '_otp_challenge';
     await assertNativeOtpChallenge(tab, response, issuer(actor.realm));
     const secret = seeds.get(actor.user); assert(secret, 'Owned native factor is unavailable');
     if (rejectWrong) {
+      phase = prefix + '_otp_wrong_submit';
       await tab.locator('#otp').fill(invalidCode(secret)); response = await submit(tab, '#kc-login');
+      await diagnose(phase, tab, actor);
       await assertNativeOtpRefusal(tab, response, issuer(actor.realm));
       assert.equal(results.has(started.state), false, 'Wrong factor produced authorization');
-      await tab.locator('#otp').evaluate(input => input.removeAttribute('required'));
+      phase = prefix + '_otp_missing_submit';
+      // Native26.7.4 distinguishes absent otp from empty-string invalid OTP.
+      // Exercise a genuinely missing field without changing brute-force policy.
+      await tab.locator('#otp').evaluate(input => { input.removeAttribute('required'); input.removeAttribute('name'); });
       await tab.locator('#otp').fill(''); response = await submit(tab, '#kc-login');
+      await diagnose(phase, tab, actor);
       await assertNativeOtpChallenge(tab, response, issuer(actor.realm));
       assert.equal(results.has(started.state), false, 'Missing factor produced authorization');
       rejectWrong = false;
     }
+    phase = prefix + '_otp_valid_submit';
+    const priorExecution = await nativeOtpExecution(tab, issuer(actor.realm));
     await tab.locator('#otp').fill(await unusedCode(secret)); response = await submit(tab, '#kc-login');
+    if (!results.has(started.state) && await tab.locator('#kc-otp-login-form').isVisible()) {
+      await assertNativeOtpChallenge(tab, response, issuer(actor.realm));
+      assert.notEqual(await nativeOtpExecution(tab, issuer(actor.realm)), priorExecution, 'Valid native factor did not advance authentication');
+    }
   }
   throw new Error('native_action_bound_exceeded');
 }
-function strong(value) { assert.equal(value.idAcr, '2'); assert.equal(value.accessAcr, '2'); }
+function strong(value) {
+  assert.equal(value.idAcr, '2', 'Expected signed native ID assurance level two');
+  if (value.assuranceSource === 'signed_id_and_native_console_whoami') {
+    assert(value.nativeConsoleAuthorityVerified === true && value.nativeConsoleSignedSessionBound === true, 'Native console whoami authority refused');
+  } else assert.equal(value.accessAcr, '2', 'Expected signed native access assurance level two');
+}
+async function nativeConsoleAuthority(raw) {
+  const expected = new URL(`${base}/admin/master/console/whoami`);
+  const response = await fetch(expected, { headers: { authorization: `Bearer ${raw}` }, redirect: 'error', signal: AbortSignal.timeout(8000) });
+  assert.equal(response.url, expected.href, 'Native console authority origin changed');
+  assert.equal(response.status, 200, 'Native console whoami authority refused');
+  assert.equal(response.headers.get('content-type')?.split(';')[0]?.trim(), 'application/json', 'Native console authority type changed');
+  const reader = response.body.getReader(); let bytes = 0; const chunks = [];
+  try { for (;;) { const item = await reader.read(); if (item.done) break; bytes += item.value.length;
+    assert(bytes <= 65536, 'Native console authority response limit'); chunks.push(item.value); } }
+  finally { await reader.cancel().catch(() => {}); }
+  const value = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  return { status: response.status, userId: value.userId, realm: value.realm, realm_access: value.realm_access };
+}
+function consoleProfile(actor) { return nativeConsoleProfileVerified && actor.realm === 'master' && actor.client === 'security-admin-console'; }
+function retainConsoleRefresh(raw, actor, id, nonce) {
+  assert(typeof raw === 'string' && raw.length > 0);
+  consoleRefreshBindings.set(createHash('sha256').update(raw).digest('hex'), { user: actor.user, client: actor.client, realm: actor.realm, sid: id.sid, nonce });
+}
+function consoleEvidence(stage, id, access) {
+  record(report.nativeConsoleAuthorityEvidence, { stage, assuranceSource: 'signed_id_and_native_console_whoami',
+    nativeWhoamiAuthenticated: true, subjectMatched: true, privilegedMasterRealmObserved: true, signedSessionMatched: true,
+    signedIdAcrTwo: id.acr === '2', signedAccessSubjectPresent: typeof access.sub === 'string', signedAccessAcrTwo: access.acr === '2' });
+}
 function weak(value) { assert.notEqual(value.idAcr, '2'); assert.notEqual(value.accessAcr, '2'); }
 async function refresh(actor, credential, status = 200) {
   const response = await fetch(`${issuer(actor.realm)}/protocol/openid-connect/token`, { method: 'POST', body: new URLSearchParams({
@@ -195,16 +244,26 @@ async function refresh(actor, credential, status = 200) {
   if (status !== 200) { await response.body?.cancel(); return; }
   const value = await response.json();
   const keys = createRemoteJWKSet(new URL(`${issuer(actor.realm)}/protocol/openid-connect/certs`));
-  const claims = (await jwtVerify(value.access_token, keys, { issuer: issuer(actor.realm), algorithms: ['RS256'], requiredClaims: ['iss', 'sub', 'iat', 'exp'] })).payload;
-  assert.equal(claims.sub, actor.user); assert.equal(claims.azp, actor.client);
+  const nativeConsole = consoleProfile(actor);
+  const claims = (await jwtVerify(value.access_token, keys, { issuer: issuer(actor.realm), algorithms: ['RS256'],
+    requiredClaims: nativeConsole ? ['iss', 'iat', 'exp'] : ['iss', 'sub', 'iat', 'exp'] })).payload;
+  if (nativeConsole) {
+    const previous = consoleRefreshBindings.get(createHash('sha256').update(credential).digest('hex'));
+    assert(previous && previous.user === actor.user && previous.client === actor.client && previous.realm === actor.realm, 'Native console refresh lineage refused');
+    const id = (await jwtVerify(value.id_token, keys, { issuer: issuer(actor.realm), audience: actor.client,
+      algorithms: ['RS256'], requiredClaims: ['iss', 'sub', 'iat', 'exp'] })).payload;
+    const binding = assertNativeMfaTokenBinding({ id, access: claims, actor, issuer: issuer(actor.realm), nonce: previous.nonce,
+      consoleProfile: true, authority: await nativeConsoleAuthority(value.access_token), priorSid: previous.sid, refresh: true });
+    strong({ idAcr: id.acr, accessAcr: claims.acr, ...binding }); consoleEvidence('refresh', id, claims);
+    retainConsoleRefresh(value.refresh_token, actor, id, previous.nonce);
+  } else { assert.equal(claims.sub, actor.user); assert.equal(claims.azp, actor.client); }
   report.refreshEvidence.push({ profile: actor.client === 'security-admin-console' ? 'iam-console' : actor.client === 'accesslobby-web' ? 'platform' : 'ordinary-control',
     accessAcr: ['0', '1', '2'].includes(claims.acr) ? claims.acr : 'other_or_absent', signedAuthTimePresent: Number.isSafeInteger(claims.auth_time) });
   return value.refresh_token;
 }
 async function oldPasswordDenied(actor) {
   const tab = await page(), started = await firstFactor(tab, actor, password, { acr: '2' });
-  assert.equal(started.response.status(), 200);
-  await tab.locator('#password').waitFor({ state: 'visible' }); await tab.locator('#input-error').waitFor({ state: 'visible' });
+  await assertNativePasswordRefusal(tab, started.response, issuer(actor.realm));
   assert.equal(results.has(started.state), false);
 }
 async function removedFactorDenied(actor, currentPassword, removedSeed) {
@@ -247,7 +306,7 @@ try {
   const server = http.createServer(async (request, response) => {
     const diagnostic = { requestPathMatched: false, originalFlowBound: false, issuerErrorPresent: false, codePresent: false,
       exchangeStatus: null, idSignatureVerified: false, nonceMatched: false, idSubjectMatched: false,
-      accessSignatureVerified: false, accessSubjectMatched: false, clientMatched: false, accepted: false };
+      accessSignatureVerified: false, accessSubjectMatched: false, clientMatched: false, accepted: false, verificationStage: 'request', refusal: null };
     try {
       const url = new URL(request.url, callback.origin), state = url.searchParams.get('state'), context = pending.get(state);
       diagnostic.requestPathMatched = url.pathname === '/callback';
@@ -264,20 +323,29 @@ try {
           code: url.searchParams.get('code'), code_verifier: context.verifier }), signal: AbortSignal.timeout(8000) });
       diagnostic.exchangeStatus = exchanged.status; assert.equal(exchanged.status, 200); const tokens = await exchanged.json();
       const keys = createRemoteJWKSet(new URL(`${issuer(context.actor.realm)}/protocol/openid-connect/certs`));
+      diagnostic.verificationStage = 'id_token';
       const id = (await jwtVerify(tokens.id_token, keys, { issuer: issuer(context.actor.realm), audience: context.actor.client, algorithms: ['RS256'], requiredClaims: ['iss', 'sub', 'iat', 'exp'] })).payload;
       diagnostic.idSignatureVerified = true;
-      const access = (await jwtVerify(tokens.access_token, keys, { issuer: issuer(context.actor.realm), algorithms: ['RS256'], requiredClaims: ['iss', 'sub', 'iat', 'exp'] })).payload;
-      diagnostic.accessSignatureVerified = true; diagnostic.nonceMatched = id.nonce === context.nonce;
+      diagnostic.verificationStage = 'access_token';
+      const nativeConsole = consoleProfile(context.actor);
+      const access = (await jwtVerify(tokens.access_token, keys, { issuer: issuer(context.actor.realm), algorithms: ['RS256'],
+        requiredClaims: nativeConsole ? ['iss', 'iat', 'exp'] : ['iss', 'sub', 'iat', 'exp'] })).payload;
+      diagnostic.verificationStage = 'identity_binding'; diagnostic.accessSignatureVerified = true; diagnostic.nonceMatched = id.nonce === context.nonce;
       diagnostic.idSubjectMatched = id.sub === context.actor.user; diagnostic.accessSubjectMatched = access.sub === id.sub;
       diagnostic.clientMatched = access.azp === context.actor.client;
-      assert(diagnostic.nonceMatched && diagnostic.idSubjectMatched && diagnostic.accessSubjectMatched && diagnostic.clientMatched);
+      const binding = assertNativeMfaTokenBinding({ id, access, actor: context.actor, issuer: issuer(context.actor.realm), nonce: context.nonce,
+        consoleProfile: nativeConsole, ...(nativeConsole ? { authority: await nativeConsoleAuthority(tokens.access_token) } : {}) });
+      if (nativeConsole) {
+        consoleEvidence('callback', id, access); retainConsoleRefresh(tokens.refresh_token, context.actor, id, context.nonce);
+        diagnostic.nativeConsoleWhoamiVerified = true; diagnostic.signedSessionMatched = true;
+      }
       report.signedTokenEvidence.push({ profile: context.actor.client === 'security-admin-console' ? 'iam-console' : context.actor.client === 'accesslobby-web' ? 'platform' : 'ordinary-control',
         idAcr: ['0', '1', '2'].includes(id.acr) ? id.acr : 'other_or_absent', accessAcr: ['0', '1', '2'].includes(access.acr) ? access.acr : 'other_or_absent',
         signedIdAuthTimePresent: Number.isSafeInteger(id.auth_time), signedAccessAuthTimePresent: Number.isSafeInteger(access.auth_time) });
       diagnostic.accepted = true; signedCallbacks++;
-      results.set(state, { idAcr: id.acr, accessAcr: access.acr, accessToken: tokens.access_token, refreshToken: tokens.refresh_token });
+      results.set(state, { idAcr: id.acr, accessAcr: access.acr, accessToken: tokens.access_token, refreshToken: tokens.refresh_token, ...binding });
       response.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }); response.end('<h1>MFA sign-in complete</h1>');
-    } catch { response.writeHead(403); response.end('Sign-in refused'); }
+    } catch (error) { diagnostic.refusal = error?.name === 'AssertionError' ? nativeMfaAssertionFailureCode(error) : nativeMfaJwtFailureCode(error); response.writeHead(403); response.end('Sign-in refused'); }
     finally { record(report.callbackDiagnostics, diagnostic); }
   });
   await new Promise(done => server.listen(0, '127.0.0.1', done)); callback = { origin: `http://127.0.0.1:${server.address().port}`, server };
@@ -448,6 +516,25 @@ try {
   await admin('master', '/users/' + consoleActor.user + '/role-mappings/realm', { method: 'POST', body: JSON.stringify([adminRole]) });
   const consoleClients = await (await admin('master', '/clients?clientId=security-admin-console')).json(); assert.equal(consoleClients.length, 1);
   await admin('master', '/clients/' + consoleClients[0].id, { method: 'PUT', body: JSON.stringify({ ...client('security-admin-console') }) });
+  const consoleScopes = await (await admin('master', '/clients/' + consoleClients[0].id + '/default-client-scopes')).json();
+  assert(Array.isArray(consoleScopes) && consoleScopes.length <= 30, 'Expected bounded native console scopes');
+  const basicScope = consoleScopes.filter(scope => scope.name === 'basic');
+  let basicMappers = [];
+  if (basicScope.length === 1) basicMappers = await (await admin('master', '/client-scopes/' + basicScope[0].id + '/protocol-mappers/models')).json();
+  assert(Array.isArray(basicMappers) && basicMappers.length <= 30, 'Expected bounded native console mappers');
+  const consoleClientReadback = await (await admin('master', '/clients/' + consoleClients[0].id)).json();
+  report.iamConsoleNativeScopeFacts = { basicAssigned: basicScope.length === 1, acrAssigned: consoleScopes.some(scope => scope.name === 'acr'),
+    nativeSubjectMapper: basicMappers.some(mapper => mapper.protocolMapper === 'oidc-sub-mapper' && mapper.config?.['access.token.claim'] === 'true'),
+    nativeAuthTimeMapper: basicMappers.some(mapper => mapper.config?.['claim.name'] === 'auth_time'),
+    nativeLightweightClient: consoleClientReadback.attributes?.['client.use.lightweight.access.token.enabled'] === 'true',
+    nativeUserinfoWithLightweightAllowed: consoleClientReadback.attributes?.['allow.userinfo.with.lightweight.access.token'] === 'true',
+    nativeSubjectIncludedInLightweight: basicMappers.some(mapper => mapper.protocolMapper === 'oidc-sub-mapper' && mapper.config?.['lightweight.claim'] === 'true') };
+  const nativeConsoleClient = await (await admin('master', '/clients/' + consoleClients[0].id)).json();
+  nativeConsoleProfileVerified = nativeConsoleClient.clientId === 'security-admin-console' &&
+    nativeConsoleClient.attributes?.['client.use.lightweight.access.token.enabled'] === 'true';
+  assert(nativeConsoleProfileVerified, 'Expected the native lightweight master console profile');
+  report.nativeConsoleProfile = { nativeLightweightClient: true, changedByFixture: false,
+    accessSubjectOrAcrFabricated: false, nativeAuthority: 'bearer_authenticated_admin_console_whoami' };
   const consoleConfig = { ...config, realm: 'master', profile: 'iam-console', client_id: consoleActor.client, targets: [consoleActor.user], reference: 'owned-native-mfa-console' };
   const consolePlan = await python('plan', consoleConfig); const consoleApplied = await python('apply', consoleConfig, consolePlan.baselineHash);
   report.iamConsolePolicyReadbackHash = consoleApplied.baselineHash;
@@ -489,7 +576,7 @@ try {
   report.passed = true;
 } catch (error) {
   if (activeTab && activeActor) await diagnose('failure_snapshot', activeTab, activeActor);
-  report.failure = { phase, category: ['AssertionError', 'TimeoutError'].includes(error?.name) ? error.name : 'owned_fixture_failure' };
+  report.failure = { phase, reason: nativeMfaAssertionFailureCode(error), category: ['AssertionError', 'TimeoutError'].includes(error?.name) ? error.name : 'owned_fixture_failure' };
   process.exitCode = 1;
 } finally {
   let cleanupFailed = false;
@@ -513,7 +600,7 @@ try {
   if (callback) await new Promise(done => callback.server.close(done));
   if (privateDirectory) { try { await rm(privateDirectory, { recursive: true, force: true }); } catch { cleanupFailed = true; report.passed = false; process.exitCode = 1; } }
   report.cleanup = cleanupFailed ? 'failed' : container ? 'owned_engine_volume_and_private_inputs_removed' : 'no_engine_created';
-  pending.clear(); results.clear(); seeds.clear(); usedCodes.clear();
+  pending.clear(); results.clear(); seeds.clear(); usedCodes.clear(); consoleRefreshBindings.clear();
   report.finishedAt = new Date().toISOString(); await mkdir(output, { recursive: true });
   await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
 }

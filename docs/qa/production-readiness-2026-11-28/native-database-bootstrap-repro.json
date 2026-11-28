@@ -1,0 +1,16 @@
+{
+  "scope": "owned_local_postgresql17.11_source_sql_reproduction",
+  "actualServerVersionNum": 170011,
+  "exactCompiledAndSourceManifestMatched": true,
+  "actualExactSourceSqlFilesApplied": 15,
+  "migrationRows": 15,
+  "reserved007008Absent": true,
+  "ownedTemporaryClusterCleaned": true,
+  "dockerOrIamAcceptanceClaimed": false,
+  "localUnixSocketReproduction": "NOT RUN successfully: owned socket-only cluster startup refused; this failure is retained and not a passing Docker startup reproduction",
+  "officialSource": {
+    "url": "https://raw.githubusercontent.com/docker-library/postgres/master/docker-entrypoint.sh",
+    "sha256": "48647812e68165e2943abe82a1a7cb8364d6e9f8b6b6aefc179868b66a327c46",
+    "behavior": "Temporary initialization server listens only on Unix socket, then stops before final server exec; independently read, not claimed to be the exact running image layer"
+  }
+}

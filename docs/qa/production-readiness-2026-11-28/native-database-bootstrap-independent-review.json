@@ -1,0 +1,42 @@
+{
+  "contract": "accesslobby.native-database-recovery-bootstrap-independent-review.v1",
+  "scope": "Finite bootstrap/readiness/diagnostic source correction only; prior full recovery review remains separately scoped",
+  "sourceManifestSha256": "7e0d9256ee4e434c4e969c20e00625cc27c135b3706d0983d614de537000dda6",
+  "baseSource": "2ef68574b9df37c3f20fe99c10ec7a259b3b5a39",
+  "files": [
+    {
+      "path": "infra/scripts/iam-database-recovery.mjs",
+      "sha256": "f5fee695cc757f6773ed2527bac28545f0ae784261262ae91d933a56bff84e6b",
+      "priorSha256": "e3fa7a75415277739c6cba31af1afbbe9c1832a7b6b42dc63e973f06a778bbb6"
+    },
+    {
+      "path": "infra/scripts/iam-database-recovery.test.mjs",
+      "sha256": "f577a56362112d66b02aafde6111d2c575b085a38c341699381e73dfed82db10",
+      "priorSha256": "c60840e04c42de26e42e684404b3960cbf9cd83a2d90df0ef210b35a73ce4d87"
+    }
+  ],
+  "sourceVerdict": "NO BLOCKER",
+  "reviewed": [
+    "Final authenticated TCP127readiness with a protected0600passfile excludes the officialentrypoint temporary socket-only initializationserver; no password argument or weakened hosttrust.",
+    "Generated exact-label ownedcontainer and fixedsource/restore database constraints retained.",
+    "Runtime qualificationpassword entirely48randombytes/base64url; DB/bootstrap remain32randombytes, no fixed credentialprefix or actualcredential published.",
+    "Command diagnostics expose only fixed kind/exit/signal/error enum and PostgreSQL5-characterSQLSTATE; no SQL/argv/stdout/stderr/private values.",
+    "Source migration stage/progress/hash counters are bounded fixed metadata; cleanup and original failure preservation unchanged."
+  ],
+  "independentChecks": {
+    "nodeSourceTests": 4,
+    "pythonSourceAndActualTlsCryptoTransportTests": 4,
+    "failed": 0,
+    "skipped": 0,
+    "nodeSyntaxAndWhitespace": "PASS"
+  },
+  "remainingBoundaries": [
+    "Original generic CI command/SQLSTATE remains unproven; TCP-readiness source fix closes an actual hazard, not retroactive proof of that failure.",
+    "No actual Docker/native database restore run by this reviewer.",
+    "GitGuardian classification remains pending the actual successor check; no ignore/history/check policy changes."
+  ],
+  "sourceEdits": false,
+  "liveAccess": false,
+  "reviewedAt": "2026-11-28T22:39:01Z",
+  "effortScope": "Review22:38:31\u201322:39:01 occurs inside the worker continuous human-fix interval; do not add a duplicate overlapping worker interval."
+}

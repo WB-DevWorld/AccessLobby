@@ -1,0 +1,29 @@
+{
+  "contract": "accesslobby.native-database-bootstrap-review.v1",
+  "reviewer": "/root",
+  "files": [
+    {
+      "path": "infra/scripts/iam-database-recovery.mjs",
+      "sha256": "f5fee695cc757f6773ed2527bac28545f0ae784261262ae91d933a56bff84e6b",
+      "priorSha256": "e3fa7a75415277739c6cba31af1afbbe9c1832a7b6b42dc63e973f06a778bbb6",
+      "bytes": 26920
+    },
+    {
+      "path": "infra/scripts/iam-database-recovery.test.mjs",
+      "sha256": "f577a56362112d66b02aafde6111d2c575b085a38c341699381e73dfed82db10",
+      "priorSha256": "c60840e04c42de26e42e684404b3960cbf9cd83a2d90df0ef210b35a73ce4d87",
+      "bytes": 4018
+    }
+  ],
+  "reviewed": [
+    "Authenticated final TCP server readiness; private0600passfile; no auth trust or credentials in argv",
+    "Unique owned accounts and all three per-run cryptographic random credentials",
+    "Bounded SQLSTATE/exit-only diagnostics; raw SQL/argv/error data never reported",
+    "Original failure remains unproven and nativeDocker/fullIAM proof still required",
+    "Every original inventory/crypto/restore/fresh signed identity/ownership cleanup gate retained"
+  ],
+  "sourceResult": "PASS: finite integration review",
+  "nativeDockerResult": "NOT RUN: successorCI remains required",
+  "gitGuardianFinding": 42405129,
+  "gitGuardianResult": "NOT RUN after correction; no ignore/check spoof/history rewrite/live credential rotation"
+}

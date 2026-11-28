@@ -144,6 +144,39 @@ export async function assertNativeOtpChallenge(page, response, issuer) {
   await noCompletion(page);
 }
 
+/** Keep execution IDs in memory only. A correct factor may enter a distinct
+ * native OTP execution copied from the original primary flow; repeating the
+ * same execution is refusal, not a reason to submit more codes blindly. */
+export async function nativeOtpExecution(page, issuer) {
+  const form = await nativeForm(page, '#kc-otp-login-form', issuer, ['/login-actions/authenticate']);
+  const action = parseUrl(await form.getAttribute('action'), page.url());
+  const execution = action.searchParams.get('execution');
+  assert(action.searchParams.getAll('execution').length === 1 &&
+    typeof execution === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(execution),
+  'Expected one native OTP execution');
+  return execution;
+}
+
+/** Pinned keycloak.v2 uses field.input(name=username) and therefore the
+ * input-error-username container; the base theme's input-error is different. */
+export async function assertNativePasswordRefusal(page, response, issuer) {
+  nativeDocument(page, response, issuer, ['/protocol/openid-connect/auth', '/login-actions/authenticate', '/login-actions/restart']);
+  const form = await nativeForm(page, '#kc-form-login', issuer, ['/login-actions/authenticate']);
+  for (const selector of ['#username', '#password', '#kc-login']) {
+    const input = form.locator(selector);
+    assert(await input.count() === 1 && await input.isVisible() && await input.isEnabled(), 'Expected a usable native password refusal form');
+  }
+  const error = page.locator('#input-error-username');
+  // Owned master intentionally retains its native stock theme. The platform
+  // realm selects AccessLobby's exact translation; do not treat generic error
+  // text or another realm's message as a credential-refusal proof.
+  const expected = new URL(issuer).pathname === '/realms/master' ? 'Invalid username or password.'
+    : 'The username, email or password is incorrect.';
+  assert(await error.count() === 1 && await error.isVisible() &&
+    (await error.innerText()).trim() === expected, 'Expected native password refusal');
+  await noCompletion(page);
+}
+
 /** Presence of this form never counts as enrollment or authentication success. */
 export async function assertNativeOtpEnrollment(page, response, issuer) {
   const paths = ['/protocol/openid-connect/auth', '/login-actions/authenticate', '/login-actions/required-action'];
@@ -168,7 +201,9 @@ export async function assertNativeOtpEnrollment(page, response, issuer) {
 export async function assertNativeOtpRefusal(page, response, issuer, { enrollment = false } = {}) {
   if (enrollment) await assertNativeOtpEnrollment(page, response, issuer);
   else await assertNativeOtpChallenge(page, response, issuer);
-  const error = page.locator('#input-error-otp-code');
+  // Native keycloak.v2 login-otp uses field.input name=otp (field.ftl
+  // renders input-error-otp); configure-totp has its own otp-code error.
+  const error = page.locator(enrollment ? '#input-error-otp-code' : '#input-error-otp');
   assert(await error.count() === 1 && await error.isVisible(), 'Expected a visible native OTP refusal');
   const text = (await error.innerText()).trim();
   assert(['Invalid authenticator code.', 'Please specify authenticator code.'].includes(text), 'Expected the native OTP refusal reason');
@@ -195,8 +230,112 @@ export async function nativeMfaBrowserDiagnostic(page, response, issuer, callbac
       usernameVisible: await visible('#username'), passwordVisible: await visible('#password'), loginVisible: await visible('#kc-login'),
       otpChallengeVisible: await visible('#kc-otp-login-form'), enrollmentVisible: await visible('#kc-totp-settings-form'),
       passwordActionVisible: await visible('#kc-passwd-update-form'),
-      nativeErrorVisible: await visible('#input-error, #input-error-otp-code, .pf-v5-c-alert.pf-m-danger, .alert-error'),
+      nativeErrorVisible: await visible('#input-error, #input-error-username, #input-error-password, #input-error-otp, #input-error-otp-code, .pf-v5-c-alert.pf-m-danger, .alert-error'),
       completedHeadingVisible: await page.getByRole('heading', { name: 'MFA sign-in complete', exact: true }).isVisible(),
       deniedHeadingVisible: await page.getByRole('heading', { name: 'Additional authentication required', exact: true }).isVisible() };
   } catch { return { inspected: false }; }
+}
+
+
+const assertionRefusals = new Map([
+  ['Expected a successful native MFA challenge document', 'native_mfa_document_status'],
+  ['Expected native MFA HTML', 'native_mfa_document_type'],
+  ['MFA challenge left its expected issuer path', 'native_mfa_issuer_path'],
+  ['Expected one visible native MFA form', 'native_mfa_form_visibility'],
+  ['Expected a native MFA POST', 'native_mfa_form_method'],
+  ['Expected a bounded native MFA form action', 'native_mfa_form_action'],
+  ['MFA form action left its issuer', 'native_mfa_form_origin'],
+  ['Expected a usable native OTP input', 'native_otp_input'],
+  ['Expected a usable native OTP submit', 'native_otp_submit'],
+  ['Expected a usable native enrollment input', 'native_enrollment_input'],
+  ['Expected a usable native enrollment submit', 'native_enrollment_submit'],
+  ['Expected the native fixture enrollment secret', 'native_enrollment_secret_profile'],
+  ['Expected a visible native authenticator setup method', 'native_enrollment_method'],
+  ['MFA challenge unexpectedly exposed a completed or unrelated action', 'native_mfa_unrelated_action'],
+  ['Expected a visible native OTP refusal', 'native_otp_refusal_visibility'],
+  ['Expected one native OTP execution', 'native_otp_execution_binding'],
+  ['Expected a usable native password refusal form', 'native_password_refusal_form'],
+  ['Expected native password refusal', 'native_password_refusal_reason'],
+  ['Valid native factor did not advance authentication', 'native_valid_factor_not_accepted'],
+  ['Valid native enrollment did not advance authentication', 'native_valid_enrollment_not_accepted'],
+  ['Native token issuer binding failed', 'native_token_issuer_binding'],
+  ['Native token subject/client binding failed', 'native_token_subject_client_binding'],
+  ['Native ID audience binding failed', 'native_id_audience_binding'],
+  ['Native original nonce binding failed', 'native_original_nonce_binding'],
+  ['Native token deadline binding failed', 'native_token_deadline_binding'],
+  ['Native signed access subject binding failed', 'native_access_subject_binding'],
+  ['Native console profile was not the built-in master client', 'native_console_profile_refused'],
+  ['Native console signed session binding failed', 'native_console_session_binding'],
+  ['Native console whoami authority refused', 'native_console_authority_refused'],
+  ['Native console access subject conflicted', 'native_console_subject_conflicted'],
+  ['Native console access assurance conflicted', 'native_console_assurance_conflicted'],
+  ['Native console refresh lineage refused', 'native_console_refresh_lineage_refused'],
+  ['Expected the native lightweight master console profile', 'native_console_lightweight_profile_refused'],
+  ['Expected signed native ID assurance level two', 'native_id_assurance_not_two'],
+  ['Expected signed native access assurance level two', 'native_access_assurance_not_two'],
+  ['Expected the native OTP refusal reason', 'native_otp_refusal_reason'],
+  ['Authentication did not complete', 'native_callback_not_completed'],
+  ['Owned native factor is unavailable', 'native_factor_not_available'],
+  ['Wrong enrollment factor produced authorization', 'native_invalid_enrollment_authorized'],
+  ['Wrong factor produced authorization', 'native_invalid_factor_authorized'],
+  ['Missing factor produced authorization', 'native_missing_factor_authorized'],
+]);
+
+/** Map only reviewed fixed assertion messages; arbitrary exception contents
+ * never enter artifacts, even if a private library embeds input in them. */
+export function nativeMfaAssertionFailureCode(error) {
+  try {
+    const name = error?.name, message = error?.message;
+    return name === 'AssertionError' && assertionRefusals.has(message)
+      ? assertionRefusals.get(message) : 'native_assertion_unclassified';
+  } catch { return 'native_assertion_unclassified'; }
+}
+
+
+/** Fixed JWT refusal metadata only; never reflect token/error/claim contents. */
+export function nativeMfaJwtFailureCode(error) {
+  try {
+    const code = error?.code, claim = error?.claim, reason = error?.reason;
+    if (code === 'ERR_JWT_CLAIM_VALIDATION_FAILED' && ['iss', 'sub', 'iat', 'exp', 'aud', 'nonce'].includes(claim)) {
+      return 'native_jwt_' + (reason === 'missing' ? 'missing_' : 'invalid_') + claim;
+    }
+    return new Map([['ERR_JWT_EXPIRED', 'native_jwt_expired'], ['ERR_JWS_SIGNATURE_VERIFICATION_FAILED', 'native_jwt_signature_refused'],
+      ['ERR_JWKS_NO_MATCHING_KEY', 'native_jwt_key_refused']]).get(code) ?? 'native_jwt_unclassified';
+  } catch { return 'native_jwt_unclassified'; }
+}
+
+/** Inputs are already signature/issuer/time verified. Only the deliberately
+ * lightweight built-in master console uses its native bearer-authenticated
+ * whoami authority; AccessLobby API clients always keep signed access subjects.
+ * No raw identity/session/authority object is returned to public evidence. */
+export function assertNativeMfaTokenBinding({ id, access, actor, issuer, nonce, consoleProfile = false,
+  authority, priorSid, refresh = false }) {
+  const base = fixtureIssuer(issuer);
+  assert(id && access && actor && id.iss === issuer && access.iss === issuer, 'Native token issuer binding failed');
+  assert(typeof actor.user === 'string' && actor.user.length > 0 && id.sub === actor.user && access.azp === actor.client,
+    'Native token subject/client binding failed');
+  const audiences = Array.isArray(id.aud) ? id.aud : [id.aud];
+  assert(audiences.length === 1 && audiences[0] === actor.client && (id.azp === undefined || id.azp === actor.client),
+    'Native ID audience binding failed');
+  assert(typeof nonce === 'string' && nonce.length > 0 &&
+    (id.nonce === nonce || (consoleProfile === true && refresh === true && priorSid && id.nonce === undefined)), 'Native original nonce binding failed');
+  const now = Math.floor(Date.now() / 1000);
+  for (const claims of [id, access]) assert(Number.isSafeInteger(claims.iat) && claims.iat > 0 && claims.iat <= now &&
+    Number.isSafeInteger(claims.exp) && claims.exp > now && claims.exp > claims.iat, 'Native token deadline binding failed');
+  if (!consoleProfile) {
+    assert(access.sub === id.sub, 'Native signed access subject binding failed');
+    return { assuranceSource: 'signed_access_token' };
+  }
+  assert(actor.realm === 'master' && actor.client === 'security-admin-console' && base.pathname === '/realms/master',
+    'Native console profile was not the built-in master client');
+  assert(id.acr === '2', 'Expected signed native ID assurance level two');
+  assert(typeof id.sid === 'string' && id.sid.length > 0 && id.sid.length <= 512 && access.sid === id.sid &&
+    (priorSid === undefined || priorSid === id.sid), 'Native console signed session binding failed');
+  assert(authority?.status === 200 && authority.userId === actor.user && authority.realm === 'master' &&
+    Array.isArray(authority.realm_access?.master) && authority.realm_access.master.includes('admin'),
+    'Native console whoami authority refused');
+  assert(access.sub === undefined || access.sub === id.sub, 'Native console access subject conflicted');
+  assert(access.acr === undefined || access.acr === '2', 'Native console access assurance conflicted');
+  return { assuranceSource: 'signed_id_and_native_console_whoami', nativeConsoleAuthorityVerified: true,
+    nativeConsoleSignedSessionBound: true };
 }

@@ -81,6 +81,9 @@ export async function assertNativeResetAcknowledgement(tab, response, issuer) {
  * CookiePathResolver uses /realms/{realm}/, so cookies(issuer) would exclude
  * these cookies at the issuer URL without its trailing slash.26.7.4 also signs
  * and base64-encodes AUTH_SESSION_ID; it is not a raw root-session identifier.
+ * Native loopback HTTP may store Secure cookies that URL-scoped Playwright
+ * queries exclude. Inspect this owned context's stored cookies, then require
+ * the exact issuer host and realm path; never treat URL applicability as proof.
  * Keep only the engine-issued SHA384 root hash and the exact form's tab ID.
  * The later native HS512 acceptance authenticates the action before its root
  * is compared with this hash. No cookie decoding supplies token authority. */
@@ -92,20 +95,31 @@ export async function nativeResetSessionBinding(tab, response, issuer, clientId,
   const action = new URL(await form.getAttribute('action'), tab.url());
   assert(action.origin === base.origin && !action.username && !action.password && !action.hash &&
     action.pathname === base.pathname + '/login-actions/reset-credentials', 'Native reset form left its owned issuer action');
-  const cookies = await tab.context().cookies(tab.url());
+  const cookies = await tab.context().cookies();
+  const applicable = await tab.context().cookies(tab.url());
   const sessions = cookies.filter(value => value.name === 'AUTH_SESSION_ID');
   const hashes = cookies.filter(value => value.name === 'KC_AUTH_SESSION_HASH');
+  // Native CookieProvider may quote a standard-base64 cookie value. Pinned
+  // authChecker.js removes exactly one balanced pair; never decode escapes or
+  // percent encodings, or accept a different-length/different-alphabet hash.
+  const wireHash = hashes.length === 1 ? hashes[0].value : null;
+  const sessionHash = typeof wireHash === 'string' && /^[A-Za-z0-9+/]{64}$/.test(wireHash) ? wireHash
+    : typeof wireHash === 'string' && /^"[A-Za-z0-9+/]{64}"$/.test(wireHash) ? wireHash.slice(1, -1) : null;
   const tabId = action.searchParams.get('tab_id');
   const facts = { authSessionCookiePresent: sessions.length === 1 && sessions[0].value.length > 0 && sessions[0].value.length <= 4096,
     authSessionHashCookiePresent: hashes.length === 1,
-    authSessionHashIsSha384: hashes.length === 1 && /^[A-Za-z0-9+/]{64}$/.test(hashes[0].value),
+    authSessionHashIsSha384: sessionHash !== null,
     cookieRealmPathMatched: sessions.length === 1 && hashes.length === 1 &&
       [sessions[0], hashes[0]].every(cookie => cookie.path === base.pathname + '/' && cookie.domain === base.hostname),
     formClientMatched: action.searchParams.getAll('client_id').length === 1 && action.searchParams.get('client_id') === clientId,
     formTabBounded: action.searchParams.getAll('tab_id').length === 1 && typeof tabId === 'string' && /^[A-Za-z0-9_-]{1,256}$/.test(tabId) };
-  record(facts);
+  record({ ...facts, authSessionCookieUrlApplicable: applicable.some(cookie => cookie.name === 'AUTH_SESSION_ID'),
+    authSessionHashCookieUrlApplicable: applicable.some(cookie => cookie.name === 'KC_AUTH_SESSION_HASH'),
+    authSessionCookieSecure: sessions.length === 1 && sessions[0].secure === true,
+    authSessionHashCookieSecure: hashes.length === 1 && hashes[0].secure === true,
+    authSessionHashQuoted: typeof wireHash === 'string' && /^"[A-Za-z0-9+/]{64}"$/.test(wireHash) });
   assert(Object.values(facts).every(value => value === true), 'Native original reset session binding was unavailable');
-  return { rootSessionHash: hashes[0].value, tabId };
+  return { rootSessionHash: sessionHash, tabId };
 }
 
 /** The supplied authority must validate the exact token before returning its

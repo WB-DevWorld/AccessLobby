@@ -1,4 +1,5 @@
 import json
+import hashlib
 import unittest
 from pathlib import Path
 
@@ -62,6 +63,29 @@ class KeycloakThemeTests(unittest.TestCase):
                     "expiredActionTokenSessionExistsMessage", "invalidCodeMessage"):
             self.assertIn("sign-in again", values[key])
         self.assertIn("Return to your app", values["accountPasswordUpdatedMessage"])
+
+    def test_registration_override_only_gates_validators_with_the_native_password_field_condition(self) -> None:
+        # Pin the complete upstream template, not a hand-written replacement
+        # form. Reversing this one conditional must recover its exact bytes.
+        # Native browser CI separately proves absent-password registration has
+        # no JS error and the required native password action still completes.
+        template = (THEME / "register.ftl").read_text()
+        notice, body = template.split("-->\n", 1)
+        self.assertIn("Keycloak26.7.4", notice)
+        self.assertIn("SPDX-License-Identifier: Apache-2.0", notice)
+        self.assertIn("https://github.com/keycloak/keycloak/blob/26.7.4/", notice)
+        guarded = ('        <#if passwordRequired??>\n'
+                   '            <@validator.templates/>\n'
+                   '            <@validator.script field="password"/>\n'
+                   '        </#if>')
+        native = ('        <@validator.templates/>\n'
+                  '        <@validator.script field="password"/>')
+        self.assertEqual(body.count(guarded), 1)
+        self.assertIn('<#if passwordRequired?? && (attribute.name == \'username\' || '
+                      '(attribute.name == \'email\' && realm.registrationEmailAsUsername))>', body)
+        restored = body.replace(guarded, native)
+        self.assertEqual(hashlib.sha256(restored.encode()).hexdigest(),
+                         "75661cb29cd3139aa7b8bcfed5bad9192cb3a2f4788f88c98777f0888725dc24")
 
 
 if __name__ == "__main__":

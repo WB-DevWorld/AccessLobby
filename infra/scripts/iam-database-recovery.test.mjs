@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nativeClaims, imageIdentity, ownedIdentity, finalOutcome } from './iam-database-recovery.mjs';
+import { nativeClaims, imageIdentity, ownedIdentity, finalOutcome, commandFailure } from './iam-database-recovery.mjs';
 
 const issuer = 'http://127.0.0.1:18081/realms/al-recovery-owned';
 const expected = { issuer, client: 'accesslobby-recovery-fixture', nonce: 'owned-nonce', now: 1000 };
@@ -38,4 +38,18 @@ test('failed cleanup cannot overwrite the original failed stage or create a pass
   assert.equal(finalOutcome({}, failed, []).passed, false);
   assert.equal(finalOutcome({}, undefined, []).passed, true);
   assert.throws(() => finalOutcome({}, undefined, ['raw private response!']));
+});
+
+test('native command diagnostics retain fixed SQLSTATE/status only and never private process details', () => {
+  const privateValue = 'PRIVATE_FIXTURE_PASSWORD_AND_DATABASE';
+  const error = { code: 2, signal: 'SIGTERM', message: privateValue, stdout: privateValue,
+    stderr: 'FATAL:  57P01\n' + privateValue, command: privateValue, args: [privateValue] };
+  assert.deepEqual(commandFailure(error, 'postgres'), { kind: 'postgres', exitCode: 2, signal: 'SIGTERM', sqlState: '57P01' });
+  assert(!JSON.stringify(commandFailure(error, 'postgres')).includes(privateValue));
+  assert.deepEqual(commandFailure({ code: 'ENOENT', stderr: 'ERROR:  42P01\n' + privateValue }, 'postgres'),
+    { kind: 'postgres', code: 'ENOENT', sqlState: '42P01' });
+  assert.deepEqual(commandFailure({ ...error, stderr: 'FATAL: password authentication failed for ' + privateValue }, 'postgres'),
+    { kind: 'postgres', exitCode: 2, signal: 'SIGTERM' });
+  assert.deepEqual(commandFailure(error, 'docker'), { kind: 'docker', exitCode: 2, signal: 'SIGTERM' });
+  assert.deepEqual(commandFailure({ code: privateValue, signal: privateValue, stderr: privateValue }, 'storage'), { kind: 'storage' });
 });

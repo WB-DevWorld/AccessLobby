@@ -18,6 +18,21 @@ const labelName = 'accesslobby.database-recovery-fixture';
 const contract = 'accesslobby.native-database-recovery.v1';
 const sha = value => createHash('sha256').update(value).digest('hex');
 const idPattern = /^[a-f0-9]{64}$/;
+export function commandFailure(error, kind) {
+  assert(['postgres', 'docker', 'git', 'storage', 'other'].includes(kind));
+  const result = { kind };
+  if (Number.isInteger(error?.code) && error.code >= 0 && error.code <= 255) result.exitCode = error.code;
+  else if (['ENOENT', 'EACCES', 'ETIMEDOUT', 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'].includes(error?.code)) result.code = error.code;
+  if (['SIGTERM', 'SIGKILL'].includes(error?.signal)) result.signal = error.signal;
+  if (kind === 'postgres') {
+    // VERBOSITY=sqlstate makes this a fixed SQLSTATE rather than a message.
+    // Never serialize stderr, SQL, argv, database names or private field values.
+    const output = typeof error?.stderr === 'string' ? error.stderr.slice(0, 8192) : '';
+    const state = /(?:^|\n)(?:psql: (?:error: )?)?(?:ERROR|FATAL|PANIC):\s+([0-9A-Z]{5})(?:\s|$)/.exec(output)?.[1];
+    if (state) result.sqlState = state;
+  }
+  return result;
+}
 export function imageIdentity(value) {
   assert.match(value, /^sha256:[a-f0-9]{64}$/); return value;
 }
@@ -52,11 +67,12 @@ export async function main() {
   const tag = randomUUID(), resources = [], contexts = [], pending = new Map(), results = new Map();
   const checks = report.checks, deadline = Date.now() + 600000;
   let phase = 'prerequisites', privateDirectory, browser, callbackServer, apiChild, callbackOrigin;
-  let pg, image, source, issuer, base, apiOrigin, adminToken, originalError, cleaning = false, dockerReady = false;
+  let pg, pgPassFile, image, source, issuer, base, apiOrigin, adminToken, originalError, cleaning = false, dockerReady = false;
   const secret = randomBytes(32).toString('hex'), bootstrap = randomBytes(32).toString('hex');
-  const userPassword = 'Recovery1!' + randomBytes(24).toString('hex');
+  const userPassword = randomBytes(48).toString('base64url');
   const client = 'accesslobby-recovery-fixture', realm = 'al-recovery-' + tag;
-  const username = 'al-recovery-person', dbUser = 'alrecovery';
+  const bootstrapName = 'al-recovery-admin-' + tag;
+  const username = 'al-recovery-person-' + tag, dbUser = 'alrecovery';
   const sourceDbs = { identity: 'al_recovery_identity_before', iam: 'al_recovery_iam_before' };
   const restoreDbs = { identity: 'al_recovery_identity_after', iam: 'al_recovery_iam_after' };
   const output = resolve(process.env.IAM_DATABASE_RECOVERY_OUTPUT ?? 'artifacts/iam-database-recovery');
@@ -69,7 +85,12 @@ export async function main() {
       env: { PATH: process.env.PATH, HOME: homedir(), LANG: 'C.UTF-8',
         ...(process.env.CI === undefined ? {} : { CI: process.env.CI }),
         ...(process.env.GITHUB_ACTIONS === undefined ? {} : { GITHUB_ACTIONS: process.env.GITHUB_ACTIONS }) } })).stdout.trim(); }
-    catch { throw new Error('owned_command_failed'); } // Never export raw argv/stdout/stderr.
+    catch (error) {
+      const failure = new Error('owned_command_failed');
+      failure.diagnostic = commandFailure(error, program === 'docker' ? args.includes('psql') ? 'postgres' : 'docker' :
+        program === 'git' ? 'git' : program === 'python3' ? 'storage' : 'other');
+      throw failure;
+    } // Never export raw argv/stdout/stderr.
   }
   const docker = (args, maximum) => command('docker', args, maximum);
   async function own(container) {
@@ -86,13 +107,14 @@ export async function main() {
   }
   async function sql(database, statement) {
     await own(pg);
-    return docker(['exec', pg, 'psql', '--no-psqlrc', '--no-password', '--username=' + dbUser, '--dbname=' + database,
-      '--tuples-only', '--no-align', '--set=ON_ERROR_STOP=1', '--command=' + statement], 30000);
+    return docker(['exec', '--env', 'PGPASSFILE=' + pgPassFile, pg, 'psql', '--no-psqlrc', '--no-password', '--quiet',
+      '--host=127.0.0.1', '--port=5432', '--username=' + dbUser, '--dbname=' + database,
+      '--tuples-only', '--no-align', '--set=ON_ERROR_STOP=1', '--set=VERBOSITY=sqlstate', '--command=' + statement], 30000);
   }
   async function token() {
     if (adminToken) return adminToken;
     const response = await request(base + '/realms/master/protocol/openid-connect/token', { method: 'POST',
-      body: new URLSearchParams({ client_id: 'admin-cli', grant_type: 'password', username: 'al-recovery-admin', password: bootstrap }) });
+      body: new URLSearchParams({ client_id: 'admin-cli', grant_type: 'password', username: bootstrapName, password: bootstrap }) });
     assert.equal(response.status, 200); const value = await response.json(); assert.equal(typeof value.access_token, 'string');
     adminToken = value.access_token; return adminToken;
   }
@@ -103,7 +125,7 @@ export async function main() {
   }
   async function engine(database, pgPort, suffix) {
     const env = join(privateDirectory, 'iam-' + suffix + '.env');
-    await writeFile(env, ['KC_BOOTSTRAP_ADMIN_USERNAME=al-recovery-admin', 'KC_BOOTSTRAP_ADMIN_PASSWORD=' + bootstrap,
+    await writeFile(env, ['KC_BOOTSTRAP_ADMIN_USERNAME=' + bootstrapName, 'KC_BOOTSTRAP_ADMIN_PASSWORD=' + bootstrap,
       'KC_DB=postgres', 'KC_DB_USERNAME=' + dbUser, 'KC_DB_PASSWORD=' + secret, 'KC_DB_URL_HOST=127.0.0.1',
       'KC_DB_URL_PORT=' + pgPort, 'KC_DB_URL_DATABASE=' + database].join('\n') + '\n', { flag: 'wx', mode: 0o600 });
     const container = await docker(['create', '--name', 'al-recovery-' + suffix + '-' + tag, '--label', labelName + '=' + tag,
@@ -185,17 +207,32 @@ export async function main() {
     phase = 'postgres_start';
     pg = await docker(['create', '--name', 'al-recovery-pg-' + tag, '--label', labelName + '=' + tag,
       '--env-file', pgEnv, '-p', '127.0.0.1:' + pgPort + ':5432', '--memory', '768m', pgImage]);
-    assert.match(pg, idPattern); resources.push(pg); await own(pg); await docker(['start', pg]);
+    assert.match(pg, idPattern); resources.push(pg); await own(pg);
+    // The official image briefly runs a Unix-socket-only initialization server.
+    // TCP readiness with an owned private passfile observes the final server;
+    // no weak host trust rule or password in an argument is needed.
+    const passfile = join(privateDirectory, 'pgpass'); pgPassFile = '/tmp/al-recovery-pgpass-' + tag;
+    await writeFile(passfile, '127.0.0.1:5432:*:' + dbUser + ':' + secret + '\n', { flag: 'wx', mode: 0o600 });
+    await docker(['cp', passfile, pg + ':' + pgPassFile]); await docker(['start', pg]);
     let ready = false; const pgDeadline = Date.now() + 60000;
     while (Date.now() < pgDeadline) {
       try { if (await sql('postgres', "SELECT current_setting('server_version_num')") === '170011') { ready = true; break; } } catch {}
       await new Promise(done => setTimeout(done, 250));
     }
     assert(ready, 'Owned PostgreSQL17.11 readiness failed'); report.serverVersionNum = 170011;
+    checks.finalPostgresTcpReadiness = true;
+    phase = 'source_database_creation';
     for (const name of Object.values(sourceDbs)) await sql('postgres', 'CREATE DATABASE ' + name);
+    checks.newSourceDatabasesCreated = true; phase = 'identity_manifest_import';
     const { migrationFiles } = await import(pathToFileURL(join(repository, 'apps/api/dist/migration-files.js')).href);
     assert.equal(migrationFiles.length, 15); assert(migrationFiles.every(name => /^\d{3}_[a-z0-9_]+\.sql$/.test(name) && !/^(007|008)_/.test(name)));
-    for (const file of migrationFiles) await sql(sourceDbs.identity, await readFile(join(repository, 'apps/api/migrations', file), 'utf8'));
+    report.identityMigrations = { expected: 15, applied: 0, manifestSha256: sha(JSON.stringify(migrationFiles)) };
+    phase = 'identity_migration_apply';
+    for (const file of migrationFiles) {
+      report.identityMigrations.currentVersion = file.slice(0, 3);
+      await sql(sourceDbs.identity, await readFile(join(repository, 'apps/api/migrations', file), 'utf8'));
+      report.identityMigrations.applied++;
+    }
     checks.actualIdentityMigrationsApplied = true;
     callbackServer = createServer(async (request, response) => {
       try {
@@ -258,7 +295,9 @@ export async function main() {
     assert.equal(await sql(restoreDbs.identity, 'SELECT count(*) FROM iam_subject_links'), '1');
     checks.noAdditionalPersonOrLink = true; checks.credentialClientAndRealmKeysRecoveredByActualLogin = true;
   } catch (error) {
-    originalError = { phase, category: ['AssertionError', 'TimeoutError', 'AbortError'].includes(error?.name) ? error.name : 'owned_rehearsal_failure' };
+    originalError = { phase, category: ['AssertionError', 'TimeoutError', 'AbortError'].includes(error?.name) ? error.name :
+      ['ERR_MODULE_NOT_FOUND', 'ERR_UNSUPPORTED_DIR_IMPORT', 'ERR_REQUIRE_ESM', 'ENOENT', 'EACCES'].includes(error?.code) ? error.code : 'owned_rehearsal_failure',
+      ...(error?.diagnostic ? { command: error.diagnostic } : {}) };
   } finally {
     cleaning = true; const failures = [];
     const clean = async (name, action) => { try { await action(); } catch { failures.push(name); } };

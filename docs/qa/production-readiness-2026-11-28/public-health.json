@@ -26,5 +26,27 @@
     "build": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
     "cacheControl": "no-store, no-cache, must-revalidate",
     "scope": "public published worker only; no application/installed acceptance"
-  }
+  },
+  "subsequentPublicObservations": [
+    {
+      "observedAt": "2026-11-28T23:05:31Z",
+      "scope": "public_health_and_source_only",
+      "liveMutation": false,
+      "featureAcceptanceClaimed": false,
+      "live": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+        }
+      },
+      "ready": {
+        "status": 200,
+        "body": {
+          "status": "ready",
+          "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+        }
+      }
+    }
+  ]
 }
