@@ -276,6 +276,10 @@ def native(image):
                 refused = True
             finally:
                 adapter.renderer.validate_tls = original_validation
+            fences.setdefault("caseEvidence", {})[name] = {
+                "cryptoValidationReached": state["called"], "sourceRefusalObserved": refused,
+                "ownedOutputAbsent": not destination.exists(),
+            }
             require(state["called"] and refused and not destination.exists(), "post_validation_fence_required")
 
         phase = "atomic_leaf_race"

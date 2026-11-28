@@ -52,6 +52,8 @@ The reader uses the protected local `/run/docker.sock` explicitly and inspects o
 
 The current path, bind root, mount and leaf are checked again around stable reads and after real cryptographic validation. A restart, changed namespace/mapping, covering mount or even an identical-byte atomic leaf replacement refuses the operation and cleans only its owned output. Unsupported cgroup/mount layout, a non-bind storage path, missing process permissions or unsafe container-side ancestry remains a blocker. Do not weaken the checks or invent an unqualified fallback. A fresh invocation after an ordinary manager change must establish a new complete baseline.
 
+The configured mount list is compared as complete entries independently of its outer return order. Every field, duplicate count, JSON type and nested array order remains significant; kernel mount identity is still checked separately. An order-only presentation change is not treated as a replaced mount.
+
 Successful synthetic CI establishes the implementation's checks, not compatibility with the operator host. Record only categorical outcomes from actual host execution. The original manager/store must remain unchanged, and private-console acceptance is still required separately.
 
 ### Metadata-only diagnosis of a source refusal

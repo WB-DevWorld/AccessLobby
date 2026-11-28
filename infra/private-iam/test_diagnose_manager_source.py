@@ -220,6 +220,14 @@ class ManagerMetadataDiagnosticTests(unittest.TestCase):
                 self.assertEqual(report["reason"], "manager_mount_changed")
                 self.assertEqual(report["stage"], "docker_mount_fence" if kind == "docker" else "covering_mount_fence")
 
+    def test_diagnostic_uses_the_same_complete_mount_order_comparison(self):
+        fixture = self.fixture("nested")
+        fixture.inspections[1]["Mounts"].reverse()
+        report = fixture.run()
+        self.safe(report)
+        self.assertTrue(report["completed"])
+        self.assertTrue(report["checks"]["dockerMountsStable"])
+
     def test_manager_process_namespace_change_refuses_before_second_inspection(self):
         fixture = self.fixture()
         fixture.namespaces[1] = "mnt:[777777]"

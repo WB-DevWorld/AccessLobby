@@ -163,7 +163,7 @@ class _Probe:
         self.checks["dockerIdentityStable"] = all(current[key] == self.baseline[key] for key in ("State", "Id", "Image", "RestartCount"))
         self.require(self.checks["dockerIdentityStable"], "manager_process_changed")
         self.stage("docker_mount_fence")
-        self.checks["dockerMountsStable"] = current["Mounts"] == self.baseline["Mounts"]
+        self.checks["dockerMountsStable"] = manager._docker_mounts_snapshot(current["Mounts"]) == manager._docker_mounts_snapshot(self.baseline["Mounts"])
         self.require(self.checks["dockerMountsStable"], "manager_mount_changed")
         self.stage("root_fence")
         root = os.open("root", os.O_PATH | os.O_DIRECTORY | os.O_CLOEXEC, dir_fd=self.proc_fd)

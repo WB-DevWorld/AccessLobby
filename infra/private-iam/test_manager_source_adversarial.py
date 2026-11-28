@@ -1,5 +1,6 @@
 """Independent source-boundary negatives; synthetic metadata only, no daemon/keys."""
 import importlib.util
+import copy
 import json
 import os
 import stat
@@ -120,6 +121,70 @@ class ManagerSourceAdversarialTests(unittest.TestCase):
         self.assertEqual(options["stderr"], subprocess.DEVNULL)
         self.assertLessEqual(options["timeout"], 5)
         self.assertFalse(options.get("shell", False))
+
+    def mount_fence(self, mounts):
+        source = object.__new__(manager.ManagerSource)
+        source.pid_fd, source.proc_fd = 123, 456
+        source.start, source.namespace, source.container_id = 987654321, "mnt:[100]", CID
+        source.baseline = {"Id": CID, "Image": "sha256:" + "c3" * 32, "RestartCount": 0,
+            "State": {"Running": True, "Pid": 4321, "StartedAt": "2026-11-28T12:00:00Z"},
+            "Mounts": self.mount_entries()}
+        source.path = STORAGE
+        mountinfo = b"20 1 0:20 / / rw - overlay overlay rw\n31 20 0:31 /traefik /etc/traefik rw - ext4 /dev/synthetic rw\n"
+        source.mount = manager._covering_mount(manager._mounts(mountinfo), STORAGE)
+        source.root_identity = ((1, 2), 20)
+        poll = Mock()
+        poll.poll.return_value = []
+        def metadata(_fd, name, _limit):
+            return stat_record() if name == "stat" else ("0::/docker/" + CID + "\n").encode() if name == "cgroup" else mountinfo
+        with patch.object(manager.select, "poll", return_value=poll), patch.object(manager, "_read_proc", side_effect=metadata), \
+                patch.object(manager, "_namespace", return_value=source.namespace), \
+                patch.object(manager, "_inspect", return_value={**source.baseline, "Mounts": mounts}), \
+                patch.object(manager.os, "open", return_value=789), patch.object(manager.os, "close"), \
+                patch.object(manager.os, "fstat", return_value=SimpleNamespace(st_dev=1, st_ino=2, st_mode=stat.S_IFDIR | 0o755, st_uid=0)), \
+                patch.object(manager, "_mount_id", return_value=20):
+            source._fence()
+
+    def mount_entries(self):
+        return [{"Type": "bind", "Source": "/synthetic/storage", "Destination": "/etc/traefik", "RW": True,
+                 "Propagation": "rprivate", "FixtureExtra": {"nested": ["first", "second"], "enabled": True}},
+                {"Type": "bind", "Source": "/synthetic/other", "Destination": "/run/other", "RW": False,
+                 "Propagation": "rprivate"}]
+
+    def test_same_full_docker_mount_entries_permuted_do_not_look_like_a_mount_change(self):
+        self.mount_fence(list(reversed(self.mount_entries())))
+
+    def test_mount_permutation_fix_preserves_every_entry_field_and_duplicate_count(self):
+        original = self.mount_entries()
+        cases = [original[:-1], original + [copy.deepcopy(original[0])],
+                 [copy.deepcopy(original[0]), copy.deepcopy(original[0])]]
+        for field, value in [("RW", False), ("Source", "/synthetic/replacement"),
+                             ("Destination", "/etc/traefik/acme.json"), ("Propagation", "rshared"),
+                             ("Type", "volume"), ("FixtureExtra", None)]:
+            changed = copy.deepcopy(original)
+            changed[0][field] = value
+            cases.append(changed)
+        changed = copy.deepcopy(original)
+        del changed[0]["FixtureExtra"]
+        cases.append(changed)
+        changed = copy.deepcopy(original)
+        changed[0]["FixtureExtra"]["nested"].reverse()
+        cases.append(changed)
+        changed = copy.deepcopy(original)
+        changed[0]["FixtureExtra"]["enabled"] = 1
+        cases.append(changed)
+        for mounts in cases:
+            with self.assertRaisesRegex(manager.Refusal, "^manager_mount_changed$"):
+                self.mount_fence(list(reversed(mounts)))
+
+    def test_full_mount_snapshot_keeps_duplicate_multiplicity_and_rejects_nonjson_values(self):
+        original = self.mount_entries()
+        duplicate = original + [copy.deepcopy(original[0])]
+        self.assertEqual(manager._docker_mounts_snapshot(duplicate), manager._docker_mounts_snapshot(list(reversed(duplicate))))
+        self.assertNotEqual(manager._docker_mounts_snapshot(original), manager._docker_mounts_snapshot(duplicate))
+        for mounts in (None, tuple(original), [{"FixtureExtra": float("nan")}], [{"FixtureExtra": object()}]):
+            with self.assertRaisesRegex(manager.Refusal, "^manager_mount_required$"):
+                manager._docker_mounts_snapshot(mounts)
 
     def test_fence_refuses_current_namespace_and_manager_generation_changes_before_opening_data(self):
         source = object.__new__(manager.ManagerSource)
