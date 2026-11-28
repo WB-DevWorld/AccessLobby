@@ -18,5 +18,13 @@
         "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
       }
     }
-  ]
+  ],
+  "webWorkerObservation": {
+    "recordedAt": "2026-11-28T21:15:10.687363+00:00",
+    "path": "/sw.js",
+    "status": 200,
+    "build": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+    "cacheControl": "no-store, no-cache, must-revalidate",
+    "scope": "public published worker only; no application/installed acceptance"
+  }
 }

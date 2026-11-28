@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-28T21:01:15Z",
-  "project_active_seconds": 6108,
-  "remaining_seconds": 253092,
+  "as_of": "2026-11-28T21:17:18Z",
+  "project_active_seconds": 7071,
+  "remaining_seconds": 252129,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -22,7 +22,7 @@
       ],
       "start": "2026-11-28T19:19:27Z",
       "end": null,
-      "last_observed_at": "2026-11-28T21:01:15Z",
+      "last_observed_at": "2026-11-28T21:17:18Z",
       "state": "active",
       "provenance": "Continuous observed active reconciliation, coding, review and orchestration through this checkpoint; parallel work counts once."
     },
@@ -568,10 +568,66 @@
       ],
       "lane": "budget-http-review",
       "start": "2026-11-28T20:59:41Z",
-      "end": null,
-      "last_observed_at": "2026-11-28T20:59:41Z",
-      "state": "active",
+      "end": "2026-11-28T21:02:03Z",
+      "last_observed_at": "2026-11-28T21:02:03Z",
+      "state": "paused",
       "provenance": "Worker-reported observed UTC interval; no unreported wait charged."
+    },
+    {
+      "interval_id": "budget-http-41",
+      "worker": "/root/round5_reference_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.05"
+      ],
+      "lane": "budget-http",
+      "start": "2026-11-28T20:54:38Z",
+      "end": "2026-11-28T21:01:09Z",
+      "last_observed_at": "2026-11-28T21:01:09Z",
+      "state": "paused",
+      "provenance": "Worker reported observed UTC boundary; no passive wait charged."
+    },
+    {
+      "interval_id": "requirements-42",
+      "worker": "/root/round5_directories",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01"
+      ],
+      "lane": "requirements",
+      "start": "2026-11-28T21:01:54Z",
+      "end": "2026-11-28T21:07:06Z",
+      "last_observed_at": "2026-11-28T21:07:06Z",
+      "state": "paused",
+      "provenance": "Worker reported observed UTC boundary; no passive wait charged."
+    },
+    {
+      "interval_id": "native-human-fix-43",
+      "worker": "/root/round5_web_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R2.02"
+      ],
+      "lane": "native-human-fix",
+      "start": "2026-11-28T21:10:04Z",
+      "end": "2026-11-28T21:16:07Z",
+      "last_observed_at": "2026-11-28T21:16:07Z",
+      "state": "paused",
+      "provenance": "Worker reported observed UTC boundary; no passive wait charged."
+    },
+    {
+      "interval_id": "published-image-audit-0001",
+      "worker": "/root/round5_reference_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03"
+      ],
+      "start": "2026-11-28T21:12:22Z",
+      "end": null,
+      "last_observed_at": "2026-11-28T21:12:22Z",
+      "state": "active",
+      "provenance": "Worker observed start; later unreported elapsed effort is not accrued."
     }
   ],
   "checkpoints": [
@@ -670,6 +726,42 @@
       "operation": "reconcile",
       "worker": "/root",
       "note": "Closed exactly reported agent phases and preserved explicit idle gaps. Root remains actively integrating/reviewing/qualifying code."
+    },
+    {
+      "as_of": "2026-11-28T21:12:39Z",
+      "project_active_seconds": 6792,
+      "remaining_seconds": 252408,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 6792,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 5214,
+        "/root/round5_person_relations": 4423,
+        "/root/round5_reference_receipts": 4645.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 3827
+      },
+      "operation": "reconcile",
+      "worker": "/root",
+      "note": "First implementation PR92 head50212322 is remote; actual first CI failure and source corrections underway. Independent interval boundaries reconciled."
+    },
+    {
+      "as_of": "2026-11-28T21:17:18Z",
+      "project_active_seconds": 7071,
+      "remaining_seconds": 252129,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 7071,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 5214,
+        "/root/round5_person_relations": 4423,
+        "/root/round5_reference_receipts": 4645.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4190
+      },
+      "operation": "observe",
+      "worker": "/root",
+      "note": "Corrected required browser installation ordering, explicit recorded staging PWA source/profile and native engine helper; exact first CI checkout tree equals50212322 tree. No guard removed."
     }
   ],
   "accounting_corrections": [

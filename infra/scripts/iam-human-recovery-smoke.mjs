@@ -30,10 +30,84 @@ const childEnv = { ...process.env, KC_BOOTSTRAP_ADMIN_PASSWORD: adminPassword };
 const output = resolve(process.env.IAM_HUMAN_OUTPUT ?? 'artifacts/iam-human-recovery');
 const report = { contract: 'accesslobby.iam-human-recovery-native.v1', disposable: true, scope: 'isolated_iam_only',
   deployedMailProviderTested: false, protectedPilotRecoveryTested: false, stagingQualified: false, productionQualified: false,
-  startedAt: new Date().toISOString(), checks: {}, passed: false };
+  startedAt: new Date().toISOString(), checks: {}, browserDiagnostics: [], callbackDiagnostics: [], passed: false };
 let phase = 'prerequisites', container, base, issuer, adminToken, adminTokenUntil = 0, mailbox, callback, browser;
 const contexts = [], pending = new Map(), results = new Map(), nativeResponses = new WeakMap();
-let runtimeErrors = 0;
+let runtimeErrors = 0, diagnosticTab;
+const registerSubmit = '#kc-register-form input[type="submit"]';
+const resetSubmit = '#kc-reset-password-form button#kc-form-buttons[type="submit"]';
+const passwordSubmit = '#kc-passwd-update-form button#kc-submit[type="submit"]';
+
+function boundedNote(notes, value, limit = 48) {
+  if (notes.length >= limit) notes.shift();
+  notes.push(value);
+}
+function ownedActionTarget(value, current) {
+  try {
+    const target = new URL(value, current), expected = new URL(issuer);
+    return target.href.length <= 16384 && target.origin === expected.origin && !target.username && !target.password && !target.hash &&
+      target.pathname === expected.pathname + '/login-actions/action-token';
+  } catch { return false; }
+}
+function remember(tab, response) {
+  diagnosticTab = tab; nativeResponses.set(tab, response); return response;
+}
+async function diagnose(stage, tab = diagnosticTab) {
+  if (!tab) return;
+  // Only fixed labels, booleans and HTTP status survive. Never inspect text,
+  // field values, query strings, error messages, screenshots or browser logs.
+  const inspect = async () => {
+    const response = nativeResponses.get(tab), status = response?.status();
+    const visible = async selector => { const item = tab.locator(selector); return await item.count() === 1 && await item.isVisible(); };
+    const safeForm = async selector => {
+      const form = tab.locator(selector); if (await form.count() !== 1) return false;
+      const action = await form.getAttribute('action');
+      try {
+        const target = new URL(action, tab.url()), expected = new URL(issuer);
+        return action !== null && (await form.getAttribute('method'))?.toLowerCase() === 'post' &&
+          target.origin === expected.origin && !target.username && !target.password && !target.hash &&
+          ['/login-actions/registration', '/login-actions/reset-credentials', '/login-actions/authenticate', '/login-actions/required-action']
+            .some(path => target.pathname === expected.pathname + path);
+      } catch { return false; }
+    };
+    const info = tab.locator('#kc-info-message a[href]');
+    const infoAction = await info.count() === 1 && await info.isVisible() && ownedActionTarget(await info.getAttribute('href'), tab.url());
+    let issuerDocument = false, callbackDocument = false;
+    try {
+      const current = new URL(tab.url()), expected = new URL(issuer);
+      issuerDocument = current.origin === expected.origin && current.pathname.startsWith(expected.pathname + '/');
+      callbackDocument = current.origin === callback.origin && current.pathname === '/callback';
+    } catch { /* Only booleans describe an unexpected location. */ }
+    return { stage, inspected: true, lastResponseStatus: Number.isInteger(status) && status >= 100 && status <= 599 ? status : null,
+      htmlResponse: response?.headers()['content-type']?.split(';')[0]?.trim().toLowerCase() === 'text/html', issuerDocument, callbackDocument,
+      registrationForm: await visible('#kc-register-form'), registrationSubmit: await visible(registerSubmit), registrationPostAction: await safeForm('#kc-register-form'),
+      fieldErrorPresent: await tab.locator('[aria-invalid="true"]').count() > 0,
+      verificationHeading: await tab.getByRole('heading', { name: 'Verify your email', exact: true }).isVisible(),
+      nativeInfoAction: infoAction, resetForm: await visible('#kc-reset-password-form'), resetSubmit: await visible(resetSubmit), resetPostAction: await safeForm('#kc-reset-password-form'),
+      passwordForm: await visible('#kc-passwd-update-form'), passwordSubmit: await visible(passwordSubmit), passwordPostAction: await safeForm('#kc-passwd-update-form'),
+      callbackHeading: await tab.getByRole('heading', { name: 'Sign-in complete', exact: true }).isVisible() };
+  };
+  let timer;
+  try {
+    const value = await Promise.race([inspect().catch(() => ({ stage, inspected: false })),
+      new Promise(done => { timer = setTimeout(() => done({ stage, inspected: false }), 2000); })]);
+    boundedNote(report.browserDiagnostics, value);
+  } finally { clearTimeout(timer); }
+}
+async function clickNavigation(tab, target) {
+  diagnosticTab = tab;
+  const locator = typeof target === 'string' ? tab.locator(target) : target;
+  const [response] = await Promise.all([tab.waitForNavigation({ waitUntil: 'domcontentloaded' }), locator.click()]);
+  return remember(tab, response);
+}
+async function nativeActionConfirmation(tab, prefix) {
+  // Inherited base/info.ftl has no kc-proceed-link ID. Follow only its one
+  // visible continuation to this owned realm's native action-token endpoint.
+  const link = tab.locator('#kc-info-message a[href]');
+  if (await link.count() === 1 && await link.isVisible() && ownedActionTarget(await link.getAttribute('href'), tab.url())) {
+    phase = prefix + '_confirmation'; await clickNavigation(tab, link); await diagnose(phase, tab);
+  }
+}
 
 async function command(program, args, timeout = 20000) {
   try { return (await execute(program, args, { cwd: repository, env: childEnv, timeout, maxBuffer: 1024 * 1024 })).stdout.trim(); }
@@ -62,7 +136,7 @@ async function admin(path = '', init = {}) {
 }
 async function page() {
   const context = await browser.newContext(); contexts.push(context);
-  const tab = await context.newPage(); tab.setDefaultTimeout(15000); tab.on('pageerror', () => { runtimeErrors++; }); return tab;
+  const tab = await context.newPage(); diagnosticTab = tab; tab.setDefaultTimeout(15000); tab.on('pageerror', () => { runtimeErrors++; }); return tab;
 }
 async function start(tab, prompt = 'login') {
   const verifier = randomBytes(32).toString('base64url'), state = randomBytes(32).toString('base64url'), nonce = randomBytes(32).toString('base64url');
@@ -71,39 +145,49 @@ async function start(tab, prompt = 'login') {
   for (const [key, value] of Object.entries({ client_id: clientId, redirect_uri: callback.origin + '/callback', response_type: 'code',
     scope: 'openid profile email', prompt, state, nonce, code_challenge_method: 'S256',
     code_challenge: createHash('sha256').update(verifier).digest('base64url') })) url.searchParams.set(key, value);
-  nativeResponses.set(tab, await tab.goto(url.href, { waitUntil: 'domcontentloaded' })); return state;
+  remember(tab, await tab.goto(url.href, { waitUntil: 'domcontentloaded' })); return state;
 }
 async function signedIn(tab, state) {
   await tab.getByRole('heading', { name: 'Sign-in complete', exact: true }).waitFor();
   const result = results.get(state); assert(result && result.verified, 'Native verified callback did not complete'); return result.subject;
 }
 async function login(tab, secret, succeeds = true) {
+  const prefix = phase; phase = prefix + '_login_form';
   const state = await start(tab); await tab.locator('#username').fill(username); await tab.locator('#password').fill(secret);
-  const [response] = await Promise.all([tab.waitForNavigation({ waitUntil: 'domcontentloaded' }), tab.locator('#kc-login').click()]);
-  if (succeeds) return signedIn(tab, state);
+  phase = prefix + '_login_submit'; const response = await clickNavigation(tab, '#kc-login'); await diagnose(phase, tab);
+  if (succeeds) { phase = prefix + '_login_callback'; const subject = await signedIn(tab, state); phase = prefix; return subject; }
   await assertNativeCredentialRefusal(tab, response, issuer);
-  assert.equal(results.has(state), false); return null;
+  assert.equal(results.has(state), false); phase = prefix; return null;
 }
 async function reset(tab, name = username) {
-  await start(tab); await tab.getByRole('link', { name: 'Forgot your password?', exact: true }).click();
+  const prefix = phase; phase = prefix + '_login_open'; await start(tab);
+  phase = prefix + '_reset_form_open'; await clickNavigation(tab, tab.getByRole('link', { name: 'Forgot your password?', exact: true }));
+  await diagnose(phase, tab);
+  phase = prefix + '_reset_form_fill';
   await tab.locator('#kc-reset-password-form #username').fill(name);
   const after = mailbox.count();
-  const [response] = await Promise.all([tab.waitForNavigation({ waitUntil: 'domcontentloaded' }), tab.locator('#kc-reset-password-form input[type="submit"]').click()]);
+  phase = prefix + '_reset_submit'; const response = await clickNavigation(tab, resetSubmit);
+  // Preserve the three-second signed-expiry probe's existing timing budget.
+  if (prefix === 'expired_reset') boundedNote(report.browserDiagnostics, { stage: phase, lastResponseStatus: response?.status() ?? null, resetSubmitted: true });
+  else await diagnose(phase, tab);
+  phase = prefix + '_reset_acknowledgement';
   await assertNativeResetAcknowledgement(tab, response, issuer);
-  return after;
+  phase = prefix; return after;
 }
 async function updatePassword(tab, link, secret) {
-  await tab.goto(link, { waitUntil: 'domcontentloaded' });
+  const prefix = phase; phase = prefix + '_action_open';
+  remember(tab, await tab.goto(link, { waitUntil: 'domcontentloaded' })); await diagnose(phase, tab);
   // execute-actions email may require deliberate confirmation before its action.
-  if (await tab.locator('#kc-proceed-link').count()) await tab.locator('#kc-proceed-link').click();
+  await nativeActionConfirmation(tab, prefix);
+  phase = prefix + '_password_form';
   await tab.locator('#kc-passwd-update-form').waitFor();
   await tab.locator('#password-new').fill(secret); await tab.locator('#password-confirm').fill(secret);
-  await tab.locator('#kc-passwd-update-form input[type="submit"]').click();
-  await tab.waitForLoadState('domcontentloaded');
+  phase = prefix + '_password_submit'; await clickNavigation(tab, passwordSubmit); await diagnose(phase, tab);
   assert.equal(await tab.locator('#kc-passwd-update-form').count(), 0, 'Native password action did not complete');
+  phase = prefix;
 }
 async function refused(link, reason = 'replayed') {
-  const tab = await page(), response = await tab.goto(link, { waitUntil: 'domcontentloaded' });
+  const tab = await page(), response = remember(tab, await tab.goto(link, { waitUntil: 'domcontentloaded' })); await diagnose(phase, tab);
   await assertNativeActionRefusal(tab, response, issuer, reason);
 }
 
@@ -117,8 +201,13 @@ try {
   report.dirtyWorktree = Boolean(await command('git', ['status', '--porcelain']));
   mailbox = await createHumanMailCapture([recipient]);
   const callbackServer = http.createServer(async (request, response) => {
+    const proof = { requestReceived: true, flowBound: false, codePresent: false, issuerError: false, exchangeStatus: null,
+      idSignatureVerified: false, nonceMatched: false, verifiedEmail: false, subjectPresent: false, accessTokenPresent: false, accepted: false };
+    boundedNote(report.callbackDiagnostics, proof, 16);
     try {
       const url = new URL(request.url, callback.origin), state = url.searchParams.get('state'), flow = pending.get(state);
+      proof.flowBound = url.pathname === '/callback' && Boolean(flow && flow.expiresAt > Date.now());
+      proof.codePresent = Boolean(url.searchParams.get('code')); proof.issuerError = url.searchParams.has('error');
       if (url.pathname !== '/callback' || !flow || flow.expiresAt <= Date.now() || !url.searchParams.get('code') || url.searchParams.has('error')) {
         response.writeHead(403); response.end('Sign-in refused'); return;
       }
@@ -126,12 +215,16 @@ try {
       const exchanged = await fetch(`${issuer}/protocol/openid-connect/token`, { method: 'POST', redirect: 'error',
         body: new URLSearchParams({ grant_type: 'authorization_code', client_id: clientId, redirect_uri: callback.origin + '/callback',
           code: url.searchParams.get('code'), code_verifier: flow.verifier }), signal: AbortSignal.timeout(8000) });
+      proof.exchangeStatus = exchanged.status;
       assert.equal(exchanged.status, 200); const tokens = await exchanged.json();
       const { payload } = await jwtVerify(tokens.id_token, createRemoteJWKSet(new URL(`${issuer}/protocol/openid-connect/certs`)),
         { issuer, audience: clientId, algorithms: ['RS256'] });
+      proof.idSignatureVerified = true; proof.nonceMatched = payload.nonce === flow.nonce; proof.verifiedEmail = payload.email_verified === true;
+      proof.subjectPresent = typeof payload.sub === 'string'; proof.accessTokenPresent = typeof tokens.access_token === 'string';
       assert.equal(payload.nonce, flow.nonce); assert.equal(payload.email_verified, true);
       assert.equal(typeof payload.sub, 'string'); assert.equal(typeof tokens.access_token, 'string');
       results.set(state, { subject: payload.sub, verified: true, accessToken: tokens.access_token });
+      proof.accepted = true;
       response.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }); response.end('<h1>Sign-in complete</h1>');
     } catch { response.writeHead(403); response.end('Sign-in refused'); }
   });
@@ -164,24 +257,43 @@ try {
       redirectUris: [callback.origin + '/callback'], webOrigins: [callback.origin],
       defaultClientScopes: ['profile', 'email'], attributes: { 'pkce.code.challenge.method': 'S256' } }] }) });
   browser = await chromium.launch({ headless: true, executablePath: process.env.AL_HUMAN_CHROMIUM || undefined });
-  phase = 'registration_verification_continuation';
+  phase = 'registration_signup_open';
   const signup = await page(), signupState = await start(signup, 'create');
+  await diagnose(phase, signup);
+  phase = 'registration_signup_form'; await signup.locator('#kc-register-form').waitFor({ state: 'visible' });
+  phase = 'registration_signup_fields';
   for (const [field, value] of Object.entries({ username, email: recipient, firstName: 'Human', lastName: 'Fixture', password, 'password-confirm': password })) {
     const input = signup.locator(`#kc-register-form [name="${field}"]`); if (await input.count()) await input.fill(value);
   }
-  await signup.locator('#kc-register-form input[type="submit"]').click();
+  phase = 'registration_signup_submission'; await clickNavigation(signup, registerSubmit); await diagnose(phase, signup);
+  phase = 'registration_verification_screen';
   await signup.getByRole('heading', { name: 'Verify your email', exact: true }).waitFor();
+  await diagnose(phase, signup);
+  phase = 'registration_unverified_person_readback';
   const users = await (await admin(`/${realm}/users?${new URLSearchParams({ username, exact: 'true' })}`)).json();
   assert.equal(users.length, 1); const userId = users[0].id;
   assert.equal(users[0].emailVerified, false); assert.equal(results.has(signupState), false);
-  const verification = humanActionLink((await mailbox.waitFor(recipient)).raw, issuer);
-  await signup.goto(verification, { waitUntil: 'domcontentloaded' }); const subject = await signedIn(signup, signupState);
+  phase = 'registration_verification_mail_delivery';
+  const verificationMessage = await mailbox.waitFor(recipient);
+  boundedNote(report.browserDiagnostics, { stage: phase, messageCaptured: true });
+  phase = 'registration_verification_action_extract';
+  const verification = humanActionLink(verificationMessage.raw, issuer);
+  boundedNote(report.browserDiagnostics, { stage: phase, ownedActionExtracted: true });
+  phase = 'registration_verification_action_open';
+  remember(signup, await signup.goto(verification, { waitUntil: 'domcontentloaded' })); await diagnose(phase, signup);
+  await nativeActionConfirmation(signup, 'registration_verification');
+  phase = 'registration_verified_callback'; const subject = await signedIn(signup, signupState);
+  await diagnose(phase, signup);
+  phase = 'registration_verified_person_readback';
   assert.equal((await (await admin(`/${realm}/users/${userId}`)).json()).emailVerified, true);
   report.checks.nativeRegistrationRequiresMailProofAndContinues = true;
 
   phase = 'reset_request_enumeration';
   const recovery = await page(), beforeReset = await reset(recovery);
+  phase = 'reset_request_mail_delivery';
   const resetLink = humanActionLink((await mailbox.waitFor(recipient, beforeReset)).raw, issuer);
+  boundedNote(report.browserDiagnostics, { stage: phase, ownedActionExtracted: true });
+  phase = 'reset_request_unknown_account';
   const unknown = await page(), beforeUnknown = await reset(unknown, 'al-human-absent-' + randomUUID());
   assert.equal(mailbox.count(), beforeUnknown); report.checks.knownAndUnknownResetAcknowledgementIsNeutral = true;
   phase = 'wrong_reset_link';
@@ -217,7 +329,8 @@ try {
   // current ordinary user's administrative denial.
   const ordinary = await page(), ordinaryState = await start(ordinary);
   await ordinary.locator('#username').fill(username); await ordinary.locator('#password').fill(nextPassword);
-  await ordinary.locator('#kc-login').click(); assert.equal(await signedIn(ordinary, ordinaryState), subject);
+  phase = 'protected_pilot_ordinary_callback';
+  await clickNavigation(ordinary, '#kc-login'); await diagnose(phase, ordinary); assert.equal(await signedIn(ordinary, ordinaryState), subject);
   const beforeDenied = mailbox.count();
   const deniedAction = await fetch(`${base}/admin/realms/${realm}/users/${userId}/execute-actions-email`, {
     method: 'PUT', headers: { authorization: `Bearer ${results.get(ordinaryState).accessToken}`, 'content-type': 'application/json' },
@@ -238,6 +351,7 @@ try {
   assert.equal(runtimeErrors, 0); report.checks.verificationAndTokenPolicyRetained = true;
   report.passed = true;
 } catch (error) {
+  await diagnose('failure_snapshot');
   report.failure = { phase, category: ['AssertionError', 'TimeoutError'].includes(error?.name) ? error.name : 'fixture_failure' };
   process.exitCode = 1;
 } finally {

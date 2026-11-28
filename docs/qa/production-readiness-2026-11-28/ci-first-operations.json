@@ -1,0 +1,12 @@
+{
+  "contract": "accesslobby.operations-ci.v1",
+  "status": "pass",
+  "serverVersionNum": 170011,
+  "actualCustomDumps": 2,
+  "decryptedAndRestored": 2,
+  "identityMigrationCount": 15,
+  "identityLinkCount": 1,
+  "iamStorageFixtureEventCount": 1,
+  "genuineIamLoginPerformed": false,
+  "remoteService": "isolated TLS SigV4 fixture"
+}

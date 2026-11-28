@@ -6,6 +6,7 @@ The allowance is **72 shared active project hours**, measured as the union of au
 
 - [Active clock and raw worker intervals](active-work.json)
 - [Sixty-package evidence/task ledger](task-ledger.json)
+- [Original requirements and owner-extension matrix](requirements-matrix.md)
 - [Current Cursor batch](cursor-batch-01.md)
 - [Previously qualified artifact selection](../releases/production-readiness-selected-2026-11-28.json)
 
