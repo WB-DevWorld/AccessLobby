@@ -38,6 +38,8 @@ Identify the smallest missing concrete access/configuration input. The operation
 
 Keep app `6960062a-794d-4fb5-8f7b-7b5742149a82`, client `al-qual-consumer`, its current verified TXT challenge and hidden/grant_required policy. Public DNS/product proof and stale-edit refusal are accepted. No new TXT, request, resubmission or proof rotation is needed.
 
+Use the already authorized qualification Edge profile and the normal Sign in action to attempt quiet SSO before asking the owner to authenticate again. Confirm the actual durable person and current capabilities privately; a page shell is not access. If a genuine credential/MFA challenge remains, bring that exact prepared window forward for the owner instead of reading app-bound credentials or weakening the300second lifetime. Prepare the forms and independent controls before that handoff.
+
 Prepare the exact current independent-review, worker and separate consumer inputs before a short-lived owner session. The requester cannot review itself. A supported worker must recheck approval/authority, fresh DNS and exact IAM readback; no SQL status edits. Keep existing reference consumer and Enben. The new disposable route will use the explicitly selected qualified consumer digest and `APP_ENTRY_REQUIRED=true` after activation. The coordinator will issue source/digests and API-before-web rollout order with corrected authentication paths.
 
 Use only `al-fixture-status-20261128` for the later person cycle; if it owns the fixture app, complete ownership tests first. Never suspend the real operator or shared WordPress person. Use fresh owned session groups and authenticate independent controls last, with actual remaining validity spanning each test.

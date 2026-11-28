@@ -24,7 +24,13 @@ const toolRefusals = new Set([
   'native_recovery_enable_not_confirmed', 'recovery_cleanup_deadline', 'recovery_failure_disable_unconfirmed',
   'private_temporary_password_file_required', 'protected_temporary_password_required', 'apply_cannot_reset_credentials',
   'exact_private_plan_and_receipt_required', 'plan_is_read_only', 'private_mfa_operation_failed',
+  'managed_subflow_readback_required', 'managed_provider_readback_required', 'native_execution_priority_required',
 ]);
+const policyStages = new Set(['inspect', 'apply_inspect', 'apply_copy_primary', 'apply_create_wrapper', 'apply_add_cookie',
+  'apply_add_authentication', 'apply_add_primary_level', 'apply_primary_condition', 'apply_link_primary',
+  'apply_add_strong_level', 'apply_strong_condition', 'apply_strong_otp', 'apply_verify_primary_copy',
+  'apply_bind_client', 'apply_readback', 'recover']);
+const httpCategories = new Set(['success', 'http_refused', 'transport', 'invalid_json', 'response_limit', 'not_recorded']);
 
 /** Only reviewed fixed tool codes may enter a fixture artifact. Never copy an
  * exception message, token, path, reference, target or arbitrary stdout field.
@@ -32,6 +38,14 @@ const toolRefusals = new Set([
 export function nativeMfaToolFailureCode(value) {
   const code = value && typeof value === 'object' && !Array.isArray(value) ? value.error : undefined;
   return typeof code === 'string' && toolRefusals.has(code) ? code : 'private_tool_refused';
+}
+
+export function nativeMfaToolDiagnostic(value) {
+  const raw = value && typeof value === 'object' && !Array.isArray(value) ? value.diagnostic : undefined;
+  const diagnostic = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  return { stage: policyStages.has(diagnostic.stage) ? diagnostic.stage : 'unclassified',
+    httpStatus: Number.isInteger(diagnostic.httpStatus) && diagnostic.httpStatus >= 100 && diagnostic.httpStatus <= 599 ? diagnostic.httpStatus : null,
+    httpCategory: httpCategories.has(diagnostic.httpCategory) ? diagnostic.httpCategory : 'not_recorded' };
 }
 
 function secretBytes(secret, encoding) {

@@ -1,0 +1,40 @@
+{
+  "contract": "accesslobby.audit-go-selection.v1",
+  "observedAt": "2026-11-28T21:43:45.231167Z",
+  "go": {
+    "version": "go1.27.4",
+    "releasedAt": "2026-11-10",
+    "stable": true,
+    "os": "linux",
+    "arch": "amd64",
+    "filename": "go1.27.4.linux-amd64.tar.gz",
+    "url": "https://dl.google.com/go/go1.27.4.linux-amd64.tar.gz",
+    "size": 70680823,
+    "sha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840"
+  },
+  "officialSources": {
+    "downloads": "https://go.dev/dl/?mode=json",
+    "downloadsResponseSha256": "00c8b9cdf0143ac3cc91c55166d28c6c3c08e70cd114129f76d9aa3a0e076ab9",
+    "separateChecksum": "https://dl.google.com/go/go1.27.4.linux-amd64.tar.gz.sha256",
+    "checksumResponseSha256": "d73d3061e7c2fe05f636b3992917ad5818970699dd1daf5432018516d1dc9b4c",
+    "releaseHistory": "https://go.dev/doc/devel/release#go1.27.4",
+    "toolchainSelection": "https://go.dev/doc/toolchain#select"
+  },
+  "scanner": {
+    "repository": "https://github.com/aquasecurity/trivy",
+    "commit": "3f6334d223b52188324af3b9923b4249cd206652",
+    "goModUrl": "https://raw.githubusercontent.com/aquasecurity/trivy/3f6334d223b52188324af3b9923b4249cd206652/go.mod",
+    "goModSha256": "fd931d9b670a0173e962fef43268ac8ff8b6bbf22bd600d9617e61abae8f1897",
+    "module": "github.com/aquasecurity/trivy",
+    "minimumGo": "1.27.0",
+    "toolchainDirective": null
+  },
+  "localQualification": {
+    "metadataAndRequirementsRead": true,
+    "archiveDownloaded": false,
+    "compilerInstalled": false,
+    "compilerExecuted": false,
+    "scannerBuiltOrExecuted": false,
+    "actualCIQualification": "NOT RUN"
+  }
+}

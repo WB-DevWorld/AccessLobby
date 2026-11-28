@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { createHumanMailCapture, humanActionLink } from './iam-human-mail-capture.mjs';
 import { assertNativeActionRefusal, assertNativeCredentialRefusal, assertNativeLoginPage, assertNativeRegistrationClosed,
-  assertNativeResetAcknowledgement, humanExpiryDelayMs, verifiedHumanActionDeadline } from './iam-human-native-assertions.mjs';
+  assertNativeResetAcknowledgement, humanExpiryDelayMs, nativeValidatedHumanActionPayload, verifiedHumanActionDeadline } from './iam-human-native-assertions.mjs';
 
 const execute = promisify(execFile), repository = resolve(new URL('../..', import.meta.url).pathname);
 const require = createRequire(import.meta.url);
@@ -33,7 +33,7 @@ const report = { contract: 'accesslobby.iam-human-recovery-native.v1', disposabl
   startedAt: new Date().toISOString(), checks: {}, browserDiagnostics: [], callbackDiagnostics: [], passed: false };
 let phase = 'prerequisites', container, base, issuer, adminToken, adminTokenUntil = 0, mailbox, callback, browser;
 const contexts = [], pending = new Map(), results = new Map(), nativeResponses = new WeakMap();
-let runtimeErrors = 0, diagnosticTab;
+let runtimeErrors = 0, diagnosticTab, expiryBinding;
 const registerSubmit = '#kc-register-form input[type="submit"]';
 const resetSubmit = '#kc-reset-password-form button#kc-form-buttons[type="submit"]';
 const passwordSubmit = '#kc-passwd-update-form button#kc-submit[type="submit"]';
@@ -41,6 +41,22 @@ const passwordSubmit = '#kc-passwd-update-form button#kc-submit[type="submit"]';
 function boundedNote(notes, value, limit = 48) {
   if (notes.length >= limit) notes.shift();
   notes.push(value);
+}
+function safeFailureCategory(error) {
+  const codes = ['ERR_JWT_EXPIRED', 'ERR_JWT_CLAIM_VALIDATION_FAILED', 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED', 'ERR_JWKS_NO_MATCHING_KEY',
+    'ERR_JWKS_TIMEOUT', 'ERR_JWKS_INVALID', 'ERR_JOSE_ALG_NOT_ALLOWED', 'ERR_JWS_INVALID', 'ERR_JWT_INVALID'];
+  if (codes.includes(error?.code)) return error.code;
+  if (error?.message === 'fixture_mail_not_received') return 'mail_delivery_timeout';
+  if (['fixture_action_link_not_unique', 'invalid_fixture_message', 'invalid_fixture_issuer'].includes(error?.message)) return 'mail_action_invalid';
+  const native = { 'Native action metadata did not bind its original owned person/client/session': 'native_action_binding_rejected',
+    'Unexpected pinned native action signing profile': 'native_action_signing_profile_rejected',
+    'Expected a verified fresh short-lived reset action': 'action_claims_or_deadline_rejected',
+    'Action expiry wait is outside its bounded fixture window': 'action_wait_window_rejected',
+    'Unexpected native recovery HTTP status': 'native_document_status_rejected' };
+  if (Object.hasOwn(native, error?.message)) return native[error.message];
+  if (['AssertionError', 'TimeoutError', 'AbortError'].includes(error?.name)) return error.name;
+  if (error?.name === 'TypeError') return 'transport_or_type_failure';
+  return 'fixture_failure';
 }
 function ownedActionTarget(value, current) {
   try {
@@ -211,6 +227,12 @@ async function reset(tab, name = username) {
   await diagnose(phase, tab);
   phase = prefix + '_reset_form_fill';
   await tab.locator('#kc-reset-password-form #username').fill(name);
+  if (prefix === 'expired_reset') {
+    const action = new URL(await tab.locator('#kc-reset-password-form').getAttribute('action'), tab.url());
+    const authCookie = (await tab.context().cookies(issuer)).find(value => value.name === 'AUTH_SESSION_ID');
+    assert(authCookie && action.searchParams.get('client_id') === clientId && action.searchParams.get('tab_id'), 'Expected the original owned reset session');
+    expiryBinding = { rootSessionId: authCookie.value.split('.')[0], tabId: action.searchParams.get('tab_id') };
+  }
   const after = mailbox.count();
   phase = prefix + '_reset_submit'; const response = await clickNavigation(tab, resetSubmit);
   // Preserve the three-second signed-expiry probe's existing timing budget.
@@ -367,14 +389,46 @@ try {
   await login(await page(), password, false); report.checks.nativeResetChangesPasswordAndFreshLoginKeepsSubject = true;
   phase = 'reset_replay'; await refused(resetLink); report.checks.successfulResetLinkCannotBeReplayed = true;
 
-  phase = 'expired_reset';
+  phase = 'expired_reset_ttl_configure';
   await admin(`/${realm}`, { method: 'PUT', body: JSON.stringify({ actionTokenGeneratedByUserLifespan: 3 }) });
+  phase = 'expired_reset_ttl_readback';
+  const shortPolicy = await (await admin(`/${realm}`)).json();
+  const resetOverride = shortPolicy.attributes?.['actionTokenGeneratedByUserLifespan.reset-credentials'];
+  const shortFacts = { stage: phase, defaultActionTtlIsThree: shortPolicy.actionTokenGeneratedByUserLifespan === 3,
+    resetOverrideAbsentOrThree: resetOverride === undefined || resetOverride === '3', accessTtlUnchanged: shortPolicy.accessTokenLifespan === 300,
+    verificationRequired: shortPolicy.verifyEmail === true, resetAllowed: shortPolicy.resetPasswordAllowed === true };
+  boundedNote(report.browserDiagnostics, shortFacts); assert(Object.values(shortFacts).slice(1).every(value => value === true), 'Native short-action policy readback differed');
+  phase = 'expired_reset_public_jwks_prewarm';
+  const publicKeys = createRemoteJWKSet(new URL(`${issuer}/protocol/openid-connect/certs`), { timeoutDuration: 5000 });
+  await publicKeys.reload();
+  boundedNote(report.browserDiagnostics, { stage: phase, actualIssuerJwksReady: true, publicJwksIsActionAuthority: false });
+  const clientRows = await (await admin(`/${realm}/clients?${new URLSearchParams({ clientId })}`)).json();
+  assert(clientRows.length === 1 && clientRows[0].clientId === clientId, 'Expected the owned action client');
+  const nativeAuthority = await page(); assert((await nativeAuthority.context().cookies()).length === 0, 'Native action authority requires a fresh cookie-free context');
+  let probePostObserved = false;
+  nativeAuthority.on('request', request => { if (request.method() !== 'GET') probePostObserved = true; });
+  phase = 'expired_reset';
   const expiring = await page(), after = await reset(expiring);
-  const expired = humanActionLink((await mailbox.waitFor(recipient, after)).raw, issuer);
-  const actionKeys = createRemoteJWKSet(new URL(`${issuer}/protocol/openid-connect/certs`));
-  const deadline = await verifiedHumanActionDeadline(expired, issuer, token => jwtVerify(token, actionKeys, { issuer, algorithms: ['RS256'] }));
+  phase = 'expired_reset_mail_delivery'; const shortMessage = await mailbox.waitFor(recipient, after);
+  boundedNote(report.browserDiagnostics, { stage: phase, messageCaptured: true });
+  phase = 'expired_reset_action_extract'; const expired = humanActionLink(shortMessage.raw, issuer);
+  phase = 'expired_reset_native_signature_and_time_validation';
+  const actionResponse = remember(nativeAuthority, await nativeAuthority.goto(expired, { waitUntil: 'domcontentloaded' }));
+  const authority = await nativeValidatedHumanActionPayload(nativeAuthority, actionResponse, expired, issuer,
+    { ...expiryBinding, userId, clientId, clientUuid: clientRows[0].id });
+  assert(!probePostObserved, 'Native acceptance probe must not submit a password or finish required actions');
+  phase = 'expired_reset_verified_claims_validation';
+  const deadline = await verifiedHumanActionDeadline(expired, issuer, async token => {
+    assert(token === new URL(expired).searchParams.get('key'), 'Native authority did not validate these same action bytes'); return authority;
+  });
+  boundedNote(report.browserDiagnostics, { stage: phase, nativeEngineAuthority: true, originalUserClientSessionBound: true,
+    activeBeforeDeadline: true, noPasswordSubmission: true, actionNotCompleted: true });
+  report.checks.nativeHs512ActionDeadlineValidatedByEngine = true;
+  await nativeAuthority.context().close(); assert(!probePostObserved, 'Native acceptance probe unexpectedly submitted');
+  phase = 'expired_reset_verified_deadline_wait';
   await new Promise(resolveWait => setTimeout(resolveWait, humanExpiryDelayMs(deadline)));
   assert(Date.now() >= deadline * 1000 + 1000, 'Native expiry was tested before the verified deadline');
+  phase = 'expired_reset_native_expiry_refusal';
   await refused(expired, 'expired');
   report.checks.verifiedShortResetActionExpiresNatively = true;
   await admin(`/${realm}`, { method: 'PUT', body: JSON.stringify({ actionTokenGeneratedByUserLifespan: 180, resetPasswordAllowed: false, registrationAllowed: false }) });
@@ -413,7 +467,7 @@ try {
   report.passed = true;
 } catch (error) {
   await diagnose('failure_snapshot');
-  report.failure = { phase, category: ['AssertionError', 'TimeoutError'].includes(error?.name) ? error.name : 'fixture_failure' };
+  report.failure = { phase, category: safeFailureCategory(error) };
   process.exitCode = 1;
 } finally {
   for (const context of contexts) await context.close().catch(() => {});

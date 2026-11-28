@@ -6,6 +6,9 @@ from pathlib import Path
 import tempfile
 import time
 import unittest
+from contextlib import redirect_stdout
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
 from unittest.mock import patch
 import uuid
 
@@ -26,7 +29,7 @@ class NativeApiFixture:
                        'protocolMappers': [], 'secret': 'never-return-client-secret'}
         self.flows, self.rows, self.settings = {}, {}, {}
         self.flow('browser')
-        self.rows['browser'] = [{'id': str(uuid.uuid4()), 'providerId': 'auth-username-password-form', 'authenticationFlow': False, 'requirement': 'REQUIRED'}]
+        self.rows['browser'] = [{'id': str(uuid.uuid4()), 'providerId': 'auth-username-password-form', 'authenticationFlow': False, 'requirement': 'REQUIRED', 'priority': 0}]
         self.user = {'id': self.config['targets'][0], 'enabled': True, 'notBefore': 0, 'requiredActions': ['VERIFY_PROFILE'], 'email': 'never-return@example.invalid'}
         self.credentials = [{'id': str(uuid.uuid4()), 'type': 'password', 'createdDate': 1}, {'id': str(uuid.uuid4()), 'type': 'otp', 'createdDate': 2, 'secretData': 'never-return-seed'}]
         self.sessions, self.events, self.writes = [{'id': str(uuid.uuid4())}], [], []
@@ -34,17 +37,26 @@ class NativeApiFixture:
         self.enable_commits_then_fails, self.ignore_factor_delete = False, False
         self.scope_mappers = []
 
-    def flow(self, alias):
-        self.flows[alias] = {'id': str(uuid.uuid4()), 'alias': alias, 'providerId': 'basic-flow', 'topLevel': True, 'builtIn': False}
+    def flow(self, alias, top_level=True):
+        self.flows[alias] = {'id': str(uuid.uuid4()), 'alias': alias, 'providerId': 'basic-flow', 'topLevel': top_level, 'builtIn': False}
         self.rows[alias] = []
+
+    def next_priority(self, alias):
+        return max((row['priority'] for row in self.rows[alias]), default=-1) + 1
 
     def expanded(self, alias, level=0):
         result = []
-        for index, row in enumerate(self.rows[alias]):
-            result.append({**row, 'level': level, 'index': index})
+        for index, row in enumerate(sorted(self.rows[alias], key=lambda value: value['priority'])):
+            value = {**row, 'level': level, 'index': index}
             if row.get('authenticationFlow'):
                 child = next(flow['alias'] for flow in self.flows.values() if flow['id'] == row['flowId'])
+                value['displayName'] = child
+                result.append(value)
                 result += self.expanded(child, level + 1)
+            else:
+                # Native provider rows omit the unset authenticationFlow flag.
+                value.pop('authenticationFlow', None)
+                result.append(value)
         return copy.deepcopy(result)
 
     def call(self, path='', method='GET', body=None, *, server=False):
@@ -71,12 +83,16 @@ class NativeApiFixture:
         if path == '/authentication/flows':
             if method == 'POST':
                 self.flow(body['alias'])
-            return copy.deepcopy(list(self.flows.values()))
+                return
+            # AuthenticationManagementResource.getFlows filters isTopLevel().
+            return copy.deepcopy([flow for flow in self.flows.values() if flow['topLevel']])
+        if path.startswith('/authentication/flows/') and path.count('/') == 3 and method == 'GET':
+            return copy.deepcopy(next(flow for flow in self.flows.values() if flow['id'] == path.rsplit('/', 1)[-1]))
         if path.startswith('/authentication/config/'):
             return copy.deepcopy(self.settings[path.rsplit('/', 1)[-1]])
         if path == '/authentication/executions':
             alias = next(flow['alias'] for flow in self.flows.values() if flow['id'] == body['parentFlow'])
-            self.rows[alias].append({'id': str(uuid.uuid4()), 'flowId': body['flowId'], 'authenticationFlow': True, 'requirement': body['requirement']})
+            self.rows[alias].append({'id': str(uuid.uuid4()), 'flowId': body['flowId'], 'authenticationFlow': True, 'requirement': body['requirement'], 'priority': body.get('priority', self.next_priority(alias))})
             return
         if path.startswith('/authentication/executions/') and path.endswith('/config'):
             execution = path.split('/')[3]
@@ -88,21 +104,26 @@ class NativeApiFixture:
             from urllib.parse import unquote
             alias = unquote(path.split('/')[3])
             if path.endswith('/copy'):
-                self.flow(body['newName'])
+                self.flow(body['newName'], self.flows[alias]['topLevel'])
                 self.rows[body['newName']] = copy.deepcopy(self.rows[alias])
                 for row in self.rows[body['newName']]:
                     row['id'] = str(uuid.uuid4())
                 return
             if path.endswith('/executions/flow'):
-                self.flow(body['alias'])
-                self.rows[alias].append({'id': str(uuid.uuid4()), 'flowId': self.flows[body['alias']]['id'], 'authenticationFlow': True, 'requirement': 'DISABLED'})
+                self.flow(body['alias'], top_level=False)
+                self.rows[alias].append({'id': str(uuid.uuid4()), 'flowId': self.flows[body['alias']]['id'], 'authenticationFlow': True, 'requirement': 'DISABLED', 'priority': self.next_priority(alias)})
                 return
             if path.endswith('/executions/execution'):
-                self.rows[alias].append({'id': str(uuid.uuid4()), 'providerId': body['provider'], 'authenticationFlow': False, 'requirement': 'DISABLED'})
+                self.rows[alias].append({'id': str(uuid.uuid4()), 'providerId': body['provider'], 'authenticationFlow': False, 'requirement': 'DISABLED', 'priority': self.next_priority(alias)})
                 return
             if path.endswith('/executions'):
                 if method == 'PUT':
-                    next(row for rows in self.rows.values() for row in rows if row['id'] == body['id'])['requirement'] = body['requirement']
+                    row = next(row for rows in self.rows.values() for row in rows if row['id'] == body['id'])
+                    row['requirement'] = body['requirement']
+                    # Native primitive int deserialization resets omitted
+                    # priorities to0; this must not be hidden by the fixture.
+                    row['priority'] = body.get('priority', 0)
+                    return
                 return self.expanded(alias)
         if path == '/admin-events?max=100':
             return copy.deepcopy(self.events)
@@ -173,6 +194,89 @@ class PrivilegedMfaTests(unittest.TestCase):
         self.assertEqual(json.loads(fixture.client['attributes']['acr.loa.map']), {'1': 1, '2': 2})
         self.assertEqual(fixture.client['protocolMappers'], [])
         self.assertEqual(policy.shape(policy.alias + '-loa2')[0]['config'], mfa.LOA)
+
+    def test_native_top_level_inventory_and_primitive_priority_do_not_break_child_readback_or_order(self):
+        fixture = NativeApiFixture()
+        policy = mfa.Policy(fixture.config, fixture)
+        policy.apply(policy.inspect()['baselineHash'])
+        listed = {flow['alias'] for flow in fixture.call('/authentication/flows')}
+        for suffix in ['-authentication', '-loa1', '-loa2']:
+            self.assertNotIn(policy.alias + suffix, listed)
+            self.assertFalse(fixture.flows[policy.alias + suffix]['topLevel'])
+        self.assertEqual([row['priority'] for row in fixture.expanded(policy.alias) if row['level'] == 0], [0, 1])
+        self.assertEqual([row['priority'] for row in fixture.expanded(policy.alias + '-authentication') if row['level'] == 0], [0, 1])
+        self.assertEqual([row['priority'] for row in fixture.expanded(policy.alias + '-loa2')], [0, 1])
+        for path, method, body in fixture.writes:
+            if path.endswith('/executions') and method == 'PUT':
+                self.assertIn('priority', body)
+        policy.require_policy(policy.inspect())
+
+    def test_child_identity_readback_rejects_ambiguous_or_unrelated_native_models(self):
+        fixture = NativeApiFixture()
+        policy = mfa.Policy(fixture.config, fixture)
+        policy.apply(policy.inspect()['baselineHash'])
+        child = fixture.flows[policy.alias + '-loa1']
+        child['topLevel'] = True
+        with self.assertRaisesRegex(mfa.Refusal, 'managed_subflow_readback_required'):
+            policy.require_policy(policy.inspect())
+        child['topLevel'] = False
+        row = fixture.rows[policy.alias + '-authentication'][0]
+        fixture.rows[policy.alias + '-authentication'].append(copy.deepcopy(row))
+        with self.assertRaisesRegex(mfa.Refusal, 'managed_subflow_readback_required'):
+            policy.require_policy(policy.inspect())
+
+    def test_actual_http_status_and_invalid_json_are_categorical_without_private_response_data(self):
+        private_value = 'private-url-token-body-canary'
+        class Handler(BaseHTTPRequestHandler):
+            status = 403
+            def do_GET(self):
+                self.send_response(self.status)
+                self.end_headers()
+                self.wfile.write(private_value.encode())
+            def log_message(self, *args):
+                pass
+        server = HTTPServer(('127.0.0.1', 0), Handler)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            admin = mfa.Admin('http://127.0.0.1:' + str(server.server_port), 'master', 'a' * 24)
+            policy = mfa.Policy(NativeApiFixture().config, admin)
+            policy.stage = 'apply_create_wrapper'
+            with self.assertRaisesRegex(mfa.Refusal, 'private_admin_operation_refused'):
+                admin.call('/authentication/flows')
+            self.assertEqual(mfa.failure_diagnostic(policy), {'stage': 'apply_create_wrapper', 'httpStatus': 403, 'httpCategory': 'http_refused'})
+            Handler.status = 200
+            with self.assertRaisesRegex(mfa.Refusal, 'private_admin_unavailable'):
+                admin.call('/authentication/flows')
+            diagnostic = mfa.failure_diagnostic(policy)
+            self.assertEqual(diagnostic['httpStatus'], 200)
+            self.assertEqual(diagnostic['httpCategory'], 'invalid_json')
+            self.assertNotIn(private_value, json.dumps(diagnostic))
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+            self.assertFalse(thread.is_alive())
+
+    def test_cli_generic_failure_exports_only_allowlisted_stage_and_http_metadata(self):
+        private_value = 'private-exception-token-reference-canary'
+        def failed_apply(policy, expected):
+            policy.stage = 'apply_add_authentication'
+            policy.admin.last_http_status, policy.admin.last_http_category = 200, 'success'
+            raise KeyError(private_value)
+        with tempfile.TemporaryDirectory(dir=Path.home().resolve()) as temporary:
+            config = Path(temporary) / 'config'
+            config.write_text(json.dumps(NativeApiFixture().config))
+            config.chmod(0o600)
+            output = io.StringIO()
+            with patch.object(mfa.Policy, 'apply', failed_apply), redirect_stdout(output):
+                code = mfa.main(['apply', '--config', str(config), '--expected-hash', '0' * 64, '--receipt', str(Path(temporary) / 'receipt')], input_stream=io.BytesIO(b'a' * 24))
+            self.assertEqual(code, 1)
+            value = json.loads(output.getvalue())
+            self.assertEqual(value['error'], 'private_mfa_operation_failed')
+            self.assertEqual(value['diagnostic'], {'stage': 'apply_add_authentication', 'httpStatus': 200, 'httpCategory': 'success'})
+            self.assertNotIn(private_value, output.getvalue())
+            self.assertNotIn(str(config), output.getvalue())
 
     def test_stale_version_unsafe_client_fake_claim_and_mapping_conflict_fail_before_mutation(self):
         for mutate, code in [

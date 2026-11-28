@@ -1,0 +1,50 @@
+{
+  "contractVersion": 1,
+  "reviewer": "/root/round5_person_relations",
+  "scope": "Finite read-only compiler-installer and workflow integration review",
+  "verdict": "NO_BLOCKER_FOUND",
+  "inputTree": "/workspace/scratch/fdbab9d4eb40/production-audit-go-toolchain",
+  "sha256": {
+    "infra/scripts/audit_go_toolchain.py": "25bc89ce1ce131f346b53a12e089402de615a8b129eaa666136dd45f75ed8421",
+    "infra/scripts/test_audit_go_toolchain.py": "cd56619ef39828109f4e1350b347dc66e3cd13e7bc442818bf5823700d810e46",
+    "infra/toolchains/audit-go-2026-11-28.json": "274d7afbcb2ba35ef79fc29154f5ee98bc39d1dd75c7ed21fdcbb4624db66b9f",
+    "infra/scripts/audit-go-toolchain-workflows.patch": "6a3cc2e2d323efd1ed1bbbbd060a1e8797a98bc663c9dfe5a75495019291d2a4",
+    "infra/scripts/container_image_audit.py": "af131370442e87b0b02ba5e75c6de92a520b5f6a671b96a82aef2b56db78b0d1"
+  },
+  "integratedWorkflowSha256": {
+    ".github/workflows/ci.yml": "5c6eaf04c96ab9c3fc46f1f558e9dce88e11b10beeeffd5541b2808f757c212d",
+    ".github/workflows/publish.yml": "d16510d80df64a389a8b4c9fbf70a7be3e37920a12afee409cac4aeb6a7853f0"
+  },
+  "attendedUtcIntervals": [
+    {
+      "start": "2026-11-28T21:52:29Z",
+      "end": "2026-11-28T21:57:36Z",
+      "seconds": 307
+    }
+  ],
+  "checks": {
+    "existingSourceOnlyUnitTests": {
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0
+    },
+    "sourceWhitespaceCheck": "PASS",
+    "currentRootPatchState": "ALREADY_APPLIED_REVERSE_CHECK_WITH_WHITESPACE_ERROR_PASS",
+    "parsedIntegratedYamlFiles": 2,
+    "shellRunBlocksBashSyntaxChecked": 62,
+    "scannerBuildStepDictionariesIdentical": true,
+    "fixedCompilerHashPathAndRootBinding": "REVIEWED",
+    "localOffGoFlagsBeforeCalls": "REVIEWED",
+    "checksumAndExactSizeBeforeTarAndExecution": "REVIEWED",
+    "boundedRegularFileDirectoryExtraction": "REVIEWED",
+    "ownedIdentityCheckedCleanupOrdering": "REVIEWED",
+    "originalScannerBytesUnchanged": true
+  },
+  "limits": [
+    "Source-only synthetic archive and mocked download/process tests; no compiler installation or execution during review.",
+    "No network, registry, Docker, scanner, live or staging operations performed.",
+    "Official release metadata is pinned from author-provided verification; this review did not independently fetch it.",
+    "Actual downloaded compiler, scanner build and scan qualification remain CI gates."
+  ],
+  "sourceEdits": false
+}

@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { randomBytes } from 'node:crypto';
 import test from 'node:test';
 import { chromium } from 'playwright';
 import { assertNativeActionRefusal, assertNativeCredentialRefusal, assertNativeLoginPage, assertNativeRegistrationClosed,
-  assertNativeResetAcknowledgement, humanExpiryDelayMs, verifiedHumanActionDeadline } from './iam-human-native-assertions.mjs';
+  assertNativeResetAcknowledgement, humanExpiryDelayMs, nativeValidatedHumanActionPayload, verifiedHumanActionDeadline } from './iam-human-native-assertions.mjs';
 
 const realmPath = '/realms/al-human-11111111-1111-4111-8111-111111111111';
 const errorHeading = '<h1>We could not complete that request</h1>';
@@ -34,6 +35,7 @@ test('actual browser assertions reject500, hidden reasons, wrong paths and gener
       { status: 400, html: errorHeading + '<p hidden>' + expiredText + '</p>' },
       { status: 400, html: '<h1 hidden>We could not complete that request</h1><p>' + expiredText + '</p>' },
       { status: 400, html: errorHeading + '<p>' + invalidText + '</p>' },
+      { status: 400, html: errorHeading + '<p>This link has expired. Start sign-in again to request a new email.</p>' },
       { status: 400, html: errorHeading + '<p>' + expiredText + '</p><form id="kc-passwd-update-form" hidden></form>' },
       { status: 400, html: errorHeading + '<p>' + expiredText + '</p><h1>Sign-in complete</h1>' },
     ]) {
@@ -64,6 +66,55 @@ test('actual browser assertions reject500, hidden reasons, wrong paths and gener
     await assertNativeResetAcknowledgement(page, await visit('/login-actions/reset-credentials'), issuer);
     status = 500;
     await assert.rejects(assertNativeResetAcknowledgement(page, await visit('/login-actions/reset-credentials'), issuer));
+  } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
+});
+
+test('native HS512 deadline metadata requires exact-link engine acceptance, owned bindings and no password mutation', async () => {
+  const require = createRequire(import.meta.url);
+  const { SignJWT, jwtVerify } = await import(pathToFileURL(require.resolve('jose', { paths: [new URL('../../apps/web/', import.meta.url).pathname] })).href);
+  const key = randomBytes(64), binding = { userId: 'owned-user', clientId: 'owned-client', rootSessionId: 'owned-root', tabId: 'owned-tab', clientUuid: 'owned-client-uuid' };
+  let issuer, mode = 'normal', accepted = 0, mutations = 0;
+  const server = createServer(async (request, response) => {
+    try {
+      if (request.method !== 'GET') { mutations++; throw new Error('No native password submission is permitted'); }
+      const url = new URL(request.url, issuer), token = url.searchParams.get('key');
+      await jwtVerify(token, key, { issuer, audience: issuer, algorithms: ['HS512'] }); accepted++;
+      const action = issuer + '/login-actions/required-action?execution=' + (mode === 'other-action' ? 'CONFIGURE_TOTP' : 'UPDATE_PASSWORD');
+      const html = `<form id="kc-passwd-update-form" method="post" action="${action}"><input id="password-new" name="password-new"><input id="password-confirm" name="password-confirm"><button id="kc-submit" type="submit">Continue</button></form>`;
+      response.writeHead(mode === 'server-error' ? 500 : 200, { 'content-type': 'text/html' }); response.end(html);
+    } catch { response.writeHead(400, { 'content-type': 'text/html' }); response.end(errorHeading + '<p>' + expiredText + '</p>'); }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  issuer = `http://127.0.0.1:${server.address().port}${realmPath}`;
+  const sign = (expires = Math.floor(Date.now() / 1000) + 3) => new SignJWT({ typ: 'reset-credentials', azp: binding.clientId,
+    asid: `${binding.rootSessionId}.${binding.tabId}.${binding.clientUuid}` }).setSubject(binding.userId).setIssuer(issuer).setAudience(issuer)
+    .setJti(randomBytes(12).toString('hex')).setIssuedAt().setExpirationTime(expires).setProtectedHeader({ alg: 'HS512', typ: 'JWT' }).sign(key);
+  const link = token => issuer + '/login-actions/action-token?key=' + token;
+  const executablePath = process.env.AL_HUMAN_CHROMIUM || process.env.UI_BROWSER_EXECUTABLE;
+  let browser;
+  try {
+    browser = await chromium.launch({ ...(executablePath ? { executablePath, args: ['--no-sandbox', '--disable-dev-shm-usage'] } : {}) });
+    const page = await browser.newPage();
+    const valid = await sign(), exact = link(valid), response = await page.goto(exact, { waitUntil: 'domcontentloaded' });
+    const authority = await nativeValidatedHumanActionPayload(page, response, exact, issuer, binding);
+    assert.equal(await verifiedHumanActionDeadline(exact, issuer, async () => authority), authority.payload.exp);
+    assert.equal(accepted, 1); assert.equal(mutations, 0);
+    for (const changed of [{ userId: 'foreign-user' }, { clientId: 'foreign-client' }, { rootSessionId: 'foreign-root' }, { tabId: 'foreign-tab' }, { clientUuid: 'foreign-uuid' }]) {
+      await assert.rejects(nativeValidatedHumanActionPayload(page, response, exact, issuer, { ...binding, ...changed }));
+    }
+    const another = link(await sign());
+    assert.notEqual(another, exact); await assert.rejects(nativeValidatedHumanActionPayload(page, response, another, issuer, binding));
+    for (const bad of ['other-action', 'server-error']) {
+      mode = bad; const target = link(await sign()), reply = await page.goto(target, { waitUntil: 'domcontentloaded' });
+      await assert.rejects(nativeValidatedHumanActionPayload(page, reply, target, issuer, binding));
+    }
+    mode = 'normal';
+    const changed = (await sign()).split('.'); changed[1] = Buffer.from(JSON.stringify({ iss: issuer, typ: 'reset-credentials', exp: Math.floor(Date.now() / 1000) + 3 })).toString('base64url');
+    for (const rejected of [changed.join('.'), await sign(Math.floor(Date.now() / 1000) - 10)]) {
+      const target = link(rejected), reply = await page.goto(target, { waitUntil: 'domcontentloaded' });
+      assert.equal(reply.status(), 400); await assert.rejects(nativeValidatedHumanActionPayload(page, reply, target, issuer, binding));
+    }
+    assert.equal(mutations, 0);
   } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
 });
 

@@ -34,3 +34,13 @@ jobs:
       - name: Record immutable IAM image reference
         run: |
           echo "IAM: ghcr.io/wb-devworld/accesslobby-iam@${{ steps.iam.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Record exact same-source IAM publication provenance
+        env:
+          PUBLISHED_IAM_DIGEST: ${{ steps.iam.outputs.digest }}
+        run: python3 infra/scripts/published_container_image_audit.py --record-iam-publication
+      - uses: actions/upload-artifact@v4
+        with:
+          name: accesslobby-iam-publication-${{ github.run_attempt }}
+          path: artifacts/iam-publication/iam-publication.json
+          if-no-files-found: error
+          retention-days: 14

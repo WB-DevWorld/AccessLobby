@@ -15,7 +15,7 @@ import { homedir } from 'node:os';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
-import { totpCode, assertNativeOtpChallenge, assertNativeOtpEnrollment, assertNativeOtpRefusal, nativeMfaToolFailureCode } from './iam-privileged-mfa-assertions.mjs';
+import { totpCode, assertNativeOtpChallenge, assertNativeOtpEnrollment, assertNativeOtpRefusal, nativeMfaToolFailureCode, nativeMfaToolDiagnostic } from './iam-privileged-mfa-assertions.mjs';
 import { createNativeApiQualification } from './iam-privileged-mfa-api.mjs';
 
 const execute = promisify(execFile), repository = resolve(new URL('../..', import.meta.url).pathname);
@@ -80,7 +80,7 @@ async function python(mode, config, expected, credentialFile) {
       clearTimeout(timeout);
       try {
         const result = JSON.parse(text);
-        if (code !== 0) report.privateToolFailure = { operation: mode, reason: nativeMfaToolFailureCode(result) };
+        if (code !== 0) report.privateToolFailure = { operation: mode, reason: nativeMfaToolFailureCode(result), ...nativeMfaToolDiagnostic(result) };
         assert.equal(code, 0); resolveResult(result);
       }
       catch { reject(new Error('private_tool_refused')); }

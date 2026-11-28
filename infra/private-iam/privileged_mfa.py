@@ -25,10 +25,28 @@ VERSION = '26.7.4'
 UUID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}')
 LOA = {'loa-condition-level': '2', 'loa-max-age': '0'}
 PRIMARY_LOA = {'loa-condition-level': '1', 'loa-max-age': '36000'}
+DIAGNOSTIC_STAGES = frozenset({
+    'inspect', 'apply_inspect', 'apply_copy_primary', 'apply_create_wrapper', 'apply_add_cookie',
+    'apply_add_authentication', 'apply_add_primary_level', 'apply_primary_condition', 'apply_link_primary',
+    'apply_add_strong_level', 'apply_strong_condition', 'apply_strong_otp', 'apply_verify_primary_copy',
+    'apply_bind_client', 'apply_readback', 'recover',
+})
+HTTP_CATEGORIES = frozenset({'success', 'http_refused', 'transport', 'invalid_json', 'response_limit', 'not_recorded'})
 
 
 class Refusal(ValueError):
     pass
+
+
+def failure_diagnostic(policy):
+    """Fixed stage/status only; never retain requests, paths or response data."""
+    stage = getattr(policy, 'stage', None)
+    admin = getattr(policy, 'admin', None)
+    status = getattr(admin, 'last_http_status', None)
+    category = getattr(admin, 'last_http_category', None)
+    return {'stage': stage if isinstance(stage, str) and stage in DIAGNOSTIC_STAGES else 'unclassified',
+            'httpStatus': status if type(status) is int and 100 <= status <= 599 else None,
+            'httpCategory': category if isinstance(category, str) and category in HTTP_CATEGORIES else 'not_recorded'}
 
 
 def digest(value):
@@ -146,10 +164,12 @@ def origin(value):
 class Admin:
     def __init__(self, base, realm, token):
         self.target, self.realm, self.token = origin(base), realm, token
+        self.last_http_status, self.last_http_category = None, 'not_recorded'
         if not isinstance(token, str) or not 20 <= len(token) <= 16384 or not re.fullmatch(r'[A-Za-z0-9._~-]+', token):
             raise Refusal('private_bearer_required')
 
     def call(self, path='', method='GET', body=None, *, server=False):
+        self.last_http_status, self.last_http_category = None, 'not_recorded'
         if not isinstance(path, str) or '..' in path or (path != '' and not path.startswith('/')) or path.startswith('//'):
             raise Refusal('invalid_private_resource')
         if self.target.scheme == 'https':
@@ -163,13 +183,22 @@ class Admin:
             connection.request(method, endpoint, body=json.dumps(body).encode() if body is not None else None,
                                headers={'authorization': 'Bearer ' + self.token, 'content-type': 'application/json', 'cache-control': 'no-store'})
             response = connection.getresponse()
+            self.last_http_status = response.status
             if response.status not in {200, 201, 204}:
+                self.last_http_category = 'http_refused'
                 raise Refusal('private_admin_operation_refused')
             content = response.read(2 * 1024 * 1024 + 1)
             if len(content) > 2 * 1024 * 1024:
+                self.last_http_category = 'response_limit'
                 raise Refusal('private_response_limit')
-            return json.loads(content) if content else None
-        except (OSError, http.client.HTTPException, json.JSONDecodeError) as error:
+            value = json.loads(content) if content else None
+            self.last_http_category = 'success'
+            return value
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            self.last_http_category = 'invalid_json'
+            raise Refusal('private_admin_unavailable') from error
+        except (OSError, http.client.HTTPException) as error:
+            self.last_http_category = 'transport'
             raise Refusal('private_admin_unavailable') from error
         finally:
             connection.close()
@@ -178,6 +207,7 @@ class Admin:
 class Policy:
     def __init__(self, config, admin):
         self.config, self.admin = config, admin
+        self.stage = 'inspect'
         self.alias = 'accesslobby-web-stepup-v1' if config['profile'] == 'platform' else 'accesslobby-iam-admin-stepup-v1'
 
     def flows(self):
@@ -254,11 +284,11 @@ class Policy:
     def require_policy(self, state):
         flow = state['flows'].get(self.alias)
         primary = state['flows'].get(self.alias + '-primary')
-        strong = state['flows'].get(self.alias + '-loa2')
-        authentication = state['flows'].get(self.alias + '-authentication')
-        first = state['flows'].get(self.alias + '-loa1')
-        if not all([flow, primary, strong, authentication, first]) or state['client'].get('authenticationFlowBindingOverrides', {}).get('browser') != flow['id']:
+        if not all([flow, primary]) or state['client'].get('authenticationFlowBindingOverrides', {}).get('browser') != flow['id']:
             raise Refusal('managed_client_policy_not_bound')
+        authentication, _ = self.subflow(self.alias, self.alias + '-authentication')
+        first, _ = self.subflow(self.alias + '-authentication', self.alias + '-loa1')
+        strong, _ = self.subflow(self.alias + '-authentication', self.alias + '-loa2')
         top = [value for value in self.executions(self.alias) if value.get('level') == 0]
         if len(top) != 2 or top[0].get('providerId') != 'auth-cookie' or top[0].get('requirement') != 'ALTERNATIVE' or top[1].get('flowId') != authentication['id'] or top[1].get('requirement') != 'ALTERNATIVE':
             raise Refusal('managed_primary_and_loa_order_changed')
@@ -281,21 +311,46 @@ class Policy:
         if any(type(mappings.get(level)) is not int or mappings[level] != int(level) for level in ['1', '2']) or (self.config['profile'] == 'iam-console' and attrs.get('minimum.acr.value') != '2'):
             raise Refusal('client_loa_policy_changed')
 
+    def subflow(self, parent, alias):
+        # Native26.7.4 /authentication/flows lists top-level flows only. Resolve
+        # an exact child from its parent's execution, then read its UUID model.
+        rows = [value for value in self.executions(parent) if value.get('level') == 0 and
+                value.get('authenticationFlow') is True and value.get('displayName') == alias]
+        if len(rows) != 1 or not isinstance(rows[0].get('flowId'), str) or not UUID.fullmatch(rows[0]['flowId']):
+            raise Refusal('managed_subflow_readback_required')
+        child = self.admin.call('/authentication/flows/' + rows[0]['flowId'])
+        if not isinstance(child, dict) or child.get('id') != rows[0]['flowId'] or child.get('alias') != alias or \
+                child.get('providerId') != 'basic-flow' or child.get('topLevel') is not False or child.get('builtIn') is not False:
+            raise Refusal('managed_subflow_readback_required')
+        return child, rows[0]
+
+    def set_requirement(self, alias, execution, requirement):
+        priority = execution.get('priority')
+        if type(priority) is not int or not 0 <= priority <= 2147483647:
+            raise Refusal('native_execution_priority_required')
+        # updateExecutions reads a primitive int priority. Omitting it would
+        # reset a later execution to zero and change the native flow ordering.
+        self.admin.call('/authentication/flows/' + alias + '/executions', 'PUT',
+                        {'id': execution['id'], 'requirement': requirement, 'priority': priority})
+
     def add_provider(self, alias, provider, requirement='REQUIRED', settings=None):
         self.admin.call('/authentication/flows/' + alias + '/executions/execution', 'POST', {'provider': provider})
-        execution = next(value for value in self.executions(alias) if value.get('providerId') == provider and value.get('level') == 0)
-        self.admin.call('/authentication/flows/' + alias + '/executions', 'PUT', {'id': execution['id'], 'requirement': requirement})
+        executions = [value for value in self.executions(alias) if value.get('providerId') == provider and value.get('level') == 0 and not value.get('authenticationFlow')]
+        if len(executions) != 1:
+            raise Refusal('managed_provider_readback_required')
+        execution = executions[0]
+        self.set_requirement(alias, execution, requirement)
         if settings is not None:
             self.admin.call('/authentication/executions/' + execution['id'] + '/config', 'POST', {'alias': alias + '-condition', 'config': settings})
 
     def add_subflow(self, parent, alias, requirement):
         self.admin.call('/authentication/flows/' + parent + '/executions/flow', 'POST', {'alias': alias, 'type': 'basic-flow', 'description': 'AccessLobby native authentication level'})
-        child = self.flows()[alias]
-        execution = next(value for value in self.executions(parent) if value.get('flowId') == child['id'] and value.get('level') == 0)
-        self.admin.call('/authentication/flows/' + parent + '/executions', 'PUT', {'id': execution['id'], 'requirement': requirement})
+        child, execution = self.subflow(parent, alias)
+        self.set_requirement(parent, execution, requirement)
         return child
 
     def apply(self, expected):
+        self.stage = 'apply_inspect'
         state = self.inspect()
         if state['baselineHash'] != expected:
             raise Refusal('stale_privileged_policy_plan')
@@ -308,24 +363,37 @@ class Policy:
         mappings = json.loads(attrs.get('acr.loa.map', '{}'))
         if not isinstance(mappings, dict) or any(level in mappings and (type(mappings[level]) is not int or mappings[level] != int(level)) for level in ['1', '2']):
             raise Refusal('existing_acr_mapping_conflict')
+        self.stage = 'apply_copy_primary'
         self.admin.call('/authentication/flows/' + quote(state['effective']['alias'], safe='') + '/copy', 'POST', {'newName': self.alias + '-primary'})
+        self.stage = 'apply_create_wrapper'
         self.admin.call('/authentication/flows', 'POST', {'alias': self.alias, 'description': 'AccessLobby native per-client step-up', 'providerId': 'basic-flow', 'topLevel': True, 'builtIn': False})
         flows = self.flows()
+        self.stage = 'apply_add_cookie'
         self.add_provider(self.alias, 'auth-cookie', 'ALTERNATIVE')
+        self.stage = 'apply_add_authentication'
         self.add_subflow(self.alias, self.alias + '-authentication', 'ALTERNATIVE')
+        self.stage = 'apply_add_primary_level'
         first = self.add_subflow(self.alias + '-authentication', self.alias + '-loa1', 'CONDITIONAL')
+        self.stage = 'apply_primary_condition'
         self.add_provider(self.alias + '-loa1', 'conditional-level-of-authentication', settings=PRIMARY_LOA)
+        self.stage = 'apply_link_primary'
         self.admin.call('/authentication/executions', 'POST', {'parentFlow': first['id'], 'flowId': flows[self.alias + '-primary']['id'], 'authenticatorFlow': True, 'requirement': 'REQUIRED', 'priority': 10})
+        self.stage = 'apply_add_strong_level'
         self.add_subflow(self.alias + '-authentication', self.alias + '-loa2', 'CONDITIONAL')
+        self.stage = 'apply_strong_condition'
         self.add_provider(self.alias + '-loa2', 'conditional-level-of-authentication', settings=LOA)
+        self.stage = 'apply_strong_otp'
         self.add_provider(self.alias + '-loa2', 'auth-otp-form')
+        self.stage = 'apply_verify_primary_copy'
         if self.shape(self.alias + '-primary') != self.shape(state['effective']['alias']):
             raise Refusal('primary_flow_copy_mismatch')
         attrs['acr.loa.map'] = json.dumps({**mappings, '1': 1, '2': 2}, separators=(',', ':'))
         if self.config['profile'] == 'iam-console':
             attrs['minimum.acr.value'] = '2'
+        self.stage = 'apply_bind_client'
         self.admin.call('/clients/' + state['client']['id'], 'PUT', {'authenticationFlowBindingOverrides': {
             **state['client'].get('authenticationFlowBindingOverrides', {}), 'browser': flows[self.alias]['id']}, 'attributes': attrs})
+        self.stage = 'apply_readback'
         current = self.inspect()
         self.require_policy(current)
         if [current['realm'].get(key) for key in ['browserFlow', 'registrationFlow', 'resetCredentialsFlow']] != [state['realm'].get(key) for key in ['browserFlow', 'registrationFlow', 'resetCredentialsFlow']]:
@@ -334,6 +402,7 @@ class Policy:
                 'existingAccessTokensRevoked': False, 'ordinaryClientDefaultAcrChanged': False}
 
     def recover(self, expected, password):
+        self.stage = 'recover'
         state = self.inspect()
         self.require_policy(state)
         if len(state['targetStates']) != 1 or state['targetStateHash'] != expected or state['targetStates'][0]['enabled'] is not True:
@@ -403,6 +472,7 @@ def main(argv=None, input_stream=None):
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     report = {'contract': CONTRACT, 'passed': False, 'productionQualified': False}
+    policy = None
     try:
         def expired(_number, _frame):
             raise Refusal('private_operation_deadline')
@@ -449,7 +519,8 @@ def main(argv=None, input_stream=None):
             signal.signal(signal.SIGALRM, old_handler)
     except Exception as error:
         print(json.dumps({'contract': CONTRACT, 'passed': False, 'productionQualified': False,
-                          'error': str(error) if isinstance(error, Refusal) else 'private_mfa_operation_failed'}))
+                          'error': str(error) if isinstance(error, Refusal) else 'private_mfa_operation_failed',
+                          'diagnostic': failure_diagnostic(policy)}))
         return 1
 
 

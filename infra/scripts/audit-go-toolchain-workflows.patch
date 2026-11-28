@@ -1,0 +1,107 @@
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -256,6 +256,9 @@
+           docker build -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
+           docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
+           docker build -f examples/reference-consumer/Dockerfile -t accesslobby-reference-consumer:ci .
++      - name: Install the exact checksum-verified audit Go compiler
++        timeout-minutes: 5
++        run: python3 infra/scripts/audit_go_toolchain.py
+       - name: Build the exact reviewed image scanner outside the candidate worktree
+         timeout-minutes: 15
+         shell: bash
+@@ -271,8 +274,8 @@
+           mkdir -m 700 "$tool"
+           export GOTOOLCHAIN=local GOWORK=off GOENV=off
+           cd "$tool"
+-          go_bin="$(command -v go)"
+-          "$go_bin" version | python3 -c 'import re,sys; m=re.fullmatch(r"go version go(\d+)\.(\d+)(?:\.\d+)? linux/(?:amd64|arm64)\n",sys.stdin.read()); assert m and tuple(map(int,m.groups())) >= (1,27), "Existing Go >=1.27 is required; no toolchain download"'
++          go_bin="$ACCESSLOBBY_AUDIT_GO"
++          python3 "$GITHUB_WORKSPACE/infra/scripts/audit_go_toolchain.py" --verify
+           export GOCACHE="$tool/go-cache" GOMODCACHE="$tool/go-modules" GOPATH="$tool/go-path"
+           export GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
+           export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_GLOBAL=/dev/null
+@@ -283,10 +286,10 @@
+           test "$(git -C "$tool/source" rev-parse HEAD)" = 3f6334d223b52188324af3b9923b4249cd206652
+           mkdir -m 700 "$tool/bin"
+           cd "$tool/source"
+-          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod download
+-          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod verify
+-          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" build -mod=readonly -trimpath -buildvcs=true -ldflags '-X github.com/aquasecurity/trivy/pkg/version/app.ver=0.76.2' -o "$tool/bin/trivy" ./cmd/trivy
+-          "$go_bin" version -m "$tool/bin/trivy" > "$tool/build-info.txt"
++          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod download
++          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod verify
++          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" build -mod=readonly -trimpath -buildvcs=true -ldflags '-X github.com/aquasecurity/trivy/pkg/version/app.ver=0.76.2' -o "$tool/bin/trivy" ./cmd/trivy
++          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" version -m "$tool/bin/trivy" > "$tool/build-info.txt"
+           git diff --quiet HEAD --
+           test -z "$(git ls-files --others --exclude-standard)"
+       - name: Audit immutable local images, coverage, DB freshness and actual runtimes
+@@ -313,6 +316,16 @@
+             test "$(realpath "$tool")" = "$(realpath "$RUNNER_TEMP")/accesslobby-image-audit-tool"
+             rm -rf -- "$tool"
+           fi
++      - name: Remove the owned verified audit Go toolchain
++        if: always()
++        run: python3 infra/scripts/audit_go_toolchain.py --cleanup
++      - uses: actions/upload-artifact@v4
++        if: always()
++        with:
++          name: accesslobby-audit-go-toolchain
++          path: artifacts/audit-go-toolchain/
++          if-no-files-found: error
++          retention-days: 14
+       - name: Verify web is reachable across a secondary container network
+         run: |
+           docker network create accesslobby-ci-backend
+--- a/.github/workflows/publish.yml
++++ b/.github/workflows/publish.yml
+@@ -80,6 +80,9 @@
+         persist-credentials: false
+     - name: Verify published-audit trust and parser failures
+       run: python3 -m unittest infra.scripts.test_published_container_image_audit -v
++    - name: Install the exact checksum-verified audit Go compiler
++      timeout-minutes: 5
++      run: python3 infra/scripts/audit_go_toolchain.py
+     - name: Build the exact reviewed image scanner outside the candidate worktree
+       timeout-minutes: 15
+       shell: bash
+@@ -95,8 +98,8 @@
+         mkdir -m 700 "$tool"
+         export GOTOOLCHAIN=local GOWORK=off GOENV=off
+         cd "$tool"
+-        go_bin="$(command -v go)"
+-        "$go_bin" version | python3 -c 'import re,sys; m=re.fullmatch(r"go version go(\d+)\.(\d+)(?:\.\d+)? linux/(?:amd64|arm64)\n",sys.stdin.read()); assert m and tuple(map(int,m.groups())) >= (1,27), "Existing Go >=1.27 is required; no toolchain download"'
++        go_bin="$ACCESSLOBBY_AUDIT_GO"
++        python3 "$GITHUB_WORKSPACE/infra/scripts/audit_go_toolchain.py" --verify
+         export GOCACHE="$tool/go-cache" GOMODCACHE="$tool/go-modules" GOPATH="$tool/go-path"
+         export GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
+         export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_GLOBAL=/dev/null
+@@ -107,10 +110,10 @@
+         test "$(git -C "$tool/source" rev-parse HEAD)" = 3f6334d223b52188324af3b9923b4249cd206652
+         mkdir -m 700 "$tool/bin"
+         cd "$tool/source"
+-        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod download
+-        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod verify
+-        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" build -mod=readonly -trimpath -buildvcs=true -ldflags '-X github.com/aquasecurity/trivy/pkg/version/app.ver=0.76.2' -o "$tool/bin/trivy" ./cmd/trivy
+-        "$go_bin" version -m "$tool/bin/trivy" > "$tool/build-info.txt"
++        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod download
++        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod verify
++        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" build -mod=readonly -trimpath -buildvcs=true -ldflags '-X github.com/aquasecurity/trivy/pkg/version/app.ver=0.76.2' -o "$tool/bin/trivy" ./cmd/trivy
++        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" version -m "$tool/bin/trivy" > "$tool/build-info.txt"
+         git diff --quiet HEAD --
+         test -z "$(git ls-files --others --exclude-standard)"
+     - name: Audit actual publisher output digests and same-source IAM publication
+@@ -143,3 +146,13 @@
+           test "$(realpath "$tool")" = "$(realpath "$RUNNER_TEMP")/accesslobby-image-audit-tool"
+           rm -rf -- "$tool"
+         fi
++    - name: Remove the owned verified audit Go toolchain
++      if: always()
++      run: python3 infra/scripts/audit_go_toolchain.py --cleanup
++    - uses: actions/upload-artifact@v4
++      if: always()
++      with:
++        name: accesslobby-published-audit-go-toolchain
++        path: artifacts/audit-go-toolchain/
++        if-no-files-found: error
++        retention-days: 14

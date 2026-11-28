@@ -45,7 +45,10 @@ export async function assertNativeActionRefusal(tab, response, issuer, reason) {
   assert(['invalid', 'expired', 'replayed'].includes(reason), 'Unsupported action refusal check');
   nativeDocument(tab, response, issuer, [400], ['/login-actions/action-token']);
   assert(await tab.getByRole('heading', { name: heading, exact: true }).isVisible(), 'Native refusal heading is not visible');
-  const messages = reason === 'expired' ? expired : reason === 'replayed' ? [...expired, invalid[0]] : invalid;
+  // Pinned LoginActionsService's fresh-context IS_ACTIVE failure uses
+  // EXPIRED_ACTION_TOKEN_NO_SESSION (the combined wording). A used-token
+  // marker instead uses EXPIRED_ACTION (expired[0]); it cannot prove expiry.
+  const messages = reason === 'expired' ? [expired[1]] : reason === 'replayed' ? [...expired, invalid[0]] : invalid;
   assert(await visibleText(tab, messages), 'Expected native refusal reason is not visible');
   await noCompletionOrPasswordAction(tab);
 }
@@ -73,8 +76,9 @@ export async function assertNativeResetAcknowledgement(tab, response, issuer) {
   await noCompletionOrPasswordAction(tab);
 }
 
-/** The callback must verify the engine signature/issuer using its JWKS. Only
- * the verified short deadline survives; unverified JWT payloads confer no proof. */
+/** The supplied authority must validate the exact token before returning its
+ * metadata. Public OIDC JWTs use JWKS; native internal HS512 actions instead
+ * require the pinned engine's signature/current-time acceptance below. */
 export async function verifiedHumanActionDeadline(link, issuer, verify, now = Date.now) {
   const base = fixtureIssuer(issuer), url = new URL(link);
   assert(url.origin === base.origin && url.pathname === base.pathname + '/login-actions/action-token' && !url.username && !url.password && !url.hash &&
@@ -85,6 +89,55 @@ export async function verifiedHumanActionDeadline(link, issuer, verify, now = Da
   assert(payload?.iss === issuer && payload.typ === 'reset-credentials' && Number.isSafeInteger(payload.exp) &&
     payload.exp > current && payload.exp <= current + 4, 'Expected a verified fresh short-lived reset action');
   return payload.exp;
+}
+
+/** The pinned native action endpoint is the HS512 verification authority.
+ * Read metadata ONLY AFTER its exact delivered link reached UPDATE_PASSWORD in
+ * a fresh cookie-free context. This is not public-JWKS verification or a token
+ * decoder that establishes authority on its own. The caller must not submit. */
+export async function nativeValidatedHumanActionPayload(tab, response, link, issuer, binding) {
+  const base = fixtureIssuer(issuer), delivered = new URL(link);
+  assert(delivered.origin === base.origin && delivered.pathname === base.pathname + '/login-actions/action-token' &&
+    !delivered.username && !delivered.password && !delivered.hash && delivered.searchParams.getAll('key').length === 1,
+  'Expected the exact owned native action');
+  nativeDocument(tab, response, issuer, [200], ['/login-actions/action-token', '/login-actions/required-action', '/login-actions/reset-credentials']);
+  let request = response.request(), reached = false;
+  for (let count = 0; request && count < 8; count++, request = request.redirectedFrom()) {
+    const url = new URL(request.url());
+    assert(request.method() === 'GET' && url.origin === base.origin && !url.username && !url.password && !url.hash &&
+      url.pathname.startsWith(base.pathname + '/'), 'Native action left its owned GET chain');
+    if (url.href === delivered.href) reached = true;
+  }
+  assert(reached && request === null, 'Native action response was not bound to the exact delivered link');
+  const form = tab.locator('#kc-passwd-update-form');
+  assert(await form.count() === 1 && await form.isVisible() && (await form.getAttribute('method'))?.toLowerCase() === 'post',
+    'Native engine did not accept the action into the expected password form');
+  const action = new URL(await form.getAttribute('action'), tab.url());
+  assert(action.origin === base.origin && !action.username && !action.password && !action.hash &&
+    action.pathname === base.pathname + '/login-actions/required-action' && action.searchParams.getAll('execution').length === 1 &&
+    action.searchParams.get('execution') === 'UPDATE_PASSWORD', 'Unexpected native action after token validation');
+  for (const selector of ['#password-new', '#password-confirm', 'button#kc-submit[type="submit"]']) {
+    const input = form.locator(selector); assert(await input.count() === 1 && await input.isVisible() && await input.isEnabled(), 'Expected a usable native password action');
+  }
+  assert(await tab.locator('[aria-invalid="true"], .pf-v5-c-alert.pf-m-danger').count() === 0 &&
+    await tab.getByRole('heading', { name: heading, exact: true, includeHidden: true }).count() === 0 &&
+    await tab.getByRole('heading', { name: 'Sign-in complete', exact: true, includeHidden: true }).count() === 0,
+  'Native acceptance exposed an error or completed authentication');
+  const token = delivered.searchParams.get('key');
+  assert(token && token.length <= 16384, 'Expected bounded native token metadata');
+  const parts = token.split('.'); assert(parts.length === 3 && parts.every(part => /^[A-Za-z0-9_-]+$/.test(part)), 'Expected native signed token metadata');
+  // The engine has now authenticated these same bytes, including their exp.
+  const decode = part => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(part, 'base64url')));
+  const header = decode(parts[0]), payload = decode(parts[1]);
+  assert(header.alg === 'HS512' && header.typ === 'JWT', 'Unexpected pinned native action signing profile');
+  assert(binding && typeof binding.userId === 'string' && typeof binding.clientId === 'string' &&
+    typeof binding.rootSessionId === 'string' && binding.rootSessionId.length > 0 &&
+    typeof binding.tabId === 'string' && binding.tabId.length > 0 && typeof binding.clientUuid === 'string' && binding.clientUuid.length > 0 &&
+    payload.sub === binding.userId && payload.azp === binding.clientId &&
+    payload.asid === `${binding.rootSessionId}.${binding.tabId}.${binding.clientUuid}` && payload.iss === issuer &&
+    (payload.aud === issuer || (Array.isArray(payload.aud) && payload.aud.length === 1 && payload.aud[0] === issuer)),
+  'Native action metadata did not bind its original owned person/client/session');
+  return { payload };
 }
 export function humanExpiryDelayMs(deadline, now = Date.now()) {
   assert(Number.isSafeInteger(deadline) && Number.isSafeInteger(deadline * 1000), 'Expected a verified action deadline');
