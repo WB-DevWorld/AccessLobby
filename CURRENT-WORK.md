@@ -1,5 +1,19 @@
 # Execution ledger — MVP-0
 
+## DNS proof and remaining qualification gates — 2026-11-28 UTC
+
+The selected application pins are unchanged. Public DNS for the current `al-qual-consumer` request now matches the published values: TXT `_accesslobby-verify.al-qual-consumer.realjanelove.com` is `accesslobby-verify=5j9xrJjc2xV_FzY6lmXejLW74DRXo2Zv-UkFRisdlnE`, and A `al-qual-consumer.realjanelove.com` is `49.12.212.170`. No AAAA was requested or returned. The API container's Node resolver returned one TXT answer and an exact match. The earlier statement that this name had no A record describes the state before this publication.
+
+The fixture signed in again through Code+PKCE and verified that request in the product. Registry readback for client `al-qual-consumer`, application `6960062a-794d-4fb5-8f7b-7b5742149a82`, is status `requested`, visibility `hidden`, admission `grant_required`, platform `web`, lifecycle revision 1, review revision 5. `origin_verified_at` is `2026-11-28 18:04:05.071784+00` for host `_accesslobby-verify.al-qual-consumer.realjanelove.com`, and the stored challenge still matches. Origin-verified events are `2026-11-28 18:03:13.310226+00` and `2026-11-28 18:04:05.071784+00`. The product reports domain proof as previously checked and rechecked at activation, with independent review still required. The challenge was not rotated.
+
+A stale edit carrying reference `QUAL-STALE-20261128` and a zero configuration hash returned `notice=stale_application_mutation`. No later `application.edited` event was written, the challenge still matches, and the lifecycle revision stayed 1. Foreign-owner refusal was not run: there is no second isolated owner session, and the real applications were not used as write targets.
+
+Independent review, private activation, the separate consumer route, Code+PKCE admission, and final app suspension were not run. The fixture cannot review its own request, and the owner browser profile is signed out. The reference consumer and Enben were left in place. Consumer image `sha256:940e5ad361da2542e8122e33b13249e5f59a5e2832fe6e9b031498b26bd655f0` was not deployed.
+
+The qualified helper source `3d0f9ca8515a2b7c9daae8f3908f347665c2d5ed` was installed as the three-file bundle under `/root/accesslobby-cert-source-3d0f9ca/infra/private-iam/`. Manager mode used the existing Traefik container `4c42b9c2cf3ffc5aa575426902449abdab3eedf82b77fadacdf98223e84de468` and storage path `/etc/dokploy/traefik/dynamic/acme.json`. It refused `manager_mount_changed`. The store stayed mode `0600` and unchanged. No output pair, companion, tunnel, or private console login was produced.
+
+Receipt sessions, launch links, entry grants, audit CSV, and ordinary person suspend/re-enable were not run. They still depend on the shared qualification person's fresh WordPress sessions, an active disposable app, or one fresh owner operator session. Issues 59, 72, 74, 76, and 85 stay open.
+
 ## Five-feature rollout and inactive request — 2026-11-28 UTC
 
 Release `8f63578deb485a9457522f2b8ff0d4b89bb2c588` is the running API and web. API is `ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada`. Web is `ghcr.io/wb-devworld/accesslobby-web@sha256:f6d9fce02f4d21a5dfd7528fefe8d4211c829b0870c95e005aa8dc1ffe0db7fb`. Publisher run `46143858761`. Effective and durable Dokploy pins match those three values. The other stored settings, including the session secret, were unchanged. IAM remains `sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f` in container `d9186d9d2352`. The gateway remains `sha256:0596f93a8bf4662f811645aedae7c28e4c5a5bebdce48fe94eefd531974d1558` in container `1cf176cf3f61`. Live and ready report `8f63578deb485a9457522f2b8ff0d4b89bb2c588`. Anonymous admin access is 401. Schema readback is `001`–`006` and `009`–`017`. Versions `007` and `008` are absent.
