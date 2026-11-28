@@ -81,6 +81,8 @@ async function diagnose(stage, tab = diagnosticTab) {
     return { stage, inspected: true, lastResponseStatus: Number.isInteger(status) && status >= 100 && status <= 599 ? status : null,
       htmlResponse: response?.headers()['content-type']?.split(';')[0]?.trim().toLowerCase() === 'text/html', issuerDocument, callbackDocument,
       registrationForm: await visible('#kc-register-form'), registrationSubmit: await visible(registerSubmit), registrationPostAction: await safeForm('#kc-register-form'),
+      registrationUsernameField: await visible('#kc-register-form [name="username"]'), registrationEmailField: await visible('#kc-register-form [name="email"]'),
+      registrationPasswordField: await visible('#kc-register-form [name="password"]'), registrationPasswordConfirmationField: await visible('#kc-register-form [name="password-confirm"]'),
       fieldErrorPresent: await tab.locator('[aria-invalid="true"]').count() > 0,
       verificationHeading: await tab.getByRole('heading', { name: 'Verify your email', exact: true }).isVisible(),
       nativeInfoAction: infoAction, resetForm: await visible('#kc-reset-password-form'), resetSubmit: await visible(resetSubmit), resetPostAction: await safeForm('#kc-reset-password-form'),
@@ -107,6 +109,50 @@ async function nativeActionConfirmation(tab, prefix) {
   if (await link.count() === 1 && await link.isVisible() && ownedActionTarget(await link.getAttribute('href'), tab.url())) {
     phase = prefix + '_confirmation'; await clickNavigation(tab, link); await diagnose(phase, tab);
   }
+}
+async function registrationMetadata(userId, stage) {
+  assert(typeof userId === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(userId), 'Expected the owned fixture user');
+  const [userResponse, credentialsResponse] = await Promise.all([admin(`/${realm}/users/${userId}`), admin(`/${realm}/users/${userId}/credentials`)]);
+  const user = await userResponse.json(), credentials = await credentialsResponse.json();
+  const actions = user.requiredActions ?? [];
+  assert(Array.isArray(actions) && actions.length <= 20 && actions.every(value => typeof value === 'string' && value.length <= 80),
+    'Expected bounded native required-action metadata');
+  assert(Array.isArray(credentials) && credentials.length <= 20 && credentials.every(value => value && typeof value.type === 'string'),
+    'Expected bounded native credential-type metadata');
+  // Read only the exact newly registered fixture. Public evidence contains no
+  // raw user, required-action list, credential record, subject or secret.
+  const facts = { stage, ownedUserMatched: user.id === userId && user.username === username, enabled: user.enabled === true,
+    emailVerified: user.emailVerified === true, updatePasswordRequired: actions.includes('UPDATE_PASSWORD'),
+    verifyEmailRequired: actions.includes('VERIFY_EMAIL'), otherRequiredActionPresent: actions.some(value => !['UPDATE_PASSWORD', 'VERIFY_EMAIL'].includes(value)),
+    passwordCredentialPresent: credentials.some(value => value.type === 'password'), nonPasswordCredentialPresent: credentials.some(value => value.type !== 'password') };
+  boundedNote(report.browserDiagnostics, facts);
+  assert(facts.ownedUserMatched && facts.enabled, 'Native fixture ownership or status changed');
+  return facts;
+}
+async function completeRegistrationPassword(tab, state, metadata) {
+  phase = 'registration_verified_password_form';
+  assert(metadata.emailVerified && !metadata.verifyEmailRequired && !metadata.otherRequiredActionPresent && !metadata.nonPasswordCredentialPresent,
+    'Only the owned verified fixture native password action is supported');
+  const response = nativeResponses.get(tab), form = tab.locator('#kc-passwd-update-form');
+  assert(response?.status() === 200 && response.headers()['content-type']?.split(';')[0]?.trim().toLowerCase() === 'text/html',
+    'Expected the successful native password document');
+  const current = new URL(tab.url()), expected = new URL(issuer);
+  assert(current.origin === expected.origin && !current.username && !current.password && !current.hash &&
+    ['/login-actions/action-token', '/login-actions/required-action'].some(path => current.pathname === expected.pathname + path),
+    'Native registration password action left its issuer');
+  assert(await form.count() === 1 && await form.isVisible() && (await form.getAttribute('method'))?.toLowerCase() === 'post',
+    'Expected one visible native password form');
+  const action = new URL(await form.getAttribute('action'), tab.url());
+  assert(action.origin === expected.origin && !action.username && !action.password && !action.hash &&
+    action.pathname === expected.pathname + '/login-actions/required-action' && action.searchParams.getAll('execution').length === 1 &&
+    action.searchParams.get('execution') === 'UPDATE_PASSWORD', 'Expected only the native UPDATE_PASSWORD action');
+  assert(await tab.locator(passwordSubmit).isVisible() && !results.has(state), 'Native password step completed or changed unexpectedly');
+  phase = 'registration_verified_password_fields';
+  await tab.locator('#kc-passwd-update-form #password-new').fill(password);
+  await tab.locator('#kc-passwd-update-form #password-confirm').fill(password);
+  phase = 'registration_verified_password_submission'; await clickNavigation(tab, passwordSubmit); await diagnose(phase, tab);
+  assert(await tab.locator('#kc-passwd-update-form').count() === 0, 'Native registration password action did not complete');
+  assert(results.has(state), 'Native password action did not return through the original verified callback');
 }
 
 async function command(program, args, timeout = 20000) {
@@ -261,10 +307,12 @@ try {
   const signup = await page(), signupState = await start(signup, 'create');
   await diagnose(phase, signup);
   phase = 'registration_signup_form'; await signup.locator('#kc-register-form').waitFor({ state: 'visible' });
+  await diagnose('registration_signup_before_fields', signup);
   phase = 'registration_signup_fields';
   for (const [field, value] of Object.entries({ username, email: recipient, firstName: 'Human', lastName: 'Fixture', password, 'password-confirm': password })) {
     const input = signup.locator(`#kc-register-form [name="${field}"]`); if (await input.count()) await input.fill(value);
   }
+  await diagnose('registration_signup_after_fields', signup);
   phase = 'registration_signup_submission'; await clickNavigation(signup, registerSubmit); await diagnose(phase, signup);
   phase = 'registration_verification_screen';
   await signup.getByRole('heading', { name: 'Verify your email', exact: true }).waitFor();
@@ -273,6 +321,8 @@ try {
   const users = await (await admin(`/${realm}/users?${new URLSearchParams({ username, exact: 'true' })}`)).json();
   assert.equal(users.length, 1); const userId = users[0].id;
   assert.equal(users[0].emailVerified, false); assert.equal(results.has(signupState), false);
+  const beforeVerification = await registrationMetadata(userId, 'registration_before_mail_metadata');
+  assert.equal(beforeVerification.emailVerified, false);
   phase = 'registration_verification_mail_delivery';
   const verificationMessage = await mailbox.waitFor(recipient);
   boundedNote(report.browserDiagnostics, { stage: phase, messageCaptured: true });
@@ -282,11 +332,22 @@ try {
   phase = 'registration_verification_action_open';
   remember(signup, await signup.goto(verification, { waitUntil: 'domcontentloaded' })); await diagnose(phase, signup);
   await nativeActionConfirmation(signup, 'registration_verification');
+  phase = 'registration_after_mail_metadata'; const afterVerification = await registrationMetadata(userId, phase);
+  assert(afterVerification.emailVerified && !afterVerification.verifyEmailRequired && !afterVerification.otherRequiredActionPresent,
+    'Native email proof or required actions are not in the expected state');
+  phase = 'registration_verification_continuation_state';
+  if (await signup.locator('#kc-passwd-update-form').count()) await completeRegistrationPassword(signup, signupState, afterVerification);
+  else assert(results.has(signupState), 'Native verification did not reach the original callback or expected password action');
   phase = 'registration_verified_callback'; const subject = await signedIn(signup, signupState);
   await diagnose(phase, signup);
   phase = 'registration_verified_person_readback';
-  assert.equal((await (await admin(`/${realm}/users/${userId}`)).json()).emailVerified, true);
+  const completedRegistration = await registrationMetadata(userId, phase);
+  assert(completedRegistration.emailVerified && completedRegistration.passwordCredentialPresent && !completedRegistration.updatePasswordRequired &&
+    !completedRegistration.verifyEmailRequired && !completedRegistration.otherRequiredActionPresent, 'Native registration is not complete');
+  assert.equal(subject, userId, 'Native registration changed the fixture identity');
+  phase = 'registration_fresh_login'; assert.equal(await login(await page(), password), subject);
   report.checks.nativeRegistrationRequiresMailProofAndContinues = true;
+  report.checks.nativeRegistrationPasswordAndFreshLoginContinuity = true;
 
   phase = 'reset_request_enumeration';
   const recovery = await page(), beforeReset = await reset(recovery);

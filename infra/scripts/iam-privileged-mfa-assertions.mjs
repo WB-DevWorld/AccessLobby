@@ -4,6 +4,36 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 
+const toolRefusals = new Set([
+  'unsafe_protected_path', 'unsafe_receipt_parent', 'protected_absolute_path_required', 'private_regular_file_required',
+  'protected_file_changed', 'exclusive_receipt_required', 'private_receipt_directory_required', 'invalid_configuration',
+  'unsupported_privileged_client', 'unsupported_privileged_realm', 'exact_private_targets_required', 'bounded_reference_required',
+  'exact_private_origin_required', 'verified_tls_or_private_loopback_required', 'qualified_engine_version_required',
+  'safe_browser_client_profile_required', 'exact_privileged_client_required', 'non_native_assurance_mapper_refused',
+  'bounded_client_scopes_required', 'bounded_scope_mappers_required', 'bounded_flow_inventory_required',
+  'bounded_execution_inventory_required', 'current_browser_flow_required', 'exact_target_not_found', 'bounded_target_state_required',
+  'private_admin_operation_refused', 'private_admin_unavailable', 'private_response_limit', 'invalid_private_resource',
+  'private_operation_deadline', 'private_bearer_required', 'noninteractive_private_token_pipe_required',
+  'private_policy_writer_already_running', 'stale_privileged_policy_plan', 'partial_managed_flow_requires_inspection',
+  'primary_flow_copy_mismatch', 'existing_acr_mapping_conflict', 'realm_binding_changed_during_apply',
+  'managed_client_policy_not_bound', 'managed_primary_and_loa_order_changed', 'native_level_order_changed',
+  'native_loa_and_otp_required', 'native_loa_configuration_changed', 'native_primary_level_required',
+  'native_primary_level_configuration_changed', 'client_loa_policy_changed', 'bounded_existing_factor_required',
+  'native_admin_audit_without_secret_representation_required', 'stale_or_ambiguous_recovery_target',
+  'native_logout_cutoff_not_observed', 'native_recovery_audit_not_confirmed', 'native_recovery_state_not_confirmed',
+  'native_recovery_enable_not_confirmed', 'recovery_cleanup_deadline', 'recovery_failure_disable_unconfirmed',
+  'private_temporary_password_file_required', 'protected_temporary_password_required', 'apply_cannot_reset_credentials',
+  'exact_private_plan_and_receipt_required', 'plan_is_read_only', 'private_mfa_operation_failed',
+]);
+
+/** Only reviewed fixed tool codes may enter a fixture artifact. Never copy an
+ * exception message, token, path, reference, target or arbitrary stdout field.
+ */
+export function nativeMfaToolFailureCode(value) {
+  const code = value && typeof value === 'object' && !Array.isArray(value) ? value.error : undefined;
+  return typeof code === 'string' && toolRefusals.has(code) ? code : 'private_tool_refused';
+}
+
 function secretBytes(secret, encoding) {
   assert(typeof secret === 'string' && secret.length >= 16 && secret.length <= 208, 'Expected a bounded fixture OTP secret');
   if (encoding === 'utf8') {

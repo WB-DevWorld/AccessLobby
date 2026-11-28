@@ -250,7 +250,9 @@ class PrivilegedMfaTests(unittest.TestCase):
         self.assertEqual(mfa.configuration(valid), valid)
 
     def test_credentials_are_private_files_and_receipts_are_exclusive(self):
-        with tempfile.TemporaryDirectory(dir='/dev/shm') as temporary:
+        # Shared tmpfs roots may be world-writable on the actual runner. The
+        # production guard must keep rejecting them, even with a private leaf.
+        with tempfile.TemporaryDirectory(dir=Path.home().resolve()) as temporary:
             root = Path(temporary)
             value = root / 'secret'
             value.write_text('private')
@@ -260,6 +262,14 @@ class PrivilegedMfaTests(unittest.TestCase):
             symbolic.symlink_to(value)
             with self.assertRaises(mfa.Refusal):
                 mfa.protected(symbolic)
+            weak = root / 'owned-unsafe-parent'
+            weak.mkdir(mode=0o700)
+            weak_value = weak / 'secret'
+            weak_value.write_text('private')
+            weak_value.chmod(0o600)
+            weak.chmod(0o777)
+            with self.assertRaisesRegex(mfa.Refusal, 'unsafe_protected_path'):
+                mfa.protected(weak_value)
             receipt = root / 'receipt'
             mfa.write_receipt(receipt, {'state': 'started_result_unknown'})
             self.assertEqual(receipt.stat().st_mode & 0o777, 0o600)

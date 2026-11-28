@@ -2,7 +2,18 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import { chromium } from 'playwright';
-import { totpCode, assertNativeOtpChallenge, assertNativeOtpEnrollment, assertNativeOtpRefusal } from './iam-privileged-mfa-assertions.mjs';
+import { totpCode, assertNativeOtpChallenge, assertNativeOtpEnrollment, assertNativeOtpRefusal, nativeMfaToolFailureCode } from './iam-privileged-mfa-assertions.mjs';
+
+test('native tool diagnostics allow only fixed refusal codes and never reflect private output', () => {
+  const privateValue = 'private-token-reference-action-url-canary';
+  assert.equal(nativeMfaToolFailureCode({ error: 'unsafe_protected_path', token: privateValue, path: privateValue }), 'unsafe_protected_path');
+  assert.equal(nativeMfaToolFailureCode({ error: 'safe_browser_client_profile_required' }), 'safe_browser_client_profile_required');
+  for (const value of [undefined, null, [], privateValue, { error: privateValue }, { error: { toString: () => privateValue } },
+    { contract: privateValue, reason: privateValue, target: privateValue }]) {
+    const result = nativeMfaToolFailureCode(value);
+    assert.equal(result, 'private_tool_refused'); assert(!result.includes(privateValue));
+  }
+});
 
 test('RFC6238 vectors cover SHA1/256/512, large counters, and native raw secret versus Base32 display', () => {
   const keys = { HmacSHA1: '12345678901234567890', HmacSHA256: '12345678901234567890123456789012',

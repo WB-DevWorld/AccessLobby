@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-28T21:17:18Z",
-  "project_active_seconds": 7071,
-  "remaining_seconds": 252129,
+  "as_of": "2026-11-28T21:29:08Z",
+  "project_active_seconds": 7781,
+  "remaining_seconds": 251419,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -22,7 +22,7 @@
       ],
       "start": "2026-11-28T19:19:27Z",
       "end": null,
-      "last_observed_at": "2026-11-28T21:17:18Z",
+      "last_observed_at": "2026-11-28T21:29:08Z",
       "state": "active",
       "provenance": "Continuous observed active reconciliation, coding, review and orchestration through this checkpoint; parallel work counts once."
     },
@@ -628,6 +628,48 @@
       "last_observed_at": "2026-11-28T21:12:22Z",
       "state": "active",
       "provenance": "Worker observed start; later unreported elapsed effort is not accrued."
+    },
+    {
+      "interval_id": "mfa-runtime-45",
+      "worker": "/root/round5_directories",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.04"
+      ],
+      "lane": "mfa-runtime",
+      "start": "2026-11-28T21:18:19Z",
+      "end": "2026-11-28T21:20:01Z",
+      "last_observed_at": "2026-11-28T21:20:01Z",
+      "state": "paused",
+      "provenance": "Worker reported exact observed interval; explicit idle gaps omitted."
+    },
+    {
+      "interval_id": "mfa-fixture-correction-46",
+      "worker": "/root/round5_directories",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.04"
+      ],
+      "lane": "mfa-fixture-correction",
+      "start": "2026-11-28T21:21:22Z",
+      "end": "2026-11-28T21:25:26Z",
+      "last_observed_at": "2026-11-28T21:25:26Z",
+      "state": "paused",
+      "provenance": "Worker reported exact observed interval; explicit idle gaps omitted."
+    },
+    {
+      "interval_id": "native-human-password-continuation-47",
+      "worker": "/root/round5_web_receipts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R2.02"
+      ],
+      "lane": "native-human-password-continuation",
+      "start": "2026-11-28T21:22:07Z",
+      "end": "2026-11-28T21:25:39Z",
+      "last_observed_at": "2026-11-28T21:25:39Z",
+      "state": "paused",
+      "provenance": "Worker reported exact observed interval; explicit idle gaps omitted."
     }
   ],
   "checkpoints": [
@@ -762,6 +804,24 @@
       "operation": "observe",
       "worker": "/root",
       "note": "Corrected required browser installation ordering, explicit recorded staging PWA source/profile and native engine helper; exact first CI checkout tree equals50212322 tree. No guard removed."
+    },
+    {
+      "as_of": "2026-11-28T21:29:08Z",
+      "project_active_seconds": 7781,
+      "remaining_seconds": 251419,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 7781,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 5560,
+        "/root/round5_person_relations": 4423,
+        "/root/round5_reference_receipts": 4645.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4402
+      },
+      "operation": "observe",
+      "worker": "/root",
+      "note": "Second CI produced actual native registration/mail/password-step and environment-protection evidence; fixes implemented with all guards preserved. No generic permission wait charged."
     }
   ],
   "accounting_corrections": [

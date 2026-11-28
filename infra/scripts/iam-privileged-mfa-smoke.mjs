@@ -9,12 +9,13 @@ import { promisify } from 'node:util';
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import http from 'node:http';
 import net from 'node:net';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
+import { homedir } from 'node:os';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
-import { totpCode, assertNativeOtpChallenge, assertNativeOtpEnrollment, assertNativeOtpRefusal } from './iam-privileged-mfa-assertions.mjs';
+import { totpCode, assertNativeOtpChallenge, assertNativeOtpEnrollment, assertNativeOtpRefusal, nativeMfaToolFailureCode } from './iam-privileged-mfa-assertions.mjs';
 import { createNativeApiQualification } from './iam-privileged-mfa-api.mjs';
 
 const execute = promisify(execFile), repository = resolve(new URL('../..', import.meta.url).pathname);
@@ -77,7 +78,11 @@ async function python(mode, config, expected, credentialFile) {
     child.on('error', () => { clearTimeout(timeout); reject(new Error('private_tool_unavailable')); });
     child.on('close', code => {
       clearTimeout(timeout);
-      try { const result = JSON.parse(text); assert.equal(code, 0); resolveResult(result); }
+      try {
+        const result = JSON.parse(text);
+        if (code !== 0) report.privateToolFailure = { operation: mode, reason: nativeMfaToolFailureCode(result) };
+        assert.equal(code, 0); resolveResult(result);
+      }
       catch { reject(new Error('private_tool_refused')); }
     });
     child.stdin.end(bearer + '\n');
@@ -135,7 +140,7 @@ async function finish(tab, actor, started, { newPassword, rejectWrong = false } 
     if (await tab.locator('#kc-passwd-update-form').isVisible()) {
       assert(newPassword, 'Unexpected password action');
       await tab.locator('#password-new').fill(newPassword); await tab.locator('#password-confirm').fill(newPassword);
-      response = await submit(tab, '#kc-passwd-update-form input[type="submit"]'); continue;
+      response = await submit(tab, '#kc-passwd-update-form button#kc-submit[type="submit"]'); continue;
     }
     if (await tab.locator('#kc-totp-settings-form').isVisible()) {
       await assertNativeOtpEnrollment(tab, response, issuer(actor.realm));
@@ -221,7 +226,9 @@ try {
   const image = process.env.IAM_IMAGE ?? 'accesslobby-iam:ci';
   const imageId = await docker(['image', 'inspect', '--format', '{{.Id}}', image]); assert.match(imageId, /^sha256:[0-9a-f]{64}$/);
   report.imageId = imageId; report.source = await command('git', ['rev-parse', 'HEAD']); report.dirtyWorktree = Boolean(await command('git', ['status', '--porcelain']));
-  privateDirectory = await mkdtemp(join(repository, '.mfa-native-'));
+  // Checkout ancestors may be shared/writable on CI. Inputs and receipts must
+  // still pass the production helper's unchanged full-ancestry protection.
+  privateDirectory = await mkdtemp(join(await realpath(homedir()), '.accesslobby-mfa-native-'));
   const server = http.createServer(async (request, response) => {
     try {
       const url = new URL(request.url, callback.origin), state = url.searchParams.get('state'), context = pending.get(state);
@@ -265,21 +272,27 @@ try {
   }
   const info = await fetch(`${base}/admin/serverinfo`, { headers: { authorization: `Bearer ${await token()}` }, signal: AbortSignal.timeout(8000) });
   assert.equal((await info.json()).systemInfo?.version, '26.7.4'); report.engineVersion = '26.7.4';
-  phase = 'owned_realm_and_profile';
+  phase = 'owned_realm_create';
   await fetch(`${base}/admin/realms`, { method: 'POST', headers: { authorization: `Bearer ${await token()}`, 'content-type': 'application/json' },
     body: JSON.stringify({ realm, enabled: true, sslRequired: 'none', registrationAllowed: false, resetPasswordAllowed: false, bruteForceProtected: true, loginTheme: 'accesslobby',
       accessTokenLifespan: 300, adminEventsEnabled: true, adminEventsDetailsEnabled: false,
       otpPolicyType: 'totp', otpPolicyAlgorithm: 'HmacSHA1', otpPolicyDigits: 6, otpPolicyPeriod: 30, otpPolicyLookAheadWindow: 1,
       clients: [client('accesslobby-web'), client('wordpress-ordinary-control')] }), signal: AbortSignal.timeout(8000) }).then(response => assert.equal(response.status, 201));
   const actor = { realm, client: 'accesslobby-web', username: `al-mfa-operator-${tag}` };
+  phase = 'owned_actor_create';
   actor.user = await createUser(realm, actor.username);
   const control = { realm, client: 'accesslobby-web', username: `al-mfa-control-${tag}` };
+  phase = 'owned_control_create';
   control.user = await createUser(realm, control.username);
   const realmBefore = await (await admin(realm)).json();
   const config = { contract: 'accesslobby.privileged-mfa.v1', base, realm, profile: 'platform', client_id: actor.client, targets: [actor.user], reference: 'owned-native-mfa-platform' };
-  const planned = await python('plan', config); const applied = await python('apply', config, planned.baselineHash);
+  phase = 'platform_policy_plan';
+  const planned = await python('plan', config);
+  phase = 'platform_policy_apply';
+  const applied = await python('apply', config, planned.baselineHash);
   assert.equal(applied.nativeBrowserQualified, false); assert.equal(applied.changed, true);
   report.platformPolicyReadbackHash = applied.baselineHash;
+  phase = 'platform_policy_readback';
   const currentRealm = await (await admin(realm)).json(); assert.equal(currentRealm.browserFlow, realmBefore.browserFlow);
   assert.equal(currentRealm.registrationAllowed, false); assert.equal(currentRealm.accessTokenLifespan, 300);
   if (apiRequired) {

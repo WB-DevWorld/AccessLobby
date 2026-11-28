@@ -1,0 +1,24 @@
+{
+  "contract": "accesslobby.privileged-mfa-api-native.v1",
+  "disposable": true,
+  "scope": "isolated_iam_and_compiled_api",
+  "productionQualified": false,
+  "applicationApiPolicyTested": false,
+  "humanEnrollmentPerformed": false,
+  "independentProductionRecoveryTested": false,
+  "startedAt": "2026-11-28T21:20:05.252Z",
+  "checks": {},
+  "passed": false,
+  "signedTokenEvidence": [],
+  "refreshEvidence": [],
+  "imageId": "sha256:c721127da973aa013ad2d202e29aed129c5860910b74fc983f21b9ff26060277",
+  "source": "507466921482719ebfe92f59a24847e777ce35a7",
+  "dirtyWorktree": false,
+  "engineVersion": "26.7.4",
+  "failure": {
+    "phase": "owned_realm_and_profile",
+    "category": "owned_fixture_failure"
+  },
+  "cleanup": "owned_engine_volume_and_private_inputs_removed",
+  "finishedAt": "2026-11-28T21:20:25.347Z"
+}
