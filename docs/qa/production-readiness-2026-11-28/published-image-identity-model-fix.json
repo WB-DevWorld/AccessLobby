@@ -1,0 +1,53 @@
+{
+  "contract": "accesslobby.published-identity-model-fix.v1",
+  "observed_at": "2026-11-29T06:33:44Z",
+  "base_source": "31c424835fe68cfaf5bc9a52dcd06e0db921d9e0",
+  "actual_failure_evidence": "published-image-identity-diagnostic.json",
+  "freeze": {
+    "source": "7abef6d4ead5c587f9387f469a85d55be43ba403",
+    "parent": "e01f1dd9eda6af9e03110acf8bcfa68bb7e3851b",
+    "tree": "c1872287bab27e8d10448b31d8b02b65fb33382b",
+    "helper_blob": "fb3ca40e8cf0dc1ccf893b6ab1a7c4ba93fcfd9a",
+    "tests_blob": "bb3045603ab6cb24c4682960cf2bc5eae686d50d"
+  },
+  "model": {
+    "classic": "Exact verifiedconfig ID, unambiguous classicdriver metadata, full matchinginspect and absent/nullDescriptor",
+    "containerd": "Exactunique supporteddriver marker; typedrootdescriptor digest/media/size boundverifiedroot; explicitownedonlyruntimechildpull, exacttypedchilddescriptor/RepoDigest/platform; runtimealias and actualscannerID",
+    "config_digest": "Retainedseparately in verifiedrawgraph; never renamedasengineID"
+  },
+  "review_findings_closed_in_child": [
+    "IAM-ID-REVIEW-001",
+    "IAM-ID-REVIEW-002"
+  ],
+  "independent_closure_result": "PASS_SOURCE_ONLY",
+  "coordinator_frozen_diffs_read": true,
+  "parsers_and_scanner_unchanged": true,
+  "all_security_coverage_runtime_and_cleanup_fences_retained": true,
+  "actual_units": "NOT RUN",
+  "actual_classic_and_containerd_all5_preparations": "NOT RUN",
+  "actual_full5scan_and_correspondence_26": "NOT RUN",
+  "fullsource_CI_publication": "NOT RUN",
+  "new_migrations": [],
+  "application_or_IAM_policy_changes": false,
+  "selected_release": false,
+  "live_changes": false,
+  "production_ready": false,
+  "production_promoted": false,
+  "independent_closure_reviewer": "/root/published_identity_insertion_review",
+  "coordinator_candidate": {
+    "sha": "22fa618eed622b21c3d75c58da27cfa69cbb6042",
+    "tree": "a508857dd96ca771abd16a6cd3769de7f252e3e3",
+    "parent": "7abef6d4ead5c587f9387f469a85d55be43ba403"
+  },
+  "pull_request": 94,
+  "component_harness": {
+    "branch": "diag/published-identity-component-20261129",
+    "sha": "34b9114c500fe96b4507927f238a9056fb82d898",
+    "tree": "c1b7ec754165a4cc4ee29aa660578cc939fb5c35",
+    "code": "22fa618eed622b21c3d75c58da27cfa69cbb6042",
+    "state": "FROZEN_UNREFERENCED_REVIEW_PENDING",
+    "actual_execution": "NOT RUN",
+    "fixture_image_source": "31c424835fe68cfaf5bc9a52dcd06e0db921d9e0",
+    "release_qualification": false
+  }
+}
