@@ -1,0 +1,128 @@
+{
+  "contract": "accesslobby.same-byte-builder-transport-pr-qualification.v1",
+  "observed_at": "2026-11-29T08:46:05Z",
+  "parentSource": "cce75ffae9279c68ddd4444bb47350bd36b4ff32",
+  "codeFreeze": {
+    "sha": "8241b46c079478406f08d92956d5395daaa25c35",
+    "tree": "54e47230aef073a559071cac320f9aaa570794e4",
+    "parent": "cce75ffae9279c68ddd4444bb47350bd36b4ff32"
+  },
+  "head": {
+    "sha": "310fdf223d497ff2ab12bb59d7bc3a1730458e70",
+    "tree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+    "parent": "8241b46c079478406f08d92956d5395daaa25c35",
+    "branch": "fix/pinned-icu-snapshot-transport"
+  },
+  "reviewedCheckout": {
+    "sha": "d25ed49312438c8b6a728d310a57edf8b2c0baab",
+    "tree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+    "head": "310fdf223d497ff2ab12bb59d7bc3a1730458e70"
+  },
+  "main": {
+    "sha": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+    "tree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+    "pr": 96,
+    "head": "310fdf223d497ff2ab12bb59d7bc3a1730458e70",
+    "checkout": "d25ed49312438c8b6a728d310a57edf8b2c0baab"
+  },
+  "all15PrChecks": [
+    {
+      "id": 141281282377,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141281282361,
+      "name": "iam-smoke",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141281282332,
+      "name": "WP 7.1.4 PHP 8.4 Woo 11.2.1 default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141281282318,
+      "name": "WP 7.1.5 PHP 8.3 Woo 11.3.1 default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141281282311,
+      "name": "WP 6.9.12 PHP 8.3 Woo none default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141281282304,
+      "name": "PHP 8.4 protocol and package",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141281282300,
+      "name": "WP 7.1.1 PHP 8.4 Woo 11.1.1 kadence SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141281282286,
+      "name": "PHP 8.3 protocol and package",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141281282279,
+      "name": "Representative HTTPS fixture",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141281282258,
+      "name": "iam-theme",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141281282234,
+      "name": "Windows installable ZIP",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141281282216,
+      "name": "WP 7.1.5 PHP 8.4 Woo 11.3.1 default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141281282132,
+      "name": "private-iam-console",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141281282082,
+      "name": "PHP 8.5 protocol and package",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 141281277859,
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "correctedPackageInstalledAndCompleteNativeFlows": true,
+  "completeLocalFiveImageAudit": true,
+  "probeRun": 46241721161,
+  "independentReview": "PASS_SOURCE_ONLY",
+  "mainQualification": "PENDING",
+  "releaseSelected": false,
+  "liveChanges": false,
+  "productionReady": false
+}
