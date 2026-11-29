@@ -1,0 +1,128 @@
+name: Qualify raw manifest reader component
+on:
+  push:
+    branches: [diag/raw-manifest-component-20261129]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  native-published-preparation:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/diag/raw-manifest-component-20261129'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cd0a0bfe8bc8dc3c68235ae19785c7e31cc10be8
+          persist-credentials: false
+      - name: Validate the actual canonical clock and raw-reader regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 infra/scripts/project_active_clock.py docs/production-readiness/active-work.json report
+          python3 -m unittest infra.scripts.test_published_container_image_audit -v
+      - name: Prepare all five actual immutable images with the frozen reader
+        env:
+          COMPONENT_REGISTRY_TOKEN: ${{ github.token }}
+          COMPONENT_REGISTRY_ACTOR: ${{ github.actor }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, sys
+          from pathlib import Path
+          from infra.scripts import published_container_image_audit as p
+          s = p.scanner
+          CODE = "cd0a0bfe8bc8dc3c68235ae19785c7e31cc10be8"
+          IMAGE_SOURCE = "92efd83a71f089f21b32117d542f3f89ea105e73"
+          DIGESTS = {
+              "api": "sha256:df6f926fd2a99528d8fb2454c1e956675bb63d9883538e61ea56e7d50e75e979",
+              "web": "sha256:5c82a6b06afb6fd33bcd99b0e35b824c4a9f27e5f6f63cc73f1796df5bbaf560",
+              "iam-gateway": "sha256:95772afff86124f71e28b76aa7abbc319a59cd8823c0d92487564888e6027471",
+              "reference-consumer": "sha256:030eb8350d54eeaf2d99524f65f5d588874123150bfd7a4a47f24b6118734072",
+              "iam": "sha256:b2fbe88e74429e808ca552e922cfaf766fd50f988ebde995afe1cd63cee7132b",
+          }
+          root = Path.cwd().resolve()
+          tool = Path(os.environ["RUNNER_TEMP"]) / "accesslobby-image-audit-tool"
+          audit = images = None
+          created = False
+          reason = None
+          cleanup_failures = []
+          mapping = []
+          lossy_refusals = 0
+          try:
+              s.require(p.git(root, "rev-parse", "HEAD") == CODE, "component_source_invalid")
+              s.require(p.git(root, "hash-object", "infra/scripts/published_container_image_audit.py") ==
+                        "f8eb4cf9225795ff106af1c88c3bba64881d4186", "component_source_invalid")
+              s.require(p.git(root, "hash-object", "infra/scripts/test_published_container_image_audit.py") ==
+                        "70f8d0444d42a8e661d74ff247b509e04e809bc1", "component_source_invalid")
+              s.require(s.sha256(root / "infra/scripts/container_image_audit.py") == p.SCANNER_HELPER_SHA256,
+                        "reviewed_scanner_helper_changed")
+              s.require(set(DIGESTS) == set(s.ROLES), "component_roles_invalid")
+              s.require(not tool.exists() and not tool.is_symlink(), "component_boundary_not_empty")
+              tool.mkdir(mode=0o700)
+              created = True
+              # Only a protected temporary boundary is created. No scanner binary,
+              # source tree or fake scanner result is installed or executed.
+              audit = s.Audit(root, Path(os.environ["RUNNER_TEMP"]), CODE)
+              token = os.environ.pop("COMPONENT_REGISTRY_TOKEN")
+              actor = os.environ.pop("COMPONENT_REGISTRY_ACTOR")
+              images = p.PublishedImages(audit, token, actor)
+              del token
+              for role in s.ROLES:
+                  reference = p.REPOSITORIES[role] + "@" + DIGESTS[role]
+                  original = images.docker("manifest", "inspect", reference, timeout=60)[1]
+                  try:
+                      p.registry_manifest(s.parse_json(original))
+                  except s.Refusal as refusal:
+                      s.require(refusal.args == ("published_platform_unqualified",), "unexpected_original_refusal")
+                      lossy_refusals += 1
+                  else:
+                      raise s.Refusal("original_client_not_lossy_in_this_environment")
+              mapping = images.prepare(DIGESTS)
+              s.require(len(mapping) == 5 and {item["role"] for item in mapping} == set(s.ROLES),
+                        "component_mapping_incomplete")
+              s.require(all(item["manifest"]["kind"] == "single-runtime-platform-index"
+                        and item["manifest"]["platform"] == "linux/amd64"
+                        and item["manifest"]["attestationDescriptors"] == 1
+                        and item["manifest"]["configDigest"] == item["imageId"] for item in mapping),
+                        "component_mapping_invalid")
+              s.require(not images.auth.exists(), "registry_credentials_retained")
+          except s.Refusal as refusal:
+              code = refusal.args[0] if refusal.args else None
+              reason = code if type(code) is str and re.fullmatch(r"[a-z0-9_]{1,120}", code) else "component_refused"
+          except Exception:
+              reason = "component_internal_failure"
+          finally:
+              if images is not None:
+                  try:
+                      images.cleanup()
+                  except Exception:
+                      cleanup_failures.append("owned_image_cleanup_failed")
+              if audit is not None:
+                  try:
+                      audit.cleanup()
+                      s.require(not audit.private.exists(), "raw_cleanup_failed")
+                  except Exception:
+                      cleanup_failures.append("raw_cleanup_failed")
+              if created:
+                  try:
+                      tool.rmdir()
+                      s.require(not tool.exists(), "component_boundary_cleanup_failed")
+                  except Exception:
+                      cleanup_failures.append("component_boundary_cleanup_failed")
+          result = {"contract": "accesslobby.raw-manifest-reader-component.v1",
+                    "codeSource": CODE, "imageSource": IMAGE_SOURCE,
+                    "passed": reason is None and not cleanup_failures,
+                    "originalLossyClientRefusals": lossy_refusals,
+                    "preparationCount": len(mapping),
+                    "mapping": [{"role": item["role"], "reference": item["publishedReference"],
+                                 "imageId": item["imageId"], "manifest": item["manifest"]} for item in mapping],
+                    "cleanup": {"passed": not cleanup_failures, "failures": cleanup_failures},
+                    "scannerInstalled": False, "scannerExecuted": False, "scanCorrespondenceTested": False,
+                    "releaseQualification": False, "liveChanges": False}
+          if reason is not None:
+              result["failure"] = reason
+          print(json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False))
+          sys.exit(0 if result["passed"] else 1)
+          PY
