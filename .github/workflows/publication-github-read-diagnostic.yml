@@ -1,0 +1,171 @@
+name: Observe published audit GitHub reads
+on:
+  push:
+    branches: [diag/publication-github-reads-20261129]
+    paths: [.github/workflows/publication-github-read-diagnostic.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe-exact-read-components:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/diag/publication-github-reads-20261129'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 00f143a5683b5d70073ef3c2b0badd87951b82b1
+          persist-credentials: false
+      - name: Observe exact unchanged helper reads without scanning or release approval
+        env:
+          DIAGNOSTIC_READ_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import errno, json, os, re, ssl, urllib.error, urllib.parse
+          from pathlib import Path
+          from infra.scripts import published_container_image_audit as p
+          SOURCE = "00f143a5683b5d70073ef3c2b0badd87951b82b1"
+          TREE = "ac7887ce27b74dcfedb0af86b768874c6a002708"
+          CI, PUB, IAM, THEME = 46244050194, 46247771356, 46244666914, 46244050217
+          root = Path.cwd().resolve()
+          records, components = [], {}
+          prefix = p.API_PREFIX
+          def need(ok):
+              if not ok:
+                  raise ValueError("diagnostic_refusal")
+          def route_kind(request):
+              url = urllib.parse.urlsplit(request.full_url)
+              if url.hostname == "api.github.com":
+                  need(url.scheme == "https" and url.port is None and not url.username and not url.password)
+                  routes = {
+                      prefix + f"runs/{CI}/attempts/2": "upstream_ci_attempt",
+                      prefix + f"runs/{PUB}/attempts/1": "app_publisher_attempt",
+                      prefix + f"runs/{PUB}/attempts/1/jobs": "app_images_attempt_jobs",
+                      prefix + "workflows/publish-iam.yml/runs": "iam_publisher_listing",
+                      prefix + f"runs/{IAM}/attempts/1": "iam_publisher_attempt",
+                      prefix + f"runs/{IAM}/attempts/1/jobs": "iam_attempt_jobs",
+                      prefix + f"runs/{IAM}/artifacts": "iam_artifact_listing",
+                      prefix + f"runs/{THEME}/attempts/1": "theme_attempt"}
+                  if url.path in routes:
+                      return routes[url.path]
+                  if re.fullmatch(re.escape(prefix) + r"artifacts/[1-9][0-9]*/zip", url.path):
+                      return "iam_artifact_archive_api"
+                  raise ValueError("diagnostic_route_unexpected")
+              p.storage_url(request.full_url)
+              return "signed_artifact_storage"
+          def error_category(error):
+              if isinstance(error, urllib.error.HTTPError):
+                  return "http_error"
+              value = error.reason if isinstance(error, urllib.error.URLError) else error
+              if isinstance(value, ssl.SSLCertVerificationError):
+                  return "tls_certificate_validation"
+              if isinstance(value, ssl.SSLError):
+                  return "tls_handshake_or_record"
+              if isinstance(value, TimeoutError):
+                  return "timeout"
+              if isinstance(value, OSError):
+                  return {errno.ECONNRESET: "connection_reset", errno.ECONNABORTED: "connection_aborted",
+                          errno.ETIMEDOUT: "timeout", errno.EHOSTUNREACH: "host_unreachable",
+                          errno.ENETUNREACH: "network_unreachable"}.get(value.errno, "os_transport_error")
+              return "url_transport_error" if isinstance(error, urllib.error.URLError) else "other_transport_error"
+          class ObservedResponse:
+              def __init__(self, response, record):
+                  self.response, self.record = response, record
+              def __getattr__(self, name):
+                  return getattr(self.response, name)
+              def __enter__(self):
+                  self.response.__enter__()
+                  return self
+              def __exit__(self, *args):
+                  return self.response.__exit__(*args)
+              def read(self, *args, **kwargs):
+                  try:
+                      return self.response.read(*args, **kwargs)
+                  except (OSError, urllib.error.URLError) as error:
+                      self.record["readErrorCategory"] = error_category(error)
+                      raise
+          class ObservedOpener:
+              def __init__(self, opener):
+                  self.opener = opener
+              def open(self, request, *args, **kwargs):
+                  need(len(records) < 16)
+                  row = {"requestNumber": len(records) + 1, "pathKind": route_kind(request)}
+                  records.append(row)
+                  try:
+                      response = self.opener.open(request, *args, **kwargs)
+                      row["httpStatus"] = response.status if type(response.status) is int and 100 <= response.status <= 599 else None
+                      return ObservedResponse(response, row)
+                  except urllib.error.HTTPError as error:
+                      row["httpStatus"] = error.code if type(error.code) is int and 100 <= error.code <= 599 else None
+                      row["errorCategory"] = "http_error"
+                      row["expectedArchiveRedirect"] = row["pathKind"] == "iam_artifact_archive_api" and error.code == 302
+                      raise
+                  except (OSError, urllib.error.URLError) as error:
+                      row["errorCategory"] = error_category(error)
+                      raise
+          reasons = {"github_read_failed", "publication_run_untrusted", "publication_run_not_successful",
+                     "publication_attempt_mismatch", "publication_job_untrusted", "publication_job_not_successful",
+                     "artifact_download_failed", "same_source_iam_publication_blocked", "diagnostic_wait_not_allowed"}
+          def component(name, action):
+              try:
+                  value = action()
+                  components[name] = {"accepted": True}
+                  return value
+              except p.scanner.Refusal as error:
+                  reason = error.args[0] if error.args and error.args[0] in reasons else "component_refused"
+                  components[name] = {"accepted": False, "refusal": reason}
+              except Exception:
+                  components[name] = {"accepted": False, "refusal": "diagnostic_component_error"}
+              return None
+          def no_wait(_):
+              raise p.scanner.Refusal("diagnostic_wait_not_allowed")
+          completed, historical_failure = False, False
+          try:
+              need(p.git(root, "rev-parse", "HEAD") == SOURCE and p.git(root, "rev-parse", "HEAD^{tree}") == TREE)
+              need(not p.git(root, "status", "--porcelain", "--untracked-files=normal"))
+              api = p.GitHub(os.environ.pop("DIAGNOSTIC_READ_TOKEN"))
+              api.opener = ObservedOpener(api.opener)
+              upstream = component("upstream_ci_attempt", lambda: p.run_metadata(
+                  api.json(prefix + f"runs/{CI}/attempts/2"), name="CI", path=".github/workflows/ci.yml",
+                  event="push", source=SOURCE, attempt=2))
+              current = component("historical_publisher_metadata_read", lambda: api.json(prefix + f"runs/{PUB}/attempts/1"))
+              historical_failure = False
+              if current is not None:
+                  historical_failure = (current.get("id") == PUB and current.get("head_sha") == SOURCE
+                      and current.get("head_branch") == "main" and current.get("run_attempt") == 1
+                      and current.get("status") == "completed" and current.get("conclusion") == "failure"
+                      and current.get("name") == "Publish immutable images" and current.get("event") == "workflow_run"
+                      and current.get("path") in {".github/workflows/publish.yml", ".github/workflows/publish.yml@refs/heads/main"}
+                      and p.repo(current.get("repository")) and p.repo(current.get("head_repository")))
+                  need(historical_failure)
+                  component("historical_publisher_original_in_progress_guard", lambda: p.run_metadata(
+                      current, name="Publish immutable images", path=".github/workflows/publish.yml",
+                      event="workflow_run", source=SOURCE, attempt=1, completed=False))
+              images = component("app_images_attempt_jobs", lambda: p.jobs(api, PUB, 1, "images", SOURCE, "Publish immutable images"))
+              context = {"sourceSha": SOURCE, "upstreamRunId": CI, "upstreamAttempt": 2,
+                         "publisherRunId": PUB, "publisherAttempt": 1}
+              iam = component("same_source_iam_proof", lambda: p.read_iam(api, context, root, sleep=no_wait))
+              completed = True
+              observed_reads_succeeded = upstream is not None and current is not None and images is not None and iam is not None and historical_failure
+              expected_past_state_refusal = components.get("historical_publisher_original_in_progress_guard") == {
+                  "accepted": False, "refusal": "publication_run_untrusted"}
+              passed = observed_reads_succeeded and expected_past_state_refusal
+          except Exception:
+              components["observer"] = {"accepted": False, "refusal": "diagnostic_refusal"}
+              passed = False
+          finally:
+              if "api" in locals():
+                  api.token = None
+          result = {"contract": "accesslobby.published-github-read-diagnostic.v1", "source": SOURCE, "sourceTree": TREE,
+                    "failedPublisherRun": PUB, "failedPublisherAttempt": 1, "upstreamCiRun": CI, "upstreamCiAttempt": 2,
+                    "diagnosticCompleted": completed, "diagnosticReadsAccepted": passed, "components": components,
+                    "requests": records, "historicalPublisherFailureRetained": historical_failure,
+                    "originalFailureCauseEstablished": False, "behaviorFixClaim": False,
+                    "helperSourceChanged": False, "workflowContextSpoofed": False,
+                    "scope": "current read-only provenance components; original audit and historical transport cause remain separate",
+                    "scannerExecuted": False, "releaseQualified": False, "liveChanges": False}
+          print(json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False))
+          raise SystemExit(0 if passed else 1)
+          PY
