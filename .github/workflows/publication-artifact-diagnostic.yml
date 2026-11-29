@@ -104,3 +104,100 @@ jobs:
               raise SystemExit("artifact_reader_failed") from None
           print(json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False))
           PY
+  inspect-published-platforms:
+    needs: read-sanitized-failure
+    permissions:
+      contents: read
+      packages: read
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/diag/publication-artifact-20261129'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Compare typed Docker and raw registry manifest projections
+        env:
+          PLATFORM_READ_TOKEN: ${{ github.token }}
+          REGISTRY_ACTOR: ${{ github.actor }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, hashlib, json, os, re, shutil, subprocess, tempfile
+          refs = {
+              "api": "ghcr.io/wb-devworld/accesslobby-api@sha256:df6f926fd2a99528d8fb2454c1e956675bb63d9883538e61ea56e7d50e75e979",
+              "web": "ghcr.io/wb-devworld/accesslobby-web@sha256:5c82a6b06afb6fd33bcd99b0e35b824c4a9f27e5f6f63cc73f1796df5bbaf560",
+              "iam-gateway": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:95772afff86124f71e28b76aa7abbc319a59cd8823c0d92487564888e6027471",
+              "consumer": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:030eb8350d54eeaf2d99524f65f5d588874123150bfd7a4a47f24b6118734072",
+              "iam": "ghcr.io/wb-devworld/accesslobby-iam@sha256:b2fbe88e74429e808ca552e922cfaf766fd50f988ebde995afe1cd63cee7132b",
+          }
+          def need(ok):
+              if not ok:
+                  raise ValueError("platform_diagnostic_refusal")
+          def unique(pairs):
+              result = {}
+              for key, value in pairs:
+                  need(key not in result)
+                  result[key] = value
+              return result
+          def invalid_constant(_):
+              raise ValueError("nonfinite_json")
+          def public(value):
+              return value if type(value) is str and re.fullmatch(r"[A-Za-z0-9_:. /+-]{0,180}", value) else None
+          def project(raw):
+              data = json.loads(raw, object_pairs_hook=unique, parse_constant=invalid_constant)
+              need(type(data) is dict)
+              descriptors = data.get("manifests", [])
+              need(type(descriptors) is list and len(descriptors) <= 8)
+              result = []
+              for item in descriptors:
+                  need(type(item) is dict and type(item.get("platform")) is dict)
+                  platform, annotations = item["platform"], item.get("annotations", {})
+                  need(type(annotations) is dict)
+                  result.append({"digest": public(item.get("digest")),
+                      "platform": {key: public(platform.get(key)) for key in ("os", "architecture", "variant")},
+                      "referenceType": public(annotations.get("vnd.docker.reference.type")),
+                      "referenceDigest": public(annotations.get("vnd.docker.reference.digest"))})
+              return {"schemaVersion": data.get("schemaVersion"), "mediaType": public(data.get("mediaType")),
+                      "descriptorCount": len(descriptors), "descriptors": result}
+          directory = None
+          try:
+              actor, token = os.environ.pop("REGISTRY_ACTOR"), os.environ.pop("PLATFORM_READ_TOKEN")
+              need(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9\[\]-]{0,99}", actor) is not None)
+              directory = tempfile.mkdtemp(prefix="al-manifest-diagnostic-")
+              os.chmod(directory, 0o700)
+              descriptor = os.open(os.path.join(directory, "config.json"), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+              with os.fdopen(descriptor, "w") as output:
+                  json.dump({"auths": {"ghcr.io": {"auth": base64.b64encode((actor + ":" + token).encode()).decode()}}}, output)
+              del token
+              def command(args):
+                  result = subprocess.run(["/usr/bin/docker", "--host", "unix:///var/run/docker.sock",
+                      "--config", directory, *args], stdin=subprocess.DEVNULL, capture_output=True, timeout=40,
+                      env={"PATH": "/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8"})
+                  need(len(result.stdout) <= 1024 * 1024 and len(result.stderr) <= 1024 * 1024)
+                  return result.returncode, result.stdout
+              version_code, version = command(["version", "--format", "{{.Client.Version}}"])
+              need(version_code == 0 and len(version) <= 100)
+              versions = {"docker": public(version.decode().strip())}
+              for role, reference in refs.items():
+                  need(re.fullmatch(r"ghcr\.io/wb-devworld/accesslobby-[a-z-]+@sha256:[0-9a-f]{64}", reference) is not None)
+                  code, regular = command(["manifest", "inspect", reference])
+                  need(code == 0)
+                  result = {"role": role, "reference": reference, "dockerManifestInspect": project(regular)}
+                  code, raw = command(["buildx", "imagetools", "inspect", "--raw", reference])
+                  result["rawCommandSucceeded"] = code == 0
+                  if code == 0:
+                      result["rawRegistryManifest"] = project(raw)
+                      expected = reference.rsplit(":", 1)[1]
+                      result["rawBytesMatchPublishedDigest"] = hashlib.sha256(raw).hexdigest() == expected
+                      result["rawWithoutSingleFinalLfMatchesPublishedDigest"] = raw.endswith(b"\n") and hashlib.sha256(raw[:-1]).hexdigest() == expected
+                  result.update({"contract": "accesslobby.manifest-platform-diagnostic.v1",
+                                 "source": "92efd83a71f089f21b32117d542f3f89ea105e73",
+                                 "releaseQualification": False, "liveChanges": False, "clientVersion": versions})
+                  print(json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False))
+          except Exception:
+              raise SystemExit("platform_diagnostic_failed") from None
+          finally:
+              if directory is not None:
+                  shutil.rmtree(directory)
+                  need(not os.path.exists(directory))
+          print('{"contract":"accesslobby.manifest-diagnostic-cleanup.v1","passed":true}')
+          PY
