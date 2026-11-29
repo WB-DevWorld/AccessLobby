@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.final-published-audit-read-failure.v1",
-  "as_of": "2026-11-29T09:40:05Z",
+  "as_of": "2026-11-29T09:47:04Z",
   "sourceSha": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
   "sourceTree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
   "publisherRun": 46247771356,
@@ -36,5 +36,144 @@
   "guardsChanged": false,
   "sourceFixClaimed": false,
   "releaseSelected": false,
-  "liveChanges": false
+  "liveChanges": false,
+  "diagnostic": {
+    "freeze": {
+      "sha": "174adaa3f4c5cfb82e0f32336b782f02ee961c52",
+      "tree": "98ad7d1e6e73d38e9f94b84009c79121363f0ac7",
+      "parent": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "branch": "diag/publication-github-reads-20261129",
+      "workflowBlob": "a1ce29afeade71c9f2b4c332e908fb94ea7db443",
+      "source": "00f143a5683b5d70073ef3c2b0badd87951b82b1"
+    },
+    "review": {
+      "result": "PASS_SOURCE_ONLY_DIAGNOSTIC_OBSERVER",
+      "reviewer": "/root/final_receipt_review",
+      "sha": "174adaa3f4c5cfb82e0f32336b782f02ee961c52",
+      "tree": "98ad7d1e6e73d38e9f94b84009c79121363f0ac7",
+      "workflowBlob": "a1ce29afeade71c9f2b4c332e908fb94ea7db443",
+      "unchangedHelperBlob": "fb3ca40e8cf0dc1ccf893b6ab1a7c4ba93fcfd9a",
+      "scope": "FixedsafeHTTP/pathkind/transport observer only; unchangedhelper guards; originalfailedpublisherretained; no scanning/fakeworkflowcontext/releaseclaim",
+      "execution": false
+    },
+    "run": 46248919937,
+    "job": 141302394772,
+    "result": {
+      "behaviorFixClaim": false,
+      "components": {
+        "app_images_attempt_jobs": {
+          "accepted": true
+        },
+        "historical_publisher_metadata_read": {
+          "accepted": true
+        },
+        "historical_publisher_original_in_progress_guard": {
+          "accepted": false,
+          "refusal": "publication_run_untrusted"
+        },
+        "same_source_iam_proof": {
+          "accepted": true
+        },
+        "upstream_ci_attempt": {
+          "accepted": true
+        }
+      },
+      "contract": "accesslobby.published-github-read-diagnostic.v1",
+      "diagnosticCompleted": true,
+      "diagnosticReadsAccepted": true,
+      "failedPublisherAttempt": 1,
+      "failedPublisherRun": 46247771356,
+      "helperSourceChanged": false,
+      "historicalPublisherFailureRetained": true,
+      "liveChanges": false,
+      "originalFailureCauseEstablished": false,
+      "releaseQualified": false,
+      "requests": [
+        {
+          "httpStatus": 200,
+          "pathKind": "upstream_ci_attempt",
+          "requestNumber": 1
+        },
+        {
+          "httpStatus": 200,
+          "pathKind": "app_publisher_attempt",
+          "requestNumber": 2
+        },
+        {
+          "httpStatus": 200,
+          "pathKind": "app_images_attempt_jobs",
+          "requestNumber": 3
+        },
+        {
+          "httpStatus": 200,
+          "pathKind": "iam_publisher_listing",
+          "requestNumber": 4
+        },
+        {
+          "httpStatus": 200,
+          "pathKind": "iam_publisher_attempt",
+          "requestNumber": 5
+        },
+        {
+          "httpStatus": 200,
+          "pathKind": "iam_attempt_jobs",
+          "requestNumber": 6
+        },
+        {
+          "httpStatus": 200,
+          "pathKind": "iam_artifact_listing",
+          "requestNumber": 7
+        },
+        {
+          "errorCategory": "http_error",
+          "expectedArchiveRedirect": true,
+          "httpStatus": 302,
+          "pathKind": "iam_artifact_archive_api",
+          "requestNumber": 8
+        },
+        {
+          "httpStatus": 200,
+          "pathKind": "signed_artifact_storage",
+          "requestNumber": 9
+        },
+        {
+          "httpStatus": 200,
+          "pathKind": "theme_attempt",
+          "requestNumber": 10
+        }
+      ],
+      "scannerExecuted": false,
+      "scope": "current read-only provenance components; original audit and historical transport cause remain separate",
+      "source": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "sourceTree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+      "upstreamCiAttempt": 2,
+      "upstreamCiRun": 46244050194,
+      "workflowContextSpoofed": false
+    }
+  },
+  "conclusion": "CurrentcanonicalunchangedJSON/IAMartifactproofreadsPASS; originalunderlyingHTTP/transportcauseunestablished, no causalfixclaimed.",
+  "oneBoundedRequiredAuditRetry": {
+    "source": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+    "run": 46247771356,
+    "originalAttempt": 1,
+    "requestedAt": "2026-11-29T09:45:47.906Z",
+    "expectedFinalAttempt": 2,
+    "failedOnly": true,
+    "originalImagesJob": 141298709622,
+    "originalAuditJob": 141299188059,
+    "diagnostic": {
+      "run": 46248919937,
+      "job": 141302394772,
+      "actualUnchangedReadComponents": "PASS",
+      "requests": 10,
+      "originalCauseEstablished": false
+    },
+    "reason": "OriginalJSONreadrefusalwasinvestigated; strictunchangedcanonicalhelperreadcomponentsnowallPASS. Oneboundedfailedaudit-onlyretry; no product/securitybehaviorchange or acceptedimagebuildrepeat.",
+    "releaseQualified": false,
+    "currentAttempt": 2,
+    "newAuditJob": 141302614163,
+    "carriedImagesJob": 141302615893,
+    "imagesExecutionRepeated": false,
+    "status": "IN_PROGRESS"
+  }
 }

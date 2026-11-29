@@ -1,0 +1,10 @@
+{
+  "result": "PASS_SOURCE_ONLY_DIAGNOSTIC_OBSERVER",
+  "reviewer": "/root/final_receipt_review",
+  "sha": "174adaa3f4c5cfb82e0f32336b782f02ee961c52",
+  "tree": "98ad7d1e6e73d38e9f94b84009c79121363f0ac7",
+  "workflowBlob": "a1ce29afeade71c9f2b4c332e908fb94ea7db443",
+  "unchangedHelperBlob": "fb3ca40e8cf0dc1ccf893b6ab1a7c4ba93fcfd9a",
+  "scope": "FixedsafeHTTP/pathkind/transport observer only; unchangedhelper guards; originalfailedpublisherretained; no scanning/fakeworkflowcontext/releaseclaim",
+  "execution": false
+}

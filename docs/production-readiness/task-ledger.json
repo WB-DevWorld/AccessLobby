@@ -1799,7 +1799,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-29T09:40:05Z",
+  "as_of": "2026-11-29T09:47:04Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -1970,11 +1970,21 @@
       },
       "publication": {
         "run": 46247771356,
-        "imagesJob": 141298709622,
-        "images": "PASS",
-        "auditJob": 141299188059,
-        "audit": "FAILgithub_read_failed",
-        "exactCause": "NOT ESTABLISHED"
+        "originalAttempt": 1,
+        "originalImagesJob": 141298709622,
+        "originalAuditJob": 141299188059,
+        "originalAuditResult": "FAILgithub_read_failedbeforeScan",
+        "currentAttempt": 2,
+        "carriedImagesJob": 141302615893,
+        "images": "PASS(originalexecutioncarried)",
+        "auditJob": 141302614163,
+        "audit": "IN_PROGRESS",
+        "originalUnderlyingCauseEstablished": false,
+        "readonlyUnchangedHelperObserver": {
+          "run": 46248919937,
+          "job": 141302394772,
+          "actualResult": "PASSall10requestsandstrictIAMproof"
+        }
       }
     },
     "transport_correction": {
