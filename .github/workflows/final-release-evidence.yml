@@ -1,0 +1,398 @@
+name: Read final release evidence
+on:
+  push:
+    branches: [diag/final-release-evidence-20261129]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-existing-artifacts:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/diag/final-release-evidence-20261129'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Verify exact source and artifact bytes and project safe measurements
+        env:
+          EVIDENCE_READ_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, datetime, hashlib, io, json, os, re, urllib.error, urllib.parse, urllib.request, zipfile
+          SOURCE = "00f143a5683b5d70073ef3c2b0badd87951b82b1"
+          TREE = "ac7887ce27b74dcfedb0af86b768874c6a002708"
+          CI, PUB, IAM, THEME = 46244050194, __PUBLISH_RUN_ID__, __IAM_PUBLISH_RUN_ID__, __THEME_RUN_ID__
+          CI_ATTEMPT, ORIGINAL_ATTEMPT = 2, 1
+          ORIGINAL_JOBS = {"iam-smoke": 141287077079, "verify": 141287077303, "private-iam-console": 141287077428}
+          FINAL_JOBS = {"iam-smoke": 141297005172, "verify": 141297004222, "private-iam-console": 141297002863}
+          NATIVE_ID, NATIVE_SHA = __NATIVE_ARTIFACT_ID__, "__NATIVE_ARCHIVE_SHA__"
+          LOCAL_ID, LOCAL_SHA = __LOCAL_ARTIFACT_ID__, "__LOCAL_ARCHIVE_SHA__"
+          PUB_ID, PUB_SHA, REPORT_SHA = __PUB_ID__, "__PUB_ARCHIVE_SHA__", "__PUB_REPORT_SHA__"
+          PRIVATE_FAIL_ID, PRIVATE_FAIL_SHA = 15302942927, "523c2575ae5b8099ab0b5a8c0d3626770c6c1662dee20ecda14c61318e63d24c"
+          PRIVATE_FAIL_REPORT_SHA = "ada55d718f1d58e049c6c7fad1d5c80dedde6555d151331ec9c9c7999737837a"
+          PRIVATE_PASS_ID, PRIVATE_PASS_SHA = __PRIVATE_PASS_ARTIFACT_ID__, "__PRIVATE_PASS_ARCHIVE_SHA__"
+          PRIVATE_PASS_REPORT_SHA = "__PRIVATE_PASS_REPORT_SHA__"
+          API = "https://api.github.com/repos/WB-DevWorld/AccessLobby/"
+          LIMIT = 8 * 1024 * 1024
+          ROLES = {"api": "accesslobby-api", "web": "accesslobby-web", "iam": "accesslobby-iam",
+                   "iam-gateway": "accesslobby-iam-gateway", "reference-consumer": "accesslobby-reference-consumer"}
+          def need(ok):
+              if not ok:
+                  raise ValueError("release_evidence_refusal")
+          def bounded(response, limit=LIMIT):
+              data = response.read(limit + 1)
+              need(len(data) <= limit)
+              return data
+          def unique(pairs):
+              value = {}
+              for key, item in pairs:
+                  need(key not in value)
+                  value[key] = item
+              return value
+          def nonfinite(_):
+              raise ValueError("nonfinite_json")
+          def parse(raw):
+              return json.loads(raw, object_pairs_hook=unique, parse_constant=nonfinite)
+          def digest(value):
+              need(type(value) is str and re.fullmatch(r"sha256:[0-9a-f]{64}", value))
+              return value
+          def integer(value):
+              need(type(value) is int and value > 0)
+              return value
+          def hexhash(value):
+              need(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value))
+              return value
+          def instant(value):
+              need(type(value) is str)
+              parsed = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+              need(parsed.utcoffset() == datetime.timedelta(0))
+              return parsed
+          def successful_job(identity, run_id, name):
+              job = api("actions/jobs/" + str(integer(identity)))
+              need(job["id"] == identity and job["run_id"] == run_id and job["head_sha"] == SOURCE
+                   and job["name"] == name and job["status"] == "completed" and job["conclusion"] == "success")
+              return identity
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, request, fp, code, msg, headers, newurl):
+                  return None
+          headers = None
+          def api(path):
+              with urllib.request.build_opener(NoRedirect()).open(
+                  urllib.request.Request(API + path, headers=headers), timeout=30
+              ) as response:
+                  need(response.status == 200)
+                  return parse(bounded(response))
+          def run(identity, path, event, attempt=1, conclusion="success"):
+              value = api("actions/runs/" + str(integer(identity)) + "/attempts/" + str(integer(attempt)))
+              need(value["id"] == identity and value["head_sha"] == SOURCE and value["head_branch"] == "main")
+              need(value["status"] == "completed" and value["conclusion"] == conclusion and value["run_attempt"] == attempt)
+              need(value["path"] == path and value["event"] == event)
+              need(value["head_repository"]["full_name"] == value["repository"]["full_name"] == "WB-DevWorld/AccessLobby")
+              return value
+          def ci_jobs(attempt, identities, failed_private=False):
+              value = api("actions/runs/" + str(CI) + "/attempts/" + str(integer(attempt)) + "/jobs?per_page=100&page=1")
+              rows = value["jobs"]
+              need(type(rows) is list and type(value["total_count"]) is int and value["total_count"] == len(rows) == 3)
+              indexed = {item["name"]: item for item in rows}
+              need(set(indexed) == set(identities) == {"verify", "iam-smoke", "private-iam-console"})
+              for name, item in indexed.items():
+                  expected = "failure" if failed_private and name == "private-iam-console" else "success"
+                  need(item["id"] == identities[name] and item["run_id"] == CI and item["run_attempt"] == attempt
+                       and item["head_sha"] == SOURCE and item["head_branch"] == "main"
+                       and item["status"] == "completed" and item["conclusion"] == expected)
+                  need(instant(item["started_at"]) <= instant(item["completed_at"]))
+              return indexed
+          def same_carried_execution(original, carried):
+              need(original["id"] != carried["id"] and original["started_at"] == carried["started_at"]
+                   and original["completed_at"] == carried["completed_at"])
+              fields = ("name", "number", "status", "conclusion", "started_at", "completed_at")
+              before, after = original["steps"], carried["steps"]
+              need(type(before) is list and type(after) is list and 0 < len(before) == len(after) <= 200)
+              need([{key: item[key] for key in fields} for item in before]
+                   == [{key: item[key] for key in fields} for item in after])
+          def public_job(item):
+              return {key: item[key] for key in ("id", "name", "run_attempt", "conclusion", "started_at", "completed_at")}
+          def artifact(identity, run_id, name, expected, producer=None):
+              meta = api("actions/artifacts/" + str(identity))
+              need(meta["id"] == identity and meta["name"] == name and meta["expired"] is False)
+              need(meta["workflow_run"]["id"] == run_id and meta["workflow_run"]["head_sha"] == SOURCE)
+              need(meta["digest"] == "sha256:" + expected and 0 < integer(meta["size_in_bytes"]) <= LIMIT)
+              if producer is not None:
+                  need(producer["run_id"] == run_id and instant(producer["started_at"])
+                       <= instant(meta["created_at"]) <= instant(producer["completed_at"]))
+              location = None
+              try:
+                  with urllib.request.build_opener(NoRedirect()).open(
+                      urllib.request.Request(API + "actions/artifacts/" + str(identity) + "/zip", headers=headers), timeout=30
+                  ) as response:
+                      need(response.status == 200)
+                      archive = bounded(response)
+              except urllib.error.HTTPError as error:
+                  need(error.code in (302, 303, 307, 308))
+                  location = error.headers.get("Location")
+                  need(type(location) is str)
+              if location is not None:
+                  target = urllib.parse.urlsplit(location)
+                  need(target.scheme == "https" and target.hostname and target.port in (None, 443)
+                       and not target.username and not target.password and not target.fragment)
+                  need(any(target.hostname.endswith(suffix) for suffix in
+                           (".blob.core.windows.net", ".amazonaws.com", ".githubusercontent.com")))
+                  # Deliberately create a separate request with NO GitHub bearer.
+                  with urllib.request.build_opener(NoRedirect()).open(
+                      urllib.request.Request(location, headers={"User-Agent": "accesslobby-release-evidence"}), timeout=30
+                  ) as response:
+                      need(response.status == 200)
+                      archive = bounded(response)
+              need(len(archive) == meta["size_in_bytes"] and hashlib.sha256(archive).hexdigest() == expected)
+              with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+                  entries = bundle.infolist()
+                  expected_names = {"report.json", "baseline.json"} if name == "accesslobby-iam-database-recovery" else {"report.json"}
+                  need(len(entries) == len(expected_names) and {item.filename for item in entries} == expected_names)
+                  need(sum(item.file_size for item in entries) <= 2 * 1024 * 1024)
+                  need(all(not item.is_dir() and not (item.flag_bits & 1) and item.file_size > 0
+                       and ((item.external_attr >> 16) & 0o170000) != 0o120000 for item in entries))
+                  raw = bundle.read("report.json")
+                  extra = parse(bundle.read("baseline.json")) if "baseline.json" in expected_names else None
+              return parse(raw), hashlib.sha256(raw).hexdigest(), extra
+          def public_health(suffix):
+              when = datetime.datetime.now(datetime.timezone.utc).isoformat()
+              try:
+                  with urllib.request.build_opener(NoRedirect()).open(urllib.request.Request(
+                      "https://api.accesslobby.realjanelove.com/health/" + suffix,
+                      headers={"User-Agent": "accesslobby-release-evidence"}), timeout=15) as response:
+                      status, data = response.status, parse(bounded(response, 8192))
+                  version = data.get("version")
+                  return {"observedAt": when, "httpStatus": status, "status": data.get("status")
+                          if data.get("status") in ("ok", "ready", "unavailable") else None,
+                          "reportedVersion": version if type(version) is str and re.fullmatch(r"[0-9a-f]{40}", version) else None}
+              except urllib.error.HTTPError as error:
+                  return {"observedAt": when, "httpStatus": error.code, "reason": "public_read_unavailable"}
+              except Exception:
+                  return {"observedAt": when, "reason": "public_read_unavailable"}
+          try:
+              token = os.environ.pop("EVIDENCE_READ_TOKEN")
+              headers = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+                         "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "accesslobby-release-evidence"}
+              del token
+              need(api("git/commits/" + SOURCE)["tree"]["sha"] == TREE)
+              # Only the original private-console job failed. Original successful
+              # producers remain authoritative for their already-created artifacts.
+              original_ci = run(CI, ".github/workflows/ci.yml", "push", ORIGINAL_ATTEMPT, "failure")
+              final_ci = run(CI, ".github/workflows/ci.yml", "push", CI_ATTEMPT)
+              original_jobs = ci_jobs(ORIGINAL_ATTEMPT, ORIGINAL_JOBS, failed_private=True)
+              final_jobs = ci_jobs(CI_ATTEMPT, FINAL_JOBS)
+              for name in ("verify", "iam-smoke"):
+                  same_carried_execution(original_jobs[name], final_jobs[name])
+              original_private, final_private = original_jobs["private-iam-console"], final_jobs["private-iam-console"]
+              need(instant(final_private["started_at"]) >= instant(final_ci["run_started_at"])
+                   and instant(final_private["started_at"]) > max(instant(item["completed_at"]) for item in original_jobs.values()))
+              run(PUB, ".github/workflows/publish.yml", "workflow_run")
+              run(IAM, ".github/workflows/publish-iam.yml", "workflow_run")
+              run(THEME, ".github/workflows/keycloak-theme.yml", "push")
+              private_failed, private_failed_hash, _ = artifact(PRIVATE_FAIL_ID, CI, "accesslobby-private-iam-console",
+                                                               PRIVATE_FAIL_SHA, original_private)
+              need(private_failed_hash == PRIVATE_FAIL_REPORT_SHA
+                   and private_failed["contract"] == "accesslobby.private-iam-native.v1"
+                   and private_failed["source"] == SOURCE and private_failed["passed"] is False
+                   and private_failed["checks"]["ownedResourcesCleaned"] is True
+                   and private_failed["failure"]["phase"] == "trusted_browser"
+                   and private_failed["failure"]["category"] == "assertion_or_prerequisite_failed")
+              private_passed, private_passed_hash, _ = artifact(PRIVATE_PASS_ID, CI, "accesslobby-private-iam-console",
+                                                               PRIVATE_PASS_SHA, final_private)
+              need(private_passed_hash == PRIVATE_PASS_REPORT_SHA
+                   and private_passed["contract"] == "accesslobby.private-iam-native.v1"
+                   and private_passed["source"] == SOURCE and private_passed["passed"] is True
+                   and private_passed["disposable"] is True and private_passed["dirtyWorktree"] is False
+                   and private_passed["stagingQualified"] is False and private_passed["productionQualified"] is False
+                   and "failure" not in private_passed)
+              private_checks = {"distinctPublicGatewayLoopbackBinding", "fixtureDatabaseReady", "importFilenameMatchesRealm",
+                  "nonrootImageConfigAndTrustedTls", "nonrootIngressOwnedUnsharedIamUnchanged", "ownedResourcesCleaned",
+                  "publicBefore", "rootImageConfigAndTrustedTls", "rootIngressOwnedUnsharedIamUnchanged",
+                  "authenticatedMasterConsole", "realmCreationControlVisible", "clientCreationControlVisible",
+                  "browserTlsValidated", "canonicalMasterAuthAndAssets", "consoleSignOut", "publicAfter"}
+              need(set(private_passed["checks"]) == private_checks | {"realmCreated", "clientCreated"}
+                   and all(private_passed["checks"][key] is True for key in private_checks)
+                   and private_passed["checks"]["realmCreated"] is False and private_passed["checks"]["clientCreated"] is False)
+              for label in ("publicBefore", "publicAfter"):
+                  boundary = private_passed["publicBoundaries"][label]
+                  need(boundary["discoveryStatus"] == boundary["jwksStatus"] == 200 and boundary["exactIssuer"] is True
+                       and all(boundary[key] == 404 for key in ("adminRoot", "adminConsole", "masterDiscovery", "health", "metrics")))
+              local, local_hash, _ = artifact(LOCAL_ID, CI, "accesslobby-container-image-audit", LOCAL_SHA, original_jobs["verify"])
+              need(local["contract"] == "accesslobby.container-image-audit.v1" and local["sourceCommit"] == SOURCE
+                   and local["passed"] is True and local["failures"] == [] and local["vulnerabilityCoverageComplete"] is True
+                   and local["rawTemporaryDataRemoved"] is True and local["scanner"]["version"] == "0.76.2")
+              local_scans = local["images"]
+              need(type(local_scans) is list and len(local_scans) == len(ROLES)
+                   and {item["role"] for item in local_scans} == set(ROLES))
+              for scan in local_scans:
+                  need(scan["imageId"] == scan["runtime"]["imageId"] and scan["runtime"]["network"] == "none"
+                       and scan["runtime"]["readOnly"] is True and scan["vulnerabilityCoverageComplete"] is True
+                       and all(type(scan[key]) is int and scan[key] == 0 for key in ("highCriticalCount", "unknownVersionCount")))
+                  digest(scan["imageId"]); integer(scan["osPackageCount"])
+                  if scan["role"] != "iam-gateway":
+                      integer(scan["languagePackageCount"])
+                  if scan["role"] == "iam":
+                      need(type(scan["runtime"]["archiveRuntimeProof"]) is dict
+                           and scan["runtime"]["archiveRuntimeProof"] != {})
+              native, native_hash, baseline = artifact(NATIVE_ID, CI, "accesslobby-iam-database-recovery", NATIVE_SHA, original_jobs["iam-smoke"])
+              need(native["contract"] == "accesslobby.native-database-recovery.v1" and native["source"] == SOURCE)
+              need(native["passed"] is True and native["disposable"] is True and native["cleanup"]["passed"] is True
+                   and native["cleanup"]["failedSteps"] == [] and native["dirtyWorktree"] is False
+                   and "failure" not in native and native["upgradeRequested"] is True)
+              expected_checks = {
+                  "finalPostgresTcpReadiness", "newSourceDatabasesCreated", "actualIdentityMigrationsApplied",
+                  "initialFreshCodePkceAndApiIdentity", "sourceWritersStoppedBeforeBackup",
+                  "realEncryptedBackupsAndFullInventories", "sameIssuerAndSigningKeys", "sameClientSettingsAndNativeRoles",
+                  "sameNativeSubjectAndDurablePerson", "restoredFreshCodePkceAndApiIdentity",
+                  "samePersonAndActiveOperatorGrant", "noAdditionalPersonOrLink",
+                  "credentialClientAndRealmKeysRecoveredByActualLogin", "oldEngineRecoveredFromPreUpgradeTwoStoreBackups",
+                  "rollbackDidNotDowngradeMigratedDatabase", "rollbackFreshCodePkceSamePersonClientRolesAndSigningKeys"}
+              need(type(native["checks"]) is dict and set(native["checks"]) == expected_checks
+                   and all(value is True for value in native["checks"].values()))
+              before, after = native["engines"]["before"], native["engines"]["after"]
+              need(native["engines"]["upgrade"] is True and before["version"] == "26.7.4" and after["version"] == "26.8.2")
+              need(digest(before["image"]) == digest(native["baselineImageId"]) and digest(after["image"]) == digest(native["iamImageId"])
+                   and before["image"] != after["image"])
+              readbacks = native["engineReadbacks"]
+              need(type(readbacks) is list and len(readbacks) == 3)
+              for observed, stage, engine in zip(readbacks, ("before", "after", "rollback"), (before, after, before)):
+                  need(observed["stage"] == stage and observed["imageId"] == engine["image"]
+                       and observed["expectedVersion"] == observed["observedVersion"] == engine["version"])
+              need(baseline["contract"] == "accesslobby.iam-upgrade-baseline.v1" and baseline["source"] == SOURCE
+                   and baseline["passed"] is True and baseline["liveTested"] is False
+                   and baseline["imageId"] == before["image"] and baseline["platform"] == "linux/amd64"
+                   and baseline["privateRegistryInputsRemoved"] is True
+                   and baseline["reference"] == "ghcr.io/wb-devworld/accesslobby-iam@sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f")
+              need(native["scope"] == "isolated_native_iam_upgrade_and_preupgrade_two_store_rollback")
+              for key in ("actualOffhostServiceTested", "productionRecoveryTested", "productionQualified",
+                          "stagingQualified", "actualLiveDatabaseUpgradeTested"):
+                  need(native[key] is False)
+              timing, storage = native["recoveryMeasurement"], native["storage"]
+              need(timing["scope"] == "isolated_controlled_fixture_only" and timing["productionRtoQualified"] is False)
+              need(type(timing["quiesceToVerifiedFreshIdentityMs"]) is int and 0 < timing["quiesceToVerifiedFreshIdentityMs"] <= 600000)
+              need(storage["contract"] == "accesslobby.native-database-recovery-storage.v1" and storage["source"] == SOURCE
+                   and storage["serverVersionNum"] == native["serverVersionNum"] == 170011
+                   and storage["passed"] is True and storage["cleanup"]["passed"] is True
+                   and storage["cleanup"]["failedSteps"] == [] and storage["actualOffhostServiceTested"] is False)
+              need(instant(native["startedAt"]) <= instant(native["sourceQuiescedAt"])
+                   <= instant(native["restoredAuthenticationAt"]) <= instant(native["completedAt"]))
+              inventories = storage["reports"]
+              need(type(inventories) is list and len(inventories) == 2 and {item["kind"] for item in inventories} == {"identity", "iam"})
+              for item in inventories:
+                  hexhash(item["ciphertextSha256"]); hexhash(item["inventorySha256"])
+                  integer(item["ciphertextBytes"]); integer(item["tableCount"])
+              need(storage["actualCustomDumps"] == storage["actualNewStoreRestores"] == storage["actualRollbackStoreRestores"] == 2)
+              need(storage["rollbackFromSamePreUpgradeArchives"] is True and storage["fullInventoriesMatched"] is True
+                   and storage["iamSchemaNative"] is True)
+              need(native["identityMigrations"]["expected"] == native["identityMigrations"]["applied"] == 15)
+              migration_source = api("contents/apps/api/src/migration-files.ts?ref=" + SOURCE)
+              need(migration_source["type"] == "file" and migration_source["encoding"] == "base64")
+              migration_text = base64.b64decode(migration_source["content"], validate=False).decode("utf-8")
+              migrations = re.findall(r"^  '([0-9]{3}_[a-z0-9_]+\.sql)',$", migration_text, re.MULTILINE)
+              need(len(migrations) == 15 and len(set(migrations)) == 15
+                   and not any(name.startswith(("007_", "008_")) for name in migrations))
+              need(native["identityMigrations"]["manifestSha256"]
+                   == hashlib.sha256(json.dumps(migrations, separators=(",", ":")).encode()).hexdigest())
+              published, published_hash, _ = artifact(PUB_ID, PUB, "accesslobby-published-container-image-audit", PUB_SHA)
+              need(published_hash == REPORT_SHA and published["sourceCommit"] == SOURCE
+                   and published["contract"] == "accesslobby.published-container-image-audit.v1")
+              need(all(published[key] is True for key in ("passed", "vulnerabilityCoverageComplete",
+                                                        "ownedImagesRemoved", "rawTemporaryDataRemoved")))
+              need(published["promotionAuthorized"] is False and published["liveIamSelected"] is False
+                   and published["failures"] == [])
+              publication = published["publication"]
+              need(publication["repository"] == "WB-DevWorld/AccessLobby" and publication["sourceSha"] == SOURCE)
+              provenance = {}
+              for key, expected, attempt in (("upstreamCI", CI, CI_ATTEMPT), ("appPublisher", PUB, 1), ("iamPublisher", IAM, 1)):
+                  item = publication[key]
+                  need(item["sourceSha"] == SOURCE and item["runId"] == expected and item["attempt"] == attempt)
+                  provenance[key] = {"runId": expected, "attempt": attempt}
+              app, iam = publication["appPublisher"], publication["iamPublisher"]
+              provenance["appPublisher"]["imagesJobId"] = successful_job(app["imagesJobId"], PUB, "images")
+              successful_job(iam["jobId"], IAM, "iam-image")
+              need(iam["upstreamThemeRunId"] == THEME and iam["upstreamThemeAttempt"] == 1)
+              provenance["iamPublisher"].update({key: integer(iam[key]) for key in
+                  ("jobId", "artifactId", "upstreamThemeRunId", "upstreamThemeAttempt")})
+              provenance["iamPublisher"]["artifactArchiveDigest"] = digest(iam["artifactArchiveDigest"])
+              need(type(iam["manifestSha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", iam["manifestSha256"]))
+              provenance["iamPublisher"]["manifestSha256"] = iam["manifestSha256"]
+              iam_meta = api("actions/artifacts/" + str(iam["artifactId"]))
+              need(iam_meta["workflow_run"]["id"] == IAM and iam_meta["workflow_run"]["head_sha"] == SOURCE
+                   and iam_meta["digest"] == iam["artifactArchiveDigest"]
+                   and iam_meta["name"] == "accesslobby-iam-publication-1" and iam_meta["expired"] is False)
+              need(published["scanner"]["version"] == "0.76.2")
+              mapping, scans = published["publishedImageMapping"], published["images"]
+              need(type(mapping) is list and type(scans) is list and len(mapping) == len(scans) == len(ROLES))
+              indexed, scanned = {item["role"]: item for item in mapping}, {item["role"]: item for item in scans}
+              need(set(indexed) == set(scanned) == set(ROLES))
+              images = []
+              for role, repository in ROLES.items():
+                  item, scan = indexed[role], scanned[role]
+                  prefix = "ghcr.io/wb-devworld/" + repository + "@"
+                  need(type(item["publishedReference"]) is str and item["publishedReference"].startswith(prefix))
+                  root_digest = digest(item["publishedReference"][len(prefix):])
+                  image = digest(item["imageId"])
+                  need(scan["imageId"] == scan["runtime"]["imageId"] == image
+                       and scan["runtime"]["network"] == "none" and scan["runtime"]["readOnly"] is True
+                       and scan["vulnerabilityCoverageComplete"] is True
+                       and all(type(scan[key]) is int and scan[key] == 0 for key in ("highCriticalCount", "unknownVersionCount")))
+                  integer(scan["osPackageCount"])
+                  need(type(scan["languagePackageCount"]) is int and scan["languagePackageCount"] >= 0)
+                  if role != "iam-gateway":
+                      integer(scan["languagePackageCount"])
+                  if role == "iam":
+                      need(type(scan["runtime"]["archiveRuntimeProof"]) is dict
+                           and scan["runtime"]["archiveRuntimeProof"] != {})
+                  need(item["localOwnedAlias"] == "accesslobby-" + role + ":ci")
+                  manifest, model = item["manifest"], item["imageIdModel"]
+                  config = digest(manifest["configDigest"])
+                  need(manifest["platform"] == "linux/amd64"
+                       and manifest["kind"] in {"single-manifest", "single-runtime-platform-index"})
+                  child = digest(manifest["platformManifestDigest"]) if manifest["kind"] == "single-runtime-platform-index" else root_digest
+                  if model == "classic-config-digest":
+                      need(image == config and item["runtimeReference"] == item["publishedReference"])
+                  elif model == "containerd-manifest-digest":
+                      need(image == child and item["runtimeReference"] == prefix + child)
+                  else:
+                      need(False)
+                  images.append({"role": role, "reference": item["publishedReference"], "imageId": image,
+                                 "runtimeReference": item["runtimeReference"], "imageIdModel": model,
+                                 "configDigest": config, "platformManifestDigest": child,
+                                 "highCriticalCount": 0, "unknownVersionCount": 0})
+              headers = None
+              result = {"contract": "accesslobby.final-release-evidence-reader.v1", "sourceSha": SOURCE, "sourceTree": TREE,
+                  "readerPassed": True,
+                  "ciAttemptEvidence": {"runId": CI, "originalAttempt": ORIGINAL_ATTEMPT, "originalConclusion": "failure",
+                      "finalAttempt": CI_ATTEMPT, "finalConclusion": "success", "failedOnlyRerun": True,
+                      "originalJobs": [public_job(original_jobs[name]) for name in ("verify", "iam-smoke", "private-iam-console")],
+                      "finalJobs": [public_job(final_jobs[name]) for name in ("verify", "iam-smoke", "private-iam-console")],
+                      "originalSuccessfulProducerTimingsAndStepsRetained": True},
+                  "originalPrivateFailure": {"artifactId": PRIVATE_FAIL_ID, "archiveSha256Verified": PRIVATE_FAIL_SHA,
+                      "reportSha256": private_failed_hash, "producerJob": original_private["id"], "producerAttempt": ORIGINAL_ATTEMPT,
+                      "fixturePassed": False, "phase": "trusted_browser", "category": "assertion_or_prerequisite_failed",
+                      "underlyingCauseEstablished": False, "behaviorFixClaim": False, "ownedResourcesCleaned": True},
+                  "privateConsoleArtifact": {"id": PRIVATE_PASS_ID, "archiveSha256Verified": PRIVATE_PASS_SHA,
+                      "reportSha256": private_passed_hash, "producerJob": final_private["id"], "producerAttempt": CI_ATTEMPT},
+                  "privateConsolePassed": True,
+                  "nativeArtifact": {"id": NATIVE_ID, "archiveSha256Verified": NATIVE_SHA,
+                                                        "reportSha256": native_hash,
+                                                        "producerJob": original_jobs["iam-smoke"]["id"], "producerAttempt": ORIGINAL_ATTEMPT},
+                  "nativeRecovery": {"passed": True, "scope": timing["scope"], "productionRtoQualified": False,
+                      "quiesceToVerifiedFreshIdentityMs": timing["quiesceToVerifiedFreshIdentityMs"],
+                      "actualCustomDumps": 2, "actualNewStoreRestores": 2, "actualRollbackStoreRestores": 2,
+                      "fullInventoriesMatched": True, "actualOffhostServiceTested": False,
+                      "actualLiveDatabaseUpgradeTested": False, "cleanupPassed": True},
+                  "localArtifact": {"id": LOCAL_ID, "archiveSha256Verified": LOCAL_SHA, "reportSha256": local_hash,
+                                    "producerJob": original_jobs["verify"]["id"], "producerAttempt": ORIGINAL_ATTEMPT},
+                  "localImageAuditPassed": True,
+                  "publishedArtifact": {"id": PUB_ID, "archiveSha256Verified": PUB_SHA, "reportSha256": published_hash},
+                  "publishedAuditPassed": True, "publication": provenance, "images": images,
+                  "publicBaseline": {"live": public_health("live"), "ready": public_health("ready")},
+                  "readerPerformsScanning": False, "releaseQualificationClaimFromReader": False,
+                  "liveChanges": False, "promotionAuthorized": False, "productionPromoted": False}
+          except Exception:
+              raise SystemExit("final_release_evidence_reader_failed") from None
+          finally:
+              headers = None
+          print(json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False))
+          PY
