@@ -128,6 +128,26 @@ public final class BuildSourceBoundaryChecks {
         }
         Files.writeString(tree, "+- com.google.guava:guava:jar:33.7.2-jre:compile\n");
         refuses("unknown graph role accepted", () -> invoke("checkTree", treeTypes, tree, "33.7.2-jre", "1.0.3", "other"));
+        String validRuntime = "+- com.google.guava:guava:jar:33.7.2-jre:compile\n";
+        for (String malformed : List.of(
+            "com.google.guava:failureaccess", "com.google.guava:failureaccess:",
+            "com.google.guava:guava", "com.google.guava:guava:")) {
+            Files.writeString(tree, validRuntime + "+- " + malformed + "\n");
+            refuses("malformed guarded coordinate accepted",
+                () -> invoke("checkTree", treeTypes, tree, "33.7.2-jre", "1.0.3", "runtime"));
+        }
+        for (String neighbor : List.of(
+            "com.google.guava:failureaccess-extra:jar:1.0.3:compile",
+            "com.google.guava:guava-extra:jar:33.7.2-jre:compile",
+            "com.google.guava.extra:failureaccess:jar:1.0.3:compile",
+            "other.com.google.guava:failureaccess:jar:1.0.3:compile")) {
+            Files.writeString(tree, validRuntime + "+- " + neighbor + "\n");
+            invoke("checkTree", treeTypes, tree, "33.7.2-jre", "1.0.3", "runtime"); passed++;
+        }
+        Files.writeString(tree, validRuntime
+            + "(com.google.guava:failureaccess:jar:1.0.3:test - omitted for duplicate)\n");
+        invoke("checkTree", treeTypes, tree, "33.7.2-jre", "1.0.3", "runtime"); passed++;
+
         StringBuilder many = new StringBuilder("private-context-do-not-print\n");
         for (int i = 0; i < 100; i++) many.append("+- com.google.guava:guava:jar:unselected-").append(i).append(":compile\n");
         many.append("+- com.google.guava:guava:jar:invalid?private-value:compile\n");

@@ -188,14 +188,17 @@ public final class BuildSource {
         var actual = new TreeMap<String, Set<String>>();
         var resolved = new TreeSet<String>();
         var omitted = new TreeSet<String>();
-        Pattern coordinates = Pattern.compile("com\\.google\\.guava:(guava|failureaccess):([^\\s()\\[\\]]+)");
+        Pattern coordinates = Pattern.compile("(?<![A-Za-z0-9_.:+-])com\\.google\\.guava:(guava|failureaccess)(?![A-Za-z0-9_.-])([^\\s()\\[\\]]*)");
         for (String line : Files.readAllLines(path)) {
             Matcher coordinate = coordinates.matcher(line);
             while (coordinate.find()) {
                 if (line.contains("omitted for")) omitted.add(coordinate.group());
                 else {
                     resolved.add(coordinate.group());
-                    actual.computeIfAbsent(coordinate.group(1), k -> new TreeSet<>()).add(coordinate.group(2));
+                    String tail = coordinate.group(2);
+                    String selection = tail.startsWith(":") && tail.length() > 1
+                        ? tail.substring(1) : "invalid-coordinate";
+                    actual.computeIfAbsent(coordinate.group(1), k -> new TreeSet<>()).add(selection);
                 }
             }
         }
