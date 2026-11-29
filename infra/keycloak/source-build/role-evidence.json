@@ -1,0 +1,60 @@
+{
+  "contract": "accesslobby.keycloak-source-graph-roles.v1",
+  "recordedUtc": "2026-11-29T02:38:44.800Z",
+  "source12": {
+    "head": "1cabaf6a40112e81fe9949bab208f3f665040afb",
+    "tree": "637d85b6f6ac8a985d93b9d7ab7d331a3db19e83",
+    "equalTreeMerge": "407dcb0492576145d3e29cb18acd681bd58ec721",
+    "workflowRun": 46215215315,
+    "job": 141197663984,
+    "observedUtc": "2026-11-29T02:20:21Z",
+    "baselineRuntime": {
+      "treeSha256": "dbe8c49c8acc040b0b5a1a5065cd5c443aee57a097f7ffce2ce0658a29131979",
+      "resolved": [
+        "com.google.guava:guava:jar:33.6.0-jre:compile"
+      ],
+      "failureaccess": "absent"
+    },
+    "baselineDeployment": {
+      "treeSha256": "6fef252a3f5a9824e66d6efd67b61d6078a35345e9f343d1a57e7a3a82266ea4",
+      "resolved": [
+        "com.google.guava:guava:jar:33.6.0-jre:compile",
+        "com.google.guava:failureaccess:jar:1.0.1:test"
+      ]
+    },
+    "baselineEffectivePomsAndTreeReactorPassed": true,
+    "oldRoleGuardRefused": true
+  },
+  "cause": "The original guard wrongly required a runtime companion in both graphs and ignored its actual test-only scope.",
+  "requiredPatched": {
+    "runtime": [
+      "com.google.guava:guava:jar:33.7.2-jre:compile"
+    ],
+    "deployment": [
+      "com.google.guava:guava:jar:33.7.2-jre:compile",
+      "com.google.guava:failureaccess:jar:1.0.3:test"
+    ],
+    "runtimeFailureaccess": "must remain absent",
+    "packagedRuntimeGuava": "exact fixed artifact hash/metadata; exactly one",
+    "packagedFailureaccess": "forbidden metadata and unshaded implementation classes in any JAR"
+  },
+  "preserved": {
+    "upstreamRuntimeWildcardExclusion": true,
+    "rootManagedOverridesOnly": true,
+    "baselineBeforePatch": true,
+    "fullTestsEnabled": true,
+    "strictDependencyChecksums": true,
+    "noJarSwaps": true,
+    "noSecurityWaiver": true
+  },
+  "managedTestProof": "After successful real tests-enabled Maven build, hash actual maven-repository/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar against the pinned CBFC artifact and record managedTestFailureaccessSha256; never claim it as a packaged runtime component.",
+  "executionLimitations": {
+    "executor": "unavailable",
+    "newJavaCompilationExecuted": false,
+    "newPythonTestsExecuted": false,
+    "newNativeBuildAccepted": false,
+    "newRuntimeAccepted": false,
+    "releaseHold": true
+  },
+  "issue": "Relates to #90; exact-role source correction requires independent review and genuine CI."
+}

@@ -38,6 +38,16 @@ class PreparationBoundaryTests(unittest.TestCase):
     def pins(self, original=BASELINE):
         return {"source": {"rootPomSha256": hashlib.sha256(original).hexdigest()}, "quarkusVersion": "3.40.1.1"}
 
+    def test_pins_separate_runtime_and_managed_test_dependencies(self):
+        pins = json.loads(prepare.MANIFEST.read_text())
+        self.assertEqual([d["coordinate"] for d in pins["runtimeDependencies"]], ["com.google.guava:guava:33.7.2-jre"])
+        self.assertEqual(pins["runtimeDependencies"][0]["scope"], "compile")
+        self.assertEqual([d["coordinate"] for d in pins["managedTestDependencies"]], ["com.google.guava:failureaccess:1.0.3"])
+        self.assertEqual(pins["managedTestDependencies"][0]["scope"], "test")
+        self.assertEqual(pins["managedTestDependencies"][0]["module"], "quarkus/deployment")
+        self.assertIs(pins["managedTestDependencies"][0]["mustNotBePackaged"], True)
+        self.assertEqual(pins["source"]["runtimePomSha256"], "bbeb439ab0ff1e6620e77149e6fa69226677b8950e678cb9c7f16ae1eeb3c934")
+
     def test_source_drift_refuses_before_patching(self):
         with self.assertRaisesRegex(ValueError, "upstream_pom_hash_mismatch"):
             prepare.patch_pom(BASELINE + b" ", self.pins())

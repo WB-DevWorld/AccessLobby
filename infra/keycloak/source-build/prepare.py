@@ -175,6 +175,7 @@ def prepare(work_dir: Path, cache: Path, pins: dict) -> dict:
     for name, expected in (
         (".mvn/wrapper/maven-wrapper.properties", pins["source"]["wrapperPropertiesSha256"]),
         ("LICENSE.txt", pins["source"]["licenseSha256"]),
+        ("quarkus/runtime/pom.xml", pins["source"]["runtimePomSha256"]),
     ):
         if digest(checkout / name) != expected:
             raise ValueError("upstream_provenance_file_mismatch: " + name)
@@ -201,7 +202,7 @@ def prepare(work_dir: Path, cache: Path, pins: dict) -> dict:
     bundle = work_dir / "owned-keycloak-source.tar.gz"
     bundle_sha256 = source_bundle(checkout, bundle)
     result = {
-        "contract": "accesslobby.keycloak-owned-source.v1",
+        "contract": "accesslobby.keycloak-owned-source.v2",
         "status": "prepared_unqualified",
         "upstreamVersion": pins["upstreamVersion"],
         "upstreamCommit": pins["source"]["commit"],
@@ -221,7 +222,9 @@ def prepare(work_dir: Path, cache: Path, pins: dict) -> dict:
         },
         "licenseSha256": digest(checkout / "LICENSE.txt"),
         "quarkusVersion": pins["quarkusVersion"],
-        "dependencies": {"com.google.guava:guava": "33.7.2-jre", "com.google.guava:failureaccess": "1.0.3"},
+        "runtimeDependencies": {"com.google.guava:guava": "33.7.2-jre:compile"},
+        "managedTestDependencies": {"com.google.guava:failureaccess": "1.0.3:test@quarkus/deployment"},
+        "packagedFailureaccessAllowed": False,
         "buildOrRuntimeAccepted": False,
     }
     (work_dir / "prepared-source.json").write_text(json.dumps(result, indent=2) + "\n")

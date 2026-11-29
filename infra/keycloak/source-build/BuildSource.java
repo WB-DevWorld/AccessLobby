@@ -132,6 +132,7 @@ public final class BuildSource {
         if (Files.exists(source)) throw new IllegalStateException("fresh_source_directory_required");
         run(work, "extract-source", List.of("tar", "-xzf", archive.toString(), "--directory", work.toString()));
         requireHash(source.resolve("pom.xml"), p("pom.baseline.sha256"));
+        requireHash(source.resolve("quarkus/runtime/pom.xml"), p("runtime.pom.sha256"));
         requireHash(source.resolve(".mvn/wrapper/maven-wrapper.properties"), p("wrapper.properties.sha256"));
         requireHash(source.resolve("LICENSE.txt"), p("license.sha256"));
         Path loader = source.resolve(".mvn/extensions.xml");
@@ -181,20 +182,22 @@ public final class BuildSource {
             throw new IllegalStateException("effective_pom_dependency_mismatch: " + path.getFileName());
     }
 
-    private record TreeSelection(Map<String, Set<String>> versions, Set<String> resolved, Set<String> omitted) {}
+    private record TreeSelection(Map<String, Set<String>> selections, Set<String> resolved, Set<String> omitted) {}
 
     private static TreeSelection readTree(Path path) throws Exception {
         var actual = new TreeMap<String, Set<String>>();
         var resolved = new TreeSet<String>();
         var omitted = new TreeSet<String>();
-        Pattern pattern = Pattern.compile("com\\.google\\.guava:(guava|failureaccess):jar:([^:\\s)]+):");
-        Pattern coordinates = Pattern.compile("com\\.google\\.guava:(guava|failureaccess):[^\\s()\\[\\]]+");
+        Pattern coordinates = Pattern.compile("com\\.google\\.guava:(guava|failureaccess):([^\\s()\\[\\]]+)");
         for (String line : Files.readAllLines(path)) {
             Matcher coordinate = coordinates.matcher(line);
-            while (coordinate.find()) (line.contains("omitted for") ? omitted : resolved).add(coordinate.group());
-            if (line.contains("omitted for")) continue;
-            Matcher matcher = pattern.matcher(line);
-            while (matcher.find()) actual.computeIfAbsent(matcher.group(1), k -> new TreeSet<>()).add(matcher.group(2));
+            while (coordinate.find()) {
+                if (line.contains("omitted for")) omitted.add(coordinate.group());
+                else {
+                    resolved.add(coordinate.group());
+                    actual.computeIfAbsent(coordinate.group(1), k -> new TreeSet<>()).add(coordinate.group(2));
+                }
+            }
         }
         return new TreeSelection(actual, resolved, omitted);
     }
@@ -203,7 +206,7 @@ public final class BuildSource {
         if (values == null || values.isEmpty()) return "[absent]";
         var safe = new ArrayList<String>();
         for (String value : values.stream().sorted().limit(6).toList()) {
-            String allowed = coordinates ? "[A-Za-z0-9_.:+-]{1,160}" : "[A-Za-z0-9][A-Za-z0-9._+-]{0,63}";
+            String allowed = coordinates ? "[A-Za-z0-9_.:+-]{1,160}" : "[A-Za-z0-9][A-Za-z0-9._+:-]{0,95}";
             safe.add(value.matches(allowed) ? value : "[redacted-invalid-value]");
         }
         if (values.size() > 6) safe.add("truncated:" + (values.size() - 6));
@@ -211,29 +214,42 @@ public final class BuildSource {
     }
 
     private static String classification(Set<String> actual, String expected) {
+        if (expected == null) return actual == null || actual.isEmpty() ? "expected-absent" : "unexpected-present";
         if (actual == null || actual.isEmpty()) return "missing";
         return Set.of(expected).equals(actual) ? "expected" : "unexpected";
     }
 
-    private static String treeSummary(Path path, String guava, String failure) throws Exception {
+    private static String expectedFailure(String module, String failure) {
+        if (module.equals("runtime")) return null;
+        if (module.equals("deployment")) return "jar:" + failure + ":test";
+        throw new IllegalArgumentException("unknown_dependency_graph_role");
+    }
+
+    private static String treeSummary(Path path, String guava, String failure, String module) throws Exception {
         TreeSelection selection = readTree(path);
+        String expectedGuava = "jar:" + guava + ":compile";
+        String expectedFailure = expectedFailure(module, failure);
         String file = path.getFileName().toString();
         if (!file.matches("[A-Za-z0-9._-]{1,96}")) file = "[redacted-invalid-name]";
         return "moduleFile=" + file + " treeSha256=" + hash(path)
-            + " guavaState=" + classification(selection.versions().get("guava"), guava)
-            + " expectedGuava=" + boundedValues(Set.of(guava), false)
-            + " selectedGuava=" + boundedValues(selection.versions().get("guava"), false)
-            + " failureaccessState=" + classification(selection.versions().get("failureaccess"), failure)
-            + " expectedFailureaccess=" + boundedValues(Set.of(failure), false)
-            + " selectedFailureaccess=" + boundedValues(selection.versions().get("failureaccess"), false)
+            + " graphRole=" + module
+            + " guavaState=" + classification(selection.selections().get("guava"), expectedGuava)
+            + " expectedGuava=" + boundedValues(Set.of(expectedGuava), false)
+            + " selectedGuava=" + boundedValues(selection.selections().get("guava"), false)
+            + " failureaccessState=" + classification(selection.selections().get("failureaccess"), expectedFailure)
+            + " expectedFailureaccess=" + boundedValues(expectedFailure == null ? Set.of() : Set.of(expectedFailure), false)
+            + " selectedFailureaccess=" + boundedValues(selection.selections().get("failureaccess"), false)
             + " resolvedCoordinates=" + boundedValues(selection.resolved(), true)
             + " omittedCoordinates=" + boundedValues(selection.omitted(), true);
     }
 
-    private static void checkTree(Path path, String guava, String failure) throws Exception {
-        var actual = readTree(path).versions();
-        if (!Set.of(guava).equals(actual.get("guava")) || !Set.of(failure).equals(actual.get("failureaccess")))
-            throw new IllegalStateException("resolved_tree_dependency_mismatch: " + treeSummary(path, guava, failure));
+    private static void checkTree(Path path, String guava, String failure, String module) throws Exception {
+        var actual = readTree(path).selections();
+        String expectedFailure = expectedFailure(module, failure);
+        boolean companionMatches = expectedFailure == null ? !actual.containsKey("failureaccess")
+            : Set.of(expectedFailure).equals(actual.get("failureaccess"));
+        if (!Set.of("jar:" + guava + ":compile").equals(actual.get("guava")) || !companionMatches)
+            throw new IllegalStateException("resolved_tree_dependency_mismatch: " + treeSummary(path, guava, failure, module));
     }
 
     private void inspectResolution(String phase, String guava, String failure) throws Exception {
@@ -259,9 +275,9 @@ public final class BuildSource {
         // do not export their proof files, so stdout must identify the real graph.
         for (String module : List.of("runtime", "deployment"))
             System.out.println("AccessLobby dependency-tree diagnostic: "
-                + treeSummary(proof.resolve(phase + "-" + module + "-dependencies.txt"), guava, failure));
+                + treeSummary(proof.resolve(phase + "-" + module + "-dependencies.txt"), guava, failure, module));
         for (String module : List.of("runtime", "deployment"))
-            checkTree(proof.resolve(phase + "-" + module + "-dependencies.txt"), guava, failure);
+            checkTree(proof.resolve(phase + "-" + module + "-dependencies.txt"), guava, failure, module);
         save(phase + "_resolution_verified");
     }
 
@@ -279,6 +295,8 @@ public final class BuildSource {
         requireHash(pom, p("pom.patched.sha256"));
         evidence.setProperty("baselinePomSha256", p("pom.baseline.sha256"));
         evidence.setProperty("patchedPomSha256", hash(pom));
+        requireHash(source.resolve("quarkus/runtime/pom.xml"), p("runtime.pom.sha256"));
+        evidence.setProperty("upstreamRuntimePomSha256", p("runtime.pom.sha256"));
     }
 
     private void verifyDistribution(Path archive) throws Exception {
@@ -291,11 +309,15 @@ public final class BuildSource {
                 if (entry.isDirectory()) continue;
                 if (entry.getName().endsWith("/LICENSE.txt"))
                     license |= hash(zip.getInputStream(entry).readAllBytes()).equals(p("license.sha256"));
-                if (!entry.getName().contains("/lib/") || !entry.getName().endsWith(".jar")) continue;
+                if (!entry.getName().endsWith(".jar")) continue;
                 byte[] bytes = zip.getInputStream(entry).readAllBytes();
                 try (var jar = new ZipInputStream(new ByteArrayInputStream(bytes))) {
                     for (ZipEntry nested; (nested = jar.getNextEntry()) != null;) {
-                        for (String artifact : List.of("guava", "failureaccess")) {
+                        if (nested.getName().equals("META-INF/maven/com.google.guava/failureaccess/pom.properties")
+                            || nested.getName().equals("com/google/common/util/concurrent/internal/InternalFutureFailureAccess.class")
+                            || nested.getName().equals("com/google/common/util/concurrent/internal/InternalFutures.class"))
+                            throw new IllegalStateException("test_only_dependency_packaged: failureaccess");
+                        for (String artifact : List.of("guava")) {
                             if (!nested.getName().equals("META-INF/maven/com.google.guava/" + artifact + "/pom.properties")) continue;
                             var properties = new Properties(); properties.load(jar);
                             if (!properties.getProperty("version", "").equals(p(artifact + ".version")) || !hash(bytes).equals(p(artifact + ".sha256")))
@@ -306,11 +328,11 @@ public final class BuildSource {
                 }
             }
         }
-        if (!license || !Integer.valueOf(1).equals(counts.get("guava")) || !Integer.valueOf(1).equals(counts.get("failureaccess")))
+        if (!license || !Integer.valueOf(1).equals(counts.get("guava")))
             throw new IllegalStateException("exact_packaged_dependencies_and_license_required");
         evidence.setProperty("distributionSha256", hash(archive));
         evidence.setProperty("guavaSha256", p("guava.sha256"));
-        evidence.setProperty("failureaccessSha256", p("failureaccess.sha256"));
+        evidence.setProperty("packagedFailureaccessCount", "0");
     }
 
     void build() throws Exception {
@@ -320,6 +342,12 @@ public final class BuildSource {
         patch();
         inspectResolution("patched", "33.7.2-jre", "1.0.3");
         maven("server-build-tests-enabled", "-pl", "quarkus/deployment,quarkus/dist", "-am", "clean", "install");
+        // This artifact is a managed deployment TEST input, never a runtime JAR.
+        Path testDependency = work.resolve("maven-repository/com/google/guava/failureaccess/" + p("failureaccess.version")
+            + "/failureaccess-" + p("failureaccess.version") + ".jar");
+        requireHash(testDependency, p("failureaccess.sha256"));
+        evidence.setProperty("managedTestFailureaccessSha256", hash(testDependency));
+        evidence.setProperty("managedTestFailureaccessScope", "test@quarkus/deployment");
         Path archive = source.resolve("quarkus/dist/target/keycloak-26.8.2.zip");
         verifyDistribution(archive);
         Path out = Path.of(p("output.directory"));

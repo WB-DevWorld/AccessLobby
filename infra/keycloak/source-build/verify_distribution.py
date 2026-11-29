@@ -28,7 +28,7 @@ def inspect(archive: Path, pins: dict) -> dict:
             members = source.infolist()
             require_unique_member_paths(item.filename for item in members)
             for item in members:
-                if "/lib/" in item.filename and item.filename.endswith(".jar"):
+                if item.filename.endswith(".jar") and not item.is_dir():
                     jars[item.filename] = source.read(item)
                 if "license" in item.filename.lower() and not item.is_dir():
                     licenses.append({"path": item.filename, "sha256": hashlib.sha256(source.read(item)).hexdigest()})
@@ -39,16 +39,42 @@ def inspect(archive: Path, pins: dict) -> dict:
             for item in members:
                 if not item.isfile():
                     continue
-                if "/lib/" in item.name and item.name.endswith(".jar"):
+                if item.name.endswith(".jar"):
                     jars[item.name] = source.extractfile(item).read()
                 if "license" in item.name.lower():
                     licenses.append({"path": item.name, "sha256": hashlib.sha256(source.extractfile(item).read()).hexdigest()})
+    runtime = pins["runtimeDependencies"]
+    managed_tests = pins["managedTestDependencies"]
+    if (
+        len(runtime) != 1
+        or runtime[0]["coordinate"].split(":")[:2] != ["com.google.guava", "guava"]
+        or runtime[0].get("scope") != "compile"
+    ):
+        raise ValueError("exact_runtime_guava_role_required")
+    if (
+        len(managed_tests) != 1
+        or managed_tests[0]["coordinate"].split(":")[:2] != ["com.google.guava", "failureaccess"]
+        or managed_tests[0].get("scope") != "test"
+        or managed_tests[0].get("module") != "quarkus/deployment"
+        or managed_tests[0].get("mustNotBePackaged") is not True
+    ):
+        raise ValueError("exact_managed_test_failureaccess_role_required")
+    forbidden = {
+        "META-INF/maven/com.google.guava/failureaccess/pom.properties",
+        "com/google/common/util/concurrent/internal/InternalFutureFailureAccess.class",
+        "com/google/common/util/concurrent/internal/InternalFutures.class",
+    }
+    for path, content in jars.items():
+        with zipfile.ZipFile(io.BytesIO(content)) as jar:
+            if forbidden.intersection(jar.namelist()):
+                raise ValueError("test_only_dependency_packaged: failureaccess")
+    runtime_jars = jars  # All JARs shipped in this server distribution are covered.
     selected = []
     for dependency in pins["runtimeDependencies"]:
         group, artifact, version = dependency["coordinate"].split(":")
         metadata = f"META-INF/maven/{group}/{artifact}/pom.properties"
         found = []
-        for path, content in jars.items():
+        for path, content in runtime_jars.items():
             with zipfile.ZipFile(io.BytesIO(content)) as jar:
                 if metadata not in jar.namelist():
                     continue
@@ -74,8 +100,9 @@ def inspect(archive: Path, pins: dict) -> dict:
         "status": "packaged_dependencies_verified_not_runtime_accepted",
         "archiveSha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
         "archiveBytes": archive.stat().st_size,
-        "runtimeJarCount": len(jars),
+        "runtimeJarCount": len(runtime_jars),
         "dependencies": selected,
+        "packagedFailureaccessCount": 0,
         "licenseFiles": licenses,
         "fullVulnerabilityScanAccepted": False,
         "upgradeOrRuntimeAccepted": False,

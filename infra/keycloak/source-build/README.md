@@ -8,8 +8,9 @@ changed by these files.
 `pins.json` records the upstream commit, actual source archive, compiler,
 Maven wrapper distribution, proposed builder image and fixed Guava artifacts.
 `prepare.py` verifies the source, wrapper and license hashes, then adds direct
-Maven dependency management for Guava 33.7.2-jre and failureaccess 1.0.3.
-Quarkus stays at 3.40.1.1. Existing jsr305/listenablefuture exclusions remain.
+Maven dependency management for runtime Guava 33.7.2-jre and the deployment
+TEST dependency failureaccess 1.0.3. Quarkus stays at 3.40.1.1. Existing
+exclusions, including the runtime Guava wildcard exclusion, remain unchanged.
 The tool writes the complete source and exact minimal patch outside this repo.
 It also freezes a deterministic archive of the complete modified source tree;
 that source archive is not a built Keycloak distribution.
@@ -40,11 +41,20 @@ supported `distributionSha256Sum` property to a build-only copy of its wrapper
 properties, or preverify the exact wrapper distribution; record that change.
 Never disable certificate verification or dependency checksum checks.
 
-Capture the same effective POMs and trees after patching. Direct dependency
-management must select exactly Guava 33.7.2-jre and failureaccess 1.0.3 in both
-runtime and augmentation/deployment graphs. Inspect annotation resolution;
-do not silently upgrade the whole Quarkus platform. These commands illustrate
-the inspection in the upstream source directory:
+Capture the same effective POMs and trees after patching. Source12's genuine
+CI baseline established these roles; the patched column is a requirement,
+not an accepted build result:
+
+| Graph | Observed upstream baseline | Required patched graph |
+|---|---|---|
+| Runtime | Guava 33.6.0-jre, compile; failureaccess absent | Guava 33.7.2-jre, compile; failureaccess absent |
+| Deployment | Guava 33.6.0-jre, compile; failureaccess 1.0.1, test | Guava 33.7.2-jre, compile; failureaccess 1.0.3, test |
+
+Missing/wrong Guava, an incorrect test-helper version/scope, or any helper in
+the runtime graph refuses. The unchanged runtime wildcard exclusion is
+hash-bound. Direct dependency management does not introduce a new dependency.
+Inspect annotation resolution; do not upgrade the whole Quarkus platform.
+These commands illustrate inspection in the upstream source directory:
 
 ```sh
 ./mvnw -C -pl quarkus/runtime help:effective-pom -Doutput=/absolute/runtime-pom.xml
@@ -76,8 +86,10 @@ reviewed final runtime stages. `BuildSource.java` executes, in order:
    dependency trees before either managed dependency is changed.
 3. Apply the hash-bound Guava/failureaccess override, then capture and validate
    the corresponding patched models and trees.
-4. Build the complete server with tests enabled and strict checksums. Verify
-   the real ZIP's Guava/failureaccess metadata, exact bytes and upstream license.
+4. Build the complete server with tests enabled and strict checksums. Hash
+   the actual Maven-repository failureaccess TEST artifact separately. Verify
+   one exact runtime Guava JAR and the upstream license; refuse failureaccess
+   metadata or implementation classes in any packaged JAR.
 5. Extract the complete verified distribution to `/out/keycloak` and place
    observed manifests, dependency models/trees and logs in `/out/source-build-proof`.
 
@@ -106,13 +118,23 @@ python3 infra/keycloak/source-build/verify_distribution.py \
   /absolute/keycloak-26.8.2.tar.gz --output /absolute/distribution-proof.json
 ```
 
-Verification checks the actual packaged JAR metadata and pinned bytes, exact
-single copies and license presence. It never modifies the distribution and
-does not replace the complete vulnerability scan or runtime acceptance.
+Verification requires one runtime Guava JAR with the exact fixed metadata and
+bytes, the upstream license, and zero packaged test-only failureaccess helpers.
+It never modifies the distribution and does not replace the complete image
+vulnerability scan or runtime acceptance. The helper hash is recorded only as
+managedTestFailureaccessSha256 after the actual tests-enabled Maven build.
 The final runtime must copy the whole distribution into `/opt/keycloak`,
 preserve upstream notices and third-party source/license information, and
 carry a clear derivative image version plus source/patch/build provenance.
 Do not combine it with old vendor-image JARs.
+
+## Evidence precedence
+
+[role-evidence.json](role-evidence.json) records the genuine Source12 graph and
+corrects the initial two-runtime-library assumption in the dated
+[local preparation record](local-evidence.json). That historical record does not
+qualify this role correction. No new local compiler or test pass is claimed
+while the executor is unavailable; genuine CI must compile and run the changes.
 
 ## Acceptance boundaries
 

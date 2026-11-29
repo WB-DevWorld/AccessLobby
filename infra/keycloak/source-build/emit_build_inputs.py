@@ -39,6 +39,7 @@ def emit(cache: Path, output: Path) -> dict:
         "maven.sha256": pins["mavenArchive"]["sha256"],
         "pom.baseline.sha256": pins["source"]["rootPomSha256"],
         "pom.patched.sha256": pins["source"]["patchedRootPomSha256"],
+        "runtime.pom.sha256": pins["source"]["runtimePomSha256"],
         "wrapper.properties.sha256": pins["source"]["wrapperPropertiesSha256"],
         "license.sha256": pins["source"]["licenseSha256"],
         "extensions.upstream.sha256": pins["coldBuild"]["upstreamExtensionsSha256"],
@@ -46,7 +47,7 @@ def emit(cache: Path, output: Path) -> dict:
         "dependency.block.sha256": hashlib.sha256(OVERRIDE.encode()).hexdigest(),
         "output.directory": "/out",
     }
-    for dependency in pins["runtimeDependencies"]:
+    for dependency in pins["runtimeDependencies"] + pins["managedTestDependencies"]:
         _, artifact, version = dependency["coordinate"].split(":")
         properties[artifact + ".version"] = version
         properties[artifact + ".sha256"] = dependency["sha256"]
