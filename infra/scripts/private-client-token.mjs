@@ -3,8 +3,11 @@ import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 
 // The Admin REST create endpoint requires manage-clients; create-client alone is insufficient.
-// This is realm-wide client management, not an IAM-enforced one-client permission.
-export const operatorRoles = ['manage-clients', 'query-clients', 'view-clients'];
+// Keycloak26.8.2 also requires manage-realm for protocol mapper writes. This
+// temporary private credential can therefore manage realm configuration while
+// it exists; it is not an IAM-enforced one-client permission. No default realm
+// policy is relaxed, and no connected application's client receives these roles.
+export const operatorRoles = ['manage-clients', 'query-clients', 'view-clients', 'manage-realm'];
 
 export async function withScopedClientToken({ base, issuer, adminToken, fetcher = fetch, verifyToken }, useToken) {
   const url = new URL(base);
@@ -13,6 +16,7 @@ export async function withScopedClientToken({ base, issuer, adminToken, fetcher 
     throw new Error('Protected internal IAM endpoint required');
   }
   if (new URL(issuer).pathname !== '/realms/accesslobby-first-party') throw new Error('Unexpected issuer realm');
+  const adminAudience = new URL('/admin/realms/accesslobby-first-party', issuer).href;
   const realm = `${base}/admin/realms/accesslobby-first-party`;
   const temporaryName = `accesslobby-private-provision-${randomUUID()}`;
   let temporaryId;
@@ -28,7 +32,7 @@ export async function withScopedClientToken({ base, issuer, adminToken, fetcher 
       clientId: temporaryName, protocol: 'openid-connect', enabled: true, publicClient: false,
       clientAuthenticatorType: 'client-secret', serviceAccountsEnabled: true,
       standardFlowEnabled: false, implicitFlowEnabled: false, directAccessGrantsEnabled: false,
-      fullScopeAllowed: false, defaultClientScopes: ['roles'], optionalClientScopes: [],
+      fullScopeAllowed: false, defaultClientScopes: ['roles', 'kc-admin-api'], optionalClientScopes: [],
       attributes: { 'access.token.lifespan': '90', 'use.refresh.tokens': 'false' },
     }) });
     temporaryId = created.headers.get('location')?.split('/').at(-1);
@@ -62,11 +66,17 @@ export async function withScopedClientToken({ base, issuer, adminToken, fetcher 
       });
       if (!keys.ok) throw new Error('Operator signing-key check failed');
       const jwks = createLocalJWKSet(await keys.json());
-      verifyToken = async raw => (await jwtVerify(raw, jwks, { issuer, algorithms: ['RS256'] })).payload;
+      verifyToken = async raw => (await jwtVerify(raw, jwks, { issuer, audience: adminAudience, algorithms: ['RS256'],
+        requiredClaims: ['iss', 'sub', 'aud', 'iat', 'exp'] })).payload;
     }
     const payload = await verifyToken(token.access_token);
     const actualRoles = payload.resource_access?.['realm-management']?.roles;
+    const now = Math.floor(Date.now() / 1000);
     if (payload.azp !== temporaryName || payload.sub !== account.id || !Array.isArray(actualRoles) ||
+        ![payload.aud].flat().includes(adminAudience) || typeof payload.scope !== 'string' ||
+        !payload.scope.split(' ').includes('kc-admin-api') || !Number.isSafeInteger(payload.iat) ||
+        !Number.isSafeInteger(payload.exp) || payload.iat > now || payload.exp <= now ||
+        payload.exp <= payload.iat || payload.exp - payload.iat > 120 ||
         JSON.stringify([...actualRoles].sort()) !== JSON.stringify([...operatorRoles].sort())) {
       throw new Error('Operator token contains unexpected client permissions');
     }

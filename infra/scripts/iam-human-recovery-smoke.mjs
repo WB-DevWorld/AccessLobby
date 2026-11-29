@@ -31,7 +31,7 @@ const output = resolve(process.env.IAM_HUMAN_OUTPUT ?? 'artifacts/iam-human-reco
 const report = { contract: 'accesslobby.iam-human-recovery-native.v1', disposable: true, scope: 'isolated_iam_only',
   deployedMailProviderTested: false, protectedPilotRecoveryTested: false, stagingQualified: false, productionQualified: false,
   startedAt: new Date().toISOString(), checks: {}, browserDiagnostics: [], callbackDiagnostics: [], passed: false };
-let phase = 'prerequisites', container, base, issuer, adminToken, adminTokenUntil = 0, mailbox, callback, browser;
+let phase = 'prerequisites', container, base, issuer, adminToken, adminTokenUntil = 0, mailbox, tlsRefusalMailbox, callback, browser;
 const contexts = [], pending = new Map(), results = new Map(), nativeResponses = new WeakMap();
 let runtimeErrors = 0, diagnosticTab, expiryBinding;
 const registerSubmit = '#kc-register-form input[type="submit"]';
@@ -319,7 +319,7 @@ try {
     headers: { authorization: `Bearer ${await getAdminToken()}` }, signal: AbortSignal.timeout(8000) });
   assert.equal(versionResponse.status, 200, 'Disposable engine version readback failed');
   const engineVersion = (await versionResponse.json()).systemInfo?.version;
-  assert.equal(engineVersion, '26.7.4', 'Unexpected native recovery engine version');
+  assert.equal(engineVersion, '26.8.2', 'Unexpected native recovery engine version');
   report.engineVersion = engineVersion;
   phase = 'owned_realm';
   await admin('', { method: 'POST', body: JSON.stringify({ realm, enabled: true, sslRequired: 'none', loginTheme: 'accesslobby',
@@ -453,11 +453,21 @@ try {
   phase = 'protected_pilot_ordinary_callback';
   await clickNavigation(ordinary, '#kc-login'); await diagnose(phase, ordinary); assert.equal(await signedIn(ordinary, ordinaryState), subject);
   const beforeDenied = mailbox.count();
+  // Keycloak26.8.2 requires its native kc-admin-api scope AND Admin API
+  // audience. This ordinary application token has neither; its first refusal
+  // is therefore401 before the separate administrative-role permission check.
+  const ordinaryClaims = (await jwtVerify(results.get(ordinaryState).accessToken,
+    createRemoteJWKSet(new URL(`${issuer}/protocol/openid-connect/certs`)),
+    { issuer, algorithms: ['RS256'], requiredClaims: ['iss', 'sub', 'iat', 'exp'] })).payload;
+  assert.equal(ordinaryClaims.sub, subject);
+  assert(Number.isSafeInteger(ordinaryClaims.exp) && ordinaryClaims.exp > Math.floor(Date.now() / 1000) + 60);
+  assert(!String(ordinaryClaims.scope ?? '').split(' ').includes('kc-admin-api'));
+  assert(![ordinaryClaims.aud].flat().includes(`${base}/admin/realms/${realm}`));
   const deniedAction = await fetch(`${base}/admin/realms/${realm}/users/${userId}/execute-actions-email`, {
     method: 'PUT', headers: { authorization: `Bearer ${results.get(ordinaryState).accessToken}`, 'content-type': 'application/json' },
     body: JSON.stringify(['UPDATE_PASSWORD']), redirect: 'error', signal: AbortSignal.timeout(8000),
   });
-  assert.equal(deniedAction.status, 403); assert.equal(mailbox.count(), beforeDenied);
+  assert.equal(deniedAction.status, 401); assert.equal(mailbox.count(), beforeDenied);
   await deniedAction.body?.cancel();
   report.checks.ordinarySessionCannotIssueProtectedRecoveryEmail = true;
   const pilotStart = mailbox.count();
@@ -467,6 +477,31 @@ try {
   await updatePassword(pilot, pilotLink, pilotPassword); await refused(pilotLink);
   assert.equal(await login(await page(), pilotPassword), subject);
   report.checks.privateActionEmailWorksWithPublicResetDisabled = true;
+  phase = 'native_starttls_downgrade_refusal';
+  // The deliberately hostile owned SMTP peer offers authentication but omits
+  // STARTTLS. The engine must stop before credentials or mail are transmitted.
+  // Dummy fixture credentials and command verbs never become public evidence.
+  tlsRefusalMailbox = await createHumanMailCapture([recipient], { advertiseAuth: true });
+  const originalSmtp = (await (await admin(`/${realm}`)).json()).smtpServer;
+  assert.equal(originalSmtp.auth, 'false');
+  try {
+    await admin(`/${realm}`, { method: 'PUT', body: JSON.stringify({ smtpServer: { host: tlsRefusalMailbox.host,
+      port: String(tlsRefusalMailbox.port), from: 'fixture@example.test', auth: 'true', ssl: 'false', starttls: 'true',
+      user: 'owned-fixture', password: randomBytes(32).toString('hex') } }) });
+    const refusedSend = await fetch(`${base}/admin/realms/${realm}/users/${userId}/execute-actions-email`, {
+      method: 'PUT', headers: { authorization: `Bearer ${await getAdminToken()}`, 'content-type': 'application/json' },
+      body: JSON.stringify(['UPDATE_PASSWORD']), redirect: 'error', signal: AbortSignal.timeout(8000) });
+    assert.equal(refusedSend.status, 500); await refusedSend.body?.cancel();
+    const counts = tlsRefusalMailbox.commandCounts();
+    assert(counts.connections >= 1 && counts.greetings >= 1, 'Owned SMTP peer was not contacted');
+    assert.equal(counts.auth, 0); assert.equal(counts.mail, 0); assert.equal(counts.data, 0);
+    assert.equal(tlsRefusalMailbox.count(), 0);
+    report.smtpStarttlsRefusalEvidence = { nativeSendStatus: 500, peerAdvertisedAuthWithoutStarttls: true,
+      contactedOwnedPeer: true, noAuthenticationAttempt: true, noMailOrDataAttempt: true, noMessageCaptured: true };
+  } finally {
+    await admin(`/${realm}`, { method: 'PUT', body: JSON.stringify({ smtpServer: originalSmtp }) });
+  }
+  report.checks.configuredStarttlsRejectsDowngradeBeforeAuthenticationOrMail = true;
   phase = 'final_policy_and_browser_readback';
   const current = await (await admin(`/${realm}`)).json();
   const finalFacts = { stage: phase, accessTtlUnchanged: current.accessTokenLifespan === 300,
@@ -490,6 +525,7 @@ try {
     } catch { report.cleanup = 'failed'; report.passed = false; process.exitCode = 1; }
   }
   await mailbox?.close();
+  await tlsRefusalMailbox?.close();
   if (callback) await new Promise(resolveClose => callback.server.close(resolveClose));
   pending.clear(); results.clear(); report.finishedAt = new Date().toISOString();
   await mkdir(output, { recursive: true }); await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');

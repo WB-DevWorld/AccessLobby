@@ -1,0 +1,213 @@
+{
+  "contract": "accesslobby.owned-iam-runtime-scoped-review.v1",
+  "reviewer": "/root/owned_iam_runtime_review",
+  "status": "PASS within finite frozen source/native component scope; actual image qualification remains required",
+  "baseline": "a6d95e0a45a292c79b7b20613478f1a4cc9f6053",
+  "frozenManifestSha256": "ee316d26eba08448dcab46adea3c92b7a9456cf72bb32de95bed512c9f99c280",
+  "frozenFileAggregateSha256": "07e5d32ff6ceff1e9de65cf244ac43b62802e001297c8dfe9b4351ef401ce784",
+  "reviewedFiles": [
+    {
+      "path": "infra/keycloak/runtime/README.md",
+      "sha256": "d8fc9fdcec776886d71cb12faf180a98419552bbf09f5d988f2b43a086ac41d5",
+      "bytes": 3142,
+      "mode": "0o644"
+    },
+    {
+      "path": "infra/keycloak/runtime/RuntimeFence.java",
+      "sha256": "7102c8c5b8c30a3a1d09ee3e4bd933d11ff61e2dccac299b026d7f96abad87c0",
+      "bytes": 5899,
+      "mode": "0o644"
+    },
+    {
+      "path": "infra/keycloak/runtime/check-native-libraries.sh",
+      "sha256": "0da22be246b3eef658efc6a01300ab772e4a5f40aa6f198164b2cc64e75ad281",
+      "bytes": 694,
+      "mode": "0o755"
+    },
+    {
+      "path": "infra/keycloak/runtime/deb-files.sha256",
+      "sha256": "5e05d09a0073b1777eff773d8590593a986ee5e54b6c3f0d4c0d1eaed6a7574d",
+      "bytes": 12167,
+      "mode": "0o644"
+    },
+    {
+      "path": "infra/keycloak/runtime/expected-packages.tsv",
+      "sha256": "7418aaabc120c94b7c13dba9529e2f3df74ad2d99d506de715c15af7c5cd9fc1",
+      "bytes": 4021,
+      "mode": "0o644"
+    },
+    {
+      "path": "infra/keycloak/runtime/final-stages.Dockerfile",
+      "sha256": "614ee6e9272430f8c3859061a0e4359f60f966a89fd8a345dbba97d13cc1effc",
+      "bytes": 3435,
+      "mode": "0o644"
+    },
+    {
+      "path": "infra/keycloak/runtime/install-jre.sh",
+      "sha256": "2e5dda83f8b93826eccca8acf0956af8f3b3a7053891fc30d10affd062460f6c",
+      "bytes": 1334,
+      "mode": "0o755"
+    },
+    {
+      "path": "infra/keycloak/runtime/install-runtime-packages.sh",
+      "sha256": "f0697f880cdb38cabb1102172d999c542dea3cdcf56f11d67b7d0e439338dc78",
+      "bytes": 1768,
+      "mode": "0o755"
+    },
+    {
+      "path": "infra/keycloak/runtime/install_jre.py",
+      "sha256": "fe6ce1a084bf7fa654637bde2a3b1c3845ce193e95e0c19d3fce3e27d792f695",
+      "bytes": 6914,
+      "mode": "0o755"
+    },
+    {
+      "path": "infra/keycloak/runtime/packages.Dockerfile",
+      "sha256": "4bb85f6ea161b367690ec6c3686e904e43db23561855416cd43a08e0bdf50dde",
+      "bytes": 28519,
+      "mode": "0o644"
+    },
+    {
+      "path": "infra/keycloak/runtime/packages.lock.json",
+      "sha256": "4031833ac5a9d6ca00f0a0fead9821ea211e297774169a3165403ece9c1914ec",
+      "bytes": 50632,
+      "mode": "0o644"
+    },
+    {
+      "path": "infra/keycloak/runtime/runtime-inputs.json",
+      "sha256": "2a29ca8bae68c820f626c9ed834aa1cd46a1a3eab2b33b64067007f84120ceaf",
+      "bytes": 4041,
+      "mode": "0o644"
+    },
+    {
+      "path": "infra/keycloak/runtime/runtime-packages.txt",
+      "sha256": "f1825778a1ff51bba7f46a6488e8c3290679a2ca9d55bec60965a8898bf36431",
+      "bytes": 3349,
+      "mode": "0o644"
+    },
+    {
+      "path": "infra/keycloak/runtime/test_install_jre.py",
+      "sha256": "2a4ddade0757b50fc348af231e6ecfd574109e838b59260db196f7294e3ed72a",
+      "bytes": 5413,
+      "mode": "0o644"
+    },
+    {
+      "path": "infra/keycloak/runtime/test_native_library_fence.py",
+      "sha256": "2a8baf9103e0bf43091f1cc2b7812151028bf1ba4b9ce9df23405a52ab171da9",
+      "bytes": 2517,
+      "mode": "0o644"
+    },
+    {
+      "path": "infra/keycloak/runtime/test_verify_lock.py",
+      "sha256": "ce4a90d5cbe32e82e0c63af8f33c55b4ee4550b299cfeb042cb1799bdac042e0",
+      "bytes": 2535,
+      "mode": "0o644"
+    },
+    {
+      "path": "infra/keycloak/runtime/verify-runtime.sh",
+      "sha256": "94f9371aa9068cb6f86cf8c10d56a980a515f326dca4c099a3f42965823ad3d4",
+      "bytes": 1022,
+      "mode": "0o755"
+    },
+    {
+      "path": "infra/keycloak/runtime/verify_lock.py",
+      "sha256": "ff805c4a21e77fd656d4bfc60b16c42d5ca6e99cf56bdf7d205c6fa5cfcc99f5",
+      "bytes": 8483,
+      "mode": "0o755"
+    }
+  ],
+  "observedActiveInterval": {
+    "start": "2026-11-29T01:10:45Z",
+    "end": "2026-11-29T01:18:49Z",
+    "whollyUnattendedIntervals": []
+  },
+  "sourceOrLiveEdits": false,
+  "independentChecks": {
+    "ubuntuOciIndexActualBytesMatchPin": "sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b",
+    "ubuntuAmd64ManifestActualBytesMatchPin": "sha256:9a04f13b3f80ef056361e30868593b1cfd2279fe19e4081cb93a90bf56819d6a",
+    "canonicalCachedPrimaryMetadataReauthenticated": {
+      "signedSuites": [
+        "noble",
+        "noble-updates",
+        "noble-security"
+      ],
+      "signatureFingerprint": "F6ECB3762474EDA9D21B7022871920D1991BC93C",
+      "ociUbuntuKeyringSha256": "80a36b0a6de2f69f49d2df75ef473ccde121e9e190b9ea01d20a4f63778d5c31",
+      "signedIndexCompressedAndPlainHashesSizesVerified": true,
+      "all117PackageRecordsMatchSignedMetadata": true
+    },
+    "actualDownloadedDebFiles": {
+      "count": 117,
+      "bytes": 33643408,
+      "allHashesSizesAndControlCoordinatesVerified": true,
+      "maintainerScriptsExecuted": false
+    },
+    "actualJreArchive": {
+      "bytes": 52190567,
+      "sha256": "18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0",
+      "freshVerifiedInstallation": true,
+      "selectedRecordsHashMatched": 40,
+      "actualElfFilesIndependentlyRead": 38,
+      "nonElfRecords": [
+        "release",
+        "cacerts"
+      ],
+      "dtNeededListsIndependentlyMatch": true,
+      "directMozillaNssOrSqliteDependencies": false
+    },
+    "freshRuntimeFenceCompilationAndNativeRun": {
+      "compilerArchiveSha256": "bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e",
+      "runtime": "21.0.13.1+2-LTS",
+      "vendor": "Eclipse Adoptium",
+      "defaultCaCount": 117,
+      "defaultCaSha256": "868c92b50f99bcb97b1b84b87850a69623264972b3e18e868646a894535980a5",
+      "positiveCryptoCaUtf8TlsCapabilityProbe": true,
+      "wrongCharsetRefused": true,
+      "trustStoreOverrideRefused": true,
+      "fixedRefusalStderrNoPrivateValues": true,
+      "ownedCleanupPassed": true
+    },
+    "focusedTests": {
+      "command": "python3 -m unittest discover -s infra/keycloak/runtime -p 'test_*.py' -v",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0
+    },
+    "allShellSyntaxPassed": true,
+    "inputLockLocalConsistencyPassed": true,
+    "frozenBytesSizesModesMatch": true
+  },
+  "findings": [
+    {
+      "id": "RUNTIME-ABSENCE-01",
+      "status": "FIXED and independently revalidated",
+      "before": "verify-runtime.sh used a conditional find/grep pipeline; a real inspection failure made the condition false and continued as if the forbidden libraries were absent.",
+      "originalReproduction": {
+        "uid": 1000,
+        "fixture": "owned mode000 directory containing inert libsqlite3.so.0",
+        "findPermissionDeniedObserved": true,
+        "scriptExitCode": 0,
+        "continued": true
+      },
+      "correction": "The final stage copies and invokes check-native-libraries.sh. It explicitly refuses any nonzero find result before interpreting nonempty matches, follows only explicit usrmerge roots with -H, and uses fixed production roots.",
+      "independentRevalidation": "Five real-filesystem cases pass: readable absence, forbidden file/symlink, unreadable subtree, missing root and explicit usrmerge alias. No skip, mock or inspection-as-clean fallback.",
+      "fixedHelperSha256": "0da22be246b3eef658efc6a01300ab772e4a5f40aa6f198164b2cc64e75ad281"
+    }
+  ],
+  "reviewBasis": [
+    "The final runtime carries a complete source-built Keycloak distribution, scripts, licenses and themes rather than merging stale earlier JARs.",
+    "JRE provenance uses the immutable vendor archive and exact version/platform/trust-store readback; no required Red Hat runtime library is deleted.",
+    "OS inputs use a pinned amd64 Ubuntu manifest plus117 checksum-bound debs, offline no-download/no-remove installation and complete final dpkg inventory equality; metadata is retained for actual vulnerability scanning.",
+    "UID1000/GID0, explicit HOME/JAVA_HOME/PATH, UTF8, writable data and existing shell/operator-script interfaces are preserved in the proposed final stage.",
+    "The separate JVM probe is honest about its component scope, suppresses potentially private Java stderr, and refuses unexpected trust-store overrides."
+  ],
+  "remainingRequired": [
+    "Compose and actually build the exact full final Docker image; offline apt installation/maintainer scripts have not been executed by this reviewer.",
+    "Run unchanged complete actual-image HIGH/CRITICAL/unfixed/unknown-version and expected-coverage gates; this review is not vulnerability clearance.",
+    "Run real engine/native proofs, STARTTLS/TLS/hostname and private-console checks, admission/session/logout behavior and old26.7.4-to-candidate upgrade with separate pre-upgrade-store rollback against the exact custom image.",
+    "No deployment, production/pilot acceptance, host recovery or externally scheduled operating evidence is established here."
+  ],
+  "integrationNotes": [
+    "Preserve and recheck the frozen file modes as well as byte hashes; scripts are recorded0755 and other sources0644.",
+    "The source-build stage must be named keycloak_source_build and produce the complete /out/keycloak; only amd64 is locked."
+  ]
+}

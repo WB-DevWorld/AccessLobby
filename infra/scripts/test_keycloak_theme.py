@@ -42,8 +42,14 @@ class KeycloakThemeTests(unittest.TestCase):
 
     def test_custom_iam_image_is_pinned_and_copies_theme(self) -> None:
         dockerfile = (ROOT / "infra/keycloak/Dockerfile").read_text()
-        self.assertIn("quay.io/keycloak/keycloak:26.7.4", dockerfile)
-        self.assertIn("COPY infra/keycloak/themes/accesslobby", dockerfile)
+        pins = json.loads((ROOT / "infra/keycloak/source-build/pins.json").read_text())
+        self.assertEqual(pins["upstreamVersion"], "26.8.2")
+        self.assertEqual(pins["derivativeVersion"], "26.8.2-accesslobby.guava1")
+        self.assertIn("FROM " + pins["builder"]["image"] + " AS keycloak_source_build", dockerfile)
+        self.assertIn('org.opencontainers.image.version="26.8.2-accesslobby.guava1"', dockerfile)
+        self.assertIn("COPY --from=keycloak_source_build --chown=1000:0 /out/keycloak /opt/keycloak", dockerfile)
+        self.assertIn("COPY --chown=1000:0 infra/keycloak/themes/accesslobby", dockerfile)
+        self.assertNotIn("FROM quay.io/keycloak/keycloak", dockerfile)
 
     def test_reconciliation_preserves_theme_selection(self) -> None:
         script = (ROOT / "infra/keycloak/reconcile-realm.sh").read_text()
@@ -71,9 +77,9 @@ class KeycloakThemeTests(unittest.TestCase):
         # no JS error and the required native password action still completes.
         template = (THEME / "register.ftl").read_text()
         notice, body = template.split("-->\n", 1)
-        self.assertIn("Keycloak26.7.4", notice)
+        self.assertIn("Keycloak26.8.2", notice)
         self.assertIn("SPDX-License-Identifier: Apache-2.0", notice)
-        self.assertIn("https://github.com/keycloak/keycloak/blob/26.7.4/", notice)
+        self.assertIn("https://github.com/keycloak/keycloak/blob/26.8.2/", notice)
         guarded = ('        <#if passwordRequired??>\n'
                    '            <@validator.templates/>\n'
                    '            <@validator.script field="password"/>\n'

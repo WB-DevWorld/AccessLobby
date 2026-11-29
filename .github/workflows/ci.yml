@@ -26,6 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
@@ -34,6 +35,11 @@ jobs:
         run: npm install -g pnpm@11.19.0
       - run: pnpm install --frozen-lockfile
       - run: python3 -m unittest discover -s infra/scripts -p 'test_*.py'
+      - name: Verify owned IAM source and runtime preparation guards
+        run: |
+          python3 -m unittest discover -s infra/keycloak/source-build -p 'test_*.py'
+          python3 -m unittest discover -s infra/keycloak/runtime -p 'test_*.py'
+          python3 infra/keycloak/runtime/verify_lock.py
       - run: python3 -m unittest discover -s infra/operations -p 'test_*.py' -v
       - run: systemd-analyze verify infra/operations/*.service infra/operations/*.timer
       - name: Prove actual PostgreSQL17 backup encryption and isolated restore
@@ -249,12 +255,10 @@ jobs:
           if [ -n "$forbidden" ]; then
             echo 'Forbidden source material or environment file tracked'; exit 1
           fi
-      - name: Container builds
+      - name: Build the three Node runtime images
         run: |
           docker build -f apps/api/Dockerfile -t accesslobby-api:ci .
           docker build -f apps/web/Dockerfile -t accesslobby-web:ci .
-          docker build -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
-          docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
           docker build -f examples/reference-consumer/Dockerfile -t accesslobby-reference-consumer:ci .
       - name: Verify production-only API image and compiled operations
         timeout-minutes: 7
@@ -280,6 +284,34 @@ jobs:
           path: artifacts/node-images-runtime/
           if-no-files-found: error
           retention-days: 7
+      - name: Prepare checksum-bound IAM source inputs outside the checkout
+        timeout-minutes: 5
+        run: |
+          python3 infra/keycloak/source-build/emit_build_inputs.py \
+            --cache "$RUNNER_TEMP/accesslobby-iam-source-cache" \
+            --output-dir "$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
+      - name: Build the owned IAM and restricted gateway images
+        timeout-minutes: 45
+        run: |
+          docker build --platform linux/amd64 \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
+          docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
+      - name: Export actual source build models, dependency trees and test evidence
+        timeout-minutes: 5
+        run: |
+          docker build --platform linux/amd64 \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            -f infra/keycloak/Dockerfile --target keycloak_source_proof \
+            --output "type=local,dest=$PWD/artifacts/iam-source-build" .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-source-build-verify
+          path: artifacts/iam-source-build/
+          if-no-files-found: error
+          retention-days: 14
       - name: Install the exact checksum-verified audit Go compiler
         timeout-minutes: 5
         run: python3 infra/scripts/audit_go_toolchain.py
@@ -425,7 +457,10 @@ jobs:
           grep -q 'We could not complete sign-in' /tmp/bad-consumer-callback
   iam-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      packages: read
     services:
       postgres:
         image: postgres:17.11
@@ -439,11 +474,54 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.3'
+      - name: Install private-helper dependencies
+        run: |
+          npm install -g pnpm@11.19.0
+          pnpm install --frozen-lockfile
+      - name: Prepare checksum-bound IAM source inputs outside the checkout
+        timeout-minutes: 5
+        run: |
+          python3 infra/keycloak/source-build/emit_build_inputs.py \
+            --cache "$RUNNER_TEMP/accesslobby-iam-source-cache" \
+            --output-dir "$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
       - name: Build branded IAM image
-        run: docker build -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
+        timeout-minutes: 45
+        run: |
+          docker build --platform linux/amd64 \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
+      - name: Export actual source build models, dependency trees and test evidence
+        timeout-minutes: 5
+        run: |
+          docker build --platform linux/amd64 \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            -f infra/keycloak/Dockerfile --target keycloak_source_proof \
+            --output "type=local,dest=$PWD/artifacts/iam-source-build" .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-source-build-native
+          path: artifacts/iam-source-build/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify temporary native private provisioning and credential revocation
+        timeout-minutes: 4
+        env:
+          CI: 'true'
+        run: node infra/scripts/iam-private-client-token-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-private-provision
+          path: artifacts/iam-private-provision/
+          if-no-files-found: error
+          retention-days: 7
       - name: Render local realm and start IAM
         env:
           WEB_BASE_URL: http://localhost:3000
@@ -553,8 +631,6 @@ jobs:
           DATABASE_URL: postgres://accesslobby:test-only-password@127.0.0.1:5432/accesslobby_iam_lifecycle
           IAM_LIFECYCLE_DATABASE_URL: postgres://accesslobby:test-only-password@127.0.0.1:5432/accesslobby_iam_lifecycle
         run: |
-          npm install -g pnpm@11.19.0
-          pnpm install --frozen-lockfile
           pnpm --filter @accesslobby/api build
           pnpm --filter @accesslobby/api migrate
           pnpm exec playwright install --with-deps chromium
@@ -613,10 +689,62 @@ jobs:
 
       - name: Restore genuine IAM and identity stores and authenticate again
         if: ${{ !cancelled() }}
-        timeout-minutes: 12
+        timeout-minutes: 15
         env:
           CI: 'true'
+          IAM_BASELINE_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
+          # The old engine only opens its own pre-upgrade stores. Never downgrade
+          # the old binary against a database already migrated by the candidate.
+          IAM_DATABASE_UPGRADE_BASELINE_IMAGE="$(python3 - <<'PYBASELINE'
+          import json, os, re, subprocess, tempfile
+          from pathlib import Path
+          reference = 'ghcr.io/wb-devworld/accesslobby-iam@sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f'
+          output = Path('artifacts/iam-database-recovery')
+          output.mkdir(parents=True, exist_ok=True)
+          report = {'contract': 'accesslobby.iam-upgrade-baseline.v1', 'passed': False,
+                    'reference': reference, 'source': os.environ['GITHUB_SHA'], 'liveTested': False}
+          phase = 'immutable_baseline_pull'
+          try:
+              with tempfile.TemporaryDirectory(prefix='accesslobby-baseline-registry-', dir=os.environ['RUNNER_TEMP']) as private:
+                  assert not Path(private).stat().st_mode & 0o077
+                  docker = ['/usr/bin/docker', '--host', 'unix:///var/run/docker.sock', '--config', private]
+                  environment = {'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8', 'HOME': private}
+                  phase = 'private_registry_read_authentication'
+                  token = os.environ['IAM_BASELINE_REGISTRY_TOKEN']
+                  assert token and len(token) <= 8192
+                  login = subprocess.run(docker + ['login', 'ghcr.io', '--username', os.environ['GITHUB_ACTOR'], '--password-stdin'],
+                                         input=token.encode(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                         env=environment, timeout=20)
+                  token = None
+                  assert login.returncode == 0
+                  phase = 'immutable_baseline_pull'
+                  result = subprocess.run(docker + ['pull', '--platform', 'linux/amd64', reference],
+                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=environment, timeout=180)
+                  assert result.returncode == 0
+                  phase = 'immutable_baseline_readback'
+                  data = subprocess.check_output(docker + ['image', 'inspect', reference], env=environment, timeout=20)
+                  assert len(data) <= 1048576
+                  images = json.loads(data); assert isinstance(images, list) and len(images) == 1
+                  image = images[0]
+                  assert image['Os'] == 'linux' and image['Architecture'] == 'amd64'
+                  assert reference in image['RepoDigests']
+                  assert re.fullmatch(r'sha256:[a-f0-9]{64}', image['Id'])
+                  phase = 'private_registry_cleanup'
+              assert not Path(private).exists()
+              report.update(passed=True, imageId=image['Id'], platform='linux/amd64', privateRegistryInputsRemoved=True)
+          except Exception:
+              report['failure'] = phase
+          finally:
+              (output / 'baseline.json').write_text(json.dumps(report, indent=2) + '\n')
+          if not report['passed']:
+              raise SystemExit('immutable_iam_upgrade_baseline_refused')
+          print(report['imageId'])
+          PYBASELINE
+          )"
+          export IAM_DATABASE_UPGRADE_BASELINE_IMAGE
+          unset IAM_BASELINE_REGISTRY_TOKEN
           node --test infra/scripts/iam-database-recovery.test.mjs
           python3 infra/scripts/iam-database-recovery-storage.test.py
           node infra/scripts/iam-database-recovery.mjs
@@ -678,11 +806,13 @@ jobs:
 
   private-iam-console:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     env:
       NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.3'
@@ -692,10 +822,34 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
           sudo apt-get install -y libnss3-tools
-      - name: Build the exact IAM and gateway fixture images
+      - name: Prepare checksum-bound IAM source inputs outside the checkout
+        timeout-minutes: 5
         run: |
-          docker build -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
+          python3 infra/keycloak/source-build/emit_build_inputs.py \
+            --cache "$RUNNER_TEMP/accesslobby-iam-source-cache" \
+            --output-dir "$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
+      - name: Build the exact IAM and gateway fixture images
+        timeout-minutes: 45
+        run: |
+          docker build --platform linux/amd64 \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
           docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
+      - name: Export actual source build models, dependency trees and test evidence
+        timeout-minutes: 5
+        run: |
+          docker build --platform linux/amd64 \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            -f infra/keycloak/Dockerfile --target keycloak_source_proof \
+            --output "type=local,dest=$PWD/artifacts/iam-source-build" .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-source-build-private
+          path: artifacts/iam-source-build/
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify private IAM console with trusted TLS and real admin login
         run: node infra/scripts/private-iam-console-live-smoke.mjs
       - name: Verify protected certificate-manager source under real Docker

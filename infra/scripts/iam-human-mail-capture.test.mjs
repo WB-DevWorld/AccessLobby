@@ -65,6 +65,20 @@ test('mail capture rejects oversized input and bounds total retained messages', 
   } finally { tooBig.close(); await large.close(); }
 });
 
+test('STARTTLS refusal fixture advertises AUTH without TLS and counts only attempted command verbs', async () => {
+  await assert.rejects(createHumanMailCapture([recipient], { advertiseAuth: 'true' }), /invalid_fixture_smtp_option/);
+  const mailbox = await createHumanMailCapture([recipient], { advertiseAuth: true }), client = await smtp(mailbox.port);
+  try {
+    const greeting = await client.command('EHLO fixture');
+    assert.match(greeting, /AUTH PLAIN LOGIN/); assert.doesNotMatch(greeting, /STARTTLS/);
+    assert.match(await client.command('AUTH PLAIN private-fixture-value'), /^535 /);
+    const counts = mailbox.commandCounts();
+    assert.deepEqual(counts, { connections: 1, greetings: 1, auth: 1, mail: 0, data: 0 });
+    counts.auth = 999; assert.equal(mailbox.commandCounts().auth, 1);
+    assert.equal(mailbox.count(), 0); assert(!JSON.stringify(counts).includes('private-fixture-value'));
+  } finally { client.close(); await mailbox.close(); }
+});
+
 test('action links decode native MIME and accept exactly one expected issuer action without recording its value', () => {
   assert.equal(humanActionLink('Content-Transfer-Encoding: quoted-printable\r\n\r\n' + link.replace('.payload', '=2Epay=\r\nload'), issuer), link);
   assert.equal(humanActionLink('Content-Type: text/plain\r\nContent-Transfer-Encoding: base64\r\n\r\n' + Buffer.from(link).toString('base64') + '\r\n', issuer), link);

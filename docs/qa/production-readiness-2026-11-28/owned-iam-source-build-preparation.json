@@ -1,0 +1,26 @@
+{
+  "task": "Approved owned Keycloak26.8.2 source-build preparation and executable CI builder",
+  "commit": "a07593f4d56e8e0394e523c7b9986f4c3656aac5",
+  "activeIntervals": [
+    {
+      "startUtc": "2026-11-29T00:51:11Z",
+      "endUtc": "2026-11-29T01:18:51Z",
+      "activeSeconds": 1660,
+      "scope": "Source/compiler/Maven validation, bounded network diagnosis, preparation and CI builder implementation, helper testing, evidence and commit; no user wait or unattended idle interval counted"
+    }
+  ],
+  "state": "SOURCE_AND_CI_BUILDER_FROZEN_ACTUAL_CI_BUILD_PENDING",
+  "pythonHelperChecks": 17,
+  "javaHelperChecks": 7,
+  "compilerPassed": true,
+  "baselineModelPassed": false,
+  "baselineTreesPassed": false,
+  "patchedModelOrTreesPassed": false,
+  "JVMDistributionBuilt": false,
+  "imageOrRuntimeAccepted": false,
+  "releaseHold": true,
+  "builderProposal": "/workspace/scratch/fdbab9d4eb40/iam-guava-builder-proposal-frozen/Dockerfile.builder.proposal",
+  "builderProposalSha256": "21fea4544765c5cae9572ae14c578b50c8ab4e2822ec4b788c7be1dae443ba71",
+  "inputManifestSha256": "3a65cc19ad518cb0eceed92697f3773b857aff0c9ae8e342d04c94518e42fdd9",
+  "note": "The real baseline model is blocked by routed mandatory POM retrieval; no required version/check/test substitution was made. Clean CI must execute all real model/tree/build steps before acceptance."
+}

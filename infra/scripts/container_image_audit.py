@@ -22,6 +22,11 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 import uuid
 
+if __package__:
+    from .iam_archive_runtime import parse_runtime_fence, RuntimeFenceRefusal
+else:
+    from iam_archive_runtime import parse_runtime_fence, RuntimeFenceRefusal
+
 
 SCANNER_COMMIT = "3f6334d223b52188324af3b9923b4249cd206652"
 SCANNER_VERSION = "0.76.2"
@@ -465,7 +470,10 @@ class Audit:
         paths = ("pnpm-lock.yaml", "apps/api/package.json", "apps/web/package.json",
                  "examples/reference-consumer/package.json", "apps/api/Dockerfile", "apps/web/Dockerfile",
                  "examples/reference-consumer/Dockerfile", "infra/iam-gateway/Dockerfile",
-                 "infra/keycloak/Dockerfile", "infra/scripts/container_image_audit.py")
+                 "infra/keycloak/Dockerfile", "infra/scripts/container_image_audit.py",
+                 "infra/scripts/iam_archive_runtime.py", "infra/keycloak/runtime/RuntimeFence.java",
+                 "infra/keycloak/runtime/runtime-inputs.json", "infra/keycloak/runtime/packages.lock.json",
+                 "infra/keycloak/source-build/pins.json", "infra/keycloak/source-build/BuildSource.java")
         self.report["inputSha256"] = {path: sha256(self.root / path) for path in paths}
         for path in ("apps/api/Dockerfile", "apps/web/Dockerfile", "examples/reference-consumer/Dockerfile"):
             validate_node_dockerfile((self.root / path).read_text())
@@ -484,7 +492,7 @@ class Audit:
             return set()
         if role == "iam":
             # Trivy's Maven coordinate, not an arbitrary jar's presence.
-            return {("org.keycloak:keycloak-core", "26.7.4")}
+            return {("org.keycloak:keycloak-core", "26.8.2")}
         folder = {"api": "apps/api", "web": "apps/web", "reference-consumer": "examples/reference-consumer"}[role]
         dependencies = read_json(self.root / folder / "package.json")["dependencies"]
         names = {"api": ("@nestjs/core", "pg", "jose"), "web": ("next", "react"),
@@ -499,15 +507,24 @@ class Audit:
         return result
 
     def runtime(self, role, image_id):
-        if role == "iam":
-            return None
         name = "accesslobby-image-audit-" + role + "-" + uuid.uuid4().hex[:12]
-        executable, args = ("nginx", ("-v",)) if role == "iam-gateway" else ("node", ("--version",))
+        executable, args = (("/opt/java/openjdk/bin/java", ("-XX:-UsePerfData", "-cp", "/opt/accesslobby-runtime", "RuntimeFence"))
+                            if role == "iam" else ("nginx", ("-v",)) if role == "iam-gateway" else ("node", ("--version",)))
         try:
             _, out, err = self.docker("run", "--rm", "--pull", "never", "--name", name,
                 "--network", "none", "--read-only", "--cap-drop", "ALL", "--security-opt",
                 "no-new-privileges", "--pids-limit", "32", "--memory", "128m", "--cpus", "0.5",
-                "--user", "65534:65534", "--entrypoint", executable, image_id, *args, timeout=20)
+                "--user", "1000:0" if role == "iam" else "65534:65534", "--entrypoint", executable, image_id, *args, timeout=20)
+            if role == "iam":
+                require(err == b"", "iam_archive_runtime_invalid")
+                try:
+                    proof = parse_runtime_fence(out)
+                except RuntimeFenceRefusal:
+                    raise Refusal("iam_archive_runtime_invalid") from None
+                return {"name": "java", "version": proof["runtime"], "vendor": proof["vendor"],
+                        "imageId": image_id, "network": "none", "readOnly": True,
+                        "scope": "actual immutable-image separate JVM; engine/native/TLS/SMTP gates remain required",
+                        "archiveRuntimeProof": proof}
             expected = (b"nginx version: nginx/" + NGINX_VERSION.encode() + b"\n"
                         if role == "iam-gateway" else b"v" + NODE_VERSION.encode() + b"\n")
             require((err == expected and out == b"") if role == "iam-gateway" else

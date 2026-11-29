@@ -33,12 +33,14 @@ API_PREFIX = "/repos/" + REPOSITORY + "/actions/"
 REPOSITORIES = {role: "ghcr.io/wb-devworld/accesslobby-" + role for role in scanner.ROLES}
 OUTPUT_ENV = {"api": "PUBLISHED_API_DIGEST", "web": "PUBLISHED_WEB_DIGEST",
               "iam-gateway": "PUBLISHED_IAM_GATEWAY_DIGEST", "reference-consumer": "PUBLISHED_CONSUMER_DIGEST"}
-SCANNER_HELPER_SHA256 = "59e57aa3d197291325fe8164966b2b2425d23d53aecfd2be46c89c0d79c4e53b"
+SCANNER_HELPER_SHA256 = "c1eba6ce00a439976bc6a711848413c3a4c5232ad6ffd954e9aeba1c77b1242c"
 MAX_ARCHIVE = 65_536
 MAX_MANIFEST = 8192
-IAM_WAIT_SECONDS = 300
-MAX_POLLS = 20
-POLL_SECONDS = 15
+# The same-source IAM publisher now performs a complete tests-enabled source build.
+# Wait only for its exact run; missing/failed provenance still refuses.
+IAM_WAIT_SECONDS = 3600
+MAX_POLLS = 120
+POLL_SECONDS = 30
 
 
 def positive(value):

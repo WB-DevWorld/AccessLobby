@@ -86,8 +86,11 @@ class NativeApiFixture:
                 return
             # AuthenticationManagementResource.getFlows filters isTopLevel().
             return copy.deepcopy([flow for flow in self.flows.values() if flow['topLevel']])
-        if path.startswith('/authentication/flows/') and path.count('/') == 3 and method == 'GET':
-            return copy.deepcopy(next(flow for flow in self.flows.values() if flow['id'] == path.rsplit('/', 1)[-1]))
+        if path.startswith('/authentication/flows/') and path.count('/') == 3 and method in ['GET', 'PUT']:
+            flow = next(flow for flow in self.flows.values() if flow['id'] == path.rsplit('/', 1)[-1])
+            if method == 'PUT':
+                flow.update(copy.deepcopy(body))
+            return copy.deepcopy(flow)
         if path.startswith('/authentication/config/'):
             return copy.deepcopy(self.settings[path.rsplit('/', 1)[-1]])
         if path == '/authentication/executions':
@@ -200,7 +203,7 @@ class PrivilegedMfaTests(unittest.TestCase):
         policy = mfa.Policy(fixture.config, fixture)
         policy.apply(policy.inspect()['baselineHash'])
         listed = {flow['alias'] for flow in fixture.call('/authentication/flows')}
-        for suffix in ['-authentication', '-loa1', '-loa2']:
+        for suffix in ['-authentication', '-loa1', '-loa2', '-primary']:
             self.assertNotIn(policy.alias + suffix, listed)
             self.assertFalse(fixture.flows[policy.alias + suffix]['topLevel'])
         self.assertEqual([row['priority'] for row in fixture.expanded(policy.alias) if row['level'] == 0], [0, 1])
@@ -210,6 +213,21 @@ class PrivilegedMfaTests(unittest.TestCase):
             if path.endswith('/executions') and method == 'PUT':
                 self.assertIn('priority', body)
         policy.require_policy(policy.inspect())
+
+    def test_embedded_primary_cannot_be_a_second_top_level_root_or_foreign_flow(self):
+        fixture = NativeApiFixture()
+        policy = mfa.Policy(fixture.config, fixture)
+        policy.apply(policy.inspect()['baselineHash'])
+        primary = fixture.flows[policy.alias + '-primary']
+        self.assertFalse(primary['topLevel'])
+        self.assertTrue(fixture.flows['browser']['topLevel'])
+        primary['topLevel'] = True
+        with self.assertRaisesRegex(mfa.Refusal, 'managed_subflow_readback_required'):
+            policy.require_policy(policy.inspect())
+        primary['topLevel'] = False
+        primary['builtIn'] = True
+        with self.assertRaisesRegex(mfa.Refusal, 'managed_subflow_readback_required'):
+            policy.require_policy(policy.inspect())
 
     def test_child_identity_readback_rejects_ambiguous_or_unrelated_native_models(self):
         fixture = NativeApiFixture()
@@ -280,6 +298,7 @@ class PrivilegedMfaTests(unittest.TestCase):
 
     def test_stale_version_unsafe_client_fake_claim_and_mapping_conflict_fail_before_mutation(self):
         for mutate, code in [
+            (lambda fixture: setattr(fixture, 'version', '26.7.4'), 'qualified_engine_version_required'),
             (lambda fixture: setattr(fixture, 'version', '26.7.5'), 'qualified_engine_version_required'),
             (lambda fixture: fixture.client.update(directAccessGrantsEnabled=True), 'safe_browser_client_profile_required'),
             (lambda fixture: fixture.client.update(protocolMappers=[{'protocolMapper': 'oidc-hardcoded-claim-mapper', 'config': {'claim.name': 'acr'}}]), 'non_native_assurance_mapper_refused'),

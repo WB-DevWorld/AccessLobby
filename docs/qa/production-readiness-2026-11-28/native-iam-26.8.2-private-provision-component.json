@@ -1,0 +1,28 @@
+{
+  "contract": "accesslobby.native-private-provision-component.v1",
+  "disposable": true,
+  "scope": "official_distribution_private_provision_component_not_container_or_ci",
+  "dockerImageQualified": false,
+  "applicationRegistryActivationTested": false,
+  "actualLiveIamTested": false,
+  "productionQualified": false,
+  "startedAt": "2026-11-29T01:08:06.943Z",
+  "checks": {
+    "nativeAdminScopeAudienceAndExactTemporaryRolesVerified": true,
+    "nativeClientAndProtocolMapperWrittenAndReadBack": true,
+    "consumerReceivedNoAdministrativeScopeOrServiceAccount": true,
+    "temporaryCredentialDeletedAfterSuccess": true,
+    "temporaryCredentialDeletedAfterCallbackRefusal": true,
+    "deletedCredentialsCannotAuthorizeBeforeTheirSignedExpiry": true,
+    "nativeAdministrativeAuditRecorded": true
+  },
+  "passed": true,
+  "source": "a6d95e0a45a292c79b7b20613478f1a4cc9f6053",
+  "distributionSha256": "dd124787283918bc597628887168333465ee2a811a389e0003569e52be7e487f",
+  "engineVersion": "26.8.2",
+  "cleanup": {
+    "passed": true,
+    "failedSteps": []
+  },
+  "finishedAt": "2026-11-29T01:08:18.590Z"
+}

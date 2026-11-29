@@ -1,0 +1,84 @@
+{
+  "contract": "accesslobby.owned-iam-runtime.v1",
+  "qualification": "HOLD: proposed owned runtime; actual project-image Docker/scanner/native/TLS/SMTP/upgrade qualification required",
+  "architecture": "amd64",
+  "base": {
+    "image": "docker.io/library/ubuntu:24.04",
+    "indexDigest": "sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b",
+    "amd64ManifestDigest": "sha256:9a04f13b3f80ef056361e30868593b1cfd2279fe19e4081cb93a90bf56819d6a",
+    "observedUTC": "2026-11-29T00:55:41.588849+00:00",
+    "archiveKeyringSha256": "80a36b0a6de2f69f49d2df75ef473ccde121e9e190b9ea01d20a4f63778d5c31"
+  },
+  "jre": {
+    "vendor": "Eclipse Adoptium",
+    "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_linux_hotspot_21.0.13.1_2.tar.gz",
+    "sha256": "18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0",
+    "bytes": 52190567,
+    "rootDirectory": "jdk-21.0.13.1+2-jre",
+    "javaVersion": "21.0.13.1",
+    "javaRuntimeVersion": "21.0.13.1+2-LTS",
+    "maxMembers": 5000,
+    "maxUnpackedBytes": 300000000,
+    "cacertsSha256": "868c92b50f99bcb97b1b84b87850a69623264972b3e18e868646a894535980a5",
+    "vendorRelease": "https://adoptium.net/en-GB/news/2026/11/eclipse-temurin-8u514-110331-170211-210131-25051-27011-available"
+  },
+  "operatingSystem": {
+    "snapshot": "20261128T000000Z",
+    "uri": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/",
+    "repositories": [
+      {
+        "suite": "noble",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/dists/noble/InRelease",
+        "inReleaseSha256": "cdb2f31d809f589719a53c6ad15f255b27569c4059542ada282aaa21b8e164b0",
+        "signatureFingerprints": [
+          "F6ECB3762474EDA9D21B7022871920D1991BC93C"
+        ],
+        "packagesSha256": "2a6a199e1031a5c279cb346646d594993f35b1c03dd4a82aaa0323980dd92451",
+        "packagesBytes": 1401160,
+        "plainPackagesSha256": "8f6f71ae839c8cba390a7643fcbbdacddb0bc7d12c1583a2dd80a1f8443a30e5",
+        "plainBytes": 7165069
+      },
+      {
+        "suite": "noble-updates",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/dists/noble-updates/InRelease",
+        "inReleaseSha256": "10dc47ad967e0513d877e0d55621c7393568894c4dbba1049232251630cb43c7",
+        "signatureFingerprints": [
+          "F6ECB3762474EDA9D21B7022871920D1991BC93C"
+        ],
+        "packagesSha256": "9e6336a8322f908dbeddcd2de57f19d22756fb11f161458f04204914ba85e6ff",
+        "packagesBytes": 1492208,
+        "plainPackagesSha256": "54c7cc48b089b76596cb937cea294570b5ca0d3da492f5d6730d37f777a3281e",
+        "plainBytes": 8088212
+      },
+      {
+        "suite": "noble-security",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/dists/noble-security/InRelease",
+        "inReleaseSha256": "a3849ffa5d069c5a6cc929dc55e1fd946aff6e3da4f97d88f20059b6b7d6d203",
+        "signatureFingerprints": [
+          "F6ECB3762474EDA9D21B7022871920D1991BC93C"
+        ],
+        "packagesSha256": "5c947649225178b587da69bd15724dff4d22d17d911f60abf7213534ea494a90",
+        "packagesBytes": 1230772,
+        "plainPackagesSha256": "b124d0bb84e63155a1c345279e1cdd975b2d0e9e737badec0eead9993e61375d",
+        "plainBytes": 6710196
+      }
+    ],
+    "packagesLockSha256": "4031833ac5a9d6ca00f0a0fead9821ea211e297774169a3165403ece9c1914ec",
+    "packageCount": 117
+  },
+  "process": {
+    "uid": 1000,
+    "gid": 0,
+    "javaHome": "/opt/java/openjdk",
+    "keycloakHome": "/opt/keycloak",
+    "data": "/opt/keycloak/data",
+    "lang": "C.UTF-8",
+    "entrypoint": "/opt/keycloak/bin/kc.sh"
+  },
+  "boundaries": [
+    "This is an AccessLobby-owned image, not the official Keycloak container.",
+    "Do not delete required Red Hat libraries; this archive-JRE package graph independently omits Mozilla NSS and SQLite.",
+    "Optional external PKCS11/FIPS/Kerberos/native provider integrations need separate qualification.",
+    "No HIGH/CRITICAL/unfixed/unknown scan waiver; no claimed deployment or acceptance."
+  ]
+}

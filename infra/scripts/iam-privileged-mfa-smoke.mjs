@@ -365,7 +365,7 @@ try {
     await new Promise(done => setTimeout(done, 500));
   }
   const info = await fetch(`${base}/admin/serverinfo`, { headers: { authorization: `Bearer ${await token()}` }, signal: AbortSignal.timeout(8000) });
-  assert.equal((await info.json()).systemInfo?.version, '26.7.4'); report.engineVersion = '26.7.4';
+  assert.equal((await info.json()).systemInfo?.version, '26.8.2'); report.engineVersion = '26.8.2';
   phase = 'owned_realm_create';
   await fetch(`${base}/admin/realms`, { method: 'POST', headers: { authorization: `Bearer ${await token()}`, 'content-type': 'application/json' },
     body: JSON.stringify({ realm, enabled: true, sslRequired: 'none', registrationAllowed: false, resetPasswordAllowed: false, bruteForceProtected: true, loginTheme: 'accesslobby',

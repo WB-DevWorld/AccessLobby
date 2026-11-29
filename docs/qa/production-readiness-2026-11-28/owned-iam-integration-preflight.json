@@ -1,0 +1,54 @@
+{
+  "contract": "accesslobby.owned-iam-integration-preflight.v1",
+  "scope": "preparedsourceandlocallyexecutedguards; actualfullMaven/Docker/images/nativeCI/publication/livepending",
+  "passedWithinScope": true,
+  "selectedRelease": false,
+  "liveChanges": false,
+  "engine": "26.8.2",
+  "derivative": "26.8.2-accesslobby.guava1",
+  "componentCommits": {
+    "nativeCompatibility": "c54bd04e04a47dd6f183770fe5d52b3734962504",
+    "ownedSource": "d675a26ca80459156dcf7a0af888f0f2c6b87d8a",
+    "ownedRuntime": "eab14ff3db4c6797b0f034115f1fdc733ea874b1"
+  },
+  "actualPublicBuildInputsPrepared": true,
+  "sourceBuildBaselineModelsPassed": false,
+  "fullOwnedDistributionBuilt": false,
+  "actualImageQualificationPassed": false,
+  "requiredPipeline": [
+    "14Nodehelpertestsandreal3Nodeimageinventory/startup",
+    "source20/runtime19/defaultlockconsistency",
+    "Java7sourceboundarycases",
+    "realbaselinePOM+2treesbeforepatch",
+    "realpatchedPOM+2trees",
+    "fullupstreamtests-enabledstrictchecksumserverbuild",
+    "completeverifieddistributionandpackagedfixedGuava/failureaccess/licenses",
+    "offline117package/JRE/UID/script/CA/cryptoreadback",
+    "actualprivateprovision7beforepersistentIAM",
+    "actualnativehuman14/MFA13+9compiledAPI",
+    "genuinepinnedold-image2storeupgradeandpreupgraderollback",
+    "actualtrustedTLS/privateconsole/publicgatewayboundaries",
+    "unchangedfull5imageHIGHCRITICAL/unfixed/unknown/expectedcoveragegate",
+    "actualseparateIAMarchiveJREimageprobe",
+    "independentpostpublicationdigests/provenanceandfullscan"
+  ],
+  "inputsSha256": {
+    "infra/keycloak/Dockerfile": "d48689951d2ca3160c9f2c41c6efac53c8d464fbfe8c7772df8aa8125fa52361",
+    "infra/scripts/container_image_audit.py": "c1eba6ce00a439976bc6a711848413c3a4c5232ad6ffd954e9aeba1c77b1242c",
+    "infra/scripts/iam_archive_runtime.py": "cfc3cc6eb7c99c37b523949fb81480f4da46f14bc65918bb8c865ca29a79c212",
+    ".github/workflows/ci.yml": "575e49d0f06b1ae270771fa647ae88d1e833ad75264ba7289328996b92985894",
+    ".github/workflows/keycloak-theme.yml": "276dd36da45c1ea4dd7f2dd75e9dda4b1db68e04149dc26259a5b9c13098b839",
+    ".github/workflows/publish-iam.yml": "91f710a638428959cfb74be23d5252fb8f402efa8bda6f67ecaaa3a294ef3bd5",
+    ".github/workflows/publish.yml": "00e501df8c2bf5e1ffe7330e4786d7be0bf59cc8a0e2d228ddc17fca16010283"
+  },
+  "original60PackageDefinitionsPreserved": true,
+  "locallyExecutedGroups": {
+    "scripts": 191,
+    "privateIam": 73,
+    "nodeImageHelpers": 14,
+    "sourcePreparationPython": 20,
+    "runtimePreparationPython": 19,
+    "scannerPublicationJreValidator": 85
+  },
+  "overlapNote": "Groups overlap; not a unique grand total or actual image acceptance."
+}

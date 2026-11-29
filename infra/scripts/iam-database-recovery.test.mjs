@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nativeClaims, imageIdentity, ownedIdentity, finalOutcome, commandFailure } from './iam-database-recovery.mjs';
+import { nativeClaims, imageIdentity, recoveryEngines, ownedIdentity, finalOutcome, commandFailure } from './iam-database-recovery.mjs';
 
 const issuer = 'http://127.0.0.1:18081/realms/al-recovery-owned';
 const expected = { issuer, client: 'accesslobby-recovery-fixture', nonce: 'owned-nonce', now: 1000 };
@@ -27,6 +27,17 @@ test('cleanup accepts only exact immutable image/container identities and this u
   assert.throws(() => ownedIdentity('short', tag, tag));
   assert.throws(() => ownedIdentity(container, tag, 'another-owner'));
   assert.throws(() => ownedIdentity(container, 'a'.repeat(36), 'a'.repeat(36)));
+});
+
+test('upgrade takes two immutable image identities and fixed old/new versions without a mutable tag or same-image pass', () => {
+  const candidate = 'sha256:' + 'a'.repeat(64), baseline = 'sha256:' + 'b'.repeat(64);
+  assert.deepEqual(recoveryEngines(candidate), { before: { image: candidate, version: '26.8.2' },
+    after: { image: candidate, version: '26.8.2' }, upgrade: false });
+  assert.deepEqual(recoveryEngines(candidate, baseline), { before: { image: baseline, version: '26.7.4' },
+    after: { image: candidate, version: '26.8.2' }, upgrade: true });
+  for (const bad of ['', candidate, 'accesslobby-iam:previous', 'quay.io/keycloak/keycloak:26.7.4', 'sha256:short']) {
+    assert.throws(() => recoveryEngines(candidate, bad));
+  }
 });
 
 test('failed cleanup cannot overwrite the original failed stage or create a passing report', () => {

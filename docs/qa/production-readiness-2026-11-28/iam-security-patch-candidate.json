@@ -1,0 +1,134 @@
+{
+  "contract": "accesslobby.iam-security-candidate.v1",
+  "sourceBaseline": "a6d95e0a45a292c79b7b20613478f1a4cc9f6053",
+  "engineVersion": "26.8.2",
+  "officialBase": "quay.io/keycloak/keycloak:26.8.2-3@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3",
+  "linuxAmd64Manifest": "sha256:75b5c435a83b530caba5923922f93d47b2e3f8b4ad9e79200581122996653e55",
+  "status": "HOLD",
+  "releaseSelected": false,
+  "liveIamChanged": false,
+  "exactCandidateImageQualified": false,
+  "componentRuntime": "Debian OpenJDK21.0.13.1+2-1-deb13u1",
+  "nativeProofs": {
+    "human": {
+      "file": "docs/qa/production-readiness-2026-11-28/native-iam-26.8.2-human-component.json",
+      "sha256": "dacc85aa63ee8c57d8c81e59880c3f49d7d2c6cc33435fc9031ea82c2724dd53",
+      "checks": 14,
+      "startedAt": "2026-11-29T00:56:28.855Z",
+      "finishedAt": "2026-11-29T00:56:51.447Z"
+    },
+    "mfa": {
+      "file": "docs/qa/production-readiness-2026-11-28/native-iam-26.8.2-mfa-component.json",
+      "sha256": "59538aef252176618b25cf7b4041ceb636162c834d2442e33552bbfe613a1831",
+      "checks": 13,
+      "startedAt": "2026-11-29T01:04:47.100Z",
+      "finishedAt": "2026-11-29T01:06:21.511Z"
+    },
+    "private": {
+      "file": "docs/qa/production-readiness-2026-11-28/native-iam-26.8.2-private-provision-component.json",
+      "sha256": "dfad83a816f5bff1a8d7e6bf78a372d755e52f19195ba2d82643e011d3990403",
+      "checks": 7,
+      "startedAt": "2026-11-29T01:08:06.943Z",
+      "finishedAt": "2026-11-29T01:08:18.590Z"
+    },
+    "upgrade": {
+      "file": "docs/qa/production-readiness-2026-11-28/native-iam-26.7.4-to-26.8.2-upgrade-component.json",
+      "sha256": "c6b91a3ae21e7cf46440d64d3bba0e3799a187f1241a5423581b4da822d5dd29",
+      "checks": 16,
+      "startedAt": "2026-11-29T01:00:48.903Z",
+      "finishedAt": "2026-11-29T01:01:51.920Z"
+    }
+  },
+  "verifiedArchiveInventories": [
+    {
+      "tag": "26.7.5",
+      "archiveSha256": "87d680d13cf4600d232ca0433a2553c57ebf03e56f7718fc0d03a1a8705497c8",
+      "archiveBytes": 173297458,
+      "jarCount": 473,
+      "selectedJars": [
+        "bcprov-jdk18on-1.86.jar",
+        "com.fasterxml.jackson.core.jackson-databind-2.21.7.jar",
+        "org.freemarker.freemarker-2.3.35.jar",
+        "com.microsoft.sqlserver.mssql-jdbc-13.2.1.jre11.jar",
+        "io.netty.netty-handler-proxy-4.1.138.Final.jar",
+        "io.netty.netty-handler-4.1.138.Final.jar",
+        "com.google.guava.guava-33.5.0-jre.jar",
+        "org.bouncycastle.bcprov-jdk18on-1.86.jar"
+      ]
+    },
+    {
+      "tag": "26.8.2",
+      "archiveSha256": "dd124787283918bc597628887168333465ee2a811a389e0003569e52be7e487f",
+      "archiveBytes": 173550645,
+      "jarCount": 483,
+      "selectedJars": [
+        "bcprov-jdk18on-1.86.jar",
+        "com.microsoft.sqlserver.mssql-jdbc-13.4.0.jre11.jar",
+        "io.netty.netty-handler-4.1.139.Final.jar",
+        "com.fasterxml.jackson.core.jackson-databind-2.21.7.jar",
+        "org.freemarker.freemarker-2.3.35.jar",
+        "com.google.guava.guava-33.6.0-jre.jar",
+        "org.bouncycastle.bcprov-jdk18on-1.86.jar",
+        "io.netty.netty-handler-proxy-4.1.139.Final.jar"
+      ]
+    }
+  ],
+  "registrationParentSha256": "75661cb29cd3139aa7b8bcfed5bad9192cb3a2f4788f88c98777f0888725dc24",
+  "registrationTemplateUnchangedAcross2674_2675_2682": true,
+  "registerOverride": "Retain exact upstream form and only passwordRequired validator guard; no changed registration fields or verification policy.",
+  "remainingBlockers": [
+    "Official26.8.2 artifacts still carry Guava33.6.0-jre; upstream fix33.7.2-jre requires separately qualified maintained source build.",
+    "Official26.8.2-3 image retains SQLite3.34.1-11.el9_8; no vendor fixed backport proven for119373/119379.",
+    "Final custom distribution/image, full compiled API/native/integration CI, actual live database/enrollment/operator/SMTP/TLS acceptance remain separate mandatory gates."
+  ],
+  "rejected2675Reason": "Older OS packages and native opportunistic STARTTLS remain despite improved Jackson,Netty,BouncyCastle,FreeMarker. No final release selected from that evaluation.",
+  "nativeUpgradeScope": "Actual owned PostgreSQL17.11, official old/new distributions, stock A6 API, real pg_dump/pg_restore and encrypted authenticated local TLS storage; not the actual live baseline image or live database.",
+  "inventoryScope": "All table row counts and column definitions; actual login/client/role/person/signing-key continuity separately checked.",
+  "sourceClock": {
+    "observedActiveStartUtc": "2026-11-29T00:40:13Z",
+    "reconnectStartupGapExcluded": true,
+    "earlierIntervalNotReconstructed": true,
+    "observedActiveEndUtc": "2026-11-29T01:11:13Z"
+  },
+  "primarySources": [
+    "https://www.keycloak.org/2026/09/keycloak-2675-released",
+    "https://www.keycloak.org/2026/11/keycloak-2682-released",
+    "https://www.keycloak.org/docs/26.8.2/upgrading/",
+    "https://www.keycloak.org/2026/11/java4shell-vulnerability-cve-2026-114938",
+    "https://github.com/keycloak/keycloak/releases/tag/26.8.2",
+    "https://github.com/keycloak/keycloak/blob/26.8.2/services/src/main/java/org/keycloak/authentication/AuthenticatorUtil.java",
+    "https://github.com/keycloak/keycloak/blob/26.8.2/services/src/main/java/org/keycloak/authentication/AuthenticationProcessor.java",
+    "https://github.com/keycloak/keycloak/blob/26.8.2/themes/src/main/resources/theme/keycloak.v2/login/register.ftl",
+    "https://github.com/google/guava/security/advisories/GHSA-xxph-c9ww-hj94"
+  ],
+  "privateHelperCompatibility": {
+    "nativeRequiredScope": "kc-admin-api",
+    "nativeAdminAudienceValidated": true,
+    "temporaryRoles": [
+      "manage-clients",
+      "query-clients",
+      "view-clients",
+      "manage-realm"
+    ],
+    "realmWideAuthorityDisclosed": true,
+    "consumerAdministrativeScopeGranted": false,
+    "nativeSuccessFailureDeletionAndStillCurrentCredentialRefusalProven": true
+  },
+  "mfaCompatibility": {
+    "nativeExecutionAncestryCheckRetained": true,
+    "ownedPrimaryIsRealNonTopLevelChild": true,
+    "nativePrimaryExecutionConfigurationShapePreserved": true,
+    "nativeConsoleAuthorityAndSessionBindingRetained": true,
+    "existingLegacyTopLevelPrimaryRefusedPendingReviewedMigration": true
+  },
+  "sourceValidation": {
+    "keycloakTheme": 8,
+    "privateMfaPolicy": 14,
+    "recoveryStorageAndTls": 5,
+    "recoveryIdentityAndCleanupGuards": 5,
+    "smtpCaptureAndLinkGuards": 4,
+    "privateTokenRolesScopesAndCleanupGuards": 15,
+    "passed": true,
+    "totalFocusedTests": 51
+  }
+}

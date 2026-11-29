@@ -36,6 +36,13 @@ export function commandFailure(error, kind) {
 export function imageIdentity(value) {
   assert.match(value, /^sha256:[a-f0-9]{64}$/); return value;
 }
+export function recoveryEngines(candidateImage, baselineImage) {
+  const candidate = { image: imageIdentity(candidateImage), version: '26.8.2' };
+  if (baselineImage === undefined) return { before: candidate, after: candidate, upgrade: false };
+  const before = { image: imageIdentity(baselineImage), version: '26.7.4' };
+  assert.notEqual(before.image, candidate.image, 'Upgrade requires two distinct immutable images');
+  return { before, after: candidate, upgrade: true };
+}
 export function ownedIdentity(value, tag, expectedTag) {
   assert.match(value, idPattern); assert.match(tag, /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/);
   assert.equal(tag, expectedTag, 'Owned resource label changed'); return value;
@@ -63,11 +70,12 @@ export function finalOutcome(report, originalError, cleanupFailures) {
 export async function main() {
   const report = { contract, scope: 'isolated_native_iam_and_identity_database_restore', disposable: true,
     actualOffhostServiceTested: false, productionRecoveryTested: false, stagingQualified: false,
-    productionQualified: false, startedAt: new Date().toISOString(), checks: {}, passed: false };
+    productionQualified: false, actualLiveDatabaseUpgradeTested: false,
+    startedAt: new Date().toISOString(), checks: {}, engineReadbacks: [], passed: false };
   const tag = randomUUID(), resources = [], contexts = [], pending = new Map(), results = new Map();
   const checks = report.checks, deadline = Date.now() + 600000;
   let phase = 'prerequisites', privateDirectory, browser, callbackServer, apiChild, callbackOrigin;
-  let pg, pgPassFile, image, source, issuer, base, apiOrigin, adminToken, originalError, cleaning = false, dockerReady = false;
+  let pg, pgPassFile, image, engines, source, issuer, base, apiOrigin, adminToken, originalError, cleaning = false, dockerReady = false;
   const secret = randomBytes(32).toString('hex'), bootstrap = randomBytes(32).toString('hex');
   const userPassword = randomBytes(48).toString('base64url');
   const client = 'accesslobby-recovery-fixture', realm = 'al-recovery-' + tag;
@@ -75,6 +83,9 @@ export async function main() {
   const username = 'al-recovery-person-' + tag, dbUser = 'alrecovery';
   const sourceDbs = { identity: 'al_recovery_identity_before', iam: 'al_recovery_iam_before' };
   const restoreDbs = { identity: 'al_recovery_identity_after', iam: 'al_recovery_iam_after' };
+  const rollbackDbs = { identity: 'al_recovery_identity_rollback', iam: 'al_recovery_iam_rollback' };
+  const fixtureRole = 'recovery-fixture-member';
+  let nativeUserId;
   const output = resolve(process.env.IAM_DATABASE_RECOVERY_OUTPUT ?? 'artifacts/iam-database-recovery');
   function remaining(maximum = 20000) {
     if (cleaning) return maximum;
@@ -123,13 +134,13 @@ export async function main() {
       headers: { authorization: 'Bearer ' + await token(), ...(init.body ? { 'content-type': 'application/json' } : {}) } });
     assert(response.ok, 'Owned realm operation refused'); return response;
   }
-  async function engine(database, pgPort, suffix) {
+  async function engine(database, pgPort, suffix, selected = engines.after) {
     const env = join(privateDirectory, 'iam-' + suffix + '.env');
     await writeFile(env, ['KC_BOOTSTRAP_ADMIN_USERNAME=' + bootstrapName, 'KC_BOOTSTRAP_ADMIN_PASSWORD=' + bootstrap,
       'KC_DB=postgres', 'KC_DB_USERNAME=' + dbUser, 'KC_DB_PASSWORD=' + secret, 'KC_DB_URL_HOST=127.0.0.1',
       'KC_DB_URL_PORT=' + pgPort, 'KC_DB_URL_DATABASE=' + database].join('\n') + '\n', { flag: 'wx', mode: 0o600 });
     const container = await docker(['create', '--name', 'al-recovery-' + suffix + '-' + tag, '--label', labelName + '=' + tag,
-      '--network', 'host', '--memory', '1536m', '--env-file', env, image, 'start-dev', '--http-host=127.0.0.1',
+      '--network', 'host', '--memory', '1536m', '--env-file', env, selected.image, 'start-dev', '--http-host=127.0.0.1',
       '--http-port=' + new URL(base).port]);
     assert.match(container, idPattern); resources.push(container); await own(container); await docker(['start', container]); adminToken = undefined;
     const readyDeadline = Date.now() + 120000;
@@ -139,8 +150,14 @@ export async function main() {
     }
     assert(adminToken, 'Native engine readiness failed');
     const response = await request(base + '/admin/serverinfo', { headers: { authorization: 'Bearer ' + await token() } });
-    assert.equal(response.status, 200); assert.equal((await response.json()).systemInfo?.version, '26.7.4');
+    assert.equal(response.status, 200); const observedVersion = (await response.json()).systemInfo?.version;
+    assert.equal(observedVersion, selected.version);
+    report.engineReadbacks.push({ stage: suffix, imageId: selected.image, expectedVersion: selected.version, observedVersion });
     return container;
+  }
+  async function stopEngine(container) {
+    await own(container); await docker(['stop', '--time', '20', container], 30000);
+    assert.equal(await docker(['inspect', '--format', '{{.State.Running}}', container]), 'false');
   }
   async function verifyDiscovery() {
     const discovery = await request(issuer + '/.well-known/openid-configuration'); assert.equal(discovery.status, 200);
@@ -176,6 +193,31 @@ export async function main() {
     return sha(JSON.stringify(keys.map(key => Object.fromEntries(Object.entries(key).sort(([a], [b]) => a.localeCompare(b))))
       .sort((a, b) => String(a.kid).localeCompare(String(b.kid)))));
   }
+  async function providerState() {
+    const configuration = await (await admin('/' + realm)).json();
+    assert.equal(configuration.accessTokenLifespan, 300); assert.equal(configuration.verifyEmail, false);
+    assert.equal(configuration.registrationAllowed, false); assert.equal(configuration.duplicateEmailsAllowed, false);
+    const clients = await (await admin('/' + realm + '/clients?clientId=' + client)).json();
+    assert.equal(clients.length, 1); const value = clients[0]; assert.equal(value.clientId, client);
+    const fields = ['id', 'clientId', 'enabled', 'protocol', 'publicClient', 'standardFlowEnabled',
+      'directAccessGrantsEnabled', 'implicitFlowEnabled', 'serviceAccountsEnabled', 'redirectUris', 'webOrigins',
+      'defaultClientScopes', 'optionalClientScopes', 'attributes', 'protocolMappers'];
+    const roles = await (await admin('/' + realm + '/users/' + nativeUserId + '/role-mappings/realm')).json();
+    assert(roles.some(value => value.name === fixtureRole));
+    function canonical(item) {
+      if (Array.isArray(item)) return item.map(canonical).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+      if (item && typeof item === 'object') return Object.fromEntries(Object.keys(item).sort().map(key => [key, canonical(item[key])]));
+      return item;
+    }
+    return sha(JSON.stringify(canonical({ client: Object.fromEntries(fields.map(key => [key, value[key]])), roles })));
+  }
+  async function identityState(database, person) {
+    assert.match(person, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+    assert.equal(await sql(database, 'SELECT count(*) FROM persons'), '1');
+    assert.equal(await sql(database, 'SELECT count(*) FROM iam_subject_links'), '1');
+    assert.equal(await sql(database, "SELECT count(*) FROM platform_operator_roles WHERE person_id='" + person +
+      "' AND role='identity_operator' AND grant_reference='RECOVERY-FIXTURE' AND revoked_at IS NULL AND grant_version=1"), '1');
+  }
   async function signIn(jwtVerify, createRemoteJWKSet) {
     const context = await browser.newContext(); contexts.push(context); const tab = await context.newPage(); tab.setDefaultTimeout(20000);
     const verifier = randomBytes(32).toString('base64url'), state = randomBytes(32).toString('base64url'), nonce = randomBytes(32).toString('base64url');
@@ -198,6 +240,14 @@ export async function main() {
     source = await command('git', ['rev-parse', 'HEAD']); assert.match(source, /^[a-f0-9]{40}$/); report.source = source;
     report.dirtyWorktree = Boolean(await command('git', ['status', '--porcelain', '--untracked-files=normal']));
     image = imageIdentity(await docker(['image', 'inspect', '--format', '{{.Id}}', 'accesslobby-iam:ci'])); report.iamImageId = image;
+    engines = recoveryEngines(image, process.env.IAM_DATABASE_UPGRADE_BASELINE_IMAGE);
+    report.engines = engines;
+    report.upgradeRequested = engines.upgrade;
+    if (engines.upgrade) {
+      report.baselineImageId = engines.before.image;
+      assert.equal(imageIdentity(await docker(['image', 'inspect', '--format', '{{.Id}}', engines.before.image])), engines.before.image);
+      report.scope = 'isolated_native_iam_upgrade_and_preupgrade_two_store_rollback';
+    }
     await docker(['pull', 'postgres:17.11'], 120000);
     const pgImage = imageIdentity(await docker(['image', 'inspect', '--format', '{{.Id}}', 'postgres:17.11'])); report.postgresImageId = pgImage;
     privateDirectory = await mkdtemp(join(homedir(), '.accesslobby-database-recovery-')); await chmod(privateDirectory, 0o700);
@@ -249,7 +299,7 @@ export async function main() {
       } catch { response.writeHead(403, { 'content-type': 'text/plain', 'cache-control': 'no-store' }); response.end('Authentication refused'); }
     });
     await new Promise(done => callbackServer.listen(0, '127.0.0.1', done)); callbackOrigin = 'http://127.0.0.1:' + callbackServer.address().port;
-    phase = 'initial_native_engine'; const initialEngine = await engine(sourceDbs.iam, pgPort, 'before');
+    phase = 'initial_native_engine'; const initialEngine = await engine(sourceDbs.iam, pgPort, 'before', engines.before);
     await admin('', { method: 'POST', body: JSON.stringify({ realm, enabled: true, sslRequired: 'none', loginTheme: 'accesslobby',
       registrationAllowed: false, verifyEmail: false, resetPasswordAllowed: false, duplicateEmailsAllowed: false,
       accessTokenLifespan: 300, clients: [{ clientId: client, enabled: true, protocol: 'openid-connect', publicClient: true,
@@ -259,6 +309,11 @@ export async function main() {
           protocolMapper: 'oidc-audience-mapper', config: { 'included.custom.audience': 'accesslobby-api', 'id.token.claim': 'false', 'access.token.claim': 'true' } }] }] }) });
     await admin('/' + realm + '/users', { method: 'POST', body: JSON.stringify({ username, enabled: true, firstName: 'Recovery', lastName: 'Fixture',
       email: 'native-recovery@example.test', requiredActions: [], credentials: [{ type: 'password', value: userPassword, temporary: false }] }) });
+    const users = await (await admin('/' + realm + '/users?exact=true&username=' + username)).json();
+    assert.equal(users.length, 1); assert.equal(users[0].username, username); nativeUserId = users[0].id;
+    await admin('/' + realm + '/roles', { method: 'POST', body: JSON.stringify({ name: fixtureRole }) });
+    const role = await (await admin('/' + realm + '/roles/' + fixtureRole)).json();
+    await admin('/' + realm + '/users/' + nativeUserId + '/role-mappings/realm', { method: 'POST', body: JSON.stringify([role]) });
     await verifyDiscovery();
     phase = 'initial_compiled_api'; await api(sourceDbs.identity, pgPort);
     report.apiMainSha256 = sha(await readFile(join(repository, 'apps/api/dist/main.js')));
@@ -268,22 +323,27 @@ export async function main() {
     browser = await chromium.launch({ headless: true, executablePath: process.env.IAM_DATABASE_RECOVERY_CHROMIUM || undefined });
     phase = 'initial_real_authentication'; const before = await signIn(jwtVerify, createRemoteJWKSet);
     const beforeKeys = await signingKeys(); checks.initialFreshCodePkceAndApiIdentity = true;
-    assert.equal(await sql(sourceDbs.identity, 'SELECT count(*) FROM persons'), '1');
-    assert.equal(await sql(sourceDbs.identity, 'SELECT count(*) FROM iam_subject_links'), '1');
-    phase = 'consistent_fixture_stop'; await stopApi(); await own(initialEngine); await docker(['stop', '--time', '20', initialEngine], 30000);
-    assert.equal(await docker(['inspect', '--format', '{{.State.Running}}', initialEngine]), 'false'); checks.sourceWritersStoppedBeforeBackup = true;
+    assert.match(before.personId, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+    await sql(sourceDbs.identity, "INSERT INTO platform_operator_roles(person_id,role,grant_reference) VALUES ('" + before.personId +
+      "','identity_operator','RECOVERY-FIXTURE')");
+    await identityState(sourceDbs.identity, before.personId); const beforeProvider = await providerState();
+    phase = 'consistent_fixture_stop'; await stopApi(); await stopEngine(initialEngine); checks.sourceWritersStoppedBeforeBackup = true;
     const recoveryStarted = performance.now(); report.sourceQuiescedAt = new Date().toISOString();
     const plan = join(privateDirectory, 'backup-plan.json');
-    await writeFile(plan, JSON.stringify({ contract: 'accesslobby.native-database-recovery-input.v1', source, tag,
-      container: pg, user: dbUser, sourceDatabases: sourceDbs, restoreDatabases: restoreDbs }), { mode: 0o600, flag: 'wx' });
+    await writeFile(plan, JSON.stringify({ contract: engines.upgrade ? 'accesslobby.native-database-upgrade-recovery-input.v1' :
+      'accesslobby.native-database-recovery-input.v1', source, tag, container: pg, user: dbUser,
+      sourceDatabases: sourceDbs, restoreDatabases: restoreDbs, ...(engines.upgrade ? { rollbackDatabases: rollbackDbs } : {}) }), { mode: 0o600, flag: 'wx' });
     phase = 'encrypted_backup_and_new_store_restore';
     const stored = JSON.parse(await command('python3', [join(repository, 'infra/scripts/iam-database-recovery-storage.py'), '--request', plan], 180000));
     assert.equal(stored.contract, 'accesslobby.native-database-recovery-storage.v1'); assert.equal(stored.passed, true);
     assert.equal(stored.actualCustomDumps, 2); assert.equal(stored.actualNewStoreRestores, 2);
+    assert.equal(stored.actualRollbackStoreRestores, engines.upgrade ? 2 : 0);
+    assert.equal(stored.rollbackFromSamePreUpgradeArchives, engines.upgrade);
     assert.equal(stored.fullInventoriesMatched, true); assert.equal(stored.iamSchemaNative, true); assert.equal(stored.cleanup.passed, true);
     report.storage = stored; checks.realEncryptedBackupsAndFullInventories = true;
-    phase = 'restored_native_engine'; await engine(restoreDbs.iam, pgPort, 'after'); await verifyDiscovery();
+    phase = 'restored_native_engine'; const candidateEngine = await engine(restoreDbs.iam, pgPort, 'after'); await verifyDiscovery();
     checks.sameIssuerAndSigningKeys = beforeKeys === await signingKeys(); assert(checks.sameIssuerAndSigningKeys);
+    assert.equal(await providerState(), beforeProvider); checks.sameClientSettingsAndNativeRoles = true;
     phase = 'restored_compiled_api'; await api(restoreDbs.identity, pgPort);
     phase = 'restored_fresh_authentication'; const after = await signIn(jwtVerify, createRemoteJWKSet);
     assert.equal(after.sub, before.sub); assert.equal(after.personId, before.personId);
@@ -291,9 +351,20 @@ export async function main() {
     report.recoveryMeasurement = { scope: 'isolated_controlled_fixture_only', productionRtoQualified: false,
       quiesceToVerifiedFreshIdentityMs: Math.round(performance.now() - recoveryStarted) };
     checks.sameNativeSubjectAndDurablePerson = true; checks.restoredFreshCodePkceAndApiIdentity = true;
-    assert.equal(await sql(restoreDbs.identity, 'SELECT count(*) FROM persons'), '1');
-    assert.equal(await sql(restoreDbs.identity, 'SELECT count(*) FROM iam_subject_links'), '1');
+    await identityState(restoreDbs.identity, before.personId); checks.samePersonAndActiveOperatorGrant = true;
     checks.noAdditionalPersonOrLink = true; checks.credentialClientAndRealmKeysRecoveredByActualLogin = true;
+    if (engines.upgrade) {
+      phase = 'candidate_writers_stop'; await stopApi(); await stopEngine(candidateEngine);
+      phase = 'preupgrade_rollback_engine'; await engine(rollbackDbs.iam, pgPort, 'rollback', engines.before);
+      await verifyDiscovery(); assert.equal(await signingKeys(), beforeKeys); assert.equal(await providerState(), beforeProvider);
+      phase = 'preupgrade_rollback_api'; await api(rollbackDbs.identity, pgPort);
+      phase = 'preupgrade_rollback_fresh_authentication'; const rollback = await signIn(jwtVerify, createRemoteJWKSet);
+      assert.equal(rollback.sub, before.sub); assert.equal(rollback.personId, before.personId);
+      await identityState(rollbackDbs.identity, before.personId);
+      checks.oldEngineRecoveredFromPreUpgradeTwoStoreBackups = true;
+      checks.rollbackDidNotDowngradeMigratedDatabase = true;
+      checks.rollbackFreshCodePkceSamePersonClientRolesAndSigningKeys = true;
+    }
   } catch (error) {
     originalError = { phase, category: ['AssertionError', 'TimeoutError', 'AbortError'].includes(error?.name) ? error.name :
       ['ERR_MODULE_NOT_FOUND', 'ERR_UNSUPPORTED_DIR_IMPORT', 'ERR_REQUIRE_ESM', 'ENOENT', 'EACCES'].includes(error?.code) ? error.code : 'owned_rehearsal_failure',

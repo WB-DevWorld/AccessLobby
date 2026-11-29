@@ -1,7 +1,7 @@
 <#--
-  Derived from Keycloak26.7.4 theme/keycloak.v2/login/register.ftl.
+  Derived from Keycloak26.8.2 theme/keycloak.v2/login/register.ftl.
   SPDX-License-Identifier: Apache-2.0
-  Upstream: https://github.com/keycloak/keycloak/blob/26.7.4/themes/src/main/resources/theme/keycloak.v2/login/register.ftl
+  Upstream: https://github.com/keycloak/keycloak/blob/26.8.2/themes/src/main/resources/theme/keycloak.v2/login/register.ftl
   Only gate the password validators with the existing password-field condition.
 -->
 <#import "template.ftl" as layout>

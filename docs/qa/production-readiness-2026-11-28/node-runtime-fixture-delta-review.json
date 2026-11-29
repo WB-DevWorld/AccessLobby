@@ -1,0 +1,26 @@
+{
+  "contract": "accesslobby.node-runtime-fixture-delta-review.v1",
+  "reviewer": "/root",
+  "scope": "two-file finite correction; actual image run still unexecuted",
+  "files": [
+    {
+      "path": "infra/scripts/node-images-runtime-smoke.mjs",
+      "previousSha256": "f0bc522e69aa2cb11beacd81860674c9920481729a42d3cc8ad34e52a5b941c9",
+      "sha256": "2bf19e352f7debb2f82990b09273126bc1543c59fc8b0b8d343978c6af3fb7cb"
+    },
+    {
+      "path": "infra/scripts/node-images-runtime-smoke.test.mjs",
+      "previousSha256": "10ae0d8b4350b18f880e1258b05dd16be5ea3d4ee4229ebeac40856e9aa7eb7d",
+      "sha256": "81e4ffc8a3d682af9c0ccedbb9d5d1d335266f58638a03e50bccd5b3fa2df381"
+    }
+  ],
+  "findings": [],
+  "observedProperties": [
+    "Original real-host-root child failure retained with lost-stderr/unknown-cause limitation.",
+    "Unit executes same generated program on real owned filesystem; actual runtime constant is constructed only with literal root and main accepts no input override.",
+    "OnlyENOENT counts absent; actual mode000EACCES emits no clean inventory.",
+    "All image identity/isolation/startup/scanner requirements, Dockerfiles and workflows unchanged."
+  ],
+  "sourceReviewResult": "PASS within finite scope",
+  "actualImageResult": "NOT RUN"
+}

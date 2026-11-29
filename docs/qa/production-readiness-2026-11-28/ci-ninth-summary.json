@@ -1,0 +1,13 @@
+{
+  "source": "26e8c6cbfbd3385c54876a2d411fee3da6c794d7",
+  "tree": "9b1f102538f6d01ea325705ca8daaf374dc915ae",
+  "checkout": "b1c90ffba5e1208b80d7f2f646367652d34a4933",
+  "ci_run": 46208620763,
+  "full_result": "FAIL: new image-helper unit assumption; original childstderr unavailable",
+  "core_functional_result": "PASS",
+  "native_required_jobs_result": "PASS: iam-smoke/private-iam-console and their mandatory native recovery/MFA/DB gates",
+  "api_image_runtime_result": "PASS: actual image30b9231142a3cb43e258201e21c0ffc3db480f2d5beefef0d79a668246878476;15migrations,5CLIs,startup/readiness/signedfixtureidentity/anonymousadmindenial",
+  "node_three_image_result": "NOT RUN: preceding baked-program unit child exited1, expected0. Real image helper was never executed.",
+  "scanner_result": "NOT RUN: preceding new-unit failure; source8 actualCVEfailure remains independent evidence.",
+  "gitguardian_result": "Supported explicit false-positive classification; actual check141176993223 skipped, not rawclean."
+}

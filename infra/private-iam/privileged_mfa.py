@@ -21,12 +21,12 @@ from urllib.parse import quote, urlencode, urlsplit
 import uuid
 
 CONTRACT = 'accesslobby.privileged-mfa.v1'
-VERSION = '26.7.4'
+VERSION = '26.8.2'
 UUID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}')
 LOA = {'loa-condition-level': '2', 'loa-max-age': '0'}
 PRIMARY_LOA = {'loa-condition-level': '1', 'loa-max-age': '36000'}
 DIAGNOSTIC_STAGES = frozenset({
-    'inspect', 'apply_inspect', 'apply_copy_primary', 'apply_create_wrapper', 'apply_add_cookie',
+    'inspect', 'apply_inspect', 'apply_copy_primary', 'apply_embed_primary', 'apply_create_wrapper', 'apply_add_cookie',
     'apply_add_authentication', 'apply_add_primary_level', 'apply_primary_condition', 'apply_link_primary',
     'apply_add_strong_level', 'apply_strong_condition', 'apply_strong_otp', 'apply_verify_primary_copy',
     'apply_bind_client', 'apply_readback', 'recover',
@@ -283,12 +283,12 @@ class Policy:
 
     def require_policy(self, state):
         flow = state['flows'].get(self.alias)
-        primary = state['flows'].get(self.alias + '-primary')
-        if not all([flow, primary]) or state['client'].get('authenticationFlowBindingOverrides', {}).get('browser') != flow['id']:
+        if not flow or state['client'].get('authenticationFlowBindingOverrides', {}).get('browser') != flow['id']:
             raise Refusal('managed_client_policy_not_bound')
         authentication, _ = self.subflow(self.alias, self.alias + '-authentication')
         first, _ = self.subflow(self.alias + '-authentication', self.alias + '-loa1')
         strong, _ = self.subflow(self.alias + '-authentication', self.alias + '-loa2')
+        primary, _ = self.subflow(self.alias + '-loa1', self.alias + '-primary')
         top = [value for value in self.executions(self.alias) if value.get('level') == 0]
         if len(top) != 2 or top[0].get('providerId') != 'auth-cookie' or top[0].get('requirement') != 'ALTERNATIVE' or top[1].get('flowId') != authentication['id'] or top[1].get('requirement') != 'ALTERNATIVE':
             raise Refusal('managed_primary_and_loa_order_changed')
@@ -312,7 +312,7 @@ class Policy:
             raise Refusal('client_loa_policy_changed')
 
     def subflow(self, parent, alias):
-        # Native26.7.4 /authentication/flows lists top-level flows only. Resolve
+        # Native /authentication/flows lists top-level flows only. Resolve
         # an exact child from its parent's execution, then read its UUID model.
         rows = [value for value in self.executions(parent) if value.get('level') == 0 and
                 value.get('authenticationFlow') is True and value.get('displayName') == alias]
@@ -368,6 +368,18 @@ class Policy:
         self.stage = 'apply_create_wrapper'
         self.admin.call('/authentication/flows', 'POST', {'alias': self.alias, 'description': 'AccessLobby native per-client step-up', 'providerId': 'basic-flow', 'topLevel': True, 'builtIn': False})
         flows = self.flows()
+        #26.8.2 verifies that an action execution actually belongs to the bound
+        # top-level flow. The unchanged copied primary is now embedded below
+        # LoA1, so its model must be a real child, not a second top-level root.
+        # Never disable the engine's execution-ancestry check to accept it.
+        primary = flows.get(self.alias + '-primary')
+        if not primary or primary.get('topLevel') is not True or primary.get('builtIn') is not False:
+            raise Refusal('owned_primary_copy_required')
+        self.stage = 'apply_embed_primary'
+        self.admin.call('/authentication/flows/' + primary['id'], 'PUT', {**primary, 'topLevel': False})
+        embedded = self.admin.call('/authentication/flows/' + primary['id'])
+        if embedded != {**primary, 'topLevel': False}:
+            raise Refusal('owned_primary_embedding_readback_required')
         self.stage = 'apply_add_cookie'
         self.add_provider(self.alias, 'auth-cookie', 'ALTERNATIVE')
         self.stage = 'apply_add_authentication'

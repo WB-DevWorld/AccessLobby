@@ -1,0 +1,60 @@
+{
+  "contract": "accesslobby.keycloak-owned-source-pins.v1",
+  "upstreamVersion": "26.8.2",
+  "derivativeVersion": "26.8.2-accesslobby.guava1",
+  "quarkusVersion": "3.40.1.1",
+  "coldBuild": {
+    "omitOptionalBuildCacheExtension": true,
+    "upstreamExtensionsSha256": "efcae43ba803e0472761209a166d0eb50e6042a1fe3ee928ed592d6d2fd8b3f2",
+    "coldExtensionsSha256": "b238f2331801fbaebff32a341f1ca025b5b4edd78db696633f67e49ad189ef86",
+    "reason": "Coordinator-reviewed cold build; routed Central retrieval failed for three optimizer-only transitive JARs. No tests, compiler, dependency-integrity or security plugins are disabled and no versions are substituted. Preserve and hash original loader outside working source."
+  },
+  "source": {
+    "commit": "e514445f9dcdabc5bdcf67cab56c1e49655de067",
+    "directory": "keycloak-e514445f9dcdabc5bdcf67cab56c1e49655de067",
+    "filename": "keycloak-e514445f9dcdabc5bdcf67cab56c1e49655de067.tar.gz",
+    "url": "https://codeload.github.com/keycloak/keycloak/tar.gz/e514445f9dcdabc5bdcf67cab56c1e49655de067",
+    "sha256": "63e245b0327b20780a91afda9c13a79e05449a121c964b6ecb733811539be83c",
+    "rootPomSha256": "c547dbbab3c84dd12747b98f04241879d1bbc36a2ea8f76b8369ab6e5f3e00ef",
+    "patchedRootPomSha256": "9da3cfe0c5bb3dd40b9979a4b5ce19428a29ebf073f491b7a6a6cb9db004db0d",
+    "wrapperPropertiesSha256": "488e1b3f2e641779d4636abf9390845f901e64607261bc3c0b0bfe4fe96e6706",
+    "licenseSha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  "builder": {
+    "image": "docker.io/library/eclipse-temurin@sha256:83435ddf44f8299b65d24d1471d884fb31047559708e4013246d9159b75f4ed0",
+    "platform": "linux/amd64",
+    "version": "21.0.13.1_2-jdk-resolute",
+    "upstreamContainerSource": "https://github.com/adoptium/containers/tree/717fd25f8e0008b474f813353a9608ff01ad64ea/21/jdk/ubuntu/resolute",
+    "qualification": "manifest_verified_not_executed; build-stage proposal only; no final runtime base selected"
+  },
+  "jdkArchive": {
+    "filename": "OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz",
+    "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz",
+    "sha256": "bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e"
+  },
+  "mavenArchive": {
+    "filename": "apache-maven-3.9.16-bin.zip",
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.zip",
+    "sha256": "5af3b743dd8b876b5c45da33b676251e5f1687712644abb4ee519ca56e1d89ce",
+    "sha512": "ed41650d42485cfc243fad22158caf9cbb5dc408ce7a09ddb94dd42a019de929ca43065bfa450612cf12bf78b5cafa3884b96c090de326ff590448c933454af3"
+  },
+  "runtimeDependencies": [
+    {
+      "coordinate": "com.google.guava:guava:33.7.2-jre",
+      "filename": "guava-33.7.2-jre.jar",
+      "url": "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.7.2-jre/guava-33.7.2-jre.jar",
+      "sha256": "b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c",
+      "pomSha256": "5d1501a97230f90df54ea33164831a61c6714a8b2a4c6a04e90bb729581bbabc"
+    },
+    {
+      "coordinate": "com.google.guava:failureaccess:1.0.3",
+      "filename": "failureaccess-1.0.3.jar",
+      "url": "https://repo.maven.apache.org/maven2/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar",
+      "sha256": "cbfc3906b19b8f55dd7cfd6dfe0aa4532e834250d7f080bd8d211a3e246b59cb",
+      "pomSha256": "c54beff37f6d42d43e14722d54a522c9ad51ef97fc5b79277e62a3ebf882f3bb"
+    }
+  ],
+  "upstreamFix": "https://github.com/google/guava/commit/a0d0c36432c4cc7aa4b5063bab9f20d3d18fe9fc",
+  "license": "Apache-2.0; preserve upstream licenses, notices and third-party source information",
+  "releaseAccepted": false
+}

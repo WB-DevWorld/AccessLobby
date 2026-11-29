@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { lstatSync, readdirSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ciProfile, closedExitCode } from './api-image-runtime-smoke.mjs';
 
@@ -31,13 +31,19 @@ export function collectManagerPresence(filesystemRoot = '/') {
   return present;
 }
 
-export const inventoryProgram = `
+// Only tests supply an owned filesystem fixture. Actual image execution below
+// always uses the sealed inventoryProgram constant, never an argument or env root.
+export function inventoryProgramForFilesystem(filesystemRoot) {
+  assert(typeof filesystemRoot === 'string' && isAbsolute(filesystemRoot), 'absolute_inventory_root_required');
+  return `
 import { lstatSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 const managerPaths = ${JSON.stringify(managerPaths)};
 ${collectManagerPresence.toString()}
-console.log(JSON.stringify({nodeVersion:process.version,builtinUndici:process.versions.undici,fetchAvailable:typeof fetch==='function',managerPresence:collectManagerPresence()}));
+console.log(JSON.stringify({nodeVersion:process.version,builtinUndici:process.versions.undici,fetchAvailable:typeof fetch==='function',managerPresence:collectManagerPresence(${JSON.stringify(filesystemRoot)})}));
 `;
+}
+export const inventoryProgram = inventoryProgramForFilesystem('/');
 
 export function validateInventory(value) {
   assert.equal(value.nodeVersion, 'v24.22.3', 'node_runtime_changed');

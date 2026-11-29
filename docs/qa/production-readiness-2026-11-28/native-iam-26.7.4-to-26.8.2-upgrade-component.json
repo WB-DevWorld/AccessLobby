@@ -1,0 +1,89 @@
+{
+  "contract": "accesslobby.native-upgrade-distribution-component.v1",
+  "scope": "official_distribution_pg17_upgrade_and_preupgrade_rollback_component_not_container_or_ci",
+  "dockerImageQualified": false,
+  "actualLiveDatabaseUpgradeTested": false,
+  "disposable": true,
+  "actualOffhostServiceTested": false,
+  "productionRecoveryTested": false,
+  "stagingQualified": false,
+  "productionQualified": false,
+  "startedAt": "2026-11-29T01:00:48.903Z",
+  "checks": {
+    "finalPostgresTcpReadiness": true,
+    "newSourceDatabasesCreated": true,
+    "actualIdentityMigrationsApplied": true,
+    "initialFreshCodePkceAndApiIdentity": true,
+    "sourceWritersStoppedBeforeBackup": true,
+    "realEncryptedBackupsAndFullInventories": true,
+    "sameIssuerAndSigningKeys": true,
+    "sameClientSettingsAndNativeRoles": true,
+    "sameNativeSubjectAndDurablePerson": true,
+    "restoredFreshCodePkceAndApiIdentity": true,
+    "samePersonAndActiveOperatorGrant": true,
+    "noAdditionalPersonOrLink": true,
+    "credentialClientAndRealmKeysRecoveredByActualLogin": true,
+    "oldEngineRecoveredFromPreUpgradeTwoStoreBackups": true,
+    "rollbackDidNotDowngradeMigratedDatabase": true,
+    "rollbackFreshCodePkceSamePersonClientRolesAndSigningKeys": true
+  },
+  "passed": true,
+  "source": "a6d95e0a45a292c79b7b20613478f1a4cc9f6053",
+  "dirtyWorktree": true,
+  "engineVersions": {
+    "before": "26.7.4",
+    "after": "26.8.2"
+  },
+  "serverVersionNum": 170011,
+  "identityMigrations": {
+    "expected": 15,
+    "applied": 15,
+    "manifestSha256": "22319a9de0b5ff6fea991523263dd3f033270ce730f5c3a5a9f6de6ee60cbfd1",
+    "currentVersion": "017"
+  },
+  "apiMainSha256": "979368d42290247b534930da2d6e7d40b86ceccff8ec788d1bf619f70b7ee82a",
+  "sourceQuiescedAt": "2026-11-29T01:01:16.292Z",
+  "storage": {
+    "contract": "accesslobby.native-upgrade-storage-component.v1",
+    "passed": true,
+    "actualCustomDumps": 2,
+    "actualNewStoreRestores": 2,
+    "actualRollbackStoreRestores": 2,
+    "rollbackFromSamePreUpgradeArchives": true,
+    "fullInventoriesMatched": true,
+    "iamSchemaNative": true,
+    "reports": [
+      {
+        "kind": "identity",
+        "ciphertextSha256": "35551f578b7c7591188935c959504db4502138630b7b396a0aafbc0ad49c6ede",
+        "ciphertextBytes": 82742,
+        "customArchiveSha256": "f51a17df607c01d51bb4d2387dadcd8f2c57f26a953789cd0c3516d10242d11b",
+        "tableCount": 23
+      },
+      {
+        "kind": "iam",
+        "ciphertextSha256": "b8d09e55a3434c109c087f8d7fc616b264b80ad7429df87657c6d1438390073c",
+        "ciphertextBytes": 252295,
+        "customArchiveSha256": "6f6e8075d8c569005e45a6683c5d11937e4ef04e4933c591cbad43fc39f199fd",
+        "tableCount": 100
+      }
+    ],
+    "scope": "owned_loopback_pg17_clients_encrypted_authenticated_tls_storage_fixture",
+    "actualOffhostServiceTested": false,
+    "dockerQualified": false,
+    "cleanup": {
+      "passed": true
+    }
+  },
+  "restoredAuthenticationAt": "2026-11-29T01:01:43.691Z",
+  "recoveryMeasurement": {
+    "scope": "isolated_controlled_fixture_only",
+    "productionRtoQualified": false,
+    "quiesceToVerifiedFreshIdentityMs": 27399
+  },
+  "cleanup": {
+    "passed": true,
+    "failedSteps": []
+  },
+  "completedAt": "2026-11-29T01:01:51.920Z"
+}

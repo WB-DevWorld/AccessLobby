@@ -1,0 +1,48 @@
+{
+  "contract": "accesslobby.iam-ci-wiring-finite-review.v1",
+  "reviewer": "/root/iam_patch_compatibility_review",
+  "scope": "ONLY new iam-smoke CI wiring versus committed source26e8c6c; no repeat24-file or broadproject review",
+  "workflowSha256": "5850f1720abbb9e050eeb48f6e5e0ad5bb1181ae66dec29351616533185ce9bc",
+  "status": "ONE_REQUIRED_CREDENTIAL_BOUNDARY_CORRECTION",
+  "findings": [
+    {
+      "id": "IAM-CI-01",
+      "priority": "P2",
+      "path": ".github/workflows/ci.yml",
+      "line": 444,
+      "problem": "iam-smoke checkout uses default persist-credentials:true. The new job-level packages:read applies to its GITHUB_TOKEN; checkout persists that same token in local Git configuration beyond the restore step. Unsetting the newly named environment variable alone therefore does not establish the intended later-native-process credential boundary.",
+      "evidence": "Actual checkout input omits persist-credentials. Primary actions/checkout v4 action.yml says default:true and local Git configuration storage. No actual token was read or used by this reviewer.",
+      "primarySource": "https://raw.githubusercontent.com/actions/checkout/v4/action.yml",
+      "recommendedCorrection": "Add with: persist-credentials:false to iam-smoke checkout. No later authenticated Git operation was found; the network smoke uses only git rev-parse.",
+      "disposition": "SENT_TO_ROOT; awaiting corrected frozen workflow hash"
+    }
+  ],
+  "passedStaticChecks": {
+    "frozenWorkflowHashMatched": true,
+    "singleFrozenInstallBeforePrivateSmoke": true,
+    "privateSmokeBeforePersistentPort8080": true,
+    "jobPermissionsContentsAndPackagesReadOnly": true,
+    "explicitRegistryTokenEnvOnlyOnRestoreStep": true,
+    "fixedLocalDockerHostAndOwnedPrivateConfig": true,
+    "registryLoginViaStdinWithoutInheritedTokenEnv": true,
+    "immutableRecordedBaselinePlatformRepoDigestAndId": true,
+    "privateConfigRemovedBeforeSuccess": true,
+    "secretVariableUnsetBeforeNativeFixtureOnSuccess": true,
+    "assignmentFailureUnderErrexitPreventsRestoreFallback": true,
+    "sanitizedFailureReportAndAlwaysUpload": true,
+    "shellAndBaselinePythonParse": true,
+    "outerBudgetExpandedInnerFixtureDeadlineUnchanged": true
+  },
+  "limits": [
+    "Static/source review only; no live/registry/Docker/token operation performed.",
+    "A real authorized registry pull and actual old-to-new native image/backup/rollback gate remain mandatory exact-CI proof.",
+    "Job-token context remains available to trusted GitHub actions by design; the requested fix addresses the unintended persisted checkout credential available to later native subprocesses."
+  ],
+  "observedActiveInterval": {
+    "start": "2026-11-29T01:17:23Z",
+    "end": "2026-11-29T01:20:04Z",
+    "whollyUnattendedIntervals": []
+  },
+  "sourceEdits": false,
+  "liveChanges": false
+}

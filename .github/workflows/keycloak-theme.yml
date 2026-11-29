@@ -8,13 +8,40 @@ permissions:
 jobs:
   iam-theme:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Validate theme source
         run: python3 -m unittest infra.scripts.test_keycloak_theme
+      - name: Prepare checksum-bound IAM source inputs outside the checkout
+        timeout-minutes: 5
+        run: |
+          python3 infra/keycloak/source-build/emit_build_inputs.py \
+            --cache "$RUNNER_TEMP/accesslobby-iam-source-cache" \
+            --output-dir "$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
       - name: Build branded IAM image
-        run: docker build -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
+        timeout-minutes: 45
+        run: |
+          docker build --platform linux/amd64 \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
+      - name: Export actual source build models, dependency trees and test evidence
+        timeout-minutes: 5
+        run: |
+          docker build --platform linux/amd64 \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            -f infra/keycloak/Dockerfile --target keycloak_source_proof \
+            --output "type=local,dest=$PWD/artifacts/iam-source-build" .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-source-build-theme
+          path: artifacts/iam-source-build/
+          if-no-files-found: error
+          retention-days: 14
       - name: Render realm and generic client
         env:
           WEB_BASE_URL: http://localhost:3000

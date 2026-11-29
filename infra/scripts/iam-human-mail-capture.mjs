@@ -5,14 +5,16 @@ const MAX_MESSAGE = 262144;
 const MAX_MESSAGES = 16;
 const address = value => typeof value === 'string' && /^al-human-[a-z0-9-]{1,90}@example\.test$/.test(value);
 
-export async function createHumanMailCapture(recipients) {
+export async function createHumanMailCapture(recipients, { advertiseAuth = false } = {}) {
   if (!Array.isArray(recipients) || recipients.length < 1 || recipients.length > 4 || !recipients.every(address)) {
     throw new Error('invalid_fixture_recipients');
   }
+  if (typeof advertiseAuth !== 'boolean') throw new Error('invalid_fixture_smtp_option');
   const allowed = new Set(recipients), messages = [], sockets = new Set();
+  const commands = { connections: 0, greetings: 0, auth: 0, mail: 0, data: 0 };
   const server = net.createServer(socket => {
     if (sockets.size >= 8) { socket.end('421 Fixture capacity\r\n'); return; }
-    sockets.add(socket); socket.setNoDelay(true);
+    sockets.add(socket); commands.connections++; socket.setNoDelay(true);
     const deadline = setTimeout(() => socket.destroy(), 15000);
     socket.on('close', () => { sockets.delete(socket); clearTimeout(deadline); });
     socket.on('error', () => {}); socket.setTimeout(15000, () => socket.destroy());
@@ -39,13 +41,18 @@ export async function createHumanMailCapture(recipients) {
           continue;
         }
         const command = line.split(' ', 1)[0].toUpperCase();
-        if (command === 'EHLO' || command === 'HELO') reply('250-AccessLobby fixture\r\n250 SIZE 262144');
-        else if (/^MAIL FROM:<[^<>\r\n]+>(?: SIZE=\d+)?$/i.test(line)) { mail = true; targets = []; reply('250 OK'); }
+        if (command === 'EHLO' || command === 'HELO') {
+          commands.greetings++; reply('250-AccessLobby fixture\r\n' + (advertiseAuth ? '250-AUTH PLAIN LOGIN\r\n' : '') + '250 SIZE 262144');
+        } else if (command === 'AUTH') {
+          // Count only the verb, never retain or accept authentication data.
+          commands.auth++; reply('535 Fixture refuses authentication');
+        } else if (/^MAIL FROM:<[^<>\r\n]+>(?: SIZE=\d+)?$/i.test(line)) { commands.mail++; mail = true; targets = []; reply('250 OK'); }
         else if (command === 'RCPT') {
           const recipient = /^RCPT TO:<([^<>]+)>$/i.exec(line)?.[1];
           if (!mail || !allowed.has(recipient)) reply('550 Owned fixture recipient required');
           else { if (!targets.includes(recipient)) targets.push(recipient); reply('250 OK'); }
         } else if (command === 'DATA') {
+          commands.data++;
           if (!mail || targets.length === 0) reply('503 Fixture recipient required');
           else { data = true; body = ''; reply('354 End with a dot'); }
         } else if (command === 'RSET') { mail = false; targets = []; body = ''; data = false; reply('250 OK'); }
@@ -59,6 +66,7 @@ export async function createHumanMailCapture(recipients) {
   return {
     host: '127.0.0.1', port: server.address().port,
     count: () => messages.length,
+    commandCounts: () => ({ ...commands }),
     async waitFor(recipient, after = 0, timeoutMs = 10000) {
       if (!allowed.has(recipient) || !Number.isSafeInteger(after) || after < 0) throw new Error('invalid_fixture_mail_query');
       const until = Date.now() + Math.min(timeoutMs, 10000);

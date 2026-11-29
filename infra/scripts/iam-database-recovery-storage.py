@@ -26,18 +26,23 @@ from test_operations import OperationsTests, OPENSSL
 CONTRACT = 'accesslobby.native-database-recovery-storage.v1'
 SOURCES = {'identity': 'al_recovery_identity_before', 'iam': 'al_recovery_iam_before'}
 RESTORES = {'identity': 'al_recovery_identity_after', 'iam': 'al_recovery_iam_after'}
+ROLLBACKS = {'identity': 'al_recovery_identity_rollback', 'iam': 'al_recovery_iam_rollback'}
 LABEL = 'accesslobby.database-recovery-fixture'
 
 
 def validate_plan(value):
-    if not isinstance(value, dict) or set(value) != {'contract', 'source', 'tag', 'container', 'user', 'sourceDatabases', 'restoreDatabases'}:
+    required = {'contract', 'source', 'tag', 'container', 'user', 'sourceDatabases', 'restoreDatabases'}
+    if not isinstance(value, dict) or set(value) not in (required, required | {'rollbackDatabases'}):
         raise OpsError('owned_recovery_plan_required')
+    upgrade = 'rollbackDatabases' in value
     if (any(not isinstance(value[key], str) for key in ['contract', 'source', 'tag', 'container', 'user'])
-            or value['contract'] != 'accesslobby.native-database-recovery-input.v1'
+            or value['contract'] != ('accesslobby.native-database-upgrade-recovery-input.v1' if upgrade
+                                     else 'accesslobby.native-database-recovery-input.v1')
             or not re.fullmatch(r'[a-f0-9]{40}', value['source'])
             or not re.fullmatch(r'[a-f0-9]{64}', value['container'])
             or not re.fullmatch(r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}', value['tag'])
-            or value['user'] != 'alrecovery' or value['sourceDatabases'] != SOURCES or value['restoreDatabases'] != RESTORES):
+            or value['user'] != 'alrecovery' or value['sourceDatabases'] != SOURCES or value['restoreDatabases'] != RESTORES
+            or (upgrade and value['rollbackDatabases'] != ROLLBACKS)):
         raise OpsError('owned_recovery_plan_required')
     return value
 
@@ -96,7 +101,7 @@ def main(argv=None):
     calls = []
 
     def sql(database, statement):
-        if database not in {'postgres', *SOURCES.values(), *RESTORES.values()}:
+        if database not in {'postgres', *SOURCES.values(), *RESTORES.values(), *ROLLBACKS.values()}:
             raise OpsError('owned_database_required')
         return run_tool(['docker', 'exec', container, 'psql', '--no-psqlrc', '--no-password', '--quiet', '--username=' + user,
                          '--dbname=' + database, '--tuples-only', '--no-align', '--set=ON_ERROR_STOP=1', '--command=' + statement],
@@ -107,7 +112,9 @@ def main(argv=None):
             if sql('postgres', "SELECT current_setting('server_version_num')").decode().strip() != '170011':
                 raise OpsError('actual_postgres_17_11_required')
             # Refuse an existing recovery target rather than cleaning/replacing it.
-            found = sql('postgres', "SELECT datname FROM pg_database WHERE datname IN ('al_recovery_identity_after','al_recovery_iam_after')").decode().strip()
+            targets = [RESTORES, ROLLBACKS] if 'rollbackDatabases' in plan else [RESTORES]
+            names = ','.join("'" + database + "'" for target in targets for database in target.values())
+            found = sql('postgres', 'SELECT datname FROM pg_database WHERE datname IN (' + names + ')').decode().strip()
             if found:
                 raise OpsError('new_empty_restore_targets_required')
             before = {kind: inventory(sql, database) for kind, database in SOURCES.items()}
@@ -160,7 +167,7 @@ def main(argv=None):
 
             reports = []
             with patch('backup.run_tool', side_effect=postgres_adapter):
-                for kind, target in RESTORES.items():
+                for kind in SOURCES:
                     report = backup.execute(config, kind)
                     if report['status'] != 'pass' or not report.get('remoteVerified') or not report.get('privateAclVerified'):
                         raise OpsError('actual_native_backup_failed')
@@ -170,20 +177,27 @@ def main(argv=None):
                               '-recip', str(fixture.cert), '-inkey', str(fixture.key), '-out', str(plain)], timeout=30)
                     if plain.read_bytes()[:5] != b'PGDMP':
                         raise OpsError('actual_custom_archive_required')
-                    sql('postgres', 'CREATE DATABASE ' + target)
                     remote = internal + '/restored-' + kind + '.dump'
                     run_tool(['docker', 'cp', str(plain), container + ':' + remote])
-                    run_tool(['docker', 'exec', container, 'pg_restore', '--no-password', '--username=' + user, '--no-owner', '--no-acl',
-                              '--exit-on-error', '--single-transaction', '--dbname=' + target, remote], timeout=60)
-                    after = inventory(sql, target)
-                    if after != before[kind]:
-                        raise OpsError('full_restored_inventory_mismatch')
+                    # Both copies come from the exact same authenticated,
+                    # decrypted pre-upgrade archive. The rollback copy is never
+                    # opened by the candidate engine or written by its API.
+                    for target in targets:
+                        sql('postgres', 'CREATE DATABASE ' + target[kind])
+                        run_tool(['docker', 'exec', container, 'pg_restore', '--no-password', '--username=' + user, '--no-owner', '--no-acl',
+                                  '--exit-on-error', '--single-transaction', '--dbname=' + target[kind], remote], timeout=60)
+                        after = inventory(sql, target[kind])
+                        if after != before[kind]:
+                            raise OpsError('full_restored_inventory_mismatch')
                     reports.append({'kind': kind, 'ciphertextSha256': report['ciphertextSha256'], 'ciphertextBytes': report['ciphertextBytes'],
                                     'tableCount': len(after['tables']), 'inventorySha256': hashlib.sha256(json.dumps(after, sort_keys=True).encode()).hexdigest()})
             if calls.count('pg_dump') != 2 or calls.count('pg_restore') != 2:
                 raise OpsError('actual_postgres_clients_required')
             result = {'contract': CONTRACT, 'passed': True, 'scope': 'owned_full_native_databases_and_local_tls_storage_fixture',
-                      'actualCustomDumps': 2, 'actualNewStoreRestores': 2, 'fullInventoriesMatched': True, 'iamSchemaNative': True,
+                      'actualCustomDumps': 2, 'actualNewStoreRestores': 2,
+                      'actualRollbackStoreRestores': 2 if len(targets) == 2 else 0,
+                      'rollbackFromSamePreUpgradeArchives': len(targets) == 2,
+                      'fullInventoriesMatched': True, 'iamSchemaNative': True,
                       'serverVersionNum': 170011, 'source': plan['source'], 'reports': reports,
                       'remoteService': 'isolated TLS SigV4 fixture', 'actualOffhostServiceTested': False}
     except Exception as error:

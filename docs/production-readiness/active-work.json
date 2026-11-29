@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-29T00:52:38Z",
-  "project_active_seconds": 17786,
-  "remaining_seconds": 241414,
+  "as_of": "2026-11-29T01:41:10Z",
+  "project_active_seconds": 20698,
+  "remaining_seconds": 238502,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -1275,7 +1275,7 @@
       ],
       "start": "2026-11-29T00:37:42Z",
       "end": null,
-      "last_observed_at": "2026-11-29T00:52:38Z",
+      "last_observed_at": "2026-11-29T01:41:10Z",
       "state": "active",
       "provenance": "Environmentready; resume concrete actual-image CVE remediation coordination, preserve source8 and all worktrees"
     },
@@ -1320,6 +1320,222 @@
       "last_observed_at": "2026-11-29T00:50:29Z",
       "state": "paused",
       "provenance": "Finite primary-source Guava remediation research and artifact/POM verification; source build/runtime not performed in this interval."
+    },
+    {
+      "interval_id": "/root/postgres_recovery_clients-component-01",
+      "worker": "/root/postgres_recovery_clients",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R5.05",
+        "R5.07"
+      ],
+      "start": "2026-11-29T00:50:34Z",
+      "end": "2026-11-29T00:55:19Z",
+      "last_observed_at": "2026-11-29T00:55:19Z",
+      "state": "paused",
+      "provenance": "Verified official17.11 source and exact client binaries; actual owned custom dump/restore and cleanup PASS; no system/repo/live changes."
+    },
+    {
+      "interval_id": "/root/iam_os_triage_resume-component-01",
+      "worker": "/root/iam_os_triage_resume",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R5.05",
+        "R5.07"
+      ],
+      "start": "2026-11-29T00:39:02Z",
+      "end": "2026-11-29T00:53:13Z",
+      "last_observed_at": "2026-11-29T00:53:13Z",
+      "state": "paused",
+      "provenance": "Closed finite actual official OCI/RPM/JAR/trust-store dependency research; unknown original-worker tail waived. New runtime implementation starts separate interval."
+    },
+    {
+      "interval_id": "/root/node_runtime_remediation-fixture-correction-02",
+      "worker": "/root/node_runtime_remediation",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-29T01:06:17Z",
+      "end": "2026-11-29T01:09:31Z",
+      "last_observed_at": "2026-11-29T01:09:31Z",
+      "state": "paused",
+      "provenance": "Finite two-file correction;14tests underordinaryUID andnamespaceUID0,realEACCES fixture; originalCIcause unknown, no actualDockerclearance."
+    },
+    {
+      "interval_id": "/root/iam_vulnerability_patch-candidate-01",
+      "worker": "/root/iam_vulnerability_patch",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.04",
+        "R4.10",
+        "R5.05",
+        "R5.07",
+        "R6.07"
+      ],
+      "start": "2026-11-29T00:40:13Z",
+      "end": "2026-11-29T01:11:39Z",
+      "last_observed_at": "2026-11-29T01:11:39Z",
+      "state": "paused",
+      "provenance": "Frozen51focused/nativehuman14/MFA13/private7/actualPG17.11upgrade16; stockdistributioncomponents only. Unknown earlier reconnect tail/startup excluded."
+    },
+    {
+      "interval_id": "/root/guava_remediation_path-20261129T005111Z",
+      "worker": "/root/guava_remediation_path",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-29T00:51:11Z",
+      "end": "2026-11-29T01:18:51Z",
+      "last_observed_at": "2026-11-29T01:18:51Z",
+      "state": "paused",
+      "provenance": "Owned source builder preparation,20Python/7Javaguards; actualMavenmodel/tree/build blocked locally; no distributionacceptance."
+    },
+    {
+      "interval_id": "/root/guava_remediation_path-20261129T012137Z",
+      "worker": "/root/guava_remediation_path",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-29T01:21:37Z",
+      "end": "2026-11-29T01:23:29Z",
+      "last_observed_at": "2026-11-29T01:23:29Z",
+      "state": "paused",
+      "provenance": "Finite standalone duplicateZIP/TAR/TARGZ member guard and format correction;20Pythonchecks; independentclosure."
+    },
+    {
+      "interval_id": "/root/iam_os_triage_resume-20261129T005313Z",
+      "worker": "/root/iam_os_triage_resume",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-29T00:53:13Z",
+      "end": "2026-11-29T01:19:33Z",
+      "last_observed_at": "2026-11-29T01:19:33Z",
+      "state": "paused",
+      "provenance": "Ownedruntime18files/117packages/nativeJRE/core19guards; finalreportend01:19:33.977965,subsecondtailconservativelyuncharged; exactDocker/scanstillpending."
+    },
+    {
+      "interval_id": "/root/node_image_fix_review-20261129T011925Z",
+      "worker": "/root/node_image_fix_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.02"
+      ],
+      "start": "2026-11-29T01:19:25Z",
+      "end": "2026-11-29T01:22:24Z",
+      "last_observed_at": "2026-11-29T01:22:24Z",
+      "state": "paused",
+      "provenance": "Finite newGuavasource/builderreview; originalduplicatepathfindingretained."
+    },
+    {
+      "interval_id": "/root/node_image_fix_review-20261129T012406Z",
+      "worker": "/root/node_image_fix_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.02"
+      ],
+      "start": "2026-11-29T01:24:06Z",
+      "end": "2026-11-29T01:24:40Z",
+      "last_observed_at": "2026-11-29T01:24:40Z",
+      "state": "paused",
+      "provenance": "Finite independentduplicatearchivefindingclosure,20helper/9independentcases."
+    },
+    {
+      "interval_id": "/root/owned_iam_runtime_review-20261129T011045Z",
+      "worker": "/root/owned_iam_runtime_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.02"
+      ],
+      "start": "2026-11-29T01:10:45Z",
+      "end": "2026-11-29T01:18:49Z",
+      "last_observed_at": "2026-11-29T01:18:49Z",
+      "state": "paused",
+      "provenance": "Finite frozenruntime/provenance/realJREreview19tests; realfind-errorguardfindingfixedbeforeclosure."
+    },
+    {
+      "interval_id": "/root/owned_iam_runtime_review-20261129T012242Z",
+      "worker": "/root/owned_iam_runtime_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-29T01:22:42Z",
+      "end": "2026-11-29T01:26:57Z",
+      "last_observed_at": "2026-11-29T01:26:57Z",
+      "state": "paused",
+      "provenance": "Newstrict11fieldarchiveJREvalidator,9negative/native-outputcases; actualimagegatepending."
+    },
+    {
+      "interval_id": "/root/owned_iam_runtime_review-20261129T013419Z",
+      "worker": "/root/owned_iam_runtime_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.02"
+      ],
+      "start": "2026-11-29T01:34:19Z",
+      "end": "2026-11-29T01:36:19Z",
+      "last_observed_at": "2026-11-29T01:36:19Z",
+      "state": "paused",
+      "provenance": "Finite actualimmutableIAMimageinvocation/provenancebridge85sourcechecks,fullscangatesretained; no actualDockerclaim."
+    },
+    {
+      "interval_id": "/root/iam_patch_compatibility_review-20261129T011255Z",
+      "worker": "/root/iam_patch_compatibility_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.04",
+        "R4.10",
+        "R6.02"
+      ],
+      "start": "2026-11-29T01:12:55Z",
+      "end": "2026-11-29T01:16:15Z",
+      "last_observed_at": "2026-11-29T01:16:15Z",
+      "state": "paused",
+      "provenance": "Frozen24filecompatibilityreview51focusedtests, no scopedblockers; requiredactualsourceimageCIretained."
+    },
+    {
+      "interval_id": "/root/iam_patch_compatibility_review-20261129T011723Z",
+      "worker": "/root/iam_patch_compatibility_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.02"
+      ],
+      "start": "2026-11-29T01:17:23Z",
+      "end": "2026-11-29T01:20:04Z",
+      "last_observed_at": "2026-11-29T01:20:04Z",
+      "state": "paused",
+      "provenance": "Finite newCIwiringreview; discoveredpersistedcheckoutcredentialboundary, fixedinnewworkingsource; findingsretained."
+    },
+    {
+      "interval_id": "/root/iam_patch_compatibility_review-final-wiring-03",
+      "worker": "/root/iam_patch_compatibility_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.02"
+      ],
+      "start": "2026-11-29T01:34:11Z",
+      "end": "2026-11-29T01:37:52Z",
+      "last_observed_at": "2026-11-29T01:37:52Z",
+      "state": "paused",
+      "provenance": "Finite final4workflow/context/order/privateauthreview; checkoutcredential andpublisherbudgetfindingsclosed. Actualbuild/imagequalificationpending."
     }
   ],
   "checkpoints": [

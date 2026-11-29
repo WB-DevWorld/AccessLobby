@@ -48,6 +48,20 @@ class RecoveryTests(unittest.TestCase):
         values['information_schema.columns'] = b'client:id:uuid:NO\n'
         self.assertNotEqual(module.inventory(sql, 'owned'), first)
 
+    def test_upgrade_rollback_requires_a_separate_exact_new_pair_and_versioned_plan(self):
+        value = self.plan()
+        value.update(contract='accesslobby.native-database-upgrade-recovery-input.v1',
+                     rollbackDatabases=module.ROLLBACKS.copy())
+        self.assertEqual(module.validate_plan(value), value)
+        for changed in [{**self.plan(), 'rollbackDatabases': module.ROLLBACKS.copy()},
+                        {**value, 'contract': 'accesslobby.native-database-recovery-input.v1'},
+                        {**value, 'rollbackDatabases': module.SOURCES.copy()},
+                        {**value, 'rollbackDatabases': module.RESTORES.copy()},
+                        {**value, 'rollbackDatabases': {'identity': 'live', 'iam': 'live'}},
+                        {key: item for key, item in value.items() if key != 'rollbackDatabases'}]:
+            with self.assertRaises(module.OpsError):
+                module.validate_plan(changed)
+
     def test_inventory_refuses_injected_names_and_fabricated_minimal_iam_tables(self):
         with self.assertRaises(module.OpsError):
             module.inventory(lambda *_: b'realm; DROP DATABASE live\n', 'owned')

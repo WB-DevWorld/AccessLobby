@@ -1,0 +1,94 @@
+{
+  "contract": "accesslobby.node-runtime-rootless-fixture-correction-proof.v1",
+  "status": "finite source correction and ordinary-UID/namespace-root native tests PASS; actual Docker proof pending next CI",
+  "ciFailure": {
+    "run": 46208620763,
+    "merge": "b1c90ffba5e1208b80d7f2f646367652d34a4933",
+    "failedTest": "baked inventory inspects the real image root and fixed Node runtime",
+    "originalChildStderrRetained": false,
+    "cause": "UNKNOWN; ordinary hosted-runner EACCES remains a hypothesis, not an observed original stderr category"
+  },
+  "reproduction": [
+    {
+      "uid": 1000,
+      "rootPrivilegeScope": "ordinary UID",
+      "ownedFixture": {
+        "mode": "000",
+        "exit": 1,
+        "stdoutEmpty": true,
+        "stderrCategory": "EACCES",
+        "dacCapabilitiesDropped": false
+      },
+      "currentEnvironmentRealRoot": {
+        "exit": 0,
+        "stderrCategory": "NONE"
+      },
+      "originalCiCause": "UNKNOWN: original child stderr was not retained"
+    },
+    {
+      "uid": 0,
+      "rootPrivilegeScope": "isolated user namespace",
+      "ownedFixture": {
+        "mode": "000",
+        "exit": 1,
+        "stdoutEmpty": true,
+        "stderrCategory": "EACCES",
+        "dacCapabilitiesDropped": true
+      },
+      "currentEnvironmentRealRoot": {
+        "exit": 0,
+        "stderrCategory": "NONE"
+      },
+      "originalCiCause": "UNKNOWN: original child stderr was not retained"
+    }
+  ],
+  "fix": {
+    "unitInventoryUsesRealOwnedFilesystem": true,
+    "actualImageInventorySealedToLiteralRoot": true,
+    "runtimeRootFromCliOrEnvironment": false,
+    "nonEnoentInspectionErrorsStillFail": true,
+    "realEaccesRefusalHasExit1AndEmptyStdout": true,
+    "permissionTestsSkipped": false,
+    "filesystemMocked": false,
+    "catchAsClean": false
+  },
+  "tests": [
+    {
+      "command": "node --test infra/scripts/node-images-runtime-smoke.test.mjs infra/scripts/api-image-runtime-smoke.test.mjs",
+      "uid": 1000,
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "unshare --user --map-root-user node --test infra/scripts/node-images-runtime-smoke.test.mjs infra/scripts/api-image-runtime-smoke.test.mjs",
+      "uid": 0,
+      "privilegeScope": "isolated user namespace, not host root",
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "sourceScope": {
+    "changed": [
+      "infra/scripts/node-images-runtime-smoke.mjs",
+      "infra/scripts/node-images-runtime-smoke.test.mjs"
+    ],
+    "threeDockerfilesUnchanged": true,
+    "workflowUnchanged": true,
+    "imagePoliciesUnchanged": true,
+    "newCveExceptions": false,
+    "liveChanges": false
+  },
+  "observedActiveInterval": {
+    "start": "2026-11-29T01:06:17Z",
+    "end": "2026-11-29T01:09:31Z",
+    "whollyUnattendedIntervals": []
+  },
+  "limitations": [
+    "The local host has no /root; executing the old real-root unit test locally succeeds, so it does not reproduce the lost CI stderr.",
+    "Owned mode-000 fixture genuinely reproduces EACCES on both tested UIDs and proves fail-closed behavior.",
+    "UID0 proof uses a user namespace, with DAC bypass capabilities dropped for the denial case.",
+    "Actual fixed-root image inventory, final image scan and full CI must still run on the exact integrated source."
+  ]
+}

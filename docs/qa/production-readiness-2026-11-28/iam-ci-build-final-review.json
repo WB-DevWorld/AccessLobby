@@ -1,0 +1,73 @@
+{
+  "contract": "accesslobby.iam-ci-build-final-finite-review.v1",
+  "reviewer": "/root/iam_patch_compatibility_review",
+  "status": "PASS within finite frozen wiring scope; actual build/image/CI/live gates remain pending",
+  "scope": "Final4workflow source-context/proof ordering, temporary baseline credentials and2closed findings; no repeated24-file/broadproject review",
+  "workflowSha256": {
+    "ci.yml": "575e49d0f06b1ae270771fa647ae88d1e833ad75264ba7289328996b92985894",
+    "keycloak-theme.yml": "276dd36da45c1ea4dd7f2dd75e9dda4b1db68e04149dc26259a5b9c13098b839",
+    "publish-iam.yml": "91f710a638428959cfb74be23d5252fb8f402efa8bda6f67ecaaa3a294ef3bd5",
+    "publish.yml": "00e501df8c2bf5e1ffe7330e4786d7be0bf59cc8a0e2d228ddc17fca16010283"
+  },
+  "findings": [],
+  "closedFindings": [
+    {
+      "id": "IAM-CI-01",
+      "originalWorkflowSha256": "5850f1720abbb9e050eeb48f6e5e0ad5bb1181ae66dec29351616533185ce9bc",
+      "problem": "Default checkout credential persisted beyond intended restore-step registry use.",
+      "resolution": "Every checkout in the4changed workflows now explicitly persist-credentials:false; iam-smoke token is passed only to private registry login stdin, with fixed local Docker host/private config, removed config before success and environment unset before native fixture.",
+      "verified": true
+    },
+    {
+      "id": "IAM-CI-02",
+      "originalPublisherWorkflowSha256": "5853616eaf6435b330020803f580caef0e57e6d5dcbc663f042f2e67639aa2b4",
+      "problem": "40minute actual audit-step budget could terminate the new1hour exact-IAM publisher wait despite longer outer job.",
+      "resolution": "Specific actual-audit step110minutes and outer audit job140minutes. Normalizing only those2integers reproduces the original frozen publisher hash; source wait/provenance/security checks are unchanged.",
+      "verified": true
+    }
+  ],
+  "checkedProperties": [
+    "All4workflowYAML documents parse; semantic assertions confirm all checkouts disable credential persistence.",
+    "Verify builds3Nodeimages and completes mandatory API/3Node image proofs before IAM source preparation/build can fail; complete5image audit remains a later hard gate.",
+    "Each verify/IAM/private-console/theme build prepares a fresh checksum-bound named context outside the checkout, uses the same fixed source_build_inputs context and linuxamd64, and requires the keycloak_source_proof target export with missing artifacts fatal.",
+    "Dockerfile actual image and proof targets share the same keycloak_source_build stage; source input preparation accepts the wired CLI flags and enforces outside-repository/fresh-output roots. This is source/wiring inspection, not an actual successful source build.",
+    "IAMjob has exactly1frozen dependency installation before native private7 and before persistent8080; the new smoke has its needed jose dependency available without needing compiled API at that point.",
+    "Exact recorded old registry reference, linuxAMD64, RepoDigest and immutable imageID remain mandatory. Assignment failure under set-e aborts before export/native restore, preventing fallback to same-version restore. Sanitized baseline report remains always-uploaded.",
+    "Only restore-step registry token environment is explicitly injected; Docker children receive a narrow token-free environment and authenticated login gets the token through stdin. Private config cleanup precedes a passed baseline record; named token env is unset before native tests/fixture.",
+    "Publisher uses exact upstreamsource checkout and identical named input context for final image and proof export; required proof upload occurs before IAM publication manifest recording.",
+    "Exact-source IAM polling remains bounded3600seconds/120polls/30seconds. A completed failed publisher or invalid source/attempt/artifact/provenance fails immediately; no movingtag or earlier-source fallback is introduced.",
+    "Outer source/publisher budgets expand for full tests-enabled compilation; existing native fixture and severe/unknown-version denial requirements are not skipped in workflow wiring."
+  ],
+  "validation": {
+    "staticSemanticAssertionsPassed": true,
+    "baselineShellAndPythonParsePassed": true,
+    "publisherBudgetOnlyDeltaVerified": true,
+    "tokenReadOrUsed": false,
+    "dockerRegistryOrLiveOperationsPerformed": false,
+    "sourceEdits": false
+  },
+  "additionalReadOnlyWiringInputs": [
+    {
+      "path": "infra/keycloak/Dockerfile",
+      "sha256": "d48689951d2ca3160c9f2c41c6efac53c8d464fbfe8c7772df8aa8125fa52361"
+    },
+    {
+      "path": "infra/keycloak/source-build/emit_build_inputs.py",
+      "sha256": "3168acb529f89fa2b16d12e06b46259a73ec152e0117396c4da2b1e48704e7da"
+    },
+    {
+      "path": "infra/scripts/published_container_image_audit.py",
+      "sha256": "746488e561c2320bb21542e3b1a37949ac08fd33697cb7a912d9b1afff403bba"
+    }
+  ],
+  "limits": [
+    "No actual Maven source build, finalDockerimage, registrypull/push, native upgrade or CVE clearance was performed in this review.",
+    "Separate source/runtime/scanner implementation reviews and exact-CI/published-image/native/live qualification remain required; this review is not broad production/security approval."
+  ],
+  "observedActiveInterval": {
+    "start": "2026-11-29T01:34:11Z",
+    "end": "2026-11-29T01:37:52Z",
+    "whollyUnattendedIntervals": []
+  },
+  "excludedInactivity": "Previous finite review ended01:20:04UTC; no time charged through this task start01:34:11UTC."
+}

@@ -27,7 +27,7 @@ def db_metadata():
 
 
 def report(*, role="api", severity=None, fixed=""):
-    package = {"Name": "org.keycloak:keycloak-core", "Version": "26.7.4"} if role == "iam" else {
+    package = {"Name": "org.keycloak:keycloak-core", "Version": "26.8.2"} if role == "iam" else {
         "Name": "jose", "Version": "6.2.12"}
     package.update({"Path": PRIVATE, "Layer": {"DiffID": PRIVATE}})
     result = {"SchemaVersion": 2, "Trivy": {"Version": audit.SCANNER_VERSION},
@@ -262,12 +262,12 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(safe["results"][1]["vulnerabilities"][0]["fixedVersion"], "")
 
     def test_maven_coordinate_and_version_required_for_iam(self):
-        self.clean(report(role="iam"), "iam", {("org.keycloak:keycloak-core", "26.7.4")})
+        self.clean(report(role="iam"), "iam", {("org.keycloak:keycloak-core", "26.8.2")})
         for field, value in (("Type", "node-pkg"), ("Packages", [{"Name": "unrelated", "Version": "1"}])):
             raw = report(role="iam")
             raw["Results"][1][field] = value
             with self.subTest(field=field), self.assertRaisesRegex(audit.Refusal, "language_coverage_missing"):
-                self.clean(raw, "iam", {("org.keycloak:keycloak-core", "26.7.4")})
+                self.clean(raw, "iam", {("org.keycloak:keycloak-core", "26.8.2")})
 
     def test_missing_os_packages_or_eosl_refuse(self):
         for change in (lambda x: x["Results"][0].update(Packages=[]),
@@ -443,6 +443,39 @@ class InvocationTests(unittest.TestCase):
         self.assertEqual(calls[0][-2:], (IMAGE, "-v"))
         self.assertNotIn("-V", calls[0])
 
+    def test_iam_archive_jre_is_a_real_isolated_image_command_with_exact_vendor_and_ca_proof(self):
+        from infra.scripts.test_iam_archive_runtime import native_shape as valid_report
+        instance = audit.Audit.__new__(audit.Audit)
+        calls = []
+        def docker(*args, **kwargs):
+            calls.append(args)
+            return (0, json.dumps(valid_report()).encode(), b"") if args[0] == "run" else (0, b"", b"")
+        instance.docker = docker
+        result = instance.runtime("iam", IMAGE)
+        self.assertEqual(result["version"], "21.0.13.1+2-LTS")
+        self.assertTrue(result["archiveRuntimeProof"]["rsaAesHmacRoundTrip"])
+        run = calls[0]
+        self.assertEqual(run[run.index("--user") + 1], "1000:0")
+        self.assertEqual(run[run.index("--network") + 1], "none")
+        self.assertIn("--read-only", run)
+        self.assertEqual(run[-5:], (IMAGE, "-XX:-UsePerfData", "-cp", "/opt/accesslobby-runtime", "RuntimeFence"))
+        self.assertEqual(len(calls), 3)
+
+    def test_missing_or_invalid_jre_proof_or_stderr_never_passes_and_owned_cleanup_still_runs(self):
+        from infra.scripts.test_iam_archive_runtime import native_shape as valid_report
+        for raw, err in ((b"{}", b""), (b"not-json", b""),
+                         (json.dumps(valid_report()).encode(), PRIVATE.encode())):
+            instance = audit.Audit.__new__(audit.Audit)
+            calls = []
+            def docker(*args, **kwargs):
+                calls.append(args)
+                return (0, raw, err) if args[0] == "run" else (0, b"", b"")
+            instance.docker = docker
+            with self.assertRaisesRegex(audit.Refusal, "^iam_archive_runtime_invalid$") as raised:
+                instance.runtime("iam", IMAGE)
+            self.assertNotIn(PRIVATE, str(raised.exception))
+            self.assertEqual(len(calls), 3)
+
     def test_scanner_environment_discards_caller_secrets_and_configuration(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder)
@@ -543,7 +576,7 @@ class FakeFlow(audit.Audit):
     def expected_packages(self, role):
         if role == "iam-gateway":
             return set()
-        return {("org.keycloak:keycloak-core", "26.7.4")} if role == "iam" else {("jose", "6.2.12")}
+        return {("org.keycloak:keycloak-core", "26.8.2")} if role == "iam" else {("jose", "6.2.12")}
     def image_id(self, role):
         self.identities[role] = self.identities.get(role, 0) + 1
         return "sha256:" + "b" * 64 if role == self.change_tag and self.identities[role] == 2 else IMAGE

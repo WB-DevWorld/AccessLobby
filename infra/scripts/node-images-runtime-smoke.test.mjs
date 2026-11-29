@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { collectManagerPresence, inventoryProgram, managerPaths, validateInventory, startupProgram, probePublicStartup } from './node-images-runtime-smoke.mjs';
+import { collectManagerPresence, inventoryProgram, inventoryProgramForFilesystem, managerPaths, validateInventory, startupProgram, probePublicStartup } from './node-images-runtime-smoke.mjs';
 
 const cleanInventory = () => ({nodeVersion: 'v24.22.3', builtinUndici: '7.30.2', fetchAvailable: true,
   managerPresence: Object.fromEntries([...managerPaths, 'yarnDistribution'].map(name => [name, false]))});
@@ -41,11 +41,36 @@ test('only the exact complete runtime and absence inventory passes', () => {
   }
 });
 
-test('baked inventory inspects the real image root and fixed Node runtime', () => {
-  const result = spawnSync(process.execPath, ['--input-type=module', '-e', inventoryProgram], {encoding: 'utf8'});
-  assert.equal(result.status, 0); const value = JSON.parse(result.stdout);
-  assert.equal(value.nodeVersion, process.version); assert.equal(value.builtinUndici, process.versions.undici);
-  assert.deepEqual(value.managerPresence, collectManagerPresence()); assert.equal(value.fetchAvailable, typeof fetch === 'function');
+test('baked inventory executes against an owned fixture while the actual image program stays sealed to real root', () => {
+  const root = mkdtempSync(join(tmpdir(), 'node-manager-program-'));
+  try {
+    mkdirSync(join(root, 'usr/local/lib/node_modules/npm'), {recursive: true});
+    mkdirSync(join(root, 'usr/local/bin'), {recursive: true});
+    symlinkSync('../missing-pnpm', join(root, 'usr/local/bin/pnpm'));
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', inventoryProgramForFilesystem(root)], {encoding: 'utf8'});
+    assert.equal(result.status, 0, 'owned_fixture_inventory_failed'); const value = JSON.parse(result.stdout);
+    assert.equal(value.nodeVersion, process.version); assert.equal(value.builtinUndici, process.versions.undici);
+    assert.deepEqual(value.managerPresence, collectManagerPresence(root)); assert.equal(value.fetchAvailable, typeof fetch === 'function');
+    assert.equal(value.managerPresence['/usr/local/lib/node_modules/npm'], true); assert.equal(value.managerPresence['/usr/local/bin/pnpm'], true);
+    assert.match(inventoryProgram, /managerPresence:collectManagerPresence\("\/"\)/);
+    assert.doesNotMatch(inventoryProgram, /process\.(?:argv|env)/);
+    for (const invalid of ['', 'relative', undefined]) assert.throws(() => inventoryProgramForFilesystem(invalid));
+  } finally { rmSync(root, {recursive: true, force: true}); }
+});
+
+test('real permission-denied inspection fails without reporting a clean inventory for root or ordinary UID', () => {
+  const root = mkdtempSync(join(tmpdir(), 'node-manager-permission-')), denied = join(root, 'root');
+  mkdirSync(denied, {mode: 0o000});
+  try {
+    const args = ['--input-type=module', '-e', inventoryProgramForFilesystem(root)];
+    // A root test process must drop DAC bypass capabilities so the same genuine
+    // mode-000 filesystem denial is exercised, rather than skipped or simulated.
+    const result = process.getuid() === 0
+      ? spawnSync('/usr/bin/setpriv', ['--bounding-set=-dac_override,-dac_read_search', '--inh-caps=-all', '--ambient-caps=-all', process.execPath, ...args], {encoding: 'utf8'})
+      : spawnSync(process.execPath, args, {encoding: 'utf8'});
+    assert.equal(result.status, 1, 'permission_fixture_must_fail'); assert.equal(result.stdout, '', 'permission_failure_cannot_emit_inventory');
+    assert.match(result.stderr, /EACCES/, 'permission_fixture_requires_real_EACCES');
+  } finally { chmodSync(denied, 0o700); rmSync(root, {recursive: true, force: true}); }
 });
 
 test('startup proof uses the real fixed public port and rejects unknown image roles', () => {
