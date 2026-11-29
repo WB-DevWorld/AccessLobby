@@ -1,0 +1,307 @@
+name: Published identity component validation
+on:
+  push:
+    branches: [diag/published-identity-component-20261129]
+    paths: [.github/workflows/published-identity-component.yml]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  component:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            full_scan: false
+            model: classic-config-digest
+          - os: ubuntu-26.04
+            full_scan: true
+            model: containerd-manifest-digest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: 22fa618eed622b21c3d75c58da27cfa69cbb6042
+        persist-credentials: false
+    - name: Test the actual frozen publication helper and negative models
+      timeout-minutes: 3
+      run: python3 -m unittest infra.scripts.test_published_container_image_audit -v
+    - name: Write the finite component driver outside the candidate worktree
+      shell: bash
+      run: |
+        set -euo pipefail
+        umask 077
+        driver="$RUNNER_TEMP/accesslobby-published-identity-component.py"
+        test ! -e "$driver"
+        test ! -L "$driver"
+        (set -o noclobber; cat > "$driver" <<'PY'
+        from pathlib import Path
+        import json, os, re, sys
+        sys.path.insert(0, str(Path.cwd()))
+        from infra.scripts import published_container_image_audit as p
+        s = p.scanner
+        CODE = "22fa618eed622b21c3d75c58da27cfa69cbb6042"
+        IMAGE_SOURCE = "31c424835fe68cfaf5bc9a52dcd06e0db921d9e0"
+        EXPECTED = {
+          "api": ("0648cd58dd7cdfdc84ac1a7daaed775b93bb27bb92e61d117c3283aa8b90174d", "b436df857432933e9ed273b00edadb6a49992b4ebde507639f5ec58261895871", "80ce26f04b75995da1431975dd87057ec59028b5870f2add39641d5a7c301c61"),
+          "web": ("15ed6233ee0d5c66c28344117ec56a540a577bf09f525bce77b70f5a59967d29", "7b5d51371c2b09f34f6566cc42e5110c76bc5719eeaef7bf2fa93a5821117afe", "fff1bb4c570464dbf703792f47aefbc539cde39dac936e27bb2143acf57b7a4f"),
+          "iam-gateway": ("40dc9efc8d03aa4683f9845741e15c91a15b4d4f054e5968781789d0f3aa7d36", "259f73ff3457484c2eeaf0a063d27746964e9df605ba1b9a6173c19e5c0ea660", "3035db3259e1989a873b615af4fae3018068773c42cef02cfc7020aa40ce56c2"),
+          "reference-consumer": ("b1d093cb33ac90ac2cbc48f7072cdb28c24016d092d0d85e60edd74c3e12863c", "0632723aa1c2f0f69b5a04669f9754c1a2ea597c06188118b840edd48ec9df10", "101633a613851fb9f47bcadbc55c985ddc26daf0a47187af90410f98a7e78241"),
+          "iam": ("c2dae6747e8c56028e4263889fdb442d88e2c0e6d9258afa6a6fb62839e11391", "501d89cc73baf6e9ea86ec0c054a5ee2c39fca0d657e145b4914244e1b7ccdd7", "a34c817edaceb61abd79d94c59fccaa8124b485ddaa8417e8ba140fe5a7c1daf")
+        }
+        phase = sys.argv[1] if len(sys.argv) == 2 else ""
+        s.require(phase in {"prepare", "full"}, "component_phase_invalid")
+        s.require(os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
+            and os.environ.get("RUNNER_OS") == "Linux" and os.environ.get("CI") == "true", "component_profile_invalid")
+        root, tmp = Path.cwd().resolve(), Path(os.environ["RUNNER_TEMP"]).resolve()
+        tool = tmp / "accesslobby-image-audit-tool"
+        if phase == "prepare":
+            s.require(not tool.exists() and not tool.is_symlink(), "temporary_boundary_invalid")
+            tool.mkdir(mode=0o700)
+        audit = images = None
+        passed, failure = False, "component_internal_failure"
+        report = {
+          "contract": "accesslobby.published-identity-component.v1",
+          "codeSource": CODE, "fixtureImageSource": IMAGE_SOURCE,
+          "phase": phase, "scope": "held prior-source published fixtures; real identity and optional full scanner integration",
+          "passed": False, "scannerInvocationAttempted": False, "scannerCompleted": False,
+          "scanCorrespondencePassed": False, "releaseQualification": False,
+          "promotionAuthorized": False, "liveChanges": False, "failures": [], "images": []
+        }
+        try:
+            s.require(p.git(root, "rev-parse", "HEAD") == CODE
+                and not p.git(root, "status", "--porcelain", "--untracked-files=normal"), "component_checkout_invalid")
+            for path, wanted in (
+                ("infra/scripts/published_container_image_audit.py", "fb3ca40e8cf0dc1ccf893b6ab1a7c4ba93fcfd9a"),
+                ("infra/scripts/test_published_container_image_audit.py", "bb3045603ab6cb24c4682960cf2bc5eae686d50d")):
+                s.require(p.git(root, "hash-object", path) == wanted, "component_code_invalid")
+            s.require(s.sha256(root / "infra/scripts/container_image_audit.py") == p.SCANNER_HELPER_SHA256,
+                      "reviewed_scanner_helper_changed")
+            audit = s.Audit(root, tmp, CODE)
+            audit.report.update({"contract": "accesslobby.fixture-container-image-audit.v1",
+                "scope": "held prior-source published fixtures; not same-source publisher or release qualification",
+                "codeSource": CODE, "fixtureImageSource": IMAGE_SOURCE,
+                "releaseQualification": False, "promotionAuthorized": False, "liveChanges": False})
+            version = s.parse_json(audit.docker("version", "--format", "{{json .}}")[1])
+            profile = {name: version[side]["Version"] for name, side in (("clientVersion", "Client"), ("serverVersion", "Server"))}
+            s.require(all(type(value) is str and re.fullmatch(r"[0-9][0-9A-Za-z.+_-]{0,79}", value)
+                          for value in profile.values()), "component_profile_invalid")
+            report["profile"] = profile
+            model = os.environ["EXPECTED_MODEL"]
+            s.require(model in {"classic-config-digest", "containerd-manifest-digest"}, "component_profile_invalid")
+            images = p.PublishedImages(audit, os.environ.pop("COMPONENT_REGISTRY_TOKEN"), os.environ["GITHUB_ACTOR"])
+            mapping = images.prepare({role: "sha256:" + EXPECTED[role][0] for role in s.ROLES})
+            s.require(len(mapping) == len(s.ROLES) and {x["role"] for x in mapping} == set(s.ROLES),
+                      "component_mapping_invalid")
+            for item in mapping:
+                role = item["role"]
+                top, child, config = ("sha256:" + value for value in EXPECTED[role])
+                prefix = p.REPOSITORIES[role] + "@"
+                s.require(item["publishedReference"] == prefix + top
+                    and item["imageIdModel"] == model
+                    and item["manifest"]["platformManifestDigest"] == child
+                    and item["manifest"]["configDigest"] == config
+                    and item["runtimeReference"] == prefix + (child if model == "containerd-manifest-digest" else top)
+                    and item["imageId"] == (child if model == "containerd-manifest-digest" else config)
+                    and item["localOwnedAlias"] == "accesslobby-" + role + ":ci"
+                    and audit.image_id(role) == item["imageId"], "component_mapping_invalid")
+            report["images"] = mapping
+            report["registryCredentialsRemovedBeforeScan"] = not images.auth.exists()
+            s.require(report["registryCredentialsRemovedBeforeScan"], "component_auth_cleanup_failed")
+            if phase == "full":
+                s.require(model == "containerd-manifest-digest", "component_profile_invalid")
+                report["scannerInvocationAttempted"] = True
+                audit.run()
+                report["scannerCompleted"] = True
+                images.correspondence(mapping)
+                report["scanCorrespondencePassed"] = True
+                s.require(audit.report["passed"] is True and audit.report["vulnerabilityCoverageComplete"] is True
+                    and len(audit.report["images"]) == len(s.ROLES)
+                    and all(item["highCriticalCount"] == 0 and item["unknownVersionCount"] == 0
+                            for item in audit.report["images"]), "component_scan_failed")
+            else:
+                s.require(not audit.scanner.exists(), "component_scanner_unexpected")
+            passed = True
+        except s.Refusal as error:
+            candidate = error.args[0] if error.args else ""
+            failure = candidate if type(candidate) is str and re.fullmatch(r"[a-z0-9_]{1,120}", candidate) else failure
+        except Exception:
+            pass
+        finally:
+            if audit is not None:
+                try:
+                    if images is not None:
+                        images.cleanup()
+                    report["ownedImagesRemoved"] = True
+                    audit.report["ownedImagesRemoved"] = True
+                except Exception:
+                    passed, failure = False, "owned_image_cleanup_failed"
+                try:
+                    audit.cleanup()
+                    s.require(not audit.private.exists(), "raw_cleanup_failed")
+                    report["rawTemporaryDataRemoved"] = True
+                    audit.report["rawTemporaryDataRemoved"] = True
+                except Exception:
+                    passed, failure = False, "raw_cleanup_failed"
+            if phase == "prepare":
+                try:
+                    tool.rmdir()
+                    s.require(not tool.exists() and not tool.is_symlink(), "component_tool_cleanup_failed")
+                    report["emptyPreparationToolRemoved"] = True
+                except Exception:
+                    passed, failure = False, "component_tool_cleanup_failed"
+            if audit is not None and phase == "full":
+                audit.report["passed"] = passed and audit.report["passed"]
+                if not passed:
+                    audit.report["failures"].append(failure)
+                report["scan"] = audit.report
+                try:
+                    audit.save()
+                except Exception:
+                    passed, failure = False, "component_scan_artifact_write_failed"
+            report["passed"] = passed
+            if not passed:
+                report["failures"].append(failure)
+            p.write_report(root, "published-identity-component", phase + ".json", report)
+        public = {name: report[name] for name in ("contract", "codeSource", "fixtureImageSource", "phase", "passed",
+            "scannerInvocationAttempted", "scannerCompleted", "scanCorrespondencePassed",
+            "releaseQualification", "promotionAuthorized", "liveChanges", "failures")}
+        public.update({name: report.get(name) for name in ("profile", "ownedImagesRemoved", "rawTemporaryDataRemoved")})
+        public["imageCount"] = len(report["images"])
+        if passed:
+            public["mapping"] = report["images"]
+        print(json.dumps(public, sort_keys=True, separators=(",", ":"), allow_nan=False))
+        raise SystemExit(0 if passed else 1)
+        PY
+        )
+        test "$(stat -c '%a' "$driver")" = 600
+    - name: Prepare and clean actual five published fixtures on this profile
+      timeout-minutes: 18
+      env:
+        COMPONENT_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        EXPECTED_MODEL: ${{ matrix.model }}
+      run: python3 "$RUNNER_TEMP/accesslobby-published-identity-component.py" prepare
+    - name: Install the exact checksum-verified audit Go compiler
+      if: matrix.full_scan
+      timeout-minutes: 5
+      run: python3 infra/scripts/audit_go_toolchain.py
+    - name: Build the exact reviewed image scanner outside the candidate worktree
+      if: matrix.full_scan
+      timeout-minutes: 15
+      shell: bash
+      run: |
+        set -euo pipefail
+        umask 077
+        test "$GITHUB_ACTIONS" = true
+        test "$CI" = true
+        test "$RUNNER_ENVIRONMENT" = github-hosted
+        test "$RUNNER_OS" = Linux
+        tool="$RUNNER_TEMP/accesslobby-image-audit-tool"
+        test ! -e "$tool"
+        mkdir -m 700 "$tool"
+        export GOTOOLCHAIN=local GOWORK=off GOENV=off
+        cd "$tool"
+        go_bin="$ACCESSLOBBY_AUDIT_GO"
+        python3 "$GITHUB_WORKSPACE/infra/scripts/audit_go_toolchain.py" --verify
+        export GOCACHE="$tool/go-cache" GOMODCACHE="$tool/go-modules" GOPATH="$tool/go-path"
+        export GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
+        export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_GLOBAL=/dev/null
+        git init --quiet "$tool/source"
+        git -C "$tool/source" remote add origin https://github.com/aquasecurity/trivy.git
+        git -C "$tool/source" -c credential.helper= fetch --quiet --depth 1 origin 3f6334d223b52188324af3b9923b4249cd206652
+        git -C "$tool/source" checkout --quiet --detach FETCH_HEAD
+        test "$(git -C "$tool/source" rev-parse HEAD)" = 3f6334d223b52188324af3b9923b4249cd206652
+        mkdir -m 700 "$tool/bin"
+        cd "$tool/source"
+        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod download
+        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod verify
+        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" build -mod=readonly -trimpath -buildvcs=true -ldflags '-X github.com/aquasecurity/trivy/pkg/version/app.ver=0.76.2' -o "$tool/bin/trivy" ./cmd/trivy
+        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" version -m "$tool/bin/trivy" > "$tool/build-info.txt"
+        git diff --quiet HEAD --
+        test -z "$(git ls-files --others --exclude-standard)"
+    - name: Scan all actual published fixture images and verify scan correspondence
+      if: matrix.full_scan
+      timeout-minutes: 55
+      env:
+        COMPONENT_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        EXPECTED_MODEL: ${{ matrix.model }}
+      run: python3 "$RUNNER_TEMP/accesslobby-published-identity-component.py" full
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: published-identity-component-${{ matrix.os }}
+        path: |
+          artifacts/published-identity-component/
+          artifacts/container-image-audit/
+        if-no-files-found: error
+        retention-days: 14
+    - name: Remove the owned temporary scanner source and build
+      timeout-minutes: 4
+      if: always() && matrix.full_scan
+      shell: bash
+      run: |
+        set -euo pipefail
+        tool="$RUNNER_TEMP/accesslobby-image-audit-tool"
+        test "$RUNNER_ENVIRONMENT" = github-hosted
+        test "$RUNNER_OS" = Linux
+        test ! -L "$tool"
+        module_cache_cleaned=false
+        if [ -e "$tool" ]; then
+          test -d "$tool"
+          test "$(realpath "$tool")" = "$(realpath "$RUNNER_TEMP")/accesslobby-image-audit-tool"
+          test "$(stat -c '%u' "$tool")" = "$(id -u)"
+          test "$(stat -c '%a' "$tool")" = 700
+          tool_identity="$(stat -c '%d:%i:%u:%a' "$tool")"
+          cache="$tool/go-modules"
+          if [ -e "$cache" ] || [ -L "$cache" ]; then
+            test ! -L "$cache"
+            test -d "$cache"
+            test "$(realpath "$cache")" = "$tool/go-modules"
+            test "$(stat -c '%u' "$cache")" = "$(id -u)"
+            python3 "$GITHUB_WORKSPACE/infra/scripts/audit_go_toolchain.py" --verify
+            cd "$tool"
+            if /usr/bin/timeout --kill-after=5s 120s env -i PATH=/usr/bin:/bin LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$tool/go-cache" GOMODCACHE="$cache" GOPATH="$tool/go-path" GOPROXY=off GOSUMDB=off "$ACCESSLOBBY_AUDIT_GO" clean -modcache > /dev/null 2>&1; then
+              module_cache_cleaned=true
+            else
+              cleanup_exit=$?
+              printf '{"contract":"accesslobby.scanner-cleanup.v1","passed":false,"reason":"owned_go_module_cache_cleanup_failed","exitCode":%d}\n' "$cleanup_exit"
+              exit 1
+            fi
+            test ! -e "$cache"
+            test ! -L "$cache"
+            cd "$RUNNER_TEMP"
+          fi
+          test ! -L "$tool"
+          test "$(stat -c '%d:%i:%u:%a' "$tool")" = "$tool_identity"
+          rm -rf -- "$tool"
+        fi
+        test ! -e "$tool"
+        test ! -L "$tool"
+        printf '{"contract":"accesslobby.scanner-cleanup.v1","passed":true,"moduleCacheCleaned":%s,"toolRemoved":true}\n' "$module_cache_cleaned"
+    - name: Remove the owned verified audit Go toolchain
+      if: always() && matrix.full_scan
+      run: python3 infra/scripts/audit_go_toolchain.py --cleanup
+    - uses: actions/upload-artifact@v4
+      if: always() && matrix.full_scan
+      with:
+        name: identity-component-audit-go-toolchain
+        path: artifacts/audit-go-toolchain/
+        if-no-files-found: error
+        retention-days: 14
+    - name: Remove only the owned temporary component driver
+      if: always()
+      shell: bash
+      run: |
+        set -euo pipefail
+        driver="$RUNNER_TEMP/accesslobby-published-identity-component.py"
+        test ! -L "$driver"
+        if [ -e "$driver" ]; then
+          test -f "$driver"
+          test "$(stat -c '%u' "$driver")" = "$(id -u)"
+          test "$(stat -c '%a' "$driver")" = 600
+          rm -- "$driver"
+        fi
+        test ! -e "$driver"
+        test ! -L "$driver"
