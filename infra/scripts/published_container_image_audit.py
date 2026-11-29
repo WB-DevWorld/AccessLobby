@@ -401,6 +401,18 @@ def registry_manifest_bytes(raw, expected_digest):
     return registry_manifest(scanner.parse_json(raw))
 
 
+def pulled_descriptor(value, raw, expected_digest):
+    manifest = registry_manifest_bytes(raw, expected_digest)
+    media_type = scanner.parse_json(raw).get("mediaType")
+    allowed = ({"application/vnd.oci.image.manifest.v1+json", "application/vnd.docker.distribution.manifest.v2+json"}
+               if manifest["kind"] == "single-manifest" else
+               {"application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.list.v2+json"})
+    scanner.require(isinstance(value, dict) and value.get("digest") == expected_digest
+        and type(media_type) is str and value.get("mediaType") == media_type and media_type in allowed
+        and type(value.get("size")) is int and value["size"] == len(raw),
+        "published_image_descriptor_invalid")
+
+
 class PublishedImages:
     def __init__(self, audit, token, actor):
         scanner.require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9\[\]-]{0,99}", actor or "") is not None,
@@ -425,6 +437,27 @@ class PublishedImages:
                         "disposable_docker_context_required")
         return set(values)
 
+    def inspect_reference(self, reference):
+        image_id = self.audit.docker("image", "inspect", "--format", "{{.Id}}", reference)[1].decode("ascii").strip()
+        scanner.require(scanner.DIGEST.fullmatch(image_id), "published_image_identity_invalid")
+        repo_digests = scanner.parse_json(self.audit.docker("image", "inspect", "--format", "{{json .RepoDigests}}", reference)[1])
+        scanner.require(isinstance(repo_digests, list) and reference in repo_digests, "published_digest_correspondence_failed")
+        platform = self.audit.docker("image", "inspect", "--format", "{{.Os}}/{{.Architecture}}", reference)[1]
+        scanner.require(platform == b"linux/amd64\n", "published_platform_unqualified")
+        return image_id
+
+    def inspect_descriptor(self, reference, raw, expected_digest, image_id):
+        scanner.require(image_id == expected_digest, "published_image_identity_invalid")
+        value = scanner.parse_json(self.audit.docker("image", "inspect", "--format", "{{json .Descriptor}}", reference)[1])
+        pulled_descriptor(value, raw, expected_digest)
+
+    def require_containerd(self):
+        status = scanner.parse_json(self.audit.docker("info", "--format", "{{json .DriverStatus}}")[1])
+        scanner.require(isinstance(status, list) and len(status) <= 32
+            and all(isinstance(item, list) and len(item) == 2
+                    and all(isinstance(part, str) and len(part) <= 1024 for part in item) for item in status)
+            and ["driver-type", "io.containerd.snapshotter.v1"] in status, "published_image_model_unqualified")
+
     def prepare(self, digests):
         scanner.require(self.audit.docker("info", "--format", "{{.OSType}}")[1] == b"linux\n"
             and self.audit.docker("container", "ls", "--all", "--quiet")[1] == b"", "disposable_docker_context_required")
@@ -440,29 +473,37 @@ class PublishedImages:
             scanner.require(self.audit.docker("image", "inspect", "--format", "{{.Id}}", reference, allow_failure=True)[0] != 0,
                             "owned_image_namespace_not_empty")
             self.refs.append(reference)  # Cleanup also attempts a failed partial pull.
-            manifest = registry_manifest_bytes(self.docker("buildx", "imagetools", "inspect", "--raw", reference, timeout=60)[1],
-                                               digests[role])
+            root_raw = self.docker("buildx", "imagetools", "inspect", "--raw", reference, timeout=60)[1]
+            manifest = registry_manifest_bytes(root_raw, digests[role])
+            runtime_reference, runtime_raw = reference, root_raw
             if manifest["kind"] != "single-manifest":
                 child_reference = REPOSITORIES[role] + "@" + manifest["platformManifestDigest"]
-                child = registry_manifest_bytes(self.docker("buildx", "imagetools", "inspect", "--raw", child_reference, timeout=60)[1],
-                                                manifest["platformManifestDigest"])
+                runtime_raw = self.docker("buildx", "imagetools", "inspect", "--raw", child_reference, timeout=60)[1]
+                child = registry_manifest_bytes(runtime_raw, manifest["platformManifestDigest"])
                 scanner.require(child["kind"] == "single-manifest", "registry_manifest_invalid")
                 manifest["configDigest"] = child["configDigest"]
             self.docker("image", "pull", "--platform", "linux/amd64", "--quiet", reference, timeout=360)
-            image_id = self.audit.docker("image", "inspect", "--format", "{{.Id}}", reference)[1].decode("ascii").strip()
-            scanner.require(scanner.DIGEST.fullmatch(image_id) and image_id == manifest["configDigest"],
-                            "published_image_identity_invalid")
-            repo_digests = scanner.parse_json(self.audit.docker("image", "inspect", "--format", "{{json .RepoDigests}}", reference)[1])
-            scanner.require(isinstance(repo_digests, list) and reference in repo_digests, "published_digest_correspondence_failed")
-            platform = self.audit.docker("image", "inspect", "--format", "{{.Os}}/{{.Architecture}}", reference)[1]
-            scanner.require(platform == b"linux/amd64\n", "published_platform_unqualified")
+            image_id = self.inspect_reference(reference)
+            identity_model = "classic-config-digest"
+            if image_id != manifest["configDigest"]:
+                scanner.require(image_id == digests[role], "published_image_identity_invalid")
+                self.require_containerd()
+                self.inspect_descriptor(reference, root_raw, digests[role], image_id)
+                identity_model = "containerd-manifest-digest"
+                if manifest["kind"] != "single-manifest":
+                    runtime_reference = child_reference
+                    self.refs.append(runtime_reference)
+                    self.docker("image", "pull", "--platform", "linux/amd64", "--quiet", runtime_reference, timeout=360)
+                    image_id = self.inspect_reference(runtime_reference)
+                    self.inspect_descriptor(runtime_reference, runtime_raw, manifest["platformManifestDigest"], image_id)
             scanner.require(self.audit.docker("image", "inspect", "--format", "{{.Id}}", alias, allow_failure=True)[0] != 0,
                             "owned_image_namespace_not_empty")
             self.aliases.append(alias)
-            self.audit.docker("image", "tag", reference, alias)
+            self.audit.docker("image", "tag", runtime_reference, alias)
             scanner.require(self.audit.image_id(role) == image_id, "published_alias_mismatch")
             mapping.append({"role": role, "publishedReference": reference, "imageId": image_id,
-                            "localOwnedAlias": alias, "manifest": manifest})
+                            "localOwnedAlias": alias, "manifest": manifest,
+                            "runtimeReference": runtime_reference, "imageIdModel": identity_model})
         # Scanner DB operations have their own empty config, never package credentials.
         shutil.rmtree(self.auth)
         return mapping
