@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.readiness-verdict.v1",
-  "asOf": "2026-11-29T10:09:46Z",
+  "asOf": "2026-11-29T10:13:32Z",
   "verdict": "NO_GO_FOR_PRODUCTION_ACCEPTANCE",
   "sourceArtifactsQualified": true,
   "selectedReleaseSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
@@ -75,11 +75,12 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-11-29T10:09:46Z",
-    "activeSeconds": 39062,
-    "remainingSeconds": 220138,
+    "asOf": "2026-11-29T10:13:32Z",
+    "activeSeconds": 39185,
+    "remainingSeconds": 220015,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true
-  }
+  },
+  "handoffConsistencyCheck": "See actual Actions result for this immutable handoff commit; no result inferred before execution"
 }

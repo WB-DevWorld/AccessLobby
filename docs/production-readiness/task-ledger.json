@@ -1725,7 +1725,9 @@
         "final-reader-mixed-attempt-review",
         "final-publication-github-read-observer-review",
         "final-reader-publisher2-review",
-        "final-published-digest-source-projection-review"
+        "final-published-digest-source-projection-review",
+        "final-handoff-application-scope-review",
+        "final-handoff-consistency-workflow-review"
       ],
       "delivery_state": "SOURCE_REVIEW_AND_BOUND_DELTAS_QUALIFIED",
       "state_scope": "Finite independent source review and closed correction deltas; actual host/human acceptance is separate",
@@ -2122,7 +2124,10 @@
         "source18-operations-closure-evidence",
         "root-final-handoff-assembly-00f",
         "root-final-source00f-qualified-publication",
-        "root-final00f-artifact-qualification"
+        "root-final00f-artifact-qualification",
+        "final-handoff-application-scope-review",
+        "final-handoff-consistency-workflow-review",
+        "root-final-handoff-review-closure"
       ],
       "delivery_state": "SOURCE_AND_HANDOFF_RECONCILED_ENVIRONMENT_GATES_OPEN",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2246,7 +2251,10 @@
         "final-reader-publisher2-author",
         "final-reader-publisher2-review",
         "final-published-digest-source-projection-review",
-        "root-final00f-artifact-qualification"
+        "root-final00f-artifact-qualification",
+        "final-handoff-application-scope-review",
+        "final-handoff-consistency-workflow-review",
+        "root-final-handoff-review-closure"
       ],
       "delivery_state": "QUALIFIED_SOURCE_HANDOFF_COMPLETE_ACTUAL_OPERATIONS_GATES_OPEN",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2258,7 +2266,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-29T10:09:46Z",
+  "as_of": "2026-11-29T10:13:32Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -2432,7 +2440,7 @@
         "checkout": "d25ed49312438c8b6a728d310a57edf8b2c0baab"
       }
     },
-    "as_of": "2026-11-29T10:09:46Z",
+    "as_of": "2026-11-29T10:13:32Z",
     "historic_qualified_source": {
       "sha": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
       "tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
@@ -2452,7 +2460,12 @@
     "selection_manifest": "docs/releases/production-readiness-selected-2026-11-28.json",
     "selected_scope": "Source/artifacts for conditional controlled existing-staging rollout; no host/production acceptance",
     "staging_accepted": false,
-    "operations_ready": false
+    "operations_ready": false,
+    "handoff_consistency": {
+      "workflow": ".github/workflows/readiness-handoff.yml",
+      "result": "Read the actual Actions check attached to this immutable handoff commit; snapshot does not infer execution",
+      "sourceRuntimeChanged": false
+    }
   },
   "execution_dependency_catalog": {
     "ACTIVE_FIXTURE_APP": {

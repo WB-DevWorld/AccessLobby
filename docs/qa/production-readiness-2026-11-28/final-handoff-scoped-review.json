@@ -1,0 +1,39 @@
+{
+  "contract": "accesslobby.final-handoff-scoped-review.v1",
+  "reviewedCommit": "7c0dba63c71a2075906a1d01aa73cda571c5c96d",
+  "reviewedTree": "15afcaf7c5d43345920f2b69e50d72b0d26ed09b",
+  "source": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "applicationHandoff": {
+    "reviewer": "/root/final_application_review",
+    "result": "PASS_SCOPED_HANDOFF_SOURCE_ONLY",
+    "selectionBlob": "07d6b387a4a27bbca8daab7fb0c77928e757d3ba",
+    "batchBlob": "a8e2d9df5e7fa426581541b3d9b8feeb986df41a",
+    "archiveRecordBlob": "410d0d945b05324eb0c7bc362d3358252dd90919",
+    "scope": [
+      "Fivepinsandtypedroot/runtime/config identitiesagree",
+      "Six archive identifiers/hashes/producerattemptsjobsagree",
+      "No staleNOT_SELECTED; host/ops/prod flagsfalse",
+      "Preupgradeprivilegedrecovery andpost26.8humanMFA properlyordered",
+      "Existingfixtureproof/rev5/life1/grants/WordPressstatepreserved",
+      "Referenceconsumerinmemorystorageexplicit"
+    ],
+    "execution": false
+  },
+  "consistencyWorkflow": {
+    "reviewer": "/root/final_operations_review",
+    "result": "PASS_SOURCE_ONLY",
+    "workflowBlob": "0ce03aab7ef5135da5fbe927d2294769c15bea2e",
+    "scope": [
+      "Readonlypermissions,nopersistedcredentials",
+      "Runtimefilechangesrefused",
+      "45toolbytesSHA256/Gitblobverified",
+      "60taskdefinitions7fields preserved",
+      "Closedcanonicalclock summaryagreement/cleanworktree",
+      "Acceptanceandlivechangeflagsfalse"
+    ],
+    "directSourceParentRequiredForDepthTwo": true,
+    "execution": false
+  },
+  "finalMutationLimit": "Only actual review evidence, closed clock/task/verdict checkpoint and selected-source direct ancestry may change after this review; runtime, selection pins, execution batch and workflow remain byte-identical",
+  "liveChanges": false
+}
