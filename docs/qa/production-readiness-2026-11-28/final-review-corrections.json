@@ -1,0 +1,71 @@
+{
+  "contract": "accesslobby.final-review-corrections.v1",
+  "observed_at": "2026-11-29T07:49:36Z",
+  "parent_source": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+  "parent_tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
+  "parent_qualified_artifacts": "held-qualified-source-1b58c13.json",
+  "implementation_freeze": {
+    "sha": "776e7dd38b4608c2ba34685a587455ca82c4e6eb",
+    "tree": "367edf7aa532b7506b6196c60740ff62ba6d8f49",
+    "parent": "1b58c13dcae4cf6981af30b992a37790cf4a94db"
+  },
+  "fixed_findings": [
+    {
+      "id": "FINAL-RECEIPT-001",
+      "severity": "medium",
+      "source": "apps/api/src/account-sessions.ts",
+      "behavior": "Revalidateperson/provider/cutoff/SID and actualexpiry afterawaitedguards immediatelybeforebothendingCOMMITs; invalidfinalauthrollsbackreceipts/tombstones/history/retention",
+      "test": "ActualobservedPGcleanupwait: validactor expires, changedand idempotentretry retainprestatereceipt/history/audit; supportedSIDendingdeniesactor whileindependentpeerreceiptstaysactive",
+      "independent_review": "PASS_SOURCE_ONLY_CLOSURE; actualCIexecutionpending"
+    },
+    {
+      "id": "FINAL-OPS-001",
+      "source": "compose.dokploy.yaml",
+      "behavior": "ProtectedOPERATOR_MFA_REQUIREDpropagatesasproductionComposedefinition; defaultfalsepreserved",
+      "test": "ActualDockerComposerenderermatrix assertsabsent,false,true,invalidareforwardedunchanged inbothdefinitions; existingAPIconfigtestsrejectinvalid",
+      "independent_review": "PASS_SOURCE_ONLY_CLOSURE; actualCIexecutionpending"
+    }
+  ],
+  "docs": {
+    "freeze": {
+      "sha": "8d2a38640ef66a9b101917d47da0cae949731835",
+      "tree": "155c82a9678da160b19f1b5c0553d360a6cf5248",
+      "parent": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+      "unreferenced": true
+    },
+    "paths": [
+      "docs/adr/016-operator-controls-and-activation-jobs.md",
+      "docs/runbooks/operator-round-2.md"
+    ],
+    "finding": "APP-DOC-CREDENTIAL-SCOPE-26.8",
+    "result": "PASS_SCOPED_DOC_SOURCE_ONLY",
+    "closure_blob": "50ec9b7c74253fd5d9d879bcc73901feb810750c",
+    "behavior": "Owned26.8temporarycredential requires4rolesincludingmanage-realm, hasrealmwideconfiguration/clientpower; workerrestrictsclaimedjob inlogic, matchedengine/privatecleanupmandatory"
+  },
+  "unchanged": [
+    "15identitymigrations;007/008reserved",
+    "OIDCissuer/audiences/signature/PKCE/noncevalidation",
+    "ownedIAMsource/JRE/Guava/OSpins",
+    "rawmanifest/digest/platform/driver/scan/runtime/coverage/severity/privacy/cleanupfences",
+    "realm/SMTP settings and all live WordPress state",
+    "humanMFA/independent recovery before enforcement"
+  ],
+  "actual_test_execution": "NOT RUN at sourcefreeze; normalPRrequiredCI/mainCI/publishedauditmustqualifyresultingexactsource",
+  "release_selected": false,
+  "live_changes": false,
+  "production_ready": false,
+  "independent_closures": {
+    "receipt": {
+      "result": "PASS_SOURCE_ONLY_CLOSURE",
+      "blob": "ca37ce895a1d1087b9c16818df8cbe522e7d50b9"
+    },
+    "operations": {
+      "result": "PASS_SOURCE_ONLY_CLOSURE",
+      "blob": "bbe3702b224ed51209e1ddd8fbb2481cd281b6d5"
+    },
+    "docs": {
+      "result": "PASS_SCOPED_DOC_SOURCE_ONLY",
+      "blob": "50ec9b7c74253fd5d9d879bcc73901feb810750c"
+    }
+  }
+}

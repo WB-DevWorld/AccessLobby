@@ -1,0 +1,441 @@
+{
+  "contract": "accesslobby.independent-source-review.v0.1",
+  "review_id": "final-receipt-review",
+  "target": {
+    "repository": "WB-DevWorld/AccessLobby",
+    "branch_context": "main",
+    "source_commit": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+    "source_tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
+    "tree_response_truncated": false
+  },
+  "outcome": {
+    "status": "SOURCE_REVIEW_COMPLETE_WITH_MEDIUM_FINDING",
+    "critical_findings": 0,
+    "high_findings": 0,
+    "medium_findings": 1,
+    "release_review_gate": "open pending independent author fix, independent source closure review and appropriate validation; this exact source is not selected as final release"
+  },
+  "observed_review_interval": {
+    "active_start_utc": "2026-11-29T07:35:36.089Z",
+    "active_end_utc": "2026-11-29T07:39:20.442Z",
+    "active_seconds": 224.353,
+    "idle_wait_seconds": 0,
+    "description": "Observed finite review interval; no idle or environment waits were performed."
+  },
+  "evidence_authoring": {
+    "observed_start_utc": "2026-11-29T07:41:07.043Z",
+    "payload_frozen_utc": "2026-11-29T07:42:20.415Z",
+    "description": "Evidence-only authoring after finite review; repository blob upload completion is returned separately. This interval is not review time."
+  },
+  "method": {
+    "kind": "finite independent source review",
+    "read_access": "GitHub connector fetch_file pinned to full source commit and recursive tree pinned to full tree SHA",
+    "environment": "Executor failed/unavailable; functions JavaScript and remote GitHub connector used",
+    "tests_executed": [],
+    "mutations_during_review": [],
+    "delegation": "None by this reviewer",
+    "examination_limits": "Manifest distinguishes full source reads from selected wrapper/contract/test sections or test descriptions. Test inspection is not test execution."
+  },
+  "scope": [
+    "Session receipt issuance, binding, current admission and revocation",
+    "Own-person recorded app-session listing, ending, history, cursor scope, snapshots, idempotency and atomicity",
+    "Operator receipt inspection/ending transaction and stale snapshot gates",
+    "First-party web and independent reference-consumer receipt negotiation and protected request integration",
+    "Legacy/current encrypted web cookie envelope normalization and rollback behavior",
+    "Request-time actual expiry, outage fail-closed deadlines, coalescing, backward-clock handling and stale responses",
+    "Capability privacy, no-store private/auth responses, worker private/API/RSC cache exclusion"
+  ],
+  "positive_source_observations": [
+    {
+      "guard": "Receipt capabilities are random256-bit values stored by hash, matched to configured issuer/client and locked current person/SID/capability before checking or ending.",
+      "files": [
+        "apps/api/src/peer-sessions.ts",
+        "apps/api/migrations/005_peer_session_receipts.sql"
+      ]
+    },
+    {
+      "guard": "Issue/status/end recheck current stored capability/admission and actual wall-clock deadlines after relevant waits. Erased capabilities do not revive; first-ending marker conflict is fenced; exact own retry stays capability-bound.",
+      "files": [
+        "apps/api/src/peer-sessions.ts",
+        "apps/api/src/logout.ts",
+        "apps/api/src/request-authentication.ts"
+      ]
+    },
+    {
+      "guard": "Own/console endings bind opaque handles to the intended person and issuer/SID/client group, compare complete receipt metadata snapshots and atomically write removals and tombstones/history/audit. New receipt issuance is fenced by person locks.",
+      "files": [
+        "apps/api/src/account-sessions.ts",
+        "apps/api/src/session-inspection.ts"
+      ],
+      "exception": "Own end completion authentication gap is recorded as the medium finding below."
+    },
+    {
+      "guard": "Negotiation uses absent-only legacy fallback. Present malformed receipts and malformed/mixed receipt envelopes fail closed. New receipt cookies omit a usable top-level legacy token.",
+      "files": [
+        "apps/web/lib/session-receipt.ts",
+        "apps/web/lib/account-landing.ts",
+        "examples/reference-consumer/peer-sessions.mjs"
+      ]
+    },
+    {
+      "guard": "Both clients preserve hard local/receipt expiry, sticky confirmed denial and grace strictly below90seconds from the last successful validation baseline; awaited time consumes grace. Backward clocks fail unavailable.",
+      "files": [
+        "apps/web/lib/session-receipt.ts",
+        "examples/reference-consumer/peer-sessions.mjs"
+      ]
+    },
+    {
+      "guard": "Protected web reads do not write/delete session cookies. Reference checks retire only the captured local entry and recheck after asynchronous work. Capabilities remain encrypted HttpOnly web-cookie data or private server fields, without ordinary UI/log disclosure.",
+      "files": [
+        "apps/web/proxy.ts",
+        "apps/web/lib/current-identity.ts",
+        "examples/reference-consumer/peer-sessions.mjs",
+        "examples/reference-consumer/server.mjs",
+        "examples/reference-consumer/diagnostics.mjs"
+      ]
+    },
+    {
+      "guard": "Worker precaches only a neutral offline shell/icons and caches eligible content-hashed static build assets; private/API/RSC/mutating/cross-origin requests do not enter worker Cache Storage. Private/auth routes and server API reads use no-store.",
+      "files": [
+        "apps/web/lib/pwa-worker.ts",
+        "apps/web/next.config.ts",
+        "apps/web/app/sw.js/route.ts",
+        "apps/web/lib/current-identity.ts",
+        "examples/reference-consumer/server.mjs"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "RECEIPT-OWN-END-COMPLETION-AUTH",
+      "severity": "medium",
+      "title": "Own-session ending can commit after authenticating bearer expiry or SID ending during later database work",
+      "evidence_kind": "Source-proven transaction ordering; targeted real database reproduction recommended but not executed by reviewer",
+      "primary": {
+        "path": "apps/api/src/account-sessions.ts",
+        "blob_sha": "2e55a86dde0f985bdc90eca852d95495b9738665",
+        "lines": [
+          29,
+          31,
+          38,
+          40,
+          44,
+          46,
+          115,
+          120,
+          128,
+          143,
+          146,
+          148,
+          150
+        ]
+      },
+      "wrapper": {
+        "path": "apps/api/src/main.ts",
+        "blob_sha": "03c147517b8bb1d229418b571585bb69b870c8c1",
+        "lines": [
+          180,
+          183,
+          186,
+          187
+        ]
+      },
+      "existing_guard": "end() checks person status, provider link, cutoff, bearer expiry and authenticating SID through person() at115; expiry is checked at31/38 before later provider-link/revocation awaits. Receipt removal remains own-person and snapshot-bound.",
+      "missing_guard": "Neither end() COMMIT at128/150 repeats authentication inside its transaction after cleanup/snapshot/deletion/tombstone/history awaits. The wrapper's final auth read occurs after store commit and cannot roll it back.",
+      "interleaving": [
+        "Use a currently valid short-lived accesslobby-web actor and an already-listed own receipt whose expiry remains long enough.",
+        "Hold account_security_events ACCESS EXCLUSIVE in another PostgreSQL connection; start end() and prove it passed person() and is blocked on cleanup DELETE FROM account_security_events at120-122.",
+        "Allow bearer expiry, or commit supported SessionRevocations.revoke() for the authenticating actor SID, while the ending waits.",
+        "Release the blocker before database statement timeout.",
+        "Without a final transaction authentication check, receipt deletion and ending/history commit at150; main's later auth read rejects, yielding401 after persisted mutation."
+      ],
+      "impact": "A previously authorized bearer can complete own recorded-session deletion after it expires or its browser session ends, including another own browser/app group selected earlier. The API may report failure despite persisting deletion/history. No foreign-person deletion or stale-snapshot authority expansion was identified.",
+      "minimum_fix": [
+        "Repeat person(db,personId,actor,'update') immediately before both end() COMMITs.",
+        "Check safe-integer actual bearer expiry again after person()'s final awaited revocation query so the final guard's own waits cannot cross expiry.",
+        "Retain current provider/session/person checks, exact request validation, receipt snapshot checks, person issuance fence and removal/history atomicity. No broad architecture change is required."
+      ],
+      "targeted_regression": {
+        "file": "apps/api/test/account-sessions.test.ts",
+        "fixture": "Existing fixture() at15-23; blocker pattern at163-175. Real wait helpers blocked()/expires() in peer-session-completion.integration.test.ts at22-29 are suitable.",
+        "cases": [
+          "Still-valid actor expires in about2seconds; prove post-auth SQL blocking with pg_blocking_pids and waiting DELETE query, cross expiry, release blocker before5second timeout, expect401 and rollback.",
+          "Assert original receipt remains active and no ending/history rows persist, including cleanup rollback invariants.",
+          "Use the same actual wait with a supported authenticating SID ending and require401 with no deletion/history.",
+          "Cover idempotent retry completion authentication as well as changed=true ending."
+        ],
+        "coverage_gap": "Existing account authentication test at112 uses already-expired expiresAt:0 and does not cover expiry during later database work."
+      },
+      "disposition": "Independent author has received exact bounded recommendation; reviewer made no source changes. Closure remains open."
+    }
+  ],
+  "runtime_and_acceptance_limits": [
+    "No test suites, builds, browsers, devices, live hosts or published images were executed/inspected by this reviewer.",
+    "Existing real DB/HTTP test source was inspected only; execution evidence remains separate.",
+    "Cookie rollback assessment uses current envelope/source shape and its pre-receipt-extraction regression; no historical release was deployed or executed.",
+    "No universal immediate peer logout, full IAM device enumeration or external consumer acceptance is asserted.",
+    "Context supplied by root reports CI46236330931 and published-five-image audit46237878958 SUCCESS; those accepted results were not rerun or independently broadened by this review and remain evidence for their exact earlier source/images."
+  ],
+  "manifest": [
+    {
+      "path": "AGENTS.md",
+      "blob_sha": "2b3dda950064136e06c969583b9da0ad028e965e",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/api/src/peer-sessions.ts",
+      "blob_sha": "0c0af3c45229001c72274c9d878fd5d702f784b9",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/api/src/account-sessions.ts",
+      "blob_sha": "2e55a86dde0f985bdc90eca852d95495b9738665",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/api/src/session-inspection.ts",
+      "blob_sha": "1bcd3deb7cb1ee5f6b7c4611ee6112d33e69b31c",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/api/src/auth.ts",
+      "blob_sha": "8451660ca7f2468314d5d92bb7e60087d164b68c",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/api/src/request-authentication.ts",
+      "blob_sha": "f16ce7d17a44f38232096fb9d46262f2a3b959e7",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/api/src/logout.ts",
+      "blob_sha": "8e016b26d2d428abab25043b1725dd0af45cebd5",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/api/src/identity.ts",
+      "blob_sha": "6e2c2105aa8b6fce70decc75c1333d9bee8c55b1",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/api/src/invalidate-person-authentication.ts",
+      "blob_sha": "98cf226b00d6e8f5ce9456a30465ee34af818d2d",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/api/src/database.ts",
+      "blob_sha": "18c56087b0cd12b54a6e9650e3c1ccff64e230c4",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/api/src/person-controls.ts",
+      "blob_sha": "f35d4d570c26bfdeca05ded86e75b7d8a6ec1916",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/api/migrations/002_session_revocation.sql",
+      "blob_sha": "9e652903c5ca3703508ef1d355adc0bdbb49dab6",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/api/migrations/005_peer_session_receipts.sql",
+      "blob_sha": "639d112db72781e2fe102bf9234f2f4cda3d6bd3",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/api/migrations/015_session_inspection.sql",
+      "blob_sha": "087c9fc8f283a331d57ce140d41f426998079869",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/api/migrations/017_account_sessions.sql",
+      "blob_sha": "370f08bf02ae2cfef6bd2cf5cdf5baee508eb268",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/lib/session-receipt.ts",
+      "blob_sha": "6990877f4e6cee35d9b37878e47a2b0e0af43b47",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/lib/oidc.ts",
+      "blob_sha": "087d5c878f76f990189d69b6b11ed76c071f96ca",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/lib/current-identity.ts",
+      "blob_sha": "00ffb207699d77f14cf90e9afdc367c9a049fcdc",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/lib/account-landing.ts",
+      "blob_sha": "42d7827090f54877a8dc901981e489663ffe3a3d",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/lib/account-sessions.ts",
+      "blob_sha": "01faf18df5783cc90a59533ef57cabb757667d4a",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/proxy.ts",
+      "blob_sha": "4bf5d9eab8f99881ba796eb2f7946fccfb8934ed",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/next.config.ts",
+      "blob_sha": "879aaea22dedd3173d0622591898da698e55f936",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/lib/pwa-worker.ts",
+      "blob_sha": "92f23c7ec3b818696a3a99f008e5acbbd7726b4a",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/app/auth/login/route.ts",
+      "blob_sha": "f6740c991ca777a5bad73557c5483f6e5898b9cf",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/app/auth/callback/route.ts",
+      "blob_sha": "6f48bf5301c3ca88ecd0b4722c1d94e3e82c116a",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/app/auth/logout/route.ts",
+      "blob_sha": "700fc2c72514592f382d8eaa410f6186428b0281",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/app/sw.js/route.ts",
+      "blob_sha": "6039168ea03b3bfe224368a597c4e9a64fa07bfe",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/app/security/page.tsx",
+      "blob_sha": "c37832cb9bb1668608b30bbae25b7ddc67a0abde",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/app/security/history/page.tsx",
+      "blob_sha": "eb29b93fc66e73106de492105c4b822fc93554bd",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/app/security/action/route.ts",
+      "blob_sha": "84d93817645c20ff91bb23b6c0a30878a104a4b6",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/app/page.tsx",
+      "blob_sha": "6644789a8a510cdbe95360830517b7114c7050f2",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/app/layout.tsx",
+      "blob_sha": "06fad0f85d0fd87e3e3d2e8d1ec9a735c6fb376e",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/web/components/pwa-lifecycle.tsx",
+      "blob_sha": "f783b019d4b8f622864c8218305bda2c9cc33fb1",
+      "examination": "source file read"
+    },
+    {
+      "path": "examples/reference-consumer/peer-sessions.mjs",
+      "blob_sha": "eb5ede93ce19ad1df02a84ea34a726560ea414c2",
+      "examination": "source file read"
+    },
+    {
+      "path": "examples/reference-consumer/server.mjs",
+      "blob_sha": "26577feb5a69813dbb4bda00200a0958182ff3c4",
+      "examination": "source file read"
+    },
+    {
+      "path": "examples/reference-consumer/diagnostics.mjs",
+      "blob_sha": "93d9824ffc95751a0a1f3f9778c29a708350ebd4",
+      "examination": "source file read"
+    },
+    {
+      "path": "apps/api/src/main.ts",
+      "blob_sha": "03c147517b8bb1d229418b571585bb69b870c8c1",
+      "examination": "Receipt issue/status/end, browser ending, withPerson authentication wrapper/final response check, account session/history routes, no-store gates"
+    },
+    {
+      "path": "apps/api/src/applications.ts",
+      "blob_sha": "4601fd6461242ecd9eb29e282c3a9203abeb898c",
+      "examination": "allowedClient, entry, grant-expiry and owner-authentication sections used by receipt callbacks"
+    },
+    {
+      "path": "docs/integration-contract-v0.1.md",
+      "blob_sha": "84b67cb8c6d56ced3ef909d869f339880bc00d2d",
+      "examination": "Current request/session, receipts, own-session/history, privacy and rollback requirements"
+    },
+    {
+      "path": "apps/api/test/peer-session-completion.integration.test.ts",
+      "blob_sha": "76c2ef32aaccaf1316378c226ddf91d6bd883d10",
+      "examination": "Real DB wait helpers and issuance/status/end completion/interleaving assertions"
+    },
+    {
+      "path": "apps/api/test/request-authentication.integration.test.ts",
+      "blob_sha": "18367bce8bb4efe5eceedea79bddbdfc3e167481",
+      "examination": "Test descriptions for linked subject, actual expiry, SID revocation and self-logout completion"
+    },
+    {
+      "path": "apps/api/test/peer-sessions.integration.test.ts",
+      "blob_sha": "5f0236beb07ebb2ecfe4f8de0e74064ff460f3b9",
+      "examination": "Test descriptions for receipt binding/selective revocation, expiry/status/admission checks"
+    },
+    {
+      "path": "apps/api/test/session-inspection.integration.test.ts",
+      "blob_sha": "3766dff2eab4a505d72ac06388eac2d1f693d203",
+      "examination": "Test descriptions for scope, snapshot ending, atomicity, issuance race and target protection"
+    },
+    {
+      "path": "apps/api/test/account-sessions.test.ts",
+      "blob_sha": "81919bb61c7dc016b62f895f821d2d6d0a933feb",
+      "examination": "Complete own-scope, snapshot/idempotency, authentication, atomicity/concurrency and history assertions"
+    },
+    {
+      "path": "apps/web/test/session-receipt.test.ts",
+      "blob_sha": "e49b19d5bedfd260728bde7775550314dce51173",
+      "examination": "Negotiation, coalescing, sticky denials, grace/expiry, malformed/oversized responses, backward clock, capacity, encrypted/rollback envelopes and stale cookie response assertions"
+    },
+    {
+      "path": "apps/web/test/account-sessions.test.ts",
+      "blob_sha": "89979b7417b41a6e5a92c589e3fd4028fceab72d",
+      "examination": "Test descriptions for model scope, same-origin/current-person gates and uncertain reply handling"
+    },
+    {
+      "path": "apps/web/test/account-landing.test.ts",
+      "blob_sha": "2cea313e9053e50f5d76a1f130a84462373955c2",
+      "examination": "Callback receipt negotiation baseline, absence-only compatibility and malformed-present rejection assertions"
+    },
+    {
+      "path": "apps/web/test/pwa.test.ts",
+      "blob_sha": "a0ed1cfdfdcbefc8fc7b83c83504d39a62830344",
+      "examination": "Worker scope/no-store, neutral-only shell, private/API exclusion assertions"
+    },
+    {
+      "path": "apps/web/test/pwa-cache-resilience.test.ts",
+      "blob_sha": "d033a66dcabc4179edf940ba952b7400d266eb21",
+      "examination": "Private-document and API/RSC/cross-origin/mutating exclusion assertions at202-231 plus test descriptions"
+    },
+    {
+      "path": "apps/web/test/oidc-protocol.test.ts",
+      "blob_sha": "9a1104720088135c036cf01a53708164e0dfb5bd",
+      "examination": "Test descriptions for signed ID/access token and nonce/client/subject/SID binding"
+    },
+    {
+      "path": "examples/reference-consumer/test/peer-sessions.test.mjs",
+      "blob_sha": "fa5efce4c35616edbe3255abf867089307b72af2",
+      "examination": "Complete negotiation/privacy, local expiry, grace/timeout, malformed responses, sticky denial, coalescing/replacement and backwards-clock assertions"
+    },
+    {
+      "path": "examples/reference-consumer/test/peer-sessions.integration.test.mjs",
+      "blob_sha": "b4c068eafc7e1f9a1a4a12676114b9338a854cda",
+      "examination": "Test descriptions for genuine PKCE callback, pending account reconciliation, HTTP outage/timeout, absent-only fallback and signed expiry/SID binding"
+    }
+  ]
+}

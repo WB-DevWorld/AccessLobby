@@ -1,0 +1,127 @@
+{
+  "contract": "accesslobby.independent-source-closure.v0.1",
+  "review_id": "final-receipt-review-closure",
+  "closes_source_finding": "RECEIPT-OWN-END-COMPLETION-AUTH",
+  "prior_review": {
+    "source_commit": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+    "source_tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
+    "evidence_path": "docs/qa/production-readiness-2026-11-28/final-receipt-review.json",
+    "evidence_blob_sha": "74e56313ffbc99e9bb1dec2c9351181d7480f74c"
+  },
+  "target": {
+    "repository": "WB-DevWorld/AccessLobby",
+    "frozen_commit": "776e7dd38b4608c2ba34685a587455ca82c4e6eb",
+    "declared_parent": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+    "declared_tree": "367edf7aa532b7506b6196c60740ff62ba6d8f49",
+    "pinning": "Both files fetched by exact full frozen commit; returned blob SHAs match assigned frozen blobs. Parent/tree supplied by root and independent author."
+  },
+  "outcome": {
+    "status": "PASS_SOURCE_ONLY_CLOSURE",
+    "finding_source_status": "addressed",
+    "remaining_findings_in_scoped_change": [],
+    "runtime_status": "NOT_RUN",
+    "release_acceptance": "Not conferred by source closure; new-source CI/runtime validation remains separate."
+  },
+  "observed_review_interval": {
+    "active_start_utc": "2026-11-29T07:46:33.941Z",
+    "active_end_utc": "2026-11-29T07:47:48.438Z",
+    "active_seconds": 74.497,
+    "idle_wait_seconds": 0,
+    "description": "Finite review limited to the two frozen files and their differences from previously reviewed base; no idle waits."
+  },
+  "evidence_authoring": {
+    "observed_start_utc": "2026-11-29T07:47:48.438Z",
+    "payload_frozen_utc": "2026-11-29T07:47:48.438Z",
+    "description": "Evidence-only JSON authoring after source review; blob upload/readback times returned separately."
+  },
+  "method": {
+    "execution_environment": "Executor failed/unavailable",
+    "tools": "GitHub pinned file reads and functions JavaScript for source diff/manifest checks",
+    "source_changes_by_reviewer": [],
+    "refs_changed": [],
+    "issues_changed": [],
+    "live_changes": [],
+    "tests_executed": [],
+    "independence": "Fix and tests authored by separate agent; this reviewer made no source/test edits.",
+    "no_expanded_review": "No broad repeat review or unrelated changes inspected."
+  },
+  "manifest": [
+    {
+      "path": "apps/api/src/account-sessions.ts",
+      "base_blob_sha": "2e55a86dde0f985bdc90eca852d95495b9738665",
+      "reviewed_blob_sha": "131580542b1ff8d20c8c9b685c290b7406c0c95c",
+      "additions": 5,
+      "deletions": 0,
+      "scope": "Complete file and exact additive diff, centered on person() completion authentication and both end() commits"
+    },
+    {
+      "path": "apps/api/test/account-sessions.test.ts",
+      "base_blob_sha": "81919bb61c7dc016b62f895f821d2d6d0a933feb",
+      "reviewed_blob_sha": "f7258928cf462bacf39443ff27b8c194671cac67",
+      "additions": 72,
+      "deletions": 0,
+      "scope": "Complete file and exact additive diff; new real PostgreSQL wait, expiry rollback, idempotent retry and supported SID-ending test logic"
+    }
+  ],
+  "closure_analysis": [
+    {
+      "guard": "Final actual expiry after awaited authentication work",
+      "evidence": "Source47-49 repeats safe-integer/actual bearer expiry after provider-link query40-42 and revoked-SID query44-46. Expiry during those queries cannot be accepted by the helper."
+    },
+    {
+      "guard": "Exact idempotent ending completion",
+      "evidence": "Source131 reruns person(db,personId,actor,'update') immediately before idempotent COMMIT132. A retry cannot report success after expiry/SID ending while later cleanup or lookup waits."
+    },
+    {
+      "guard": "Changed ending completion and atomic rollback",
+      "evidence": "Source154 reruns the same helper immediately before changed-ending COMMIT155, after receipt deletion and tombstone/history insertions. Any failure throws inside the same transaction and reaches existing ROLLBACK."
+    },
+    {
+      "guard": "Retained authentication/scope guards",
+      "evidence": "Diff contains five additions and no deletions. Active person, provider link, current cutoff, browser SID, exact client/input, own-person binding, receipt snapshot and removal/history transaction remain intact."
+    },
+    {
+      "guard": "No new lock-order inversion identified",
+      "evidence": "Both final checks reacquire this transaction's already-held person UPDATE lock; no new application/provider-row lock or new connection checkout is introduced. Existing provider/revocation SELECTs remain reads. This addresses the bounded finding without an architectural rewrite."
+    }
+  ],
+  "regression_source_analysis": [
+    {
+      "case": "Actual post-authentication SQL wait",
+      "lines": [
+        17,
+        25,
+        201,
+        206
+      ],
+      "evidence": "waitForSecurityCleanup requires the owned blocker PID in pg_blocking_pids, wait_event_type Lock and exact DELETE FROM account_security_events query prefix; the test asserts the bearer remains valid when that wait is observed. This is not an already-expired input test."
+    },
+    {
+      "case": "Completion expiry on changed and idempotent branches",
+      "lines": [
+        184,
+        214
+      ],
+      "evidence": "Both retry=false and retry=true variants cross a three-second bearer deadline only after the real wait is observed, then release the blocker and require account_session_unauthorized401. The target receipt has its original longer expiry. Pre/post receipt/ending/history/audit counts and receipt status assert rollback; seeded31-day rows also prove opportunistic cleanup rolls back."
+    },
+    {
+      "case": "Supported authenticating SID ending while blocked",
+      "lines": [
+        216,
+        233
+      ],
+      "evidence": "The test ends the authenticating SID via SessionRevocations.revoke while cleanup is actually blocked and requires session_ended401 with unchanged mutation counts. Its target receipt uses a different SID, so the asserted active peer proves rejection did not merely invalidate the target or lose the independent receipt."
+    },
+    {
+      "case": "Timing/deadlock false-pass check",
+      "evidence": "The valid-at-observed-wait assertion fails if setup consumes the bearer life; expiry occurs within approximately three seconds after issuance, leaving nominal headroom before a five-second database statement timeout. Assertions require the exact authentication error, not an arbitrary timeout. The blocker does not lock revocation tables and the supported revocation path does not require the held person lock. Actual timing/compilation/runtime behavior still requires execution."
+    }
+  ],
+  "limits": [
+    "Tests, TypeScript compilation, PostgreSQL runtime interleavings and CI were not run by this reviewer.",
+    "This closes the confirmed medium finding at source level only; it does not claim actual-host/browser/device, deployment or image acceptance.",
+    "Existing successful CI/image proofs for1b58 remain scoped to their exact earlier source/images; they are not proofs for this frozen fix commit.",
+    "Review is confined to the two requested files; the prior finite review manifest and limits remain separately recorded.",
+    "No source, branch/ref, issue or live mutation was performed; only the requested unreferenced evidence blob is created."
+  ]
+}

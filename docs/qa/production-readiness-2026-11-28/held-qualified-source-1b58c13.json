@@ -1,0 +1,169 @@
+{
+  "contract": "accesslobby.held-qualified-source-evidence.v1",
+  "observed_at": "2026-11-29T07:44:20Z",
+  "source": {
+    "sha": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+    "tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
+    "pr": 94,
+    "head": "f848ca61f5386536b3390da2e8fec860716dcdc9",
+    "checkout": "1a0a9f1e8cc9e49d32854bd902bb9ba66c565ae5"
+  },
+  "artifactProof": {
+    "contract": "accesslobby.final-release-evidence-reader.v1",
+    "images": [
+      {
+        "configDigest": "sha256:16150fcfa9b788903df4b5ee4d9386c341f37552759344a10fd967e798a2341f",
+        "highCriticalCount": 0,
+        "imageId": "sha256:0a246d365213f3762acebb1fc5bd685313022e89adfb1db00c5e5c6207a5a87a",
+        "imageIdModel": "containerd-manifest-digest",
+        "platformManifestDigest": "sha256:0a246d365213f3762acebb1fc5bd685313022e89adfb1db00c5e5c6207a5a87a",
+        "reference": "ghcr.io/wb-devworld/accesslobby-api@sha256:92f4ad4db6f4a39c5d534583bb3ff5747a5b7b45bd42cb4999de3c1617e521e7",
+        "role": "api",
+        "runtimeReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:0a246d365213f3762acebb1fc5bd685313022e89adfb1db00c5e5c6207a5a87a",
+        "unknownVersionCount": 0
+      },
+      {
+        "configDigest": "sha256:667f79a488886fc0d76a342c69bf06da2219420ffce36639c0d7a6a526f7d5b9",
+        "highCriticalCount": 0,
+        "imageId": "sha256:6270cdde05dd2a24ac1c32cfabbdf907fa958e9bfdd3d882ba2070b5ee94963b",
+        "imageIdModel": "containerd-manifest-digest",
+        "platformManifestDigest": "sha256:6270cdde05dd2a24ac1c32cfabbdf907fa958e9bfdd3d882ba2070b5ee94963b",
+        "reference": "ghcr.io/wb-devworld/accesslobby-web@sha256:fab87655a825025dd7a0378b6a260991770deed2e915dcc77ff9282f6a943a50",
+        "role": "web",
+        "runtimeReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:6270cdde05dd2a24ac1c32cfabbdf907fa958e9bfdd3d882ba2070b5ee94963b",
+        "unknownVersionCount": 0
+      },
+      {
+        "configDigest": "sha256:854e1bd418602f9c4cb93c6a58ffcde8b705c9caa3d5fb1ea4b468dba99e46ce",
+        "highCriticalCount": 0,
+        "imageId": "sha256:076db58cbcf591e3b8c5348f425e0034e242217268325918d49d541b1de0f545",
+        "imageIdModel": "containerd-manifest-digest",
+        "platformManifestDigest": "sha256:076db58cbcf591e3b8c5348f425e0034e242217268325918d49d541b1de0f545",
+        "reference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:3d21e2cd826bfc65661b40defc9bbcfb221b092f579c54b33f2e6204ddb07510",
+        "role": "iam",
+        "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:076db58cbcf591e3b8c5348f425e0034e242217268325918d49d541b1de0f545",
+        "unknownVersionCount": 0
+      },
+      {
+        "configDigest": "sha256:9c8bc6d7ef9e6f0cd93a5fc7572490febab916e0de1304dd011c7c396c6201b1",
+        "highCriticalCount": 0,
+        "imageId": "sha256:5d533bddf9b206c9f729645be1b5593be611ea806980f3b0551dae490976530c",
+        "imageIdModel": "containerd-manifest-digest",
+        "platformManifestDigest": "sha256:5d533bddf9b206c9f729645be1b5593be611ea806980f3b0551dae490976530c",
+        "reference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:5b804a3418db47eb8eeaf37ca75199f182b9830cf48ec09dff6673580d57dcd0",
+        "role": "iam-gateway",
+        "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:5d533bddf9b206c9f729645be1b5593be611ea806980f3b0551dae490976530c",
+        "unknownVersionCount": 0
+      },
+      {
+        "configDigest": "sha256:dfacf809cc0fc02b592fe5acdcbe3951ca94bba0af5a72fa338869eda6975f6c",
+        "highCriticalCount": 0,
+        "imageId": "sha256:7563a3632f24a5140a72022c29d5e7dcf2de9d131e84d1ad0138c0ca3bbfeb5c",
+        "imageIdModel": "containerd-manifest-digest",
+        "platformManifestDigest": "sha256:7563a3632f24a5140a72022c29d5e7dcf2de9d131e84d1ad0138c0ca3bbfeb5c",
+        "reference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:180a0656a2edf373685307e57df2599a097d9f0eca403f968d7dddc897769736",
+        "role": "reference-consumer",
+        "runtimeReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:7563a3632f24a5140a72022c29d5e7dcf2de9d131e84d1ad0138c0ca3bbfeb5c",
+        "unknownVersionCount": 0
+      }
+    ],
+    "liveChanges": false,
+    "localArtifact": {
+      "archiveSha256Verified": "b42135c71d52aa5c2fdebf4771f94a85a9fee0b532b87dedd72d84dcf373bf85",
+      "id": 15300707389,
+      "reportSha256": "e78ca37b7ffd7dba84a21069475d11ff1a86491d2b93054771a9970a1af7b971"
+    },
+    "localImageAuditPassed": true,
+    "nativeArtifact": {
+      "archiveSha256Verified": "18dda716a116a805b2945bfab3c64d49de7129b64ba53c3dbb45c87cea328669",
+      "id": 15300328305,
+      "reportSha256": "d58f6969d27e629d591bb9941dee7bc7f9904b5cb04eff7eac0aa0394bf57e96"
+    },
+    "nativeRecovery": {
+      "actualCustomDumps": 2,
+      "actualLiveDatabaseUpgradeTested": false,
+      "actualNewStoreRestores": 2,
+      "actualOffhostServiceTested": false,
+      "actualRollbackStoreRestores": 2,
+      "cleanupPassed": true,
+      "fullInventoriesMatched": true,
+      "passed": true,
+      "productionRtoQualified": false,
+      "quiesceToVerifiedFreshIdentityMs": 41771,
+      "scope": "isolated_controlled_fixture_only"
+    },
+    "productionPromoted": false,
+    "promotionAuthorized": false,
+    "publicBaseline": {
+      "live": {
+        "httpStatus": 200,
+        "observedAt": "2026-11-29T07:36:26.212456+00:00",
+        "reportedVersion": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+        "status": "ok"
+      },
+      "ready": {
+        "httpStatus": 200,
+        "observedAt": "2026-11-29T07:36:26.582394+00:00",
+        "reportedVersion": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+        "status": "ready"
+      }
+    },
+    "publication": {
+      "appPublisher": {
+        "attempt": 1,
+        "imagesJobId": 141267831297,
+        "runId": 46237878958
+      },
+      "iamPublisher": {
+        "artifactArchiveDigest": "sha256:eeb361cdd6cef4dfdb6a87553a10fd4d6a3a9f98f663e1a31c24d5e9fe85dc89",
+        "artifactId": 15300157757,
+        "attempt": 1,
+        "jobId": 141264761548,
+        "manifestSha256": "f5bc14f55dcab28d24420f11f1b2208da646ad0209bc989473d044544864cbb8",
+        "runId": 46236879464,
+        "upstreamThemeAttempt": 1,
+        "upstreamThemeRunId": 46236330980
+      },
+      "upstreamCI": {
+        "attempt": 1,
+        "runId": 46236330931
+      }
+    },
+    "publishedArtifact": {
+      "archiveSha256Verified": "b6821f4fe81e1a04287d2a2a1504e08654e263044853fa1b47c4b3bbfac1e279",
+      "id": 15301015537,
+      "reportSha256": "c95d807028e502d5b35bc4a89a33c7d433f6855a0dcef2856960f803aba60017"
+    },
+    "publishedAuditPassed": true,
+    "readerPassed": true,
+    "readerPerformsScanning": false,
+    "releaseQualificationClaimFromReader": false,
+    "sourceSha": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+    "sourceTree": "0e67bb62821860142326d4f32e4dbe36b489e301"
+  },
+  "reader": {
+    "source": "cf5c4e0a9faea7fb4525a453bf7b46601c6b1bd6",
+    "run": 46238764590,
+    "job": 141270588068,
+    "sourceReview": "PASS_SOURCE_ONLY_TEMPLATE_AND_FILLED"
+  },
+  "artifactQualified": true,
+  "releaseSelected": false,
+  "holdFindings": [
+    {
+      "id": "FINAL-RECEIPT-001",
+      "scope": "ownsession end transaction",
+      "severity": "medium",
+      "status": "FIX_IN_PROGRESS",
+      "reason": "Authentication expiry during database await can be followed by mutation commit and only then outer401"
+    },
+    {
+      "id": "FINAL-OPS-001",
+      "scope": "Dokploy MFAsetting",
+      "status": "FIX_IN_PROGRESS",
+      "reason": "Dokploy Compose APIenvironment omitsMFArequiredsetting while operatorplan expectsprotectedpropagation; default mustremainfalse"
+    }
+  ],
+  "liveChanges": false,
+  "productionReady": false
+}
