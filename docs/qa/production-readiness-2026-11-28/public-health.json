@@ -47,6 +47,24 @@
           "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
         }
       }
+    },
+    {
+      "at": "2026-11-29T00:27:55Z",
+      "scope": "public direct HTTPS health/source only; no deployment or authenticated acceptance",
+      "results": [
+        {
+          "path": "/health/live",
+          "httpStatus": 200,
+          "status": "ok",
+          "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+        },
+        {
+          "path": "/health/ready",
+          "httpStatus": 200,
+          "status": "ready",
+          "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+        }
+      ]
     }
   ]
 }

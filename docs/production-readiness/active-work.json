@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-29T00:15:00Z",
-  "project_active_seconds": 16611,
-  "remaining_seconds": 242589,
+  "as_of": "2026-11-29T00:52:38Z",
+  "project_active_seconds": 17786,
+  "remaining_seconds": 241414,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -1202,9 +1202,9 @@
         "R6.03"
       ],
       "start": "2026-11-29T00:08:54Z",
-      "end": null,
-      "last_observed_at": "2026-11-29T00:15:00Z",
-      "state": "active",
+      "end": "2026-11-29T00:18:46Z",
+      "last_observed_at": "2026-11-29T00:18:46Z",
+      "state": "paused",
       "provenance": "Resume review of frozen production-only API image and actual native migration/API packaging proof"
     },
     {
@@ -1236,6 +1236,90 @@
       "last_observed_at": "2026-11-29T00:12:16Z",
       "state": "paused",
       "provenance": "Exact worker-observed production dependency assembly and isolated nativePG/API proof; twoactive intervals preserve90second gap; noDocker/liveclaim."
+    },
+    {
+      "interval_id": "/root-0088",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03"
+      ],
+      "start": "2026-11-29T00:27:13Z",
+      "end": "2026-11-29T00:28:06Z",
+      "last_observed_at": "2026-11-29T00:28:06Z",
+      "state": "paused",
+      "provenance": "Actual source8 production-only Docker API migration/CLI/startup/identity gate passed; resume verified artifact review"
+    },
+    {
+      "interval_id": "/root-0089",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-29T00:30:49Z",
+      "end": "2026-11-29T00:30:49Z",
+      "last_observed_at": "2026-11-29T00:30:49Z",
+      "state": "paused",
+      "provenance": "Actual full image-audit result returned failure; resume precise sanitized finding inspection"
+    },
+    {
+      "interval_id": "/root-0090",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-29T00:37:42Z",
+      "end": null,
+      "last_observed_at": "2026-11-29T00:52:38Z",
+      "state": "active",
+      "provenance": "Environmentready; resume concrete actual-image CVE remediation coordination, preserve source8 and all worktrees"
+    },
+    {
+      "interval_id": "/root/node_runtime_remediation-remediation-01",
+      "worker": "/root/node_runtime_remediation",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-29T00:38:42Z",
+      "end": "2026-11-29T00:47:33Z",
+      "last_observed_at": "2026-11-29T00:47:33Z",
+      "state": "paused",
+      "provenance": "Finite agent report and source proof; 13 focused tests/source preparation only; actual Docker remains unrun."
+    },
+    {
+      "interval_id": "/root/node_image_fix_review-01",
+      "worker": "/root/node_image_fix_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.02"
+      ],
+      "start": "2026-11-29T00:49:34Z",
+      "end": "2026-11-29T00:50:42Z",
+      "last_observed_at": "2026-11-29T00:50:42Z",
+      "state": "paused",
+      "provenance": "Independent finite five-file Node delivery/workflow review,13 focused tests; no actual image clearance."
+    },
+    {
+      "interval_id": "/root/guava_remediation_path-research-01",
+      "worker": "/root/guava_remediation_path",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-29T00:41:21Z",
+      "end": "2026-11-29T00:50:29Z",
+      "last_observed_at": "2026-11-29T00:50:29Z",
+      "state": "paused",
+      "provenance": "Finite primary-source Guava remediation research and artifact/POM verification; source build/runtime not performed in this interval."
     }
   ],
   "checkpoints": [
@@ -2361,6 +2445,195 @@
       "worker": "/root",
       "operation": "observe",
       "note": "Source8 finite reviews and180script/74scanner/6helper tests complete; real-image/native final-head qualification pending; prepare immutable source payload"
+    },
+    {
+      "as_of": "2026-11-29T00:18:46Z",
+      "project_active_seconds": 16837,
+      "remaining_seconds": 242363,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 16190,
+        "/root/api_production_packaging": 659,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "pause",
+      "note": "Exact source8 a6d95e0/treefadb590 pushed and equal-tree merge verified; exclude unattended CI while all implementation workers are complete"
+    },
+    {
+      "as_of": "2026-11-29T00:27:13Z",
+      "project_active_seconds": 16837,
+      "remaining_seconds": 242363,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 16190,
+        "/root/api_production_packaging": 659,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "resume",
+      "note": "Actual source8 production-only Docker API migration/CLI/startup/identity gate passed; resume verified artifact review"
+    },
+    {
+      "as_of": "2026-11-29T00:28:06Z",
+      "project_active_seconds": 16890,
+      "remaining_seconds": 242310,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 16243,
+        "/root/api_production_packaging": 659,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "pause",
+      "note": "Actual Docker API artifact verified and current public health/source refreshed; exclude unattended final image-audit wait"
+    },
+    {
+      "as_of": "2026-11-29T00:30:49Z",
+      "project_active_seconds": 16890,
+      "remaining_seconds": 242310,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 16243,
+        "/root/api_production_packaging": 659,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "resume",
+      "note": "Actual full image-audit result returned failure; resume precise sanitized finding inspection"
+    },
+    {
+      "as_of": "2026-11-29T00:30:49Z",
+      "project_active_seconds": 16890,
+      "remaining_seconds": 242310,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 16243,
+        "/root/api_production_packaging": 659,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "pause",
+      "note": "Environment reconnect: close at last observed boundary; unknown root tail/startup interval is waived, not charged"
+    },
+    {
+      "as_of": "2026-11-29T00:37:42Z",
+      "project_active_seconds": 16890,
+      "remaining_seconds": 242310,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 16243,
+        "/root/api_production_packaging": 659,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "resume",
+      "note": "Environmentready; resume concrete actual-image CVE remediation coordination, preserve source8 and all worktrees"
+    },
+    {
+      "as_of": "2026-11-29T00:39:22Z",
+      "project_active_seconds": 16990,
+      "remaining_seconds": 242210,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 16343,
+        "/root/api_production_packaging": 659,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "observe",
+      "note": "Resume preserved concrete Node/IAM/OS CVE lanes after reconnect; record complete image reports and vendor-primary distinction without waivers"
     }
   ],
   "accounting_corrections": [
@@ -2371,6 +2644,12 @@
     {
       "recorded_at": "2026-11-28T20:45:00Z",
       "note": "Failed secondary review turns after 19:57:14 (self_service) and 20:37:26 (acceptance) have no reliably reported ending. Their unmeasured tails are excluded from worker effort. They do not count as completed independent reviews. No completed work was inferred from those failures."
+    },
+    {
+      "kind": "unmeasured_root_tail_and_reconnect_waived",
+      "from": "2026-11-29T00:30:49Z",
+      "to_observed": "2026-11-29T00:37:24Z",
+      "reason": "No inferred root work or startup charge. Independent exact worker intervals may cover parts of this gap when returned."
     }
   ]
 }

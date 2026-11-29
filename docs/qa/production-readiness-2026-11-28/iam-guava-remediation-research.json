@@ -1,0 +1,340 @@
+{
+  "task": "Read-only Guava CVE-2026-102554 remediation path for AccessLobby IAM source8",
+  "status": "NO_RELEASED_KEYCLOAK_FIX_FOUND; OWNED_SOURCE_BUILD_CANDIDATE_REQUIRES_ROOT_REVIEW_AND_QUALIFICATION; RELEASE_HOLD_UNCHANGED",
+  "observed_active_intervals": [
+    {
+      "start_utc": "2026-11-29T00:41:21Z",
+      "end_utc": "2026-11-29T00:50:29Z",
+      "seconds": 548,
+      "scope": "Active primary-source research, source/POM/artifact inspection, report writing; no user-response or unattended wait interval"
+    }
+  ],
+  "implemented": false,
+  "no_mutations": [
+    "No repository/worktree changes",
+    "No GitHub writes",
+    "No live IAM, DNS, credentials, session, realm, deployment, or WordPress changes",
+    "No OCI inspection duplicated",
+    "No scanner ignore, VEX waiver, JAR swap, Guava deletion, or security-check change"
+  ],
+  "decision": {
+    "supported_one_property_override": false,
+    "reason": "Keycloak26.7.5 root imports flattened io.quarkus.platform:quarkus-bom:3.33.4. It has no Guava property or explicit managed Guava version. google.guava.version was deliberately removed by upstream97a37f565e5fc02e2256fb488b0135efb8d9629b. Defining -Dguava.version or -Dgoogle.guava.version therefore does not override the literal33.5.0-jre in the imported published BOM.",
+    "vendor_supported_released_server_patch": "Not found in the checked official Keycloak releases/actual container results or compatible published Quarkus patch BOMs. Keycloak issue54855 remains open. This is a bounded observed finding, not a guarantee that no future/private vendor artifact exists.",
+    "recommended_now": "Preserve release HOLD. Root has selected26.8.2 as the source-build candidate because26.8.1 addresses a separate STARTTLS issue relevant to existing SMTP587 (that separate CVE is owned by the OS/IAM lanes, not independently verified here). Do not ship26.7.5 merely because Guava is patched or scanner passes. Use a separately named, pinned, AccessLobby-maintained26.8.2 source build; this is not a vendor-supported Keycloak release.",
+    "future_minimal_candidate": "Clean source build of exact Keycloak26.8.2 commite514445f9dcdabc5bdcf67cab56c1e49655de067. Retain quarkus.version=3.40.1.1 and quarkus.build.version=3.40.1.1. Add one reviewed explicit root dependencyManagement block selecting com.google.guava:guava:33.7.2-jre and com.google.guava:failureaccess:1.0.3, preserving current Guava exclusions for jsr305/listenablefuture and all other Quarkus/Keycloak dependencies. This uses standard Maven dependency management, not an existing supported Keycloak configuration property. No Quarkus source fork is needed. Maintenance/support ownership and full qualification belong to AccessLobby.",
+    "companion_caveat": "A Guava-only override is not a complete reproduction of the published Guava runtime dependency graph: all checked platform BOMs force failureaccess1.0.1, while fixed Guava declares1.0.3. This is a resolution mismatch, not proof that1.0.1 is incompatible. Choose1.0.3 or explicitly qualify the retained companion. Annotation artifacts are also managed by the platform; inspect and qualify their effective resolution instead of silently changing the entire platform."
+  },
+  "primary_findings": [
+    {
+      "finding": "Google advisory confirms all editions affected through33.7.1; releasev33.7.2 publishes33.7.2-jre and links the fix. Keep the current HIGH gate unchanged although the original Google advisory uses Moderate severity.",
+      "urls": [
+        "https://github.com/google/guava/security/advisories/GHSA-xxph-c9ww-hj94",
+        "https://github.com/google/guava/releases/tag/v33.7.2"
+      ]
+    },
+    {
+      "finding": "Exact Guava source tag666338cc49d5686c07e3e4d17f0aa1cec25a2be6; fixa0d0c36432c4cc7aa4b5063bab9f20d3d18fe9fc caps initial deserialization allocations at256 in CompactHashMap, CompactHashSet and MapMakerInternalMap; upstream also adds JRE/Android regression tests.",
+      "urls": [
+        "https://github.com/google/guava/commit/a0d0c36432c4cc7aa4b5063bab9f20d3d18fe9fc"
+      ]
+    },
+    {
+      "finding": "Fixed Central JRE artifact was actually downloaded and inspected:3057659bytes, embedded version33.7.2-jre, SHA256b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c, SHA512bd663dc02f2293a552d82829518435b8cfcd77b7c73eeb638aef93918ef7613ad2a869003b09d1afb4446fa74308041daa7a6aea85c1bedb17db1f5f0c2c5c0b exactly matches published Central.sha512. Signature.asc was retrieved but its trust chain was NOT verified.",
+      "urls": [
+        "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.7.2-jre/guava-33.7.2-jre.jar",
+        "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.7.2-jre/guava-33.7.2-jre.jar.sha512"
+      ]
+    },
+    {
+      "finding": "Fixed Guava POM+parent declare failureaccess1.0.3, empty listenablefuture9999.0-empty-to-avoid-conflict-with-guava, jspecify1.0.1, error_prone_annotations2.50.0 and j2objc-annotations3.1. Google release identifies failureaccess as its one runtime dependency. Current Quarkus BOM excludes listenablefuture/jsr305 and manages older annotations. Preserve exclusions; do not delete runtime libraries to quiet scanner.",
+      "urls": [
+        "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.7.2-jre/guava-33.7.2-jre.pom",
+        "https://repo.maven.apache.org/maven2/com/google/guava/guava-parent/33.7.2-jre/guava-parent-33.7.2-jre.pom"
+      ]
+    },
+    {
+      "finding": "Actual fetched published platform BOMs:3.33.4 and latest same-stream3.33.4.2 both Guava33.5.0-jre;3.40.1.1 and3.40.1.2 both33.6.0-jre; all four failureaccess1.0.1. Current Keycloak main root points to3.40.1.2. No supported same-stream one-property fix found. A Quarkus4 upgrade would be an unrelated major runtime/framework decision and is not recommended by this task.",
+      "urls": [
+        "https://repo.maven.apache.org/maven2/io/quarkus/platform/quarkus-bom/3.33.4.2/quarkus-bom-3.33.4.2.pom",
+        "https://repo.maven.apache.org/maven2/io/quarkus/platform/quarkus-bom/3.40.1.2/quarkus-bom-3.40.1.2.pom",
+        "https://raw.githubusercontent.com/keycloak/keycloak/26.7.5/pom.xml",
+        "https://raw.githubusercontent.com/keycloak/keycloak/main/pom.xml"
+      ]
+    },
+    {
+      "finding": "UpstreamKeycloak97a37f565e5fc02e2256fb488b0135efb8d9629b removed google.guava.version and root managed Guava in favor of Quarkus alignment. Its older security override is therefore historical evidence, not an existing supported property.",
+      "urls": [
+        "https://github.com/keycloak/keycloak/commit/97a37f565e5fc02e2256fb488b0135efb8d9629b"
+      ]
+    },
+    {
+      "finding": "Quarkus security source changebc5c7b25f8095cefeb38433eade9de79d57a4413 added Guava33.7.2 management, but41551cdb40c64122d1f44dc95599d8df5aa410b4 reverted duplicate application-BOM declaration. Crucial: maintainer discussion57493 says Guava is already managed via imported bootstrap BOM, so the correct upstream property is independent-projects/bootstrap/pom.xml guava.version; this revert is NOT evidence of incompatibility or rejection of the security fix. Published flattened BOMs, not only source, determine consumers.",
+      "urls": [
+        "https://github.com/quarkusio/quarkus/commit/bc5c7b25f8095cefeb38433eade9de79d57a4413",
+        "https://github.com/quarkusio/quarkus/pull/57515",
+        "https://github.com/quarkusio/quarkus/pull/57493#issuecomment-6191828544"
+      ]
+    },
+    {
+      "finding": "Keycloak issue54855 explicitly reports26.8/main/26.6 affected via Quarkus3.40.1.1. Contributor reachability opinions are not a published patched artifact and do not satisfy this project full-CVE gate. No waiver recommended. No Google-maintained33.5 backport found in checked official releases.",
+      "urls": [
+        "https://github.com/keycloak/keycloak/issues/54855",
+        "https://api.github.com/repos/keycloak/keycloak/issues/54855/comments"
+      ]
+    }
+  ],
+  "compatibility_license_provenance": {
+    "java": "GuavaJRE33.7.2 requires Java8+; inspected CompactHashMap.class major52 confirms Java8 bytecode. Manifest Build-Jdk-Spec21 is build provenance, not minimum runtime. Keycloak official26.7.5 container is JVM/OpenJDK21, so there is no demonstrated Java baseline conflict.",
+    "api": "Google README promises binary compatibility for non-Beta APIs; @Beta/private/internal/serialized behavior has no blanket guarantee. This is supporting evidence, not Keycloak compatibility acceptance.",
+    "license": "Guava parent POM Apache2.0; actual JAR contains META-INF/LICENSE SHA256cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30. Keycloak LICENSE.txt has the same Apache2.0 hash. Preserve upstream license, third-party notices/source links; mark any local build as modified and preserve upstream provenance; do not relabel it official Keycloak.",
+    "reproducible_build": "Pin Keycloak source commit/archive hash, reviewed minimal patch hash, upstream wrapper/Maven/JDK/builder/runtime image digests, Maven artifact hashes, source date/build flags and all resolved runtime/build dependency coordinates. Generate dependency tree/effective POM and SBOM from clean build, publish immutable internal image digest plus build attestation. Validate upstream signature trust separately; Central checksum match alone is not a signature verification."
+  },
+  "required_candidate_qualification_not_performed": [
+    "Root review of the explicit source-build exception/ownership; no local build is selected or deployed by this report.",
+    "Clean wrapper-based Keycloak source build without weakening/skipping required project checks; inspect effective POM/dependency tree for runtime and augmentation/deployment paths, confirming exactly one Guava33.7.2-jre and intended failureaccess/annotation versions, and no affected nested/shaded/duplicate Guava.",
+    "Reproduce upstream bounded-memory deserialization regression against the actually packaged candidate under a strict isolated heap/time limit; no attack against live service.",
+    "Build actual linuxamd64 production JVM image pinned to a maintained OS/JDK base; scan full OS+Java inventory with unchangedHIGH/CRITICAL gate. Guava source override does not fix sqlite/JDK/CA RPM issues.",
+    "Run existing real IAM native-environment proofs against the candidate: isolated PostgreSQL restore,26.7.4-to26.8.2-candidate upgrade with durable subject continuity, Code+PKCE login, issuer/audience/JWKS validation, reviewed client provisioning/readback, admission, logout/backchannel/receipt sessions, MFA/stepup, required actions/email verification, private-admin/gateway denials and existing theme/provider behavior.",
+    "Exercise restart/recreation and backup/restore; prove rollback by restoring a pre-upgrade database to old image rather than assuming backward schema compatibility. Capture exact image IDs/digests, migrations, timings and acceptance evidence.",
+    "This project uses the JVM Keycloak distribution. This report does not propose a GraalVM/native-executable replacement or claim any such build is qualified."
+  ],
+  "coordination_observed_not_independently_reperformed": {
+    "agent": "/root/iam_os_triage_resume",
+    "official26.7.5_linuxamd64": "sha256:6529db34610ce6328824218dce3bbe55c4ba4757bc5c8a09b5a4c746e28b6e9d; Guava33.5.0-jre JARSHA2561e301f0c52ac248b0b14fdc3d12283c77252d4d6f48521d572e7d8c4c2cc4ac7",
+    "official26.8.2-3_linuxamd64": "sha256:75b5c435a83b530caba5923922f93d47b2e3f8b4ad9e79200581122996653e55; Guava33.6.0-jre JARSHA256dc573e1fca4fd5454f4a5fd3d7da2df03002876a4175bafc14a95980dd7713b3; OS/JDK/CA/pcre fixes do not supply Guava patch"
+  },
+  "source_cache_manifest": [
+    {
+      "file": "26.8.2-source-manifest.json",
+      "bytes": 3288,
+      "sha256": "722d455cf51e06e668cdd125005c727a5dc0841a4eca706257d7a4aec6dbda88"
+    },
+    {
+      "file": "artifact-manifest.json",
+      "bytes": 23043,
+      "sha256": "7de4a759613b5f392d2cb7d8427d1b34c42f59d70a7917783ccd93fa4ede54c7"
+    },
+    {
+      "file": "failureaccess-1.0.3.pom",
+      "bytes": 5560,
+      "sha256": "c54beff37f6d42d43e14722d54a522c9ad51ef97fc5b79277e62a3ebf882f3bb"
+    },
+    {
+      "file": "fetch-manifest.json",
+      "bytes": 2446,
+      "sha256": "d4f1bc0da853541b14d5ee085c5604affd90ffac4431452a89a18390ce69f7eb"
+    },
+    {
+      "file": "guava-33.7.2-jre.jar",
+      "bytes": 3057659,
+      "sha256": "b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c"
+    },
+    {
+      "file": "guava-33.7.2-jre.jar.asc",
+      "bytes": 488,
+      "sha256": "a8fae73e59a3921fbf242b8d6aa6d4e46c42927ea625db5065038c25189fb130"
+    },
+    {
+      "file": "guava-33.7.2-jre.jar.sha512",
+      "bytes": 128,
+      "sha256": "335c11afce5adf78850259df4b8a4b47f1edcd0bbbd7d06995bef56d8fd48d5d"
+    },
+    {
+      "file": "guava-33.7.2-jre.pom",
+      "bytes": 9732,
+      "sha256": "5d1501a97230f90df54ea33164831a61c6714a8b2a4c6a04e90bb729581bbabc"
+    },
+    {
+      "file": "guava-33.7.2-readme.md",
+      "bytes": 6290,
+      "sha256": "f69cda1625109614effa96711d6b6becd8f1d38a72e9c85bca4534385435abc4"
+    },
+    {
+      "file": "guava-fix-commit.json",
+      "bytes": 25925,
+      "sha256": "4b8ffdfc17c388a516dbd213ddaa594f76b3e0d11e9bc7475f3a17fb168b1741"
+    },
+    {
+      "file": "guava-parent-33.7.2-jre.pom",
+      "bytes": 30059,
+      "sha256": "a81570d53c8710355e0216a4405afa93834b17c4cdd0ed9aa8beede3a132bbbe"
+    },
+    {
+      "file": "guava-source-ref.json",
+      "bytes": 335,
+      "sha256": "11a4942ad4aa0628ef8bcfb5c33e189a4ed7df36a71210522d5926d73658a187"
+    },
+    {
+      "file": "keycloak-26.7.5-building.md",
+      "bytes": 3888,
+      "sha256": "0966bcd7afefffb2c4eae6ff3f5eb37748031eaa9b83451916f6d69585f28c60"
+    },
+    {
+      "file": "keycloak-26.7.5-license.txt",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "file": "keycloak-26.7.5-runtime-pom.xml",
+      "bytes": 30172,
+      "sha256": "f0e455be7295cceb27b8b7828425d29e93bee3a4c3f050c065133a88d05d52f3"
+    },
+    {
+      "file": "keycloak-26.7.5-tree.json",
+      "bytes": 4702844,
+      "sha256": "1a1e248a0ea5ee0444393597b13cb49c9e08a0082c6c9a4756adc66f1f5f50d4"
+    },
+    {
+      "file": "keycloak-26.8.2-building.md",
+      "bytes": 3888,
+      "sha256": "0966bcd7afefffb2c4eae6ff3f5eb37748031eaa9b83451916f6d69585f28c60"
+    },
+    {
+      "file": "keycloak-26.8.2-runtime-pom.xml",
+      "bytes": 30258,
+      "sha256": "bbeb439ab0ff1e6620e77149e6fa69226677b8950e678cb9c7f16ae1eeb3c934"
+    },
+    {
+      "file": "keycloak-26.8.2-source-ref.json",
+      "bytes": 343,
+      "sha256": "8fecc3a0cb8faa06b418f5bce8884d417955b77f65623c2a46bbd82171bf6714"
+    },
+    {
+      "file": "keycloak-26.8.2-wrapper.properties",
+      "bytes": 168,
+      "sha256": "488e1b3f2e641779d4636abf9390845f901e64607261bc3c0b0bfe4fe96e6706"
+    },
+    {
+      "file": "keycloak-guava-54110-comments.json",
+      "bytes": 3348,
+      "sha256": "38f57eafa1491b40b01d716981c84b1c597ecff4e816ba485106d4cc67a1bdab"
+    },
+    {
+      "file": "keycloak-guava-54855-comments.json",
+      "bytes": 1841,
+      "sha256": "077af53cb037bc412b5dc8561d37821a1dd9373e2eaa0f380ee100fa5fbbb99c"
+    },
+    {
+      "file": "keycloak-guava-54855.json",
+      "bytes": 11544,
+      "sha256": "7bdf8a47d1d0e3480dbfa6083a4b3892a8abfdddd97697393d03782aeb236691"
+    },
+    {
+      "file": "keycloak-guava-55290-comments.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "file": "keycloak-guava-alignment-commit.json",
+      "bytes": 7451,
+      "sha256": "d5ed9d9f335716f61e5e2bef7347603db268a7f350a22ef36f1e16d9a7ded356"
+    },
+    {
+      "file": "keycloak-guava-commits.json",
+      "bytes": 54655,
+      "sha256": "30a31520a439a1264910f4127ec8451e3c26107bfbc211c335f95e0685490685"
+    },
+    {
+      "file": "keycloak-guava-issues.json",
+      "bytes": 113186,
+      "sha256": "fff71625b6f8cf2a09e17a7995ea459e58da2f58b2fc96c727ceb74231d581a1"
+    },
+    {
+      "file": "keycloak-main-pom.xml",
+      "bytes": 89401,
+      "sha256": "f56b0a5e8326c1ad3144c7e2b20e71918749b9952f7cace5d19fe39b22fc2a8e"
+    },
+    {
+      "file": "keycloak-source-ref.json",
+      "bytes": 343,
+      "sha256": "0a27b9739fd032fa7d2c2503d77e75ad79dbf513eafbe2ca98c5d5ef0bb74881"
+    },
+    {
+      "file": "parallel-fetch-manifest.json",
+      "bytes": 7489,
+      "sha256": "56fd4ec6dc1e11e5c63c3e585df9b030b4fdb79e787a2cd21bbf368b71ccec5a"
+    },
+    {
+      "file": "quarkus-3.33.4.2.pom",
+      "bytes": 409161,
+      "sha256": "64157b2fb230247939bd665770109dc2f17cb792787366eb717b7f641ab67796"
+    },
+    {
+      "file": "quarkus-3.40.1.2.pom",
+      "bytes": 418280,
+      "sha256": "a0c4bb9a4e254a1403ebfc992c3b47b66b27c3f964b58839a22fa2c624e06e2c"
+    },
+    {
+      "file": "quarkus-guava-commits.json",
+      "bytes": 155349,
+      "sha256": "036d510176ce0e16abcefad65157f91270fab6421d3fb82c5bb0241be79d602a"
+    },
+    {
+      "file": "quarkus-main-bom.xml",
+      "bytes": 325036,
+      "sha256": "c77db938da78e40a2df02ade65f67285c670f2f10b75834454cb6867d85d7ba9"
+    },
+    {
+      "file": "quarkus-manage-guava-commit.json",
+      "bytes": 6681,
+      "sha256": "e601faa5782c9e52c7af892ad5a6e0941f5921d71eefeb9fa3a950c6c46dcc6e"
+    },
+    {
+      "file": "quarkus-platform-metadata.xml",
+      "bytes": 13492,
+      "sha256": "07fd12eb1aad7b595a30d480f9f3b028975eefa916d71098a60bdf2019c9beab"
+    },
+    {
+      "file": "quarkus-revert-comments.json",
+      "bytes": 5485,
+      "sha256": "7b7abc2515910b69136d148bf777af18141da625b2620ad3942bc2057426e960"
+    },
+    {
+      "file": "quarkus-revert-guava-pr.json",
+      "bytes": 18694,
+      "sha256": "b5edfb792fb38397f6f9581a4c5195cbfc024e96db2168f7797eaeeb80275a18"
+    },
+    {
+      "file": "quarkus-revert-reason-comments.json",
+      "bytes": 87894,
+      "sha256": "fe8d11bb952e07fba433adf8e999f32de7774fe9431137752765455c75df7d79"
+    },
+    {
+      "file": "research-fetch-manifest.json",
+      "bytes": 11195,
+      "sha256": "95a207c5f8c239dbbdb28833f373fa423ba440c0617f38554a61d83762bd8d3e"
+    },
+    {
+      "file": "vendor-position-manifest.json",
+      "bytes": 12271,
+      "sha256": "ac63833f73f7ea273175728c07a9ed3ca31ac96d7f3b9b28cf2b69357500b9f0"
+    }
+  ],
+  "limits": [
+    "No full effective-POM/source build, runtime, OCI scan, Keycloak upgrade, native acceptance, or live change performed by this lane.",
+    "The guessed replacing-dependencies guide URL returned404; it is not cited as an authoritative supported replacement mechanism.",
+    "The RedHat publicCVE page was inaccessible in browsing; no claim of an available RedHat-supported Maven backport is made."
+  ],
+  "source_build_proposal": {
+    "target": "Keycloak26.8.2 with AccessLobby Guava dependency patch; immutable image name/version should distinguish derivative, e.g.26.8.2-accesslobby.guava1; preserve true upstream coordinates/provenance in SBOM rather than rewriting artifact metadata to fool scanner.",
+    "source_commit": "e514445f9dcdabc5bdcf67cab56c1e49655de067",
+    "source_tag": "26.8.2",
+    "upstream_binary_archive_sha256_observed_by_iam_author": "dd124787283918bc597628887168333465ee2a811a389e0003569e52be7e487f",
+    "root_pom_sha256": "c547dbbab3c84dd12747b98f04241879d1bbc36a2ea8f76b8369ab6e5f3e00ef",
+    "quarkus_platform": "io.quarkus.platform:quarkus-bom:3.40.1.1; retain3.40.1.1 build version too",
+    "patch_xml_proposal_only": "<dependency><groupId>com.google.guava</groupId><artifactId>guava</artifactId><version>33.7.2-jre</version><exclusions><exclusion><groupId>com.google.code.findbugs</groupId><artifactId>jsr305</artifactId></exclusion><exclusion><groupId>com.google.guava</groupId><artifactId>listenablefuture</artifactId></exclusion></exclusions></dependency>\n<dependency><groupId>com.google.guava</groupId><artifactId>failureaccess</artifactId><version>1.0.3</version></dependency>",
+    "patch_location": "Direct entries in root pom.xml dependencyManagement/dependencies, retaining the existing imported platform BOM. This direct declaration takes precedence over importedBOM versions per Maven. No provider-directory JAR override, removed-artifact flag, in-place lib replacement, dependency deletion or wholesaleQuarkus version bump.",
+    "supported_build_tools": "Upstream26.8.2 docs accept JDK17/21/25; use pinned JDK21 to match deployed JVM. Exact upstream Maven wrapper3.3.4 uses Maven3.9.16 via distributionUrl. Wrapper properties SHA256488e1b3f2e641779d4636abf9390845f901e64607261bc3c0b0bfe4fe96e6706. Downloaded Maven distribution checksum/signature still needs verification/pinning in build.",
+    "baseline_inspection_commands_before_patch": [
+      "./mvnw -pl quarkus/runtime help:effective-pom -Doutput=/tmp/keycloak-baseline-runtime-effective.xml",
+      "./mvnw -pl quarkus/runtime,quarkus/deployment,quarkus/dist -am dependency:tree -Dverbose -Dincludes=com.google.guava:guava,com.google.guava:failureaccess,org.jspecify:jspecify,com.google.errorprone:error_prone_annotations,com.google.j2objc:j2objc-annotations"
+    ],
+    "build_command_with_tests": "./mvnw -pl quarkus/deployment,quarkus/dist -am clean install",
+    "build_profile": "No additional profile is required for the server-only command in upstream26.8.2 docs. -Pdistribution is the upstream profile for the wider adapter distribution and is unnecessary for this server-only candidate. The documented server command includes-DskipTests; omit that option here. This does not replace separate integration/native/upgrade acceptance.",
+    "postbuild_inspection": "Repeat the exact runtime/deployment dependency-tree and effective-POM capture after patch/build. Inspect quarkus/dist/target archive and final image classpath/JAR hashes for exactly one fixedGuava and intendedfailureaccess. Preserve application-augmentation/deployment dependencies as well as runtime resolution; dependencyManagement does not change Maven plugin transitive dependencies.",
+    "qualification_extra_for_new_target": "Run isolated26.7.4-to26.8.2 upgrade/restore and old-image+old-database rollback; inspect realm/subject/client/audience/session/provider/theme compatibility and genuine SMTP587 STARTTLS/verification behavior using controlled fixtures. Existing26.7.5 evidence does not qualify26.8.2.",
+    "commands_executed_by_this_lane": false,
+    "source_document": "https://raw.githubusercontent.com/keycloak/keycloak/26.8.2/docs/building.md"
+  }
+}

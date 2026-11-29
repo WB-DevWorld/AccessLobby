@@ -1,0 +1,19 @@
+{
+  "contract": "accesslobby.api-image-runtime.v1",
+  "passed": true,
+  "scope": "owned CI image, isolated PostgreSQL database and synthetic loopback issuer",
+  "actualDockerImage": true,
+  "liveTested": false,
+  "checks": {
+    "productionOnlyRuntimeInventory": true,
+    "compiledPrivateCliEntrypointsRetained": true,
+    "actualImageRunsAllCompiledMigrations": true,
+    "actualImageApiStartupAndReadiness": true,
+    "actualImageSignedIdentityAndAnonymousAdminDenial": true,
+    "imageIdentityUnchanged": true
+  },
+  "startedAt": "2026-11-29T00:25:42.957Z",
+  "source": "c608a0face38eacffefec8fa8fabac8c313c0372",
+  "imageId": "sha256:fd5504e7e9feaa5231fb67f101b42b70cfea034dd28ed781a080878d77ac6e56",
+  "finishedAt": "2026-11-29T00:25:45.594Z"
+}
