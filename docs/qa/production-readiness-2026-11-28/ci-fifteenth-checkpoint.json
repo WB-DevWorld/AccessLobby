@@ -1,18 +1,84 @@
 {
   "contract": "accesslobby.candidate-checkpoint.v1",
-  "observed_at": "2026-11-29T04:00:50Z",
+  "observed_at": "2026-11-29T04:21:08Z",
   "source": "b90b0b057f85a87914a2945be6531da78b28f27d",
   "tree": "82b8ac319b83535e3a2d6c310e601fef12d6245c",
   "actual_equal_tree_checkout": "464be0e17f0d89ac2c81e8024f0cc3fd1ac7e00c",
   "ci_run": 46222414709,
-  "current_results": {
-    "native_and_verify": "IN_PROGRESS",
-    "wordpress": "PASS all10jobs actual46222414732",
-    "theme": "IN_PROGRESS",
+  "actual_results": {
+    "verify": "SUCCESS job141219882742",
+    "iam_smoke": "SUCCESS job141219882709",
+    "private_console": "SUCCESS job141219882525",
+    "theme": "SUCCESS run46222414725",
+    "wordpress": "SUCCESS all10jobs run46222414732",
+    "public_pwa": "SUCCESS run46222414789 scopeexistingpublicworker",
+    "compiled_mfa_api": {
+      "result": "PASS",
+      "marker": "IAM_PRIVILEGED_MFA_API_NATIVE_PASS",
+      "at": "2026-11-29T04:07:14.6843572Z"
+    },
+    "human_recovery": {
+      "result": "PASS",
+      "at": "2026-11-29T04:04:48.035291Z"
+    },
+    "native_database_restore": {
+      "result": "PASS",
+      "cleanup": "PASS",
+      "at": "2026-11-29T04:09:27.0979259Z"
+    },
+    "five_actual_images": {
+      "result": "PASS",
+      "reason": "qualified_local_ci_images",
+      "at": "2026-11-29T04:17:25.3592147Z"
+    }
+  },
+  "artifacts_as_reported_by_github": [
+    {
+      "id": 15295201110,
+      "name": "accesslobby-container-image-audit",
+      "archive_digest": "sha256:489cea215201d4ebb6e6bf03fe9e11866be9015cafaaabd8954f346170718d41"
+    },
+    {
+      "id": 15295060741,
+      "name": "accesslobby-iam-human-recovery",
+      "archive_digest": "sha256:d72dd6e43e8f251a549bdc1a3b38bd575ebd623e802d7963034c495ecdf585a9"
+    },
+    {
+      "id": 15295001065,
+      "name": "accesslobby-node-images-runtime",
+      "archive_digest": "sha256:e36d56124f226a656774608269f6a984fe469a69b53a160a7ac81dc9dce8e7c5"
+    },
+    {
+      "id": 15294952204,
+      "name": "accesslobby-iam-database-recovery",
+      "archive_digest": "sha256:f98c10e30ede3a01525af8a4339b5ed6c0cf55fef15015a6c864706cc34c42a6"
+    },
+    {
+      "id": 15294394893,
+      "name": "accesslobby-api-image-runtime",
+      "archive_digest": "sha256:e7e44240e44fc424246734868192bc3c9ee5e6ea4b2f877c2bd98fd1795ff643"
+    },
+    {
+      "id": 15294268785,
+      "name": "accesslobby-iam-privileged-mfa",
+      "archive_digest": "sha256:6ff320b34c4a30f69f47323cc133a47436b8d7506a15f8db073ddd027f544bf0"
+    },
+    {
+      "id": 15294258374,
+      "name": "accesslobby-iam-smtp-tls",
+      "archive_digest": "sha256:e29301a756e6e106f2aaaf238de06f31c88246c32aefe86c6ba5e866f86183f0"
+    }
+  ],
+  "coordinator_artifact_archive_bytes_downloaded": false,
+  "finite_review_file": "native-mfa-api-audience-delta-review.json",
+  "merge": {
+    "source": "92efd83a71f089f21b32117d542f3f89ea105e73",
+    "tree": "82b8ac319b83535e3a2d6c310e601fef12d6245c",
+    "normal_required_checks_enforced": true,
+    "main_ci": 46224295360,
+    "main_ci_status": "IN_PROGRESS",
     "published_digest_audit": "NOT_RUN"
   },
-  "review_file": "native-mfa-api-audience-delta-review.json",
-  "historical_source14_record": "native-mfa-api-audience-fix.json",
   "gitguardian": {
     "check_id": 141219869738,
     "actual_conclusion": "failure",
@@ -21,7 +87,7 @@
       42406660
     ],
     "reported_source_anchors_independently_fetched": true,
-    "classified_as": "historical nonsecret fixtures; prior supported skip is not current status",
+    "classification": "reviewed historical nonsecret fixtures; current rawstatus preserved",
     "current_app_skip_performed_by_coordinator": false
   },
   "release_selected": false,
@@ -29,10 +95,10 @@
   "production_ready": false,
   "production_promoted": false,
   "clock": {
-    "as_of": "2026-11-29T04:00:50Z",
-    "project_active_seconds": 27654,
-    "remaining_seconds": 231546
+    "as_of": "2026-11-29T04:21:08Z",
+    "project_active_seconds": 27924,
+    "remaining_seconds": 231276
   },
-  "executor": "failed; remoteGitHubCIcontinues",
-  "next": "Require genuine exactsource native and image/security gates, normal PR/mainCI/publication with complete actual digest audit, then selected source/digests to Cursor. Preserve protected live serialization and all remaining host gates."
+  "canonical_checkpoint_branch": "evidence/production-readiness-20261129",
+  "next": "Require genuine main-source publication and actual five-digest audit/provenance before selected Cursor handoff. Preserve all separate actual host/recovery/monitoring/human gates."
 }
