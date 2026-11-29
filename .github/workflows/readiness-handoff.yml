@@ -1,0 +1,104 @@
+name: Verify readiness handoff
+on:
+  push:
+    branches: [evidence/production-readiness-20261129]
+    paths:
+      - .github/workflows/readiness-handoff.yml
+      - docs/production-readiness/**
+      - docs/releases/production-readiness-*
+      - docs/qa/production-readiness-2026-11-28/**
+      - CURRENT-WORK.md
+permissions:
+  contents: read
+jobs:
+  verify-checkpoint:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/evidence/production-readiness-20261129'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify frozen runtime source, tool bytes, task definitions and closed shared clock
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, re, subprocess
+          from pathlib import Path, PurePosixPath
+          SOURCE = "00f143a5683b5d70073ef3c2b0badd87951b82b1"
+          TREE = "ac7887ce27b74dcfedb0af86b768874c6a002708"
+          def need(value):
+              if not value:
+                  raise ValueError("handoff_checkpoint_refused")
+          def unique(pairs):
+              value = {}
+              for key, item in pairs:
+                  need(key not in value)
+                  value[key] = item
+              return value
+          def parse(raw):
+              return json.loads(raw, object_pairs_hook=unique,
+                  parse_constant=lambda _: (_ for _ in ()).throw(ValueError("nonfinite_json")))
+          def read(path):
+              target = Path(path)
+              need(target.is_file() and not target.is_symlink())
+              return parse(target.read_bytes())
+          def git(*args):
+              return subprocess.check_output(["git",*args], timeout=30).decode().strip()
+          need(git("rev-parse",SOURCE + "^{tree}") == TREE)
+          changed = git("diff","--name-only",SOURCE,"HEAD").splitlines()
+          need(changed and all(path.startswith("docs/") or path in {
+              "CURRENT-WORK.md",".github/workflows/readiness-handoff.yml"} for path in changed))
+          release = read("docs/releases/production-readiness-selected-2026-11-28.json")
+          proof = read("docs/qa/production-readiness-2026-11-28/final-release-verified-archives.json")
+          tools = read("docs/releases/production-readiness-operator-tools-2026-11-29.json")
+          need(release["source"] == proof["sourceSha"] == tools["sourceSha"] == SOURCE
+               and release["tree"] == proof["sourceTree"] == tools["sourceTree"] == TREE
+               and proof["readerPassed"] is True and proof["publishedAuditPassed"] is True
+               and proof["localImageAuditPassed"] is True and proof["privateConsolePassed"] is True)
+          need(all(release[key] is False for key in ("stagingAccepted","operationsReady",
+              "productionReady","productionPromoted","liveChangesByCoordinator")))
+          images = {item["role"]:item for item in proof["images"]}
+          names = {"api":"api","web":"web","iam":"iam","gateway":"iam-gateway","disposableConsumer":"reference-consumer"}
+          need(set(images) == set(names.values()) and len(proof["images"]) == 5)
+          for name, role in names.items():
+              image = images[role]
+              need(release["published"][name] == image["reference"]
+                   and image["highCriticalCount"] == image["unknownVersionCount"] == 0
+                   and re.fullmatch(r"ghcr.io/wb-devworld/[a-z-]+@sha256:[0-9a-f]{64}", image["reference"]))
+          entries = tools["files"]
+          need(len(entries) == len({item["path"] for item in entries}) == 45)
+          for item in entries:
+              relative = PurePosixPath(item["path"])
+              need(not relative.is_absolute() and ".." not in relative.parts and item["mode"] == "100644")
+              target = Path(*relative.parts)
+              need(target.is_file() and not target.is_symlink())
+              raw = target.read_bytes()
+              need(len(raw) == item["bytes"] and hashlib.sha256(raw).hexdigest() == item["fileSha256"]
+                   and hashlib.sha1(b"blob " + str(len(raw)).encode() + bytes([0]) + raw).hexdigest() == item["gitBlobSha1"])
+          tasks = read("docs/production-readiness/task-ledger.json")
+          original = parse(git("show",SOURCE + ":docs/production-readiness/task-ledger.json"))
+          before = {item["id"]:item for item in original["tasks"]}
+          after = {item["id"]:item for item in tasks["tasks"]}
+          need(len(before) == len(after) == len(tasks["tasks"]) == 60 and set(before) == set(after))
+          fields = ("id","title","required_action","acceptance","lead_lane","owner","dependency")
+          need(all({key:before[key_id][key] for key in fields} ==
+                   {key:after[key_id][key] for key in fields} for key_id in before))
+          clock = read("docs/production-readiness/active-work.json")
+          need(all(item["end"] is not None and item["state"] != "active" for item in clock["workers"]))
+          calculated = parse(subprocess.check_output(["python3","infra/scripts/project_active_clock.py",
+              "docs/production-readiness/active-work.json","report"], timeout=30))
+          need(all(calculated[key] == clock[key] for key in
+              ("as_of","project_active_seconds","remaining_seconds","worker_active_seconds","allowance_exceeded")))
+          ids = {item["interval_id"] for item in clock["workers"]}
+          need(all(set(item.get("active_worker_interval_ids",[])) <= ids for item in tasks["tasks"]))
+          need(not git("status","--porcelain","--untracked-files=normal"))
+          print(json.dumps({"contract":"accesslobby.readiness-handoff-check.v1",
+              "passed":True,"source":SOURCE,"sourceTree":TREE,"runtimeSourceUnchanged":True,
+              "operatorToolFilesVerified":45,"taskDefinitionsPreserved":60,"allClockRowsClosed":True,
+              "projectActiveSeconds":calculated["project_active_seconds"],
+              "remainingSeconds":calculated["remaining_seconds"],"asOf":clock["as_of"],
+              "workingTreeClean":True,"liveChanges":False,"productionReady":False}, sort_keys=True))
+          PY

@@ -1,0 +1,85 @@
+{
+  "contract": "accesslobby.readiness-verdict.v1",
+  "asOf": "2026-11-29T10:09:46Z",
+  "verdict": "NO_GO_FOR_PRODUCTION_ACCEPTANCE",
+  "sourceArtifactsQualified": true,
+  "selectedReleaseSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "selectedReleaseTree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+  "selectionScope": "Finalize the existing AccessLobby deployment under owner standing authorization; separate production target deferred",
+  "releaseManifest": "docs/releases/production-readiness-selected-2026-11-28.json",
+  "toolBundle": "docs/releases/production-readiness-operator-tools-2026-11-29.json",
+  "cursorExecutionBatch": "docs/production-readiness/cursor-batch-02.md",
+  "qualified": {
+    "finalSourceCI": true,
+    "nativeIamAndPrivateTlsBrowser": true,
+    "actualFivePublishedImageAudit": true,
+    "strictSixArchiveRead": true,
+    "actual45PublicToolFileDigests": true,
+    "controlledNativeTwoStoreUpgradeAndRollback": true
+  },
+  "notYetAccepted": {
+    "selectedHostRollout": true,
+    "affectedSignedInHostJourneys": true,
+    "actualPrivateIamRoute": true,
+    "humanMfaAndIndependentRecovery": true,
+    "postEngineForwardEmailRecovery": true,
+    "offhostAndScheduledRecovery": true,
+    "approvedMonitoringDeliveryAndResponse": true,
+    "installedAndroidAndIos": true
+  },
+  "nativeRecoveryMeasurement": {
+    "milliseconds": 39764,
+    "scope": "isolated_controlled_fixture_only",
+    "productionRtoQualified": false,
+    "actualOffhostServiceTested": false,
+    "actualLiveDatabaseUpgradeTested": false
+  },
+  "liveObservation": {
+    "live": {
+      "httpStatus": 200,
+      "observedAt": "2026-11-29T09:56:42.351325+00:00",
+      "reportedVersion": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "status": "ok"
+    },
+    "ready": {
+      "httpStatus": 200,
+      "observedAt": "2026-11-29T09:56:42.811239+00:00",
+      "reportedVersion": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "status": "ready"
+    }
+  },
+  "liveChangesByCoordinator": false,
+  "operationsReady": false,
+  "stagingAccepted": false,
+  "productionReady": false,
+  "productionPromoted": false,
+  "ownerScope": "Use the existing AccessLobby and Cursor resources; separate production target deferred; no renewed generic permission required",
+  "retainedPipelineFailures": {
+    "privateBrowser": {
+      "originalCauseEstablished": false,
+      "originalFailurePreservedAndHashRead": true,
+      "unchangedRequiredRerunPassed": true
+    },
+    "githubMetadataRead": {
+      "originalCauseEstablished": false,
+      "originalFailurePreservedAndHashRead": true,
+      "unchangedRequiredAuditRerunPassed": true
+    },
+    "noTimeoutTlsSourceSeverityOrCoverageWeakening": true
+  },
+  "fixtureLimits": {
+    "referenceConsumerIsInMemory": true,
+    "referenceConsumerIsProductionPeer": false,
+    "wordpressEnforcedModeOutsideThisRollout": true,
+    "arbitraryExternalPublisherActivationOutsideThisRollout": true
+  },
+  "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
+  "clockCheckpoint": {
+    "asOf": "2026-11-29T10:09:46Z",
+    "activeSeconds": 39062,
+    "remainingSeconds": 220138,
+    "sharedAllowanceSeconds": 259200,
+    "allRowsClosed": true,
+    "unattendedWaitsExcluded": true
+  }
+}

@@ -2,279 +2,324 @@
   "contract": "accesslobby.qualified-operator-source-bundle.v1",
   "sourceSha": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
   "sourceTree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
-  "selectionStatus": "SOURCE_INVENTORIED_FINAL_ARTIFACT_SELECTION_PENDING",
-  "hashAlgorithm": "Git object SHA-1; not a per-file SHA-256 projection",
+  "selectionStatus": "SELECTED_EXACT_SOURCE_AND_VERIFIED_RAW_FILE_DIGESTS_FOR_BOUNDED_OPERATOR_WORK",
+  "hashAlgorithm": "Exact Git object SHA-1/source tree binding plus actual SHA-256 of each file's raw bytes",
   "checkoutMustBeExactCleanImmutableSource": true,
   "files": [
     {
       "path": "compose.dokploy.yaml",
       "mode": "100644",
       "gitBlobSha1": "53366ae12a418b690f8502b3120ea4888bebdeb8",
-      "bytes": 4868
+      "bytes": 4868,
+      "fileSha256": "27520366a2735107ef8423ecaa932d1cb817c0dcb1a5959db0aa51d41d0e31d1"
     },
     {
       "path": "infra/compose.production.yaml",
       "mode": "100644",
       "gitBlobSha1": "a4c959f4c15d6079eebad3284f9bfe5f21bfe999",
-      "bytes": 3643
+      "bytes": 3643,
+      "fileSha256": "4b196547add9bdf99ba89711829394f3f771a68a834169cf340a8830def558ce"
     },
     {
       "path": "infra/scripts/staging_preflight.py",
       "mode": "100644",
       "gitBlobSha1": "8f50daf2ee0e8c5f949459a49d98f392e722e8e7",
-      "bytes": 12771
+      "bytes": 12771,
+      "fileSha256": "f9e0d340eff00dc24067209a562b838276d57ad575c7e570ca5f8385773cc74d"
     },
     {
       "path": "infra/scripts/inspect_staging_runtime.py",
       "mode": "100644",
       "gitBlobSha1": "50d5c0b87fb37c87348c3d8f980f9f3bc7aa35b5",
-      "bytes": 10896
+      "bytes": 10896,
+      "fileSha256": "8f48635403f58bdc5117cedfbae42bf064e13aaf0c827729aab13d2af6a0fa27"
     },
     {
       "path": "infra/scripts/pwa_staging_preflight.py",
       "mode": "100644",
       "gitBlobSha1": "92d091b3adddd8fbea7048cd6995e5c05a7a4ba6",
-      "bytes": 7464
+      "bytes": 7464,
+      "fileSha256": "f41c6c81a5a8bbc16d9938f6e677233350c0b96c2b49e12a7d7c1a5c51ac3d3d"
     },
     {
       "path": "infra/scripts/private-iam-console-check.py",
       "mode": "100644",
       "gitBlobSha1": "b2ed697658e863601c0133029904413ce04d5452",
-      "bytes": 17566
+      "bytes": 17566,
+      "fileSha256": "0d9a75b3436f3e4a308cba4c3261de4546461f1fd23db96c2613c626eb0f6838"
     },
     {
       "path": "infra/private-iam/render.py",
       "mode": "100644",
       "gitBlobSha1": "e90041d68ce5f4f094aa3b5d7a09026ee399e191",
-      "bytes": 12189
+      "bytes": 12189,
+      "fileSha256": "f550394d891214c2afbf6f10d321c6bc90c77e0f73f8644ae1e857134192819b"
     },
     {
       "path": "infra/private-iam/materialize-certificate.py",
       "mode": "100644",
       "gitBlobSha1": "dca786ccc4ffe9478190acc25d6deff92cb11113",
-      "bytes": 19001
+      "bytes": 19001,
+      "fileSha256": "207247391a52837247d0eb203a285e9c3829f208a2ecc8b0e55a0a62f82d852a"
     },
     {
       "path": "infra/private-iam/manager_source.py",
       "mode": "100644",
       "gitBlobSha1": "60451358a21523353aa9744b8badb6ac33adb251",
-      "bytes": 16942
+      "bytes": 16942,
+      "fileSha256": "19f5fde8416a0431a53942956123d6efb80ab111ab5966a0fa106642497abdd6"
     },
     {
       "path": "infra/private-iam/diagnose_manager_source.py",
       "mode": "100644",
       "gitBlobSha1": "0aa3f92d3db0dc93aedcc9dd830116762bed09a4",
-      "bytes": 12458
+      "bytes": 12458,
+      "fileSha256": "14cb15e7e49b469e4060e88140ee10b8b83a93f0f02f24a9457e605d00bc1a2d"
     },
     {
       "path": "infra/private-iam/privileged_mfa.py",
       "mode": "100644",
       "gitBlobSha1": "7eaa1d1ee00cf1a658e73105091bc50550fc49e6",
-      "bytes": 33468
+      "bytes": 33468,
+      "fileSha256": "d2992e000576041a7b6cffe776cde08ecef511838549066c73ee35b4ff984d9d"
     },
     {
       "path": "infra/private-iam/connect-proxy.mjs",
       "mode": "100644",
       "gitBlobSha1": "a30c15934974fe58787d0f8c1fc88f7659fcee98",
-      "bytes": 4002
+      "bytes": 4002,
+      "fileSha256": "3a5854966c95bb7a3c6b3be2176f67a59e548ea09c05e0b931f6b6839f03d055"
     },
     {
       "path": "infra/scripts/private-client-token.mjs",
       "mode": "100644",
       "gitBlobSha1": "3c95ce321f592dc2abb193b22829bc8bf46d36de",
-      "bytes": 6371
+      "bytes": 6371,
+      "fileSha256": "27e4b38b20294b186e9eec99db04d93498923a0c76055adf30a395df8a88170a"
     },
     {
       "path": "infra/operations/backup.py",
       "mode": "100644",
       "gitBlobSha1": "a12efa27926dc3ace20de686e972e38730e48e08",
-      "bytes": 8685
+      "bytes": 8685,
+      "fileSha256": "90e147d0707c2b8a03c777f816e2187a4f2e86fae55455cf6633db859f3bb846"
     },
     {
       "path": "infra/operations/monitor.py",
       "mode": "100644",
       "gitBlobSha1": "9555b78a43c1fae6c8a5ed926619267fd0b0aec4",
-      "bytes": 14967
+      "bytes": 14967,
+      "fileSha256": "6919d166b822462f34733cf5345ecb502270b08ed933a3f2ede5c038490b3d8a"
     },
     {
       "path": "infra/operations/ops_core.py",
       "mode": "100644",
       "gitBlobSha1": "fa70370c2de63d75719faedf52693739182b5e80",
-      "bytes": 9491
+      "bytes": 9491,
+      "fileSha256": "28ac9a2d7e17bbe372b9a81a9697bdd9b0806221a8bdc0a676d8758471e49773"
     },
     {
       "path": "infra/operations/s3_store.py",
       "mode": "100644",
       "gitBlobSha1": "72ce6601f5d5c49be90c339ae43d8cbc5753ecdb",
-      "bytes": 10477
+      "bytes": 10477,
+      "fileSha256": "60555fa54d1d7fbdf5128b68a92f90fdd2d99b287150849aa9689909f7a96a1a"
     },
     {
       "path": "apps/api/src/migrate.ts",
       "mode": "100644",
       "gitBlobSha1": "7369c49425a5e792cfaad9f6d5a1360016f1b013",
-      "bytes": 1295
+      "bytes": 1295,
+      "fileSha256": "71a162d18a7bcada32d4efdc6cb5de8e1c57e216cb866989708cfbe1341cb491"
     },
     {
       "path": "apps/api/src/manage-operator.ts",
       "mode": "100644",
       "gitBlobSha1": "d7353a08c71627024a121cf82a5e03b1c8779b1c",
-      "bytes": 3377
+      "bytes": 3377,
+      "fileSha256": "5dff4293e1fba5e18767faded4f477b18e3f0fd572b0dde1c8a65ea3d681323d"
     },
     {
       "path": "apps/api/src/activation-worker.ts",
       "mode": "100644",
       "gitBlobSha1": "38407b6f48e607d3f7350efab0791ddac29f8f16",
-      "bytes": 4757
+      "bytes": 4757,
+      "fileSha256": "53c75356f4435be25ef2d03044e635c68ca7d9350b2f3ebf0f27db491f508836"
     },
     {
       "path": "apps/api/src/provision-app.ts",
       "mode": "100644",
       "gitBlobSha1": "9de2c362e8eabc00ac33f7213fdac126d1dc7a29",
-      "bytes": 11784
+      "bytes": 11784,
+      "fileSha256": "04505142409c1552f715e44ff2e234a7f928dad245151fa4a59e87d691b64c8c"
     },
     {
       "path": "apps/api/src/suspend-app.ts",
       "mode": "100644",
       "gitBlobSha1": "70d33f82203d7e0366999e07adb903e63498f839",
-      "bytes": 5122
+      "bytes": 5122,
+      "fileSha256": "1fc0dd2c364ece0dfb807ee109d9c424fbcb28318ab2b1959d9d2463cec4726c"
     },
     {
       "path": "apps/api/src/invalidate-person-authentication-cli.ts",
       "mode": "100644",
       "gitBlobSha1": "1aa9ea6490fe2e748394cd4f14d79d9f5ad0e1a2",
-      "bytes": 941
+      "bytes": 941,
+      "fileSha256": "3bbf4e5e6d53a24ff0dfaefe35649384e5aa23d439aebf3036f8284bcc7a2382"
     },
     {
       "path": "apps/api/Dockerfile",
       "mode": "100644",
       "gitBlobSha1": "b2050084431c413139a6272bbc0083332d40b859",
-      "bytes": 1632
+      "bytes": 1632,
+      "fileSha256": "598e5638271579cf74021868f2809a9d08cb27b47f1ad14b629b13b275840d60"
     },
     {
       "path": "apps/api/package.json",
       "mode": "100644",
       "gitBlobSha1": "bd9f94c8d49ec7ee2ba501ab4c2d3d6965e6cc78",
-      "bytes": 728
+      "bytes": 728,
+      "fileSha256": "70da478623354d644dde7e0ae8027918153a6685811ab9a418f56511d2ca83c2"
     },
     {
       "path": "package.json",
       "mode": "100644",
       "gitBlobSha1": "5e6e99fbacf4f7958cbea0429068dd5e3cf93c34",
-      "bytes": 281
+      "bytes": 281,
+      "fileSha256": "036e05ec8ca67e7f2241fc2e2cb496f67d11aaf5c335e2ec4af18467d1307df4"
     },
     {
       "path": "pnpm-workspace.yaml",
       "mode": "100644",
       "gitBlobSha1": "e680256287eede841d16add3b62cd3725190d19e",
-      "bytes": 281
+      "bytes": 281,
+      "fileSha256": "23b8adc82fe34846ddc3a822d371ef5407e8f7a4355f1d82be63cdabd74b9dcf"
     },
     {
       "path": "pnpm-lock.yaml",
       "mode": "100644",
       "gitBlobSha1": "8d61e55dd13521ddb1146eb3a7f883435b30d9e3",
-      "bytes": 60765
+      "bytes": 60765,
+      "fileSha256": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff"
     },
     {
       "path": "docs/runbooks/private-iam-certificate-materialization.md",
       "mode": "100644",
       "gitBlobSha1": "5543be3098aea022c24ea7cb321c64f7aeef3d5c",
-      "bytes": 13446
+      "bytes": 13446,
+      "fileSha256": "71940685b11195fc199fbf40b46d16f842b131342d9d724c5c4a2119fa9b221e"
     },
     {
       "path": "docs/runbooks/private-iam-console.md",
       "mode": "100644",
       "gitBlobSha1": "3e725a65c9485671585bd6e443a34ed22b01b3c0",
-      "bytes": 27157
+      "bytes": 27157,
+      "fileSha256": "a22d14fafbfc69167ccc9d6fe372109487f446e6d9866388e02857fc795a814d"
     },
     {
       "path": "docs/runbooks/privileged-mfa.md",
       "mode": "100644",
       "gitBlobSha1": "6ee582e27feaaa5d3b80a78ea7c24e8e6ddbda74",
-      "bytes": 20743
+      "bytes": 20743,
+      "fileSha256": "9f8f7fa8318cdbbc62683d6efed37447fdf7d23609ce982c6986b386b8714a0a"
     },
     {
       "path": "docs/runbooks/production-operations.md",
       "mode": "100644",
       "gitBlobSha1": "4f05969fa3c522da128d6dcc5d0c31cf64a1bfea",
-      "bytes": 19768
+      "bytes": 19768,
+      "fileSha256": "43a5c8c552ca8111300e82d9974301c1680c0f171a3991eb6af13345021c4047"
     },
     {
       "path": "docs/runbooks/recovery.md",
       "mode": "100644",
       "gitBlobSha1": "3335a58927a730042e4c7533b0df739a712691d6",
-      "bytes": 1296
+      "bytes": 1296,
+      "fileSha256": "5f43ee1cb686153ea415ad44e8333041f59bb16294bfde0559d138dd2c5ec7a1"
     },
     {
       "path": "docs/runbooks/deployment.md",
       "mode": "100644",
       "gitBlobSha1": "bf05044027fbe94cc2411e96a9b079f401de4bb0",
-      "bytes": 3748
+      "bytes": 3748,
+      "fileSha256": "6fdb9afb397b663e39f482613e663f5be41a03b9755c64b27c7a67258d1d3ea2"
     },
     {
       "path": "docs/runbooks/iam-security-upgrade.md",
       "mode": "100644",
       "gitBlobSha1": "8634bae1a1e3f82b03b620e263749def60f45605",
-      "bytes": 5316
+      "bytes": 5316,
+      "fileSha256": "a13bc8b9f158c90bcdb585357f00ac1d502220658ef7c5ffd8d60a41bf5d0d3a"
     },
     {
       "path": "docs/runbooks/operator-round-2.md",
       "mode": "100644",
       "gitBlobSha1": "d653c617524fd895dbc21604073946fc265a3c50",
-      "bytes": 6575
+      "bytes": 6575,
+      "fileSha256": "4df3bf8c5f31e40de5f809a37e877fb02c4678ab45cad030a444bf24ecfdb7e5"
     },
     {
       "path": "docs/runbooks/operator-round-5.md",
       "mode": "100644",
       "gitBlobSha1": "4cd77c3214abb5e85cb20d441a171168f3364d51",
-      "bytes": 5102
+      "bytes": 5102,
+      "fileSha256": "649a4ddc0986fc83dad7f8029645de7fe4db2b8cef1c3e1675b27e6a29d8bb96"
     },
     {
       "path": "infra/operations/accesslobby-backup-configuration.timer",
       "mode": "100644",
       "gitBlobSha1": "23902a2f29222982b68180d67928468d7567722f",
-      "bytes": 229
+      "bytes": 229,
+      "fileSha256": "f377d7915d8df42f57350418b6077ddef1d89008e8b5bd8649d4ca21e49c2a01"
     },
     {
       "path": "infra/operations/accesslobby-backup-iam.timer",
       "mode": "100644",
       "gitBlobSha1": "45e30dea734024bf9fe5f19657685aa98de15a23",
-      "bytes": 199
+      "bytes": 199,
+      "fileSha256": "70dcc618600391f5036ec33567e6811af39bec7d994f298bc136dcd1e753b288"
     },
     {
       "path": "infra/operations/accesslobby-backup-identity.timer",
       "mode": "100644",
       "gitBlobSha1": "7cb9dc22edac208b3e2628f34cb4d9741034bdd9",
-      "bytes": 209
+      "bytes": 209,
+      "fileSha256": "4fbe7e6d80ddc5a7b2fb81f42e6e22aea24e552ee79f299a09747f7840fe6668"
     },
     {
       "path": "infra/operations/accesslobby-backup@.service",
       "mode": "100644",
       "gitBlobSha1": "e2e8f270bbfa39661ec273f70de44f672c31904a",
-      "bytes": 912
+      "bytes": 912,
+      "fileSha256": "6aaab262764d32dad917ea2d470c4449958c6d9372ab49332bb7eb9089b9682e"
     },
     {
       "path": "infra/operations/accesslobby-external-monitor.service",
       "mode": "100644",
       "gitBlobSha1": "062e5bcdca69eeec322c340d5724d6de9bf855d8",
-      "bytes": 891
+      "bytes": 891,
+      "fileSha256": "df118a161ec7e23cb5d79dd4ffe21b3c04a6bf47b57ee3e0c0c97c06c0daaf8e"
     },
     {
       "path": "infra/operations/accesslobby-external-monitor.timer",
       "mode": "100644",
       "gitBlobSha1": "10731faccf25789a2a5a0807b5918f79f30078cd",
-      "bytes": 204
+      "bytes": 204,
+      "fileSha256": "b038617d71238438369b619fe47444e2b1700f460711b609349d9488d64265ea"
     },
     {
       "path": "infra/operations/accesslobby-monitor.service",
       "mode": "100644",
       "gitBlobSha1": "0e93d7bd65cae86476b8e2ad3ad12ec5c3ef3f85",
-      "bytes": 867
+      "bytes": 867,
+      "fileSha256": "705557640fad2bb0a69220a79a7167a3c58cb625b1dba1c5bf25a200503a5dd5"
     },
     {
       "path": "infra/operations/accesslobby-monitor.timer",
       "mode": "100644",
       "gitBlobSha1": "283994751059cc2e0e313e8e1795e5f263163788",
-      "bytes": 191
+      "bytes": 191,
+      "fileSha256": "7c865ae39f7b2c34350102038cd9e0040e4783b2afed24ed8a91b25ae14b506d"
     }
   ],
   "supportTrees": [
@@ -338,5 +383,14 @@
     "Keep OPERATOR_MFA_REQUIRED=false until actual human enrollment and independent recovery qualify"
   ],
   "testsExecutedByInventoryReviewer": false,
-  "liveChanges": false
+  "liveChanges": false,
+  "digestReader": {
+    "source": "f3c6aa5976923208e42d0c639f13478857d691aa",
+    "run": 46249690618,
+    "job": 141304862882,
+    "actualResult": "PASS45filemode/blob/size/contentbindingandrawSHA256projection",
+    "toolExecutionTestedByThisReader": false
+  },
+  "qualifiedReleaseSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "hostInstallationAccepted": false
 }

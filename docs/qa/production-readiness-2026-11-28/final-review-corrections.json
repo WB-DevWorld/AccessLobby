@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.final-review-corrections.v1",
-  "observed_at": "2026-11-29T08:11:49Z",
+  "observed_at": "2026-11-29T07:49:36Z",
   "parent_source": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
   "parent_tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
   "parent_qualified_artifacts": "held-qualified-source-1b58c13.json",
@@ -50,7 +50,7 @@
     "realm/SMTP settings and all live WordPress state",
     "humanMFA/independent recovery before enforcement"
   ],
-  "actual_test_execution": "PASS PR95 all15checks including eachnewrealPGregressionunskippedtwice, actualComposeabsent/false/true/invalidrendering; resultingmainCI/publicationpending",
+  "actual_test_execution": "NOT RUN at sourcefreeze; normalPRrequiredCI/mainCI/publishedauditmustqualifyresultingexactsource",
   "release_selected": false,
   "live_changes": false,
   "production_ready": false,
@@ -67,47 +67,5 @@
       "result": "PASS_SCOPED_DOC_SOURCE_ONLY",
       "blob": "50ec9b7c74253fd5d9d879bcc73901feb810750c"
     }
-  },
-  "actual_pr_ci": {
-    "head": "509a943a8fbeac93c22f2d240425e8e2983694d6",
-    "tree": "4f0485252905decbca5f83673b3100f710e3ea8b",
-    "checkout": "b8afb2409d99a8a820594db6461d70a40756c1c0",
-    "all15Checks": "PASS",
-    "ciRun": 46239761996,
-    "themeRun": 46239762003,
-    "wordpressRun": 46239761995,
-    "actualRegressions": {
-      "sourceHead": "509a943a8fbeac93c22f2d240425e8e2983694d6",
-      "run": 46239761996,
-      "job": 141273677657,
-      "actualReporter": "Node24 spec checkmarks (not TAP ok-number formatter)",
-      "tests": [
-        {
-          "name": "expiry during a real cleanup wait rolls back ordinary ending and idempotent retry writes",
-          "passes": [
-            "2026-11-29T07:50:35.0861376Z apps/api test: ✔ expiry during a real cleanup wait rolls back ordinary ending and idempotent retry writes (5237.011832ms)",
-            "2026-11-29T07:51:11.0795709Z ✔ expiry during a real cleanup wait rolls back ordinary ending and idempotent retry writes (5542.520875ms)"
-          ],
-          "skips": []
-        },
-        {
-          "name": "a supported SID ending during an actual cleanup wait prevents account-session mutation",
-          "passes": [
-            "2026-11-29T07:50:35.4261423Z apps/api test: ✔ a supported SID ending during an actual cleanup wait prevents account-session mutation (335.266697ms)",
-            "2026-11-29T07:51:11.3417409Z ✔ a supported SID ending during an actual cleanup wait prevents account-session mutation (261.86223ms)"
-          ],
-          "skips": []
-        }
-      ],
-      "eachExecutedUnskipped": 2,
-      "composeStepPassed": true
-    }
-  },
-  "normal_merge": {
-    "sha": "cce75ffae9279c68ddd4444bb47350bd36b4ff32",
-    "tree": "4f0485252905decbca5f83673b3100f710e3ea8b",
-    "pr": 95,
-    "head": "509a943a8fbeac93c22f2d240425e8e2983694d6",
-    "checkout": "b8afb2409d99a8a820594db6461d70a40756c1c0"
   }
 }

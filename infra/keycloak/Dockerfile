@@ -5,7 +5,7 @@
 FROM docker.io/library/eclipse-temurin@sha256:83435ddf44f8299b65d24d1471d884fb31047559708e4013246d9159b75f4ed0 AS keycloak_source_build
 # The upstream Kiota/.NET code generator requires genuine ICU globalization.
 # This fixed package stays in the compiler stage; no builder OS library is copied into the runtime.
-ADD --chmod=0644 --checksum=sha256:c8b97930f9e365d6d00978144b468ac8397ef07d2fb2c453869f05fc3a98c4ca https://archive.ubuntu.com/ubuntu/pool/main/i/icu/libicu78_78.2-2ubuntu1_amd64.deb /tmp/accesslobby-builder-libicu78.deb
+ADD --chmod=0644 --checksum=sha256:c8b97930f9e365d6d00978144b468ac8397ef07d2fb2c453869f05fc3a98c4ca https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/pool/main/i/icu/libicu78_78.2-2ubuntu1_amd64.deb /tmp/accesslobby-builder-libicu78.deb
 RUN dpkg -i /tmp/accesslobby-builder-libicu78.deb \
     && test "$(dpkg-query -W -f='${Version}' libicu78)" = '78.2-2ubuntu1' \
     && test "$(dpkg-query -W -f='${Architecture}' libicu78)" = 'amd64' \

@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.private-browser-diagnostic-continuation.v1",
-  "as_of": "2026-11-29T09:27:13Z",
+  "as_of": "2026-11-29T10:05:23Z",
   "source": {
     "sha": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
     "tree": "ac7887ce27b74dcfedb0af86b768874c6a002708"
@@ -231,10 +231,11 @@
   "scope": {
     "sourceFixClaimed": false,
     "securityRequirementsChanged": false,
-    "releaseSelected": false,
+    "releaseSelected": true,
     "deployed": false,
     "productionReady": false,
-    "rootLiveChanges": false
+    "rootLiveChanges": false,
+    "selectionScope": "Source/artifact conditionalstaging only; host NOTRUN"
   },
   "conclusion": "Originalfirstnavigationfailureisintermittent; preciseunderlyingcauseunestablished. Observation-onlychangesareNOTacausalfix. Singlefailed-main-jobrerunrequestedwithoriginalfailureevidencepreserved.",
   "requiredNativeRerun": {
@@ -243,7 +244,17 @@
     "source": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
     "reason": "Actualsource-bound unchanged-browser-flow observer passed alloriginalguards on same publishedIAM image; one bounded failedjobonly rerun after investigated originalnavigationfailure; no causalfixclaimed",
     "originalFailureRetained": true,
-    "blindRetry": false
+    "blindRetry": false,
+    "result": "PASS",
+    "attempt": 2,
+    "job": 141297002863,
+    "verifiedArchive": {
+      "archiveSha256Verified": "36c7c7e9e8531fab2e15c4ce269290ddf62cb6b22985a64d477b608bdbf26374",
+      "id": 15304252369,
+      "producerAttempt": 2,
+      "producerJob": 141297002863,
+      "reportSha256": "c20f8f579bcf463f6f946d590257ede814c5184bb4fd12d67ffb071c94e7fc6b"
+    }
   },
   "sameSourceNativeQualificationStatus": "Originalmainfailedprivatefixturehasonefailedjob-onlyrerunrunning. Genuineobservation-onlysame-imagefixturepassedalloriginalguards; originalunderlyingcauseunestablished, no retry/fix acceptance inferred."
 }

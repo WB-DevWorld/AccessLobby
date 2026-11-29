@@ -1,0 +1,278 @@
+{
+  "ciAttemptEvidence": {
+    "failedOnlyRerun": true,
+    "finalAttempt": 2,
+    "finalConclusion": "success",
+    "finalJobs": [
+      {
+        "completed_at": "2026-11-29T09:06:18Z",
+        "conclusion": "success",
+        "id": 141297004222,
+        "name": "verify",
+        "run_attempt": 2,
+        "started_at": "2026-11-29T08:44:50Z"
+      },
+      {
+        "completed_at": "2026-11-29T08:57:17Z",
+        "conclusion": "success",
+        "id": 141297005172,
+        "name": "iam-smoke",
+        "run_attempt": 2,
+        "started_at": "2026-11-29T08:44:50Z"
+      },
+      {
+        "completed_at": "2026-11-29T09:30:49Z",
+        "conclusion": "success",
+        "id": 141297002863,
+        "name": "private-iam-console",
+        "run_attempt": 2,
+        "started_at": "2026-11-29T09:24:17Z"
+      }
+    ],
+    "originalAttempt": 1,
+    "originalConclusion": "failure",
+    "originalJobs": [
+      {
+        "completed_at": "2026-11-29T09:06:18Z",
+        "conclusion": "success",
+        "id": 141287077303,
+        "name": "verify",
+        "run_attempt": 1,
+        "started_at": "2026-11-29T08:44:50Z"
+      },
+      {
+        "completed_at": "2026-11-29T08:57:17Z",
+        "conclusion": "success",
+        "id": 141287077079,
+        "name": "iam-smoke",
+        "run_attempt": 1,
+        "started_at": "2026-11-29T08:44:50Z"
+      },
+      {
+        "completed_at": "2026-11-29T08:52:09Z",
+        "conclusion": "failure",
+        "id": 141287077428,
+        "name": "private-iam-console",
+        "run_attempt": 1,
+        "started_at": "2026-11-29T08:44:50Z"
+      }
+    ],
+    "originalSuccessfulProducerTimingsAndStepsRetained": true,
+    "runId": 46244050194
+  },
+  "contract": "accesslobby.final-release-evidence-reader.v1",
+  "images": [
+    {
+      "configDigest": "sha256:553e3f6ec8087c38d39213ffe30d3e77d4819fa525315eaf34922f20bcdd3a86",
+      "highCriticalCount": 0,
+      "imageId": "sha256:fa99a141db10984fe8983fe21328b720caf7e854fb512f33183ee66037081c97",
+      "imageIdModel": "containerd-manifest-digest",
+      "platformManifestDigest": "sha256:fa99a141db10984fe8983fe21328b720caf7e854fb512f33183ee66037081c97",
+      "reference": "ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e9084725f92e87e8f4f39f870b77f35ab4d39f2c71406a29bc742c7c",
+      "role": "api",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:fa99a141db10984fe8983fe21328b720caf7e854fb512f33183ee66037081c97",
+      "unknownVersionCount": 0
+    },
+    {
+      "configDigest": "sha256:44e987426a3ba2b5c3e60ec80dcce135d4a12be95efd8613098d444f10533e3a",
+      "highCriticalCount": 0,
+      "imageId": "sha256:3a04f829b2d427e8bae13c0093e7e497e326c6de08d71d9d82e562a1d9233ffa",
+      "imageIdModel": "containerd-manifest-digest",
+      "platformManifestDigest": "sha256:3a04f829b2d427e8bae13c0093e7e497e326c6de08d71d9d82e562a1d9233ffa",
+      "reference": "ghcr.io/wb-devworld/accesslobby-web@sha256:1c69f9a3fa999c1f5e1a204b89df59adfe55b97b2ef2f2776fe0b6527f863248",
+      "role": "web",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:3a04f829b2d427e8bae13c0093e7e497e326c6de08d71d9d82e562a1d9233ffa",
+      "unknownVersionCount": 0
+    },
+    {
+      "configDigest": "sha256:95f0263c1b65f8f7dfc0bd67090717eb5291e627baa38fc0ea8a902e9344ec15",
+      "highCriticalCount": 0,
+      "imageId": "sha256:e6778af4651ae766f80a7111e3df932b91c33babd4dcf665102b032b5022e34e",
+      "imageIdModel": "containerd-manifest-digest",
+      "platformManifestDigest": "sha256:e6778af4651ae766f80a7111e3df932b91c33babd4dcf665102b032b5022e34e",
+      "reference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791",
+      "role": "iam",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:e6778af4651ae766f80a7111e3df932b91c33babd4dcf665102b032b5022e34e",
+      "unknownVersionCount": 0
+    },
+    {
+      "configDigest": "sha256:6bed06c56736882b9cc45c099f3dca777b534b73bb70e8ba949dffaf975f8a62",
+      "highCriticalCount": 0,
+      "imageId": "sha256:a25f59492703cb131d571a8f59ebe66289c99a0af868c19743bcc067fff32e0b",
+      "imageIdModel": "containerd-manifest-digest",
+      "platformManifestDigest": "sha256:a25f59492703cb131d571a8f59ebe66289c99a0af868c19743bcc067fff32e0b",
+      "reference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:e9eeac5b36fcd7151cc102cc2986f82822157a26c52199aa5589fa1aed353124",
+      "role": "iam-gateway",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:a25f59492703cb131d571a8f59ebe66289c99a0af868c19743bcc067fff32e0b",
+      "unknownVersionCount": 0
+    },
+    {
+      "configDigest": "sha256:47a02714e4500cb842980b0dbf7d09860ab248b501eb03fd2cb0b5ba342542c5",
+      "highCriticalCount": 0,
+      "imageId": "sha256:97a98fb1d4183628ef844054eef4a99da1469c4dbc3f6581085eacc2281e270f",
+      "imageIdModel": "containerd-manifest-digest",
+      "platformManifestDigest": "sha256:97a98fb1d4183628ef844054eef4a99da1469c4dbc3f6581085eacc2281e270f",
+      "reference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b0017c89b6ba004c90ca3eb027964a1201f6bc125429cd01a6bad3010cc21d5f",
+      "role": "reference-consumer",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:97a98fb1d4183628ef844054eef4a99da1469c4dbc3f6581085eacc2281e270f",
+      "unknownVersionCount": 0
+    }
+  ],
+  "liveChanges": false,
+  "localArtifact": {
+    "archiveSha256Verified": "347b876eee7f108f1edd43b6c2d06c064a76db37f71b892b7eac3f76ed42ca7a",
+    "id": 15304060159,
+    "producerAttempt": 1,
+    "producerJob": 141287077303,
+    "reportSha256": "48ec1f5db45d09cc20488c5320dec878cc0241a03a14259183502de53637d087"
+  },
+  "localImageAuditPassed": true,
+  "nativeArtifact": {
+    "archiveSha256Verified": "2f096277f6b719926f1371963b5a8023f0d7efac050a6afb258968d83e100ae3",
+    "id": 15303647202,
+    "producerAttempt": 1,
+    "producerJob": 141287077079,
+    "reportSha256": "4227c9f0ff08dc74c7445831d869badfe4494158822c5006f7b1da4e349fd570"
+  },
+  "nativeRecovery": {
+    "actualCustomDumps": 2,
+    "actualLiveDatabaseUpgradeTested": false,
+    "actualNewStoreRestores": 2,
+    "actualOffhostServiceTested": false,
+    "actualRollbackStoreRestores": 2,
+    "cleanupPassed": true,
+    "fullInventoriesMatched": true,
+    "passed": true,
+    "productionRtoQualified": false,
+    "quiesceToVerifiedFreshIdentityMs": 39764,
+    "scope": "isolated_controlled_fixture_only"
+  },
+  "originalPrivateFailure": {
+    "archiveSha256Verified": "523c2575ae5b8099ab0b5a8c0d3626770c6c1662dee20ecda14c61318e63d24c",
+    "artifactId": 15302942927,
+    "behaviorFixClaim": false,
+    "category": "assertion_or_prerequisite_failed",
+    "fixturePassed": false,
+    "ownedResourcesCleaned": true,
+    "phase": "trusted_browser",
+    "producerAttempt": 1,
+    "producerJob": 141287077428,
+    "reportSha256": "ada55d718f1d58e049c6c7fad1d5c80dedde6555d151331ec9c9c7999737837a",
+    "underlyingCauseEstablished": false
+  },
+  "originalPublishedAuditFailure": {
+    "archiveSha256Verified": "5edcaac57a699fd40a21c86ee250ed18d2a83601f48fe18d2b64aabbf2c55a7b",
+    "artifactId": 15305255500,
+    "behaviorFixClaim": false,
+    "payloadSecurityVerdictEstablished": false,
+    "preScannerFailure": true,
+    "producerAttempt": 1,
+    "producerJob": 141299188059,
+    "reason": "github_read_failed",
+    "reportSha256": "26765dd156bf74b7fdfcc04426f7c6c0efcaad0630d36557c8442a6a8503c015",
+    "underlyingCauseEstablished": false
+  },
+  "privateConsoleArtifact": {
+    "archiveSha256Verified": "36c7c7e9e8531fab2e15c4ce269290ddf62cb6b22985a64d477b608bdbf26374",
+    "id": 15304252369,
+    "producerAttempt": 2,
+    "producerJob": 141297002863,
+    "reportSha256": "c20f8f579bcf463f6f946d590257ede814c5184bb4fd12d67ffb071c94e7fc6b"
+  },
+  "privateConsolePassed": true,
+  "productionPromoted": false,
+  "promotionAuthorized": false,
+  "publicBaseline": {
+    "live": {
+      "httpStatus": 200,
+      "observedAt": "2026-11-29T09:56:42.351325+00:00",
+      "reportedVersion": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "status": "ok"
+    },
+    "ready": {
+      "httpStatus": 200,
+      "observedAt": "2026-11-29T09:56:42.811239+00:00",
+      "reportedVersion": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "status": "ready"
+    }
+  },
+  "publication": {
+    "appPublisher": {
+      "attempt": 2,
+      "imagesJobId": 141302615893,
+      "runId": 46247771356
+    },
+    "iamPublisher": {
+      "artifactArchiveDigest": "sha256:3d01bf56dc3a09a1659bd2ac8940a600d86af38abd93ab4d764a256d45567e32",
+      "artifactId": 15303821540,
+      "attempt": 1,
+      "jobId": 141288977065,
+      "manifestSha256": "d1718632c645bd7f18229a032d1f8c7f3ce2fa5663c68120370da192a5a180d6",
+      "runId": 46244666914,
+      "upstreamThemeAttempt": 1,
+      "upstreamThemeRunId": 46244050217
+    },
+    "upstreamCI": {
+      "attempt": 2,
+      "runId": 46244050194
+    }
+  },
+  "publishedArtifact": {
+    "archiveSha256Verified": "ffe445570b71ca0b8fd036f73bdf04da15a7eba30d124d95653dd55b3adea9c8",
+    "id": 15305625845,
+    "producerAttempt": 2,
+    "producerJob": 141302614163,
+    "reportSha256": "61acec6b5973679ecbb37944526dea426e1e07508c02cae7b91a11d85ef3f910"
+  },
+  "publishedAuditPassed": true,
+  "publisherAttemptEvidence": {
+    "failedOnlyAuditRerun": true,
+    "finalAttempt": 2,
+    "finalConclusion": "success",
+    "finalJobs": [
+      {
+        "completed_at": "2026-11-29T09:32:37Z",
+        "conclusion": "success",
+        "id": 141302615893,
+        "name": "images",
+        "run_attempt": 2,
+        "started_at": "2026-11-29T09:30:54Z"
+      },
+      {
+        "completed_at": "2026-11-29T09:53:02Z",
+        "conclusion": "success",
+        "id": 141302614163,
+        "name": "published-image-audit",
+        "run_attempt": 2,
+        "started_at": "2026-11-29T09:45:51Z"
+      }
+    ],
+    "originalAttempt": 1,
+    "originalConclusion": "failure",
+    "originalImageProducerTimingsAndStepsRetained": true,
+    "originalJobs": [
+      {
+        "completed_at": "2026-11-29T09:32:37Z",
+        "conclusion": "success",
+        "id": 141298709622,
+        "name": "images",
+        "run_attempt": 1,
+        "started_at": "2026-11-29T09:30:54Z"
+      },
+      {
+        "completed_at": "2026-11-29T09:37:42Z",
+        "conclusion": "failure",
+        "id": 141299188059,
+        "name": "published-image-audit",
+        "run_attempt": 1,
+        "started_at": "2026-11-29T09:32:38Z"
+      }
+    ],
+    "runId": 46247771356
+  },
+  "readerPassed": true,
+  "readerPerformsScanning": false,
+  "releaseQualificationClaimFromReader": false,
+  "sourceSha": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "sourceTree": "ac7887ce27b74dcfedb0af86b768874c6a002708"
+}

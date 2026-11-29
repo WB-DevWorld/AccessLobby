@@ -27,15 +27,13 @@
   },
   "independent_finite_review": "PASS_SOURCE_ONLY",
   "coordinator_full_frozen_diff_read": true,
-  "actual_unit_result": "PASS36 run46228012725",
-  "actual_registry_component_result": "PASS5 genuinepreparation+cleanup; scannerNOTEXECUTED",
+  "actual_unit_result": "NOT RUN",
+  "actual_registry_component_result": "NOT RUN",
   "qualification_ref": "exact successorPR head/equal-treeActions checkout; source metadata updates cannot substitute for execution",
   "new_migrations": [],
   "application_or_iam_policy_changes": false,
   "selected_release": false,
   "coordinator_live_changes": false,
   "production_ready": false,
-  "production_promoted": false,
-  "current_result_reference": "published-raw-reader-native-qualification.json",
-  "current_results_observed_at": "2026-11-29T05:15:32Z"
+  "production_promoted": false
 }

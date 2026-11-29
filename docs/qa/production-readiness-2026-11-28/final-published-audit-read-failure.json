@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.final-published-audit-read-failure.v1",
-  "as_of": "2026-11-29T09:47:04Z",
+  "as_of": "2026-11-29T10:05:23Z",
   "sourceSha": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
   "sourceTree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
   "publisherRun": 46247771356,
@@ -35,7 +35,7 @@
   "next": "Directread-onlyobserverusingunmodifiedhelperAPIclients on exactpublishedcontextIDs, fixederrorcategories only; no fakeworkflow_run event or releaseacceptance",
   "guardsChanged": false,
   "sourceFixClaimed": false,
-  "releaseSelected": false,
+  "releaseSelected": true,
   "liveChanges": false,
   "diagnostic": {
     "freeze": {
@@ -174,6 +174,30 @@
     "newAuditJob": 141302614163,
     "carriedImagesJob": 141302615893,
     "imagesExecutionRepeated": false,
-    "status": "IN_PROGRESS"
-  }
+    "status": "PASS"
+  },
+  "finalVerifiedEvidence": {
+    "reader": 46249838890,
+    "job": 141305337332,
+    "publishedArtifact": {
+      "archiveSha256Verified": "ffe445570b71ca0b8fd036f73bdf04da15a7eba30d124d95653dd55b3adea9c8",
+      "id": 15305625845,
+      "producerAttempt": 2,
+      "producerJob": 141302614163,
+      "reportSha256": "61acec6b5973679ecbb37944526dea426e1e07508c02cae7b91a11d85ef3f910"
+    },
+    "originalFailure": {
+      "archiveSha256Verified": "5edcaac57a699fd40a21c86ee250ed18d2a83601f48fe18d2b64aabbf2c55a7b",
+      "artifactId": 15305255500,
+      "behaviorFixClaim": false,
+      "payloadSecurityVerdictEstablished": false,
+      "preScannerFailure": true,
+      "producerAttempt": 1,
+      "producerJob": 141299188059,
+      "reason": "github_read_failed",
+      "reportSha256": "26765dd156bf74b7fdfcc04426f7c6c0efcaad0630d36557c8442a6a8503c015",
+      "underlyingCauseEstablished": false
+    }
+  },
+  "selectionScope": "Exact source/artifact conditionalstaging only, no deployment/production acceptance"
 }

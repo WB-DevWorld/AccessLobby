@@ -102,6 +102,7 @@ services:
       OIDC_ISSUER: ${OIDC_ISSUER:?}
       OIDC_API_AUDIENCE: accesslobby-api
       ALLOWED_CLIENT_IDS: ${ALLOWED_CLIENT_IDS:?}
+      OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
       GIT_SHA: ${GIT_SHA:?}
     expose: ["3001"]
     networks: [backend]

@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.published-identity-model-fix.v1",
-  "observed_at": "2026-11-29T07:05:30Z",
+  "observed_at": "2026-11-29T06:25:25Z",
   "base_source": "31c424835fe68cfaf5bc9a52dcd06e0db921d9e0",
   "actual_failure_evidence": "published-image-identity-diagnostic.json",
   "freeze": {
@@ -19,90 +19,18 @@
     "IAM-ID-REVIEW-001",
     "IAM-ID-REVIEW-002"
   ],
-  "independent_closure_result": "PASS_SOURCE_ONLY",
+  "independent_closure_result": "PENDING",
   "coordinator_frozen_diffs_read": true,
   "parsers_and_scanner_unchanged": true,
   "all_security_coverage_runtime_and_cleanup_fences_retained": true,
-  "actual_units": "PASS43 classicDocker28 + PASS43 containerdDocker29",
-  "actual_classic_and_containerd_all5_preparations": "PASS actualwholematrixjobs141256738500/141256738350",
-  "actual_full5scan_and_correspondence_26": "PASS actualpinnedscanner/all5runtime/coverage+zeroHIGHCRIT+unknown+correspondence; no releasequalification",
-  "fullsource_CI_publication": "FinalPRhead all5PASS, actualequal-tree checkoutverified; normalmain1b58/tree0e67; mainCI/publicationPENDING",
+  "actual_units": "NOT RUN",
+  "actual_classic_and_containerd_all5_preparations": "NOT RUN",
+  "actual_full5scan_and_correspondence_26": "NOT RUN",
+  "fullsource_CI_publication": "NOT RUN",
   "new_migrations": [],
   "application_or_IAM_policy_changes": false,
   "selected_release": false,
   "live_changes": false,
   "production_ready": false,
-  "production_promoted": false,
-  "independent_closure_reviewer": "/root/published_identity_insertion_review",
-  "coordinator_candidate": {
-    "sha": "f848ca61f5386536b3390da2e8fec860716dcdc9",
-    "tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
-    "parent": "22fa618eed622b21c3d75c58da27cfa69cbb6042"
-  },
-  "pull_request": 94,
-  "component_harness": {
-    "branch": "diag/published-identity-component-20261129",
-    "sha": "34b9114c500fe96b4507927f238a9056fb82d898",
-    "tree": "c1b7ec754165a4cc4ee29aa660578cc939fb5c35",
-    "code": "22fa618eed622b21c3d75c58da27cfa69cbb6042",
-    "state": "ACTUAL_WHOLE_MATRIX_SUCCESS",
-    "run": 46234283475,
-    "fixture_image_source": "31c424835fe68cfaf5bc9a52dcd06e0db921d9e0",
-    "release_qualification": false,
-    "classic_job": 141256738500,
-    "containerd_full_job": 141256738350,
-    "scanner_and_compiler_cleanup": "PASS",
-    "artifact_metadata": [
-      {
-        "id": 15299865514,
-        "name": "identity-component-audit-go-toolchain",
-        "archive_digest_reported": "sha256:c07892efc31a0f09ea0f1b6dae952b8ad6f30393fc414c775f6449dda70972bc",
-        "size": 808,
-        "archive_bytes_independently_downloaded": false
-      },
-      {
-        "id": 15299501099,
-        "name": "published-identity-component-ubuntu-24.04",
-        "archive_digest_reported": "sha256:2e27ae4bf7b872eaa625fbccc619c81dd1a2ed2a4e3a004cd16c2573ab19cc3b",
-        "size": 1582,
-        "archive_bytes_independently_downloaded": false
-      },
-      {
-        "id": 15299303504,
-        "name": "published-identity-component-ubuntu-26.04",
-        "archive_digest_reported": "sha256:d269d9d41a5b286f87b84b47a51d7dda157432e75dbe612f9e75ed35fb059442",
-        "size": 28357,
-        "archive_bytes_independently_downloaded": false
-      }
-    ]
-  },
-  "guide_only_correction": {
-    "source": "f848ca61f5386536b3390da2e8fec860716dcdc9",
-    "parent": "22fa618eed622b21c3d75c58da27cfa69cbb6042",
-    "path": "docs/runbooks/private-iam-console.md",
-    "code_blobs_unchanged": true
-  },
-  "final_evidence_reader_template": {
-    "sha": "574d5a198eff51f84d0d2f0d0d09060f923c0e47",
-    "tree": "c342e4490aca88b53eaeff5186414453f4d537bd",
-    "base": "22fa618eed622b21c3d75c58da27cfa69cbb6042",
-    "unreferenced": true,
-    "unexecuted": true,
-    "placeholders": "must bind actual final source/run/artifact values before any ref/execution",
-    "source_review": "PASS_SOURCE_ONLY_TEMPLATE",
-    "numeric_placeholders": 13,
-    "actual_execution": "NOT RUN"
-  },
-  "normal_merge": {
-    "sha": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
-    "tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
-    "pr": 94,
-    "head": "f848ca61f5386536b3390da2e8fec860716dcdc9",
-    "checkout": "1a0a9f1e8cc9e49d32854bd902bb9ba66c565ae5",
-    "head_ci": 46234489859,
-    "head_theme": 46234489845,
-    "all5_head_checks": "PASS",
-    "main_ci": 46236330931,
-    "main_theme": 46236330980
-  }
+  "production_promoted": false
 }

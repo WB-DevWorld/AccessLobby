@@ -1,6 +1,55 @@
-## Native raw-reader component qualified — 2026-11-29T05:15:32Z
+# Current AccessLobby readiness checkpoint
 
-PR93 exactheadcd0a0bf receives36passing unit tests, actual canonicalclock validation and all5real immutable-image preparations with rawindex/child digest, config/platform/aliases and cleanup checks. The independent source and component-scope reviews pass. [Actual proof](docs/qa/production-readiness-2026-11-28/published-raw-reader-native-qualification.json) explicitly excludes scanning and release acceptance. RequiredCI46227849154 is running; publication remains unqualified. No live/source selection. Latest mission clock is paused for unattendedCIwaiting at this observed timestamp.
+Source and artifact selection is complete for `00f143a5683b5d70073ef3c2b0badd87951b82b1`, tree `ac7887ce27b74dcfedb0af86b768874c6a002708`. The selected release is prepared for a controlled rollout to the existing setup. **It has not been deployed or accepted by the coordinator; production readiness is NO-GO.** This section supersedes older current-status entries in the chronological archive below.
+
+Read in order:
+
+1. [Mission/clock instructions](docs/production-readiness/README.md), [closed active clock](docs/production-readiness/active-work.json) and [sixty-package ledger](docs/production-readiness/task-ledger.json).
+2. [Exact selected release/rollback disposition](docs/releases/production-readiness-selected-2026-11-28.json) and [qualified operator source/digest bundle](docs/releases/production-readiness-operator-tools-2026-11-29.json).
+3. [Current complete Cursor batch](docs/production-readiness/cursor-batch-02.md).
+4. [Final evidence index](docs/qa/production-readiness-2026-11-28/README.md), [actual verified archive projection](docs/qa/production-readiness-2026-11-28/final-release-verified-archives.json) and [readiness verdict](docs/production-readiness/readiness-verdict.json).
+
+Exact main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and full actual five-image audit46247771356 attempt2 passed. Reader46249838890/job141305337332 verified source, attempts, producer execution windows, six archives, native recovery and image/config/runtime correspondence. Digest reader46249690618/job141304862882 verified45 fixed public tool files. The selected version is the code source00f143a; this handoff's documentation/evidence commit is not a new runtime image source.
+
+The original private-browser first-navigation failure and the original GitHub metadata-read failure remain preserved and hash/read verified. Their underlying causes remain unconfirmed. Read-only diagnostics and one bounded failed-job-only rerun per gate passed with unchanged source/guards. Accepted producers were carried; no timeout, TLS, provenance, coverage or severity requirement was relaxed.
+
+The fresh direct live/ready observation at09:56:42UTC still reported8f63578. Health establishes source/status only; Cursor must privately read actual effective/durable pins, configuration and newer activity before changing anything. The qualification branch was freshly read at20595397a8c9e0bd97462d36ba7ed3aed76acbf4. Preserve it and all existing working trees, accepted DNS/mail/WordPress results, the three existing owner grants and legitimate later user activity.
+
+Cursor alone serializes protected live changes. Use the selected source/tool hashes and completed batch; do not obtain privileged tooling from moving main or rerun accepted tests for task counts. Drain privileged workers before the coordinated IAM/helper transition. Keep both supplied/effective MFA enforcement explicitly false until actual enrollment and independent recovery qualify. Public IAM administration stays denied. The conformance consumer has in-memory storage and is not a production peer.
+
+The owner directs this mission to finish using the available setup. A new production target is deferred, not a missing input to ask for again. Standing authorization and the72 shared-active-hour allowance persist across sessions. Parallel work counts once; user waits, inactivity and unattended CI waits do not accrue. Resume from the observed ledger checkpoint; do not bill historical work or guessed message gaps. Useful independent agents may continue nonoverlapping work; live writes remain serialized through Cursor.
+
+Actual host rollout/affected signed-in flows, private browser route, human recovery/MFA, post-engine mail recovery, off-host/scheduled/control-plane recovery, monitoring delivery/response and remaining physical mobile acceptance are still open. Umbrella issues59/72/74/76/85/90/10 stay open for their full gates. Continue concrete independent work when one prerequisite is unavailable; do not manufacture acceptance.
+
+---
+
+## Chronological archive through selected code source
+
+The following dated history preserves earlier decisions, failures and scope. Its older current-status labels do not override the checkpoint above.
+
+## 2026-11-29 UTC — same-byte official builder input transport
+
+The normally merged PR95 retains all15 passing head checks and two executions of each new real PostgreSQL regression. Resultingmaincce75ff cannot complete native builds: the official archive ICU download hits a TLS handshake timeout, repeated once on the exactsource. [Original failure and verified transport evidence](docs/qa/production-readiness-2026-11-28/iam-builder-icu-transport-failure.json) preserves causes and limits.
+
+A genuine GitHub-runner probe downloaded11,456,466 bytes from Ubuntu's timestamped20261128 snapshot and verified the exact existing c8b97930... SHA256 with normal TLS. [The source-only reviewed correction](docs/qa/production-readiness-2026-11-28/iam-builder-icu-transport-independent-review.json) changes only the compiler-stage URL and records new scoped evidence. Package version/architecture/hash/install-status, final runtime, source libraries and every security/cleanup fence remain unchanged. Full new-source build/native/CI/image qualification is required; no image or live deployment is selected from this byte probe.
+
+Cursor must explicitly keep the protected MFA rollout valuefalse before actual human enrollment/recovery; the older omitted Compose mapping could have left a suppliedtrue value ineffective. Existing live deployment and all accepted estate/mail/owner evidence remain preserved.
+
+## 2026-11-29 UTC — final review corrections
+
+Main1b58c13/tree0e67bb6 passed core/native/theme/private-console/local and actual published-five-image qualification. [The byte-verified held-source evidence](docs/qa/production-readiness-2026-11-28/held-qualified-source-1b58c13.json) retains actual source/artifact hashes, zero HIGH/CRITICAL/unknown-version gates and the isolated41.771-second two-store recovery measurement; it is not host RTO or release selection.
+
+Four finite independent source reviews then found an own-session completion-time authentication gap and a missing Dokploy MFA environment mapping. [The bounded correction](docs/qa/production-readiness-2026-11-28/final-review-corrections.json) rechecks current authentication inside both ending transactions, preserves defaultfalse for the MFA setting, and adds actual PostgreSQL wait and rendered Compose regressions. Independent source closures passed; actual new-source CI/publication are still required. ADR016/operator-round2 now describe the temporary realm-wide privileges needed by the owned26.8.2 helper accurately. No permission change or live MFA enforcement is performed.
+
+The successor stays unselected until this exact corrected source passes its release gates. Cursor retains protected live work. Fresh public health at07:36:26UTC still reports8f63578; accepted estate results and the qualification branch20595397 remain preserved. Production readiness/promotion remain false.
+
+## 2026-11-29 UTC — typed published runtime identity
+
+Main31c4248 native/core/local5image security qualification passes. Its published check fails before scanning because Docker29/containerd reports the root index or selected runtime manifest as image ID; the verified config digest is a separate value. [Checksum-bound failure and sameprofile actual identity proof](docs/qa/production-readiness-2026-11-28/published-image-identity-diagnostic.json) preserves the observations and cleanup. No actualpayload vulnerability is inferred from this metadata refusal.
+
+[The bounded identity fix](docs/qa/production-readiness-2026-11-28/published-image-identity-model-fix.json) keeps the classic config-ID proof and adds a strict typed containerd root/runtime/config graph, an explicit owned runtime-child pull and runtime alias. Unknown/conflicting models refuse. The original raw/strict manifest parsers, source, platform, RepoDigest, scan/correspondence, severity/coverage/JVM and cleanup requirements stay intact. Two scoped review findings are closed in a child commit; actual unit/Ubuntu24+26 preparation, FULL5image scan on26 and normal finalsource/publication proof remain required. No release is selected.
+
+The same72hour shared active clock and all60definitions continue; source/CI and liveacceptance have explicit scopes. Cursor alone serializes protectedlive lanes. Preservecurrent roles/realm/mail/token/WordPress data and acceptedfixtures; no rebootstrap or newgeneric permission is needed. Older entries remain historical. Production/actualhost gates remain open and separate from artifactqualification.
 
 ## 2026-11-29 UTC — published manifest reader correction
 

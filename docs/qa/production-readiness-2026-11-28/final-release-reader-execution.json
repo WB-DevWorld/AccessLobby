@@ -1,0 +1,68 @@
+{
+  "contract": "accesslobby.final-handoff-evidence-execution.v1",
+  "sourceSha": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "sourceTree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+  "strictReader": {
+    "sha": "8f8074f307f53c938b7b6fc974a5ed609bfa7a70",
+    "tree": "9bfdcbeecaef4a0d6638fb1d58597ef040e2afbe",
+    "branch": "diag/final-release-evidence-20261129",
+    "previous": "cf5c4e0a9faea7fb4525a453bf7b46601c6b1bd6",
+    "reviewedTemplate": "4e6a9b3c06539a55f6f225747dd660f5e8b05fdc",
+    "source": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+    "inputs": {
+      "__PUBLISH_RUN_ID__": "46247771356",
+      "__IAM_PUBLISH_RUN_ID__": "46244666914",
+      "__THEME_RUN_ID__": "46244050217",
+      "__NATIVE_ARTIFACT_ID__": "15303647202",
+      "__NATIVE_ARCHIVE_SHA__": "2f096277f6b719926f1371963b5a8023f0d7efac050a6afb258968d83e100ae3",
+      "__LOCAL_ARTIFACT_ID__": "15304060159",
+      "__LOCAL_ARCHIVE_SHA__": "347b876eee7f108f1edd43b6c2d06c064a76db37f71b892b7eac3f76ed42ca7a",
+      "__PUB_ID__": "15305625845",
+      "__PUB_ARCHIVE_SHA__": "ffe445570b71ca0b8fd036f73bdf04da15a7eba30d124d95653dd55b3adea9c8",
+      "__PUB_REPORT_SHA__": "61acec6b5973679ecbb37944526dea426e1e07508c02cae7b91a11d85ef3f910",
+      "__PRIVATE_PASS_ARTIFACT_ID__": "15304252369",
+      "__PRIVATE_PASS_ARCHIVE_SHA__": "36c7c7e9e8531fab2e15c4ce269290ddf62cb6b22985a64d477b608bdbf26374"
+    },
+    "run": 46249838890,
+    "job": 141305337332,
+    "actualResult": "PASS; complete six-archive projection saved separately"
+  },
+  "strictReaderIndependentReview": {
+    "sha": "4e6a9b3c06539a55f6f225747dd660f5e8b05fdc",
+    "tree": "f3ae8786dc9681f780ca3c283817c5bc0ce30e23",
+    "workflowBlob": "80512e3f97ad26e581880968b2418576c6955d98",
+    "reviewer": "/root/final_receipt_review",
+    "result": "PASS_SOURCE_ONLY",
+    "allOriginalNativeAndImageGuardsUnchanged": true,
+    "all12InputsMustBeActual": true,
+    "actualAuditOutcomeNotClaimed": true
+  },
+  "digestPreflight": {
+    "sha": "f3c6aa5976923208e42d0c639f13478857d691aa",
+    "tree": "6963f9e170b0bc4b1ca017282dac93cebd4dd636",
+    "branch": "diag/published-report-digest-00f-20261129",
+    "artifact": 15305625845,
+    "archiveSha256": "ffe445570b71ca0b8fd036f73bdf04da15a7eba30d124d95653dd55b3adea9c8",
+    "reviewedTemplate": "5ec608679a7f271ae30fc013c86ba5febc6e6ea3",
+    "run": 46249690618,
+    "job": 141304862882,
+    "actualResult": "PASS; actual report hash and45tool file digests"
+  },
+  "digestPreflightIndependentReview": {
+    "result": "PASS_SOURCE_ONLY_TEMPLATE",
+    "reviewer": "/root/final_operations_review",
+    "sha": "5ec608679a7f271ae30fc013c86ba5febc6e6ea3",
+    "tree": "d9bad096e340e39fbb2c3dbe88fe687df7dd3360",
+    "workflowBlob": "c343c64aebe26342dc65a4718ab73e4881193706",
+    "uniquePublicFilesVerified": 45,
+    "sourceModeBlobSizeMatched": true,
+    "onlyRemainingInputs": [
+      "__PUB_ID__",
+      "__PUB_ARCHIVE_SHA__"
+    ],
+    "execution": false,
+    "releaseQualified": false
+  },
+  "nativeRecoveryIsNotHostRto": true,
+  "noLiveChanges": true
+}

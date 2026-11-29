@@ -1,40 +1,432 @@
 {
   "contract": "accesslobby.readiness-release-selection.v1",
-  "source": "3ac2df7db0131b7f5c9fedce7b6b574d5b1f3891",
-  "tree": "99f520abb5a344bae97dec365af299468656adc3",
-  "qualifiedHead": "6bc60426155baa821bd45b189bef112dc85f5a54",
-  "headChecks": "15/15 PASS",
-  "mainCheckRecords": "16/16 PASS",
-  "publicationRun": 46179410477,
-  "publicationJob": 141085347111,
+  "selectedAt": "2026-11-29T10:01:51Z",
+  "source": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "tree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+  "qualifiedHead": "310fdf223d497ff2ab12bb59d7bc3a1730458e70",
+  "qualifiedHeadTree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+  "reviewedPrCheckout": "d25ed49312438c8b6a728d310a57edf8b2c0baab",
+  "selectionStatus": "SELECTED_SOURCE_AND_ARTIFACT_QUALIFIED_FOR_CONTROLLED_EXISTING_STAGING",
+  "scope": "Finalize the existing AccessLobby deployment under owner standing authorization; separate production target deferred",
+  "publicationRun": 46247771356,
+  "publicationAttempt": 2,
+  "publicationJob": 141302614163,
   "published": {
-    "api": "ghcr.io/wb-devworld/accesslobby-api@sha256:5aa11a834c7a991b75e64bcae3216785d50560cb7bf09266610097eaad355952",
-    "web": "ghcr.io/wb-devworld/accesslobby-web@sha256:18ca098c9304a3d3a2971193e6ba5b0e2c8899d4f6cefb373f47594fb547c31b",
-    "disposableConsumer": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:3dab3c2e55b37168af914d0d1c2dddc69683c75f425cf50dee072fef9bb304e3"
+    "api": "ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e9084725f92e87e8f4f39f870b77f35ab4d39f2c71406a29bc742c7c",
+    "web": "ghcr.io/wb-devworld/accesslobby-web@sha256:1c69f9a3fa999c1f5e1a204b89df59adfe55b97b2ef2f2776fe0b6527f863248",
+    "iam": "ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791",
+    "gateway": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:e9eeac5b36fcd7151cc102cc2986f82822157a26c52199aa5589fa1aed353124",
+    "disposableConsumer": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b0017c89b6ba004c90ca3eb027964a1201f6bc125429cd01a6bad3010cc21d5f"
   },
-  "promotionStatus": "HOLD: successor required for observed queued-authentication fixes",
+  "publishedIdentityModels": {
+    "api": {
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e9084725f92e87e8f4f39f870b77f35ab4d39f2c71406a29bc742c7c",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:fa99a141db10984fe8983fe21328b720caf7e854fb512f33183ee66037081c97",
+      "imageId": "sha256:fa99a141db10984fe8983fe21328b720caf7e854fb512f33183ee66037081c97",
+      "imageIdModel": "containerd-manifest-digest",
+      "configDigest": "sha256:553e3f6ec8087c38d39213ffe30d3e77d4819fa525315eaf34922f20bcdd3a86",
+      "platformManifestDigest": "sha256:fa99a141db10984fe8983fe21328b720caf7e854fb512f33183ee66037081c97"
+    },
+    "web": {
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:1c69f9a3fa999c1f5e1a204b89df59adfe55b97b2ef2f2776fe0b6527f863248",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:3a04f829b2d427e8bae13c0093e7e497e326c6de08d71d9d82e562a1d9233ffa",
+      "imageId": "sha256:3a04f829b2d427e8bae13c0093e7e497e326c6de08d71d9d82e562a1d9233ffa",
+      "imageIdModel": "containerd-manifest-digest",
+      "configDigest": "sha256:44e987426a3ba2b5c3e60ec80dcce135d4a12be95efd8613098d444f10533e3a",
+      "platformManifestDigest": "sha256:3a04f829b2d427e8bae13c0093e7e497e326c6de08d71d9d82e562a1d9233ffa"
+    },
+    "iam": {
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:e6778af4651ae766f80a7111e3df932b91c33babd4dcf665102b032b5022e34e",
+      "imageId": "sha256:e6778af4651ae766f80a7111e3df932b91c33babd4dcf665102b032b5022e34e",
+      "imageIdModel": "containerd-manifest-digest",
+      "configDigest": "sha256:95f0263c1b65f8f7dfc0bd67090717eb5291e627baa38fc0ea8a902e9344ec15",
+      "platformManifestDigest": "sha256:e6778af4651ae766f80a7111e3df932b91c33babd4dcf665102b032b5022e34e"
+    },
+    "iam-gateway": {
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:e9eeac5b36fcd7151cc102cc2986f82822157a26c52199aa5589fa1aed353124",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:a25f59492703cb131d571a8f59ebe66289c99a0af868c19743bcc067fff32e0b",
+      "imageId": "sha256:a25f59492703cb131d571a8f59ebe66289c99a0af868c19743bcc067fff32e0b",
+      "imageIdModel": "containerd-manifest-digest",
+      "configDigest": "sha256:6bed06c56736882b9cc45c099f3dca777b534b73bb70e8ba949dffaf975f8a62",
+      "platformManifestDigest": "sha256:a25f59492703cb131d571a8f59ebe66289c99a0af868c19743bcc067fff32e0b"
+    },
+    "reference-consumer": {
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b0017c89b6ba004c90ca3eb027964a1201f6bc125429cd01a6bad3010cc21d5f",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:97a98fb1d4183628ef844054eef4a99da1469c4dbc3f6581085eacc2281e270f",
+      "imageId": "sha256:97a98fb1d4183628ef844054eef4a99da1469c4dbc3f6581085eacc2281e270f",
+      "imageIdModel": "containerd-manifest-digest",
+      "configDigest": "sha256:47a02714e4500cb842980b0dbf7d09860ab248b501eb03fd2cb0b5ba342542c5",
+      "platformManifestDigest": "sha256:97a98fb1d4183628ef844054eef4a99da1469c4dbc3f6581085eacc2281e270f"
+    }
+  },
+  "platform": "linux/amd64",
+  "archiveEvidence": {
+    "readerSource": "8f8074f307f53c938b7b6fc974a5ed609bfa7a70",
+    "readerRun": 46249838890,
+    "readerJob": 141305337332,
+    "readerPassed": true,
+    "native": {
+      "archiveSha256Verified": "2f096277f6b719926f1371963b5a8023f0d7efac050a6afb258968d83e100ae3",
+      "id": 15303647202,
+      "producerAttempt": 1,
+      "producerJob": 141287077079,
+      "reportSha256": "4227c9f0ff08dc74c7445831d869badfe4494158822c5006f7b1da4e349fd570"
+    },
+    "privateConsole": {
+      "archiveSha256Verified": "36c7c7e9e8531fab2e15c4ce269290ddf62cb6b22985a64d477b608bdbf26374",
+      "id": 15304252369,
+      "producerAttempt": 2,
+      "producerJob": 141297002863,
+      "reportSha256": "c20f8f579bcf463f6f946d590257ede814c5184bb4fd12d67ffb071c94e7fc6b"
+    },
+    "localImages": {
+      "archiveSha256Verified": "347b876eee7f108f1edd43b6c2d06c064a76db37f71b892b7eac3f76ed42ca7a",
+      "id": 15304060159,
+      "producerAttempt": 1,
+      "producerJob": 141287077303,
+      "reportSha256": "48ec1f5db45d09cc20488c5320dec878cc0241a03a14259183502de53637d087"
+    },
+    "publishedImages": {
+      "archiveSha256Verified": "ffe445570b71ca0b8fd036f73bdf04da15a7eba30d124d95653dd55b3adea9c8",
+      "id": 15305625845,
+      "producerAttempt": 2,
+      "producerJob": 141302614163,
+      "reportSha256": "61acec6b5973679ecbb37944526dea426e1e07508c02cae7b91a11d85ef3f910"
+    },
+    "originalPrivateFailure": {
+      "archiveSha256Verified": "523c2575ae5b8099ab0b5a8c0d3626770c6c1662dee20ecda14c61318e63d24c",
+      "artifactId": 15302942927,
+      "behaviorFixClaim": false,
+      "category": "assertion_or_prerequisite_failed",
+      "fixturePassed": false,
+      "ownedResourcesCleaned": true,
+      "phase": "trusted_browser",
+      "producerAttempt": 1,
+      "producerJob": 141287077428,
+      "reportSha256": "ada55d718f1d58e049c6c7fad1d5c80dedde6555d151331ec9c9c7999737837a",
+      "underlyingCauseEstablished": false
+    },
+    "originalPublishedReadFailure": {
+      "archiveSha256Verified": "5edcaac57a699fd40a21c86ee250ed18d2a83601f48fe18d2b64aabbf2c55a7b",
+      "artifactId": 15305255500,
+      "behaviorFixClaim": false,
+      "payloadSecurityVerdictEstablished": false,
+      "preScannerFailure": true,
+      "producerAttempt": 1,
+      "producerJob": 141299188059,
+      "reason": "github_read_failed",
+      "reportSha256": "26765dd156bf74b7fdfcc04426f7c6c0efcaad0630d36557c8442a6a8503c015",
+      "underlyingCauseEstablished": false
+    }
+  },
+  "mainChecks": {
+    "ci": {
+      "run": 46244050194,
+      "attempt": 2,
+      "result": "PASS",
+      "originalAndCarriedExecution": {
+        "failedOnlyRerun": true,
+        "finalAttempt": 2,
+        "finalConclusion": "success",
+        "finalJobs": [
+          {
+            "completed_at": "2026-11-29T09:06:18Z",
+            "conclusion": "success",
+            "id": 141297004222,
+            "name": "verify",
+            "run_attempt": 2,
+            "started_at": "2026-11-29T08:44:50Z"
+          },
+          {
+            "completed_at": "2026-11-29T08:57:17Z",
+            "conclusion": "success",
+            "id": 141297005172,
+            "name": "iam-smoke",
+            "run_attempt": 2,
+            "started_at": "2026-11-29T08:44:50Z"
+          },
+          {
+            "completed_at": "2026-11-29T09:30:49Z",
+            "conclusion": "success",
+            "id": 141297002863,
+            "name": "private-iam-console",
+            "run_attempt": 2,
+            "started_at": "2026-11-29T09:24:17Z"
+          }
+        ],
+        "originalAttempt": 1,
+        "originalConclusion": "failure",
+        "originalJobs": [
+          {
+            "completed_at": "2026-11-29T09:06:18Z",
+            "conclusion": "success",
+            "id": 141287077303,
+            "name": "verify",
+            "run_attempt": 1,
+            "started_at": "2026-11-29T08:44:50Z"
+          },
+          {
+            "completed_at": "2026-11-29T08:57:17Z",
+            "conclusion": "success",
+            "id": 141287077079,
+            "name": "iam-smoke",
+            "run_attempt": 1,
+            "started_at": "2026-11-29T08:44:50Z"
+          },
+          {
+            "completed_at": "2026-11-29T08:52:09Z",
+            "conclusion": "failure",
+            "id": 141287077428,
+            "name": "private-iam-console",
+            "run_attempt": 1,
+            "started_at": "2026-11-29T08:44:50Z"
+          }
+        ],
+        "originalSuccessfulProducerTimingsAndStepsRetained": true,
+        "runId": 46244050194
+      }
+    },
+    "theme": {
+      "run": 46244050217,
+      "attempt": 1,
+      "result": "PASS"
+    },
+    "wordpress": {
+      "run": 46244050280,
+      "attempt": 1,
+      "result": "PASS all10jobs"
+    },
+    "publishedAudit": {
+      "run": 46247771356,
+      "attempt": 2,
+      "job": 141302614163,
+      "result": "PASS",
+      "originalAndCarriedExecution": {
+        "failedOnlyAuditRerun": true,
+        "finalAttempt": 2,
+        "finalConclusion": "success",
+        "finalJobs": [
+          {
+            "completed_at": "2026-11-29T09:32:37Z",
+            "conclusion": "success",
+            "id": 141302615893,
+            "name": "images",
+            "run_attempt": 2,
+            "started_at": "2026-11-29T09:30:54Z"
+          },
+          {
+            "completed_at": "2026-11-29T09:53:02Z",
+            "conclusion": "success",
+            "id": 141302614163,
+            "name": "published-image-audit",
+            "run_attempt": 2,
+            "started_at": "2026-11-29T09:45:51Z"
+          }
+        ],
+        "originalAttempt": 1,
+        "originalConclusion": "failure",
+        "originalImageProducerTimingsAndStepsRetained": true,
+        "originalJobs": [
+          {
+            "completed_at": "2026-11-29T09:32:37Z",
+            "conclusion": "success",
+            "id": 141298709622,
+            "name": "images",
+            "run_attempt": 1,
+            "started_at": "2026-11-29T09:30:54Z"
+          },
+          {
+            "completed_at": "2026-11-29T09:37:42Z",
+            "conclusion": "failure",
+            "id": 141299188059,
+            "name": "published-image-audit",
+            "run_attempt": 1,
+            "started_at": "2026-11-29T09:32:38Z"
+          }
+        ],
+        "runId": 46247771356
+      }
+    }
+  },
+  "headChecks": {
+    "source": "310fdf223d497ff2ab12bb59d7bc3a1730458e70",
+    "checkout": "d25ed49312438c8b6a728d310a57edf8b2c0baab",
+    "tree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+    "result": "PASS all15checks",
+    "ci": 46242195823,
+    "theme": 46242195827,
+    "wordpress": 46242195842
+  },
+  "sourceReview": {
+    "baseline": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+    "scope": "Four finite independent source reviews, then independently closed receipt-transaction/MFA-wire/doc-scope deltas in PR95 and single-URL identical-byte transport delta in PR96; no claim all files were reread at final source",
+    "reviewEvidenceDirectory": "docs/qa/production-readiness-2026-11-28",
+    "codeFindingsClosed": true,
+    "pr95": 95,
+    "pr96": 96
+  },
+  "operatorToolBundle": "docs/releases/production-readiness-operator-tools-2026-11-29.json",
+  "executionBatch": "docs/production-readiness/cursor-batch-02.md",
+  "promotionStatus": "NOT_DEPLOYED_BY_COORDINATOR; protected-host acceptance and recovery/operations gates remain",
   "newMigrations": [],
+  "identityMigrationManifest": {
+    "expected": 15,
+    "reservedAbsent": [
+      "007",
+      "008"
+    ],
+    "nativeReaderVerifiedSourceChecksums": true
+  },
   "apiBeforeWeb": true,
   "rollbackWebBeforeApi": true,
   "newReceiptCookieRequiresFreshAuthenticationInOlderWeb": true,
-  "doNotPromotePublishedIamOrGateway": true,
-  "liveObservationProvenance": "Cursor20595397 plus fresh public live/ready at2026-11-28T20:55:07Z in docs/qa/production-readiness-2026-11-28/public-health.json; health/source only",
+  "runtimeChanges": {
+    "node": "24.22.3",
+    "nginx": "1.31.10",
+    "iam": "26.8.2-accesslobby.guava1",
+    "iamOwnership": "AccessLobby-maintained derivative; not a vendor patch/support claim"
+  },
+  "imageAudit": {
+    "actualImmutableDigests": true,
+    "actualRuntimes": true,
+    "sourceProvenance": true,
+    "scanner": "Trivy0.76.2",
+    "vulnerabilityCoverageComplete": true,
+    "roles": 5,
+    "highCriticalPerRole": 0,
+    "unknownVersionsPerRole": 0,
+    "guardsUnchanged": true,
+    "scansDoNotGuaranteeAbsenceOfEveryDefect": true
+  },
+  "iamTransition": {
+    "publishedArtifactQualification": "PASS exact owned26.8.2 source/publication/actual immutable-image audit",
+    "liveSelection": "SELECTED_FOR_CONDITIONAL_COORDINATED_STAGING_TRANSITION; execute only after actual host prerequisites",
+    "lastReportedEngine": "26.7.4",
+    "databaseUpgrade": true,
+    "newIdentityMigrationsDoesNotDescribeIamDatabaseCompatibility": true,
+    "privateHelperAndActivationWorkerMustMatchEngine": true,
+    "drainWorkersAndPrivilegedIssuersBeforeTransition": true,
+    "preUpgradeRecovery": "Both corresponding IAM/identity stores plus protected configuration/key/control-plane inputs; isolated restore; independently usable protected engine-administrator recovery route",
+    "rollback": "Old26.7.4 may open only isolated/restored corresponding pre-upgrade IAM stores; never downgrade a candidate-migrated IAM database by image swap",
+    "nativeUpgradeRollback": {
+      "actualCustomDumps": 2,
+      "actualLiveDatabaseUpgradeTested": false,
+      "actualNewStoreRestores": 2,
+      "actualOffhostServiceTested": false,
+      "actualRollbackStoreRestores": 2,
+      "cleanupPassed": true,
+      "fullInventoriesMatched": true,
+      "passed": true,
+      "productionRtoQualified": false,
+      "quiesceToVerifiedFreshIdentityMs": 39764,
+      "scope": "isolated_controlled_fixture_only"
+    },
+    "humanEnrollmentAndIndependentRecoveryBeforeEnforcement": true,
+    "operatorMfaRequired": false,
+    "suppliedAndEffectiveMfaFlagMustBeExplicitFalseUntilQualified": true,
+    "changedEngineLiveSmtpAndTargetedRecoveryRecheck": true,
+    "privateCanonicalTlsAndGenuineMasterBrowserAcceptance": "NATIVE_FIXTURE_PASS; REAL_HOST_NOT_RUN"
+  },
+  "rollback": {
+    "status": "NATIVE_COMPONENT_REHEARSED_LIVE_GATE_OPEN",
+    "existingDeploymentRecovery": "Privately capture actual durable/effective current pins and corresponding stores before any change; retain legitimate newer activity",
+    "nativeUpgradeRollback": "PASS isolated old/new/rollback engine+two-store fixture, actual measured39.764s; not a host/production RTO",
+    "liveRollback": "NOT RUN",
+    "productionSafeFallback": "NOT QUALIFIED; old8f compatibility does not establish production security approval"
+  },
   "reportedLive": {
     "source": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
-    "api": "ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada",
-    "web": "ghcr.io/wb-devworld/accesslobby-web@sha256:f6d9fce02f4d21a5dfd7528fefe8d4211c829b0870c95e005aa8dc1ffe0db7fb"
+    "healthObservations": {
+      "live": {
+        "httpStatus": 200,
+        "observedAt": "2026-11-29T09:56:42.351325+00:00",
+        "reportedVersion": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+        "status": "ok"
+      },
+      "ready": {
+        "httpStatus": 200,
+        "observedAt": "2026-11-29T09:56:42.811239+00:00",
+        "reportedVersion": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+        "status": "ready"
+      }
+    },
+    "lastReportedApi": "ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada",
+    "lastReportedWeb": "ghcr.io/wb-devworld/accesslobby-web@sha256:f6d9fce02f4d21a5dfd7528fefe8d4211c829b0870c95e005aa8dc1ffe0db7fb",
+    "imagePinsFreshlyReadByCoordinator": false
   },
+  "knownLiveVerificationLimit": "Public health confirms source/status only; Cursor must read current effective/durable pins, configuration and activity privately before rollout",
+  "referenceConsumer": {
+    "purpose": "Controlled conformance fixture",
+    "storage": "Accounts/links/notes/sessions are in memory and disappear on restart",
+    "productionPeerApplication": false,
+    "namedPeerAdoption": false
+  },
+  "retainedIntermittentFailures": {
+    "privateNavigation": {
+      "original": {
+        "archiveSha256Verified": "523c2575ae5b8099ab0b5a8c0d3626770c6c1662dee20ecda14c61318e63d24c",
+        "artifactId": 15302942927,
+        "behaviorFixClaim": false,
+        "category": "assertion_or_prerequisite_failed",
+        "fixturePassed": false,
+        "ownedResourcesCleaned": true,
+        "phase": "trusted_browser",
+        "producerAttempt": 1,
+        "producerJob": 141287077428,
+        "reportSha256": "ada55d718f1d58e049c6c7fad1d5c80dedde6555d151331ec9c9c7999737837a",
+        "underlyingCauseEstablished": false
+      },
+      "observedSameImagePass": {
+        "run": 46247024244,
+        "job": 141296359530
+      },
+      "requiredUnchangedSourceRerunPassed": true,
+      "underlyingCauseEstablished": false
+    },
+    "githubMetadataRead": {
+      "original": {
+        "archiveSha256Verified": "5edcaac57a699fd40a21c86ee250ed18d2a83601f48fe18d2b64aabbf2c55a7b",
+        "artifactId": 15305255500,
+        "behaviorFixClaim": false,
+        "payloadSecurityVerdictEstablished": false,
+        "preScannerFailure": true,
+        "producerAttempt": 1,
+        "producerJob": 141299188059,
+        "reason": "github_read_failed",
+        "reportSha256": "26765dd156bf74b7fdfcc04426f7c6c0efcaad0630d36557c8442a6a8503c015",
+        "underlyingCauseEstablished": false
+      },
+      "unchangedReadObserver": {
+        "run": 46248919937,
+        "job": 141302394772,
+        "actualRequests": 10,
+        "result": "PASS"
+      },
+      "requiredUnchangedSourceAuditRerunPassed": true,
+      "underlyingCauseEstablished": false
+    },
+    "noBehaviorFixClaim": true,
+    "noSecurityOrTimeoutWeakening": true
+  },
+  "stagingAccepted": false,
+  "operationsReady": false,
   "productionReady": false,
   "productionPromoted": false,
-  "successorCandidate": {
-    "branch": "feat/production-readiness-batch1",
-    "source": "exact PR head/Actions checkout; not yet qualified or published",
-    "promotion": "HOLD pending exact CI/native/image and actual host evidence",
-    "operatorMfaDefault": false,
-    "runtimeBaseChanges": [
-      "Node24.22.3 API/web/consumer",
-      "NGINX1.31.10 gateway; separate selected qualified gateway rollout required"
-    ],
-    "newMigrations": []
-  }
+  "liveChangesByCoordinator": false,
+  "acceptedPriorResultsPreserved": true,
+  "remainingGates": [
+    "Actual protected-host rollout/readback and affected signed-in journeys with active worker",
+    "Private canonical IAM TLS/master browser on actual host and coordinated engine/helper transition",
+    "Actual human MFA and independent lost-factor recovery before deliberate enforcement",
+    "Post-engine-change actual Forward Email delivery and targeted genuine recovery",
+    "Existing off-host authenticated retrieval/decryption/corresponding-store restore, control-plane recovery and actual scheduled copies",
+    "Approved alert delivery, observed response and existing independent host-loss monitoring",
+    "Actual installed Android/iOS acceptance; automated and older Windows evidence retain original scope"
+  ],
+  "outsideCurrentRollout": [
+    "Arbitrary external-publisher activation",
+    "Enforced WordPress migration",
+    "New production target or broad traffic cutover"
+  ]
 }

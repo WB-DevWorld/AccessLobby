@@ -18,7 +18,9 @@ from infra.scripts import published_container_image_audit as audit
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE, TREE = "a" * 40, "b" * 40
-DIGEST, IMAGE = "sha256:" + "c" * 64, "sha256:" + "d" * 64
+DIGEST = "sha256:" + "c" * 64
+CONFIG_RAW = b'{"architecture":"amd64","os":"linux","rootfs":{"type":"layers","diff_ids":[]},"config":{}}'
+IMAGE = "sha256:" + hashlib.sha256(CONFIG_RAW).hexdigest()
 SECRET = "private-github-token-never-export"
 
 
@@ -313,44 +315,72 @@ class JobContractTests(unittest.TestCase):
 
 
 class FakeScan:
-    def __init__(self, folder, *, mismatch=False):
+    def __init__(self, folder, *, mismatch=False, model="classic", single=False):
         self.private, self.entries = Path(folder), {}
         self.env, self.report, self.calls = {}, {"images": []}, []
-        self.mismatch = mismatch
+        self.mismatch, self.model = mismatch, model
+        child = single_manifest()
+        child["mediaType"] = "application/vnd.oci.image.manifest.v1+json"
+        self.child_raw = json.dumps(child, separators=(",", ":")).encode()
+        self.child_digest = "sha256:" + hashlib.sha256(self.child_raw).hexdigest()
+        index = index_manifest()
+        index["mediaType"] = "application/vnd.oci.image.index.v1+json"
+        index["manifests"][0]["digest"] = self.child_digest
+        index["manifests"][1]["annotations"]["vnd.docker.reference.digest"] = self.child_digest
+        self.index_raw = json.dumps(index, separators=(",", ":")).encode()
+        self.index_digest = "sha256:" + hashlib.sha256(self.index_raw).hexdigest()
+        self.root_digest = self.child_digest if single else self.index_digest
+        self.manifests = {self.index_digest: self.index_raw, self.child_digest: self.child_raw}
+        self.driver_status = [["driver-type", "io.containerd.snapshotter.v1"]] if model == "containerd" else []
+        self.descriptors, self.descriptor_overrides, self.pulled_ids = {}, {}, {}
+        self.repo_overrides, self.platform_overrides, self.alias_id = {}, {}, None
     def docker(self, *args, **kwargs):
         self.calls.append(args)
         if args[:2] == ("info", "--format"):
-            return 0, b"linux\n", b""
+            return (0, json.dumps(self.driver_status).encode(), b"") if args[2] == "{{json .DriverStatus}}" else (0, b"linux\n", b"")
         if args[:3] == ("container", "ls", "--all"):
             return 0, b"", b""
         if args[:3] == ("image", "ls", "--all"):
             values = sorted(set(self.entries.values())) if "--quiet" in args else sorted(self.entries)
             return 0, ("\n".join(values) + ("\n" if values else "")).encode(), b""
         if args[:2] == ("image", "inspect"):
-            reference, fmt = args[-1], args[3]
+            reference, fmt = args[-1], args[3] if args[2] == "--format" else None
             if reference not in self.entries:
                 return 1, b"", b"private error discarded"
+            selected = reference.rsplit("@", 1)[-1]
+            if fmt is None:
+                value = {"Id": self.entries[reference]}
+                if self.model == "containerd" or selected in self.descriptor_overrides:
+                    value["Descriptor"] = self.descriptor_overrides.get(selected, self.descriptors[reference])
+                return 0, json.dumps([value]).encode(), b""
             if fmt == "{{.Id}}":
                 return 0, (self.entries[reference] + "\n").encode(), b""
             if fmt == "{{json .RepoDigests}}":
-                return 0, json.dumps([] if self.mismatch else [reference]).encode(), b""
+                return 0, json.dumps([] if self.mismatch else self.repo_overrides.get(selected, [reference])).encode(), b""
             if fmt == "{{.Os}}/{{.Architecture}}":
-                return 0, b"linux/amd64\n", b""
+                return 0, self.platform_overrides.get(selected, b"linux/amd64\n"), b""
+            if fmt == "{{json .Descriptor}}":
+                return 0, json.dumps(self.descriptor_overrides.get(selected, self.descriptors[reference])).encode(), b""
         if args[:2] == ("image", "tag"):
-            self.entries[args[3]] = self.entries[args[2]]
+            self.entries[args[3]] = self.alias_id or self.entries[args[2]]
             return 0, b"", b""
         if args[:2] == ("image", "rm"):
             self.entries.pop(args[2], None)
+            self.descriptors.pop(args[2], None)
             return 0, b"", b""
         raise AssertionError("Unexpected fixed fake Docker metadata route")
     def command(self, args, **kwargs):
         self.calls.append(tuple(args))
         split = args.index("--config") + 2
         command = args[split:]
-        if command[:2] == ["manifest", "inspect"]:
-            return 0, json.dumps(single_manifest()).encode(), b""
+        if command[:4] == ["buildx", "imagetools", "inspect", "--raw"]:
+            return 0, self.manifests[command[-1].rsplit("@", 1)[1]], b""
         if command[:2] == ["image", "pull"]:
-            self.entries[command[-1]] = IMAGE
+            reference = command[-1]
+            selected = reference.rsplit("@", 1)[1]
+            self.entries[reference] = self.pulled_ids.get(selected, selected if self.model == "containerd" else IMAGE)
+            raw = self.manifests[selected]
+            self.descriptors[reference] = {"digest": selected, "mediaType": json.loads(raw)["mediaType"], "size": len(raw)}
             return 0, b"", b""
         raise AssertionError("Unexpected fixed fake authenticated Docker route")
     def image_id(self, role):
@@ -362,24 +392,169 @@ class FullSourceFlowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             scan = FakeScan(folder)
             value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
-            mapping = value.prepare({role: DIGEST for role in audit.scanner.ROLES})
+            mapping = value.prepare({role: scan.index_digest for role in audit.scanner.ROLES})
             self.assertFalse(value.auth.exists(), "Credentials must be removed before original scanner starts")
             self.assertEqual(len(mapping), 5)
             scan.report["images"] = [{"role": item["role"], "imageId": item["imageId"]} for item in mapping]
             value.correspondence(mapping)
             for item in mapping:
-                self.assertEqual(item["publishedReference"], audit.REPOSITORIES[item["role"]] + "@" + DIGEST)
+                self.assertEqual(item["publishedReference"], audit.REPOSITORIES[item["role"]] + "@" + scan.index_digest)
+                self.assertEqual(item["manifest"]["platformManifestDigest"], scan.child_digest)
                 self.assertEqual(item["manifest"]["configDigest"], item["imageId"])
+            raw_reads = [call for call in scan.calls if "imagetools" in call]
+            self.assertEqual(len(raw_reads), 10)
+            self.assertTrue(all(call[-5:-1] == ("buildx", "imagetools", "inspect", "--raw") for call in raw_reads))
             self.assertNotIn(SECRET, json.dumps(mapping) + json.dumps(scan.calls) + json.dumps(scan.env))
             value.cleanup()
             self.assertEqual(scan.entries, {})
+
+    def test_classic_single_and_containerd_index_or_single_use_verified_runtime_identity(self):
+        for model, single in (("classic", True), ("containerd", False), ("containerd", True)):
+            with self.subTest(model=model, single=single), tempfile.TemporaryDirectory() as folder:
+                scan = FakeScan(folder, model=model, single=single)
+                value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
+                mapping = value.prepare({role: scan.root_digest for role in audit.scanner.ROLES})
+                expected_id = IMAGE if model == "classic" else scan.child_digest
+                for item in mapping:
+                    runtime = audit.REPOSITORIES[item["role"]] + "@" + (scan.child_digest if model == "containerd" else scan.root_digest)
+                    self.assertEqual(item["publishedReference"], audit.REPOSITORIES[item["role"]] + "@" + scan.root_digest)
+                    self.assertEqual(item["runtimeReference"], runtime)
+                    self.assertEqual(item["manifest"]["configDigest"], IMAGE)
+                    self.assertEqual(item["imageId"], expected_id)
+                    self.assertEqual(item["imageIdModel"], model + ("-config-digest" if model == "classic" else "-manifest-digest"))
+                    self.assertIn(runtime, value.refs)
+                self.assertEqual(len(value.refs), 10 if model == "containerd" and not single else 5)
+                scan.report["images"] = [{"role": item["role"], "imageId": item["imageId"]} for item in mapping]
+                value.correspondence(mapping)
+                if model == "containerd":
+                    scan.entries["accesslobby-api:ci"] = DIGEST
+                    with self.assertRaisesRegex(audit.scanner.Refusal, "published_scan_correspondence_failed"):
+                        value.correspondence(mapping)
+                value.cleanup()
+                self.assertEqual(scan.entries, {})
+                self.assertFalse(value.auth.exists())
+
+    def test_wrong_config_sibling_ids_missing_descriptors_and_wrong_driver_refuse(self):
+        cases = ("classic_wrong_config", "root_sibling", "child_sibling", "missing_root_descriptor",
+                 "missing_child_descriptor", "wrong_driver")
+        for case in cases:
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as folder:
+                scan = FakeScan(folder, model="classic" if case == "classic_wrong_config" else "containerd")
+                if case in {"classic_wrong_config", "root_sibling"}:
+                    scan.pulled_ids[scan.root_digest] = DIGEST
+                elif case == "child_sibling":
+                    scan.pulled_ids[scan.child_digest] = DIGEST
+                elif case.startswith("missing_"):
+                    scan.descriptor_overrides[scan.root_digest if "root" in case else scan.child_digest] = None
+                else:
+                    scan.driver_status = [["driver-type", "unreviewed.snapshotter"]]
+                value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
+                with self.assertRaises(audit.scanner.Refusal):
+                    value.prepare({role: scan.root_digest for role in audit.scanner.ROLES})
+                self.assertEqual(value.aliases, [])
+                value.cleanup()
+                self.assertEqual(scan.entries, {})
+                self.assertFalse(value.auth.exists())
+
+    def test_classic_absent_or_null_descriptor_is_unambiguous(self):
+        for explicit_null in (False, True):
+            with self.subTest(explicit_null=explicit_null), tempfile.TemporaryDirectory() as folder:
+                scan = FakeScan(folder)
+                if explicit_null:
+                    scan.descriptor_overrides[scan.root_digest] = None
+                scan.driver_status = [["Backing Filesystem", "extfs"], ["Supports d_type", "true"]]
+                value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
+                mapping = value.prepare({role: scan.root_digest for role in audit.scanner.ROLES})
+                self.assertTrue(all(item["imageId"] == IMAGE and item["imageIdModel"] == "classic-config-digest" for item in mapping))
+                value.cleanup()
+                self.assertEqual(scan.entries, {})
+
+    def test_classic_config_id_refuses_nonnull_descriptor_or_containerd_profile(self):
+        cases = (("classic", {}), ("classic", False), ("classic", {"digest": DIGEST}),
+                 ("containerd", None), ("containerd", {}), ("containerd", "valid_descriptor"))
+        for model, descriptor in cases:
+            with self.subTest(model=model, descriptor=descriptor), tempfile.TemporaryDirectory() as folder:
+                scan = FakeScan(folder, model=model)
+                scan.pulled_ids[scan.root_digest] = IMAGE
+                scan.descriptor_overrides[scan.root_digest] = ({"digest": scan.root_digest,
+                    "mediaType": "application/vnd.oci.image.index.v1+json", "size": len(scan.index_raw)}
+                    if descriptor == "valid_descriptor" else descriptor)
+                value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
+                with self.assertRaisesRegex(audit.scanner.Refusal, "published_image_model_unqualified"):
+                    value.prepare({role: scan.root_digest for role in audit.scanner.ROLES})
+                self.assertEqual(value.aliases, [])
+                value.cleanup()
+                self.assertEqual(scan.entries, {})
+                self.assertFalse(value.auth.exists())
+
+    def test_driver_type_rows_refuse_duplicate_conflicting_and_malformed_models(self):
+        accepted = ["driver-type", "io.containerd.snapshotter.v1"]
+        for status in ([accepted, accepted], [accepted, ["driver-type", "unreviewed.snapshotter"]],
+                       [accepted, ["driver-type"]], [accepted, {"driver-type": "io.containerd.snapshotter.v1"}],
+                       [["driver-type", "unreviewed.snapshotter"]], None):
+            for model in ("classic", "containerd"):
+                with self.subTest(status=status, model=model), tempfile.TemporaryDirectory() as folder:
+                    scan = FakeScan(folder, model=model)
+                    scan.driver_status = status
+                    value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
+                    with self.assertRaisesRegex(audit.scanner.Refusal, "published_image_model_unqualified"):
+                        value.prepare({role: scan.root_digest for role in audit.scanner.ROLES})
+                    self.assertEqual(value.aliases, [])
+                    value.cleanup()
+                    self.assertEqual(scan.entries, {})
+                    self.assertFalse(value.auth.exists())
+
+    def test_containerd_child_repo_digest_platform_and_alias_remain_bound(self):
+        for case in ("child_repo_digest", "child_platform", "alias"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as folder:
+                scan = FakeScan(folder, model="containerd")
+                if case == "child_repo_digest":
+                    scan.repo_overrides[scan.child_digest] = []
+                elif case == "child_platform":
+                    scan.platform_overrides[scan.child_digest] = b"linux/arm64\n"
+                else:
+                    scan.alias_id = DIGEST
+                value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
+                with self.assertRaises(audit.scanner.Refusal):
+                    value.prepare({role: scan.root_digest for role in audit.scanner.ROLES})
+                value.cleanup()
+                self.assertEqual(scan.entries, {})
+                self.assertFalse(value.auth.exists())
+
+    def test_modified_top_or_child_bytes_refuse_before_pull_and_cleanup_removes_credentials(self):
+        for target in ("index_digest", "child_digest"):
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as folder:
+                scan = FakeScan(folder)
+                selected = getattr(scan, target)
+                scan.manifests[selected] += b"\n"
+                value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
+                with self.assertRaisesRegex(audit.scanner.Refusal, "registry_manifest_digest_mismatch"):
+                    value.prepare({role: scan.index_digest for role in audit.scanner.ROLES})
+                self.assertFalse(any("pull" in call for call in scan.calls))
+                self.assertEqual(value.aliases, [])
+                value.cleanup()
+                self.assertEqual(scan.entries, {})
+                self.assertFalse(value.auth.exists())
+
+    def test_raw_registry_transport_unavailable_refuses_without_pull_or_fallback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            scan = FakeScan(folder)
+            value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
+            with patch.object(scan, "command", side_effect=audit.scanner.Refusal("command_unavailable")) as command:
+                with self.assertRaisesRegex(audit.scanner.Refusal, "command_unavailable"):
+                    value.prepare({role: scan.index_digest for role in audit.scanner.ROLES})
+                self.assertEqual(command.call_count, 1)
+            self.assertFalse(any("pull" in call for call in scan.calls))
+            value.cleanup()
+            self.assertEqual(scan.entries, {})
+            self.assertFalse(value.auth.exists())
 
     def test_repo_digest_mismatch_stops_before_aliasing_and_still_removes_owned_partial_pull(self):
         with tempfile.TemporaryDirectory() as folder:
             scan = FakeScan(folder, mismatch=True)
             value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
             with self.assertRaisesRegex(audit.scanner.Refusal, "published_digest_correspondence_failed"):
-                value.prepare({role: DIGEST for role in audit.scanner.ROLES})
+                value.prepare({role: scan.index_digest for role in audit.scanner.ROLES})
             self.assertEqual(value.aliases, [])
             value.cleanup()
             self.assertEqual(scan.entries, {})
@@ -391,7 +566,7 @@ class FullSourceFlowTests(unittest.TestCase):
             scan.entries["accesslobby-api:ci"] = IMAGE
             value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
             with self.assertRaisesRegex(audit.scanner.Refusal, "owned_image_namespace_not_empty"):
-                value.prepare({role: DIGEST for role in audit.scanner.ROLES})
+                value.prepare({role: scan.index_digest for role in audit.scanner.ROLES})
             value.cleanup()
             self.assertEqual(scan.entries, {"accesslobby-api:ci": IMAGE})
 
@@ -400,7 +575,7 @@ class FullSourceFlowTests(unittest.TestCase):
             scan = FakeScan(folder)
             scan.entries["cached.example/base:cached"] = IMAGE
             value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
-            value.prepare({role: DIGEST for role in audit.scanner.ROLES})
+            value.prepare({role: scan.index_digest for role in audit.scanner.ROLES})
             original = scan.docker
             def no_remove(*args, **kwargs):
                 return (1, b"", b"not removed") if args[:2] == ("image", "rm") else original(*args, **kwargs)
@@ -446,6 +621,85 @@ class MappingTests(unittest.TestCase):
             value = index_manifest(); change(value)
             with self.assertRaises(audit.scanner.Refusal):
                 audit.registry_manifest(value)
+            raw = json.dumps(value).encode()
+            with self.assertRaises(audit.scanner.Refusal):
+                audit.registry_manifest_bytes(raw, "sha256:" + hashlib.sha256(raw).hexdigest())
+
+    def test_bound_raw_index_preserves_annotations_and_exact_bytes_including_newline(self):
+        raw = json.dumps(index_manifest(), separators=(",", ":")).encode() + b"\n"
+        expected = "sha256:" + hashlib.sha256(raw).hexdigest()
+        value = audit.registry_manifest_bytes(raw, expected)
+        self.assertEqual(value["platformManifestDigest"], DIGEST)
+        self.assertEqual(value["attestationDescriptors"], 1)
+        self.assertEqual(value, audit.registry_manifest(index_manifest()))
+        with self.assertRaisesRegex(audit.scanner.Refusal, "registry_manifest_digest_mismatch"):
+            audit.registry_manifest_bytes(raw[:-1], expected)
+
+    def test_lossy_cli_view_without_attestation_annotations_remains_refused(self):
+        value = index_manifest()
+        del value["manifests"][1]["annotations"]
+        raw = json.dumps(value).encode()
+        with self.assertRaisesRegex(audit.scanner.Refusal, "published_platform_unqualified"):
+            audit.registry_manifest_bytes(raw, "sha256:" + hashlib.sha256(raw).hexdigest())
+
+    def test_modified_bytes_and_wrong_digest_refuse_before_json_parsing(self):
+        raw = json.dumps(index_manifest()).encode()
+        expected = "sha256:" + hashlib.sha256(raw).hexdigest()
+        for candidate, selected in ((raw + b"\n", expected), (raw, DIGEST), (b"not-json-private-canary", expected)):
+            with (self.subTest(candidate_length=len(candidate)),
+                  patch.object(audit.scanner, "parse_json", side_effect=AssertionError("Must bind before parsing"))):
+                with self.assertRaisesRegex(audit.scanner.Refusal, "registry_manifest_digest_mismatch"):
+                    audit.registry_manifest_bytes(candidate, selected)
+
+    def test_raw_manifest_type_size_and_expected_digest_bounds_refuse_before_parsing(self):
+        raw = json.dumps(index_manifest()).encode()
+        expected = "sha256:" + hashlib.sha256(raw).hexdigest()
+        for candidate in (None, raw.decode(), bytearray(raw), memoryview(raw), b"", b" " * (audit.MAX_REGISTRY_MANIFEST + 1)):
+            with (self.subTest(candidate_type=type(candidate).__name__),
+                  patch.object(audit.scanner, "parse_json", side_effect=AssertionError("Must bound before parsing"))):
+                with self.assertRaisesRegex(audit.scanner.Refusal, "registry_manifest_bytes_invalid"):
+                    audit.registry_manifest_bytes(candidate, expected)
+        for selected in (None, True, "latest", "SHA256:" + "c" * 64):
+            with patch.object(audit.scanner, "parse_json", side_effect=AssertionError("Must validate digest before parsing")):
+                with self.assertRaisesRegex(audit.scanner.Refusal, "publication_digest_invalid"):
+                    audit.registry_manifest_bytes(raw, selected)
+
+    def test_digest_bound_json_still_rejects_malformed_duplicate_and_nonfinite_values(self):
+        for raw in (b"{", b'{"schemaVersion":2,"schemaVersion":2}', b'{"schemaVersion":NaN}'):
+            with self.subTest(raw=raw), self.assertRaises(audit.scanner.Refusal):
+                audit.registry_manifest_bytes(raw, "sha256:" + hashlib.sha256(raw).hexdigest())
+
+    def test_pulled_descriptors_require_exact_verified_digest_media_type_and_size(self):
+        for document, media_type in ((single_manifest(), "application/vnd.oci.image.manifest.v1+json"),
+                                     (index_manifest(), "application/vnd.oci.image.index.v1+json")):
+            document["mediaType"] = media_type
+            raw = json.dumps(document).encode()
+            selected = "sha256:" + hashlib.sha256(raw).hexdigest()
+            descriptor = {"digest": selected, "mediaType": media_type, "size": len(raw)}
+            audit.pulled_descriptor(descriptor, raw, selected)
+            for changed in (None, {}, {**descriptor, "digest": DIGEST},
+                            {**descriptor, "mediaType": "application/octet-stream"},
+                            {**descriptor, "mediaType": []}, {**descriptor, "size": True},
+                            {**descriptor, "size": len(raw) + 1}):
+                with self.subTest(changed=changed), self.assertRaises(audit.scanner.Refusal):
+                    audit.pulled_descriptor(changed, raw, selected)
+            with self.assertRaisesRegex(audit.scanner.Refusal, "registry_manifest_digest_mismatch"):
+                audit.pulled_descriptor(descriptor, raw + b"\n", selected)
+            for wrong_type in (None, [], "application/octet-stream",
+                               "application/vnd.oci.image.index.v1+json" if "manifest.v1" in media_type
+                               else "application/vnd.oci.image.manifest.v1+json"):
+                changed_document = {**document, "mediaType": wrong_type}
+                changed_raw = json.dumps(changed_document).encode()
+                changed_digest = "sha256:" + hashlib.sha256(changed_raw).hexdigest()
+                changed_descriptor = {"digest": changed_digest, "mediaType": wrong_type, "size": len(changed_raw)}
+                with self.subTest(wrong_type=wrong_type), self.assertRaises(audit.scanner.Refusal):
+                    audit.pulled_descriptor(changed_descriptor, changed_raw, changed_digest)
+        invalid = single_manifest()
+        invalid["config"]["digest"] = "latest"
+        raw = json.dumps(invalid).encode()
+        selected = "sha256:" + hashlib.sha256(raw).hexdigest()
+        with self.assertRaisesRegex(audit.scanner.Refusal, "publication_digest_invalid"):
+            audit.pulled_descriptor({"digest": selected, "mediaType": media_type, "size": len(raw)}, raw, selected)
 
     def test_mapping_checks_the_actual_scanned_ids_and_final_aliases(self):
         value = audit.PublishedImages.__new__(audit.PublishedImages)
@@ -471,7 +725,7 @@ class MappingTests(unittest.TestCase):
             self.assertEqual(stat.S_IMODE(authfile.stat().st_mode), 0o600)
             calls = []
             value.audit.command = lambda args, **kwargs: calls.append(args)
-            value.docker("manifest", "inspect", audit.REPOSITORIES["iam"] + "@" + DIGEST)
+            value.docker("buildx", "imagetools", "inspect", "--raw", audit.REPOSITORIES["iam"] + "@" + DIGEST)
             self.assertNotIn(SECRET, json.dumps(calls) + json.dumps(value.audit.env))
             value.cleanup()
             self.assertFalse(value.auth.exists())
