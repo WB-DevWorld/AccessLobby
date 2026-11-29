@@ -1,0 +1,1206 @@
+{
+  "schema": "accesslobby.independent-source-review.v1",
+  "review_id": "final-application-review",
+  "repository": "WB-DevWorld/AccessLobby",
+  "suggested_path": "docs/qa/production-readiness-2026-11-28/final-application-review.json",
+  "reviewer": "final_application_review",
+  "source": {
+    "commit_sha": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+    "tree_sha": "0e67bb62821860142326d4f32e4dbe36b489e301",
+    "tree_response_truncated": false,
+    "method": "Read-only GitHub connector fetch_file calls pinned to the exact commit; recursive Git tree fetched by exact tree SHA. File blob SHAs recorded from that tree and pinned file responses."
+  },
+  "result": "PASS_SOURCE_ONLY",
+  "conclusion": "No concrete critical/high hole established within the finite application scope. One material documentation mismatch identifies narrower historical credential-scope wording than the current Keycloak26.8.2 helper implements. This result is a finite source assessment, not deployment approval or a live acceptance result.",
+  "observed_source_review_interval_utc": {
+    "started_at": "2026-11-29T07:35:47.732Z",
+    "ended_at": "2026-11-29T07:40:04.198Z",
+    "elapsed_seconds": 256.466,
+    "wait_calls": 0,
+    "earlier_secondary_turns_credited": false
+  },
+  "scope": [
+    "Application requests, exact URL validation, DNS origin proof and owner authentication",
+    "Inactive owner edit/cancel/resubmit lifecycle and immutable independent review boundary",
+    "Approved configuration snapshots, review revisions, configuration hashes and replay binding",
+    "Activation queue/retry/claim/worker current requester/reviewer/owner authority, authority generations, lease fencing, IAM readback and recovery",
+    "Private CLI calls and temporary provisioning credentials",
+    "Application suspension, discovery and entry admission",
+    "Approved callback-origin launch navigation metadata",
+    "Owner entry grants, explicit UTC expiry, renewal/revoke, owner grant directory and CSV export",
+    "Operator audit filters, UTC calendar dates, current read-role authority and bounded formula-safe CSV export",
+    "Associated Next server handlers/routes and existing regression-test source, including queued lock interleavings"
+  ],
+  "execution_and_mutation_limits": {
+    "test_suites_run": [],
+    "live_actions_performed": [],
+    "source_mutations_performed": [],
+    "refs_or_issues_changed": [],
+    "preexisting_ci_or_image_audit_runs_reexecuted": false,
+    "fixture_acceptance_counted_as_live": false,
+    "new_runtime_evidence_claimed": false,
+    "evidence_only_unreferenced_blob_creation": "Authorized follow-up after the finite review; separate from source review and not a source/ref/issue/live mutation"
+  },
+  "findings": {
+    "critical": [],
+    "high": [],
+    "documentation": [
+      {
+        "id": "APP-DOC-CREDENTIAL-SCOPE-26.8",
+        "classification": "Material operational documentation mismatch; no established critical/high application-code exploit",
+        "status_at_reviewed_commit": "open",
+        "locations": [
+          {
+            "path": "docs/runbooks/operator-round-2.md",
+            "line": 39,
+            "exact_text": "Human users/realm management remain outside the worker credential's scope.",
+            "issue": "The categorical realm-management exclusion is contradicted by the current helper's manage-realm role."
+          },
+          {
+            "path": "docs/adr/016-operator-controls-and-activation-jobs.md",
+            "line": 34,
+            "issue": "Describes the worker as receiving a short-lived realm client-management token without the current manage-realm permission."
+          },
+          {
+            "path": "docs/adr/016-operator-controls-and-activation-jobs.md",
+            "line": 38,
+            "exact_text": "Keycloak client-management authority is realm-wide at the IAM layer; the runner binds its operation to the selected job.",
+            "issue": "Historical narrower description omits current manage-realm authority and requires an explicit26.8supersession."
+          }
+        ],
+        "implementation_evidence": [
+          {
+            "path": "infra/scripts/private-client-token.mjs",
+            "lines": [
+              5,
+              10
+            ],
+            "proof": "Current helper explicitly explains Keycloak26.8.2 protocol-mapper requirements and declares manage-clients, query-clients, view-clients and manage-realm."
+          },
+          {
+            "path": "infra/scripts/private-client-token.mjs",
+            "lines": [
+              69,
+              81
+            ],
+            "proof": "Signed issuer/audience/azp/account/scope, exact realm-management role set and at most120-second signed lifetime are checked before callback use."
+          },
+          {
+            "path": "infra/scripts/private-client-token.mjs",
+            "lines": [
+              84,
+              95
+            ],
+            "proof": "Finally removes the temporary random client, resolving only its unpredictable name if the creation response was lost; cleanup failure throws."
+          }
+        ],
+        "requested_correction": "Mark the older ADR/runbook wording superseded for Keycloak26.8.2; enumerate the four roles and realm-wide privilege. State that job restrictions are runner-side. Do not describe the credential as IAM-enforced one-client or client-scoped least privilege.",
+        "authoring_note": "Root accepted this source-only report and is responsible for the bounded documentation correction in PR95; this reviewer made no documentation/source edits."
+      }
+    ]
+  },
+  "guard_evidence": [
+    {
+      "id": "APP-OWNER-REQUEST-LIFECYCLE",
+      "references": [
+        {
+          "path": "apps/api/src/applications.ts",
+          "lines": [
+            60,
+            96
+          ]
+        },
+        {
+          "path": "apps/api/src/applications.ts",
+          "lines": [
+            109,
+            167
+          ]
+        },
+        {
+          "path": "apps/api/src/application-lifecycle.ts",
+          "lines": [
+            20,
+            44
+          ]
+        },
+        {
+          "path": "apps/api/src/application-lifecycle.ts",
+          "lines": [
+            101,
+            145
+          ]
+        }
+      ],
+      "proof": "Owner/current browser authentication is rechecked inside application transactions. Request reserves canonical web/API and legacy client IDs; lifecycle accepts only supported editable fields and inactive unreviewed requested/cancelled state. Claimed owner/client/trust/status cannot be written through owner edit input."
+    },
+    {
+      "id": "APP-APPROVAL-SNAPSHOT-REVISION",
+      "references": [
+        {
+          "path": "apps/api/src/application-reviews.ts",
+          "lines": [
+            28,
+            35
+          ]
+        },
+        {
+          "path": "apps/api/src/application-reviews.ts",
+          "lines": [
+            121,
+            155
+          ]
+        },
+        {
+          "path": "apps/api/src/application-reviews.ts",
+          "lines": [
+            175,
+            188
+          ]
+        },
+        {
+          "path": "apps/api/migrations/010_application_reviews.sql",
+          "lines": [
+            2,
+            43
+          ]
+        },
+        {
+          "path": "apps/api/migrations/012_application_lifecycle.sql",
+          "lines": [
+            8,
+            24
+          ]
+        }
+      ],
+      "proof": "Review binds exact configuration, proof, owner and monotonically advanced review revision. Review is independent of owner and immutable; restoring changed configuration or cancellation/resubmission cannot restore an old approved hash. Current locked reviewer authority and stored role/person generations are required for activation."
+    },
+    {
+      "id": "APP-ACTIVATION-FRESH-AUTHORITY",
+      "references": [
+        {
+          "path": "apps/api/src/activation-jobs.ts",
+          "lines": [
+            67,
+            92
+          ]
+        },
+        {
+          "path": "apps/api/src/activation-jobs.ts",
+          "lines": [
+            132,
+            155
+          ]
+        },
+        {
+          "path": "apps/api/src/activation-jobs.ts",
+          "lines": [
+            173,
+            197
+          ]
+        },
+        {
+          "path": "apps/api/src/provision-app.ts",
+          "lines": [
+            109,
+            149
+          ]
+        }
+      ],
+      "proof": "Queue/retry/worker bind review ID, hash/reference, owner person version, reviewer/requester role/person versions and current lease. Regrant/resume does not revive stale job generations. Fresh DNS, exact IAM readback and a final lease/authority check precede atomic registry/job/audit completion. Active job-bound recovery cannot recreate or repair IAM clients."
+    },
+    {
+      "id": "APP-PRIVATE-CREDENTIAL-BOUNDARY",
+      "references": [
+        {
+          "path": "apps/api/src/activation-worker.ts",
+          "lines": [
+            41,
+            75
+          ]
+        },
+        {
+          "path": "apps/api/src/provision-app.ts",
+          "lines": [
+            51,
+            87
+          ]
+        },
+        {
+          "path": "infra/scripts/private-client-token.mjs",
+          "lines": [
+            12,
+            95
+          ]
+        }
+      ],
+      "proof": "Worker credential input is a bounded noninteractive stdin token and is not echoed or exposed through HTTP. IAM transport is restricted to the protected internal/loopback8080 endpoint. The temporary privileged realm token is signed/claim checked and removed through the helper; it is not an IAM one-client permission."
+    },
+    {
+      "id": "APP-SUSPENSION-ADMISSION",
+      "references": [
+        {
+          "path": "apps/api/src/application-suspension.ts",
+          "lines": [
+            59,
+            86
+          ]
+        },
+        {
+          "path": "apps/api/src/applications.ts",
+          "lines": [
+            214,
+            239
+          ]
+        },
+        {
+          "path": "apps/api/src/request-authentication.ts",
+          "lines": [
+            21,
+            39
+          ]
+        }
+      ],
+      "proof": "Supported HTTP suspension protects canonical web/API clients, checks locked current operator authority, versions and exact confirmation, and atomically removes peer receipts. Entry locks app/person/grant, rechecks authentication and evaluates expiry after waits. Registered client status/trust denial takes precedence over legacy allowlisting."
+    },
+    {
+      "id": "APP-GRANT-OWNER-EXPIRY",
+      "references": [
+        {
+          "path": "apps/api/src/applications.ts",
+          "lines": [
+            243,
+            291
+          ]
+        },
+        {
+          "path": "apps/api/src/application-grants.ts",
+          "lines": [
+            40,
+            65
+          ]
+        },
+        {
+          "path": "apps/api/src/application-grants.ts",
+          "lines": [
+            70,
+            101
+          ]
+        }
+      ],
+      "proof": "Grant writes require the current owner of an eligible active restricted first-party app and active target; expiry validation is repeated after waits and before completion. Foreign platform/organization authority cannot substitute for ownership. Directory/export bind current owner browser authentication and selected owned app, with final SID/expiry checks."
+    },
+    {
+      "id": "APP-LAUNCH-ORIGIN-VERSION",
+      "references": [
+        {
+          "path": "apps/api/src/application-launch.ts",
+          "lines": [
+            20,
+            32
+          ]
+        },
+        {
+          "path": "apps/api/src/application-launch.ts",
+          "lines": [
+            76,
+            108
+          ]
+        },
+        {
+          "path": "apps/api/src/applications.ts",
+          "lines": [
+            177,
+            212
+          ]
+        }
+      ],
+      "proof": "Launch destinations are canonical public HTTPS, queryless/fragmentless safe static paths on the registered callback origin. Current application-operator authority, app administration/launch version and durable commands fence writes and replays. Discovery includes launch only for already-visible admitted rows, with final wall-clock expiry materialization."
+    },
+    {
+      "id": "APP-AUDIT-EXPORT",
+      "references": [
+        {
+          "path": "apps/api/src/audit-tools.ts",
+          "lines": [
+            20,
+            44
+          ]
+        },
+        {
+          "path": "apps/api/src/audit-tools.ts",
+          "lines": [
+            54,
+            65
+          ]
+        },
+        {
+          "path": "apps/api/src/audit-tools.ts",
+          "lines": [
+            82,
+            106
+          ]
+        },
+        {
+          "path": "apps/api/src/operators.ts",
+          "lines": [
+            56,
+            89
+          ]
+        },
+        {
+          "path": "apps/api/src/application-grants.ts",
+          "lines": [
+            17,
+            31
+          ]
+        }
+      ],
+      "proof": "Audit filters use an exact parameter allowlist, bounded IDs/cursors and calendar round trips. SQL uses parameterized literal reference filters and inclusive UTC day bounds. Current person/read roles remain locked through bounded selection and serialization. CSV cells are fully quoted and formula-neutralized after whitespace/control/format prefixes; row/byte limits apply."
+    },
+    {
+      "id": "APP-NEXT-ACTIONS-EXPORTS",
+      "references": [
+        {
+          "path": "apps/web/lib/application-lifecycle-action.ts",
+          "lines": [
+            28,
+            77
+          ]
+        },
+        {
+          "path": "apps/web/lib/activation-action.ts",
+          "lines": [
+            17,
+            56
+          ]
+        },
+        {
+          "path": "apps/web/lib/admin-action.ts",
+          "lines": [
+            30,
+            70
+          ]
+        },
+        {
+          "path": "apps/web/lib/application-suspension-action.ts",
+          "lines": [
+            24,
+            57
+          ]
+        },
+        {
+          "path": "apps/web/lib/application-launch.ts",
+          "lines": [
+            82,
+            116
+          ]
+        },
+        {
+          "path": "apps/web/lib/application-grants.ts",
+          "lines": [
+            75,
+            105
+          ]
+        },
+        {
+          "path": "apps/web/lib/application-grants.ts",
+          "lines": [
+            159,
+            184
+          ]
+        },
+        {
+          "path": "apps/web/lib/audit-tools.ts",
+          "lines": [
+            105,
+            146
+          ]
+        }
+      ],
+      "proof": "Mutating native forms require exact Origin, current session/operator capability, bounded decoded form data and fixed allowlisted paths/body fields. API response bindings prevent malformed/uncertain results from becoming successful notices. Export handlers validate MIME, fixed schema, row/byte counts, safe cells and fixed download headers rather than forwarding arbitrary upstream content."
+    }
+  ],
+  "test_source_evidence": [
+    {
+      "path": "apps/api/test/operator-round2-adversarial.integration.test.ts",
+      "lines": [
+        82,
+        257
+      ],
+      "assertions": [
+        "Cancel/resubmit plus new review cannot revive old queued job",
+        "Requester revoke/regrant requires fresh enqueue",
+        "Reviewer revoke/regrant cannot restore old approval/job",
+        "Actual job-row lock barrier permits owner suspension and denies stale worker before IAM",
+        "Owner suspend/resume requires a new execution request without discarding independent configuration review"
+      ],
+      "execution": "not run"
+    },
+    {
+      "path": "apps/api/test/activation-jobs.integration.test.ts",
+      "lines": [
+        48,
+        158
+      ],
+      "assertions": [
+        "Concurrent duplicate enqueue does not activate or expose private claim",
+        "Exclusive leases, stale claims and exhausted attempts",
+        "Atomic activation/success/audit after exact readback",
+        "DNS retry bounds and IAM mismatch refusal",
+        "Interrupted create recovery reuses exact client; active recovery is GET-only",
+        "Bounded token pipe rejects interactive/oversized/header injection"
+      ],
+      "execution": "not run"
+    },
+    {
+      "path": "apps/api/test/production-operator-authentication.integration.test.ts",
+      "lines": [
+        105,
+        244
+      ],
+      "assertions": [
+        "Every operator mutation rejects stale/foreign/expired/peer/ended browser authentication",
+        "Actual person/application lock waits recheck cutoff",
+        "Actual audit table waits roll back all business writes after SID ending",
+        "Legacy detail/session/job reads recheck browser authentication"
+      ],
+      "execution": "not run"
+    },
+    {
+      "path": "apps/api/test/production-owner-authorization.test.ts",
+      "lines": [
+        63,
+        122
+      ],
+      "assertions": [
+        "Queued lifecycle cancellation cannot change after owner SID ends",
+        "Request/grant audit waits roll back application/admission writes after SID ending",
+        "Grant list returns no rows after SID ending while queued",
+        "Actual DNS lookup wait cannot commit after owner SID ending"
+      ],
+      "execution": "not run"
+    },
+    {
+      "path": "apps/api/test/production-read-authorization.test.ts",
+      "lines": [
+        29,
+        72
+      ],
+      "assertions": [
+        "Actual protected table waits for audit list/CSV and other listed reads reject ended SID without returning data"
+      ],
+      "execution": "not run"
+    },
+    {
+      "path": "apps/api/test/application-suspension.integration.test.ts",
+      "lines": [
+        47,
+        185
+      ],
+      "assertions": [
+        "Current operator, exact confirmation, version and core-client protection",
+        "Atomic suspension, receipt removal and grant/history preservation",
+        "Role revocation during app-lock wait prevents write",
+        "Audit failure rolls registry/receipt removal back",
+        "Preflight-before-suspension cannot insert a late receipt",
+        "In-flight app-locked receipt serializes before suspension removal"
+      ],
+      "execution": "not run"
+    },
+    {
+      "path": "apps/api/test/application-grants.test.ts",
+      "lines": [
+        35,
+        229
+      ],
+      "assertions": [
+        "Real future UTC expiry round trip and indefinite renewal",
+        "Bounded owner-only directory and foreign operator denial",
+        "Actual expiry/revocation denies entry",
+        "Queued owner cutoff and active-target recheck",
+        "Audit rollback",
+        "Formula-safe bounded1000-row export",
+        "Queued cutoff, inactive app, missing/foreign/expired auth and ended SID during actual grant SELECT wait"
+      ],
+      "execution": "not run"
+    },
+    {
+      "path": "apps/api/test/audit-tools.test.ts",
+      "lines": [
+        12,
+        121
+      ],
+      "assertions": [
+        "Invalid/structured queries and impossible dates rejected",
+        "Formula prefixes neutralized including hidden characters",
+        "Literal filters, exact IDs/actions and inclusive UTC dates",
+        "Current person/read role required for export",
+        "Revocation after initial preflight prevents bounded read"
+      ],
+      "execution": "not run"
+    },
+    {
+      "path": "apps/api/test/application-launch.test.ts",
+      "lines": [
+        33,
+        190
+      ],
+      "assertions": [
+        "Canonical same-origin static launch URLs",
+        "Core/ineligible app and current authority denial",
+        "Atomic metadata/audit and immutable OIDC/grant facts",
+        "Stale/replayed command fencing",
+        "Invalid metadata hidden",
+        "Role revoked while app lock waits prevents write"
+      ],
+      "execution": "not run"
+    },
+    {
+      "path": "apps/api/test/application-lifecycle.integration.test.ts",
+      "lines": [
+        28,
+        164
+      ],
+      "assertions": [
+        "Owner takeover/hidden authority fields rejected",
+        "Proof/review invalidation and hostname-only challenge rotation",
+        "Client reservation through cancel/resubmit",
+        "Stale mutation/replay/quota fencing",
+        "Active/suspended/external mutation denial and audit rollback"
+      ],
+      "execution": "not run"
+    },
+    {
+      "path": "apps/api/test/application-reviews.integration.test.ts",
+      "lines": [
+        37,
+        158
+      ],
+      "assertions": [
+        "Independent current reviewer and bounded read",
+        "Immutable decision with concurrent idempotency",
+        "Restored configuration and revoked reviewer invalidate approval",
+        "Current approval plus exact IAM readback required",
+        "Pagination/literal search and inactive owner denial"
+      ],
+      "execution": "not run"
+    },
+    {
+      "path": "apps/api/test/account-application-access.test.ts",
+      "lines": [
+        38,
+        132
+      ],
+      "assertions": [
+        "Own assignment relation and safe current admission/launch only",
+        "Foreign/unknown cursor denial",
+        "Actual app-lock waits recheck cutoff/app state/expiry",
+        "Ended SID during actual launch table wait denies response"
+      ],
+      "execution": "not run"
+    },
+    {
+      "paths": [
+        "apps/web/test/activation.test.ts",
+        "apps/web/test/application-lifecycle.test.ts",
+        "apps/web/test/application-launch.test.ts",
+        "apps/web/test/application-grants.test.ts",
+        "apps/web/test/audit-tools.test.ts",
+        "apps/web/test/admin-action.test.ts",
+        "apps/web/test/application-suspension.test.ts"
+      ],
+      "assertions": [
+        "Current capability/Origin denial before forwarding",
+        "Bounded exact forms reject duplicate/claimed authority/return fields",
+        "Fixed target/snapshot paths and response bindings",
+        "Uncertain/revoked/stale responses never claim success",
+        "Fixed safe CSV schema/MIME/count/byte/truncation validation"
+      ],
+      "execution": "not run"
+    },
+    {
+      "path": "infra/scripts/private-client-token.test.mjs",
+      "lines": [
+        58,
+        91
+      ],
+      "assertions": [
+        "Temporary random client removed after success, use failure and mint/claim validation failure",
+        "Expired/future/overscoped/foreign audience token never used",
+        "Cleanup failure cannot report successful pass",
+        "Public/changed endpoints refused before credential transport"
+      ],
+      "execution": "not run"
+    }
+  ],
+  "cross_scope_candidate_disposition": {
+    "candidate": "Domain work commits before withPerson's final lockRequestAuthentication, while several domain helpers do not inspect caller application status.",
+    "examined_boundary": "Supported mutation routes require the canonical accesslobby-web client. Public request reserves canonical web/API IDs; HTTP suspension/launch protect both; lifecycle permits only unreviewed inactive states, not active first-party reclassification.",
+    "conclusion": "No established supported HTTP trigger for canonical-web suspension/reclassification. Protected private suspendRegistry can affect an already-existing core registry row using private database/IAM authority; this alone was not treated as a concrete critical/high exploit.",
+    "coordination": "Discussed with final_authority_review; no independent authority/receipt review outcome is credited by this application report."
+  },
+  "limits": [
+    "Only the exact source commit/tree above is assessed; subsequent patches and deployments require their own scoped closure.",
+    "No test suites or runtime checks were executed in this review.",
+    "Existing fixture/CI assertions do not establish live DNS ownership, IAM configuration, cleanup success, deployed MFA, consumer adoption or operator acceptance.",
+    "Person/organization authority, full receipt/session lifecycle and operations remain separate independent reviews; this report does not replace or fabricate their conclusions.",
+    "Earlier incomplete secondary turns receive no credit.",
+    "Source review is finite, not proof that every possible interleaving or external IAM drift is impossible.",
+    "main.ts coverage is limited to the exact line ranges recorded in reviewed_files; files fetched incidentally but not included in reviewed_files receive no full-file review credit."
+  ],
+  "reviewed_file_count": 76,
+  "reviewed_files": [
+    {
+      "path": "AGENTS.md",
+      "blob_sha": "2b3dda950064136e06c969583b9da0ad028e965e",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/migrations/004_applications.sql",
+      "blob_sha": "13bae6b0a647938c5c7377667115a2ba3a0a2e9f",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/migrations/009_platform_operators.sql",
+      "blob_sha": "9c77b03fdc7035db7130433a666634ad904a5ed7",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/migrations/010_application_reviews.sql",
+      "blob_sha": "2709d3a277e37d377bbbbf8f9ab97fb50b443100",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/migrations/011_person_controls.sql",
+      "blob_sha": "6430f780781a294acfaa3805d62974233b4d9295",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/migrations/012_application_lifecycle.sql",
+      "blob_sha": "7f657aabc1d825cc02dcb2444be997ffa18117cf",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/migrations/013_activation_jobs.sql",
+      "blob_sha": "9da9bda044df355041b9cde1fb0fb6fcfe5ef865",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/migrations/014_application_suspension.sql",
+      "blob_sha": "69fcd31dc11797d90743a41ac2297f5aacd1bb54",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/migrations/016_application_launch.sql",
+      "blob_sha": "4f69394ab1354f33b7d0e0f187c6fadc11664479",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/applications.ts",
+      "blob_sha": "4601fd6461242ecd9eb29e282c3a9203abeb898c",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/application-lifecycle.ts",
+      "blob_sha": "f6d1adeab5f506062dc716cde7097dcc04b7bb49",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/application-reviews.ts",
+      "blob_sha": "78383cccef18c952abdfa8ff52d1e8a9b550d48f",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/activation-jobs.ts",
+      "blob_sha": "4ac014529acba95d626126e9f87ab5a224795425",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/activation-worker.ts",
+      "blob_sha": "38407b6f48e607d3f7350efab0791ddac29f8f16",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/provision-app.ts",
+      "blob_sha": "9de2c362e8eabc00ac33f7213fdac126d1dc7a29",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/origin-proof.ts",
+      "blob_sha": "1098948c572690dde56c0bd8ebf26b0ef5d97b74",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/application-suspension.ts",
+      "blob_sha": "f0f259aeda4047f981768b71a139767fe8534f42",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/suspend-app.ts",
+      "blob_sha": "70d33f82203d7e0366999e07adb903e63498f839",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/application-launch.ts",
+      "blob_sha": "927dfa2848b885b1b21c23e94d02e454fa4fbd2c",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/application-grants.ts",
+      "blob_sha": "70568e9d7fb9cc0e2c8f53ebb4ae72f45270c268",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/audit-tools.ts",
+      "blob_sha": "fe79101b1dc4940fbf6cb49837886a02382c852f",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/account-application-access.ts",
+      "blob_sha": "fa95ea5b0d9b2328802fefff4609f74403ada496",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/application-readiness.ts",
+      "blob_sha": "98199dd803618ccf33de85137dd45d22949cacf6",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/main.ts",
+      "blob_sha": "03c147517b8bb1d229418b571585bb69b870c8c1",
+      "coverage": {
+        "kind": "selected_lines",
+        "ranges": [
+          [
+            1,
+            255
+          ],
+          [
+            337,
+            425
+          ],
+          [
+            439,
+            541
+          ]
+        ]
+      }
+    },
+    {
+      "path": "apps/api/src/request-authentication.ts",
+      "blob_sha": "f16ce7d17a44f38232096fb9d46262f2a3b959e7",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/operator-authentication.ts",
+      "blob_sha": "7b94e43daaf2d8cbbe265afe6a6c23e8a33b5e35",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/src/operators.ts",
+      "blob_sha": "74dfffd2360547f643f40a4ece95d8950099374a",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/lib/activation-action.ts",
+      "blob_sha": "9e7b2c639fe8f5637c15b3f85eb500a3c2392f2a",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/lib/admin-action.ts",
+      "blob_sha": "b49af8264ee8be7593ec8c40f04611e16db59348",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/lib/application-grants.ts",
+      "blob_sha": "dc83871f2eb26d064974d58be03ca3386a716576",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/lib/application-launch.ts",
+      "blob_sha": "71b17f990b1b6e4a84b9746a2979db3f08613645",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/lib/application-lifecycle-action.ts",
+      "blob_sha": "c1a184d29286a3f8577784040a8cfff34ca7dd90",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/lib/application-suspension-action.ts",
+      "blob_sha": "2a8727a0ea26c03d94ac445091c61a8fa15a5113",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/lib/audit-tools.ts",
+      "blob_sha": "46b1b0e1927210f55ab9a00e8a6c2b1838046389",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/lib/applications.ts",
+      "blob_sha": "5267e72cc1a14f3ae22d0e475833e00a57642e41",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/lib/admin.ts",
+      "blob_sha": "c396190cb83d2b81bfb73992d8c4139db6e8a9e0",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/lib/current-identity.ts",
+      "blob_sha": "00ffb207699d77f14cf90e9afdc367c9a049fcdc",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/lib/oidc.ts",
+      "blob_sha": "087d5c878f76f990189d69b6b11ed76c071f96ca",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/lib/operator-step-up.ts",
+      "blob_sha": "19c11fc2706718b4728f19c6057bcf6f283f1b94",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/lib/activation-model.ts",
+      "blob_sha": "b82ade90f7c89469a78ea35868d2df276d3d94c5",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/lib/application-lifecycle.ts",
+      "blob_sha": "086cd65c2d4fb63274d87dc215e23224b44a05c4",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/lib/account-application-access.ts",
+      "blob_sha": "17b1f5d8c81b378b4d08cdde1a17510db168a6ae",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/app/apps/action/route.ts",
+      "blob_sha": "6929e8362763e6d715e13aa8490f038e3c106207",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/app/apps/manage/[id]/grants/export/route.ts",
+      "blob_sha": "cb400461f4adbf3f1dbf365c5116213e0ea1e43d",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/app/admin/audit/export/route.ts",
+      "blob_sha": "9ec8bb004f45c96e5f774957d092306850830266",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/app/admin/action/route.ts",
+      "blob_sha": "c891b2d5fee9b5a48f75c6831ac5e7baccc0ae87",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/app/admin/activations/action/route.ts",
+      "blob_sha": "45ae3ff9ca5aa499b95031df20e48f852ad55fff",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/app/admin/applications/[id]/suspension/action/route.ts",
+      "blob_sha": "3d866ddc7ff26bc4fbe6246526c93b15ab954d2b",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/app/admin/applications/[id]/launch/action/route.ts",
+      "blob_sha": "dbaf48d1acec81ec5b278de7713b2b16640b8055",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/test/activation-jobs.integration.test.ts",
+      "blob_sha": "19ddaba393ea6638cc6ec21fc69ab9288f97a471",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/test/provision-app.test.ts",
+      "blob_sha": "95183407ee414f1e4e56f6e8757e70f83e71aff3",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/test/application-lifecycle.integration.test.ts",
+      "blob_sha": "2389dbc6ed1fa1454e90121544c92599feaf53f5",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/test/application-reviews.integration.test.ts",
+      "blob_sha": "5d62b3225c2dc8f4f8bb8cf429c7d539d24631e3",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/test/application-suspension.integration.test.ts",
+      "blob_sha": "eab544b682beefc1b3db8de41611816f3208b734",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/test/application-grants.test.ts",
+      "blob_sha": "f019ed120c6510ae0de31df2f3f2cefa95e82029",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/test/application-launch.test.ts",
+      "blob_sha": "d0f6d9d1169666ccb036537bee984b4458831b71",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/test/audit-tools.test.ts",
+      "blob_sha": "1a0c7505dd5cb3db769c4f377a209ed8385928d1",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/test/applications.integration.test.ts",
+      "blob_sha": "5e57a22f1fb47e473bcf0017091e8b5fcdd4fbbe",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/test/production-owner-authorization.test.ts",
+      "blob_sha": "50867a814da7952f39368fa3f18f464f2a09eae2",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/test/production-read-authorization.test.ts",
+      "blob_sha": "15a230f44ee65b96c4690696c32e88871dc0aa11",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/test/account-application-access.test.ts",
+      "blob_sha": "01ba9d87cd89d27500008fa6748facb7925d237a",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/test/suspend-app.test.ts",
+      "blob_sha": "f460120e76200c8422adbffd9d068035b8de1b6f",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/test/operator-round2-adversarial.integration.test.ts",
+      "blob_sha": "d567167451bb5833f94deb19a6370cb56d0b3a9e",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/api/test/production-operator-authentication.integration.test.ts",
+      "blob_sha": "1c78911a8cf25a95d469cf3a4be21c4c65345e4e",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/test/application-grants.test.ts",
+      "blob_sha": "120cd1208aad2ef84263d9af0d2a5189f72d7a82",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/test/activation.test.ts",
+      "blob_sha": "7ccdf011ec61a39e39a3be138e65c25a78b30fec",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/test/application-lifecycle.test.ts",
+      "blob_sha": "c07992203d836f3a697ac61b8dfd724a15901f75",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/test/application-launch.test.ts",
+      "blob_sha": "f93529d8ca9eda5e39c354d1d2d47cedeaed1173",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/test/audit-tools.test.ts",
+      "blob_sha": "7fc52258c3c0c0cd54e3c86771fb9631738cf14d",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/test/admin-action.test.ts",
+      "blob_sha": "aa5ef4d47810e47ec9ecc916ffac0fbc122dadba",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "apps/web/test/application-suspension.test.ts",
+      "blob_sha": "918354144962a892307dd9e4cb731e69991ff4fd",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "infra/scripts/private-client-token.mjs",
+      "blob_sha": "3c95ce321f592dc2abb193b22829bc8bf46d36de",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "infra/scripts/private-client-token.test.mjs",
+      "blob_sha": "98599fbb31032eb52ccbe69b3fb61742f8114872",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "docs/adr/016-operator-controls-and-activation-jobs.md",
+      "blob_sha": "c5ae2d0a44e8129ed21145730a726cf3b7ee0612",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "docs/adr/018-account-sessions-launch-links-and-audit-tools.md",
+      "blob_sha": "fa94966923981d54ec40420e204ebb256c7653e7",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    },
+    {
+      "path": "docs/runbooks/operator-round-2.md",
+      "blob_sha": "14e41458ed823891ffca727002295ef5362f64c8",
+      "coverage": {
+        "kind": "complete_file"
+      }
+    }
+  ],
+  "evidence_authoring_interval_utc": {
+    "started_at": "2026-11-29T07:41:50.947Z",
+    "content_finalized_at": "2026-11-29T07:43:26.411Z",
+    "description": "Authorized evidence serialization after source review. Blob creation/readback completion is reported separately to root; this interval is not additional source-review time."
+  }
+}

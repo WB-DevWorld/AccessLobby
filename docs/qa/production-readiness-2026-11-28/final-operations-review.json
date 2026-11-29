@@ -1,0 +1,573 @@
+{
+  "contract": "accesslobby.independent-final-operations-review.v1",
+  "reviewer": "final_operations_review",
+  "reviewIndependence": {
+    "implementationAuthor": false,
+    "changesAuthored": false,
+    "delegationUsed": false
+  },
+  "repository": "WB-DevWorld/AccessLobby",
+  "sourceCommit": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+  "sourceTree": "0e67bb62821860142326d4f32e4dbe36b489e301",
+  "suggestedEvidencePath": "docs/qa/production-readiness-2026-11-28/final-operations-review.json",
+  "recordType": "finite_source_review",
+  "verdict": "SOURCE_REVIEW_COMPLETE_WITH_ONE_CONFIRMED_DEPLOYMENT_CONTRADICTION",
+  "reviewInterval": {
+    "start": "2026-11-29T07:36:02.305Z",
+    "end": "2026-11-29T07:40:32.064Z",
+    "observedElapsedSeconds": 269.759,
+    "waitIntervals": [],
+    "basis": "Observed JavaScript Date UTC; finite active review, not retrospective project effort"
+  },
+  "evidenceAuthorDraftingInterval": {
+    "start": "2026-11-29T07:41:54.796Z",
+    "end": "2026-11-29T07:43:12.731Z",
+    "observedElapsedSeconds": 77.935,
+    "basis": "Separate observed evidence authoring interval ending before blob publication; publication/readback completion reported separately"
+  },
+  "scope": [
+    "Existing AccessLobby deployment only; no new production target",
+    "First-party migration atomicity, concurrency and data/history preservation",
+    "Protected independent database/configuration backups, off-host integrity/retention and key custody",
+    "Monitoring, delivery/failure semantics and independent-host limits",
+    "Native 26.7.4 to AccessLobby-owned26.8.2 two-store upgrade and untouched pre-upgrade old-engine rollback",
+    "Private provisioning authority, certificate custody and MFA recovery operational safeguards",
+    "Runbook/code consistency for those operational boundaries"
+  ],
+  "excludedScope": [
+    "Accepted earlier owned-IAM, Guava, runtime and scanner archaeology",
+    "Application authority/session implementation reviewed by separate agents",
+    "Actual protected host, remote storage, human enrollment and acceptance",
+    "Source/ref/issue/live changes"
+  ],
+  "findings": [
+    {
+      "id": "OPS-MFA-COMPOSE-1",
+      "status": "OPEN_AT_REVIEWED_SOURCE",
+      "category": "deployment_configuration_propagation",
+      "severity": "medium_operational_wiring_defect_while_enforcement_deliberately_disabled",
+      "title": "Dokploy Compose silently discards OPERATOR_MFA_REQUIRED",
+      "primaryLocation": {
+        "path": "compose.dokploy.yaml",
+        "blob": "f3d1ccfe4390f80078a9af8cfe13dac23a8804e0",
+        "lines": [
+          100,
+          105
+        ]
+      },
+      "failurePath": [
+        "An operator supplies OPERATOR_MFA_REQUIRED=true in protected Dokploy interpolation environment",
+        "api.environment does not reference or forward it",
+        "API process receives no OPERATOR_MFA_REQUIRED from this Compose definition",
+        "config.ts treats undefined as false; intended enforcement remains disabled",
+        "An invalid supplied value is likewise discarded before strict API configuration validation can reject it"
+      ],
+      "supportingLocations": [
+        {
+          "path": "apps/api/src/config.ts",
+          "blob": "8797599eca2c7cd4285de99cf3ca1c556362e84f",
+          "lines": [
+            25,
+            30
+          ],
+          "proof": "Only exact true/false accepted when present; undefined yields operatorMfaRequired:false"
+        },
+        {
+          "path": "infra/compose.production.yaml",
+          "blob": "a4c959f4c15d6079eebad3284f9bfe5f21bfe999",
+          "lines": [
+            73,
+            73
+          ],
+          "proof": "Already forwards OPERATOR_MFA_REQUIRED with default false"
+        }
+      ],
+      "minimalRecommendedChange": "Add OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false} to Dokploy api.environment",
+      "requiredValidation": [
+        "Render both supported Compose definitions using isolated explicit environment dictionaries for absent/false/true/invalid",
+        "Assert the API container gets the exact intended default or provided value",
+        "Retain API rejection of values outside exact true/false"
+      ],
+      "limits": "Current intent explicitly leaves MFA enforcement disabled until human/recovery acceptance; this finding does not authorize enabling it. It becomes an authentication-policy failure if a later handoff assumes the protected variable is sufficient without propagation."
+    }
+  ],
+  "criticalHighFindingsFound": [],
+  "guardEvidence": [
+    {
+      "area": "migration concurrency and atomicity",
+      "path": "apps/api/src/migration-runner.ts",
+      "blob": "6c1ad5b0359400bf47b96618d5319181658bc15b",
+      "lines": [
+        42,
+        69
+      ],
+      "observed": "Full caller manifest executes within one BEGIN/COMMIT, protected by database-local pg_advisory_xact_lock; bounded lock/statement timeouts; rollback on failure; failed connections retire. All fifteen SQL files read; reserved007/008 absent."
+    },
+    {
+      "area": "backup final-success and key custody",
+      "path": "infra/operations/backup.py",
+      "blob": "a12efa27926dc3ace20de686e972e38730e48e08",
+      "lines": [
+        72,
+        135
+      ],
+      "observed": "Public RSA recipient only; authenticated CMS AES256GCM and RSAOAEP; protected tmpfs plaintext; remote ACL/full readback and retention precede pass; only pass advances last-success."
+    },
+    {
+      "area": "retention floor integrity",
+      "path": "infra/operations/s3_store.py",
+      "blob": "72ce6601f5d5c49be90c339ae43d8cbc5753ecdb",
+      "lines": [
+        127,
+        184
+      ],
+      "observed": "Private owner ACL and all ciphertext bytes must match. Before first expired-object deletion, every newest minimum-copy survivor is verified against its name-bound digest. Uncertain newer orphan prevents deletion."
+    },
+    {
+      "area": "bounded protected process primitives",
+      "path": "infra/operations/ops_core.py",
+      "blob": "fa70370c2de63d75719faedf52693739182b5e80",
+      "lines": [
+        30,
+        249
+      ],
+      "observed": "Absolute signal deadlines preserve outer deadlines, protected input ownership/no-follow checks, atomic fsynced receipts, nonblocking per-task locks, process-group kill on subprocess error/timeout, explicit tmpfs check."
+    },
+    {
+      "area": "monitor failure and alert semantics",
+      "path": "infra/operations/monitor.py",
+      "blob": "9555b78a43c1fae6c8a5ed926619267fd0b0aec4",
+      "lines": [
+        94,
+        262
+      ],
+      "observed": "Latest backup failure/freshness remains failing. Pending private outbox precedes optional authenticated TLS SMTP; SMTP acceptance is recorded as acceptance only. Alert-delivery failure cannot change failed checks to pass. External mode excludes local database/backup/queue claims."
+    },
+    {
+      "area": "native two-store restore",
+      "path": "infra/scripts/iam-database-recovery-storage.py",
+      "blob": "c52051ca0ab67765da0f75c8042e35783125c78a",
+      "lines": [
+        33,
+        248
+      ],
+      "observed": "CI-only exact owned container plan; new targets required. Exact authenticated pre-upgrade archives restore candidate and separate rollback pairs, with inventory comparison; cleanup contributes to final pass."
+    },
+    {
+      "area": "native old-engine rollback isolation",
+      "path": "infra/scripts/iam-database-recovery.mjs",
+      "blob": "0b50ff2df6007ce43a8a0c00ab8894755a3f6591",
+      "lines": [
+        324,
+        399
+      ],
+      "observed": "Stops original API/IAM writers before backups, verifies candidate login/same identity/client/roles/signing keys, stops candidate writers before baseline engine opens untouched rollback pair. Never opens migrated candidate database with old engine. Owned cleanup failure makes result fail."
+    },
+    {
+      "area": "private provisioning authority",
+      "path": "infra/scripts/private-client-token.mjs",
+      "blob": "3c95ce321f592dc2abb193b22829bc8bf46d36de",
+      "lines": [
+        5,
+        95
+      ],
+      "observed": "Explicitly acknowledges temporary manage-realm breadth, validates short-lived signed native audience/scope/subject/exact roles, no refresh token, creates unpredictable temporary client, cleanup failure prevents acceptance."
+    },
+    {
+      "area": "certificate source custody",
+      "path": "infra/private-iam/manager_source.py",
+      "blob": "60451358a21523353aa9744b8badb6ac33adb251",
+      "lines": [
+        261,
+        396
+      ],
+      "observed": "Root-only pinned exact local manager identity, process/cgroup/root/mount fences; protected no-follow components; stable same-inode repeated source reads and post-read fences."
+    },
+    {
+      "area": "certificate output custody",
+      "path": "infra/private-iam/materialize-certificate.py",
+      "blob": "dca786ccc4ffe9478190acc25d6deff92cb11113",
+      "lines": [
+        263,
+        390
+      ],
+      "observed": "Exclusive0700 output and0600 files, exact selected pair only; chain/key/validity/exact DNS SAN validation, final source equality and identity-fenced owned cleanup. No account or unrelated key export."
+    },
+    {
+      "area": "MFA recovery fail-closed behavior",
+      "path": "infra/private-iam/privileged_mfa.py",
+      "blob": "7eaa1d1ee00cf1a658e73105091bc50550fc49e6",
+      "lines": [
+        416,
+        535
+      ],
+      "observed": "Exact current target state, existing factor and audit prerequisite; disable/logout/cutoff/password rotation/OTP removal/mandatory new actions; readback before enable; ambiguous later failure attempts and verifies disable with separate bounded cleanup. Exclusive started and completed receipts; no production qualification manufactured."
+    },
+    {
+      "area": "runbook consistency",
+      "path": "docs/runbooks/production-operations.md",
+      "blob": "4f05969fa3c522da128d6dcc5d0c31cf64a1bfea",
+      "observed": "Separates local/source fixtures from actual off-host scheduling/recovery, independent key access, host-loss monitor and human alert response; immutable/WORM policy and control-plane recovery not claimed by client code."
+    }
+  ],
+  "testEvidence": {
+    "newTestsExecutedByReviewer": false,
+    "localRuntime": "FAILED / no shell available; no local execution claimed",
+    "testSourceFilesIndependentlyReviewed": [],
+    "callerReportedAcceptedEvidence": [
+      {
+        "runId": "46236330931",
+        "result": "PASS",
+        "scope": "Final exact-source CI including native real two-store upgrade and rollback",
+        "independentlyFetchedInThisLane": false
+      },
+      {
+        "runId": "46237878958",
+        "result": "PASS",
+        "scope": "Actual published five-image audit",
+        "independentlyFetchedInThisLane": false
+      }
+    ],
+    "validationGap": "Existing native MFA/API fixtures explicitly inject enforcement and cannot establish a missing Compose propagation line. Targeted rendering checks are required for OPS-MFA-COMPOSE-1.",
+    "runtimeInferenceForbidden": "Source guards and parent-reported CI do not establish actual host/offhost/human acceptance."
+  },
+  "remainingAcceptanceLimits": [
+    "Actual protected host installation, observed timer-triggered backup executions and systemd results",
+    "Authorized off-host bucket/prefix credentials, private policy, complete real upload/readback, retention and independent recovery access",
+    "Independent usable matching recovery private key; no decryption key on backup host",
+    "Actual isolated corresponding-store PostgreSQL restore, native login and measured objectives",
+    "R5.06 actual control-plane deployment/configuration/key/reference recovery; configuration capture alone insufficient",
+    "Security-qualified exact rollback artifact selection and current host rollout ordering",
+    "Existing independent failure-domain monitor host, actual approved alert delivery and responsible human response",
+    "Actual private TLS/listener/browser acceptance, human MFA enrollment, enforced narrow policy and second-operator recovery",
+    "All non-source gates remain separate from this finite author-independent source review"
+  ],
+  "conditionalClosure": "After independently reviewing the minimal Dokploy propagation repair and its exact-source rendering validation, these operational boundaries may receive PASS_SOURCE_ONLY. No live enforcement or promotion authorized here.",
+  "reviewedFileCount": 58,
+  "reviewedFileBlobs": [
+    {
+      "path": "AGENTS.md",
+      "blob": "2b3dda950064136e06c969583b9da0ad028e965e",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/src/migration-runner.ts",
+      "blob": "6c1ad5b0359400bf47b96618d5319181658bc15b",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/src/migration-files.ts",
+      "blob": "9a254fe52ebf438f694e559b5db77e9e6cc23c50",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/src/migrate.ts",
+      "blob": "7369c49425a5e792cfaad9f6d5a1360016f1b013",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/src/database.ts",
+      "blob": "18c56087b0cd12b54a6e9650e3c1ccff64e230c4",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/src/config.ts",
+      "blob": "8797599eca2c7cd4285de99cf3ca1c556362e84f",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/src/provision-app.ts",
+      "blob": "9de2c362e8eabc00ac33f7213fdac126d1dc7a29",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/src/activation-worker.ts",
+      "blob": "38407b6f48e607d3f7350efab0791ddac29f8f16",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/migrations/001_identity.sql",
+      "blob": "16f3274657d68a1cd2d35bb8492f3d171c750772",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/migrations/002_session_revocation.sql",
+      "blob": "9e652903c5ca3703508ef1d355adc0bdbb49dab6",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/migrations/003_organizations.sql",
+      "blob": "d46a2d20aafc1188fb94b9ae6754829abcecbdd9",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/migrations/004_applications.sql",
+      "blob": "13bae6b0a647938c5c7377667115a2ba3a0a2e9f",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/migrations/005_peer_session_receipts.sql",
+      "blob": "639d112db72781e2fe102bf9234f2f4cda3d6bd3",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/migrations/006_wordpress_platform.sql",
+      "blob": "1383555693f5e56a337862a24a02dfc8084f0501",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/migrations/009_platform_operators.sql",
+      "blob": "9c77b03fdc7035db7130433a666634ad904a5ed7",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/migrations/010_application_reviews.sql",
+      "blob": "2709d3a277e37d377bbbbf8f9ab97fb50b443100",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/migrations/011_person_controls.sql",
+      "blob": "6430f780781a294acfaa3805d62974233b4d9295",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/migrations/012_application_lifecycle.sql",
+      "blob": "7f657aabc1d825cc02dcb2444be997ffa18117cf",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/migrations/013_activation_jobs.sql",
+      "blob": "9da9bda044df355041b9cde1fb0fb6fcfe5ef865",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/migrations/014_application_suspension.sql",
+      "blob": "69fcd31dc11797d90743a41ac2297f5aacd1bb54",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/migrations/015_session_inspection.sql",
+      "blob": "087c9fc8f283a331d57ce140d41f426998079869",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/migrations/016_application_launch.sql",
+      "blob": "4f69394ab1354f33b7d0e0f187c6fadc11664479",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "apps/api/migrations/017_account_sessions.sql",
+      "blob": "370f08bf02ae2cfef6bd2cf5cdf5baee508eb268",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/operations/ops_core.py",
+      "blob": "fa70370c2de63d75719faedf52693739182b5e80",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/operations/backup.py",
+      "blob": "a12efa27926dc3ace20de686e972e38730e48e08",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/operations/s3_store.py",
+      "blob": "72ce6601f5d5c49be90c339ae43d8cbc5753ecdb",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/operations/monitor.py",
+      "blob": "9555b78a43c1fae6c8a5ed926619267fd0b0aec4",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/operations/ci_postgres_backup.py",
+      "blob": "3b9b8c4c4c579db84f6ad7d2d21b59af15d74f48",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/operations/accesslobby-backup@.service",
+      "blob": "e2e8f270bbfa39661ec273f70de44f672c31904a",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/operations/accesslobby-monitor.service",
+      "blob": "0e93d7bd65cae86476b8e2ad3ad12ec5c3ef3f85",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/operations/accesslobby-external-monitor.service",
+      "blob": "062e5bcdca69eeec322c340d5724d6de9bf855d8",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/operations/accesslobby-backup-identity.timer",
+      "blob": "7cb9dc22edac208b3e2628f34cb4d9741034bdd9",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/operations/accesslobby-backup-iam.timer",
+      "blob": "45e30dea734024bf9fe5f19657685aa98de15a23",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/operations/accesslobby-backup-configuration.timer",
+      "blob": "23902a2f29222982b68180d67928468d7567722f",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/operations/accesslobby-monitor.timer",
+      "blob": "283994751059cc2e0e313e8e1795e5f263163788",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/operations/accesslobby-external-monitor.timer",
+      "blob": "10731faccf25789a2a5a0807b5918f79f30078cd",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/scripts/iam-database-recovery.mjs",
+      "blob": "0b50ff2df6007ce43a8a0c00ab8894755a3f6591",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/scripts/iam-database-recovery-storage.py",
+      "blob": "c52051ca0ab67765da0f75c8042e35783125c78a",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/scripts/private-client-token.mjs",
+      "blob": "3c95ce321f592dc2abb193b22829bc8bf46d36de",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/scripts/production-web-rollback.mjs",
+      "blob": "97ecb61cf444442f885496eefeaf1806b051f1a0",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/scripts/production-web-rollback-archive.mjs",
+      "blob": "712ab76d75297c4c2fd1580a0cf6028dfa5da283",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/private-iam/render.py",
+      "blob": "e90041d68ce5f4f094aa3b5d7a09026ee399e191",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/private-iam/manager_source.py",
+      "blob": "60451358a21523353aa9744b8badb6ac33adb251",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/private-iam/materialize-certificate.py",
+      "blob": "dca786ccc4ffe9478190acc25d6deff92cb11113",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/private-iam/privileged_mfa.py",
+      "blob": "7eaa1d1ee00cf1a658e73105091bc50550fc49e6",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/private-iam/connect-proxy.mjs",
+      "blob": "a30c15934974fe58787d0f8c1fc88f7659fcee98",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/iam-gateway/default.conf",
+      "blob": "9055d7adfb94724ef6c86c6523f63f39d59d3397",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/keycloak/reconcile-realm.sh",
+      "blob": "e8f721011157abea708dbc12fe16b521ebcd25d8",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "compose.dokploy.yaml",
+      "blob": "f3d1ccfe4390f80078a9af8cfe13dac23a8804e0",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "infra/compose.production.yaml",
+      "blob": "a4c959f4c15d6079eebad3284f9bfe5f21bfe999",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "docs/runbooks/production-operations.md",
+      "blob": "4f05969fa3c522da128d6dcc5d0c31cf64a1bfea",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "docs/runbooks/recovery.md",
+      "blob": "3335a58927a730042e4c7533b0df739a712691d6",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "docs/runbooks/iam-security-upgrade.md",
+      "blob": "8634bae1a1e3f82b03b620e263749def60f45605",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "docs/runbooks/private-iam-console.md",
+      "blob": "3e725a65c9485671585bd6e443a34ed22b01b3c0",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "docs/runbooks/private-iam-certificate-materialization.md",
+      "blob": "5543be3098aea022c24ea7cb321c64f7aeef3d5c",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "docs/runbooks/privileged-mfa.md",
+      "blob": "6ee582e27feaaa5d3b80a78ea7c24e8e6ddbda74",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "docs/runbooks/operator-console.md",
+      "blob": "ea350e2d06609ca7b1ac6b9bfe4b0d818cc2924f",
+      "coverage": "complete_source_read"
+    },
+    {
+      "path": "docs/runbooks/deployment.md",
+      "blob": "bf05044027fbe94cc2411e96a9b079f401de4bb0",
+      "coverage": "complete_source_read"
+    }
+  ],
+  "contextualExcerptsOnly": [
+    {
+      "path": "docs/production-readiness/requirements-matrix.md",
+      "blob": "8163e5664eceb596868f804f7b75bf2bb8d89c49",
+      "coverage": "Relevant scope/MFA/operations gate excerpts"
+    },
+    {
+      "path": "docs/production-readiness/task-ledger.json",
+      "blob": "80820f056527ecb0b696974b36e81fb96e481fd6",
+      "coverage": "R5.06 and execution-dependency entries only"
+    },
+    {
+      "path": "docs/qa/production-migration-2026-11-28/README.md",
+      "blob": "ca0cf528927a41eaab09047de51fb80ff8dd4c1b",
+      "coverage": "Migration/rollback scope excerpts only"
+    },
+    {
+      "path": "infra/scripts/production-migration-rehearsal.mjs",
+      "blob": "0a976c9ee811ca07ff0e0ad8f11c40e3bd71c61b",
+      "coverage": "Matched scope/rollback excerpts only"
+    },
+    {
+      "path": "docs/production-readiness/README.md",
+      "blob": "c6f7225a3116612c1c2059f91a7021f54dc0baf5",
+      "coverage": "Matched R5.03 lane excerpt only"
+    }
+  ],
+  "noChanges": {
+    "source": true,
+    "refs": true,
+    "issues": true,
+    "live": true,
+    "evidenceObjectOnly": true
+  }
+}

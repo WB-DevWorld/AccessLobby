@@ -1,0 +1,87 @@
+{
+  "schema": "accesslobby.independent-source-review-closure.v1",
+  "review_id": "final-application-review-doc-scope-closure",
+  "repository": "WB-DevWorld/AccessLobby",
+  "reviewer": "final_application_review",
+  "suggested_path": "docs/qa/production-readiness-2026-11-28/final-application-doc-scope-closure.json",
+  "result": "PASS_SCOPED_DOC_SOURCE_ONLY",
+  "source": {
+    "commit_sha": "8d2a38640ef66a9b101917d47da0cae949731835",
+    "tree_sha": "155c82a9678da160b19f1b5c0553d360a6cf5248",
+    "parent_commit_sha": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+    "changed_file_count": 2,
+    "changed_paths": [
+      "docs/adr/016-operator-controls-and-activation-jobs.md",
+      "docs/runbooks/operator-round-2.md"
+    ],
+    "method": "Read exact unreferenced commit diff, pinned documentation files and Git commit parent/tree metadata through GitHub connector. Asserted that the commit changes only the two authorized documentation files."
+  },
+  "finding_closed": {
+    "id": "APP-DOC-CREDENTIAL-SCOPE-26.8",
+    "origin_report_blob_sha": "e07b840055aad790b8b97bf1edaab1e5a20ac061",
+    "status": "closed_by_reviewed_documentation_delta",
+    "closure_proofs": [
+      {
+        "path": "docs/adr/016-operator-controls-and-activation-jobs.md",
+        "blob_sha": "ccda9fabe2914482969fd397f30f5a7ba1226975",
+        "lines": [
+          34,
+          38
+        ],
+        "proof": "Describes short-lived privileged realm token; marks owned26.8.2 supersession of original client-management-only description; enumerates manage-clients/query-clients/view-clients/manage-realm; describes realm-wide client and realm-configuration powers, protected selected-job restrictions, no application role propagation, validated lifetime and temporary-client cleanup."
+      },
+      {
+        "path": "docs/runbooks/operator-round-2.md",
+        "blob_sha": "d653c617524fd895dbc21604073946fc265a3c50",
+        "lines": [
+          32,
+          39
+        ],
+        "proof": "Describes temporary privileged realm credential; removes false outside-realm-management-scope claim; enumerates the exact four roles and protocol-mapper reason; states realm-wide configuration powers, earlier-scope supersession, selected-job restriction and protected engine/helper issuance/cleanup procedure."
+      }
+    ]
+  },
+  "unchanged_implementation_reference": {
+    "path": "infra/scripts/private-client-token.mjs",
+    "blob_sha": "3c95ce321f592dc2abb193b22829bc8bf46d36de",
+    "previously_reviewed_commit": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+    "reference_lines": [
+      5,
+      10
+    ],
+    "read_again_in_this_delta_review": false
+  },
+  "observed_doc_delta_review_interval_utc": {
+    "started_at": "2026-11-29T07:43:40.942Z",
+    "ended_at": "2026-11-29T07:43:57.625Z",
+    "elapsed_seconds": 16.683,
+    "wait_calls": 0
+  },
+  "evidence_authoring_interval_utc": {
+    "started_at": "2026-11-29T07:44:25.522Z",
+    "content_finalized_at": "2026-11-29T07:44:25.522Z",
+    "description": "Separate evidence serialization only; creation/readback completion reported separately to root."
+  },
+  "limits": [
+    "Only the two authorized documentation deltas are closed.",
+    "No permission or source-code change was reviewed or made during this closure.",
+    "No already-reviewed application code or suites were rerun or re-reviewed.",
+    "The original finite application source report remains bound to its exact original commit/tree.",
+    "This scoped documentation closure does not close the independent receipt or operations bug fixes, other reviewer scopes, live IAM/credential cleanup/deployment/MFA/user acceptance, or any prior incomplete review.",
+    "Only an unreferenced evidence blob is created; no source, ref, issue or live write is performed."
+  ],
+  "reviewed_files": [
+    {
+      "path": "docs/adr/016-operator-controls-and-activation-jobs.md",
+      "base_blob_sha": "c5ae2d0a44e8129ed21145730a726cf3b7ee0612",
+      "reviewed_blob_sha": "ccda9fabe2914482969fd397f30f5a7ba1226975",
+      "coverage": "Changed lines and immediate context only; full pinned files fetched to confirm exact text and absence of superseded categorical claim."
+    },
+    {
+      "path": "docs/runbooks/operator-round-2.md",
+      "base_blob_sha": "14e41458ed823891ffca727002295ef5362f64c8",
+      "reviewed_blob_sha": "d653c617524fd895dbc21604073946fc265a3c50",
+      "coverage": "Changed lines and immediate context only; full pinned files fetched to confirm exact text and absence of superseded categorical claim."
+    }
+  ]
+}
