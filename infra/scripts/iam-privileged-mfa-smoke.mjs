@@ -227,6 +227,10 @@ async function nativeConsoleAuthority(raw) {
   return { status: response.status, userId: value.userId, realm: value.realm, realm_access: value.realm_access };
 }
 function consoleProfile(actor) { return nativeConsoleProfileVerified && actor.realm === 'master' && actor.client === 'security-admin-console'; }
+function apiAudience(actor) {
+  return apiRequired && actor.realm === realm && ['accesslobby-web', 'mfa-peer-assurance'].includes(actor.client)
+    ? { audience: 'accesslobby-api' } : {};
+}
 function retainConsoleRefresh(raw, actor, id, nonce) {
   assert(typeof raw === 'string' && raw.length > 0);
   consoleRefreshBindings.set(createHash('sha256').update(raw).digest('hex'), { user: actor.user, client: actor.client, realm: actor.realm, sid: id.sid, nonce });
@@ -245,7 +249,7 @@ async function refresh(actor, credential, status = 200) {
   const value = await response.json();
   const keys = createRemoteJWKSet(new URL(`${issuer(actor.realm)}/protocol/openid-connect/certs`));
   const nativeConsole = consoleProfile(actor);
-  const claims = (await jwtVerify(value.access_token, keys, { issuer: issuer(actor.realm), algorithms: ['RS256'],
+  const claims = (await jwtVerify(value.access_token, keys, { issuer: issuer(actor.realm), algorithms: ['RS256'], ...apiAudience(actor),
     requiredClaims: nativeConsole ? ['iss', 'iat', 'exp'] : ['iss', 'sub', 'iat', 'exp'] })).payload;
   if (nativeConsole) {
     const previous = consoleRefreshBindings.get(createHash('sha256').update(credential).digest('hex'));
@@ -292,6 +296,11 @@ function client(clientId) {
       config: { 'included.client.audience': 'accesslobby-api', 'access.token.claim': 'true', 'id.token.claim': 'false' } }] } : {}) };
 }
 
+// Match the canonical realm's non-interactive resource client. Keycloak26.8.2
+// emits an included-client audience only while that target exists and is enabled.
+const apiAudienceClient = { clientId: 'accesslobby-api', name: 'AccessLobby API audience', enabled: true, protocol: 'openid-connect',
+  publicClient: false, standardFlowEnabled: false, implicitFlowEnabled: false, directAccessGrantsEnabled: false, serviceAccountsEnabled: false };
+
 try {
   assert.equal(process.env.CI, 'true', 'Disposable CI required'); assert.equal(process.env.GITHUB_ACTIONS, 'true', 'Disposable GitHub runner required');
   assert(process.env.IAM_MFA_API_REQUIRED === undefined || ['true', 'false'].includes(process.env.IAM_MFA_API_REQUIRED), 'Explicit native API qualification switch required');
@@ -328,7 +337,7 @@ try {
       diagnostic.idSignatureVerified = true;
       diagnostic.verificationStage = 'access_token';
       const nativeConsole = consoleProfile(context.actor);
-      const access = (await jwtVerify(tokens.access_token, keys, { issuer: issuer(context.actor.realm), algorithms: ['RS256'],
+      const access = (await jwtVerify(tokens.access_token, keys, { issuer: issuer(context.actor.realm), algorithms: ['RS256'], ...apiAudience(context.actor),
         requiredClaims: nativeConsole ? ['iss', 'iat', 'exp'] : ['iss', 'sub', 'iat', 'exp'] })).payload;
       diagnostic.verificationStage = 'identity_binding'; diagnostic.accessSignatureVerified = true; diagnostic.nonceMatched = id.nonce === context.nonce;
       diagnostic.idSubjectMatched = id.sub === context.actor.user; diagnostic.accessSubjectMatched = access.sub === id.sub;
@@ -371,7 +380,14 @@ try {
     body: JSON.stringify({ realm, enabled: true, sslRequired: 'none', registrationAllowed: false, resetPasswordAllowed: false, bruteForceProtected: true, loginTheme: 'accesslobby',
       accessTokenLifespan: 300, adminEventsEnabled: true, adminEventsDetailsEnabled: false,
       otpPolicyType: 'totp', otpPolicyAlgorithm: 'HmacSHA1', otpPolicyDigits: 6, otpPolicyPeriod: 30, otpPolicyLookAheadWindow: 1,
-      clients: [client('accesslobby-web'), client('wordpress-ordinary-control')] }), signal: AbortSignal.timeout(8000) }).then(response => assert.equal(response.status, 201));
+      clients: [...(apiRequired ? [apiAudienceClient] : []), client('accesslobby-web'), client('wordpress-ordinary-control')] }), signal: AbortSignal.timeout(8000) }).then(response => assert.equal(response.status, 201));
+  if (apiRequired) {
+    phase = 'owned_api_audience_readback';
+    const clients = await (await admin(realm, '/clients?clientId=accesslobby-api')).json(); assert.equal(clients.length, 1);
+    const resource = await (await admin(realm, '/clients/' + clients[0].id)).json();
+    for (const [key, expected] of Object.entries(apiAudienceClient)) assert.equal(resource[key], expected, 'Native API resource client changed');
+    report.checks.nonInteractiveApiAudienceClientReadBack = true;
+  }
   const actor = { realm, client: 'accesslobby-web', username: `al-mfa-operator-${tag}` };
   phase = 'owned_actor_create';
   actor.user = await createUser(realm, actor.username);
