@@ -1,0 +1,218 @@
+name: Read exact published report digest
+on:
+  push:
+    branches: [diag/published-report-digest-00f-20261129]
+    paths: [.github/workflows/published-report-digest.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read-bound-report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Read fixed bytes without changing release acceptance
+        env:
+          EVIDENCE_READ_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, datetime, hashlib, io, json, os, re, urllib.error, urllib.parse, urllib.request, zipfile
+          SOURCE = "00f143a5683b5d70073ef3c2b0badd87951b82b1"
+          TREE = "ac7887ce27b74dcfedb0af86b768874c6a002708"
+          CI, PUB, IAM, THEME = 46244050194, 46247771356, 46244666914, 46244050217
+          CI_ATTEMPT, ORIGINAL_ATTEMPT = 2, 1
+          ORIGINAL_JOBS = {"iam-smoke": 141287077079, "verify": 141287077303, "private-iam-console": 141287077428}
+          FINAL_JOBS = {"iam-smoke": 141297005172, "verify": 141297004222, "private-iam-console": 141297002863}
+          NATIVE_ID, NATIVE_SHA = 15303647202, "2f096277f6b719926f1371963b5a8023f0d7efac050a6afb258968d83e100ae3"
+          LOCAL_ID, LOCAL_SHA = 15304060159, "347b876eee7f108f1edd43b6c2d06c064a76db37f71b892b7eac3f76ed42ca7a"
+          PUB_ID, PUB_SHA, REPORT_SHA = __PUB_ID__, "__PUB_ARCHIVE_SHA__", "UNUSED_IN_DIGEST_PREFLIGHT"
+          PRIVATE_FAIL_ID, PRIVATE_FAIL_SHA = 15302942927, "523c2575ae5b8099ab0b5a8c0d3626770c6c1662dee20ecda14c61318e63d24c"
+          PRIVATE_FAIL_REPORT_SHA = "ada55d718f1d58e049c6c7fad1d5c80dedde6555d151331ec9c9c7999737837a"
+          PRIVATE_PASS_ID, PRIVATE_PASS_SHA = 15304252369, "36c7c7e9e8531fab2e15c4ce269290ddf62cb6b22985a64d477b608bdbf26374"
+          API = "https://api.github.com/repos/WB-DevWorld/AccessLobby/"
+          LIMIT = 8 * 1024 * 1024
+          ROLES = {"api": "accesslobby-api", "web": "accesslobby-web", "iam": "accesslobby-iam",
+                   "iam-gateway": "accesslobby-iam-gateway", "reference-consumer": "accesslobby-reference-consumer"}
+          def need(ok):
+              if not ok:
+                  raise ValueError("release_evidence_refusal")
+          def bounded(response, limit=LIMIT):
+              data = response.read(limit + 1)
+              need(len(data) <= limit)
+              return data
+          def unique(pairs):
+              value = {}
+              for key, item in pairs:
+                  need(key not in value)
+                  value[key] = item
+              return value
+          def nonfinite(_):
+              raise ValueError("nonfinite_json")
+          def parse(raw):
+              return json.loads(raw, object_pairs_hook=unique, parse_constant=nonfinite)
+          def digest(value):
+              need(type(value) is str and re.fullmatch(r"sha256:[0-9a-f]{64}", value))
+              return value
+          def integer(value):
+              need(type(value) is int and value > 0)
+              return value
+          def hexhash(value):
+              need(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value))
+              return value
+          def instant(value):
+              need(type(value) is str)
+              parsed = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+              need(parsed.utcoffset() == datetime.timedelta(0))
+              return parsed
+          def successful_job(identity, run_id, name):
+              job = api("actions/jobs/" + str(integer(identity)))
+              need(job["id"] == identity and job["run_id"] == run_id and job["head_sha"] == SOURCE
+                   and job["name"] == name and job["status"] == "completed" and job["conclusion"] == "success")
+              return identity
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, request, fp, code, msg, headers, newurl):
+                  return None
+          headers = None
+          def api(path):
+              with urllib.request.build_opener(NoRedirect()).open(
+                  urllib.request.Request(API + path, headers=headers), timeout=30
+              ) as response:
+                  need(response.status == 200)
+                  return parse(bounded(response))
+          def run(identity, path, event, attempt=1, conclusion="success"):
+              value = api("actions/runs/" + str(integer(identity)) + "/attempts/" + str(integer(attempt)))
+              need(value["id"] == identity and value["head_sha"] == SOURCE and value["head_branch"] == "main")
+              need(value["status"] == "completed" and value["conclusion"] == conclusion and value["run_attempt"] == attempt)
+              need(value["path"] == path and value["event"] == event)
+              need(value["head_repository"]["full_name"] == value["repository"]["full_name"] == "WB-DevWorld/AccessLobby")
+              return value
+          def ci_jobs(attempt, identities, failed_private=False):
+              value = api("actions/runs/" + str(CI) + "/attempts/" + str(integer(attempt)) + "/jobs?per_page=100&page=1")
+              rows = value["jobs"]
+              need(type(rows) is list and type(value["total_count"]) is int and value["total_count"] == len(rows) == 3)
+              indexed = {item["name"]: item for item in rows}
+              need(set(indexed) == set(identities) == {"verify", "iam-smoke", "private-iam-console"})
+              for name, item in indexed.items():
+                  expected = "failure" if failed_private and name == "private-iam-console" else "success"
+                  need(item["id"] == identities[name] and item["run_id"] == CI and item["run_attempt"] == attempt
+                       and item["head_sha"] == SOURCE and item["head_branch"] == "main"
+                       and item["status"] == "completed" and item["conclusion"] == expected)
+                  need(instant(item["started_at"]) <= instant(item["completed_at"]))
+              return indexed
+          def same_carried_execution(original, carried):
+              need(original["id"] != carried["id"] and original["started_at"] == carried["started_at"]
+                   and original["completed_at"] == carried["completed_at"])
+              fields = ("name", "number", "status", "conclusion", "started_at", "completed_at")
+              before, after = original["steps"], carried["steps"]
+              need(type(before) is list and type(after) is list and 0 < len(before) == len(after) <= 200)
+              need([{key: item[key] for key in fields} for item in before]
+                   == [{key: item[key] for key in fields} for item in after])
+          def public_job(item):
+              return {key: item[key] for key in ("id", "name", "run_attempt", "conclusion", "started_at", "completed_at")}
+          def artifact(identity, run_id, name, expected, producer=None):
+              meta = api("actions/artifacts/" + str(identity))
+              need(meta["id"] == identity and meta["name"] == name and meta["expired"] is False)
+              need(meta["workflow_run"]["id"] == run_id and meta["workflow_run"]["head_sha"] == SOURCE)
+              need(meta["digest"] == "sha256:" + expected and 0 < integer(meta["size_in_bytes"]) <= LIMIT)
+              if producer is not None:
+                  need(producer["run_id"] == run_id and instant(producer["started_at"])
+                       <= instant(meta["created_at"]) <= instant(producer["completed_at"]))
+              location = None
+              try:
+                  with urllib.request.build_opener(NoRedirect()).open(
+                      urllib.request.Request(API + "actions/artifacts/" + str(identity) + "/zip", headers=headers), timeout=30
+                  ) as response:
+                      need(response.status == 200)
+                      archive = bounded(response)
+              except urllib.error.HTTPError as error:
+                  need(error.code in (302, 303, 307, 308))
+                  location = error.headers.get("Location")
+                  need(type(location) is str)
+              if location is not None:
+                  target = urllib.parse.urlsplit(location)
+                  need(target.scheme == "https" and target.hostname and target.port in (None, 443)
+                       and not target.username and not target.password and not target.fragment)
+                  need(any(target.hostname.endswith(suffix) for suffix in
+                           (".blob.core.windows.net", ".amazonaws.com", ".githubusercontent.com")))
+                  # Deliberately create a separate request with NO GitHub bearer.
+                  with urllib.request.build_opener(NoRedirect()).open(
+                      urllib.request.Request(location, headers={"User-Agent": "accesslobby-release-evidence"}), timeout=30
+                  ) as response:
+                      need(response.status == 200)
+                      archive = bounded(response)
+              need(len(archive) == meta["size_in_bytes"] and hashlib.sha256(archive).hexdigest() == expected)
+              with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+                  entries = bundle.infolist()
+                  expected_names = {"report.json", "baseline.json"} if name == "accesslobby-iam-database-recovery" else {"report.json"}
+                  need(len(entries) == len(expected_names) and {item.filename for item in entries} == expected_names)
+                  need(sum(item.file_size for item in entries) <= 2 * 1024 * 1024)
+                  need(all(not item.is_dir() and not (item.flag_bits & 1) and item.file_size > 0
+                       and ((item.external_attr >> 16) & 0o170000) != 0o120000 for item in entries))
+                  raw = bundle.read("report.json")
+                  extra = parse(bundle.read("baseline.json")) if "baseline.json" in expected_names else None
+              return parse(raw), hashlib.sha256(raw).hexdigest(), extra
+          def public_health(suffix):
+              when = datetime.datetime.now(datetime.timezone.utc).isoformat()
+              try:
+                  with urllib.request.build_opener(NoRedirect()).open(urllib.request.Request(
+                      "https://api.accesslobby.realjanelove.com/health/" + suffix,
+                      headers={"User-Agent": "accesslobby-release-evidence"}), timeout=15) as response:
+                      status, data = response.status, parse(bounded(response, 8192))
+                  version = data.get("version")
+                  return {"observedAt": when, "httpStatus": status, "status": data.get("status")
+                          if data.get("status") in ("ok", "ready", "unavailable") else None,
+                          "reportedVersion": version if type(version) is str and re.fullmatch(r"[0-9a-f]{40}", version) else None}
+              except urllib.error.HTTPError as error:
+                  return {"observedAt": when, "httpStatus": error.code, "reason": "public_read_unavailable"}
+              except Exception:
+                  return {"observedAt": when, "reason": "public_read_unavailable"}
+          try:
+              token = os.environ.pop("EVIDENCE_READ_TOKEN")
+              headers = {"Authorization":"Bearer " + token, "Accept":"application/vnd.github+json",
+                         "X-GitHub-Api-Version":"2022-11-28", "User-Agent":"accesslobby-release-evidence"}
+              del token
+              need(api("git/commits/" + SOURCE)["tree"]["sha"] == TREE)
+              run(CI, ".github/workflows/ci.yml", "push", 2)
+              run(PUB, ".github/workflows/publish.yml", "workflow_run", 2)
+              jobs = api("actions/runs/" + str(PUB) + "/attempts/2/jobs?per_page=100")
+              need(jobs["total_count"] == len(jobs["jobs"]) == 2)
+              audit = [item for item in jobs["jobs"] if item["name"] == "published-image-audit"]
+              need(len(audit) == 1 and audit[0]["id"] == 141302614163
+                   and audit[0]["run_attempt"] == 2 and audit[0]["status"] == "completed"
+                   and audit[0]["conclusion"] == "success" and audit[0]["head_sha"] == SOURCE)
+              report, report_hash, extra = artifact(PUB_ID, PUB, "accesslobby-published-container-image-audit", PUB_SHA, audit[0])
+              need(report["contract"] == "accesslobby.published-container-image-audit.v1" and report["sourceCommit"] == SOURCE
+                   and report["passed"] is True)
+              need(extra is None)
+              # Fixed public source files only; never inspect host/private configuration.
+              wanted = [{"path":"compose.dokploy.yaml","mode":"100644","sha":"53366ae12a418b690f8502b3120ea4888bebdeb8","bytes":4868},{"path":"infra/compose.production.yaml","mode":"100644","sha":"a4c959f4c15d6079eebad3284f9bfe5f21bfe999","bytes":3643},{"path":"infra/scripts/staging_preflight.py","mode":"100644","sha":"8f50daf2ee0e8c5f949459a49d98f392e722e8e7","bytes":12771},{"path":"infra/scripts/inspect_staging_runtime.py","mode":"100644","sha":"50d5c0b87fb37c87348c3d8f980f9f3bc7aa35b5","bytes":10896},{"path":"infra/scripts/pwa_staging_preflight.py","mode":"100644","sha":"92d091b3adddd8fbea7048cd6995e5c05a7a4ba6","bytes":7464},{"path":"infra/scripts/private-iam-console-check.py","mode":"100644","sha":"b2ed697658e863601c0133029904413ce04d5452","bytes":17566},{"path":"infra/private-iam/render.py","mode":"100644","sha":"e90041d68ce5f4f094aa3b5d7a09026ee399e191","bytes":12189},{"path":"infra/private-iam/materialize-certificate.py","mode":"100644","sha":"dca786ccc4ffe9478190acc25d6deff92cb11113","bytes":19001},{"path":"infra/private-iam/manager_source.py","mode":"100644","sha":"60451358a21523353aa9744b8badb6ac33adb251","bytes":16942},{"path":"infra/private-iam/diagnose_manager_source.py","mode":"100644","sha":"0aa3f92d3db0dc93aedcc9dd830116762bed09a4","bytes":12458},{"path":"infra/private-iam/privileged_mfa.py","mode":"100644","sha":"7eaa1d1ee00cf1a658e73105091bc50550fc49e6","bytes":33468},{"path":"infra/private-iam/connect-proxy.mjs","mode":"100644","sha":"a30c15934974fe58787d0f8c1fc88f7659fcee98","bytes":4002},{"path":"infra/scripts/private-client-token.mjs","mode":"100644","sha":"3c95ce321f592dc2abb193b22829bc8bf46d36de","bytes":6371},{"path":"infra/operations/backup.py","mode":"100644","sha":"a12efa27926dc3ace20de686e972e38730e48e08","bytes":8685},{"path":"infra/operations/monitor.py","mode":"100644","sha":"9555b78a43c1fae6c8a5ed926619267fd0b0aec4","bytes":14967},{"path":"infra/operations/ops_core.py","mode":"100644","sha":"fa70370c2de63d75719faedf52693739182b5e80","bytes":9491},{"path":"infra/operations/s3_store.py","mode":"100644","sha":"72ce6601f5d5c49be90c339ae43d8cbc5753ecdb","bytes":10477},{"path":"apps/api/src/migrate.ts","mode":"100644","sha":"7369c49425a5e792cfaad9f6d5a1360016f1b013","bytes":1295},{"path":"apps/api/src/manage-operator.ts","mode":"100644","sha":"d7353a08c71627024a121cf82a5e03b1c8779b1c","bytes":3377},{"path":"apps/api/src/activation-worker.ts","mode":"100644","sha":"38407b6f48e607d3f7350efab0791ddac29f8f16","bytes":4757},{"path":"apps/api/src/provision-app.ts","mode":"100644","sha":"9de2c362e8eabc00ac33f7213fdac126d1dc7a29","bytes":11784},{"path":"apps/api/src/suspend-app.ts","mode":"100644","sha":"70d33f82203d7e0366999e07adb903e63498f839","bytes":5122},{"path":"apps/api/src/invalidate-person-authentication-cli.ts","mode":"100644","sha":"1aa9ea6490fe2e748394cd4f14d79d9f5ad0e1a2","bytes":941},{"path":"apps/api/Dockerfile","mode":"100644","sha":"b2050084431c413139a6272bbc0083332d40b859","bytes":1632},{"path":"apps/api/package.json","mode":"100644","sha":"bd9f94c8d49ec7ee2ba501ab4c2d3d6965e6cc78","bytes":728},{"path":"package.json","mode":"100644","sha":"5e6e99fbacf4f7958cbea0429068dd5e3cf93c34","bytes":281},{"path":"pnpm-workspace.yaml","mode":"100644","sha":"e680256287eede841d16add3b62cd3725190d19e","bytes":281},{"path":"pnpm-lock.yaml","mode":"100644","sha":"8d61e55dd13521ddb1146eb3a7f883435b30d9e3","bytes":60765},{"path":"docs/runbooks/private-iam-certificate-materialization.md","mode":"100644","sha":"5543be3098aea022c24ea7cb321c64f7aeef3d5c","bytes":13446},{"path":"docs/runbooks/private-iam-console.md","mode":"100644","sha":"3e725a65c9485671585bd6e443a34ed22b01b3c0","bytes":27157},{"path":"docs/runbooks/privileged-mfa.md","mode":"100644","sha":"6ee582e27feaaa5d3b80a78ea7c24e8e6ddbda74","bytes":20743},{"path":"docs/runbooks/production-operations.md","mode":"100644","sha":"4f05969fa3c522da128d6dcc5d0c31cf64a1bfea","bytes":19768},{"path":"docs/runbooks/recovery.md","mode":"100644","sha":"3335a58927a730042e4c7533b0df739a712691d6","bytes":1296},{"path":"docs/runbooks/deployment.md","mode":"100644","sha":"bf05044027fbe94cc2411e96a9b079f401de4bb0","bytes":3748},{"path":"docs/runbooks/iam-security-upgrade.md","mode":"100644","sha":"8634bae1a1e3f82b03b620e263749def60f45605","bytes":5316},{"path":"docs/runbooks/operator-round-2.md","mode":"100644","sha":"d653c617524fd895dbc21604073946fc265a3c50","bytes":6575},{"path":"docs/runbooks/operator-round-5.md","mode":"100644","sha":"4cd77c3214abb5e85cb20d441a171168f3364d51","bytes":5102},{"path":"infra/operations/accesslobby-backup-configuration.timer","mode":"100644","sha":"23902a2f29222982b68180d67928468d7567722f","bytes":229},{"path":"infra/operations/accesslobby-backup-iam.timer","mode":"100644","sha":"45e30dea734024bf9fe5f19657685aa98de15a23","bytes":199},{"path":"infra/operations/accesslobby-backup-identity.timer","mode":"100644","sha":"7cb9dc22edac208b3e2628f34cb4d9741034bdd9","bytes":209},{"path":"infra/operations/accesslobby-backup@.service","mode":"100644","sha":"e2e8f270bbfa39661ec273f70de44f672c31904a","bytes":912},{"path":"infra/operations/accesslobby-external-monitor.service","mode":"100644","sha":"062e5bcdca69eeec322c340d5724d6de9bf855d8","bytes":891},{"path":"infra/operations/accesslobby-external-monitor.timer","mode":"100644","sha":"10731faccf25789a2a5a0807b5918f79f30078cd","bytes":204},{"path":"infra/operations/accesslobby-monitor.service","mode":"100644","sha":"0e93d7bd65cae86476b8e2ad3ad12ec5c3ef3f85","bytes":867},{"path":"infra/operations/accesslobby-monitor.timer","mode":"100644","sha":"283994751059cc2e0e313e8e1795e5f263163788","bytes":191}]
+              source_tree = api("git/trees/" + TREE + "?recursive=1")
+              need(source_tree["sha"] == TREE and source_tree["truncated"] is False)
+              source_entries = {item["path"]:item for item in source_tree["tree"]}
+              tools = []
+              for item in wanted:
+                  entry = source_entries[item["path"]]
+                  need(entry["mode"] == item["mode"] == "100644" and entry["type"] == "blob"
+                       and entry["sha"] == item["sha"] and entry["size"] == item["bytes"])
+                  blob = api("git/blobs/" + item["sha"])
+                  need(blob["sha"] == item["sha"] and blob["encoding"] == "base64"
+                       and type(blob["size"]) is int and blob["size"] == item["bytes"] and blob["size"] <= 2097152)
+                  raw = base64.b64decode("".join(blob["content"].splitlines()), validate=True)
+                  need(len(raw) == item["bytes"]
+                       and hashlib.sha1(b"blob " + str(len(raw)).encode() + bytes([0]) + raw).hexdigest() == item["sha"])
+                  tools.append({"path":item["path"],"mode":item["mode"],"gitBlobSha1":item["sha"],
+                                "bytes":len(raw),"fileSha256":hashlib.sha256(raw).hexdigest()})
+              headers = None
+              result = {"contract":"accesslobby.published-report-digest-preflight.v1",
+                  "sourceSha":SOURCE,"sourceTree":TREE,"producerRun":PUB,"producerJob":audit[0]["id"],
+                  "artifactId":PUB_ID,"archiveSha256Verified":PUB_SHA,"reportSha256":report_hash,
+                  "preflightPassed":True,"operatorToolSourceFiles":tools,"toolExecutionTestedByThisReader":False,
+                  "releaseQualified":False,"liveChanges":False}
+          except Exception:
+              raise SystemExit("published_report_digest_preflight_failed") from None
+          finally:
+              headers = None
+          print(json.dumps(result,sort_keys=True,separators=(",",":"),allow_nan=False))
+          PY
