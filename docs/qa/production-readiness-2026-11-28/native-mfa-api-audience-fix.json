@@ -1,0 +1,79 @@
+{
+  "contract": "accesslobby.native-mfa-api-audience-fix.v1",
+  "observed_at": "2026-11-29T03:49:08Z",
+  "baseline": {
+    "source": "beab70a00dd7d5b680c97dc6d851cb2d524b7542",
+    "tree": "049a785747f3bdd98f7798c7c6511ea4895ffe76",
+    "checkout": "575c1432ca03da0642dd5b95139ea814b6ab3502",
+    "ci_run": 46219722109,
+    "native_job": 141211507972,
+    "failure_at": "2026-11-29T03:29:24Z",
+    "failure_phase": "ordinary_default",
+    "actual_http_result_observed": false
+  },
+  "source_incompatibility": {
+    "upstream": "https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/protocol/oidc/mappers/AudienceProtocolMapper.java#L104",
+    "rule": "Included-client audience is omitted if the named target client is absent or disabled.",
+    "fixture_gap": "Fresh isolated realm created only web/control clients; mapper named accesslobby-api without creating that resource. Callback verified signatures/identity but not the actual API audience.",
+    "production_api_policy": "Preserved exact genuine issuer/audience/subject/client/session, database-role and assurance requirements."
+  },
+  "frozen_fix": {
+    "commit": "aac3a9cba9862edaa1d1241847dc11d1d8a7f743",
+    "tree": "23ad272f10406f60218555de6c70e46be0944b58",
+    "parent": "beab70a00dd7d5b680c97dc6d851cb2d524b7542",
+    "changed_file": "infra/scripts/iam-privileged-mfa-smoke.mjs",
+    "git_blob": "56f500188b249444409987ef4e4df5408466a701",
+    "changes": [
+      "Create exact canonical enabled noninteractive API resource in NEW apiRequired realm only",
+      "Read back all canonical fields before genuine authentication",
+      "Use actual jwtVerify audience binding for owned platform/peer callback and refresh",
+      "Preserve independent native master-console and unrelated controls and all9compiledAPI gates"
+    ],
+    "canonical_source": "infra/keycloak/realm.template.json"
+  },
+  "review": {
+    "coordinator_independently_read_vendor_and_canonical_source": true,
+    "full_frozen_diff_read": true,
+    "result": "PASS_SOURCE_ONLY",
+    "local_or_native_execution_performed": false,
+    "actual_ci_required": true
+  },
+  "source14_actual_results": {
+    "full_owned_source_build_and_theme": "PASS",
+    "java_boundary_cases": 54,
+    "original_and_patched_models_and_trees": "PASS all4",
+    "private_console_browser": "PASS isolated",
+    "native_smtp": "PASS actual ownedimage",
+    "native_private_provisioning": "PASS actual ownedimage",
+    "native_registration_recovery": "PASS actual ownedimage",
+    "old_to_new_database_restore": "PASS actual ownedimage; cleanupPASS",
+    "five_immutable_image_audit": "PASS actualverify job141211508036; logqualified_local_ci_images at03:41:38.4553234UTC",
+    "compiled_mfa_api": "FAIL prior fixture; not substituted with source-only review",
+    "published_digest_audit": "NOT RUN"
+  },
+  "artifacts_as_reported_by_github": [
+    {
+      "id": 15294481083,
+      "name": "accesslobby-container-image-audit",
+      "archive_digest": "sha256:2b3d674280fe59d9fa5f3df53099a0a166ac36c5c13a53badeef4e7cfc5fe6d8"
+    },
+    {
+      "id": 15294320058,
+      "name": "accesslobby-iam-human-recovery",
+      "archive_digest": "sha256:6f594919a0b0f85b4a49b2e29a400bea5710c2f4c9ca35e6f3a0e68c14a98c1c"
+    },
+    {
+      "id": 15293782117,
+      "name": "accesslobby-iam-database-recovery",
+      "archive_digest": "sha256:1108f3072fc22689d8d8cabb6700510c87626fae88cfb0ad837bf5a5c24fa48f"
+    },
+    {
+      "id": 15293447115,
+      "name": "accesslobby-iam-smtp-tls",
+      "archive_digest": "sha256:0e26b3000e5cbd6793efbf4ca5fb63046102d188c8d2bf6b13967b98718f707e"
+    }
+  ],
+  "artifact_archive_bytes_downloaded_by_coordinator": false,
+  "release_selected": false,
+  "coordinator_live_changes": false
+}

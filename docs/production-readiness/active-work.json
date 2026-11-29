@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-29T03:16:57Z",
-  "project_active_seconds": 25855,
-  "remaining_seconds": 233345,
+  "as_of": "2026-11-29T03:53:43Z",
+  "project_active_seconds": 27402,
+  "remaining_seconds": 231798,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -1822,9 +1822,9 @@
         "R6.10"
       ],
       "start": "2026-11-29T03:08:26Z",
-      "end": null,
-      "last_observed_at": "2026-11-29T03:16:57Z",
-      "state": "active",
+      "end": "2026-11-29T03:20:00Z",
+      "last_observed_at": "2026-11-29T03:20:00Z",
+      "state": "paused",
       "provenance": "Actual observed cloud-tool recovery after explicit startup409failure. Entire root startupwait03:03:46–03:08:26 excluded; resume remote implementation/CI."
     },
     {
@@ -1878,6 +1878,62 @@
       "last_observed_at": "2026-11-29T03:15:39Z",
       "state": "paused",
       "provenance": "Observed JS03:15:00.365–03:15:39.473 rounded inward;38seconds. Exact824bc9 source-only review, remaining Dockerfile bytes preserved. No install or tests."
+    },
+    {
+      "interval_id": "root-source14-ci-observation-1",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.10"
+      ],
+      "start": "2026-11-29T03:24:08Z",
+      "end": "2026-11-29T03:25:14Z",
+      "last_observed_at": "2026-11-29T03:25:14Z",
+      "state": "paused",
+      "provenance": "Observed exact source14 CI inspection; preceding wholly unattended buildwait excluded."
+    },
+    {
+      "interval_id": "root-source14-ci-observation-2",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.10"
+      ],
+      "start": "2026-11-29T03:27:40Z",
+      "end": "2026-11-29T03:30:08Z",
+      "last_observed_at": "2026-11-29T03:30:08Z",
+      "state": "paused",
+      "provenance": "Actual observed current CI check after unattended wait."
+    },
+    {
+      "interval_id": "root-source14-ci-observation-3",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.10"
+      ],
+      "start": "2026-11-29T03:34:33Z",
+      "end": null,
+      "last_observed_at": "2026-11-29T03:53:43Z",
+      "state": "active",
+      "provenance": "Current exact CI inspection after wholly unattended wait."
+    },
+    {
+      "interval_id": "native-mfa-audience-triage-fix-15",
+      "worker": "/root/native_mfa_api_triage",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.04",
+        "R4.10"
+      ],
+      "start": "2026-11-29T03:37:49Z",
+      "end": "2026-11-29T03:43:55Z",
+      "last_observed_at": "2026-11-29T03:43:55Z",
+      "state": "paused",
+      "provenance": "Observed JS03:37:48.227–03:43:55.303 rounded inward;366seconds. Concrete vendor audience-resource incompatibility, one-file fixture+signed-audience correction/readback; no local tests/ref/live policy changes."
     }
   ],
   "checkpoints": [
@@ -3439,6 +3495,117 @@
       "worker": "/root",
       "operation": "observe",
       "note": "Recovered canonical clock from source13 after failedstartup; pinned builder-onlyICU source14 input and exactdelta review prepared for genuineCI. No unobserved/local pass or live change."
+    },
+    {
+      "as_of": "2026-11-29T03:20:00Z",
+      "project_active_seconds": 26038,
+      "remaining_seconds": 233162,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 24945,
+        "/root/api_production_packaging": 659,
+        "/root/builder_icu_compatibility": 143,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 3643,
+        "/root/iam_os_triage_resume": 3515,
+        "/root/iam_patch_compatibility_review": 1077,
+        "/root/iam_vulnerability_patch": 2808,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 453,
+        "/root/node_runtime_remediation": 725,
+        "/root/owned_iam_runtime_review": 1557,
+        "/root/postgres_recovery_clients": 285,
+        "/root/published_identity_insertion_review": 91,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "pause",
+      "note": "Source14 exacttree confirmed and full build running; coordinator idle wait excluded. No actual install/fullbuild pass inferred."
+    },
+    {
+      "as_of": "2026-11-29T03:25:14Z",
+      "project_active_seconds": 26104,
+      "remaining_seconds": 233096,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 25011,
+        "/root/api_production_packaging": 659,
+        "/root/builder_icu_compatibility": 143,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 3643,
+        "/root/iam_os_triage_resume": 3515,
+        "/root/iam_patch_compatibility_review": 1077,
+        "/root/iam_vulnerability_patch": 2808,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 453,
+        "/root/node_runtime_remediation": 725,
+        "/root/owned_iam_runtime_review": 1557,
+        "/root/postgres_recovery_clients": 285,
+        "/root/published_identity_insertion_review": 91,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "pause",
+      "note": "All source14 build jobs still running with no completed failure at observed inspection; live job logs unavailable. No stage-pass inference; idle build wait excluded."
+    },
+    {
+      "as_of": "2026-11-29T03:30:08Z",
+      "project_active_seconds": 26252,
+      "remaining_seconds": 232948,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 25159,
+        "/root/api_production_packaging": 659,
+        "/root/builder_icu_compatibility": 143,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 3643,
+        "/root/iam_os_triage_resume": 3515,
+        "/root/iam_patch_compatibility_review": 1077,
+        "/root/iam_vulnerability_patch": 2808,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 453,
+        "/root/node_runtime_remediation": 725,
+        "/root/owned_iam_runtime_review": 1557,
+        "/root/postgres_recovery_clients": 285,
+        "/root/published_identity_insertion_review": 91,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "pause",
+      "note": "Actual source14 fullsource/theme/privateIAM browser pass observed; sourceproof artifact metadata captured asGitHub-reported digest, not independently downloaded. Waiting remaining genuine native/audit gates, no idle root charge."
     }
   ],
   "accounting_corrections": [
@@ -3468,5 +3635,35 @@
       "root_resume": "2026-11-29T03:08:26Z",
       "reason": "Startupexplicitlyfailed409environment_offline. No root startupcharge; pre-reset package/insertion-worker unknown tails are not invented. GitHub source13 clock is the recovery baseline."
     }
-  ]
+  ],
+  "allowance_exceeded": false,
+  "worker_active_seconds": {
+    "/root": 26309,
+    "/root/api_production_packaging": 659,
+    "/root/builder_icu_compatibility": 143,
+    "/root/fixture_scanner_triage": 47,
+    "/root/guava_remediation_path": 3643,
+    "/root/iam_os_triage_resume": 3515,
+    "/root/iam_patch_compatibility_review": 1077,
+    "/root/iam_vulnerability_patch": 2808,
+    "/root/native_console_proof": 784,
+    "/root/native_database_recovery": 926,
+    "/root/native_mfa_api_triage": 366,
+    "/root/native_mfa_browser": 2341,
+    "/root/native_reset_binding": 1256,
+    "/root/native_scanner_report_probe": 471,
+    "/root/node_image_fix_review": 453,
+    "/root/node_runtime_remediation": 725,
+    "/root/owned_iam_runtime_review": 1557,
+    "/root/postgres_recovery_clients": 285,
+    "/root/published_identity_insertion_review": 91,
+    "/root/release_evidence_handoff": 1087,
+    "/root/round5_acceptance": 2543,
+    "/root/round5_directories": 6059,
+    "/root/round5_person_relations": 5325,
+    "/root/round5_reference_receipts": 6743.831,
+    "/root/round5_self_service": 1760,
+    "/root/round5_web_receipts": 4979,
+    "/root/scanner_report_schema": 640
+  }
 }
