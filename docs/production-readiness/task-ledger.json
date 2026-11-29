@@ -1799,13 +1799,13 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-29T06:46:45Z",
+  "as_of": "2026-11-29T07:05:30Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
     "production_promoted": false,
     "scope": "Finalize existing deployment per owner steering; separate production target not requested again.",
-    "candidate_ci": "Actualwholedualprofilecomponent46234283475 PASS: Docker28classic+Docker29containerd5imagepreparation/cleanup,43testsperbackend, actualfullTrivy/runtime/correspondence26 PASS. Finalheadf848 CI46234489859/theme46234489845 stillrunning. No selectedmainrelease/livechange.",
+    "candidate_ci": "PR94 finalheadf848 all5checkSUCCESS and equal-treecheckout1a0a9f1 verified. Normalmainmerge1b58c13/tree0e67bb6 matches. RealdualDockercomponent actual43unitsperbackend/all5prepare+cleanup/FULL26scan-runtime-correspondence PASS. Main-source CI/publication pending; no release/deployment claim.",
     "cursor_qualification_head": "20595397a8c9e0bd97462d36ba7ed3aed76acbf4",
     "live_source": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
     "last_tested_candidate": {
@@ -1824,9 +1824,9 @@
       "image_runtime_coverage": "Actual immutable IAM JVM/crypto/CA/process fence included in complete5image audit PASS; no safety inference from OSJava absence.",
       "artifact_selection": "HOLD actual published audit failure. Fix raw manifest retrieval with exact digest binding; preserve all platform/attestation/severity/unknown/runtime gates and requalify through normal PR/main-source publication."
     },
-    "merged_source": "92efd83a71f089f21b32117d542f3f89ea105e73",
-    "merged_tree": "82b8ac319b83535e3a2d6c310e601fef12d6245c",
-    "main_ci_run": 46224295360,
+    "merged_source": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+    "merged_tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
+    "main_ci_run": 46236330931,
     "release_selected": false,
     "published_audit": {
       "run": 46225831470,
@@ -1858,8 +1858,8 @@
     },
     "active_pr": {
       "number": 94,
-      "state": "OPEN",
-      "head": "f848ca61f5386536b3390da2e8fec860716dcdc9",
+      "state": "MERGED",
+      "merge_source": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
       "tree": "0e67bb62821860142326d4f32e4dbe36b489e301"
     },
     "latest_published_failure": {
@@ -1885,7 +1885,7 @@
       "tree": "c1872287bab27e8d10448b31d8b02b65fb33382b",
       "helper_blob": "fb3ca40e8cf0dc1ccf893b6ab1a7c4ba93fcfd9a",
       "test_blob": "bb3045603ab6cb24c4682960cf2bc5eae686d50d",
-      "source_result": "PASS_SOURCE_ONLY independentclosure001/002",
+      "source_result": "PASS_SOURCE_ONLY independentclosure001/002; coordinator2lineguidecorrectionread",
       "actual_tests": "PASS43 perbackend",
       "actual_both_profiles": "PASS actualbothwholejobs",
       "actual_full_five_scan_correspondence_26": "PASS actualpinnedTrivy/runtime/all5coverage+zeroHIGHCRIT+unknown+scanmappingandcleanup",
@@ -1896,9 +1896,11 @@
         "parent": "22fa618eed622b21c3d75c58da27cfa69cbb6042"
       },
       "component_run": 46234283475,
-      "finalhead_required_CI": "IN_PROGRESS",
+      "finalhead_required_CI": "PASS all5",
       "code_source": "22fa618eed622b21c3d75c58da27cfa69cbb6042",
-      "runbook_only_finalhead": "f848ca61f5386536b3390da2e8fec860716dcdc9"
+      "runbook_only_finalhead": "f848ca61f5386536b3390da2e8fec860716dcdc9",
+      "merge_source": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+      "main_ci_run": 46236330931
     }
   },
   "execution_dependency_catalog": {

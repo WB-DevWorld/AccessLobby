@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-29T06:46:45Z",
-  "project_active_seconds": 33385,
-  "remaining_seconds": 225815,
+  "as_of": "2026-11-29T07:05:30Z",
+  "project_active_seconds": 33451,
+  "remaining_seconds": 225749,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -3451,6 +3451,278 @@
       "last_observed_at": "2026-11-29T06:46:45Z",
       "state": "paused",
       "provenance": "Resumeactiveintegrationafteractualdualprofilefullcomponentcompletion; priorunattendedwaitexcluded."
+    },
+    {
+      "interval_id": "root-final-pr-ci-monitor-1795934828204",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T06:47:08Z",
+      "end": "2026-11-29T06:47:08Z",
+      "last_observed_at": "2026-11-29T06:47:08Z",
+      "state": "paused",
+      "provenance": "ObservedonlyboundedconcurrentAPIpoll; fractionaltailswaived; unattended60swaitexcluded."
+    },
+    {
+      "interval_id": "root-final-pr-ci-monitor-1795934888742",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T06:48:08Z",
+      "end": "2026-11-29T06:48:08Z",
+      "last_observed_at": "2026-11-29T06:48:08Z",
+      "state": "paused",
+      "provenance": "ObservedonlyboundedconcurrentAPIpoll; fractionaltailswaived; unattended60swaitexcluded."
+    },
+    {
+      "interval_id": "root-final-pr-ci-monitor-1795934949288",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T06:49:09Z",
+      "end": "2026-11-29T06:49:09Z",
+      "last_observed_at": "2026-11-29T06:49:09Z",
+      "state": "paused",
+      "provenance": "ObservedonlyboundedconcurrentAPIpoll; fractionaltailswaived; unattended60swaitexcluded."
+    },
+    {
+      "interval_id": "root-final-pr-ci-monitor-1795935009816",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T06:50:09Z",
+      "end": "2026-11-29T06:50:09Z",
+      "last_observed_at": "2026-11-29T06:50:09Z",
+      "state": "paused",
+      "provenance": "ObservedonlyboundedconcurrentAPIpoll; fractionaltailswaived; unattended60swaitexcluded."
+    },
+    {
+      "interval_id": "root-final-pr-ci-monitor-1795935070383",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T06:51:10Z",
+      "end": "2026-11-29T06:51:10Z",
+      "last_observed_at": "2026-11-29T06:51:10Z",
+      "state": "paused",
+      "provenance": "ObservedonlyboundedconcurrentAPIpoll; fractionaltailswaived; unattended60swaitexcluded."
+    },
+    {
+      "interval_id": "root-final-pr-ci-monitor-1795935130936",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T06:52:10Z",
+      "end": "2026-11-29T06:52:10Z",
+      "last_observed_at": "2026-11-29T06:52:10Z",
+      "state": "paused",
+      "provenance": "ObservedonlyboundedconcurrentAPIpoll; fractionaltailswaived; unattended60swaitexcluded."
+    },
+    {
+      "interval_id": "root-final-pr-ci-monitor-1795935191788",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T06:53:11Z",
+      "end": "2026-11-29T06:53:11Z",
+      "last_observed_at": "2026-11-29T06:53:11Z",
+      "state": "paused",
+      "provenance": "ObservedonlyboundedconcurrentAPIpoll; fractionaltailswaived; unattended60swaitexcluded."
+    },
+    {
+      "interval_id": "root-final-pr-ci-monitor-1795935252327",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T06:54:12Z",
+      "end": "2026-11-29T06:54:12Z",
+      "last_observed_at": "2026-11-29T06:54:12Z",
+      "state": "paused",
+      "provenance": "ObservedonlyboundedconcurrentAPIpoll; fractionaltailswaived; unattended60swaitexcluded."
+    },
+    {
+      "interval_id": "root-final-pr-ci-monitor-1795935312896",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T06:55:12Z",
+      "end": "2026-11-29T06:55:12Z",
+      "last_observed_at": "2026-11-29T06:55:12Z",
+      "state": "paused",
+      "provenance": "ObservedonlyboundedconcurrentAPIpoll; fractionaltailswaived; unattended60swaitexcluded."
+    },
+    {
+      "interval_id": "root-final-pr-ci-monitor-1795935373700",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T06:56:13Z",
+      "end": "2026-11-29T06:56:13Z",
+      "last_observed_at": "2026-11-29T06:56:13Z",
+      "state": "paused",
+      "provenance": "ObservedonlyboundedconcurrentAPIpoll; fractionaltailswaived; unattended60swaitexcluded."
+    },
+    {
+      "interval_id": "root-final-pr-ci-monitor-1795935434214",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T06:57:14Z",
+      "end": "2026-11-29T06:57:14Z",
+      "last_observed_at": "2026-11-29T06:57:14Z",
+      "state": "paused",
+      "provenance": "ObservedonlyboundedconcurrentAPIpoll; fractionaltailswaived; unattended60swaitexcluded."
+    },
+    {
+      "interval_id": "root-final-pr-ci-monitor-1795935495051",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T06:58:15Z",
+      "end": "2026-11-29T06:58:15Z",
+      "last_observed_at": "2026-11-29T06:58:15Z",
+      "state": "paused",
+      "provenance": "ObservedonlyboundedconcurrentAPIpoll; fractionaltailswaived; unattended60swaitexcluded."
+    },
+    {
+      "interval_id": "root-pr-final-verify-monitor-1795935602199",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T07:00:02Z",
+      "end": "2026-11-29T07:00:02Z",
+      "last_observed_at": "2026-11-29T07:00:02Z",
+      "state": "paused",
+      "provenance": "ObservedboundedAPIpollonly; fractionaltailswaived, unattendedwaitexcluded."
+    },
+    {
+      "interval_id": "root-pr-final-verify-monitor-1795935662732",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T07:01:02Z",
+      "end": "2026-11-29T07:01:02Z",
+      "last_observed_at": "2026-11-29T07:01:02Z",
+      "state": "paused",
+      "provenance": "ObservedboundedAPIpollonly; fractionaltailswaived, unattendedwaitexcluded."
+    },
+    {
+      "interval_id": "root-pr-final-verify-monitor-1795935723299",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T07:02:03Z",
+      "end": "2026-11-29T07:02:03Z",
+      "last_observed_at": "2026-11-29T07:02:03Z",
+      "state": "paused",
+      "provenance": "ObservedboundedAPIpollonly; fractionaltailswaived, unattendedwaitexcluded."
+    },
+    {
+      "interval_id": "root-pr-final-verify-monitor-1795935783791",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T07:03:03Z",
+      "end": "2026-11-29T07:03:03Z",
+      "last_observed_at": "2026-11-29T07:03:03Z",
+      "state": "paused",
+      "provenance": "ObservedboundedAPIpollonly; fractionaltailswaived, unattendedwaitexcluded."
+    },
+    {
+      "interval_id": "root-pr-final-verify-monitor-1795935844446",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T07:04:04Z",
+      "end": "2026-11-29T07:04:04Z",
+      "last_observed_at": "2026-11-29T07:04:04Z",
+      "state": "paused",
+      "provenance": "ObservedboundedAPIpollonly; fractionaltailswaived, unattendedwaitexcluded."
+    },
+    {
+      "interval_id": "root-source17-normal-merge",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.02",
+        "R6.03",
+        "R6.07",
+        "R6.10"
+      ],
+      "start": "2026-11-29T07:04:24Z",
+      "end": "2026-11-29T07:05:30Z",
+      "last_observed_at": "2026-11-29T07:05:30Z",
+      "state": "paused",
+      "provenance": "Activeactualfinalheadchecks/equal-treeverification/normalPRmerge and mainqualification handoff; unattendedpriorCIwaitexcluded."
     }
   ],
   "checkpoints": [
@@ -5155,7 +5427,7 @@
   ],
   "allowance_exceeded": false,
   "worker_active_seconds": {
-    "/root": 32292,
+    "/root": 32358,
     "/root/api_production_packaging": 659,
     "/root/builder_icu_compatibility": 669,
     "/root/fixture_scanner_triage": 47,
