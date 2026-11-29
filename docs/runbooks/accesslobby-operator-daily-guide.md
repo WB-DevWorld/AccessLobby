@@ -1,0 +1,64 @@
+# AccessLobby daily operator guide
+
+| Task | Interface and action |
+|---|---|
+| Check your console access | `/admin` — current capabilities; `/admin/operators` — filter recorded operator grants |
+| Find or investigate a person | `/admin/people` → person → **Inspect relationships** (`/admin/people/{id}/relationships`) |
+| Change an eligible person's status | `/admin/people/{id}` → change reference → **Suspend person** or **Re-enable person** |
+| Inspect an organization | `/admin/organizations/{id}` → **Members**, **Invitations**, **Organization history** |
+| Manage your organization | `/contexts` → `/organizations/{id}` → **Create invitation**, **Save role**, **Revoke invitation**, as permitted |
+| Request or edit your app | `/apps/manage` → **Save app request**; `/apps/manage/{id}` → **Save request changes**, **Cancel request**, **Resubmit for review** |
+| Review another owner's app | `/admin/applications/{id}` → **Approve first-party review** or **Reject request** |
+| Inspect prerequisites and activate | Application → **Check readiness** (`/admin/applications/{id}/readiness`) → **Queue private activation**; track `/admin/activations/{id}`; eligible failures offer **Retry activation** |
+| Manage your app's individual entry grants | `/apps/manage/{id}/grants` → **Grant or renew entry**, **Revoke entry**; **Download grants CSV** uses `/apps/manage/{id}/grants/export` |
+| Set an app's entry link | `/admin/applications/{id}/launch` → **Save launch link**; blank removes the link |
+| Suspend an app's AccessLobby admission | `/admin/applications/{id}/suspension` → exact client ID + change reference → **Suspend application** |
+| Inspect another person's recorded sessions | `/admin/people/{id}/sessions` → reference → **End app association** |
+| End your own recorded app session | `/security` → **End recorded session** → confirmation; `/security/history` → own ending history |
+| Investigate operator changes or download CSV | `/admin/audit` → **Filters** → **Apply filters**; **Export CSV** uses `/admin/audit/export` |
+| Create a realm or configure a technical client | Separately qualified private Keycloak Admin Console → **Create realm** / **Clients**; see the private procedure below |
+
+Use the approved web origin and existing record UUIDs. Find people by durable ID. **Next page** / **First page** usually cover 25 records per page.
+
+## Access and daily checks
+
+1. Open `/admin`. Current platform roles supply read access; `identity_operator` changes people/sessions, `application_reviewer` reviews, and `application_operator` queues/retries activation and manages launch/suspension.
+2. Confirm target/state and use a non-secret change reference. Reload stale pages. Re-enabling a person requires fresh authentication.
+3. Manage operator roles through [protected tooling](operator-console.md#deploy-and-bootstrap). Organization roles and app ownership apply to their own screens.
+
+Organization **Members → Filters** combines membership status, role and **Person ID starts with**. The operator view is read-only; names are self-asserted. Person relationships link to records and targeted history.
+
+## Application workflow
+
+1. Owner: request the app, publish its exact TXT record, then **Verify DNS record**. Editing an inactive request clears proof/review.
+2. Different reviewer: inspect owner, first-party eligibility, exact URLs, visibility and entry policy; record a decision/reference. Approval leaves the app inactive.
+3. Application operator: inspect readiness, queue activation, then inspect the job. A configured private worker rechecks approval, DNS and IAM settings. Readiness displays stored prerequisites.
+4. Owner: grant existing people entry to an active restricted app. Expiry is future UTC ending in `Z`; blank means indefinite. Grants CSV: first 1,000 stored assignments.
+
+Launch links use public HTTPS on the callback origin. Suspension ends AccessLobby admission/receipts; IAM disabling and peer cookies remain separate. Core/person protections apply. Details: [activation](operator-round-2.md), [suspension](operator-round-3.md), [grants/launch](operator-round-4.md), [onboarding](../consumer-onboarding.md).
+
+<details>
+<summary>Sessions and audit: interpret the result</summary>
+
+Recorded sessions cover participating apps' unexpired associations, not every device/sign-in. Peers apply endings on their next check/expiry policy; the person may authenticate again. Entry grants and peer permissions remain separate.
+
+Own history shows recorded endings within 30 days. Audit filters cover exact action, actor/target IDs, reference substring and inclusive UTC days. CSV starts at the first match, capped at 1,000. Keep downloads private; Keycloak/apps retain additional histories.
+
+</details>
+
+<details>
+<summary>Private Keycloak realms and custom clients</summary>
+
+1. Qualify [private IAM access](private-iam-console.md), TLS and administrative login first. Public admin/master paths stay denied; a live private browser URL remains unverified.
+2. With sufficient IAM privileges and an approved trust-domain decision, select **Create realm**. **Clients** manages the selected realm's registrations. Normal apps use the existing realm; organizations create no realm.
+3. Follow [client onboarding](../consumer-onboarding.md) and [realm boundaries](../adr/008-realm-boundaries-and-automation.md). Manual clients do not complete AccessLobby registry review/admission. New issuers or confidential/custom profiles need separate review.
+
+</details>
+
+## Delivery and escalation
+
+**Source implemented; live gates remain separate.** New controls require their recorded live acceptance. Original console visibility/navigation has [staging acceptance](../qa/operator-staging-2026-11-27/README.md). Consult [selected staging deployment](operator-round-4.md) and [new-feature acceptance](operator-round-5.md). Delivery remains staging-only with immutable pins; this mission finalizes the existing environment. Production promotion, recovery and pilot acceptance remain separate unqualified gates.
+
+Candidate MFA defaults off (`OPERATOR_MFA_REQUIRED=false`). Use **Verify operator access** if prompted. Native enrollment/recovery and live enforcement acceptance remain pending. Local signed fixtures or the flag alone do not prove MFA.
+
+Escalate lockout, wrong authority or failures to the project owner/authorized operator through the established handover channel. Confirm the approved alert recipient privately; no emergency mailbox is specified here. Share environment/time/request-or-job ID/reference. Follow [recovery](recovery.md), [operations escalation](production-operations.md#required-evidence-and-incident-queue) and private IAM instructions through independent access. Preserve evidence and accepted data; use compatible recorded rollback pins.

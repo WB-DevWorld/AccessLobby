@@ -1,0 +1,31 @@
+{
+  "contract": "accesslobby.scanner-command-cleanup-integration-review.v1",
+  "reviewer": "/root",
+  "files": [
+    {
+      "path": "infra/scripts/container_image_audit.py",
+      "priorSha256": "46bde3baf1eb43a55070fd2e09d34e5786a9e06282806bbea969b3d926ae8ba8",
+      "sha256": "29a935d05b27edc0b1d0a93e3a9393f1b62d6688c3460b6c9bdf616bd47568b9"
+    },
+    {
+      "path": "infra/scripts/test_container_image_audit.py",
+      "priorSha256": "b86c7021c4e44ea342cc4f00b7e45a03d9c9961d163477e3856c92290d46848f",
+      "sha256": "5a5403a1ed00d4ca5c95245f280c051350d61fee5f78f358bd5de9613846a1a9"
+    },
+    {
+      "path": "infra/scripts/published_container_image_audit.py",
+      "priorSha256": "cab37b79c7d6b5bc30d5ddba5cdf072fda953d45e03c28116f4e4850eb354e2a",
+      "sha256": "28ec0fa352b4a15f62b93f297e4f5178f061c8f198422e186a5597c6b02b1e06"
+    }
+  ],
+  "workflowPatchSha256": "09ee2ed5d3cb179d0784fb29f32626435d8999e0e62608b363840644089c9377",
+  "sourceResult": "PASS: finite integration review",
+  "observations": [
+    "Exact pinned image CLI disables unsupported include-dev-deps; actual installed OS/Node/JAR package, allseverity and unfixed checks retained",
+    "Source/runtime/provenance/freshDB/privateignore/highcritical gates unchanged",
+    "Only fixed allowlisted phase/role/exit/category/flag diagnostics; rawoutputs not exported",
+    "Cleanup validates canonical private owned directory+cache and tool dev/inode, verifies pinned compiler, runs bounded offline/local Go clean-modcache then scoped removal in both workflows",
+    "Original native cleanup stderr remains unavailable; documented local unprivileged permission reproduction is not actual CIcleanup acceptance"
+  ],
+  "actualImageScanAndCleanupResult": "NOT RUN after these corrections; exact successorCI required"
+}

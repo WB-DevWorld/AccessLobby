@@ -22,6 +22,7 @@ export class PostgresIdentityStore implements IdentityStore {
     const db: PoolClient = await this.pool.connect();
     try {
       await db.query('BEGIN');
+      await db.query("SET LOCAL statement_timeout = '5000ms'");
       // The advisory lock serializes first login for a particular (issuer, subject).
       // A unique constraint remains the final protection against duplicates.
       await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [JSON.stringify([issuer, subject])]);

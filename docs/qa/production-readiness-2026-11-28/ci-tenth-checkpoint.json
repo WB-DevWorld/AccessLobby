@@ -1,0 +1,63 @@
+{
+  "contract": "accesslobby.readiness-ci-checkpoint.v1",
+  "observed_at": "2026-11-29T02:06:22Z",
+  "source": "4206bb29d8f0089c650c33e1313c569ffbc813c7",
+  "tree": "ea8407294fd52f4a7b32cc6f0a79dc7d73dbc8e4",
+  "checkout": "19452aade304d5a310994a946424d7009eab2053",
+  "checkout_tree_matches": true,
+  "ci_run": 46212380435,
+  "full_result": "FAIL: actual IAM OS-package image build",
+  "failure": {
+    "message": "E: Internal Error, Pathname to install is not absolute 'libc6_2.39-0ubuntu8.12_amd64.deb'",
+    "theme_run": 46212380397,
+    "theme_job": 141188736680,
+    "verify_job": 141188736677,
+    "native_job": 141188736720,
+    "private_console_job": 141188736492,
+    "scope": "Real signed package downloads/JRE verification and Java boundary7 pass. Maven cancelled during initial project scanning. No actual owned distribution, native image, final CVE or recovery pass."
+  },
+  "artifacts": [
+    {
+      "id": 15290502418,
+      "zip_sha256": "d660eef4c550730357ec377eab697cf8e8c9a741c49a4a41c7b478c4dd45db14",
+      "report": "ci-tenth-api-image-runtime.json",
+      "result": "PASS",
+      "scope": "Actual API image production inventory,15 migrations,5 compiled CLI imports/refusals,startup/readiness,signed identity and anonymous-admin denial,immutable ID,cleanup"
+    },
+    {
+      "id": 15290497512,
+      "zip_sha256": "9ba2e13ed1bb53e5bb25fca7a30cfe776aa7b119e8076d8e41f4a4750b6d9f3",
+      "report": "ci-tenth-node-images-runtime.json",
+      "result": "PASS",
+      "scope": "Actual three immutable Node images manager/cache absence and startup; Node24.22.3 built-in undici7.30.2 retained. Full CVE scan did not execute."
+    },
+    {
+      "id": 15290625892,
+      "zip_sha256": "262059b1b5deb9f069d66f9396bc17eebd27a7e0626097d3a7766856968e9508",
+      "reports": [
+        "ci-tenth-baseline-image.json",
+        "ci-tenth-native-recovery.json"
+      ],
+      "result": "BASELINE_PASS_RECOVERY_FAIL",
+      "scope": "Actual pinned old image LinuxAMD64/RepoDigest/imageID readback and private registry input cleanup pass. Recovery candidate absent, no upgrade or restore performed."
+    }
+  ],
+  "wordpress": {
+    "run": 46212380457,
+    "result": "PASS",
+    "jobs": 10,
+    "scope": "Actual workflow results including PHP protocol/package matrices,representative HTTPS and disposable native WordPress/Woo SSO; no new live estate acceptance"
+  },
+  "pwa": {
+    "run": 46212380401,
+    "result": "PASS",
+    "scope": "Workflow checks include previously selected live8f worker; not new deployed candidate acceptance"
+  },
+  "gitguardian": {
+    "check_id": 141188727970,
+    "raw_result": "FAIL",
+    "scope": "Exact same two historical findings42405129/42406660; no classification applied to this already-build-failed head."
+  },
+  "release_selected": false,
+  "live_changes": false
+}

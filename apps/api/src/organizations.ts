@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
+import type { AuthenticatedSubject } from './auth.js';
+import { isCurrentPersonAuthentication } from './identity.js';
 
 export type OrganizationRole = 'owner' | 'administrator' | 'member';
 export class OrganizationError extends Error {
@@ -10,6 +12,7 @@ export const validId = (id: unknown): id is string => typeof id === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 const inviteRole = (role: unknown): role is 'administrator' | 'member' =>
   role === 'administrator' || role === 'member';
+interface OrganizationPerson { id: string; status: string; session_not_before: string }
 
 export class OrganizationStore {
   constructor(private readonly pool: Pool) {}
@@ -18,11 +21,44 @@ export class OrganizationStore {
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN');
+      await db.query("SET LOCAL statement_timeout='5000ms'");
       const result = await work(db);
       await db.query('COMMIT');
       return result;
     } catch (error) { await db.query('ROLLBACK'); throw error; }
     finally { db.release(); }
+  }
+
+  /** Existing internal callers have no bearer. HTTP callers supply only the
+   * verified subject, never authentication fields from a request body. */
+  private async current(db: PoolClient, person: OrganizationPerson | undefined, auth?: AuthenticatedSubject, firstParty = true) {
+    if (!person) return fail(401, 'session_ended');
+    if (person.status !== 'active') return fail(403, 'identity_suspended');
+    if (!auth) return;
+    if (firstParty && auth.client !== 'accesslobby-web') return fail(403, 'first_party_only');
+    const unexpired = () => Number.isSafeInteger(auth.expiresAt) && auth.expiresAt! > Math.floor(Date.now() / 1000);
+    if ((firstParty && !auth.sid) || !unexpired() ||
+        !isCurrentPersonAuthentication({ sessionNotBefore: Number(person.session_not_before) }, auth)) return fail(401, 'session_ended');
+    const link = await db.query('SELECT 1 FROM iam_subject_links WHERE person_id=$1 AND issuer=$2 AND subject=$3 FOR SHARE',
+      [person.id, auth.issuer, auth.subject]);
+    if (!link.rowCount) return fail(401, 'session_ended');
+    if (auth.sid) {
+      const revoked = await db.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()',
+        [auth.issuer, auth.sid]);
+      if (revoked.rowCount) return fail(401, 'session_ended');
+    }
+    if (!unexpired()) return fail(401, 'session_ended');
+  }
+
+  private async people(db: PoolClient, actor: string, auth?: AuthenticatedSubject, related: string[] = [], firstParty = true) {
+    if (!validId(actor)) return fail(401, 'session_ended');
+    // Organization writers hold the organization first. Lock every participating
+    // person together in UUID order, matching status-transition lock ordering.
+    const result = await db.query<OrganizationPerson>(`SELECT id,status,session_not_before FROM persons
+      WHERE id=ANY($1::uuid[]) ORDER BY id FOR SHARE`, [[...new Set([actor, ...related])]]);
+    const person = result.rows.find(row => row.id === actor.toLowerCase());
+    await this.current(db, person, auth, firstParty);
+    return { person: person!, people: result.rows };
   }
 
   private async membership(db: PoolClient, orgId: string, personId: string, lock: 'none' | 'share' | 'update' = 'none'): Promise<OrganizationRole> {
@@ -43,77 +79,86 @@ export class OrganizationStore {
       [orgId, actor, target ?? null, action]);
   }
 
-  async list(personId: string) {
-    const [memberships, invitations] = await Promise.all([
-      this.pool.query<{ id: string; name: string; role: OrganizationRole }>(
+  async list(personId: string, auth?: AuthenticatedSubject) {
+    return this.transaction(async db => {
+      const { person } = await this.people(db, personId, auth);
+      const memberships = await db.query<{ id: string; name: string; role: OrganizationRole }>(
         "SELECT o.id, o.name, m.role FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id WHERE m.person_id = $1 AND m.status = 'active' AND o.status = 'active' ORDER BY o.name, o.id",
-        [personId]),
-      this.pool.query<{ id: string; organizationId: string; organizationName: string; role: string; expiresAt: string }>(
-        "SELECT i.id, i.organization_id AS \"organizationId\", o.name AS \"organizationName\", i.role, i.expires_at AS \"expiresAt\" FROM organization_invitations i JOIN organizations o ON o.id = i.organization_id WHERE i.invited_person_id = $1 AND i.status = 'pending' AND i.expires_at > now() AND o.status = 'active' ORDER BY i.created_at",
-        [personId])
-    ]);
-    return { person: { id: personId }, contexts: [{ type: 'personal' as const },
-      ...memberships.rows.map(row => ({ type: 'organization' as const, ...row }))], invitations: invitations.rows };
+        [personId]);
+      const invitations = await db.query<{ id: string; organizationId: string; organizationName: string; role: string; expiresAt: string }>(
+        "SELECT i.id, i.organization_id AS \"organizationId\", o.name AS \"organizationName\", i.role, i.expires_at AS \"expiresAt\" FROM organization_invitations i JOIN organizations o ON o.id = i.organization_id WHERE i.invited_person_id = $1 AND i.status = 'pending' AND i.expires_at > clock_timestamp() AND o.status = 'active' ORDER BY i.created_at",
+        [personId]);
+      await this.current(db, person, auth);
+      return { person: { id: personId }, contexts: [{ type: 'personal' as const },
+        ...memberships.rows.map(row => ({ type: 'organization' as const, ...row }))], invitations: invitations.rows };
+    });
   }
 
-  async activeMemberships(personId: string) {
-    const result = await this.pool.query<{ id: string; name: string; role: OrganizationRole }>(
-      "SELECT o.id, o.name, m.role FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id WHERE m.person_id = $1 AND m.status = 'active' AND o.status = 'active' ORDER BY o.name, o.id",
-      [personId]
-    );
-    return result.rows;
+  async activeMemberships(personId: string, auth?: AuthenticatedSubject) {
+    return this.transaction(async db => {
+      const { person } = await this.people(db, personId, auth, [], false);
+      const result = await db.query<{ id: string; name: string; role: OrganizationRole }>(
+        "SELECT o.id, o.name, m.role FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id WHERE m.person_id = $1 AND m.status = 'active' AND o.status = 'active' ORDER BY o.name, o.id", [personId]);
+      await this.current(db, person, auth, false);
+      return result.rows;
+    });
   }
 
-  async create(personId: string, input: unknown) {
+  async create(personId: string, input: unknown, auth?: AuthenticatedSubject) {
     const name = typeof input === 'string' ? input.trim() : '';
     if (name.length < 2 || name.length > 120 || /[\x00-\x1f\x7f]/.test(name)) return fail(400, 'invalid_organization_name');
     return this.transaction(async db => {
+      const { person } = await this.people(db, personId, auth);
       const id = randomUUID();
       await db.query('INSERT INTO organizations (id, name, created_by) VALUES ($1,$2,$3)', [id, name, personId]);
       await db.query("INSERT INTO organization_memberships (organization_id, person_id, role, status) VALUES ($1,$2,'owner','active')", [id, personId]);
       await this.event(db, id, personId, 'organization.created', personId);
+      await this.current(db, person, auth);
       return { id, name, role: 'owner' as const };
     });
   }
 
-  async detail(personId: string, orgId: string) {
+  async detail(personId: string, orgId: string, auth?: AuthenticatedSubject) {
     return this.transaction(async db => {
       // Writers lock this row FOR UPDATE before changing membership. Keep the
       // share lock until roster and invitations are read so removal cannot race disclosure.
       const role = await this.membership(db, orgId, personId, 'share');
+      const { person } = await this.people(db, personId, auth);
       const org = await db.query<{ id: string; name: string }>('SELECT id, name FROM organizations WHERE id = $1', [orgId]);
       const members = await db.query<{ personId: string; role: OrganizationRole }>(
         "SELECT person_id AS \"personId\", role FROM organization_memberships WHERE organization_id = $1 AND status = 'active' ORDER BY joined_at, person_id", [orgId]);
       const invitations = role === 'member' ? [] : (await db.query(
-        "SELECT id, invited_person_id AS \"personId\", role, expires_at AS \"expiresAt\" FROM organization_invitations WHERE organization_id = $1 AND status = 'pending' AND expires_at > now() ORDER BY created_at", [orgId])).rows;
+        "SELECT id, invited_person_id AS \"personId\", role, expires_at AS \"expiresAt\" FROM organization_invitations WHERE organization_id = $1 AND status = 'pending' AND expires_at > clock_timestamp() ORDER BY created_at", [orgId])).rows;
+      await this.current(db, person, auth);
       return { ...org.rows[0], role, members: members.rows, invitations };
     });
   }
 
-  async invite(actor: string, orgId: string, target: unknown, role: unknown) {
+  async invite(actor: string, orgId: string, target: unknown, role: unknown, auth?: AuthenticatedSubject) {
     if (!validId(target) || !inviteRole(role)) return fail(400, 'invalid_invitation');
-    if (actor === target) return fail(400, 'cannot_invite_self');
+    if (actor.toLowerCase() === target.toLowerCase()) return fail(400, 'cannot_invite_self');
     return this.transaction(async db => {
       const actorRole = await this.membership(db, orgId, actor, 'update');
+      const { person: currentActor, people } = await this.people(db, actor, auth, [target]);
       if (actorRole === 'member' || (role === 'administrator' && actorRole !== 'owner')) return fail(403, 'membership_permission_denied');
-      const person = await db.query("SELECT 1 FROM persons WHERE id = $1 AND status = 'active'", [target]);
-      if (!person.rows[0]) return fail(404, 'person_not_found');
+      if (people.find(person => person.id === target.toLowerCase())?.status !== 'active') return fail(404, 'person_not_found');
       const active = await db.query("SELECT 1 FROM organization_memberships WHERE organization_id = $1 AND person_id = $2 AND status = 'active'", [orgId, target]);
       if (active.rows[0]) return fail(409, 'already_a_member');
-      await db.query("UPDATE organization_invitations SET status = 'revoked', decided_at = now() WHERE organization_id = $1 AND invited_person_id = $2 AND status = 'pending' AND expires_at <= now()", [orgId, target]);
+      await db.query("UPDATE organization_invitations SET status = 'revoked', decided_at = clock_timestamp() WHERE organization_id = $1 AND invited_person_id = $2 AND status = 'pending' AND expires_at <= clock_timestamp()", [orgId, target]);
       const id = randomUUID();
       try {
-        await db.query("INSERT INTO organization_invitations (id, organization_id, invited_person_id, invited_by, role, status, expires_at) VALUES ($1,$2,$3,$4,$5,'pending',now() + interval '7 days')", [id, orgId, target, actor, role]);
+        await db.query("INSERT INTO organization_invitations (id, organization_id, invited_person_id, invited_by, role, status, expires_at) VALUES ($1,$2,$3,$4,$5,'pending',clock_timestamp() + interval '7 days')", [id, orgId, target, actor, role]);
       } catch (error) {
         if ((error as { code?: string }).code === '23505') return fail(409, 'invitation_pending');
         throw error;
       }
       await this.event(db, orgId, actor, 'invitation.created', target);
+      await this.current(db, currentActor, auth);
       return { id, organizationId: orgId, personId: target, role };
     });
   }
 
-  async respond(personId: string, invitationId: string, accept: boolean) {
+  async respond(personId: string, invitationId: string, accept: boolean, auth?: AuthenticatedSubject) {
     return this.transaction(async db => {
       const lookup = await db.query<{ organization_id: string }>(
         'SELECT organization_id FROM organization_invitations WHERE id = $1 AND invited_person_id = $2', [invitationId, personId]);
@@ -122,9 +167,10 @@ export class OrganizationStore {
       const org = await db.query('SELECT status FROM organizations WHERE id = $1 FOR UPDATE', [lookup.rows[0].organization_id]);
       if (org.rows[0]?.status !== 'active') return fail(404, 'invitation_not_found');
       const invite = await db.query<{ organization_id: string; role: OrganizationRole }>(
-        "SELECT organization_id, role FROM organization_invitations WHERE id = $1 AND invited_person_id = $2 AND status = 'pending' AND expires_at > now() FOR UPDATE", [invitationId, personId]);
+        "SELECT organization_id, role FROM organization_invitations WHERE id = $1 AND invited_person_id = $2 AND status = 'pending' AND expires_at > clock_timestamp() FOR UPDATE", [invitationId, personId]);
       const row = invite.rows[0];
       if (!row) return fail(404, 'invitation_not_found');
+      const { person } = await this.people(db, personId, auth);
       if (accept) {
         const membership = await db.query("SELECT 1 FROM organization_memberships WHERE organization_id = $1 AND person_id = $2 AND status = 'active'", [row.organization_id, personId]);
         if (membership.rows[0]) return fail(409, 'already_a_member');
@@ -132,13 +178,15 @@ export class OrganizationStore {
       }
       await db.query('UPDATE organization_invitations SET status = $2, decided_at = now() WHERE id = $1', [invitationId, accept ? 'accepted' : 'declined']);
       await this.event(db, row.organization_id, personId, accept ? 'invitation.accepted' : 'invitation.declined', personId);
+      await this.current(db, person, auth);
       return { organizationId: row.organization_id, accepted: accept };
     });
   }
 
-  async revoke(actor: string, orgId: string, invitationId: string) {
+  async revoke(actor: string, orgId: string, invitationId: string, auth?: AuthenticatedSubject) {
     return this.transaction(async db => {
       const role = await this.membership(db, orgId, actor, 'update');
+      const { person } = await this.people(db, actor, auth);
       if (role === 'member') return fail(403, 'membership_permission_denied');
       const row = await db.query<{ invited_person_id: string; role: string }>(
         "SELECT invited_person_id, role FROM organization_invitations WHERE id = $1 AND organization_id = $2 AND status = 'pending' FOR UPDATE", [invitationId, orgId]);
@@ -146,41 +194,52 @@ export class OrganizationStore {
       if (role !== 'owner' && row.rows[0].role === 'administrator') return fail(403, 'membership_permission_denied');
       await db.query("UPDATE organization_invitations SET status = 'revoked', decided_at = now() WHERE id = $1", [invitationId]);
       await this.event(db, orgId, actor, 'invitation.revoked', row.rows[0].invited_person_id);
+      await this.current(db, person, auth);
       return { revoked: true };
     });
   }
 
-  async changeRole(actor: string, orgId: string, target: string, role: unknown) {
+  async changeRole(actor: string, orgId: string, target: string, role: unknown, auth?: AuthenticatedSubject) {
     if (!validId(target) || (role !== 'owner' && role !== 'administrator' && role !== 'member')) return fail(400, 'invalid_role');
     return this.transaction(async db => {
       if (await this.membership(db, orgId, actor, 'update') !== 'owner') return fail(403, 'membership_permission_denied');
       const member = await db.query<{ role: OrganizationRole }>(
-        "SELECT m.role FROM organization_memberships m JOIN persons p ON p.id = m.person_id AND p.status = 'active' WHERE m.organization_id = $1 AND m.person_id = $2 AND m.status = 'active'", [orgId, target]);
+        "SELECT role FROM organization_memberships WHERE organization_id = $1 AND person_id = $2 AND status = 'active'", [orgId, target]);
       if (!member.rows[0]) return fail(404, 'member_not_found');
-      if (member.rows[0].role === 'owner' && role !== 'owner') await this.requireAnotherOwner(db, orgId, target);
+      const owners = member.rows[0].role === 'owner' && role !== 'owner' ? await this.otherOwners(db, orgId, target) : [];
+      const { person, people } = await this.people(db, actor, auth, [target, ...owners]);
+      if (people.find(person => person.id === target.toLowerCase())?.status !== 'active') return fail(404, 'member_not_found');
+      if (member.rows[0].role === 'owner' && role !== 'owner') this.requireAnotherOwner(people, owners);
       await db.query('UPDATE organization_memberships SET role = $3 WHERE organization_id = $1 AND person_id = $2', [orgId, target, role]);
       await this.event(db, orgId, actor, `membership.role.${role}`, target);
+      await this.current(db, person, auth);
       return { personId: target, role };
     });
   }
 
-  private async requireAnotherOwner(db: PoolClient, orgId: string, personId: string) {
-    const owners = await db.query("SELECT 1 FROM organization_memberships m JOIN persons p ON p.id = m.person_id AND p.status = 'active' WHERE m.organization_id = $1 AND m.person_id <> $2 AND m.role = 'owner' AND m.status = 'active' LIMIT 1", [orgId, personId]);
-    if (!owners.rows[0]) return fail(409, 'last_owner');
+  private async otherOwners(db: PoolClient, orgId: string, personId: string): Promise<string[]> {
+    return (await db.query<{ person_id: string }>("SELECT person_id FROM organization_memberships WHERE organization_id=$1 AND person_id<>$2 AND role='owner' AND status='active' ORDER BY person_id", [orgId, personId])).rows.map(row => row.person_id);
   }
 
-  async leaveOrRemove(actor: string, orgId: string, target: string) {
+  private requireAnotherOwner(people: OrganizationPerson[], owners: string[]) {
+    if (!people.some(person => owners.includes(person.id) && person.status === 'active')) return fail(409, 'last_owner');
+  }
+
+  async leaveOrRemove(actor: string, orgId: string, target: string, auth?: AuthenticatedSubject) {
     if (!validId(target)) return fail(400, 'invalid_member');
     return this.transaction(async db => {
       const actorRole = await this.membership(db, orgId, actor, 'update');
       const member = await db.query<{ role: OrganizationRole }>(
         "SELECT role FROM organization_memberships WHERE organization_id = $1 AND person_id = $2 AND status = 'active'", [orgId, target]);
       if (!member.rows[0]) return fail(404, 'member_not_found');
-      if (actor !== target && (actorRole === 'member' || (actorRole !== 'owner' && member.rows[0].role !== 'member'))) return fail(403, 'membership_permission_denied');
-      if (member.rows[0].role === 'owner') await this.requireAnotherOwner(db, orgId, target);
-      const status = actor === target ? 'left' : 'removed';
+      if (actor.toLowerCase() !== target.toLowerCase() && (actorRole === 'member' || (actorRole !== 'owner' && member.rows[0].role !== 'member'))) return fail(403, 'membership_permission_denied');
+      const owners = member.rows[0].role === 'owner' ? await this.otherOwners(db, orgId, target) : [];
+      const { person, people } = await this.people(db, actor, auth, [target, ...owners]);
+      if (member.rows[0].role === 'owner') this.requireAnotherOwner(people, owners);
+      const status = actor.toLowerCase() === target.toLowerCase() ? 'left' : 'removed';
       await db.query('UPDATE organization_memberships SET status = $3, ended_at = now() WHERE organization_id = $1 AND person_id = $2', [orgId, target, status]);
       await this.event(db, orgId, actor, `membership.${status}`, target);
+      await this.current(db, person, auth);
       return { personId: target, status };
     });
   }

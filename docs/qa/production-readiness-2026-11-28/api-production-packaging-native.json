@@ -1,0 +1,62 @@
+{
+  "contract": "accesslobby.api-production-packaging-native.v1",
+  "scope": "Fresh production dependency assembly; source7-identical compiled API; actual owned PostgreSQL17.11; no Docker image proof",
+  "baseline": "e379722914c56a7231cbc06eb161881b4e4a872f",
+  "actualDocker": false,
+  "pnpmVersion": "11.19.0",
+  "sourceCompiledMainMatchesSource7NativeCi": true,
+  "checks": {
+    "freshProdInstallHasAllRuntimeDependenciesAndNoDevTools": true,
+    "compiledPrivateCliImportsRefuseMissingArguments": true,
+    "actualCompiledMigrationRunsAll15Files": true,
+    "actualProductionAssemblyStartsAndReachesDatabase": true,
+    "signedIdentityReusesDurablePersonAndAnonymousAdminDenied": true
+  },
+  "passed": true,
+  "startedAt": "2026-11-29T00:06:58.982Z",
+  "productionPackageCount": 111,
+  "migrationManifestSha256": "5940dd554ba32fe32910b02475c3b29917e70dc8151623fa1ce673cbb6bc560a",
+  "serverVersionNum": 170011,
+  "apiMainSha256": "979368d42290247b534930da2d6e7d40b86ceccff8ec788d1bf619f70b7ee82a",
+  "finishedAt": "2026-11-29T00:07:00.191Z",
+  "sourceOnlyHelperTests": {
+    "tests": 6,
+    "passed": true,
+    "scope": "Inventory/direct-version/devtool guard; exact named CLI refusal/arbitraryexit1/timeout/module-error negatives; temporary equality/ancestor/descendant refusal and sibling acceptance; real delayed inherited stdout drain; actual outside-CI refusal"
+  },
+  "actualImageSmoke": "NOT RUN: Docker unavailable; mandatory actual hosted-CI workflow patch supplied",
+  "packaging": {
+    "freshProductionDependencyStage": true,
+    "exactNode": "24.22.3",
+    "exactPnpm": "11.19.0",
+    "frozenLockfile": true,
+    "retainsCompiledMigrationAndPrivateCli": true,
+    "retainsSqlMigrations": true,
+    "runtimeCopiesOnlyProductionDependenciesCompiledDistPackageAndMigrations": true,
+    "lockfileChanged": false,
+    "apiSourceChanged": false
+  },
+  "runtimePolicyChanges": false,
+  "liveChanges": false,
+  "observedActiveInterval": {
+    "start": "2026-11-28T23:59:47Z",
+    "end": "2026-11-29T00:09:07Z",
+    "whollyUnattendedIntervals": []
+  },
+  "limitations": [
+    "Actual Docker build/image smoke and complete vulnerability audit remain required CI.",
+    "Native source assembly uses compiled main whose hash matches source7 native CI; it is not an independently rebuilt candidate image.",
+    "Synthetic local signed issuer proves runtime dependency/code behavior, not live IAM or production acceptance."
+  ],
+  "actualProductionAssemblyFiveExactCliRefusals": true,
+  "followupObservedActiveInterval": {
+    "start": "2026-11-29T00:10:37Z",
+    "end": "2026-11-29T00:12:16Z",
+    "whollyUnattendedIntervals": []
+  },
+  "finiteReviewCorrections": {
+    "awaitsChildCloseBeforeValidation": true,
+    "bindsEachCliToExactFixedExpectedRefusal": true,
+    "candidateAndTemporaryTreesMustBeDisjoint": true
+  }
+}

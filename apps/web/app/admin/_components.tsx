@@ -4,6 +4,7 @@ import { AppShell } from '@/components/app-shell';
 import { RetryButton } from '@/components/retry-button';
 import { BrandMark, SkipLink } from '@/components/ui';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { OperatorVerificationAction } from '@/components/operator-verification-action';
 import type { AdminContext } from '@/lib/admin';
 import { adminNextHref, type AdminListKind } from '@/lib/admin-model';
 import './admin.css';
@@ -37,16 +38,17 @@ export function AdminFrame({ active, title, description, children }: {
 export function AdminAccessState({ context }: { context: Exclude<AdminContext, { state: 'ready' }> }) {
   const signedOut = context.state === 'signed-out';
   const unavailable = context.state === 'unavailable';
+  const stepUp = context.state === 'forbidden' && context.reason === 'operator-step-up-required';
   return <div className="state-page"><SkipLink />
     <header className="state-page-header"><BrandMark /><ThemeToggle /></header>
     <main className="state-panel" id="main-content">
       <p className="eyebrow">AccessLobby operator console</p>
-      <h1>{signedOut ? 'Sign in to continue' : unavailable ? 'Operator access could not be checked' : 'Operator access required'}</h1>
+      <h1>{signedOut ? 'Sign in to continue' : unavailable ? 'Operator access could not be checked' : stepUp ? 'Verify operator access' : 'Operator access required'}</h1>
       <p>{signedOut ? 'Sign in with an authorized operator account.' : unavailable ?
-        'Operator access is unavailable. Please try again.' :
+        'Operator access is unavailable. Please try again.' : stepUp ? 'Additional sign-in verification is required for the operator console.' :
         'This account needs a platform operator grant.'}</p>
       <div className="state-actions">
-        {unavailable ? <RetryButton /> : <Link className="button button-primary" href={signedOut ? '/auth/login' : '/auth/login?intent=switch'}>{signedOut ? 'Sign in' : 'Use a different account'}</Link>}
+        {stepUp ? <OperatorVerificationAction /> : unavailable ? <RetryButton /> : <Link className="button button-primary" href={signedOut ? '/auth/login' : '/auth/login?intent=switch'}>{signedOut ? 'Sign in' : 'Use a different account'}</Link>}
         <Link className="button button-secondary" href="/account">Your account</Link>
       </div>
     </main>

@@ -15,6 +15,8 @@ function fixture(mode = 'pass') {
       assert.equal(rep.publicClient, false);
       for (const field of ['standardFlowEnabled', 'implicitFlowEnabled', 'directAccessGrantsEnabled']) assert.equal(rep[field], false);
       assert.equal(rep.attributes['access.token.lifespan'], '90');
+      assert.deepEqual(rep.defaultClientScopes, ['roles', 'kc-admin-api']);
+      assert.deepEqual(rep.optionalClientScopes, []);
       if (mode === 'lost_creation') throw new Error('Lost creation response');
       return new Response(null, { status: 201, headers: { location: `http://iam:8080/admin/realms/accesslobby-first-party/clients/${clientUuid}` } });
     }
@@ -40,7 +42,12 @@ function fixture(mode = 'pass') {
   };
   const verifyToken = async raw => {
     assert.equal(raw, 'scoped-token');
-    return { azp: name, sub: accountUuid, resource_access: { 'realm-management': {
+    const now = Math.floor(Date.now() / 1000);
+    return { azp: name, sub: accountUuid, iat: mode === 'future_issued' ? now + 60 : now,
+      exp: mode === 'expired_signed' ? now - 1 : mode === 'long_signed' ? now + 3600 : now + 90,
+      aud: mode === 'foreign_audience' ? 'https://foreign.example.test/admin/realms/accesslobby-first-party' :
+        'https://iam.example.test/admin/realms/accesslobby-first-party', scope: mode === 'missing_scope' ? 'roles' : 'roles kc-admin-api',
+      ...(mode === 'no_expiry' ? { exp: undefined } : {}), resource_access: { 'realm-management': {
       roles: [...operatorRoles, ...(mode === 'broad_roles' ? ['manage-users'] : [])],
     } } };
   };
@@ -55,7 +62,8 @@ test('scoped creation/read token reaches callback and its temporary client is re
   assert.deepEqual(f.calls.at(-1), [`/admin/realms/accesslobby-first-party/clients/${clientUuid}`, 'DELETE']);
 });
 
-for (const mode of ['lost_creation', 'mint_failure', 'long_lived', 'refresh', 'broad_roles']) {
+for (const mode of ['lost_creation', 'mint_failure', 'long_lived', 'refresh', 'broad_roles',
+  'foreign_audience', 'missing_scope', 'expired_signed', 'future_issued', 'long_signed', 'no_expiry']) {
   test(`${mode} never activates and cleans only the temporary client`, async () => {
     const f = fixture(mode); let used = false;
     await assert.rejects(withScopedClientToken(f.options, async () => { used = true; }));

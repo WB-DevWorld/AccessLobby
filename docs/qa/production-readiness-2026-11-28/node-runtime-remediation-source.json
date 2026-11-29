@@ -1,0 +1,172 @@
+{
+  "contract": "accesslobby.node-runtime-remediation-source-proof.v1",
+  "status": "source/native-focused-tests PASS; candidate Docker image proof NOT RUN",
+  "baseline": "a6d95e0a45a292c79b7b20613478f1a4cc9f6053",
+  "actualDockerAvailable": false,
+  "actualCandidateImagesTested": false,
+  "liveChanges": false,
+  "observedActiveInterval": {
+    "start": "2026-11-29T00:38:42Z",
+    "end": "2026-11-29T00:47:33Z",
+    "whollyUnattendedIntervals": []
+  },
+  "tests": {
+    "command": "node --test infra/scripts/node-images-runtime-smoke.test.mjs infra/scripts/api-image-runtime-smoke.test.mjs",
+    "passed": 13,
+    "failed": 0,
+    "scope": "real temporary filesystem with dangling symlink and ENOTDIR refusals; exact runtime and complete absence inventory; real local HTTP success/failure/anonymous-denial; actual outside-CI refusal; unchanged existing API image-helper guards"
+  },
+  "sourceChange": {
+    "nodeVersion": "24.22.3",
+    "frozenLockfileChanged": false,
+    "applicationSourceChanged": false,
+    "applicationDependenciesChanged": false,
+    "compiledMigrationsAndOperatorClisRetained": true,
+    "referenceConsumerFreshProductionDependencyStage": true,
+    "finalRuntimeGlobalPackageManagersAndKnownCachesRemoved": true,
+    "builtinFetchRetained": true,
+    "runtimePoliciesChanged": false
+  },
+  "baselineActualImageAudit": {
+    "path": "docs/qa/production-readiness-2026-11-28/ci-eighth-container-audit.json",
+    "sha256": "1509e639d9d68a4b18abfd395e57b9fd59fd26f4ddb4db5cd95bce4fbce906c1",
+    "sourceCommit": "c608a0face38eacffefec8fa8fabac8c313c0372",
+    "passed": false,
+    "failures": [
+      "high_critical_vulnerability"
+    ],
+    "images": [
+      {
+        "role": "api",
+        "imageId": "sha256:fd5504e7e9feaa5231fb67f101b42b70cfea034dd28ed781a080878d77ac6e56",
+        "highCriticalCount": 6,
+        "unknownVersionCount": 0,
+        "vulnerabilityCoverageComplete": true,
+        "affectedPackages": [
+          {
+            "name": "brace-expansion",
+            "version": "5.0.9"
+          },
+          {
+            "name": "undici",
+            "version": "6.28.0"
+          }
+        ]
+      },
+      {
+        "role": "web",
+        "imageId": "sha256:b17059e4a05c887867159e8abffbabbebad2eb0f18acbe22e38f496de232aefc",
+        "highCriticalCount": 6,
+        "unknownVersionCount": 0,
+        "vulnerabilityCoverageComplete": true,
+        "affectedPackages": [
+          {
+            "name": "brace-expansion",
+            "version": "5.0.9"
+          },
+          {
+            "name": "undici",
+            "version": "6.28.0"
+          }
+        ]
+      },
+      {
+        "role": "reference-consumer",
+        "imageId": "sha256:2876924901e856c8fa638fd504fdbf15b68893f522276040b6533ea546857343",
+        "highCriticalCount": 14,
+        "unknownVersionCount": 0,
+        "vulnerabilityCoverageComplete": true,
+        "affectedPackages": [
+          {
+            "name": "brace-expansion",
+            "version": "5.0.9"
+          },
+          {
+            "name": "undici",
+            "version": "6.28.0"
+          },
+          {
+            "name": "undici",
+            "version": "6.28.0"
+          },
+          {
+            "name": "undici",
+            "version": "6.28.0"
+          }
+        ]
+      }
+    ]
+  },
+  "nativeRuntime": {
+    "node": "v24.22.3",
+    "builtinUndici": "7.30.2",
+    "fetch": "function"
+  },
+  "nativePackageManagerAttribution": [
+    {
+      "path": "lib/node_modules/npm/package.json",
+      "name": "npm",
+      "version": "11.19.1",
+      "manifestSha256": "f6478d5600180a23f73e4217610c7709a71cedb4ae13f6c3e15ecb457f5d4fd6"
+    },
+    {
+      "path": "lib/node_modules/npm/node_modules/brace-expansion/package.json",
+      "name": "brace-expansion",
+      "version": "5.0.9",
+      "manifestSha256": "f8a0e0d0a6cbb58106ce6832205e0939a00b9583637011bf8ef4167f4a52fbda"
+    },
+    {
+      "path": "lib/node_modules/npm/node_modules/undici/package.json",
+      "name": "undici",
+      "version": "6.28.0",
+      "manifestSha256": "f529aa8b145f6e270a72700ceb6c8dd3b87f742313078ea9f774a9d2ce8c865d"
+    },
+    {
+      "path": "node_modules/pnpm/package.json",
+      "name": "pnpm",
+      "version": "11.25.0",
+      "manifestSha256": "81ad221a244294ce48eb2b6d7185e316e66de890b82aeb4ec0c3524ae9e4cddd"
+    },
+    {
+      "path": "node_modules/pnpm/dist/node_modules/undici/package.json",
+      "name": "undici",
+      "version": "6.28.0",
+      "manifestSha256": "f529aa8b145f6e270a72700ceb6c8dd3b87f742313078ea9f774a9d2ce8c865d"
+    }
+  ],
+  "attributionLimit": "Native pnpm is 11.25.0, not the pinned 11.19.0 CI installer; its manifest is corroborating attribution only. Exact pinned-pnpm attribution was supplied by the preserved prior worker; the next actual candidate-image inventory and unchanged full scanner are authoritative.",
+  "priorAcceptedApiImageProof": {
+    "path": "docs/qa/production-readiness-2026-11-28/ci-eighth-api-image-runtime.json",
+    "mandatoryGateRetained": true,
+    "checks": [
+      "all15 compiled migrations",
+      "five exact compiled private CLI refusals",
+      "actual image startup and ready",
+      "signed loopback fixture identity continuity",
+      "anonymous operator denial"
+    ],
+    "sha256": "f2a638e5761f9c35eff61c35efe6c8896f763280fa03a5d36f64425754d0082e",
+    "passed": true,
+    "source": "c608a0face38eacffefec8fa8fabac8c313c0372"
+  },
+  "newActualCiGate": {
+    "scope": "fixed three immutable local image IDs; network-none/read-only/owned containers; known global manager/cache absence; actual Node and built-in fetch versions; web startup; consumer startup and anonymous private401; final immutable ID and owned cleanup checks",
+    "nonClaims": [
+      "No staging or production acceptance",
+      "No authenticated web/consumer flow qualification",
+      "No claim that HIGH/CRITICAL findings are cleared before actual full scan"
+    ]
+  },
+  "primarySources": [
+    "https://github.com/nodejs/docker-node/blob/main/docs/BestPractices.md",
+    "https://github.com/nodejs/undici/security/advisories/GHSA-2m5v-pch6-74hx",
+    "https://github.com/nodejs/undici/security/advisories/GHSA-mqg3-3v4r-cm32"
+  ],
+  "remainingRequired": [
+    "Integrate separate workflow patch after existing API image proof and before scanner bootstrap",
+    "Build all candidate images from exact integrated source",
+    "Pass existing actual API migrations/private-CLI/identity image gate",
+    "Pass new actual three-image runtime/absence/startup gate",
+    "Pass unchanged complete five-image HIGH/CRITICAL/coverage audit and full CI"
+  ]
+}

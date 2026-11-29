@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from 'pg';
-import { OperatorError, OperatorStore, operatorContract, validOperatorRole } from './operators.js';
+import { OperatorError, OperatorStore, operatorContract } from './operators.js';
+import type { AuthenticatedSubject } from './auth.js';
 import { validId } from './organizations.js';
 
 export const auditPageLimit = 25;
@@ -67,47 +68,27 @@ export function auditEventsCsv(events: readonly AuditEvent[]): string {
 export class AuditToolsStore {
   constructor(private readonly pool: Pool, private readonly operators: OperatorStore) {}
 
-  async list(actorId: string, source?: unknown) {
+  async list(actorId: string, source?: unknown, auth?: AuthenticatedSubject) {
     await this.operators.require(actorId, 'read');
     const query = parseAuditQuery(source);
-    return this.read(actorId, async db => {
+    return this.operators.read(actorId, async db => {
       const found = await this.rows(db, query, auditPageLimit + 1);
       const events = found.slice(0, auditPageLimit).map(present);
       return { contract: operatorContract, events,
         nextCursor: found.length > auditPageLimit ? events.at(-1)!.id : null };
-    });
+    }, auth);
   }
 
-  async export(actorId: string, source?: unknown) {
+  async export(actorId: string, source?: unknown, auth?: AuthenticatedSubject) {
     await this.operators.require(actorId, 'read');
     const query = parseAuditQuery(source);
-    return this.read(actorId, async db => {
+    return this.operators.read(actorId, async db => {
       const found = await this.rows(db, query, auditExportLimit + 1);
       const events = found.slice(0, auditExportLimit).map(present);
       // Serialize while current authority is locked. An export is a bounded read;
       // it writes no history event and cannot include a self-generated row.
       return { csv: auditEventsCsv(events), count: events.length, truncated: found.length > auditExportLimit };
-    });
-  }
-
-  private async read<T>(actorId: string, work: (db: PoolClient) => Promise<T>): Promise<T> {
-    const db = await this.pool.connect();
-    try {
-      await db.query('BEGIN');
-      await db.query("SET LOCAL statement_timeout = '5000ms'");
-      // Protected CLI revocation locks the person first, then updates its grant.
-      // Keep that same order and hold both locks through snapshot/serialization.
-      const person = await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR SHARE', [actorId]);
-      const grants = await db.query<{ role: string }>(`SELECT role FROM platform_operator_roles
-        WHERE person_id=$1 AND revoked_at IS NULL ORDER BY role FOR SHARE`, [actorId]);
-      if (person.rows[0]?.status !== 'active' || !grants.rows.some(row => validOperatorRole(row.role))) {
-        throw new OperatorError(403, 'operator_access_denied');
-      }
-      const result = await work(db);
-      await db.query('COMMIT');
-      return result;
-    } catch (error) { await db.query('ROLLBACK'); throw error; }
-    finally { db.release(); }
+    }, auth);
   }
 
   private async rows(db: PoolClient, query: AuditQuery, limit: number): Promise<AuditRow[]> {

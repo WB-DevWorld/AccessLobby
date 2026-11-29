@@ -1,0 +1,84 @@
+{
+  "contract": "accesslobby.owned-iam-builder-icu-input.v1",
+  "observed_at": "2026-11-29T03:14:09.903Z",
+  "scope": "Source-controlled prerequisite ONLY in immutable compiler stage; final Ubuntu24.04/JRE/117package runtime remains unchanged",
+  "actual_failure": {
+    "source": "c1fa8e44453c06978d7abc3f4721cab85268d866",
+    "tree": "23674ac64d995c2cd8a36c09ab28e2457769eb45",
+    "checkout": "aa453a0b0c7a09f049fd7a8d1cad54ff195663a7",
+    "theme_run": 46218212479,
+    "theme_job": 141206991110,
+    "at": "2026-11-29T03:01:23Z",
+    "phase": "server-build-tests-enabled / keycloak-js-parent / pnpm-build / Kiota1.32.4 native .NET10",
+    "message": "Could not find a valid ICU package installed on the system",
+    "cause_scope": "Observed missing build-machine dependency. No runtime auth regression inferred."
+  },
+  "actual_source13_positives": {
+    "java_boundary_checks": 54,
+    "original_effective_poms": "PASS both",
+    "original_runtime_tree_sha256": "dbe8c49c8acc040b0b5a1a5065cd5c443aee57a097f7ffce2ce0658a29131979",
+    "original_deployment_tree_sha256": "6fef252a3f5a9824e66d6efd67b61d6078a35345e9f343d1a57e7a3a82266ea4",
+    "patched_effective_poms": "PASS both",
+    "patched_runtime_tree_sha256": "66ae25c110a1d0ba1157d73195d366acc62abd86c10f68ecdd934b9e61f964b3",
+    "patched_deployment_tree_sha256": "743810c24b0bac84a19495faec8a85f4408a640965f8ed3cfb4e005ad33d719d",
+    "runtime_os_inventory": "PASS117offlinepackages",
+    "full_distribution_native_audit": "NOT ACCEPTED"
+  },
+  "build_package": {
+    "name": "libicu78",
+    "version": "78.2-2ubuntu1",
+    "architecture": "amd64",
+    "size_bytes": 11456466,
+    "sha256": "c8b97930f9e365d6d00978144b468ac8397ef07d2fb2c453869f05fc3a98c4ca",
+    "url": "https://archive.ubuntu.com/ubuntu/pool/main/i/icu/libicu78_78.2-2ubuntu1_amd64.deb",
+    "official_checksum_page": "https://packages.ubuntu.com/resolute/amd64/libicu78/download",
+    "official_dependencies_page": "https://packages.ubuntu.com/resolute/amd64/libicu78",
+    "dependencies": [
+      "libc6>=2.38",
+      "libgcc-s1>=3.3.1",
+      "libstdc++6>=14"
+    ],
+    "libraries": [
+      "libicuuc.so.78",
+      "libicui18n.so.78",
+      "libicudata.so.78"
+    ]
+  },
+  "verification_limits": {
+    "official_metadata_independently_read": true,
+    "package_bytes_downloaded_by_coordinator": false,
+    "dependency_installation_proven": false,
+    "kiota_success_proven": false,
+    "new_local_tests_executed": false,
+    "actual_ci_required": true
+  },
+  "preserved": [
+    "No mutable unversioned apt/dependency repair fallback",
+    "No globalization-invariant flag or disabled locale validation",
+    "No skipped frontend/plugin/upstream test",
+    "No final-runtime package/library change",
+    "All real graph/version/hash/runtime/severity gates retained"
+  ],
+  "publisher_identity_insertion_review": {
+    "reviewer": "/root/published_identity_insertion_review",
+    "result": "PASS_SOURCE_ONLY",
+    "source": "c1fa8e44453c06978d7abc3f4721cab85268d866",
+    "git_blobs": {
+      "workflow": "70e9c2bc5d70eeb8c4735568d9d24d06915a9695",
+      "scanner": "b1d8657171fb28b08c6773e3284211bfa3ce4c1c",
+      "published_helper": "54b121aae62b90984cc001596625c38533c0d053"
+    },
+    "actual_publisher_execution": false
+  },
+  "coordinator_live_changes": false,
+  "release_selected": false,
+  "exact_delta_review": {
+    "reviewer": "/root/builder_icu_compatibility",
+    "source": "824bc9aa4dc13994f3a1340cd4721eb4f9a9173e",
+    "tree": "f80e027c0abde9006174ff939ed7b418088079ea",
+    "result": "PASS_SOURCE_ONLY",
+    "docker_git_blob": "f168a838a06cbb4de40f3ff81be5c3b02e434c42",
+    "remainder_exactly_preserved": true,
+    "actual_install_or_execution": false
+  }
+}

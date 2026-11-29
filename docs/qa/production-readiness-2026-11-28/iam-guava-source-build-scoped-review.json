@@ -1,0 +1,109 @@
+{
+  "contract": "accesslobby.keycloak-owned-source-build-scoped-review.v1",
+  "reviewer": "/root/node_image_fix_review",
+  "sourceCommit": "a07593f4d56e8e0394e523c7b9986f4c3656aac5",
+  "baseline": "a6d95e0a45a292c79b7b20613478f1a4cc9f6053",
+  "observedActiveInterval": {
+    "start": "2026-11-29T01:19:25Z",
+    "end": "2026-11-29T01:22:24Z",
+    "whollyUnattendedIntervals": []
+  },
+  "scope": "Finite new source-build tooling and frozen builder proposal; no prior Node packaging or broad production review",
+  "status": "ONE_REPRODUCED_STANDALONE_VERIFIER_CORRECTION_REQUIRED; no additional blocker found in inspected main builder path",
+  "reviewedFileHashes": [
+    {
+      "path": "infra/keycloak/source-build/BuildSource.java",
+      "sha256": "6179ac3e0b10bc351ef9e19066f08d932b192d00c4a83a0dfa7507f053912fc8"
+    },
+    {
+      "path": "infra/keycloak/source-build/BuildSourceBoundaryChecks.java",
+      "sha256": "6073a50b249a73341bd7ec5ca010ce93e3c5b861c2e92f0f225e48b27a5a90cc"
+    },
+    {
+      "path": "infra/keycloak/source-build/README.md",
+      "sha256": "cc55608473adb41984bc6a0e09b5d53b76886eba68bfd990d22ec810edf4cd61"
+    },
+    {
+      "path": "infra/keycloak/source-build/emit_build_inputs.py",
+      "sha256": "3168acb529f89fa2b16d12e06b46259a73ec152e0117396c4da2b1e48704e7da"
+    },
+    {
+      "path": "infra/keycloak/source-build/local-evidence.json",
+      "sha256": "1b0d4165e1a06130238487afe7fb8d2b8e2f27e59c2eaf63801f3e3690941e5f"
+    },
+    {
+      "path": "infra/keycloak/source-build/pins.json",
+      "sha256": "3ba920b559142f58c2374eb0880b4d6a233d6f956bd05cb6627bb18055070360"
+    },
+    {
+      "path": "infra/keycloak/source-build/prepare.py",
+      "sha256": "c1d3257ccbba47d85bc9baea3f17bd5c89d3dac2961c791d1d7f24eb3f1a287f"
+    },
+    {
+      "path": "infra/keycloak/source-build/test_prepare.py",
+      "sha256": "e08e978446f8c3f8e4e53577e78a08a3831e574d59432de31d9e3132d818a9ff"
+    },
+    {
+      "path": "infra/keycloak/source-build/test_verify_distribution.py",
+      "sha256": "5ec2786f515a785888afd50bef2569b8e415d70a66218bf1c8c7425653e7d3ab"
+    },
+    {
+      "path": "infra/keycloak/source-build/verify_distribution.py",
+      "sha256": "9a917c1858a9d5109672d608fbdb3c2f990a225a7b164b49cd8f57f4b4d77e30"
+    }
+  ],
+  "builderProposalSha256": "21fea4544765c5cae9572ae14c578b50c8ab4e2822ec4b788c7be1dae443ba71",
+  "independentChecks": {
+    "pythonBoundaryTests": {
+      "passed": 17,
+      "failed": 0
+    },
+    "javaBoundaryTests": {
+      "passed": 7,
+      "failed": 0,
+      "actualCompiler": "retained hash-verified Temurin21.0.13.1+2",
+      "expectedDoctypeRefusalObserved": true
+    },
+    "sourceAndProposalFrozenHashesMatch": true,
+    "baselineMavenModelsActuallyResolved": false,
+    "patchedMavenModelsActuallyResolved": false,
+    "actualDistributionBuilt": false,
+    "actualDockerExecuted": false
+  },
+  "findings": [
+    {
+      "id": "GUAVA-REVIEW-001",
+      "severity": "medium",
+      "file": "infra/keycloak/source-build/verify_distribution.py",
+      "line": 22,
+      "title": "Same-path archive entries collapse before exactly-one dependency verification",
+      "reproduction": "A real ZIP containing old Guava33.6 metadata first and correct Guava33.7.2 second at the identical keycloak/lib/lib/main/guava.jar pathname is accepted; runtimeJarCount reports1. The dict keyed by member pathname silently overwrites the first record. TAR inventory has the same assignment pattern.",
+      "observed": {
+        "duplicateSamePathFixtureAccepted": true,
+        "reportedJarCount": 1
+      },
+      "requiredCorrection": "Refuse duplicate archive member paths before constructing inventory in both ZIP and TAR routes; add real same-path old/new and identical-byte duplicate regressions.",
+      "boundary": "The main Java builder separately iterates all ZIP entries and uses CREATE_NEW extraction, so this is not a demonstrated main CI build bypass. It invalidates the standalone verifier exact-single-copy claim.",
+      "authorNotified": true,
+      "fixInProgressBy": "/root/guava_remediation_path"
+    }
+  ],
+  "positiveSourceFindings": [
+    "Original source archive, root POM, wrapper properties and license are pinned and verified. A fresh source directory is required.",
+    "Driver captures and validates genuine original effective dependency management and both actual runtime/deployment dependency trees before applying either managed override.",
+    "Source patch is hash-bound and limited to direct Guava33.7.2-jre/failureaccess1.0.3 management with existing jsr305/listenablefuture exclusions; pinned root POM digest keeps the platform and all other source unchanged.",
+    "Only the separately approved optional cache-loader delta is applied before baseline and patched model resolution; no test/compiler/security-plugin skip was introduced.",
+    "Maven executes the pinned wrapper/distribution with strict -C checksums and a tests-enabled server reactor build. Actual resolution/test success remains mandatory.",
+    "Main builder verifies exact Guava/failureaccess JAR metadata and pinned complete bytes, counts copies, retains exact upstream license and extracts the complete built distribution rather than mixing selected vendor JARs.",
+    "XML external entities/DTDs are refused; distribution ZIP path escape is refused; extraction uses CREATE_NEW so duplicate target files cannot overwrite silently.",
+    "The builder proposal binds the driver hash and uses an immutable amd64 JDK builder with an explicit generated public build-input context. The final workflow must generate that context from the same reviewed source; the proposal is not a final runtime image.",
+    "Build evidence explicitly sets runtimeAccepted and vulnerabilityScanAccepted false and records model/tree/log/archive hashes; final image, upgrade, rollback, SMTP/TLS and live acceptance remain separate."
+  ],
+  "requiredNext": [
+    "Complete and independently recheck GUAVA-REVIEW-001 correction.",
+    "Run actual clean-CI baseline and patched effective POM/tree resolution, full tests-enabled server build and exact packaged artifact/license verification.",
+    "Qualify final runtime image, unchanged full vulnerability gate and real protocol/SMTP/upgrade/old-store rollback before release selection."
+  ],
+  "sourceEdits": false,
+  "liveChanges": false
+}

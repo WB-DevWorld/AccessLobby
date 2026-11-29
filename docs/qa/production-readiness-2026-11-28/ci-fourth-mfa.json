@@ -1,0 +1,35 @@
+{
+  "contract": "accesslobby.privileged-mfa-api-native.v1",
+  "disposable": true,
+  "scope": "isolated_iam_and_compiled_api",
+  "productionQualified": false,
+  "applicationApiPolicyTested": false,
+  "humanEnrollmentPerformed": false,
+  "independentProductionRecoveryTested": false,
+  "startedAt": "2026-11-28T22:04:06.131Z",
+  "checks": {},
+  "passed": false,
+  "signedTokenEvidence": [],
+  "refreshEvidence": [],
+  "imageId": "sha256:643c41ad1adcdc63ec978849349284250863ec1009e8386ae200bdd460484142",
+  "source": "db6e42a3100777eb9bb53a77cc05478b66bdb0c9",
+  "dirtyWorktree": false,
+  "engineVersion": "26.7.4",
+  "platformPolicyReadbackHash": "f4b8571b61a27391b3c6f6b18b77a2dc3014a50e4c2d14111c75aa1900875531",
+  "failure": {
+    "phase": "ordinary_default_and_one",
+    "category": "TimeoutError"
+  },
+  "api": {
+    "contract": "accesslobby.native-mfa-api.v1",
+    "actualCompiledApi": true,
+    "serverVersionNum": 170011,
+    "apiMainSha256": "979368d42290247b534930da2d6e7d40b86ceccff8ec788d1bf619f70b7ee82a",
+    "cutoffCliSha256": "56399121d10ff3a237b3bfb04fc618431eaa4cad55cc7c77bb624c7419d9ed35",
+    "configuredSource": "db6e42a3100777eb9bb53a77cc05478b66bdb0c9",
+    "migrationCount": 15,
+    "checks": {}
+  },
+  "cleanup": "owned_engine_volume_and_private_inputs_removed",
+  "finishedAt": "2026-11-28T22:04:51.653Z"
+}

@@ -1,0 +1,31 @@
+{
+  "contract": "accesslobby.native-reset-binding-integration-review.v1",
+  "reviewer": "/root",
+  "sourceManifestSha256": "b80f75429daa067a4b159b370c43defd0b192985e8721890a653acfe45a4845b",
+  "files": [
+    {
+      "path": "infra/scripts/iam-human-recovery-smoke.mjs",
+      "sha256": "edf96d879afe853e1d821da80ed46ed9f269b9030dfd735f1d1160a29a8b8967",
+      "priorSha256": "b1d6feddc63c11a99f0c4f4195ca7e639660b68661fc94423241ecdc06868e5b"
+    },
+    {
+      "path": "infra/scripts/iam-human-native-assertions.mjs",
+      "sha256": "22ff343ee1e86ed593fe3c028be76e65ca00ea6aab8f88ec1816549e40d6bdb6",
+      "priorSha256": "73b2cf535cf6a5139cf70db299660bf617217c7b8fab0011e23667af9fd2b3ac"
+    },
+    {
+      "path": "infra/scripts/iam-human-native-assertions.test.mjs",
+      "sha256": "54384bdfdf6192a9104edfb9161c922c77b8c5bad31ea5dbb191972e6bbe4e8a",
+      "priorSha256": "4c09fdf17dc64fde1dee3b80ae55b227a588c0d258b2d0e85d50c72359cb0829"
+    }
+  ],
+  "reviewed": [
+    "Original realm-path cookie query; no signed AUTH_SESSION_ID decoding",
+    "Native exact delivered-action GET and HS512 engine acceptance precede metadata use",
+    "Original root bound by engine-issued SHA384 cookie; exact person/client/tab/internal-client retained",
+    "3second native action deadline,300second access lifetime and no positive-probe password POST retained",
+    "Only fixed boolean/status diagnostics; no session/hash/token/link in public evidence"
+  ],
+  "result": "PASS: finite source integration review",
+  "actualNativeEngineResult": "NOT RUN: successor CI remains required"
+}

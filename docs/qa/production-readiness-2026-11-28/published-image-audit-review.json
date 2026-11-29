@@ -1,0 +1,74 @@
+{
+  "contract": "accesslobby.published-image-audit-independent-review.v1",
+  "verdict": "NO_BLOCKER_WITH_DECLARED_SCOPE",
+  "sourceEdits": false,
+  "files": [
+    {
+      "path": "infra/scripts/published_container_image_audit.py",
+      "sha256": "f3eec9ac911ccaedcf89cfd74f58a0aadb4eb78cb0df7f1f45a1a3bfc382ed4b"
+    },
+    {
+      "path": "infra/scripts/test_published_container_image_audit.py",
+      "sha256": "d3f6fd8f3ad2b044984967b7e1e0d233168be6db29d351319bc6348b381d3645"
+    },
+    {
+      "path": "infra/scripts/published-container-image-audit-workflows.patch",
+      "sha256": "e97b10c958d49ae2f7b26ceb9174bfb3fa9145860e9e62e5ee0ea6fe389d24db"
+    },
+    {
+      "path": "infra/scripts/container_image_audit.py",
+      "sha256": "af131370442e87b0b02ba5e75c6de92a520b5f6a671b96a82aef2b56db78b0d1"
+    }
+  ],
+  "targetWorkflowBaselines": {
+    ".github/workflows/publish.yml": "276117f986bb2b32e1529563782d59fcbc5a1022c66bbc5b3d32f677ff23266d",
+    ".github/workflows/publish-iam.yml": "c67a552b0113f9588827169800018909f776b3a264079c2984d2520429f4429b"
+  },
+  "independentChecks": {
+    "existingSourceOnlyTests": {
+      "passed": 29,
+      "failed": 0,
+      "skipped": 0,
+      "durationSeconds": 0.013
+    },
+    "isolatedPatchApplyCheck": "PASS",
+    "currentRootPatchApplyCheck": "PASS",
+    "currentRootPatchWhitespaceErrorApplyCheck": "PASS",
+    "workflowDelta": "Only whitespace on 29 added blank lines changed; reconstructing those spaces exactly reproduces the previously reviewed patch hash. All nonblank step bytes are unchanged.",
+    "parsedWorkflowEquality": "PASS: reconstructed prior and final proposed complete workflow objects are equal",
+    "fullWorkflowShellSyntax": {
+      "result": "PASS",
+      "blocks": 7
+    }
+  },
+  "authorReportedChecks": {
+    "yamlAndBashValidation": "PASS for both workflows and six shell blocks",
+    "scannerBuilderCleanupEquality": "unchanged from qualified existing CI blocks"
+  },
+  "reviewedScope": [
+    "read-only audit-job permissions",
+    "exact four job-output digests",
+    "same-source independent IAM run/attempt/theme/job/artifact binding",
+    "artifact timestamp, exact ZIP SHA256 and manifest layout/source tree binding",
+    "API credentials excluded from separate signed-storage requests",
+    "separate private registry configuration removed before scanner",
+    "single runtime platform and exact published-ref/config-digest/image-ID/fresh-alias correspondence",
+    "frozen scanner coverage/freshness/severity/runtime logic reused unchanged",
+    "post-scan mapping recheck and owned namespace/image-ID cleanup before report saving",
+    "explicit BLOCKED artifact when same-source IAM publication is missing"
+  ],
+  "compatibilityCorrection": "Exact verified attempt-specific jobs endpoint is authoritative; optional per-job run_attempt is checked only when present, with run/source/branch/workflow/success still required.",
+  "timeBoundScope": "Polling count and before-request deadline checks reviewed; workflow step/job timeouts are the outer bounds. Source tests do not prove an absolute 300-second real HTTP wall time.",
+  "notRun": [
+    "network or registry access",
+    "Docker or scanner execution",
+    "real vulnerability/package coverage scans",
+    "actual GitHub Actions/API protocol qualification",
+    "image promotion or live IAM selection"
+  ],
+  "attendedInterval": [
+    "2026-11-28T21:28:22Z",
+    "2026-11-28T21:35:24Z"
+  ],
+  "attendedSeconds": 422
+}

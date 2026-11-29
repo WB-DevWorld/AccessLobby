@@ -1,0 +1,36 @@
+[Unit]
+Description=AccessLobby independent encrypted %i backup
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/accesslobby-operations/backup.py --config /etc/accesslobby-operations/backup-%i.json --kind %i
+StateDirectory=accesslobby-operations
+StateDirectoryMode=0700
+RuntimeDirectory=accesslobby-backup-%i
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=no
+TimeoutStartSec=3600
+KillMode=control-group
+LimitCORE=0
+MemoryMax=1G
+TasksMax=32
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/accesslobby-operations /run/accesslobby-backup-%i
+

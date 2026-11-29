@@ -1,0 +1,10 @@
+{
+  "contract": "accesslobby.iam-upgrade-baseline.v1",
+  "passed": true,
+  "reference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+  "source": "19452aade304d5a310994a946424d7009eab2053",
+  "liveTested": false,
+  "imageId": "sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+  "platform": "linux/amd64",
+  "privateRegistryInputsRemoved": true
+}

@@ -1,4 +1,5 @@
 import { adminUuid, type AdminAccess } from './admin-model';
+import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
 export const applicationLaunchContract = 'accesslobby.application-launch.v0.1' as const;
 export type ApplicationLaunchDetail = { application: { id: string; clientId: string; name: string; status: 'requested' | 'active' | 'suspended' | 'cancelled';
@@ -59,7 +60,7 @@ export const applicationLaunchNotices: Record<string, string> = {
   invalid_application_launch: 'Check the entry URL and change reference.', unavailable: 'The update could not be confirmed. Check the current link before retrying.',
 };
 
-type Access = { state: 'ready'; access: AdminAccess } | { state: 'signed-out' | 'forbidden' | 'unavailable' };
+type Access = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
 type Dependencies = { getAccess: () => Promise<Access>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 const headers = { 'cache-control': 'private, no-store, max-age=0' };
 const error = (message: string, status: number) => new Response(message, { status, headers });
@@ -85,6 +86,7 @@ export async function handleApplicationLaunch(request: Request, expectedOrigin: 
   let access: Access;
   try { access = await dependencies.getAccess(); } catch { return error('Administration is unavailable', 503); }
   if (access.state === 'signed-out') return redirect('/auth/login', expectedOrigin);
+  if (needsOperatorVerification(access)) return operatorStepUpRedirect(`/admin/applications/${appId}/launch`);
   if (access.state === 'forbidden') return error('Operator access required', 403);
   if (access.state !== 'ready') return error('Administration is unavailable', 503);
   if (access.access.capabilities.activateApplications !== true) return error('Application operator access required', 403);
@@ -100,6 +102,7 @@ export async function handleApplicationLaunch(request: Request, expectedOrigin: 
     });
     if (response.status === 401) return redirect('/auth/login', expectedOrigin);
     const body: unknown = await response.json().catch(() => null);
+    if (operatorStepUpDenied(response.status, body)) return operatorStepUpRedirect(`/admin/applications/${appId}/launch`);
     const code = record(body) && typeof body.error === 'string' ? body.error : '';
     if (response.status === 403 && code !== 'protected_application') return error('Application operator access required', 403);
     const parsed = parseApplicationLaunch(body);

@@ -1,0 +1,24 @@
+{
+  "contract": "accesslobby.finite-scanner-schema-integration-review.v1",
+  "reviewer": "coordinator, independent of correction author",
+  "baseline": "2c46d9377e01d9022ed369dc8749af04dc9b5a7e",
+  "scope": "Only schema range/diagnostic delta and publication helper fingerprint; not general security approval",
+  "primarySourceSha256": "44cb081d1c43bfeae62a8c9bb984a68ef29dfdcb40ca604e170d2a4a9eba1589",
+  "existingChangedFunctions": [
+    "Audit.expected_packages",
+    "Audit.run",
+    "sanitize_report",
+    "text"
+  ],
+  "newClass": "ReportFieldRefusal",
+  "onlyNewFixedRangeCharacter": "equals immediately after comparison < or >",
+  "sourceProvenanceDatabaseImageIdentityRuntimeCleanupAstUnchanged": true,
+  "severeUnfixedBlockingAndExpectedCoverageRetained": true,
+  "rawValueDiagnosticsRefused": true,
+  "publisherOnlyExactFingerprintChanged": true,
+  "focusedScannerPublisherTests": 68,
+  "allPythonScriptTests": 174,
+  "passed": true,
+  "actualCiOffendingFieldEstablished": false,
+  "actualImageScanPassed": false
+}

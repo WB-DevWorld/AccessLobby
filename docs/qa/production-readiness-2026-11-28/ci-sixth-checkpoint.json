@@ -1,0 +1,99 @@
+{
+  "contract": "accesslobby.exact-source-ci-checkpoint.v1",
+  "asOf": "2026-11-28T23:25:45+00:00",
+  "head": "2c46d9377e01d9022ed369dc8749af04dc9b5a7e",
+  "headTree": "ade1ab4bb9ca8065c08fe3f5c5c112c20e035f96",
+  "testedMerge": "c700384654113151ab4a3cdd7643685dc54a3f28",
+  "testedMergeTree": "ade1ab4bb9ca8065c08fe3f5c5c112c20e035f96",
+  "treeEqualityVerified": true,
+  "runId": 46200730021,
+  "wholeRunPassed": false,
+  "wholeRunPending": false,
+  "nativeIamJob": {
+    "id": 141152091465,
+    "conclusion": "success"
+  },
+  "privateConsoleJob": {
+    "id": 141152091512,
+    "conclusion": "success"
+  },
+  "verifyJob": {
+    "id": 141152091297,
+    "conclusion": "failure"
+  },
+  "artifacts": [
+    {
+      "kind": "human",
+      "id": 15285672507,
+      "sha256": "e218c07029a406a4b28a11eca8338b3e9fac2f8b56e709724e2e284fbafc03e1",
+      "passed": true,
+      "checks": 13
+    },
+    {
+      "kind": "mfa",
+      "id": 15285900384,
+      "sha256": "5c2c513e00602988fbdedbc52bd3de936bb8dc535ca08431145c4cbdedd6ea31",
+      "passed": true,
+      "nativeGroups": 13,
+      "actualCompiledApiChecks": 9
+    },
+    {
+      "kind": "database-recovery",
+      "id": 15285459350,
+      "sha256": "95b56ac10cf35fd99d743df8b91f8c65ad625c11aad31858f4ccac0a6ce297a2",
+      "passed": true,
+      "genuineNativeIam": true,
+      "stores": 2,
+      "postgresVersionNum": 170011,
+      "controlledQuiesceToIdentityMs": 30713,
+      "productionRtoQualified": false
+    },
+    {
+      "kind": "private-console",
+      "id": 15285009805,
+      "sha256": "3b98008035f733ea24af829a9165fc9b5aba49a8f1e0e59d356a3ebba755abe2",
+      "passed": true
+    },
+    {
+      "kind": "private-manager",
+      "id": 15285104771,
+      "sha256": "82b18552adb3f81a6834b48a59ed446aede7c6e12ed4e2a964a4d16b51bae691",
+      "passed": true
+    }
+  ],
+  "artifactArchiveDigestsVerified": true,
+  "gitGuardian": {
+    "checkId": 141152069279,
+    "incidents": [
+      42405129,
+      42406660
+    ],
+    "rawConclusion": "failure",
+    "supportedAction": "Skip: false positive",
+    "observedConclusion": "skipped",
+    "visibleConfirmation": "You tagged this GitGuardian alert as a false positive",
+    "reviewComment": "https://github.com/WB-DevWorld/AccessLobby/pull/92#issuecomment-7247402076",
+    "scannerConfigurationChanged": false,
+    "historyRewritten": false,
+    "cleanRawScanClaimed": false,
+    "exactDashboardSpanObserved": false
+  },
+  "localImageAuditPassed": false,
+  "publishedImageAuditPassed": false,
+  "sourceSelectedForRollout": false,
+  "liveChangedByCoordinator": false,
+  "stagingQualified": false,
+  "operationsReady": false,
+  "productionReady": false,
+  "productionPromoted": false,
+  "wholeRunConclusion": "failure",
+  "imageAuditFailure": {
+    "reason": "report_field_invalid",
+    "imagesSummarized": 0,
+    "exactFieldEstablished": false,
+    "rawTemporaryDataRemoved": true,
+    "compilerAndScannerBuildPassed": true,
+    "bothFreshDatabasesPassed": true,
+    "scannerCacheAndCompilerCleanupPassed": true
+  }
+}

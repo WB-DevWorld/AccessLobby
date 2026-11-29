@@ -1,0 +1,85 @@
+{
+  "contract": "accesslobby.runtime-source-parser-independent-review.v1",
+  "reviewer": "/root/release_evidence_handoff",
+  "scope": "New finite functional Dockerfile-selector correction and exact helper repin; not a retry/substitute for incomplete broad security reviews. Source-only verification; no scanner or image execution.",
+  "baseline": "aee96903e2d2cc6483c403301cbce64ea00216eb",
+  "reviewedSourceSha256": {
+    "infra/scripts/container_image_audit.py": "46bde3baf1eb43a55070fd2e09d34e5786a9e06282806bbea969b3d926ae8ba8",
+    "infra/scripts/test_container_image_audit.py": "b86c7021c4e44ea342cc4f00b7e45a03d9c9961d163477e3856c92290d46848f",
+    "infra/scripts/published_container_image_audit.py": "cab37b79c7d6b5bc30d5ddba5cdf072fda953d45e03c28116f4e4850eb354e2a"
+  },
+  "priorSourceSha256": {
+    "infra/scripts/container_image_audit.py": "af131370442e87b0b02ba5e75c6de92a520b5f6a671b96a82aef2b56db78b0d1",
+    "infra/scripts/test_container_image_audit.py": "d927c348b077d31089d14b5b133f95edb00b80dc328176e04be91ae8670f6804",
+    "infra/scripts/published_container_image_audit.py": "f3eec9ac911ccaedcf89cfd74f58a0aadb4eb78cb0df7f1f45a1a3bfc382ed4b"
+  },
+  "finding": "NO_BLOCKER in the bounded correction",
+  "reproduction": {
+    "threeActualDockerfilesPreviouslyRefused": true,
+    "terminalNewlineCaptureConfirmed": true,
+    "actualSupportedNodeStagesChecked": 5,
+    "actualStageCounts": [
+      2,
+      2,
+      1
+    ],
+    "newSelectorActualSourceAccepts": true,
+    "allMatchingFromLinesCheckedInsteadOfOnlyMatchingNodeLines": true
+  },
+  "checks": {
+    "focusedContainerAndPublishedTests": {
+      "passed": 61,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "source-only fixtures; no Docker/network/scanner"
+    },
+    "additionalBoundedNegativeCases": 6,
+    "wholeScannerModuleIdenticalAfterRemovingNewHelperAndNormalizingOnlyTheNodeSourceLoop": true,
+    "allExistingTestAssertionsRetained": true,
+    "existingScannerVersionSourceProvenanceFreshDatabaseCoverageCvePermissionsCleanupChecksUnchanged": true,
+    "publicationLogicIdenticalExceptExactHelperRepin": true,
+    "workflowRunBlocksBashSyntaxPassed": 63,
+    "workflows": [
+      {
+        "path": ".github/workflows/ci.yml",
+        "sha256": "aa4f0ab81970343235413c0cfdb1566ae06ad7973e904e70a23311143e8d3394",
+        "sameAsBaseline": false,
+        "runBlocksSyntaxPassed": 56
+      },
+      {
+        "path": ".github/workflows/publish.yml",
+        "sha256": "d16510d80df64a389a8b4c9fbf70a7be3e37920a12afee409cac4aeb6a7853f0",
+        "sameAsBaseline": true,
+        "runBlocksSyntaxPassed": 7
+      }
+    ],
+    "pythonSyntax": "PASS",
+    "diffWhitespace": "PASS"
+  },
+  "suppliedCIArtifact": {
+    "pathLabel": "fourth-container-audit.json",
+    "sha256": "ea9d2a13cd738781e13e79d4a6bee2ca356aad384f5d39f402ddf7ed181a1274",
+    "scope": "Coordinator-supplied actual fourth-run report, read locally; no independent artifact retrieval claimed.",
+    "failure": "runtime_source_version_invalid",
+    "imageResults": 0,
+    "scansQualified": false
+  },
+  "limitations": [
+    "Actual fresh vulnerability database download, OS/Node/JAR image scans, runtime extraction and final immutable published-image audit remain required CI.",
+    "This parser accepts the reviewed canonical single-line FROM grammar; unsupported literal bases/options/versions refuse.",
+    "No production or deployed-image approval."
+  ],
+  "worker": {
+    "name": "/root/release_evidence_handoff",
+    "taskIds": [
+      "R4.10",
+      "R6.02"
+    ],
+    "observedStart": "2026-11-28T22:18:59Z",
+    "observedEnd": "2026-11-28T22:21:21Z",
+    "activeSeconds": 142,
+    "unattendedWaitSeconds": 0
+  },
+  "rootSourceEdits": false,
+  "liveActions": false
+}

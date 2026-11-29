@@ -86,8 +86,8 @@ test('outage grace ends at ninety seconds from validation, throttles retries and
   f.setTime(45000); assert.equal(await f.check(), 'active'); assert.equal(calls, 1);
   f.setTime(59999); assert.equal(await f.check(), 'active'); assert.equal(calls, 1);
   f.setTime(60000); assert.equal(await f.check(), 'active'); assert.equal(calls, 2);
-  f.setTime(90000); assert.equal(await f.check(), 'active'); assert.equal(calls, 3);
-  f.setTime(90001); assert.equal(await f.check(), 'unavailable'); assert.equal(calls, 3);
+  f.setTime(89999); assert.equal(await f.check(), 'active'); assert.equal(calls, 3);
+  f.setTime(90000); assert.equal(await f.check(), 'unavailable'); assert.equal(calls, 3);
   assert.equal(f.store.get('opaque-local-key'), f.session);
   available = true; f.setTime(105000);
   assert.equal(await f.check(), 'active'); assert.equal(calls, 4);
@@ -174,4 +174,12 @@ test('backwards wall clock denies access until the checked time is reached', asy
   const f = fixture(async () => { calls++; return json(status()); });
   f.setTime(-1); assert.equal(await f.check(), 'unavailable'); assert.equal(calls, 0);
   f.setTime(0); assert.equal(await f.check(), 'active');
+});
+
+test('a clock rollback inside the cached check window cannot extend receipt grace', async () => {
+  let calls = 0;
+  const f = fixture(async () => { calls++; return json(status()); });
+  f.setTime(20000); assert.equal(await f.check(), 'active');
+  f.setTime(10000); assert.equal(await f.check(), 'unavailable'); assert.equal(calls, 0);
+  f.setTime(20000); assert.equal(await f.check(), 'active');
 });

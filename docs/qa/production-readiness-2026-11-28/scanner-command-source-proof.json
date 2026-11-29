@@ -1,0 +1,107 @@
+{
+  "contract": "accesslobby.scanner-command-cleanup-source-proof.v1",
+  "baseline": "2ef68574b9df37c3f20fe99c10ec7a259b3b5a39",
+  "observedAt": "2026-11-28T22:48:49Z",
+  "sourceRoot": "/workspace/scratch/fdbab9d4eb40/production-scanner-command-cleanup",
+  "actualFailureScope": "Supplied fifth CI report passed source/runtime selection and fresh vulnerability+JavaDB metadata/hash checks; command_failed before first image append. Raw job stderr unavailable.",
+  "exactSourceDefect": {
+    "command": "trivy image",
+    "unsupportedFlag": "include-dev-deps",
+    "cause": "Pinned NewImageCommand explicitly sets IncludeDevDeps=nil; flag registration skips nil. The prior command is invalid for this pinned image CLI. This source proof does not invent the missing actual stderr.",
+    "installedPackageCoverage": "ScanImage disables lockfile analyzers; node-pkg reads installed package.json identities without marking physical packages Dev. Existing installed development packages remain in individual-package coverage. OS/library/list-all/expected packages and every severity/unfixed rule remain.",
+    "allRemainingUsedImageFlagsRegistered": [
+      "cache-dir",
+      "config",
+      "db-repository",
+      "disable-telemetry",
+      "download-db-only",
+      "download-java-db-only",
+      "format",
+      "ignore-unfixed",
+      "ignorefile",
+      "image-src",
+      "java-db-repository",
+      "list-all-pkgs",
+      "output",
+      "pkg-types",
+      "scanners",
+      "severity",
+      "skip-version-check",
+      "timeout"
+    ],
+    "originalHighCriticalUnfixedAndExpectedOsNodeJarChecksUnchanged": true
+  },
+  "sourceMethodIdentity": {
+    "onlyExistingScannerMethodsChanged": [
+      "Audit.command",
+      "Audit.run"
+    ],
+    "newFunction": "command_diagnostic",
+    "allOtherExistingMethodsAstIdentical": true,
+    "strictNodeFromSelectorAstUnchanged": true,
+    "publicationLogicByteIdenticalExceptExactHelperRepin": true
+  },
+  "trivyPrimarySource": {
+    "commit": "3f6334d223b52188324af3b9923b4249cd206652",
+    "checkoutClean": true,
+    "fileSha256": {
+      "pkg/commands/app.go": "0e070cde12d536f4aa6757eabcf306a1f35402658b92632b19e1134a5d0869f4",
+      "pkg/commands/artifact/run.go": "cc0b6298cb08cdb7be49edfa18fcbb604a3861aca2b5336d2bb9a45edfb6a13b",
+      "pkg/flag/options.go": "9975fad920e3e6b8badfb4e5c310d1718f75a5f9582bff5d18c7e974bba2d499",
+      "pkg/flag/global_flags.go": "9d69c5e6f1bbc541ff4b116e35815b4be7f1891b049f8e490e2cb098229cc3d5",
+      "pkg/flag/image_flags.go": "44e8d136a867341d15520314307ce0ec3f3bbdee3b491a154c318ce2c777fb97",
+      "pkg/flag/package_flags.go": "8dc92d601785580217761c70a1582d10a5960c01679177499fc4b3159e832e4d",
+      "pkg/flag/scan_flags.go": "56c94020af2b04d82ffd413fa65af5b15ace65d144914ea96d6bc5c86e0e3575",
+      "pkg/flag/report_flags.go": "d336dd5c7296e8e3b3d81c4af3b8ba1ac161146a07442cff8c45235546b877d3",
+      "pkg/flag/db_flags.go": "5295590906fafc0e5ba7fd80d1ef4723052e0446445ed732447a34887708fb6b",
+      "pkg/flag/vulnerability_flags.go": "611d2b34c6dfb332faaab19ec4c4aea271242543976070687104b30f101bd19c",
+      "pkg/fanal/analyzer/const.go": "c0887c93a9effa78e5cbbb2324ec452277f413c7e4671b13ced9d3aa1a9491b5",
+      "pkg/fanal/analyzer/language/nodejs/pkg/pkg.go": "09413d091867e79c9897254995e6b990ea7f51e7c8e3c73d585f924b59632004",
+      "pkg/dependency/parser/nodejs/packagejson/parse.go": "4d991f89f2f13260d46a07c14972e1cbe362e2de5a7bbb28edafff886a82eaaf",
+      "pkg/scan/local/service.go": "b3b366818c0c1c6e758a2929e4af0f639968a3a37906c4f589861ae6817ca3de"
+    },
+    "urlBase": "https://github.com/aquasecurity/trivy/blob/3f6334d223b52188324af3b9923b4249cd206652/"
+  },
+  "goPrimarySource": {
+    "version": "go1.27.4",
+    "files": [
+      {
+        "url": "https://raw.githubusercontent.com/golang/go/go1.27.4/src/cmd/go/internal/modfetch/fetch.go",
+        "sha256": "17455f1033533264f5c6a4d5254af7e24ec46cc32ad51cb7faca0cfb4d52f717"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/golang/go/go1.27.4/src/cmd/go/internal/clean/clean.go",
+        "sha256": "98613d057bc544f4b7a474570e8b715be004b64254a07e13035280552e003514"
+      }
+    ],
+    "facts": "Default module download makes directories read-only; official clean -modcache invokes modfetch.RemoveAll to repair/remove that configured cache.",
+    "actualCiCleanupCause": "UNPROVEN without stderr; exact unprivileged documented-mode rm refusal reproduced in cleanup-source-repro.json."
+  },
+  "checks": {
+    "focusedSourceTests": 64,
+    "failed": 0,
+    "skipped": 0,
+    "realFailingChildDiagnosticPrivacy": true,
+    "strictWorkflowPatchCheck": true,
+    "onlyBothCleanupRunAndTimeoutChange": true,
+    "yamlAndAllRunBlocksBashSyntax": true
+  },
+  "qualification": {
+    "actualFixedScannerOrDockerExecution": "NOT RUN",
+    "officialGoCleanupExecutedLocally": false,
+    "freshOsNodeJarScansQualified": false,
+    "publishedImagesQualified": false,
+    "productionQualified": false
+  },
+  "worker": {
+    "name": "/root/release_evidence_handoff",
+    "taskIds": [
+      "R4.10",
+      "R6.03"
+    ],
+    "observedStart": "2026-11-28T22:39:52Z",
+    "observedEnd": "2026-11-28T22:48:49Z",
+    "unattendedWaitSeconds": 0,
+    "activeSeconds": 537
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "observedAt": "2026-11-28T22:46:48Z",
+  "scope": "Source and unprivileged synthetic directory-mode reproduction; actual CI cleanup cause not independently established without stderr.",
+  "workflows": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "priorSha256": "aa4f0ab81970343235413c0cfdb1566ae06ad7973e904e70a23311143e8d3394",
+      "proposedSha256": "9a6a75db5e4fd34d76e835bcbc58e2e53638b01a6eb29be4ddfa2c797d43f520",
+      "onlyCleanupStepChanged": true
+    },
+    {
+      "path": ".github/workflows/publish.yml",
+      "priorSha256": "d16510d80df64a389a8b4c9fbf70a7be3e37920a12afee409cac4aeb6a7853f0",
+      "proposedSha256": "ece450061ebbaf81c413815ae1d38d3f3a6d6e768c194323f505c9d0fc303050",
+      "onlyCleanupStepChanged": true
+    }
+  ],
+  "readOnlyModuleCacheReproduction": {
+    "uidIsUnprivileged": true,
+    "moduleDirectoryMode": "0555",
+    "fileMode": "0444",
+    "plainScopedRmRefused": true,
+    "errnoClass": "permission_denied",
+    "actualCiCleanupStderrAvailable": false,
+    "officialGoCleanupExecutedLocally": false
+  }
+}

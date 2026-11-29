@@ -1,6 +1,7 @@
+import type { AuthenticatedSubject } from './auth.js';
 import { createHash, randomBytes } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
-import { ApplicationError, exactApplicationUrl, type ApplicationPlatform } from './applications.js';
+import { ApplicationError, currentGrantOwnerAuthentication, exactApplicationUrl, type ApplicationPlatform } from './applications.js';
 import { applicationConfigurationHash, type ReviewApplicationRow } from './application-reviews.js';
 import { validId } from './organizations.js';
 import { proofHost, proofValue } from './origin-proof.js';
@@ -52,30 +53,40 @@ function result(app: ReviewApplicationRow, changed: boolean) {
 export class ApplicationLifecycleStore {
   constructor(private readonly pool: Pool) {}
 
-  async detail(owner: string, appId: string) {
+  async detail(owner: string, appId: string, auth?: AuthenticatedSubject) {
     if (!validId(owner) || !validId(appId)) return fail(404, 'application_not_found');
-    const found = await this.pool.query<ReviewApplicationRow>(`SELECT a.* FROM applications a
-      JOIN persons p ON p.id = a.owner_person_id
-      WHERE a.id = $1 AND a.owner_person_id = $2 AND p.status = 'active'`, [appId, owner]);
-    const app = found.rows[0];
-    if (!app) return fail(404, 'application_not_found');
-    const hash = applicationConfigurationHash(app);
-    const review = await this.pool.query<{ decision: 'approved' | 'rejected' }>(`SELECT decision FROM application_reviews
-      WHERE application_id = $1 AND configuration_hash = $2 ORDER BY id DESC LIMIT 1`, [appId, hash]);
-    return { contract: applicationLifecycleContract, application: {
-      id: app.id, clientId: app.client_id, name: app.name, platform: app.platform, status: app.status, trustClass: app.trust_class,
-      redirectUri: app.redirect_uri, logoutUri: app.logout_uri, backchannelLogoutUri: app.backchannel_logout_uri,
-      visibility: app.visibility, admission: app.admission, originVerificationHost: proofHost(app.redirect_uri),
-      originVerificationValue: proofValue(app.origin_challenge), originVerifiedAt: app.origin_verified_at?.toISOString() ?? null,
-      configurationHash: hash, reviewDecision: review.rows[0]?.decision ?? null,
-    } };
+    const db = await this.pool.connect();
+    try {
+      await db.query('BEGIN');
+      await db.query("SET LOCAL statement_timeout='5000ms'");
+      const found = await db.query<ReviewApplicationRow>(`SELECT a.* FROM applications a
+        JOIN persons p ON p.id = a.owner_person_id
+        WHERE a.id = $1 AND a.owner_person_id = $2 AND p.status = 'active' FOR SHARE OF a`, [appId, owner]);
+      const app = found.rows[0];
+      if (!app) return fail(404, 'application_not_found');
+      await this.authenticate(db, owner, auth);
+      const hash = applicationConfigurationHash(app);
+      const review = await db.query<{ decision: 'approved' | 'rejected' }>(`SELECT decision FROM application_reviews
+        WHERE application_id = $1 AND configuration_hash = $2 ORDER BY id DESC LIMIT 1`, [appId, hash]);
+      const response = { contract: applicationLifecycleContract, application: {
+        id: app.id, clientId: app.client_id, name: app.name, platform: app.platform, status: app.status, trustClass: app.trust_class,
+        redirectUri: app.redirect_uri, logoutUri: app.logout_uri, backchannelLogoutUri: app.backchannel_logout_uri,
+        visibility: app.visibility, admission: app.admission, originVerificationHost: proofHost(app.redirect_uri),
+        originVerificationValue: proofValue(app.origin_challenge), originVerifiedAt: app.origin_verified_at?.toISOString() ?? null,
+        configurationHash: hash, reviewDecision: review.rows[0]?.decision ?? null,
+      } };
+      await this.authenticate(db, owner, auth);
+      await db.query('COMMIT');
+      return response;
+    } catch (error) { await db.query('ROLLBACK'); throw error; }
+    finally { db.release(); }
   }
 
-  edit(owner: string, appId: string, value: unknown) { return this.mutate(owner, appId, 'edit', value); }
-  cancel(owner: string, appId: string, value: unknown) { return this.mutate(owner, appId, 'cancel', value); }
-  resubmit(owner: string, appId: string, value: unknown) { return this.mutate(owner, appId, 'resubmit', value); }
+  edit(owner: string, appId: string, value: unknown, auth?: AuthenticatedSubject) { return this.mutate(owner, appId, 'edit', value, auth); }
+  cancel(owner: string, appId: string, value: unknown, auth?: AuthenticatedSubject) { return this.mutate(owner, appId, 'cancel', value, auth); }
+  resubmit(owner: string, appId: string, value: unknown, auth?: AuthenticatedSubject) { return this.mutate(owner, appId, 'resubmit', value, auth); }
 
-  private async mutate(owner: string, appId: string, action: Action, value: unknown) {
+  private async mutate(owner: string, appId: string, action: Action, value: unknown, auth?: AuthenticatedSubject) {
     if (!validId(owner) || !validId(appId)) return fail(404, 'application_not_found');
     const body = input(value, action);
     const edit = action === 'edit' ? editable(body) : null;
@@ -85,6 +96,7 @@ export class ApplicationLifecycleStore {
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN');
+      await db.query("SET LOCAL statement_timeout='5000ms'");
       // Review and private activation also lock the application before its owner.
       const found = await db.query<ReviewApplicationRow>('SELECT * FROM applications WHERE id = $1 FOR UPDATE', [appId]);
       let app = found.rows[0];
@@ -92,11 +104,13 @@ export class ApplicationLifecycleStore {
       // Same owner lock as request() keeps the ten-pending quota serialized.
       const person = await db.query<{ status: string }>('SELECT status FROM persons WHERE id = $1 FOR UPDATE', [owner]);
       if (person.rows[0]?.status !== 'active') return fail(403, 'identity_suspended');
+      await this.authenticate(db, owner, auth);
       const previous = await db.query<{ mutation_hash: string }>(`SELECT mutation_hash FROM application_lifecycle_commands
         WHERE application_id = $1 AND actor_person_id = $2 AND action = $3 AND expected_configuration_hash = $4`,
       [appId, owner, action, body.expectedConfigurationHash]);
       if (previous.rows[0]) {
         if (previous.rows[0].mutation_hash !== mutationHash) return fail(409, 'application_mutation_conflict');
+        await this.authenticate(db, owner, auth);
         await db.query('COMMIT');
         return result(app, false);
       }
@@ -126,10 +140,18 @@ export class ApplicationLifecycleStore {
       }
       app = updated.rows[0]!;
       await this.record(db, app, owner, action, body, mutationHash);
+      await this.authenticate(db, owner, auth);
       await db.query('COMMIT');
       return result(app, true);
     } catch (error) { await db.query('ROLLBACK'); throw error; }
     finally { db.release(); }
+  }
+
+  private async authenticate(db: PoolClient, owner: string, auth?: AuthenticatedSubject) {
+    const person = (await db.query<{ status: string; session_not_before: string }>(
+      'SELECT status,session_not_before FROM persons WHERE id=$1 FOR SHARE', [owner])).rows[0];
+    if (!person) return fail(403, 'application_owner_unavailable');
+    await currentGrantOwnerAuthentication(db, owner, person, auth);
   }
 
   private async record(db: PoolClient, app: ReviewApplicationRow, owner: string, action: Action,

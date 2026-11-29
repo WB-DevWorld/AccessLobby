@@ -1,0 +1,158 @@
+{
+  "contract": "accesslobby.iam-2682-compatibility-finite-review.v1",
+  "reviewer": "/root/iam_patch_compatibility_review",
+  "baseline": "a6d95e0a45a292c79b7b20613478f1a4cc9f6053",
+  "commit": "c54bd04e04a47dd6f183770fe5d52b3734962504",
+  "status": "PASS within finite frozen-source/component-evidence scope; release HOLD unchanged",
+  "scope": "NEW26.8.2 temporary private-provision authority, native MFA flow ancestry and separate pre-upgrade two-store rollback; not broad production/security approval",
+  "manifestSha256": "97d164dece2cc03a603ced81a852b23e73bbad8ca0d883e7b7162512818aa9ae",
+  "frozenFiles": [
+    {
+      "path": "docs/qa/production-readiness-2026-11-28/iam-security-patch-candidate.json",
+      "sha256": "da872e24b5136d142fd574b30ba7fc98808b71c57c7f4526a3fe0e6dc6c968b7"
+    },
+    {
+      "path": "docs/qa/production-readiness-2026-11-28/native-iam-26.7.4-to-26.8.2-upgrade-component.json",
+      "sha256": "c6b91a3ae21e7cf46440d64d3bba0e3799a187f1241a5423581b4da822d5dd29"
+    },
+    {
+      "path": "docs/qa/production-readiness-2026-11-28/native-iam-26.8.2-human-component.json",
+      "sha256": "dacc85aa63ee8c57d8c81e59880c3f49d7d2c6cc33435fc9031ea82c2724dd53"
+    },
+    {
+      "path": "docs/qa/production-readiness-2026-11-28/native-iam-26.8.2-mfa-component.json",
+      "sha256": "59538aef252176618b25cf7b4041ceb636162c834d2442e33552bbfe613a1831"
+    },
+    {
+      "path": "docs/qa/production-readiness-2026-11-28/native-iam-26.8.2-pre-fix-failures.json",
+      "sha256": "3d75e7db359e4707357c26ea5d21f35e15fc5954c9c2a746128883bad583364a"
+    },
+    {
+      "path": "docs/qa/production-readiness-2026-11-28/native-iam-26.8.2-private-provision-component.json",
+      "sha256": "dfad83a816f5bff1a8d7e6bf78a372d755e52f19195ba2d82643e011d3990403"
+    },
+    {
+      "path": "docs/runbooks/iam-security-upgrade.md",
+      "sha256": "b46cf9391d364026e01ad7216ffaa2a5176e530b83934f5cf582760d0efa5c3e"
+    },
+    {
+      "path": "docs/runbooks/privileged-mfa.md",
+      "sha256": "9f8f7fa8318cdbbc62683d6efed37447fdf7d23609ce982c6986b386b8714a0a"
+    },
+    {
+      "path": "infra/keycloak/Dockerfile",
+      "sha256": "2988d03a6d364b644de3e315a1c0776aa21d7183ebdaf0873a1a1fc17b924aaa"
+    },
+    {
+      "path": "infra/keycloak/themes/accesslobby/login/register.ftl",
+      "sha256": "8508ffe2c71f42511ebb0f155f048805a95c170f6602e97c79a58e0483fea870"
+    },
+    {
+      "path": "infra/private-iam/privileged_mfa.py",
+      "sha256": "d2992e000576041a7b6cffe776cde08ecef511838549066c73ee35b4ff984d9d"
+    },
+    {
+      "path": "infra/private-iam/test_privileged_mfa.py",
+      "sha256": "b7edc82d97429c088e201551d5fc82065e2c81dbd43acc5284cf3d3107b33458"
+    },
+    {
+      "path": "infra/scripts/iam-database-recovery-storage.py",
+      "sha256": "aae739c0935acdf2af542352e276ee2ee48e388c21d8f798fd6f96fe244fd796"
+    },
+    {
+      "path": "infra/scripts/iam-database-recovery-storage.test.py",
+      "sha256": "ff2f77190acfa06569a65c1bc10f4ac8d940d902ab6c22e804b135d358dc2703"
+    },
+    {
+      "path": "infra/scripts/iam-database-recovery.mjs",
+      "sha256": "e4b7c6ce8d249b9c42e3d3d5c1fe35d4b97887601a628442146cb4d96723ea3e"
+    },
+    {
+      "path": "infra/scripts/iam-database-recovery.test.mjs",
+      "sha256": "5ffdd939132b4cab208972acffd757ea228ba666862eef041ed82f53f281807f"
+    },
+    {
+      "path": "infra/scripts/iam-human-mail-capture.mjs",
+      "sha256": "824f7d3163b577481039c20c430374d5b6ac60f46d909391dc7139fdd1177bd4"
+    },
+    {
+      "path": "infra/scripts/iam-human-mail-capture.test.mjs",
+      "sha256": "739a240621a81d41c06d8836e26a6eb443c3f17160adf9940022e32965e1e19b"
+    },
+    {
+      "path": "infra/scripts/iam-human-recovery-smoke.mjs",
+      "sha256": "61b51e673cc6f62d0dc069a4e58085f11d1f8ad55341c7c6d0b39e90f6ee239b"
+    },
+    {
+      "path": "infra/scripts/iam-private-client-token-smoke.mjs",
+      "sha256": "618cfe23f269d3c78118056a0be9107eb3d4c8deb1eeee57f6fbef1a8cc317ba"
+    },
+    {
+      "path": "infra/scripts/iam-privileged-mfa-smoke.mjs",
+      "sha256": "cf7bd78f613a59bdf48895ae246159c4df6e488a1bc2d5e2d64755d3dda75c92"
+    },
+    {
+      "path": "infra/scripts/private-client-token.mjs",
+      "sha256": "27e4b38b20294b186e9eec99db04d93498923a0c76055adf30a395df8a88170a"
+    },
+    {
+      "path": "infra/scripts/private-client-token.test.mjs",
+      "sha256": "aa6b541e04583e53350135ca6de8cead87c6ef58aeaee9452b1a61166a93407a"
+    },
+    {
+      "path": "infra/scripts/test_keycloak_theme.py",
+      "sha256": "4b0105aacd76590667d82a774334a4dab2252d056674b1e13ea549181a15507d"
+    }
+  ],
+  "checks": {
+    "frozen24HashesMatch": true,
+    "exactCommitAndCleanWorktree": true,
+    "focusedTests": {
+      "passed": 51,
+      "failed": 0,
+      "skipped": 0,
+      "groups": {
+        "privateTokenRecoveryAndMailJavascript": 24,
+        "privateMfaPolicy": 14,
+        "theme": 8,
+        "recoveryStorage": 5
+      }
+    },
+    "outsideCiNewPrivateEntrypoint": {
+      "refused": true,
+      "failurePhase": "prerequisites",
+      "imageNotSelected": true,
+      "cleanupPassed": true
+    },
+    "actualCandidateDockerExecutedByReviewer": false,
+    "liveChanges": false,
+    "sourceEdits": false
+  },
+  "findings": [],
+  "reviewBasis": [
+    "Temporary service remains on a fixed protected internal endpoint with unpredictable owned client identity; no connected consumer receives service-account/admin scope or management roles.",
+    "New native kc-admin-api scope and Admin API audience are verified with the expected issuer/RS256 signature and required claims; subject/authorized-client/exact4realm-management roles and current <=120second signed lifetime are checked before callback. Requested lifetime remains90seconds and refresh is refused.",
+    "Additional manage-realm authority is explicitly disclosed as realm-wide, temporary and confined to the trusted private operator process. Success/refusal cleanup remains in finally; cleanup failure cannot yield accepted completion. Native7 evidence includes deleted-token401 while signature/expiry are still current.",
+    "Copied primary is changed only from owned nonbuilt-in top-level copy into an exact non-top-level child. Its original execution/configuration shape, wrapper cookie/authentication order, native LoA1/LoA2 conditions and required fresh OTP remain checked. Realm default browser/registration/reset bindings remain unchanged.",
+    "Recovery accepts distinct immutable IDs and fixed observed before26.7.4/after26.8.2 versions. Both writers stop before authenticated encrypted capture. Candidate and rollback database pairs restore from the same pre-upgrade archives; old engine opens only the separate rollback pair, never the migrated candidate.",
+    "Recovery inventories honestly cover table counts and column definitions; critical subject/person/client/native-role/operator-grant/signing-key continuity is separately checked by genuine fresh authentication and readbacks.",
+    "Native human14/MFA13/private7/upgrade16 reports retain corrected failures and explicitly declare official-distribution/component, dirty-A6 baseline and no final-image/live/production acceptance. Final51source checks independently pass against the frozen files."
+  ],
+  "integrationConditions": [
+    "CI must explicitly supply the independently verified pinned old baseline image ID; absent input intentionally selects a same-version restore, not an upgrade. Root prepared mandatory baseline wiring.",
+    "New native private provisioning smoke requires an unoccupied loopback8080 and must run before the persistent CI IAM instance.",
+    "Existing legacy managed MFA copies still marked top-level are deliberately refused; protected inspection/qualified migration is required before any affected live rollout.",
+    "The official26.8.2-3 image remains an intermediate HOLD candidate for Guava/SQLite and exact-image/security/native/compiledAPI/live gates. This review does not select it or approve a custom distribution."
+  ],
+  "limitations": [
+    "No localDocker image execution, vulnerability clearance, actual live database or current deployed-runtime observation was performed.",
+    "Author native component reports were inspected/hash-bound, not independently rerun wholesale; their official-distribution provenance does not become final frozen-image evidence.",
+    "Initial reviewer unittest module invocation used an invalid import path for the hyphenated private-iam directory. Correct discovery then passed14; standalone theme8passed. This was a reviewer command error, not a source-test failure."
+  ],
+  "observedActiveInterval": {
+    "start": "2026-11-29T01:12:55Z",
+    "end": "2026-11-29T01:16:15Z",
+    "whollyUnattendedIntervals": []
+  },
+  "productionApproved": false
+}

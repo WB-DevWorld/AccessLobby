@@ -1,0 +1,40 @@
+{
+  "contract": "accesslobby.readiness-release-selection.v1",
+  "source": "3ac2df7db0131b7f5c9fedce7b6b574d5b1f3891",
+  "tree": "99f520abb5a344bae97dec365af299468656adc3",
+  "qualifiedHead": "6bc60426155baa821bd45b189bef112dc85f5a54",
+  "headChecks": "15/15 PASS",
+  "mainCheckRecords": "16/16 PASS",
+  "publicationRun": 46179410477,
+  "publicationJob": 141085347111,
+  "published": {
+    "api": "ghcr.io/wb-devworld/accesslobby-api@sha256:5aa11a834c7a991b75e64bcae3216785d50560cb7bf09266610097eaad355952",
+    "web": "ghcr.io/wb-devworld/accesslobby-web@sha256:18ca098c9304a3d3a2971193e6ba5b0e2c8899d4f6cefb373f47594fb547c31b",
+    "disposableConsumer": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:3dab3c2e55b37168af914d0d1c2dddc69683c75f425cf50dee072fef9bb304e3"
+  },
+  "promotionStatus": "HOLD: successor required for observed queued-authentication fixes",
+  "newMigrations": [],
+  "apiBeforeWeb": true,
+  "rollbackWebBeforeApi": true,
+  "newReceiptCookieRequiresFreshAuthenticationInOlderWeb": true,
+  "doNotPromotePublishedIamOrGateway": true,
+  "liveObservationProvenance": "Cursor20595397 plus fresh public live/ready at2026-11-28T20:55:07Z in docs/qa/production-readiness-2026-11-28/public-health.json; health/source only",
+  "reportedLive": {
+    "source": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+    "api": "ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada",
+    "web": "ghcr.io/wb-devworld/accesslobby-web@sha256:f6d9fce02f4d21a5dfd7528fefe8d4211c829b0870c95e005aa8dc1ffe0db7fb"
+  },
+  "productionReady": false,
+  "productionPromoted": false,
+  "successorCandidate": {
+    "branch": "feat/production-readiness-batch1",
+    "source": "exact PR head/Actions checkout; not yet qualified or published",
+    "promotion": "HOLD pending exact CI/native/image and actual host evidence",
+    "operatorMfaDefault": false,
+    "runtimeBaseChanges": [
+      "Node24.22.3 API/web/consumer",
+      "NGINX1.31.10 gateway; separate selected qualified gateway rollout required"
+    ],
+    "newMigrations": []
+  }
+}

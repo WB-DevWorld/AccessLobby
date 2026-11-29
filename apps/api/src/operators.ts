@@ -77,7 +77,9 @@ export class OperatorStore {
           [personId, auth.issuer, auth.subject]);
         const ended = await db.query(`SELECT 1 FROM revoked_oidc_sessions
           WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()`, [auth.issuer, auth.sid]);
-        if (!link.rowCount || ended.rowCount) return fail(401, 'session_ended');
+        if (!link.rowCount || ended.rowCount || auth.expiresAt! <= Math.floor(Date.now() / 1000)) {
+          return fail(401, 'session_ended');
+        }
       };
       await authenticate();
       const result = await work(db);
@@ -103,11 +105,15 @@ export class OperatorStore {
     return roles;
   }
 
-  async access(personId: string) {
-    const roles = await this.require(personId, 'read');
-    return { contract: operatorContract, roles, capabilities: { read: true as const,
-      reviewApplications: roles.includes('application_reviewer'), managePeople: roles.includes('identity_operator'),
-      activateApplications: roles.includes('application_operator') } };
+  async access(personId: string, auth?: AuthenticatedSubject) {
+    return this.read(personId, async db => {
+      const found = await db.query<{ role: OperatorRole }>(`SELECT role FROM platform_operator_roles
+        WHERE person_id=$1 AND revoked_at IS NULL ORDER BY role`, [personId]);
+      const roles = found.rows.map(row => row.role).filter(validOperatorRole);
+      return { contract: operatorContract, roles, capabilities: { read: true as const,
+        reviewApplications: roles.includes('application_reviewer'), managePeople: roles.includes('identity_operator'),
+        activateApplications: roles.includes('application_operator') } };
+    }, auth);
   }
 
   async people(actorId: string, query?: unknown, after?: unknown, status?: unknown, auth?: AuthenticatedSubject) {

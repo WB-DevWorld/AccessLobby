@@ -1,0 +1,151 @@
+{
+  "contract": "accesslobby.dependency-qualification.v1",
+  "observedAt": "2026-11-28T20:12:20.646152+00:00",
+  "source": "b4229cc1839a73b3cb36accff7e77a2d037c3bdf",
+  "dirtyCandidate": true,
+  "lockSha256": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff",
+  "registry": "https://registry.npmjs.org",
+  "auditor": {
+    "pnpm": "11.25.0",
+    "node": "24.22.3",
+    "ciPnPmPin": "11.19.0"
+  },
+  "auditIgnores": false,
+  "ignoreRegistryErrors": false,
+  "commands": [
+    {
+      "command": "pnpm audit --prod --json",
+      "startedAt": "2026-11-28T19:57:48.416729Z",
+      "completedAt": "2026-11-28T19:57:53.285872Z",
+      "exitCode": 0,
+      "result": "PASS",
+      "entries": 168,
+      "high": 0,
+      "critical": 0,
+      "allSeverities": 0,
+      "evidence": "node-audit-production.json"
+    },
+    {
+      "command": "pnpm audit --json",
+      "startedAt": "2026-11-28T19:59:21.225265Z",
+      "completedAt": "2026-11-28T19:59:26.521981Z",
+      "exitCode": 0,
+      "result": "PASS",
+      "entries": 206,
+      "high": 0,
+      "critical": 0,
+      "allSeverities": 0,
+      "evidence": "node-audit-full-lock.json"
+    },
+    {
+      "command": "pnpm audit signatures --prod --json",
+      "startedAt": "2026-11-28T20:01:06.710021Z",
+      "completedAt": "2026-11-28T20:01:18.303016Z",
+      "exitCode": 0,
+      "result": "PASS",
+      "audited": 168,
+      "verified": 168,
+      "invalid": 0,
+      "missing": 0,
+      "evidence": "node-signatures-production.json"
+    },
+    {
+      "command": "pnpm audit signatures --json",
+      "startedAt": "2026-11-28T20:06:24.681845Z",
+      "completedAt": "2026-11-28T20:06:35.346142Z",
+      "exitCode": 0,
+      "result": "PASS",
+      "audited": 206,
+      "verified": 206,
+      "invalid": 0,
+      "missing": 0,
+      "evidence": "node-signatures-full-lock.json"
+    }
+  ],
+  "auditEnvironment": {
+    "registryExplicit": true,
+    "userConfig": "/dev/null",
+    "globalConfig": "/dev/null",
+    "fetchRetries": 0,
+    "publicRegistryCredentialsAdded": false
+  },
+  "runtimeFindings": [
+    {
+      "component": "Node.js",
+      "declared": "24.19.0",
+      "fixedTarget": "24.22.3",
+      "severity": "HIGH upstream advisories",
+      "scope": "Dockerfile/CI runtime version finding, not a container scan or proof of application exploitability",
+      "advisories": [
+        "CVE-2026-105482",
+        "CVE-2026-105483",
+        "CVE-2026-106069",
+        "CVE-2026-106072",
+        "CVE-2026-111497",
+        "CVE-2026-123863",
+        "CVE-2026-123864",
+        "CVE-2026-123865",
+        "CVE-2026-123866",
+        "CVE-2026-123872",
+        "CVE-2026-123874",
+        "CVE-2026-126051"
+      ],
+      "sourceUrls": [
+        "https://nodejs.org/en/blog/vulnerability/october-2026-security-releases",
+        "https://nodejs.org/en/blog/vulnerability/november-2026-security-releases",
+        "https://nodejs.org/en/blog/release/v24.22.3"
+      ],
+      "state": "PROPOSED FIX; root owns application and validation"
+    },
+    {
+      "component": "NGINX",
+      "declared": "1.31.6-alpine-slim",
+      "fixedTarget": "1.31.10-alpine-slim",
+      "severity": "Not independently assigned here",
+      "scope": "Upstream affected-version matches; current gateway source lacks several required protocol/directive features; deployment/image applicability unmeasured",
+      "representativeAdvisories": [
+        "CVE-2026-93479",
+        "CVE-2026-123634",
+        "CVE-2026-132779"
+      ],
+      "affectedRanges": [
+        "1.31.2-1.31.6",
+        "0.6.18-1.31.8",
+        "1.21.4-1.31.9"
+      ],
+      "sourceUrls": [
+        "https://nginx.org/en/security_advisories.html",
+        "https://nginx.org/2026.html"
+      ],
+      "state": "PROPOSED maintenance fix; root owns application and validation"
+    }
+  ],
+  "scannerAvailability": {
+    "docker": false,
+    "podman": false,
+    "trivy": false,
+    "grype": false,
+    "syft": false,
+    "osv-scanner": false,
+    "semgrep": false,
+    "cosign": false
+  },
+  "unrunScopes": [
+    "OS and native libraries inside actual images",
+    "Keycloak Java/JRE and UBI packages",
+    "PHP/composer current advisory audit",
+    "PostgreSQL image contents",
+    "Deployed artifacts and private companion image",
+    "Pinned source-built scanner CI job"
+  ],
+  "releaseGate": "PARTIAL: Node audits/signatures pass, runtime correction and actual image qualification remain separate gates",
+  "productionSecurityApproval": false,
+  "scannerExecutedLocally": false,
+  "sharedFilesModified": false,
+  "evidenceSha256": {
+    "node-signatures-full-lock.json": "f6c5a84f88c38515153a8dd5f427c95c30e8eddf73b3e8f2b2e59dabe7c7e40b",
+    "node-audit-full-lock.json": "6cad083bd29379a1257b661468594384865b2b616d40ae9016e3f5dcf6dcd50d",
+    "node-audit-production.json": "a67e405ceb4b1590dd6670a54a5dfed2c1d158ee216e81ef1e1edd2aaea51e2e",
+    "node-signatures-production.json": "6f4f722e4e2e1ba19295f061b62d41f91d2cac47f8f8ad148533f7238def0f9a"
+  }
+}

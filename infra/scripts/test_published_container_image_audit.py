@@ -1,0 +1,494 @@
+"""Source-only trust/parser/orchestration tests; no network, Docker or scanner."""
+from copy import deepcopy
+from contextlib import redirect_stdout
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import stat
+import tempfile
+import unittest
+from unittest.mock import patch
+import urllib.error
+import warnings
+import zipfile
+
+from infra.scripts import published_container_image_audit as audit
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE, TREE = "a" * 40, "b" * 40
+DIGEST, IMAGE = "sha256:" + "c" * 64, "sha256:" + "d" * 64
+SECRET = "private-github-token-never-export"
+
+
+def workflow_run(name="Publish immutable IAM image", path=".github/workflows/publish-iam.yml",
+                 event="workflow_run", run_id=30, attempt=2, complete=True):
+    return {"id": run_id, "run_attempt": attempt, "name": name, "path": path, "event": event,
+        "head_sha": SOURCE, "head_branch": "main", "repository": {"full_name": audit.REPOSITORY, "id": 1},
+        "head_repository": {"full_name": audit.REPOSITORY, "id": 1},
+        "status": "completed" if complete else "in_progress", "conclusion": "success" if complete else None,
+        "run_started_at": "2026-11-28T21:00:00Z", "updated_at": "2026-11-28T21:05:00Z"}
+
+
+def manifest():
+    return {"contract": "accesslobby.iam-publication.v1", "repository": audit.REPOSITORY,
+        "sourceSha": SOURCE, "sourceTree": TREE,
+        "upstream": {"workflow": "Keycloak theme", "event": "push", "branch": "main", "runId": 20, "attempt": 1},
+        "publisher": {"workflowPath": ".github/workflows/publish-iam.yml", "job": "iam-image", "runId": 30, "attempt": 2},
+        "image": {"role": "iam", "repository": audit.REPOSITORIES["iam"], "digest": DIGEST},
+        "dockerfileSha256": audit.scanner.sha256(ROOT / "infra/keycloak/Dockerfile"),
+        "publisherWorkflowSha256": audit.scanner.sha256(ROOT / ".github/workflows/publish-iam.yml"),
+        "liveIamSelected": False}
+
+
+def archive(contents=None, *, filename="iam-publication.json", extra=False, mode=None):
+    if contents is None:
+        contents = json.dumps(manifest()).encode()
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as value:
+        entry = zipfile.ZipInfo(filename)
+        if mode is not None:
+            entry.create_system = 3
+            entry.external_attr = mode << 16
+        value.writestr(entry, contents)
+        if extra:
+            value.writestr("other.json", "{}")
+    data = output.getvalue()
+    metadata = {"id": 99, "name": "accesslobby-iam-publication-2", "expired": False,
+        "created_at": "2026-11-28T21:04:00Z",
+        "size_in_bytes": len(data), "digest": "sha256:" + hashlib.sha256(data).hexdigest(),
+        "workflow_run": {"id": 30, "head_sha": SOURCE, "head_branch": "main", "repository_id": 1, "head_repository_id": 1}}
+    return data, metadata
+
+
+def single_manifest():
+    return {"schemaVersion": 2, "config": {"digest": IMAGE}, "layers": [{"digest": DIGEST}]}
+
+
+def index_manifest():
+    return {"schemaVersion": 2, "manifests": [
+        {"digest": DIGEST, "platform": {"os": "linux", "architecture": "amd64"}},
+        {"digest": "sha256:" + "e" * 64, "platform": {"os": "unknown", "architecture": "unknown"},
+         "annotations": {"vnd.docker.reference.type": "attestation-manifest", "vnd.docker.reference.digest": DIGEST}}]}
+
+
+class RunTests(unittest.TestCase):
+    def validate(self, value, **kwargs):
+        return audit.run_metadata(value, name="Publish immutable IAM image", path=".github/workflows/publish-iam.yml",
+                                  event="workflow_run", source=SOURCE, **kwargs)
+
+    def test_exact_run_attempt_source_and_repository_provenance(self):
+        result = self.validate(workflow_run(), attempt=2)
+        self.assertEqual(result["runId"], 30)
+        self.assertEqual(result["sourceSha"], SOURCE)
+
+    def test_fork_pr_other_source_branch_path_failure_and_bad_identity_refuse(self):
+        changes = [lambda x: x["head_repository"].update(full_name="someone/fork"),
+                   lambda x: x.update(event="pull_request"), lambda x: x.update(head_sha="f" * 40),
+                   lambda x: x.update(head_branch="feature"), lambda x: x.update(path=".github/workflows/other.yml"),
+                   lambda x: x.update(conclusion="failure"), lambda x: x.update(run_attempt=True),
+                   lambda x: x["head_repository"].update(id=2)]
+        for change in changes:
+            value = workflow_run(); change(value)
+            with self.assertRaises(audit.scanner.Refusal):
+                self.validate(value)
+        with self.assertRaises(audit.scanner.Refusal):
+            self.validate(workflow_run(), attempt=3)
+
+    def test_in_progress_is_allowed_only_for_current_app_publisher(self):
+        value = workflow_run(complete=False)
+        self.validate(value, completed=False)
+        with self.assertRaises(audit.scanner.Refusal):
+            self.validate(value)
+
+    def test_digest_is_exact_sha_not_moving_tag_or_foreign_repository(self):
+        for value in ("latest", "sha-main", "ghcr.io/other@" + DIGEST, "SHA256:" + "c" * 64, None):
+            with self.assertRaises(audit.scanner.Refusal):
+                audit.digest(value)
+        self.assertEqual(audit.digest(DIGEST), DIGEST)
+
+    def test_local_execution_refuses_before_network_docker_or_scanner(self):
+        output = io.StringIO()
+        with patch.dict(os.environ, {}, clear=True), patch.object(audit.sys, "argv", ["audit"]), \
+             patch.object(audit.urllib.request.OpenerDirector, "open", side_effect=AssertionError("no network")), \
+             patch.object(audit.subprocess, "run", side_effect=AssertionError("no process")), redirect_stdout(output):
+            self.assertEqual(audit.main(), 1)
+        self.assertEqual(json.loads(output.getvalue())["reason"], "disposable_github_ci_required")
+
+
+class ArchiveTests(unittest.TestCase):
+    def test_exact_digest_and_single_small_json_entry(self):
+        data, metadata = archive()
+        value, archive_digest, manifest_digest = audit.unpack_manifest(data, metadata)
+        self.assertEqual(value, manifest())
+        self.assertEqual(archive_digest, metadata["digest"])
+        self.assertEqual(len(manifest_digest), 64)
+
+    def test_corrupt_hash_expired_size_or_missing_digest_refuse(self):
+        data, metadata = archive()
+        for change in (lambda x: x.update(digest="sha256:" + "f" * 64), lambda x: x.update(expired=True),
+                       lambda x: x.update(size_in_bytes=True), lambda x: x.update(size_in_bytes=len(data) + 1),
+                       lambda x: x.pop("digest")):
+            item = deepcopy(metadata); change(item)
+            with self.assertRaises(audit.scanner.Refusal):
+                audit.unpack_manifest(data, item)
+
+    def test_no_extra_path_symlink_directory_or_oversized_inflate(self):
+        cases = [{"filename": "../iam-publication.json"}, {"extra": True},
+                 {"mode": stat.S_IFLNK | 0o777}, {"mode": stat.S_IFDIR | 0o755},
+                 {"contents": b"x" * (audit.MAX_MANIFEST + 1)}]
+        for options in cases:
+            data, metadata = archive(**options)
+            with self.assertRaises(audit.scanner.Refusal):
+                audit.unpack_manifest(data, metadata)
+
+    def test_duplicate_keys_and_nonfinite_json_refuse(self):
+        for raw in (b'{"a":1,"a":2}', b'{"value":NaN}'):
+            data, metadata = archive(raw)
+            with self.assertRaises(audit.scanner.Refusal):
+                audit.unpack_manifest(data, metadata)
+
+    def test_manifest_binds_upstream_build_output_source_tree_and_independent_publisher_attempt(self):
+        context = {"sourceSha": SOURCE}
+        publisher = {"runId": 30, "attempt": 2}
+        with patch.object(audit, "git", return_value=TREE):
+            self.assertEqual(audit.iam_manifest(manifest(), context, publisher, ROOT)["image"]["digest"], DIGEST)
+            for change in (lambda x: x.update(sourceSha="f" * 40), lambda x: x.update(liveIamSelected=True),
+                           lambda x: x["publisher"].update(attempt=1), lambda x: x["upstream"].update(event="pull_request"),
+                           lambda x: x["image"].update(repository="ghcr.io/other/image"),
+                           lambda x: x.update(sourceTree="f" * 40), lambda x: x.update(extra=SECRET)):
+                value = manifest(); change(value)
+                with self.assertRaises(audit.scanner.Refusal):
+                    audit.iam_manifest(value, context, publisher, ROOT)
+
+
+class Response:
+    def __init__(self, value):
+        self.value, self.status = value, 200
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        pass
+    def read(self, limit):
+        return self.value[:limit]
+    def close(self):
+        pass
+
+
+class HttpTests(unittest.TestCase):
+    def test_artifact_redirect_never_forwards_api_authorization_to_signed_storage(self):
+        api = audit.GitHub(SECRET)
+        calls = []
+        class Opener:
+            def open(self, request, **kwargs):
+                calls.append(request)
+                if len(calls) == 1:
+                    raise urllib.error.HTTPError(request.full_url, 302, "redirect", {
+                        "Location": "https://productionresultssa1.blob.core.windows.net/artifact?sig=private-signed-url"}, io.BytesIO())
+                return Response(b"bounded zip bytes")
+        api.opener = Opener()
+        self.assertEqual(api.archive(99), b"bounded zip bytes")
+        self.assertEqual(calls[0].get_header("Authorization"), "Bearer " + SECRET)
+        self.assertEqual(calls[0].host, "api.github.com")
+        self.assertIsNone(calls[1].get_header("Authorization"))
+        self.assertIsNone(calls[1].get_header("Cookie"))
+        self.assertNotIn(SECRET, calls[1].full_url)
+
+    def test_non_api_route_and_untrusted_storage_redirect_refuse(self):
+        api = audit.GitHub(SECRET)
+        for path in ("https://evil.test", "/repos/other/repo/actions/runs/1", audit.API_PREFIX + "../other"):
+            with self.assertRaises(audit.scanner.Refusal):
+                api._request(path)
+        for url in ("http://productionresultssa1.blob.core.windows.net/a", "https://127.0.0.1/private",
+                    "https://user:pass@productionresultssa1.blob.core.windows.net/a", "https://evil.test/a"):
+            with self.assertRaises(audit.scanner.Refusal):
+                audit.storage_url(url)
+
+    def test_api_read_errors_and_missing_token_never_echo_private_values(self):
+        for value in (None, "", SECRET + "\n"):
+            with self.assertRaises(audit.scanner.Refusal) as result:
+                audit.GitHub(value)
+            self.assertNotIn(SECRET, str(result.exception))
+        api = audit.GitHub(SECRET)
+        with patch.object(api.opener, "open", side_effect=OSError(SECRET)):
+            with self.assertRaises(audit.scanner.Refusal) as result:
+                api.json(audit.API_PREFIX + "runs/1")
+        self.assertEqual(str(result.exception), "github_read_failed")
+
+    def test_http_budget_and_deadline_fail_closed_without_network(self):
+        api = audit.GitHub(SECRET)
+        api.requests = 120
+        with self.assertRaisesRegex(audit.scanner.Refusal, "github_read_budget_exceeded"):
+            api._request(audit.API_PREFIX + "runs/1")
+        api.requests, api.deadline = 0, 0
+        with patch.object(api.opener, "open", side_effect=AssertionError("no network")):
+            with self.assertRaisesRegex(audit.scanner.Refusal, "same_source_iam_publication_blocked"):
+                api.json(audit.API_PREFIX + "runs/1")
+
+
+class FakeGitHub:
+    def __init__(self, *, empty=False, missing=False):
+        self.data, self.artifact = archive()
+        self.empty, self.missing = empty, missing
+        self.calls = []
+        self.publisher = workflow_run()
+        self.theme = workflow_run("Keycloak theme", ".github/workflows/keycloak-theme.yml", "push", 20, 1)
+    def json(self, path):
+        self.calls.append(path)
+        if "workflows/publish-iam.yml/runs?" in path:
+            return {"workflow_runs": [] if self.empty else [self.publisher]}
+        if path.endswith("/attempts/2"):
+            return self.publisher
+        if "/jobs?" in path:
+            return {"total_count": 1, "jobs": [{"id": 301, "run_id": 30, "head_sha": SOURCE, "head_branch": "main",
+                                               "workflow_name": "Publish immutable IAM image", "name": "iam-image",
+                                               "status": "completed", "conclusion": "success"}]}
+        if "/artifacts?" in path:
+            return {"total_count": 0 if self.missing else 1, "artifacts": [] if self.missing else [self.artifact]}
+        if path.endswith("/attempts/1"):
+            return self.theme
+        raise AssertionError("Unexpected fixed fake route")
+    def archive(self, artifact_id):
+        assert artifact_id == 99
+        return self.data
+
+
+class ReadbackTests(unittest.TestCase):
+    def test_real_manifest_contract_binds_iam_job_artifact_checksum_and_theme_source(self):
+        api = FakeGitHub()
+        with patch.object(audit, "git", return_value=TREE):
+            value, provenance = audit.read_iam(api, {"sourceSha": SOURCE}, ROOT)
+        self.assertEqual(value, DIGEST)
+        self.assertEqual(provenance["artifactArchiveDigest"], api.artifact["digest"])
+        self.assertEqual(provenance["jobId"], 301)
+        self.assertFalse(provenance["liveIamSelected"])
+        self.assertTrue(provenance["rootSeparatePublisherReviewRequired"])
+
+    def test_missing_publication_or_manifest_is_bounded_blocked_not_skipped(self):
+        for api in (FakeGitHub(empty=True), FakeGitHub(missing=True)):
+            clock = [0]
+            with patch.object(audit, "MAX_POLLS", 3), patch.object(audit, "git", return_value=TREE):
+                with self.assertRaisesRegex(audit.scanner.Refusal, "same_source_iam_publication_blocked"):
+                    audit.read_iam(api, {"sourceSha": SOURCE}, ROOT, monotonic=lambda: clock[0],
+                                   sleep=lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+            self.assertLessEqual(clock[0], audit.IAM_WAIT_SECONDS)
+            self.assertEqual(sum("workflows/publish-iam.yml" in value for value in api.calls), 3)
+
+    def test_wrong_theme_source_artifact_attempt_run_or_checksum_refuses(self):
+        for change in (lambda x: x.theme.update(head_sha="f" * 40),
+                       lambda x: x.artifact["workflow_run"].update(id=31),
+                       lambda x: x.artifact.update(digest="sha256:" + "f" * 64),
+                       lambda x: x.artifact.update(created_at="2026-11-28T20:59:59Z"),
+                       lambda x: x.publisher.update(conclusion="failure")):
+            api = FakeGitHub(); change(api)
+            with patch.object(audit, "git", return_value=TREE), self.assertRaises(audit.scanner.Refusal):
+                audit.read_iam(api, {"sourceSha": SOURCE}, ROOT)
+
+
+class JobContractTests(unittest.TestCase):
+    def test_documented_attempt_route_is_authoritative_without_undocumented_job_attempt_field(self):
+        seen = []
+        class API:
+            def json(self, path):
+                seen.append(path)
+                return {"total_count": 1, "jobs": [{"id": 401, "run_id": 40, "name": "images",
+                    "head_sha": SOURCE, "head_branch": "main", "workflow_name": "Publish immutable images",
+                    "status": "completed", "conclusion": "success"}]}
+        self.assertEqual(audit.jobs(API(), 40, 2, "images", SOURCE, "Publish immutable images"), 401)
+        self.assertEqual(seen, [audit.API_PREFIX + "runs/40/attempts/2/jobs?per_page=100&page=1"])
+
+    def test_wrong_source_branch_workflow_or_present_wrong_attempt_refuses(self):
+        for key, value in (("head_sha", "f" * 40), ("head_branch", "feature"), ("workflow_name", "other"),
+                           ("run_attempt", 1), ("run_attempt", True)):
+            class API:
+                def json(self, path):
+                    item = {"id": 401, "run_id": 40, "name": "images", "head_sha": SOURCE,
+                        "head_branch": "main", "workflow_name": "Publish immutable images",
+                        "status": "completed", "conclusion": "success"}
+                    item[key] = value
+                    return {"total_count": 1, "jobs": [item]}
+            with self.subTest(key=key), self.assertRaises(audit.scanner.Refusal):
+                audit.jobs(API(), 40, 2, "images", SOURCE, "Publish immutable images")
+
+
+class FakeScan:
+    def __init__(self, folder, *, mismatch=False):
+        self.private, self.entries = Path(folder), {}
+        self.env, self.report, self.calls = {}, {"images": []}, []
+        self.mismatch = mismatch
+    def docker(self, *args, **kwargs):
+        self.calls.append(args)
+        if args[:2] == ("info", "--format"):
+            return 0, b"linux\n", b""
+        if args[:3] == ("container", "ls", "--all"):
+            return 0, b"", b""
+        if args[:3] == ("image", "ls", "--all"):
+            values = sorted(set(self.entries.values())) if "--quiet" in args else sorted(self.entries)
+            return 0, ("\n".join(values) + ("\n" if values else "")).encode(), b""
+        if args[:2] == ("image", "inspect"):
+            reference, fmt = args[-1], args[3]
+            if reference not in self.entries:
+                return 1, b"", b"private error discarded"
+            if fmt == "{{.Id}}":
+                return 0, (self.entries[reference] + "\n").encode(), b""
+            if fmt == "{{json .RepoDigests}}":
+                return 0, json.dumps([] if self.mismatch else [reference]).encode(), b""
+            if fmt == "{{.Os}}/{{.Architecture}}":
+                return 0, b"linux/amd64\n", b""
+        if args[:2] == ("image", "tag"):
+            self.entries[args[3]] = self.entries[args[2]]
+            return 0, b"", b""
+        if args[:2] == ("image", "rm"):
+            self.entries.pop(args[2], None)
+            return 0, b"", b""
+        raise AssertionError("Unexpected fixed fake Docker metadata route")
+    def command(self, args, **kwargs):
+        self.calls.append(tuple(args))
+        split = args.index("--config") + 2
+        command = args[split:]
+        if command[:2] == ["manifest", "inspect"]:
+            return 0, json.dumps(single_manifest()).encode(), b""
+        if command[:2] == ["image", "pull"]:
+            self.entries[command[-1]] = IMAGE
+            return 0, b"", b""
+        raise AssertionError("Unexpected fixed fake authenticated Docker route")
+    def image_id(self, role):
+        return self.entries["accesslobby-" + role + ":ci"]
+
+
+class FullSourceFlowTests(unittest.TestCase):
+    def test_fixed_five_exact_pulls_are_bound_to_scanned_ids_and_cleanup_restores_empty_context(self):
+        with tempfile.TemporaryDirectory() as folder:
+            scan = FakeScan(folder)
+            value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
+            mapping = value.prepare({role: DIGEST for role in audit.scanner.ROLES})
+            self.assertFalse(value.auth.exists(), "Credentials must be removed before original scanner starts")
+            self.assertEqual(len(mapping), 5)
+            scan.report["images"] = [{"role": item["role"], "imageId": item["imageId"]} for item in mapping]
+            value.correspondence(mapping)
+            for item in mapping:
+                self.assertEqual(item["publishedReference"], audit.REPOSITORIES[item["role"]] + "@" + DIGEST)
+                self.assertEqual(item["manifest"]["configDigest"], item["imageId"])
+            self.assertNotIn(SECRET, json.dumps(mapping) + json.dumps(scan.calls) + json.dumps(scan.env))
+            value.cleanup()
+            self.assertEqual(scan.entries, {})
+
+    def test_repo_digest_mismatch_stops_before_aliasing_and_still_removes_owned_partial_pull(self):
+        with tempfile.TemporaryDirectory() as folder:
+            scan = FakeScan(folder, mismatch=True)
+            value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
+            with self.assertRaisesRegex(audit.scanner.Refusal, "published_digest_correspondence_failed"):
+                value.prepare({role: DIGEST for role in audit.scanner.ROLES})
+            self.assertEqual(value.aliases, [])
+            value.cleanup()
+            self.assertEqual(scan.entries, {})
+            self.assertFalse(value.auth.exists())
+
+    def test_existing_owned_namespace_refuses_before_pull_and_preserves_existing_images(self):
+        with tempfile.TemporaryDirectory() as folder:
+            scan = FakeScan(folder)
+            scan.entries["accesslobby-api:ci"] = IMAGE
+            value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
+            with self.assertRaisesRegex(audit.scanner.Refusal, "owned_image_namespace_not_empty"):
+                value.prepare({role: DIGEST for role in audit.scanner.ROLES})
+            value.cleanup()
+            self.assertEqual(scan.entries, {"accesslobby-api:ci": IMAGE})
+
+    def test_cleanup_checks_owned_references_even_when_ids_match_a_cached_baseline_image(self):
+        with tempfile.TemporaryDirectory() as folder:
+            scan = FakeScan(folder)
+            scan.entries["cached.example/base:cached"] = IMAGE
+            value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
+            value.prepare({role: DIGEST for role in audit.scanner.ROLES})
+            original = scan.docker
+            def no_remove(*args, **kwargs):
+                return (1, b"", b"not removed") if args[:2] == ("image", "rm") else original(*args, **kwargs)
+            scan.docker = no_remove
+            self.assertEqual(value.ids(), value.baseline)
+            with self.assertRaisesRegex(audit.scanner.Refusal, "owned_image_cleanup_failed"):
+                value.cleanup()
+
+    def test_cli_writes_explicit_blocked_artifact_with_no_scan_or_selection_claim(self):
+        event = {"repository": {"full_name": audit.REPOSITORY},
+            "workflow_run": workflow_run("CI", ".github/workflows/ci.yml", "push", 10, 1)}
+        with tempfile.TemporaryDirectory() as folder:
+            event_path = Path(folder) / "event.json"
+            event_path.write_text(json.dumps(event))
+            env = {"GITHUB_ACTIONS": "true", "CI": "true", "RUNNER_ENVIRONMENT": "github-hosted", "RUNNER_OS": "Linux",
+                "GITHUB_WORKSPACE": str(ROOT), "RUNNER_TEMP": folder, "GITHUB_SHA": SOURCE,
+                "GITHUB_REPOSITORY": audit.REPOSITORY, "GITHUB_EVENT_NAME": "workflow_run",
+                "GITHUB_WORKFLOW": "Publish immutable images", "GITHUB_JOB": "published-image-audit",
+                "GITHUB_EVENT_PATH": str(event_path), "GITHUB_RUN_ID": "40", "GITHUB_RUN_ATTEMPT": "1"}
+            saved = []
+            with patch.dict(os.environ, env, clear=True), patch.object(audit.sys, "argv", ["audit"]), \
+                 patch.object(audit, "audit_published", side_effect=audit.scanner.Refusal("same_source_iam_publication_blocked")), \
+                 patch.object(audit, "write_report", side_effect=lambda *args: saved.append(args[-1])), redirect_stdout(io.StringIO()):
+                self.assertEqual(audit.main(), 1)
+            self.assertEqual(saved[0]["result"], "BLOCKED")
+            self.assertFalse(saved[0]["passed"])
+            self.assertFalse(saved[0]["liveIamSelected"])
+            self.assertEqual(saved[0]["images"], [])
+
+
+class MappingTests(unittest.TestCase):
+    def test_index_accepts_one_runtime_platform_and_bound_attestation_only(self):
+        self.assertEqual(audit.registry_manifest(single_manifest())["configDigest"], IMAGE)
+        value = audit.registry_manifest(index_manifest())
+        self.assertEqual(value["platformManifestDigest"], DIGEST)
+        self.assertEqual(value["attestationDescriptors"], 1)
+
+    def test_extra_runtime_architecture_unknown_descriptor_duplicate_or_wrong_attestation_refuses(self):
+        for change in (lambda x: x["manifests"].append({"digest": DIGEST, "platform": {"os": "linux", "architecture": "arm64"}}),
+                       lambda x: x["manifests"][1]["annotations"].update({"vnd.docker.reference.type": "unknown"}),
+                       lambda x: x["manifests"].append(deepcopy(x["manifests"][0])),
+                       lambda x: x["manifests"][1]["annotations"].update({"vnd.docker.reference.digest": "sha256:" + "f" * 64})):
+            value = index_manifest(); change(value)
+            with self.assertRaises(audit.scanner.Refusal):
+                audit.registry_manifest(value)
+
+    def test_mapping_checks_the_actual_scanned_ids_and_final_aliases(self):
+        value = audit.PublishedImages.__new__(audit.PublishedImages)
+        class Scan:
+            report = {"images": [{"role": role, "imageId": IMAGE} for role in audit.scanner.ROLES]}
+            def image_id(self, role):
+                return IMAGE
+        value.audit = Scan()
+        mapping = [{"role": role, "imageId": IMAGE} for role in audit.scanner.ROLES]
+        value.correspondence(mapping)
+        value.audit.report = deepcopy(value.audit.report)
+        value.audit.report["images"][0]["imageId"] = DIGEST
+        with self.assertRaisesRegex(audit.scanner.Refusal, "published_scan_correspondence_failed"):
+            value.correspondence(mapping)
+
+    def test_private_registry_config_is_not_command_line_or_scan_environment_and_is_removed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            class Scan:
+                private = Path(folder)
+                env = {"PATH": "/usr/bin:/bin"}
+            value = audit.PublishedImages(Scan(), SECRET, "github-actions[bot]")
+            authfile = value.auth / "config.json"
+            self.assertEqual(stat.S_IMODE(authfile.stat().st_mode), 0o600)
+            calls = []
+            value.audit.command = lambda args, **kwargs: calls.append(args)
+            value.docker("manifest", "inspect", audit.REPOSITORIES["iam"] + "@" + DIGEST)
+            self.assertNotIn(SECRET, json.dumps(calls) + json.dumps(value.audit.env))
+            value.cleanup()
+            self.assertFalse(value.auth.exists())
+
+    def test_workflow_permissions_fixed_outputs_and_source_builder(self):
+        patch_text = Path(__file__).with_name("published-container-image-audit-workflows.patch").read_text()
+        added = "\n".join(line[1:] for line in patch_text.splitlines() if line.startswith("+") and not line.startswith("+++"))
+        for expected in ("needs: images", "packages: read", "actions: read", "contents: read",
+                         "needs.images.outputs.api_digest", "needs.images.outputs.web_digest",
+                         "needs.images.outputs.iam_gateway_digest", "needs.images.outputs.consumer_digest",
+                         "steps.iam.outputs.digest", "github.run_attempt", audit.scanner.SCANNER_COMMIT):
+            self.assertIn(expected, added)
+        self.assertNotIn("packages: write", added)
+        self.assertNotIn("docker pull", added)
+        self.assertNotIn("trivy-action", added)
+        self.assertLess(added.index("GOTOOLCHAIN=local GOWORK=off GOENV=off"), added.index('"$go_bin" version'))
+
+
+if __name__ == "__main__":
+    unittest.main()

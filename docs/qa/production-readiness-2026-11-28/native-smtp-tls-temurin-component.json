@@ -1,0 +1,108 @@
+{
+  "contract": "accesslobby.native-smtp-tls-distribution-component.v1",
+  "disposable": true,
+  "scope": "official_distribution_verified_temurin_jre_loopback_smtp_component_not_container_or_ci",
+  "dockerImageQualified": false,
+  "fixtureCaOnly": true,
+  "jreDefaultTrustBundleQualified": false,
+  "actualLiveMailProviderTested": false,
+  "actualMailboxDeliveryTested": false,
+  "stagingQualified": false,
+  "productionQualified": false,
+  "startedAt": "2026-11-29T02:08:13.705Z",
+  "checks": {
+    "onlyNewFixtureAdminRecipientConfiguredWithoutVerificationClaim": true,
+    "trusted_matching_host": true,
+    "trusted_wrong_host": true,
+    "untrusted_matching_host": true,
+    "nativeStoredSmtpAndVerificationTokenPolicyUnchanged": true,
+    "fixturePublicCaInputUnchanged": true,
+    "noCredentialOrMessageAfterRejectedCertificate": true
+  },
+  "cases": [
+    {
+      "case": "trusted_matching_host",
+      "smtpHost": "localhost",
+      "nativeHttpStatus": 204,
+      "peer": {
+        "connections": 1,
+        "greetings": 2,
+        "starttls": 1,
+        "encryptedGreetings": 1,
+        "auth": 1,
+        "authenticationAccepted": 1,
+        "mail": 1,
+        "rcpt": 1,
+        "rejectedRecipients": 0,
+        "data": 1,
+        "messages": 1,
+        "messageBytes": 772,
+        "tlsErrors": 0,
+        "tlsProtocols": [
+          "TLSv1.3"
+        ]
+      }
+    },
+    {
+      "case": "trusted_wrong_host",
+      "smtpHost": "localhost",
+      "nativeHttpStatus": 500,
+      "peer": {
+        "connections": 1,
+        "greetings": 1,
+        "starttls": 1,
+        "encryptedGreetings": 0,
+        "auth": 0,
+        "authenticationAccepted": 0,
+        "mail": 0,
+        "rcpt": 0,
+        "rejectedRecipients": 0,
+        "data": 0,
+        "messages": 0,
+        "messageBytes": 0,
+        "tlsErrors": 1,
+        "tlsProtocols": []
+      }
+    },
+    {
+      "case": "untrusted_matching_host",
+      "smtpHost": "localhost",
+      "nativeHttpStatus": 500,
+      "peer": {
+        "connections": 1,
+        "greetings": 1,
+        "starttls": 1,
+        "encryptedGreetings": 0,
+        "auth": 0,
+        "authenticationAccepted": 0,
+        "mail": 0,
+        "rcpt": 0,
+        "rejectedRecipients": 0,
+        "data": 0,
+        "messages": 0,
+        "messageBytes": 0,
+        "tlsErrors": 1,
+        "tlsProtocols": []
+      }
+    }
+  ],
+  "passed": true,
+  "stockDistributionSha256": "dd124787283918bc597628887168333465ee2a811a389e0003569e52be7e487f",
+  "verifiedTemurinJreSha256": "18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0",
+  "source": "4206bb29d8f0089c650c33e1313c569ffbc813c7",
+  "dirtyWorktree": true,
+  "certificateFacts": {
+    "trustedMatchingName": true,
+    "trustedWrongName": true,
+    "configuredDnsName": "localhost",
+    "unrelatedUntrustedCa": true,
+    "privateKeysProtected": true
+  },
+  "engineVersion": "26.8.2",
+  "javaVersion": "21.0.13.1",
+  "cleanup": {
+    "passed": true,
+    "failedSteps": []
+  },
+  "finishedAt": "2026-11-29T02:08:39.468Z"
+}

@@ -1,0 +1,88 @@
+{
+  "contract": "accesslobby.smtp-tls-qualification-source.v1",
+  "baseSource": "4206bb29d8f0089c650c33e1313c569ffbc813c7",
+  "scope": "new_owned_smtp_tls_security_fixture_only",
+  "sourceFiles": [
+    {
+      "path": "infra/scripts/iam-smtp-tls-smoke.mjs",
+      "sha256": "504c659b6630e5c4afb664083d9a9a06989b97ee5fcb46f5dfea96d3a4ab60d6"
+    },
+    {
+      "path": "infra/scripts/iam-smtp-tls-fixture.mjs",
+      "sha256": "6611711af65563520b3e9b75eb221d1fcd34ceb702ee174ba2fa44f5ed15c268"
+    },
+    {
+      "path": "infra/scripts/iam-smtp-tls-fixture.test.mjs",
+      "sha256": "0ef81706b528783a4b73c8d94cb83ee7097a25f21e7dccd8476fd603130cb53b"
+    }
+  ],
+  "unitFixtureTests": {
+    "passed": true,
+    "count": 6,
+    "actualCryptoAndNetwork": true,
+    "nonCiMainRefusalTested": true
+  },
+  "componentReport": {
+    "path": "docs/qa/production-readiness-2026-11-28/native-smtp-tls-temurin-component.json",
+    "sha256": "1d7b4169d75d5b1a91fb349136caa2400f0e74f62523a08dcdac226dbf466e4e",
+    "passed": true,
+    "engineVersion": "26.8.2",
+    "javaVersion": "21.0.13.1",
+    "checks": 7,
+    "configuredDnsName": "localhost",
+    "trustedPositive": {
+      "status": 204,
+      "protocol": "TLSv1.3",
+      "messages": 1
+    },
+    "trustedWrongName": {
+      "status": 500,
+      "authMailRcptDataMessages": 0
+    },
+    "untrustedCa": {
+      "status": 500,
+      "authMailRcptDataMessages": 0
+    }
+  },
+  "runtimeProvenance": {
+    "stockDistributionSha256": "dd124787283918bc597628887168333465ee2a811a389e0003569e52be7e487f",
+    "temurinJreArchiveSha256": "18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0",
+    "nativeComponentAdapterSha256": "ec35dd4c1d33928b719add39ca31849696367e496cd2576d08cf4b1ab54fbd47"
+  },
+  "boundary": {
+    "exactDockerImageTested": false,
+    "ciJobTested": false,
+    "defaultJreCaBundleQualified": false,
+    "publicFixtureCaOnly": true,
+    "productionHostnamePolicyChanged": false,
+    "nativeStoredSmtpChanged": false,
+    "realProviderOrMailboxContacted": false,
+    "userOrProductionRealmChanged": false,
+    "rawCredentialsKeysTokensLinksOrMailRetainedInReport": false
+  },
+  "ci": {
+    "command": "node infra/scripts/iam-smtp-tls-smoke.mjs",
+    "unitCommand": "node --test infra/scripts/iam-smtp-tls-fixture.test.mjs",
+    "requires": [
+      "CI=true",
+      "GITHUB_ACTIONS=true",
+      "already built local accesslobby-iam:ci image",
+      "Docker Linux host networking",
+      "openssl on the CI host"
+    ],
+    "outputEnvironmentVariable": "IAM_SMTP_TLS_OUTPUT",
+    "defaultReport": "artifacts/iam-smtp-tls/report.json",
+    "placement": "After IAM image build; random ports so no persistent IAM8080 dependency; serialize if host memory is constrained.",
+    "recommendedStepTimeoutMinutes": 6
+  },
+  "primaryApi": {
+    "url": "https://github.com/keycloak/keycloak/blob/26.8.2/services/src/main/java/org/keycloak/services/resources/admin/RealmAdminResource.java",
+    "sha256": "88a4d04a071945759348d1cf87097d2383efd16e95cb76ec538ce67738b5fe3a",
+    "meaning": "Native JSON POST testSMTPConnection uses authenticated administrator email; only the new owned bootstrap fixture receives a synthetic recipient. SMTP settings supplied per request; no stored realm SMTP write."
+  },
+  "activeIntervalUtc": {
+    "start": "2026-11-29T01:57:28Z",
+    "end": "2026-11-29T02:10:30Z",
+    "previousWaitAndInactivityExcluded": true
+  }
+}

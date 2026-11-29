@@ -1,0 +1,120 @@
+--- a/.github/workflows/publish.yml
++++ b/.github/workflows/publish.yml
+@@ -63,3 +63,101 @@
+           echo "Web: ghcr.io/wb-devworld/accesslobby-web@${{ steps.web.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
+           echo "IAM gateway: ghcr.io/wb-devworld/accesslobby-iam-gateway@${{ steps.iam_gateway.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
+           echo "Reference consumer: ghcr.io/wb-devworld/accesslobby-reference-consumer@${{ steps.consumer.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
++  published-image-audit:
++    needs: images
++    if: needs.images.result == 'success' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
++    permissions:
++      contents: read
++      packages: read
++      actions: read
++    runs-on: ubuntu-latest
++    timeout-minutes: 60
++    steps:
++    - uses: actions/checkout@v4
++      with:
++        ref: ${{ github.event.workflow_run.head_sha }}
++        persist-credentials: false
++    - name: Verify published-audit trust and parser failures
++      run: python3 -m unittest infra.scripts.test_published_container_image_audit -v
++    - name: Build the exact reviewed image scanner outside the candidate worktree
++      timeout-minutes: 15
++      shell: bash
++      run: 'set -euo pipefail
++
++        umask 077
++
++        test "$GITHUB_ACTIONS" = true
++
++        test "$CI" = true
++
++        test "$RUNNER_ENVIRONMENT" = github-hosted
++
++        test "$RUNNER_OS" = Linux
++
++        tool="$RUNNER_TEMP/accesslobby-image-audit-tool"
++
++        test ! -e "$tool"
++
++        mkdir -m 700 "$tool"
++
++        export GOTOOLCHAIN=local GOWORK=off GOENV=off
++
++        cd "$tool"
++
++        go_bin="$(command -v go)"
++
++        "$go_bin" version | python3 -c ''import re,sys; m=re.fullmatch(r"go version go(\d+)\.(\d+)(?:\.\d+)? linux/(?:amd64|arm64)\n",sys.stdin.read()); assert m and tuple(map(int,m.groups())) >= (1,27), "Existing Go >=1.27 is required; no toolchain download"''
++
++        export GOCACHE="$tool/go-cache" GOMODCACHE="$tool/go-modules" GOPATH="$tool/go-path"
++
++        export GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
++
++        export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_GLOBAL=/dev/null
++
++        git init --quiet "$tool/source"
++
++        git -C "$tool/source" remote add origin https://github.com/aquasecurity/trivy.git
++
++        git -C "$tool/source" -c credential.helper= fetch --quiet --depth 1 origin 3f6334d223b52188324af3b9923b4249cd206652
++
++        git -C "$tool/source" checkout --quiet --detach FETCH_HEAD
++
++        test "$(git -C "$tool/source" rev-parse HEAD)" = 3f6334d223b52188324af3b9923b4249cd206652
++
++        mkdir -m 700 "$tool/bin"
++
++        cd "$tool/source"
++
++        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod download
++
++        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod verify
++
++        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" build -mod=readonly -trimpath -buildvcs=true -ldflags ''-X github.com/aquasecurity/trivy/pkg/version/app.ver=0.76.2'' -o "$tool/bin/trivy" ./cmd/trivy
++
++        "$go_bin" version -m "$tool/bin/trivy" > "$tool/build-info.txt"
++
++        git diff --quiet HEAD --
++
++        test -z "$(git ls-files --others --exclude-standard)"
++
++        '
++    - name: Audit actual publisher output digests and same-source IAM publication
++      timeout-minutes: 40
++      env:
++        PUBLISHED_API_DIGEST: ${{ needs.images.outputs.api_digest }}
++        PUBLISHED_WEB_DIGEST: ${{ needs.images.outputs.web_digest }}
++        PUBLISHED_IAM_GATEWAY_DIGEST: ${{ needs.images.outputs.iam_gateway_digest }}
++        PUBLISHED_CONSUMER_DIGEST: ${{ needs.images.outputs.consumer_digest }}
++        PUBLISHED_IMAGE_AUDIT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
++      run: python3 infra/scripts/published_container_image_audit.py
++    - uses: actions/upload-artifact@v4
++      if: always()
++      with:
++        name: accesslobby-published-container-image-audit
++        path: artifacts/published-container-image-audit/
++        if-no-files-found: error
++        retention-days: 14
++    - name: Remove the owned temporary scanner source and build
++      if: always()
++      shell: bash
++      run: "set -euo pipefail\ntool=\"$RUNNER_TEMP/accesslobby-image-audit-tool\"\ntest \"$RUNNER_ENVIRONMENT\" = github-hosted\ntest \"$RUNNER_OS\" = Linux\ntest ! -L \"$tool\"\nif [ -e \"$tool\" ]; then\n  test -d \"$tool\"\n  test \"$(realpath \"$tool\")\" = \"$(realpath \"$RUNNER_TEMP\")/accesslobby-image-audit-tool\"\n  rm -rf -- \"$tool\"\nfi\n"
+--- a/.github/workflows/publish-iam.yml
++++ b/.github/workflows/publish-iam.yml
+@@ -34,3 +34,13 @@
+       - name: Record immutable IAM image reference
+         run: |
+           echo "IAM: ghcr.io/wb-devworld/accesslobby-iam@${{ steps.iam.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
++      - name: Record exact same-source IAM publication provenance
++        env:
++          PUBLISHED_IAM_DIGEST: ${{ steps.iam.outputs.digest }}
++        run: python3 infra/scripts/published_container_image_audit.py --record-iam-publication
++      - uses: actions/upload-artifact@v4
++        with:
++          name: accesslobby-iam-publication-${{ github.run_attempt }}
++          path: artifacts/iam-publication/iam-publication.json
++          if-no-files-found: error
++          retention-days: 14

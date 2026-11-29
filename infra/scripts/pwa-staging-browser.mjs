@@ -9,11 +9,13 @@ import { chromium } from 'playwright';
 const origin = 'https://accesslobby.realjanelove.com';
 const sha = process.env.EXPECTED_WEB_SHA;
 assert.match(sha ?? '', /^[a-f0-9]{40}$/, 'EXPECTED_WEB_SHA must be the deployed source revision');
+const recoveryMode = process.env.PWA_RECOVERY_MODE ?? 'sign-in';
+assert(['sign-in', 'public-help'].includes(recoveryMode), 'Exact deployed recovery profile required');
 const artifactDir = resolve(process.env.PWA_REPORT_DIR ?? 'pwa-staging-report');
 await mkdir(artifactDir, { recursive: true });
 const profile = await mkdtemp(resolve(tmpdir(), 'accesslobby-pwa-'));
 const report = {
-  checkedAt: new Date().toISOString(), origin, expectedWebSha: sha,
+  checkedAt: new Date().toISOString(), origin, expectedWebSha: sha, recoveryMode,
   runner: process.platform, checks: [], metrics: [], viewports: [],
   notProven: ['running-image-digest', 'installed-authenticated-login', 'installed-logout',
     'real-release-update-A-to-B', 'physical-desktop', 'android', 'ios'],
@@ -24,7 +26,7 @@ let installed = false;
 let diagnosticPage;
 // Qualify the deployed release, including the accepted pre-refinement Build B.
 const homeHeading = /^(?:One AccessLobby identity|Your identity\. Your apps\. One sign-in\.)$/;
-let protectedPaths = ['/account', '/identity', '/contexts', '/apps', '/recovery'];
+let protectedPaths = ['/account', '/identity', '/contexts', '/apps', ...(recoveryMode === 'sign-in' ? ['/recovery'] : [])];
 const phase = name => { report.phase = name; console.log(`PHASE ${name}`); };
 const launch = async (transportFailure = false) => {
   context = await chromium.launchPersistentContext(profile, {
@@ -205,9 +207,20 @@ try {
     }
     return cacheBoundary(page);
   });
+  if (recoveryMode === 'public-help') await check('tab.public_recovery_is_neutral_and_network_only', async () => {
+    const response = await page.goto(`${origin}/recovery`);
+    assert.equal(response.status(), 200);
+    assert.match(response.headers()['cache-control'], /no-store/);
+    await page.getByRole('heading', { name: 'Recovery & help', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Forgot your password?', exact: true }).waitFor();
+    assert.equal(await page.getByRole('heading', { name: "You're signed in", exact: true }).count(), 0);
+    assert.equal(await page.getByRole('navigation', { name: 'Account navigation', exact: true }).count(), 0);
+    assert.equal(await page.getByRole('link', { name: 'Open sign-in', exact: true }).getAttribute('href'), '/auth/login?intent=switch');
+    return cacheBoundary(page);
+  });
   await check('tab.offline_protected_and_auth_shell', async () => {
     await context.setOffline(true);
-    for (const path of ['/', ...protectedPaths, '/auth/login', '/auth/callback']) {
+    for (const path of ['/', ...protectedPaths, ...(recoveryMode === 'public-help' ? ['/recovery'] : []), '/auth/login', '/auth/callback']) {
       await page.goto(`${origin}${path}`);
       await page.getByRole('heading', { name: 'Connection required', exact: true }).waitFor();
       assert.equal(await page.getByRole('heading', { name: "You're signed in", exact: true }).count(), 0);

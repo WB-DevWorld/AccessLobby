@@ -1,0 +1,88 @@
+{
+  "contract": "accesslobby.scanner-unversioned-native-source-proof.v1",
+  "scope": "Pinned native parser/data-flow and representative installed binary metadata; source-only sanitizer checks",
+  "baselineHead": "e379722914c56a7231cbc06eb161881b4e4a872f",
+  "scannerCommit": "3f6334d223b52188324af3b9923b4249cd206652",
+  "actualSource7Diagnostic": {
+    "role": "api",
+    "phase": "report_validation",
+    "field": "package_version",
+    "kind": "null"
+  },
+  "exactCiPackageOrBinaryIdentityObserved": false,
+  "nativeSource": [
+    {
+      "path": "pkg/fanal/types/package.go",
+      "sha256": "6f275f97608876e692e79175f4f3c78641aad0eb80aba7224c7eecab6b54ae5a"
+    },
+    {
+      "path": "pkg/dependency/id.go",
+      "sha256": "38c6e530de64df6c763814a72d2487e1236f4d97e6046812a7ea115a018d3af7"
+    },
+    {
+      "path": "pkg/dependency/parser/golang/binary/parse.go",
+      "sha256": "21b5c659967e84af469c3f027b5df0d4fc0d2e212a80ce8278c6a55833d4f1e0"
+    },
+    {
+      "path": "pkg/dependency/parser/golang/binary/parse_test.go",
+      "sha256": "6950d46ece056541a70a393495b0408d11116c18e9fde299e09e69c9502cce7a"
+    },
+    {
+      "path": "pkg/fanal/analyzer/language/analyze.go",
+      "sha256": "0731e7256c237cef0b4d538ba64a3706aa254b6e6d22e435ad4e34e7c155efdb"
+    },
+    {
+      "path": "pkg/detector/library/detect.go",
+      "sha256": "deb758aefe8fa0edf20a6299eb7ba3afb0a82c94ef6e25c517d276bb0d719a0c"
+    },
+    {
+      "path": "pkg/dependency/parser/nodejs/packagejson/parse.go",
+      "sha256": "4d991f89f2f13260d46a07c14972e1cbe362e2de5a7bbb28edafff886a82eaaf"
+    },
+    {
+      "path": "pkg/fanal/analyzer/language/nodejs/pkg/pkg.go",
+      "sha256": "09413d091867e79c9897254995e6b990ea7f51e7c8e3c73d585f924b59632004"
+    }
+  ],
+  "semantics": {
+    "nativeGoDevelNormalizesToEmpty": true,
+    "mainRootAndAllDependenciesRetained": true,
+    "emptyVersionJsonOmitted": true,
+    "rootIdForUnknownVersionIsName": true,
+    "knownStdlibAndModuleVersionsPreserved": true,
+    "nativeDetectorSkipsMatchingWithoutVersion": true,
+    "nodePackageParserSkipsMissingNameOrVersion": true
+  },
+  "representativeInstalledBinary": {
+    "package": "@esbuild/linux-x64",
+    "sha256": "bab29b2ca7a9e89b67cf720b77b2d743f9f31f5cf0d5bd74ee8c8de30ced7014",
+    "bytes": 10358936,
+    "embeddedModule": "github.com/evanw/esbuild",
+    "embeddedModuleVersion": "(devel)",
+    "embeddedGoVersion": "go1.23.12",
+    "binaryExecuted": false,
+    "actualCiBinaryIdentity": false
+  },
+  "correction": {
+    "genericNullVersionAccepted": false,
+    "onlyNativeGoRootWithMissingVersionAndCompleteVersionedGraphRecognized": true,
+    "unknownVersionRetainedAsNullNotFabricated": true,
+    "knownCoreCoverageCannotBeSatisfiedByUnknown": true,
+    "allFiveImageScansRetainedBeforeUnknownFinalFailure": true,
+    "unknownRuntimeVersionsStillFail": true,
+    "vulnerabilityCoverageCompleteFalseForUnknown": true,
+    "highCriticalAndUnfixedStillFail": true,
+    "sourceFreshnessImageRuntimeCleanupGuardsUnchanged": true,
+    "diagnostics": "Only fixed field, value kind, bounded length, result class/type, relationship and version-presence enums; no rejected values, package name, paths, env or raw stderr"
+  },
+  "tests": {
+    "scanner": 45,
+    "publisher": 29,
+    "allPassed": true,
+    "actualImageScanPerformed": false,
+    "actualDockerClaimed": false
+  },
+  "nativeComponentProbe": "Independent native_scanner_report_probe owns actual pinned parser reproduction; no result imported here",
+  "startedAt": "2026-11-28T23:56:30Z",
+  "completedAt": "2026-11-29T00:02:55Z"
+}

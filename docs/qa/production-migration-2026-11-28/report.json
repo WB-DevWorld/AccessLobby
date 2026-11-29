@@ -1,0 +1,385 @@
+{
+  "contract": "accesslobby.production-migration-rehearsal.v0.1",
+  "result": "PASS",
+  "startedAt": "2026-11-28T19:44:08.590Z",
+  "source": "3ac2df7db0131b7f5c9fedce7b6b574d5b1f3891",
+  "dirtyWorktree": true,
+  "previousSource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+  "rehearsalSha256": "85a5a7527ddb45b698e57ce53409336b5b484a20358f6b86cbce5e6e1b494eb3",
+  "scope": "owned local PostgreSQL17.11; actual source-compiled previous and candidate API binaries; synthetic signed local issuer",
+  "syntheticTokenLifetimeSeconds": 300,
+  "liveMigration": "NOT RUN",
+  "imageRollback": "NOT RUN",
+  "liveRestore": "NOT RUN",
+  "liveIam": "NOT RUN",
+  "productionPromotion": "NOT RUN",
+  "downMigration": false,
+  "checks": [
+    {
+      "name": "compile exact previous and candidate API sources with their identical pinned dependency graph",
+      "result": "PASS",
+      "durationMs": 2423
+    },
+    {
+      "name": "previous release binary installs the complete actual fifteen-file schema with reserved gaps intact",
+      "result": "PASS",
+      "durationMs": 96
+    },
+    {
+      "name": "actual previous API creates durable identity organization reviewed job entry grant and personal ending history",
+      "result": "PASS",
+      "durationMs": 84,
+      "detail": {
+        "syntheticProofAndActiveRegistry": true,
+        "realApiWrites": true,
+        "queuedJobNotExecuted": true
+      }
+    },
+    {
+      "name": "injected late migration failure preserves complete previous schema data ledger and immutable history",
+      "result": "PASS",
+      "durationMs": 20,
+      "detail": {
+        "injectedSqlState": "42883",
+        "schemaAndDataUnchanged": true
+      }
+    },
+    {
+      "name": "candidate migration CLI rerun and concurrent invocations preserve all previous records and ledger",
+      "result": "PASS",
+      "durationMs": 300,
+      "detail": {
+        "concurrentInvocations": 2,
+        "schemaAndDataUnchanged": true
+      }
+    },
+    {
+      "name": "candidate actual API reads old records and new readiness/access projections on the upgraded schema",
+      "result": "PASS",
+      "durationMs": 385
+    },
+    {
+      "name": "actual previous binary rolls back on retained candidate schema without SQL downgrade or lost history",
+      "result": "PASS",
+      "durationMs": 370,
+      "detail": {
+        "previousCommonApiPass": true,
+        "candidateOnlyProjectionUnavailable": true,
+        "schemaAndHistoryRetained": true
+      }
+    },
+    {
+      "name": "candidate binary resumes after rollback with the same durable people roles grants and audit history",
+      "result": "PASS",
+      "durationMs": 377
+    },
+    {
+      "name": "native focused runner tests prove blocked serialization timeout process-loss rollback and full retry",
+      "result": "PASS",
+      "durationMs": 537,
+      "detail": {
+        "tests": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0
+      }
+    }
+  ],
+  "postgresVersionNum": 170011,
+  "binaries": {
+    "previous": {
+      "source": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "sourceSha256": "1c9402aff96476daab5ceab346ed970a92bca7e4d43f3ae09e257c183c472bd1",
+      "compiledSha256": "c57435e8ca2ab2c0b1dd1b00b099f797de28a79a104e7685e6b4383c02db02ed"
+    },
+    "candidate": {
+      "sourceSha256": "266a6a50d781ada9fed70816676f564ebeb7bdf06ac13f761dcb48b6b0cf4a09",
+      "compiledSha256": "3ec9ee90414eb069ceede98c1348b697c017d367065825566bd30464e48f7c05"
+    },
+    "dependenciesIdentical": true
+  },
+  "manifest": {
+    "sha256": "5940dd554ba32fe32910b02475c3b29917e70dc8151623fa1ce673cbb6bc560a",
+    "files": [
+      {
+        "name": "001_identity.sql",
+        "version": "001_identity",
+        "sha256": "14ea6e81f722fb61fe40e386970a563a6684b54cc47d35b2e5e053494319552b"
+      },
+      {
+        "name": "002_session_revocation.sql",
+        "version": "002_session_revocation",
+        "sha256": "8e9a0a1ded2c11012bc70244a2cfbac46da63d02aa5473c4e39eb743cf6eabe1"
+      },
+      {
+        "name": "003_organizations.sql",
+        "version": "003_organizations",
+        "sha256": "3c9f12f3bb4fc13c750ba445b145c1cb72896a4fe3cea737c88ca80b09216aba"
+      },
+      {
+        "name": "004_applications.sql",
+        "version": "004_applications",
+        "sha256": "ef22afbbfcca5e6eb1affe2ce446f05db021b559a73247ad7e5ece7198be2c77"
+      },
+      {
+        "name": "005_peer_session_receipts.sql",
+        "version": "005_peer_session_receipts",
+        "sha256": "dba199d3f96e82154096d65134160490a796a4af26589a5627ce25441a084ef1"
+      },
+      {
+        "name": "006_wordpress_platform.sql",
+        "version": "006_wordpress_platform",
+        "sha256": "8e94dda5890d58270ea29831ac0aed0381d40dd5bbc527db2d153715c49267da"
+      },
+      {
+        "name": "009_platform_operators.sql",
+        "version": "009_platform_operators",
+        "sha256": "359ba7b4b4dfb9ec73319e1268a413b12557b67e7b930615e56ee7423f8bac1a"
+      },
+      {
+        "name": "010_application_reviews.sql",
+        "version": "010_application_reviews",
+        "sha256": "df7f8facffa693ecdf86bef4bdb5b740d82ce935f7d594c15d83b27e3169d2a8"
+      },
+      {
+        "name": "011_person_controls.sql",
+        "version": "011_person_controls",
+        "sha256": "1d81fbea09d0cf22251ca7fd9b74965aefd48b6082e786050848dfde5bba5706"
+      },
+      {
+        "name": "012_application_lifecycle.sql",
+        "version": "012_application_lifecycle",
+        "sha256": "8fb2bd485213ba14b370fb83a63842ee2d80121f245de2d3fd0272eee36ecbf7"
+      },
+      {
+        "name": "013_activation_jobs.sql",
+        "version": "013_activation_jobs",
+        "sha256": "d72f77122b63da922c0c30737b73cb5661f1da99ce301915e9678104075ff0f7"
+      },
+      {
+        "name": "014_application_suspension.sql",
+        "version": "014_application_suspension",
+        "sha256": "3d354097a5db9df34aafdf260b2cbaecae1c4e38b11f207170f49a69628eeef2"
+      },
+      {
+        "name": "015_session_inspection.sql",
+        "version": "015_session_inspection",
+        "sha256": "be91692fe5efcd97352bde826268e5d05d76cc256992ca9c24dfd158679ec5c5"
+      },
+      {
+        "name": "016_application_launch.sql",
+        "version": "016_application_launch",
+        "sha256": "e1c4870e2d8c916f72d8ed0a1b70d874426169b737f0caf50216d6d0499d3a30"
+      },
+      {
+        "name": "017_account_sessions.sql",
+        "version": "017_account_sessions",
+        "sha256": "5a67aa045bab9c39ee0167d8ac5fd53d4caf9fdb5d6cd2cd9b2e3eec2b23cdc2"
+      }
+    ],
+    "identicalToPrevious": true,
+    "reserved007008Absent": true
+  },
+  "before": {
+    "dataSha256": "4618d234fc7a5b6ca5ca215dc190da8257de116abbe9f66aa945f2960791cbca",
+    "schemaSha256": "4604e08861fabe6d0cfd7c13fa15b737c64995639cedb14026a65fd744255b29",
+    "tables": [
+      {
+        "table": "account_security_events",
+        "count": 1
+      },
+      {
+        "table": "account_session_endings",
+        "count": 1
+      },
+      {
+        "table": "application_activation_jobs",
+        "count": 1
+      },
+      {
+        "table": "application_events",
+        "count": 3
+      },
+      {
+        "table": "application_grants",
+        "count": 1
+      },
+      {
+        "table": "application_launch_commands",
+        "count": 0
+      },
+      {
+        "table": "application_launches",
+        "count": 0
+      },
+      {
+        "table": "application_lifecycle_commands",
+        "count": 0
+      },
+      {
+        "table": "application_reviews",
+        "count": 1
+      },
+      {
+        "table": "applications",
+        "count": 2
+      },
+      {
+        "table": "console_session_endings",
+        "count": 0
+      },
+      {
+        "table": "iam_subject_links",
+        "count": 2
+      },
+      {
+        "table": "oidc_logout_events",
+        "count": 0
+      },
+      {
+        "table": "operator_audit_events",
+        "count": 5
+      },
+      {
+        "table": "organization_events",
+        "count": 1
+      },
+      {
+        "table": "organization_invitations",
+        "count": 0
+      },
+      {
+        "table": "organization_memberships",
+        "count": 1
+      },
+      {
+        "table": "organizations",
+        "count": 1
+      },
+      {
+        "table": "peer_session_receipts",
+        "count": 0
+      },
+      {
+        "table": "persons",
+        "count": 2
+      },
+      {
+        "table": "platform_operator_roles",
+        "count": 3
+      },
+      {
+        "table": "revoked_oidc_sessions",
+        "count": 0
+      },
+      {
+        "table": "schema_migrations",
+        "count": 15
+      }
+    ]
+  },
+  "after": {
+    "dataSha256": "4618d234fc7a5b6ca5ca215dc190da8257de116abbe9f66aa945f2960791cbca",
+    "schemaSha256": "4604e08861fabe6d0cfd7c13fa15b737c64995639cedb14026a65fd744255b29",
+    "tables": [
+      {
+        "table": "account_security_events",
+        "count": 1
+      },
+      {
+        "table": "account_session_endings",
+        "count": 1
+      },
+      {
+        "table": "application_activation_jobs",
+        "count": 1
+      },
+      {
+        "table": "application_events",
+        "count": 3
+      },
+      {
+        "table": "application_grants",
+        "count": 1
+      },
+      {
+        "table": "application_launch_commands",
+        "count": 0
+      },
+      {
+        "table": "application_launches",
+        "count": 0
+      },
+      {
+        "table": "application_lifecycle_commands",
+        "count": 0
+      },
+      {
+        "table": "application_reviews",
+        "count": 1
+      },
+      {
+        "table": "applications",
+        "count": 2
+      },
+      {
+        "table": "console_session_endings",
+        "count": 0
+      },
+      {
+        "table": "iam_subject_links",
+        "count": 2
+      },
+      {
+        "table": "oidc_logout_events",
+        "count": 0
+      },
+      {
+        "table": "operator_audit_events",
+        "count": 5
+      },
+      {
+        "table": "organization_events",
+        "count": 1
+      },
+      {
+        "table": "organization_invitations",
+        "count": 0
+      },
+      {
+        "table": "organization_memberships",
+        "count": 1
+      },
+      {
+        "table": "organizations",
+        "count": 1
+      },
+      {
+        "table": "peer_session_receipts",
+        "count": 0
+      },
+      {
+        "table": "persons",
+        "count": 2
+      },
+      {
+        "table": "platform_operator_roles",
+        "count": 3
+      },
+      {
+        "table": "revoked_oidc_sessions",
+        "count": 0
+      },
+      {
+        "table": "schema_migrations",
+        "count": 15
+      }
+    ]
+  },
+  "completedAt": "2026-11-28T19:44:13.654Z",
+  "cleanup": {
+    "ownedRuntimeStopped": true,
+    "ownedSchemaRemoved": true,
+    "ownedSourceCopyRemoved": true
+  }
+}

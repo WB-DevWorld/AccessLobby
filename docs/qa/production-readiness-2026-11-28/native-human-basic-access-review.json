@@ -1,0 +1,14 @@
+{
+  "contract": "accesslobby.native-human-basic-access-delta-review.v1",
+  "scope": "finite default basic-scope and signed access callback binding delta only; not expiry-adapter/full release review",
+  "file": "infra/scripts/iam-human-recovery-smoke.mjs",
+  "sha256": "b6a0a310aa31b2cb57939befa85489a2a11e1aa1ff185175c99be1ca85619345",
+  "result": "NO BLOCKER",
+  "nativeSourceConsistency": true,
+  "sameNativeSubMapperRequired": true,
+  "existingIdIssuerAudienceNonceVerifiedEmailChecksRetained": true,
+  "accessIssuerSignatureRequiredClaimsSubjectAndAzpBound": true,
+  "fixedBooleanDiagnosticsOnly": true,
+  "nativeHumanSuccessorCi": "NOT RUN",
+  "observedAt": "2026-11-28T22:15:53Z"
+}

@@ -1,7 +1,8 @@
 import { adminUuid, type AdminAccess } from './admin-model';
 import { applicationSuspensionNotices, parseApplicationSuspensionDetail, validApplicationVersion, validSuspensionReference } from './application-suspension-model';
+import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
-type Access = { state: 'ready'; access: AdminAccess } | { state: 'signed-out' | 'forbidden' | 'unavailable' };
+type Access = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
 type Dependencies = { getAccess: () => Promise<Access>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 const headers = { 'cache-control': 'private, no-store, max-age=0' };
 const error = (message: string, status: number) => new Response(message, { status, headers });
@@ -27,6 +28,7 @@ export async function handleApplicationSuspension(request: Request, expectedOrig
   let access: Access;
   try { access = await dependencies.getAccess(); } catch { return error('Administration is unavailable', 503); }
   if (access.state === 'signed-out') return redirect('/auth/login', expectedOrigin);
+  if (needsOperatorVerification(access)) return operatorStepUpRedirect(`/admin/applications/${applicationId}/suspension`);
   if (access.state === 'forbidden') return error('Operator access required', 403);
   if (access.state !== 'ready') return error('Administration is unavailable', 503);
   if (access.access.capabilities.activateApplications !== true) return error('Application operator access required', 403);
@@ -42,6 +44,7 @@ export async function handleApplicationSuspension(request: Request, expectedOrig
     });
     if (response.status === 401) return redirect('/auth/login', expectedOrigin);
     const body: unknown = await response.json().catch(() => null);
+    if (operatorStepUpDenied(response.status, body)) return operatorStepUpRedirect(`/admin/applications/${applicationId}/suspension`);
     const code = body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : '';
     if (response.status === 403 && code !== 'protected_application') return error('Application operator access required', 403);
     const detail = parseApplicationSuspensionDetail(body);

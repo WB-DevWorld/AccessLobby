@@ -1,10 +1,22 @@
-FROM node:24.19.0-alpine
-ENV NODE_ENV=production PORT=4000
+FROM node:24.22.3-alpine AS production-dependencies
+ENV NODE_ENV=production
 WORKDIR /app
 RUN npm install -g pnpm@11.19.0
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY examples/reference-consumer/package.json examples/reference-consumer/package.json
 RUN pnpm install --frozen-lockfile --filter @accesslobby/reference-consumer --prod
+FROM node:24.22.3-alpine
+ENV NODE_ENV=production PORT=4000
+WORKDIR /app
+# The consumer uses node directly; installation tools and caches stay out of runtime.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/pnpm /usr/local/lib/node_modules/corepack \
+    /opt/yarn-v* /root/.npm /root/.local/share/pnpm /root/.cache/node/corepack /root/.cache/yarn \
+    /home/node/.npm /home/node/.local/share/pnpm /home/node/.cache/node/corepack /home/node/.cache/yarn \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/pnpm /usr/local/bin/pnpx \
+    /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
+COPY --from=production-dependencies /app/node_modules ./node_modules
+COPY --from=production-dependencies /app/examples/reference-consumer/node_modules ./examples/reference-consumer/node_modules
+COPY --from=production-dependencies /app/examples/reference-consumer/package.json ./examples/reference-consumer/package.json
 COPY examples/reference-consumer/server.mjs examples/reference-consumer/policy.mjs \
   examples/reference-consumer/logout.mjs examples/reference-consumer/account-links.mjs \
   examples/reference-consumer/config.mjs examples/reference-consumer/diagnostics.mjs \

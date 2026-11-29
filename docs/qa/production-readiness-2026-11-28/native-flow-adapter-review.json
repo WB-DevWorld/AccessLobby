@@ -1,0 +1,99 @@
+{
+  "contract": "accesslobby.native-mfa-adapter-independent-review.v1",
+  "verdict": "NO_BLOCKER_IN_BOUNDED_ADAPTER_SCOPE",
+  "sourceEdits": false,
+  "base": "18ef1c8ca25ad15acf3ed297477abf60c15db81d",
+  "files": [
+    {
+      "path": "infra/private-iam/privileged_mfa.py",
+      "sha256": "86bb4aeb56581282d3d7165b822fcb9739fd21bbd1ae03f32618bbec5219fc3b",
+      "priorSha256": "06308a1b3e02f98161486d0ec7e8fafaca60db6c98755cc8a77f054f26e50818",
+      "mode": "0644"
+    },
+    {
+      "path": "infra/private-iam/test_privileged_mfa.py",
+      "sha256": "a0bca3cc538009c498f3328f59e44b490dd784c544872eb233b78b36acd760c8",
+      "priorSha256": "967759c7eef4fec9323ef02832702fbcb77ff2caecfcc875af240b6bcbfb4b8d",
+      "mode": "0644"
+    },
+    {
+      "path": "infra/scripts/iam-privileged-mfa-smoke.mjs",
+      "sha256": "ab26e64cb81c6d26fe41232e95c221bf9ef874e74839ebf0f324f9e07dd9f937",
+      "priorSha256": "f7bec388886ca928bb1c8c77026ee9b9c45891f28163a7c00246be07995aa3d4",
+      "mode": "0644"
+    },
+    {
+      "path": "infra/scripts/iam-privileged-mfa-assertions.mjs",
+      "sha256": "9737e51edae6cd3f70b90bbe801291401c3b47aac0fd556d1eb7a4669335aa25",
+      "priorSha256": "39b393c71b985aca868b79f6bd9ca84a48dd4596338f8f6bc0a2c7c57e058506",
+      "mode": "0644"
+    },
+    {
+      "path": "infra/scripts/iam-privileged-mfa-assertions.test.mjs",
+      "sha256": "b932edf36bd5e98ce3290df309930216b2ad4938eeac9d3005ea3b9b242188bb",
+      "priorSha256": "2bf613858dec86af476139ba0ae0bc9bdf83225864060c9c20af5d06652bf82a",
+      "mode": "0644"
+    }
+  ],
+  "scope": [
+    "top-level-only flow inventory compatibility",
+    "exact immediate-child execution lookup and UUID model readback",
+    "retention of native primitive priority on requirement PUT",
+    "source-faithful REST fixture behavior",
+    "fixed allowlisted stage/status/category diagnostic projection"
+  ],
+  "unchangedProtectedFunctions": {
+    "protected": {
+      "byteIdenticalIncludingDecorators": true,
+      "functionSha256": "8183f196d4aef40b955a0d79bd146a4b88ac412e18fdb61e5c0e08f5f2a78775"
+    },
+    "mutation_lock": {
+      "byteIdenticalIncludingDecorators": true,
+      "functionSha256": "c47d8b4535fdb82df2b66ff1747694d8e8107ed9eef561f2be08661b035c4e8c"
+    },
+    "cleanup_deadline": {
+      "byteIdenticalIncludingDecorators": true,
+      "functionSha256": "ccf585455aee10da4ac97f60c7280fb4312bfbce1faad080705f6e66330ddb98"
+    },
+    "configuration": {
+      "byteIdenticalIncludingDecorators": true,
+      "functionSha256": "7f3a0f1b19992bde08b1df473cc1abbbc797e7b425ca0090668adfc816f1bcb4"
+    },
+    "origin": {
+      "byteIdenticalIncludingDecorators": true,
+      "functionSha256": "ae08d4c70aeac5ab2a8e2c007ad49bb952e9a1ee18e38674370624c03ff9849b"
+    },
+    "write_receipt": {
+      "byteIdenticalIncludingDecorators": true,
+      "functionSha256": "d571aafb0ad32b8e758717d649e6a2314c7bb3394821289e0746a3e5c9753a4e"
+    }
+  },
+  "independentChecks": {
+    "existingPrivatePythonTests": {
+      "passed": 72,
+      "failed": 0,
+      "skipped": 0,
+      "durationSeconds": 1.712
+    },
+    "focusedJsDiagnosticProjection": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 472.620159
+    },
+    "gitDiffWhitespace": "PASS",
+    "allFiveFrozenFileHashes": "MATCH"
+  },
+  "notRun": [
+    "native Keycloak or Docker runtime",
+    "browser OTP/authentication or signing experiments",
+    "live/private host or network probes",
+    "production MFA enforcement/recovery qualification"
+  ],
+  "nativeQualification": "Pending next exact-source CI. Source-faithful and diagnostic tests do not prove native MFA.",
+  "attendedInterval": [
+    "2026-11-28T21:43:44Z",
+    "2026-11-28T21:46:37Z"
+  ],
+  "attendedSeconds": 173
+}

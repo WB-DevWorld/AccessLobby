@@ -1,0 +1,11 @@
+[Unit]
+Description=AccessLobby independent external HTTPS schedule
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+AccuracySec=15s
+Unit=accesslobby-external-monitor.service
+
+[Install]
+WantedBy=timers.target

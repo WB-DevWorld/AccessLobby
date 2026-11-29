@@ -1,0 +1,78 @@
+{
+  "contract": "accesslobby.keycloak-distribution-archive-review-closure.v1",
+  "reviewer": "/root/node_image_fix_review",
+  "sourceCommit": "d675a26ca80459156dcf7a0af888f0f2c6b87d8a",
+  "originalSourceCommit": "a07593f4d56e8e0394e523c7b9986f4c3656aac5",
+  "originalFinding": "GUAVA-REVIEW-001",
+  "originalReviewSha256": "f460aa5c2360132bef61b986ca04cb4b4f578c1fa2b753ffd3c43a906b5c2066",
+  "status": "CLOSED_WITH_INDEPENDENT_REPRODUCTION",
+  "observedActiveInterval": {
+    "start": "2026-11-29T01:24:06Z",
+    "end": "2026-11-29T01:24:40Z",
+    "whollyUnattendedIntervals": []
+  },
+  "fileHashes": {
+    "verify_distribution.py": "f59375bce886e58e4d970a74b79768a48e6102648ea9bbf0a1e4d19d137eb6fb",
+    "test_verify_distribution.py": "88e190231006b841b39ae6b5bfc7abfb0d03e79aea553f3f50db4a68f2ebc063"
+  },
+  "sourceDeltaScope": "Only standalone distribution verifier and its tests; Java builder and frozen proposal/pins remain unchanged",
+  "independentChecks": {
+    "pythonHelperTestsPassed": 20,
+    "pythonHelperTestsFailed": 0,
+    "originalExploitAndControlCases": [
+      {
+        "format": "zip",
+        "case": "old_then_fixed",
+        "result": "refused_duplicate_before_inventory"
+      },
+      {
+        "format": "zip",
+        "case": "identical_fixed",
+        "result": "refused_duplicate_before_inventory"
+      },
+      {
+        "format": "zip",
+        "case": "unique_control",
+        "result": "accepted_unique_archive"
+      },
+      {
+        "format": "tar",
+        "case": "old_then_fixed",
+        "result": "refused_duplicate_before_inventory"
+      },
+      {
+        "format": "tar",
+        "case": "identical_fixed",
+        "result": "refused_duplicate_before_inventory"
+      },
+      {
+        "format": "tar",
+        "case": "unique_control",
+        "result": "accepted_unique_archive"
+      },
+      {
+        "format": "tar.gz",
+        "case": "old_then_fixed",
+        "result": "refused_duplicate_before_inventory"
+      },
+      {
+        "format": "tar.gz",
+        "case": "identical_fixed",
+        "result": "refused_duplicate_before_inventory"
+      },
+      {
+        "format": "tar.gz",
+        "case": "unique_control",
+        "result": "accepted_unique_archive"
+      }
+    ],
+    "unchangedJavaDriverSha256": "6179ac3e0b10bc351ef9e19066f08d932b192d00c4a83a0dfa7507f053912fc8"
+  },
+  "closureBasis": "Both ZIP and TAR perform complete raw-member-name uniqueness checks before JAR/license dict inventory. A valid outer TAR takes precedence over embedded JAR ZIP signatures. Old-then-fixed and identical-byte same-path duplicates refuse for ZIP/plainTAR/TAR.GZ while unique archives with explicit directories still pass.",
+  "limits": [
+    "This closes the concrete standalone verifier finding only; genuine Maven model/tree/build, actual image and runtime/upgrade/rollback acceptance remain pending.",
+    "No broad review repeated and no previous source/image/live acceptance transferred to this commit."
+  ],
+  "sourceEdits": false,
+  "liveChanges": false
+}

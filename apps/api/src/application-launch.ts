@@ -1,3 +1,5 @@
+import { currentOperatorAuthentication } from './operator-authentication.js';
+import type { AuthenticatedSubject } from './auth.js';
 import { createHash } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { exactApplicationUrl } from './applications.js';
@@ -45,16 +47,19 @@ function envelope(app: AppRow, launch: LaunchRow | undefined, canManage: boolean
 export class ApplicationLaunchStore {
   constructor(private readonly pool: Pool, private readonly operators: OperatorStore) {}
 
-  async get(actor: string, appId: string) {
-    const roles = await this.operators.require(actor, 'read');
-    if (!validId(appId)) return fail(404, 'application_not_found');
-    const app = (await this.pool.query<AppRow>(`SELECT ${columns} FROM applications WHERE id=$1`, [appId])).rows[0];
-    if (!app) return fail(404, 'application_not_found');
-    const launch = (await this.pool.query<LaunchRow>('SELECT launch_url,revision,updated_at,reference FROM application_launches WHERE application_id=$1', [appId])).rows[0];
-    return envelope(app, launch, roles.includes('application_operator'));
+  async get(actor: string, appId: string, auth?: AuthenticatedSubject) {
+    await this.operators.require(actor, 'read');
+    return this.operators.read(actor, async db => {
+      if (!validId(appId)) return fail(404, 'application_not_found');
+      const app = (await db.query<AppRow>(`SELECT ${columns} FROM applications WHERE id=$1`, [appId])).rows[0];
+      if (!app) return fail(404, 'application_not_found');
+      const launch = (await db.query<LaunchRow>('SELECT launch_url,revision,updated_at,reference FROM application_launches WHERE application_id=$1', [appId])).rows[0];
+      const roles = (await db.query<{ role: string }>('SELECT role FROM platform_operator_roles WHERE person_id=$1 AND revoked_at IS NULL', [actor])).rows.map(row => row.role);
+      return envelope(app, launch, roles.includes('application_operator'));
+    }, auth);
   }
 
-  async set(actor: string, appId: string, input: unknown) {
+  async set(actor: string, appId: string, input: unknown, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'activate');
     if (!validId(appId)) return fail(404, 'application_not_found');
     if (!input || typeof input !== 'object' || Array.isArray(input)) return fail(400, 'invalid_application_launch');
@@ -65,10 +70,12 @@ export class ApplicationLaunchStore {
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN');
+      await db.query("SET LOCAL statement_timeout = '5000ms'");
       // Application-first matches lifecycle/provisioning/suspension. Actor and grant
       // locks retain current write authority until navigation metadata and audit commit.
       const app = (await db.query<AppRow>(`SELECT ${columns} FROM applications WHERE id=$1 FOR UPDATE`, [appId])).rows[0];
       await this.lockAuthority(db, actor);
+      await currentOperatorAuthentication(db, actor, auth);
       if (!app) return fail(404, 'application_not_found');
       if (protectedClients.has(app.client_id)) return fail(403, 'protected_application');
       if (!eligible(app)) return fail(409, 'application_launch_unavailable');
@@ -78,6 +85,7 @@ export class ApplicationLaunchStore {
         WHERE application_id=$1 AND actor_person_id=$2 AND reference=$3`, [appId, actor, body.reference])).rows[0];
       if (prior) {
         if (prior.expected_version !== body.expectedVersion || prior.launch_url !== launchUrl) return fail(409, 'application_launch_reference_conflict');
+        await currentOperatorAuthentication(db, actor, auth);
         await db.query('COMMIT');
         return { ...envelope(app, launch, true), changed: false };
       }
@@ -96,6 +104,7 @@ export class ApplicationLaunchStore {
       }
       await db.query(`INSERT INTO application_launch_commands(application_id,actor_person_id,reference,expected_version,launch_url)
         VALUES($1,$2,$3,$4,$5)`, [appId, actor, body.reference, body.expectedVersion, launchUrl]);
+      await currentOperatorAuthentication(db, actor, auth);
       await db.query('COMMIT');
       return { ...envelope(app, updated, true), changed };
     } catch (error) { await db.query('ROLLBACK'); throw error; }

@@ -1,0 +1,51 @@
+{
+  "contract": "accesslobby.api-production-packaging-integration-review.v1",
+  "reviewer": "coordinator, independent of implementation author",
+  "baseline": "e379722914c56a7231cbc06eb161881b4e4a872f",
+  "scope": "Fresh production-only API assembly and mandatory owned CI image proof; not Docker/live/production acceptance",
+  "apiBusinessSourceChanged": false,
+  "lockfileChanged": false,
+  "newMigrations": [],
+  "exactNode": "24.22.3",
+  "exactPnpm": "11.19.0",
+  "freshProdDependencyInstall": true,
+  "selectiveRuntimeCopies": [
+    "production node_modules",
+    "API package manifest",
+    "compiled dist including all five private CLIs",
+    "original15SQL migrations"
+  ],
+  "runtimePolicyChanged": false,
+  "nativeProdDependencyNames": 111,
+  "nativePostgresVersionNum": 170011,
+  "nativeCompiledMainSha256": "979368d42290247b534930da2d6e7d40b86ceccff8ec788d1bf619f70b7ee82a",
+  "nativeApiCliMigrationIdentityProof": true,
+  "reviewFindingsClosed": [
+    "await close drains inherited child output",
+    "only exact fixed named CLI refusal accepted",
+    "temporary and candidate trees disjoint in both ancestry directions"
+  ],
+  "sourceHelperTests": 6,
+  "scannerPublisherTests": 74,
+  "allPythonScriptTests": 180,
+  "workflowDelta": "exactly two new steps after five container builds; existing required steps/flags/cleanup unchanged",
+  "actualImageSmokeMandatory": true,
+  "fixtureDatabase": "new UUID-bound owned loopback PostgreSQL database only",
+  "temporaryConfig": "exclusive protected private directory/env file; no credential arguments or report data",
+  "cleanup": "owned label+containerID checks, own database only, private inputs removed; failure fails qualification",
+  "passed": "finite source review; actual exact-source image proof pending",
+  "files": [
+    {
+      "path": "apps/api/Dockerfile",
+      "sha256": "e08ba93ea5a8a85578372f5e96749b26ab65928fa1135def345b93a444114360"
+    },
+    {
+      "path": "infra/scripts/api-image-runtime-smoke.mjs",
+      "sha256": "9d1571a1c01675bf42855ece3a6ef6ccdf1db264e85cfb41a3faeea44f058fd6"
+    },
+    {
+      "path": "infra/scripts/api-image-runtime-smoke.test.mjs",
+      "sha256": "fd6ea20d120acc9acc5edf492a029a58607da4786a8ef312ad2be06a7b643cfe"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "contract": "accesslobby.node-runtime-remediation-scoped-review.v1",
+  "reviewer": "/root/node_image_fix_review",
+  "baseline": "a6d95e0a45a292c79b7b20613478f1a4cc9f6053",
+  "status": "PASS within finite source/native-test scope; actual image qualification pending",
+  "observedActiveInterval": {
+    "start": "2026-11-29T00:49:34Z",
+    "end": "2026-11-29T00:50:42Z",
+    "whollyUnattendedIntervals": []
+  },
+  "reviewedFiles": [
+    {
+      "path": "apps/api/Dockerfile",
+      "sha256": "598e5638271579cf74021868f2809a9d08cb27b47f1ad14b629b13b275840d60"
+    },
+    {
+      "path": "apps/web/Dockerfile",
+      "sha256": "3b96facaee204f9c6e908300633595cdc19eebf00b4ac907f03124d69fc6b47b"
+    },
+    {
+      "path": "examples/reference-consumer/Dockerfile",
+      "sha256": "891dc7302160efa823afa9002e453827d348c46d6fbd57f7aa3371db7b317571"
+    },
+    {
+      "path": "infra/scripts/node-images-runtime-smoke.mjs",
+      "sha256": "f0bc522e69aa2cb11beacd81860674c9920481729a42d3cc8ad34e52a5b941c9"
+    },
+    {
+      "path": "infra/scripts/node-images-runtime-smoke.test.mjs",
+      "sha256": "10ae0d8b4350b18f880e1258b05dd16be5ea3d4ee4229ebeac40856e9aa7eb7d"
+    }
+  ],
+  "workflowPatchSha256": "6c3560ccdbd305ff849a809947dba6d1cca01f1592ec596e6d30ecef112bfcee",
+  "independentChecks": {
+    "frozenManifestMatches": true,
+    "diffWhitespace": true,
+    "workflowPatchApplyCheck": true,
+    "nodeFocusedTests": {
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "command": "node --test infra/scripts/node-images-runtime-smoke.test.mjs infra/scripts/api-image-runtime-smoke.test.mjs"
+    },
+    "localDockerAvailable": false
+  },
+  "findings": [],
+  "reviewBasis": [
+    "All original API production dependencies, compileddist, migrations and five compiled private CLI entrypoints remain copied; existing API image qualification is preserved.",
+    "Next standalone/static/public output is retained; final command remains direct node invocation.",
+    "Consumer gets a separate fresh production dependency stage; both pnpm virtual-store root and consumer dependency links/package manifest plus unchanged source-module list are retained.",
+    "Only unused final-image global package managers, launchers and known caches are removed; no application package/lockfile/security-check edits.",
+    "Actual-image helper resolves fixed CI tags to immutable imageIDs, runs thoseIDs and rechecks original tags for drift after individual checks and again at completion.",
+    "Known manager/cache absence uses lstat so dangling launchers count as present and non-ENOENT inspection errors refuse. Exact Node and built-in fetch runtime are enforced.",
+    "Web and consumer startup use genuine same-container HTTP; success requires200 plus expected service marker and consumer protected route must return401.",
+    "Created containers are UUID-labeled, networknone, read-only, capability-free, no-new-privileges and bounded; cleanup verifies owned label+ID and confirms removal.",
+    "Workflow keeps existing API migrations/CLI/authenticated image gate and unchanged complete five-image vulnerability scan, adding mandatory new runtime proof and always-uploaded report."
+  ],
+  "limits": [
+    "No local Docker runtime was available; candidate image builds, actual startup, actual inventory absence and CVE clearance are not established by this review.",
+    "The helper checks known global-manager/cache locations; the independent full image audit remains authoritative for installed-package vulnerability coverage.",
+    "Web/consumer public startup and anonymous denial are packaging checks, not authenticated relying-party or live acceptance.",
+    "This is a finite review of the new five-file remediation and separate workflow patch, not a broad production/security approval."
+  ],
+  "liveChanges": false,
+  "sourceEdits": false
+}

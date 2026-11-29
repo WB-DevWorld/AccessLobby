@@ -22,6 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha }}
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
@@ -63,3 +64,191 @@ jobs:
           echo "Web: ghcr.io/wb-devworld/accesslobby-web@${{ steps.web.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
           echo "IAM gateway: ghcr.io/wb-devworld/accesslobby-iam-gateway@${{ steps.iam_gateway.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Reference consumer: ghcr.io/wb-devworld/accesslobby-reference-consumer@${{ steps.consumer.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
+  published-image-audit:
+    needs: images
+    if: needs.images.result == 'success' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event
+      == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
+    permissions:
+      contents: read
+      packages: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 140
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.event.workflow_run.head_sha }}
+        persist-credentials: false
+    - name: Verify published-audit trust and parser failures
+      run: python3 -m unittest infra.scripts.test_published_container_image_audit -v
+    - name: Install the exact checksum-verified audit Go compiler
+      timeout-minutes: 5
+      run: python3 infra/scripts/audit_go_toolchain.py
+    - name: Build the exact reviewed image scanner outside the candidate worktree
+      timeout-minutes: 15
+      shell: bash
+      run: |
+        set -euo pipefail
+        umask 077
+        test "$GITHUB_ACTIONS" = true
+        test "$CI" = true
+        test "$RUNNER_ENVIRONMENT" = github-hosted
+        test "$RUNNER_OS" = Linux
+        tool="$RUNNER_TEMP/accesslobby-image-audit-tool"
+        test ! -e "$tool"
+        mkdir -m 700 "$tool"
+        export GOTOOLCHAIN=local GOWORK=off GOENV=off
+        cd "$tool"
+        go_bin="$ACCESSLOBBY_AUDIT_GO"
+        python3 "$GITHUB_WORKSPACE/infra/scripts/audit_go_toolchain.py" --verify
+        export GOCACHE="$tool/go-cache" GOMODCACHE="$tool/go-modules" GOPATH="$tool/go-path"
+        export GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
+        export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_GLOBAL=/dev/null
+        git init --quiet "$tool/source"
+        git -C "$tool/source" remote add origin https://github.com/aquasecurity/trivy.git
+        git -C "$tool/source" -c credential.helper= fetch --quiet --depth 1 origin 3f6334d223b52188324af3b9923b4249cd206652
+        git -C "$tool/source" checkout --quiet --detach FETCH_HEAD
+        test "$(git -C "$tool/source" rev-parse HEAD)" = 3f6334d223b52188324af3b9923b4249cd206652
+        mkdir -m 700 "$tool/bin"
+        cd "$tool/source"
+        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod download
+        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod verify
+        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" build -mod=readonly -trimpath -buildvcs=true -ldflags '-X github.com/aquasecurity/trivy/pkg/version/app.ver=0.76.2' -o "$tool/bin/trivy" ./cmd/trivy
+        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" version -m "$tool/bin/trivy" > "$tool/build-info.txt"
+        git diff --quiet HEAD --
+        test -z "$(git ls-files --others --exclude-standard)"
+    - name: Audit actual publisher output digests and same-source IAM publication
+      timeout-minutes: 110
+      env:
+        PUBLISHED_API_DIGEST: ${{ needs.images.outputs.api_digest }}
+        PUBLISHED_WEB_DIGEST: ${{ needs.images.outputs.web_digest }}
+        PUBLISHED_IAM_GATEWAY_DIGEST: ${{ needs.images.outputs.iam_gateway_digest }}
+        PUBLISHED_CONSUMER_DIGEST: ${{ needs.images.outputs.consumer_digest }}
+        PUBLISHED_IMAGE_AUDIT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: python3 infra/scripts/published_container_image_audit.py
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: accesslobby-published-container-image-audit
+        path: artifacts/published-container-image-audit/
+        if-no-files-found: error
+        retention-days: 14
+    - name: Remove the owned temporary scanner source and build
+      timeout-minutes: 4
+      if: always()
+      shell: bash
+      run: |
+        set -euo pipefail
+        tool="$RUNNER_TEMP/accesslobby-image-audit-tool"
+        test "$RUNNER_ENVIRONMENT" = github-hosted
+        test "$RUNNER_OS" = Linux
+        test ! -L "$tool"
+        module_cache_cleaned=false
+        if [ -e "$tool" ]; then
+          test -d "$tool"
+          test "$(realpath "$tool")" = "$(realpath "$RUNNER_TEMP")/accesslobby-image-audit-tool"
+          test "$(stat -c '%u' "$tool")" = "$(id -u)"
+          test "$(stat -c '%a' "$tool")" = 700
+          tool_identity="$(stat -c '%d:%i:%u:%a' "$tool")"
+          cache="$tool/go-modules"
+          if [ -e "$cache" ] || [ -L "$cache" ]; then
+            test ! -L "$cache"
+            test -d "$cache"
+            test "$(realpath "$cache")" = "$tool/go-modules"
+            test "$(stat -c '%u' "$cache")" = "$(id -u)"
+            python3 "$GITHUB_WORKSPACE/infra/scripts/audit_go_toolchain.py" --verify
+            cd "$tool"
+            if /usr/bin/timeout --kill-after=5s 120s env -i PATH=/usr/bin:/bin LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$tool/go-cache" GOMODCACHE="$cache" GOPATH="$tool/go-path" GOPROXY=off GOSUMDB=off "$ACCESSLOBBY_AUDIT_GO" clean -modcache > /dev/null 2>&1; then
+              module_cache_cleaned=true
+            else
+              cleanup_exit=$?
+              printf '{"contract":"accesslobby.scanner-cleanup.v1","passed":false,"reason":"owned_go_module_cache_cleanup_failed","exitCode":%d}\n' "$cleanup_exit"
+              exit 1
+            fi
+            test ! -e "$cache"
+            test ! -L "$cache"
+            cd "$RUNNER_TEMP"
+          fi
+          test ! -L "$tool"
+          test "$(stat -c '%d:%i:%u:%a' "$tool")" = "$tool_identity"
+          rm -rf -- "$tool"
+        fi
+        test ! -e "$tool"
+        test ! -L "$tool"
+        printf '{"contract":"accesslobby.scanner-cleanup.v1","passed":true,"moduleCacheCleaned":%s,"toolRemoved":true}\n' "$module_cache_cleaned"
+    - name: Remove the owned verified audit Go toolchain
+      if: always()
+      run: python3 infra/scripts/audit_go_toolchain.py --cleanup
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: accesslobby-published-audit-go-toolchain
+        path: artifacts/audit-go-toolchain/
+        if-no-files-found: error
+        retention-days: 14
+    - name: Print validated public release identity
+      if: success()
+      timeout-minutes: 2
+      env:
+        RELEASE_SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        import hashlib, json, os, re
+        from infra.scripts import published_container_image_audit as p
+        s = p.scanner
+        
+        def need(ok):
+            s.require(ok, 'public_release_identity_invalid')
+        
+        def hexhash(value):
+            need(type(value) is str and re.fullmatch(r'[0-9a-f]{64}', value) is not None)
+            return value
+        
+        def ids(value, fields):
+            return {name: p.positive(value[name]) for name in fields}
+        
+        try:
+            root = Path.cwd().resolve()
+            path = root / 'artifacts/published-container-image-audit/report.json'
+            need(s.regular(path).st_size <= s.MAX_JSON)
+            raw = path.read_bytes()
+            r = s.parse_json(raw)
+            need(r['contract'] == 'accesslobby.published-container-image-audit.v1')
+            need(all(r[name] is True for name in ('passed', 'vulnerabilityCoverageComplete', 'ownedImagesRemoved', 'rawTemporaryDataRemoved')))
+            need(r['promotionAuthorized'] is False and r['liveIamSelected'] is False)
+            need(type(r['failures']) is list and r['failures'] == [])
+            source = p.source_sha(os.environ['RELEASE_SOURCE_SHA'])
+            need(source == p.source_sha(r['sourceCommit']) == p.git(root, 'rev-parse', 'HEAD'))
+            tree = p.source_sha(p.git(root, 'rev-parse', 'HEAD^{tree}'))
+            pub = r['publication']
+            need(pub['repository'] == p.REPOSITORY and p.source_sha(pub['sourceSha']) == source)
+            provenance = {}
+            for name in ('upstreamCI', 'appPublisher', 'iamPublisher'):
+                need(p.source_sha(pub[name]['sourceSha']) == source)
+                provenance[name] = ids(pub[name], ('runId', 'attempt'))
+            provenance['appPublisher'].update(ids(pub['appPublisher'], ('imagesJobId',)))
+            provenance['iamPublisher'].update(ids(pub['iamPublisher'], ('jobId', 'upstreamThemeRunId', 'upstreamThemeAttempt', 'artifactId')))
+            provenance['iamPublisher']['artifactArchiveDigest'] = p.digest(pub['iamPublisher']['artifactArchiveDigest'])
+            provenance['iamPublisher']['manifestSha256'] = hexhash(pub['iamPublisher']['manifestSha256'])
+            need(provenance['appPublisher']['runId'] == p.env_number(os.environ, 'GITHUB_RUN_ID'))
+            need(provenance['appPublisher']['attempt'] == p.env_number(os.environ, 'GITHUB_RUN_ATTEMPT'))
+            mapping = {item['role']: item for item in r['publishedImageMapping']}
+            scanned = {item['role']: item for item in r['images']}
+            need(len(r['publishedImageMapping']) == len(r['images']) == len(s.ROLES))
+            need(set(mapping) == set(scanned) == set(s.ROLES))
+            images = []
+            for role in s.ROLES:
+                item, scan = mapping[role], scanned[role]
+                reference, prefix = item['publishedReference'], p.REPOSITORIES[role] + '@'
+                need(type(reference) is str and reference.startswith(prefix))
+                p.digest(reference[len(prefix):])
+                image_id = p.digest(item['imageId'])
+                need(p.digest(scan['imageId']) == image_id)
+                need(all(type(scan[name]) is int and scan[name] == 0 for name in ('highCriticalCount', 'unknownVersionCount')))
+                images.append({'role': role, 'reference': reference, 'imageId': image_id})
+            result = {'contract': 'accesslobby.published-release-identity.v1', 'sourceSha': source, 'sourceTree': tree, 'images': images, 'publication': provenance, 'auditReportSha256': hashlib.sha256(raw).hexdigest(), 'auditPassed': True, 'promotionAuthorized': False, 'liveIamSelected': False}
+        except Exception:
+            raise SystemExit('public_release_identity_invalid') from None
+        print(json.dumps(result, sort_keys=True, separators=(',', ':'), allow_nan=False))
+        PY

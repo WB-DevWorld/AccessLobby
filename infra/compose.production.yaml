@@ -70,6 +70,7 @@ services:
       OIDC_ISSUER: ${OIDC_ISSUER:?}
       OIDC_API_AUDIENCE: accesslobby-api
       ALLOWED_CLIENT_IDS: ${ALLOWED_CLIENT_IDS:?}
+      OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
       GIT_SHA: ${GIT_SHA:?}
     ports: ["127.0.0.1:3001:3001"]
     depends_on:

@@ -277,8 +277,13 @@ async function handle(request, response) {
     if (!tokens.id_token || !tokens.access_token) throw new Error('Missing tokens');
     const jwks = createRemoteJWKSet(new URL(doc.jwks_uri));
     const { payload: identity } = await jwtVerify(tokens.id_token, jwks,
-      { issuer, audience: clientId, algorithms: ['RS256'], clockTolerance: 5 });
-    if (identity.nonce !== pendingFlow.nonce || !identity.sub || typeof identity.sid !== 'string' || !identity.sid ||
+      { issuer, audience: clientId, algorithms: ['RS256'], clockTolerance: 5, requiredClaims: ['sub', 'exp', 'iat', 'nonce'] });
+    // Additional ID-token audiences have not been configured as trusted here.
+    const identityAudiences = Array.isArray(identity.aud) ? identity.aud : [identity.aud];
+    if (!identityAudiences.every(audience => audience === clientId) ||
+        (identity.azp !== undefined && identity.azp !== clientId) ||
+        identity.nonce !== pendingFlow.nonce || typeof identity.sub !== 'string' || !identity.sub ||
+        !Number.isSafeInteger(identity.iat) || identity.iat < 0 || typeof identity.sid !== 'string' || !identity.sid ||
         !Number.isSafeInteger(identity.exp) || identity.exp * 1000 <= Date.now()) throw new Error('ID token subject/nonce/session rejected');
     const { payload: access } = await jwtVerify(tokens.access_token, jwks,
       { issuer, audience: 'accesslobby-api', algorithms: ['RS256'], clockTolerance: 5 });

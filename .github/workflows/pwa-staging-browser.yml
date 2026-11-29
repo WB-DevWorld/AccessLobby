@@ -14,8 +14,14 @@ on:
       expected_web_sha:
         description: Full source SHA of the web image currently deployed to staging
         required: true
-        default: 91e1a66167aa4a74dea44062e41849f8e8efb02c
+        default: 8f63578deb485a9457522f2b8ff0d4b89bb2c588
         type: string
+      recovery_mode:
+        description: Exact deployed recovery page profile
+        required: true
+        default: sign-in
+        type: choice
+        options: [sign-in, public-help]
 permissions:
   contents: read
 concurrency:
@@ -26,12 +32,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      EXPECTED_WEB_SHA: ${{ inputs.expected_web_sha || '91e1a66167aa4a74dea44062e41849f8e8efb02c' }}
+      EXPECTED_WEB_SHA: ${{ inputs.expected_web_sha || '8f63578deb485a9457522f2b8ff0d4b89bb2c588' }}
+      PWA_RECOVERY_MODE: ${{ inputs.recovery_mode || 'sign-in' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24.19.0'
+          node-version: '24.22.3'
       - name: Install locked browser-test dependencies
         run: |
           npm install -g pnpm@11.19.0

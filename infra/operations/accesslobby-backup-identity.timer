@@ -1,0 +1,11 @@
+[Unit]
+Description=AccessLobby identity backup schedule
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 UTC
+RandomizedDelaySec=300
+Persistent=true
+Unit=accesslobby-backup@identity.service
+
+[Install]
+WantedBy=timers.target

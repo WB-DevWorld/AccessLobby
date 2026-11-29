@@ -25,15 +25,39 @@ jobs:
       NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: '24.19.0'
+          node-version: '24.22.3'
       - name: Install pnpm
         run: npm install -g pnpm@11.19.0
       - run: pnpm install --frozen-lockfile
       - run: python3 -m unittest discover -s infra/scripts -p 'test_*.py'
+      - run: python3 infra/scripts/project_active_clock.py docs/production-readiness/active-work.json report
+      - name: Verify owned IAM source and runtime preparation guards
+        run: |
+          python3 -m unittest discover -s infra/keycloak/source-build -p 'test_*.py'
+          python3 -m unittest discover -s infra/keycloak/runtime -p 'test_*.py'
+          python3 infra/keycloak/runtime/verify_lock.py
+      - run: python3 -m unittest discover -s infra/operations -p 'test_*.py' -v
+      - run: systemd-analyze verify infra/operations/*.service infra/operations/*.timer
+      - name: Prove actual PostgreSQL17 backup encryption and isolated restore
+        run: |
+          mkdir -p artifacts/operations
+          python3 infra/operations/ci_postgres_backup.py --container '${{ job.services.postgres.id }}' > artifacts/operations/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-operations-postgresql
+          path: artifacts/operations/
+          if-no-files-found: error
+          retention-days: 7
       - run: node --test infra/scripts/private-client-token.test.mjs
       - run: node --test infra/scripts/iam-email-diagnostics.test.mjs
+      - run: node --test infra/scripts/iam-human-mail-capture.test.mjs
+      - run: node --test infra/scripts/iam-smtp-tls-fixture.test.mjs
       - run: python3 -m unittest discover -s infra/private-iam -p 'test_*.py'
       - run: node --test infra/private-iam/test_connect_proxy.mjs
       - run: pnpm audit --prod --audit-level high
@@ -45,12 +69,59 @@ jobs:
           pnpm --filter @accesslobby/api test
           pnpm --filter @accesslobby/reference-consumer test
       - run: pnpm build
+      - name: Verify small actual HTTP request budgets with an independent control
+        run: node infra/scripts/request-budgets-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-request-budgets
+          path: artifacts/request-budgets-smoke/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Rehearse exact previous and current API binaries and migrations
+        run: node infra/scripts/production-migration-rehearsal.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-production-migration
+          path: artifacts/production-migration/
+          if-no-files-found: error
+          retention-days: 7
       - name: Install Chromium for installed-PWA smoke
         run: pnpm exec playwright install --with-deps chromium
+      - run: node --test infra/scripts/iam-human-native-assertions.test.mjs
+      - run: node --test infra/scripts/iam-privileged-mfa-assertions.test.mjs
       - name: Verify refined production UI and native account actions
         run: node infra/scripts/ui-browser-smoke.mjs
       - name: Verify operator console with real API and PostgreSQL
         run: node infra/scripts/operator-console-smoke.mjs
+      - name: Verify explicit operator verification, nested return and native navigation
+        run: node infra/scripts/operator-step-up-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-operator-step-up
+          path: artifacts/operator-step-up/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify real receipt outage, expiry and recovery deadlines
+        run: node infra/scripts/production-receipt-failure.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-production-receipt-failure
+          path: artifacts/production-receipt-failure/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Rehearse actual old and current web binaries and receipt rollback
+        run: node infra/scripts/production-web-rollback.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-production-web-rollback
+          path: artifacts/production-web-rollback/
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify person controls, application lifecycle and activation queue
         run: node infra/scripts/operator-round2-smoke.mjs
       - name: Verify suspension, participating sessions and organization investigation
@@ -186,13 +257,162 @@ jobs:
           if [ -n "$forbidden" ]; then
             echo 'Forbidden source material or environment file tracked'; exit 1
           fi
-      - name: Container builds
+      - name: Build the three Node runtime images
         run: |
           docker build -f apps/api/Dockerfile -t accesslobby-api:ci .
           docker build -f apps/web/Dockerfile -t accesslobby-web:ci .
-          docker build -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
-          docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
           docker build -f examples/reference-consumer/Dockerfile -t accesslobby-reference-consumer:ci .
+      - name: Verify production-only API image and compiled operations
+        timeout-minutes: 7
+        run: |
+          node --test infra/scripts/api-image-runtime-smoke.test.mjs
+          node infra/scripts/api-image-runtime-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-api-image-runtime
+          path: artifacts/api-image-runtime/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify package-manager-free Node images and runtime startup
+        timeout-minutes: 4
+        run: |
+          node --test infra/scripts/node-images-runtime-smoke.test.mjs
+          node infra/scripts/node-images-runtime-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-node-images-runtime
+          path: artifacts/node-images-runtime/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Prepare checksum-bound IAM source inputs outside the checkout
+        timeout-minutes: 5
+        run: |
+          python3 infra/keycloak/source-build/emit_build_inputs.py \
+            --cache "$RUNNER_TEMP/accesslobby-iam-source-cache" \
+            --output-dir "$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
+      - name: Build the owned IAM and restricted gateway images
+        timeout-minutes: 45
+        run: |
+          docker build --platform linux/amd64 \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
+          docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
+      - name: Export actual source build models, dependency trees and test evidence
+        timeout-minutes: 5
+        run: |
+          docker build --platform linux/amd64 \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            -f infra/keycloak/Dockerfile --target keycloak_source_proof \
+            --output "type=local,dest=$PWD/artifacts/iam-source-build" .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-source-build-verify
+          path: artifacts/iam-source-build/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Install the exact checksum-verified audit Go compiler
+        timeout-minutes: 5
+        run: python3 infra/scripts/audit_go_toolchain.py
+      - name: Build the exact reviewed image scanner outside the candidate worktree
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$GITHUB_ACTIONS" = true
+          test "$CI" = true
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$RUNNER_OS" = Linux
+          tool="$RUNNER_TEMP/accesslobby-image-audit-tool"
+          test ! -e "$tool"
+          mkdir -m 700 "$tool"
+          export GOTOOLCHAIN=local GOWORK=off GOENV=off
+          cd "$tool"
+          go_bin="$ACCESSLOBBY_AUDIT_GO"
+          python3 "$GITHUB_WORKSPACE/infra/scripts/audit_go_toolchain.py" --verify
+          export GOCACHE="$tool/go-cache" GOMODCACHE="$tool/go-modules" GOPATH="$tool/go-path"
+          export GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_GLOBAL=/dev/null
+          git init --quiet "$tool/source"
+          git -C "$tool/source" remote add origin https://github.com/aquasecurity/trivy.git
+          git -C "$tool/source" -c credential.helper= fetch --quiet --depth 1 origin 3f6334d223b52188324af3b9923b4249cd206652
+          git -C "$tool/source" checkout --quiet --detach FETCH_HEAD
+          test "$(git -C "$tool/source" rev-parse HEAD)" = 3f6334d223b52188324af3b9923b4249cd206652
+          mkdir -m 700 "$tool/bin"
+          cd "$tool/source"
+          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod download
+          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod verify
+          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" build -mod=readonly -trimpath -buildvcs=true -ldflags '-X github.com/aquasecurity/trivy/pkg/version/app.ver=0.76.2' -o "$tool/bin/trivy" ./cmd/trivy
+          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" version -m "$tool/bin/trivy" > "$tool/build-info.txt"
+          git diff --quiet HEAD --
+          test -z "$(git ls-files --others --exclude-standard)"
+      - name: Audit immutable local images, coverage, DB freshness and actual runtimes
+        timeout-minutes: 40
+        run: python3 infra/scripts/container_image_audit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-container-image-audit
+          path: artifacts/container-image-audit/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove the owned temporary scanner source and build
+        timeout-minutes: 4
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          tool="$RUNNER_TEMP/accesslobby-image-audit-tool"
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$RUNNER_OS" = Linux
+          test ! -L "$tool"
+          module_cache_cleaned=false
+          if [ -e "$tool" ]; then
+            test -d "$tool"
+            test "$(realpath "$tool")" = "$(realpath "$RUNNER_TEMP")/accesslobby-image-audit-tool"
+            test "$(stat -c '%u' "$tool")" = "$(id -u)"
+            test "$(stat -c '%a' "$tool")" = 700
+            tool_identity="$(stat -c '%d:%i:%u:%a' "$tool")"
+            cache="$tool/go-modules"
+            if [ -e "$cache" ] || [ -L "$cache" ]; then
+              test ! -L "$cache"
+              test -d "$cache"
+              test "$(realpath "$cache")" = "$tool/go-modules"
+              test "$(stat -c '%u' "$cache")" = "$(id -u)"
+              python3 "$GITHUB_WORKSPACE/infra/scripts/audit_go_toolchain.py" --verify
+              cd "$tool"
+              if /usr/bin/timeout --kill-after=5s 120s env -i PATH=/usr/bin:/bin LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$tool/go-cache" GOMODCACHE="$cache" GOPATH="$tool/go-path" GOPROXY=off GOSUMDB=off "$ACCESSLOBBY_AUDIT_GO" clean -modcache > /dev/null 2>&1; then
+                module_cache_cleaned=true
+              else
+                cleanup_exit=$?
+                printf '{"contract":"accesslobby.scanner-cleanup.v1","passed":false,"reason":"owned_go_module_cache_cleanup_failed","exitCode":%d}\n' "$cleanup_exit"
+                exit 1
+              fi
+              test ! -e "$cache"
+              test ! -L "$cache"
+              cd "$RUNNER_TEMP"
+            fi
+            test ! -L "$tool"
+            test "$(stat -c '%d:%i:%u:%a' "$tool")" = "$tool_identity"
+            rm -rf -- "$tool"
+          fi
+          test ! -e "$tool"
+          test ! -L "$tool"
+          printf '{"contract":"accesslobby.scanner-cleanup.v1","passed":true,"moduleCacheCleaned":%s,"toolRemoved":true}\n' "$module_cache_cleaned"
+      - name: Remove the owned verified audit Go toolchain
+        if: always()
+        run: python3 infra/scripts/audit_go_toolchain.py --cleanup
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-audit-go-toolchain
+          path: artifacts/audit-go-toolchain/
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify web is reachable across a secondary container network
         run: |
           docker network create accesslobby-ci-backend
@@ -239,7 +459,10 @@ jobs:
           grep -q 'We could not complete sign-in' /tmp/bad-consumer-callback
   iam-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      packages: read
     services:
       postgres:
         image: postgres:17.11
@@ -253,11 +476,67 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '24.19.0'
+          node-version: '24.22.3'
+      - name: Install private-helper dependencies
+        run: |
+          npm install -g pnpm@11.19.0
+          pnpm install --frozen-lockfile
+      - name: Prepare checksum-bound IAM source inputs outside the checkout
+        timeout-minutes: 5
+        run: |
+          python3 infra/keycloak/source-build/emit_build_inputs.py \
+            --cache "$RUNNER_TEMP/accesslobby-iam-source-cache" \
+            --output-dir "$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
       - name: Build branded IAM image
-        run: docker build -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
+        timeout-minutes: 45
+        run: |
+          docker build --platform linux/amd64 \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
+      - name: Export actual source build models, dependency trees and test evidence
+        timeout-minutes: 5
+        run: |
+          docker build --platform linux/amd64 \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            -f infra/keycloak/Dockerfile --target keycloak_source_proof \
+            --output "type=local,dest=$PWD/artifacts/iam-source-build" .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-source-build-native
+          path: artifacts/iam-source-build/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify native SMTP trusted delivery and certificate refusal
+        timeout-minutes: 6
+        env:
+          CI: 'true'
+          GITHUB_ACTIONS: 'true'
+        run: node infra/scripts/iam-smtp-tls-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-smtp-tls
+          path: artifacts/iam-smtp-tls/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify temporary native private provisioning and credential revocation
+        timeout-minutes: 4
+        env:
+          CI: 'true'
+        run: node infra/scripts/iam-private-client-token-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-private-provision
+          path: artifacts/iam-private-provision/
+          if-no-files-found: error
+          retention-days: 7
       - name: Render local realm and start IAM
         env:
           WEB_BASE_URL: http://localhost:3000
@@ -367,8 +646,6 @@ jobs:
           DATABASE_URL: postgres://accesslobby:test-only-password@127.0.0.1:5432/accesslobby_iam_lifecycle
           IAM_LIFECYCLE_DATABASE_URL: postgres://accesslobby:test-only-password@127.0.0.1:5432/accesslobby_iam_lifecycle
         run: |
-          npm install -g pnpm@11.19.0
-          pnpm install --frozen-lockfile
           pnpm --filter @accesslobby/api build
           pnpm --filter @accesslobby/api migrate
           pnpm exec playwright install --with-deps chromium
@@ -391,6 +668,109 @@ jobs:
           export IAM_SMOKE_TOKEN
           TEST_DATABASE_URL="$IAM_LIFECYCLE_DATABASE_URL" node apps/api/test/activation-worker-live-smoke.mjs
           unset IAM_SMOKE_TOKEN
+      - name: Verify genuine registration, reset and protected recovery in an owned IAM
+        if: ${{ !cancelled() }}
+        env:
+          CI: 'true'
+          IAM_IMAGE: accesslobby-iam:ci
+          IAM_HUMAN_OUTPUT: ${{ runner.temp }}/accesslobby-human-recovery
+        run: node infra/scripts/iam-human-recovery-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-human-recovery
+          path: ${{ runner.temp }}/accesslobby-human-recovery/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Verify actual operator MFA against the compiled API and current database roles
+        if: ${{ !cancelled() }}
+        env:
+          CI: 'true'
+          IAM_IMAGE: accesslobby-iam:ci
+          IAM_MFA_API_REQUIRED: 'true'
+          IAM_MFA_API_DATABASE_URL: postgres://accesslobby:test-only-password@127.0.0.1:5432/accesslobby_iam_lifecycle
+          TEST_DATABASE_URL: postgres://accesslobby:test-only-password@127.0.0.1:5432/accesslobby_iam_lifecycle
+        run: |
+          node --test infra/scripts/iam-privileged-mfa-api.test.mjs
+          node infra/scripts/iam-privileged-mfa-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-privileged-mfa
+          path: artifacts/iam-privileged-mfa/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Restore genuine IAM and identity stores and authenticate again
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        env:
+          CI: 'true'
+          IAM_BASELINE_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # The old engine only opens its own pre-upgrade stores. Never downgrade
+          # the old binary against a database already migrated by the candidate.
+          IAM_DATABASE_UPGRADE_BASELINE_IMAGE="$(python3 - <<'PYBASELINE'
+          import json, os, re, subprocess, tempfile
+          from pathlib import Path
+          reference = 'ghcr.io/wb-devworld/accesslobby-iam@sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f'
+          output = Path('artifacts/iam-database-recovery')
+          output.mkdir(parents=True, exist_ok=True)
+          report = {'contract': 'accesslobby.iam-upgrade-baseline.v1', 'passed': False,
+                    'reference': reference, 'source': os.environ['GITHUB_SHA'], 'liveTested': False}
+          phase = 'immutable_baseline_pull'
+          try:
+              with tempfile.TemporaryDirectory(prefix='accesslobby-baseline-registry-', dir=os.environ['RUNNER_TEMP']) as private:
+                  assert not Path(private).stat().st_mode & 0o077
+                  docker = ['/usr/bin/docker', '--host', 'unix:///var/run/docker.sock', '--config', private]
+                  environment = {'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8', 'HOME': private}
+                  phase = 'private_registry_read_authentication'
+                  token = os.environ['IAM_BASELINE_REGISTRY_TOKEN']
+                  assert token and len(token) <= 8192
+                  login = subprocess.run(docker + ['login', 'ghcr.io', '--username', os.environ['GITHUB_ACTOR'], '--password-stdin'],
+                                         input=token.encode(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                         env=environment, timeout=20)
+                  token = None
+                  assert login.returncode == 0
+                  phase = 'immutable_baseline_pull'
+                  result = subprocess.run(docker + ['pull', '--platform', 'linux/amd64', reference],
+                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=environment, timeout=180)
+                  assert result.returncode == 0
+                  phase = 'immutable_baseline_readback'
+                  data = subprocess.check_output(docker + ['image', 'inspect', reference], env=environment, timeout=20)
+                  assert len(data) <= 1048576
+                  images = json.loads(data); assert isinstance(images, list) and len(images) == 1
+                  image = images[0]
+                  assert image['Os'] == 'linux' and image['Architecture'] == 'amd64'
+                  assert reference in image['RepoDigests']
+                  assert re.fullmatch(r'sha256:[a-f0-9]{64}', image['Id'])
+                  phase = 'private_registry_cleanup'
+              assert not Path(private).exists()
+              report.update(passed=True, imageId=image['Id'], platform='linux/amd64', privateRegistryInputsRemoved=True)
+          except Exception:
+              report['failure'] = phase
+          finally:
+              (output / 'baseline.json').write_text(json.dumps(report, indent=2) + '\n')
+          if not report['passed']:
+              raise SystemExit('immutable_iam_upgrade_baseline_refused')
+          print(report['imageId'])
+          PYBASELINE
+          )"
+          export IAM_DATABASE_UPGRADE_BASELINE_IMAGE
+          unset IAM_BASELINE_REGISTRY_TOKEN
+          node --test infra/scripts/iam-database-recovery.test.mjs
+          python3 infra/scripts/iam-database-recovery-storage.test.py
+          node infra/scripts/iam-database-recovery.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-database-recovery
+          path: artifacts/iam-database-recovery/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Verify public IAM gateway path and proxy headers
         run: |
           docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
@@ -441,24 +821,50 @@ jobs:
 
   private-iam-console:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     env:
       NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '24.19.0'
+          node-version: '24.22.3'
       - name: Install native fixture dependencies
         run: |
           npm install -g pnpm@11.19.0
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
           sudo apt-get install -y libnss3-tools
-      - name: Build the exact IAM and gateway fixture images
+      - name: Prepare checksum-bound IAM source inputs outside the checkout
+        timeout-minutes: 5
         run: |
-          docker build -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
+          python3 infra/keycloak/source-build/emit_build_inputs.py \
+            --cache "$RUNNER_TEMP/accesslobby-iam-source-cache" \
+            --output-dir "$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
+      - name: Build the exact IAM and gateway fixture images
+        timeout-minutes: 45
+        run: |
+          docker build --platform linux/amd64 \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
           docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
+      - name: Export actual source build models, dependency trees and test evidence
+        timeout-minutes: 5
+        run: |
+          docker build --platform linux/amd64 \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            -f infra/keycloak/Dockerfile --target keycloak_source_proof \
+            --output "type=local,dest=$PWD/artifacts/iam-source-build" .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-source-build-private
+          path: artifacts/iam-source-build/
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify private IAM console with trusted TLS and real admin login
         run: node infra/scripts/private-iam-console-live-smoke.mjs
       - name: Verify protected certificate-manager source under real Docker

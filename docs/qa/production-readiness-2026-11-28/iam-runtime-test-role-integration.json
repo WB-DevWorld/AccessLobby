@@ -1,0 +1,91 @@
+{
+  "contract": "accesslobby.runtime-test-role-integration.v1",
+  "as_of": "2026-11-29T02:55:19Z",
+  "baseline_source": "1cabaf6a40112e81fe9949bab208f3f665040afb",
+  "frozen_role_source": "7ef2d3e210e86503cc558fa21ed8e5cb8d3fb0dc",
+  "frozen_parser_child": "ea37fba9c0c82e3c111a2e16739f906b2c51867b",
+  "source_tree": "e840ee34a43ca3b99c59dd733e438364611ce9a3",
+  "scope_verified_by_coordinator": "Only10 source-build leaf changes vs baseline; child only2Java files; root mainDockerfile only2 corresponding checksum literals",
+  "official_runtime_pom": {
+    "commit": "e514445f9dcdabc5bdcf67cab56c1e49655de067",
+    "sha256": "bbeb439ab0ff1e6620e77149e6fa69226677b8950e678cb9c7f16ae1eeb3c934",
+    "source": "https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/quarkus/runtime/pom.xml",
+    "hashMatches": true
+  },
+  "java_sha256": [
+    {
+      "path": "infra/keycloak/source-build/BuildSource.java",
+      "sha256": "864d1d2158b207a64d439c1732825ac8f371dbbcff5a3a19148e300e796f1af4"
+    },
+    {
+      "path": "infra/keycloak/source-build/BuildSourceBoundaryChecks.java",
+      "sha256": "76718c86c0c0824954c78971ce0ea7ca64f99eae7afb4198b1a0a08b03f2aa22"
+    }
+  ],
+  "composed_dockerfile_sha256": "49c01868e6debdf83dfe711b84f53817c543815f6116727fba96c8231e40e02b",
+  "reviews": [
+    {
+      "reviewer": "/root/iam_patch_compatibility_review",
+      "result": "PASS_SOURCE_ONLY",
+      "scope": "6schema/preparation/docs files and Java property cross-reference",
+      "reported_full_report_sha256": "6b43b3efe7e03d1ab136ca2151724508e7ae0258906d95bac7f45067dc5ab949",
+      "executed_tests": false
+    },
+    {
+      "reviewer": "/root/node_image_fix_review",
+      "result": "PASS_SOURCE_ONLY",
+      "scope": "Java role/build/package/M2 proof and Python verifier/regressions",
+      "finding": "IAM-ROLE-REVIEW-001",
+      "finding_status": "CLOSED_BY_EA37",
+      "finding_scope": "Static parser edge, not observed Maven output; bare/empty fixed target must not count as runtime absence",
+      "executed_tests": false
+    }
+  ],
+  "required_roles": {
+    "baseline_runtime": [
+      "com.google.guava:guava:jar:33.6.0-jre:compile"
+    ],
+    "baseline_deployment": [
+      "com.google.guava:guava:jar:33.6.0-jre:compile",
+      "com.google.guava:failureaccess:jar:1.0.1:test"
+    ],
+    "patched_runtime": [
+      "com.google.guava:guava:jar:33.7.2-jre:compile"
+    ],
+    "patched_deployment": [
+      "com.google.guava:guava:jar:33.7.2-jre:compile",
+      "com.google.guava:failureaccess:jar:1.0.3:test"
+    ],
+    "packaged": "Exactly1 fixedGuava at pinnedbytes/license; no helper metadata/unshaded implementation in anyJAR",
+    "managed_test_artifact": "Hash actual Maven-repository helper1.0.3 after full tests-enabled build; recorded separately from runtime proof"
+  },
+  "preserved": [
+    "Original models/trees BEFORE source mutation",
+    "Original hash-bound runtime wildcard exclusion",
+    "Root dependencyManagement-only patch and strict checksums",
+    "Full tests-enabled distribution build",
+    "Full immutable OS/Node/JAR/runtime/severity/unknown guards",
+    "No jar replacement or new runtime dependency"
+  ],
+  "new_source_execution": {
+    "executor": "unavailable",
+    "local_java_compilation": false,
+    "local_python_tests": false,
+    "owned_distribution_accepted": false,
+    "actual_ci_required": true
+  },
+  "release_identity_output": {
+    "publisher_base_sha256": "00e501df8c2bf5e1ffe7330e4786d7be0bf59cc8a0e2d228ddc17fca16010283",
+    "publisher_new_sha256": "a5c9f484321f627cf75f49125c4ae9a250f2abb5e014f51dba86f567b99c9f4f",
+    "scope": "Success-only final public fixed projection after full audit/cleanup. No permissions/scanner/native validation changed; no privateURLs/tokens/rawreports printed",
+    "executed": false
+  },
+  "clock_recovery": {
+    "prior_python_checkpoint_matches_js_mirror": true,
+    "prior_checkpoint_seconds": 22914,
+    "unknown_author_tail_waived": true,
+    "real_python_report_in_next_ci": true
+  },
+  "coordinator_live_changes": false,
+  "release_selected": false
+}

@@ -1,0 +1,110 @@
+--- a/apps/api/Dockerfile
++++ b/apps/api/Dockerfile
+@@ -1,4 +1,4 @@
+-FROM node:24.19.0-alpine AS build
++FROM node:24.22.3-alpine AS build
+ WORKDIR /app
+ RUN npm install -g pnpm@11.19.0
+ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+@@ -7,7 +7,7 @@
+ RUN pnpm install --frozen-lockfile
+ COPY apps/api apps/api
+ RUN pnpm --filter @accesslobby/api build
+-FROM node:24.19.0-alpine
++FROM node:24.22.3-alpine
+ ENV NODE_ENV=production
+ WORKDIR /app
+ COPY --from=build /app/node_modules ./node_modules
+--- a/apps/web/Dockerfile
++++ b/apps/web/Dockerfile
+@@ -1,4 +1,4 @@
+-FROM node:24.19.0-alpine AS build
++FROM node:24.22.3-alpine AS build
+ WORKDIR /app
+ RUN npm install -g pnpm@11.19.0
+ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+@@ -7,7 +7,7 @@
+ RUN pnpm install --frozen-lockfile
+ COPY apps/web apps/web
+ RUN pnpm --filter @accesslobby/web build
+-FROM node:24.19.0-alpine
++FROM node:24.22.3-alpine
+ ENV NODE_ENV=production
+ ENV HOSTNAME=0.0.0.0
+ ENV PORT=3000
+--- a/examples/reference-consumer/Dockerfile
++++ b/examples/reference-consumer/Dockerfile
+@@ -1,4 +1,4 @@
+-FROM node:24.19.0-alpine
++FROM node:24.22.3-alpine
+ ENV NODE_ENV=production PORT=4000
+ WORKDIR /app
+ RUN npm install -g pnpm@11.19.0
+--- a/infra/iam-gateway/Dockerfile
++++ b/infra/iam-gateway/Dockerfile
+@@ -1,2 +1,2 @@
+-FROM nginx:1.31.6-alpine-slim
++FROM nginx:1.31.10-alpine-slim
+ COPY infra/iam-gateway/default.conf /etc/nginx/conf.d/default.conf
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -29,7 +29,7 @@
+           fetch-depth: 0
+       - uses: actions/setup-node@v4
+         with:
+-          node-version: '24.19.0'
++          node-version: '24.22.3'
+       - name: Install pnpm
+         run: npm install -g pnpm@11.19.0
+       - run: pnpm install --frozen-lockfile
+@@ -299,7 +299,7 @@
+       - uses: actions/checkout@v4
+       - uses: actions/setup-node@v4
+         with:
+-          node-version: '24.19.0'
++          node-version: '24.22.3'
+       - name: Build branded IAM image
+         run: docker build -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
+       - name: Render local realm and start IAM
+@@ -506,7 +506,7 @@
+       - uses: actions/checkout@v4
+       - uses: actions/setup-node@v4
+         with:
+-          node-version: '24.19.0'
++          node-version: '24.22.3'
+       - name: Install native fixture dependencies
+         run: |
+           npm install -g pnpm@11.19.0
+--- a/.github/workflows/keycloak-theme.yml
++++ b/.github/workflows/keycloak-theme.yml
+@@ -92,7 +92,7 @@
+             /opt/keycloak/themes/accesslobby/login/messages/messages_en.properties
+       - uses: actions/setup-node@v4
+         with:
+-          node-version: '24.19.0'
++          node-version: '24.22.3'
+       - name: Install browser qualification dependencies
+         run: |
+           npm install -g pnpm@11.19.0
+--- a/.github/workflows/pwa-staging-browser.yml
++++ b/.github/workflows/pwa-staging-browser.yml
+@@ -31,7 +31,7 @@
+       - uses: actions/checkout@v4
+       - uses: actions/setup-node@v4
+         with:
+-          node-version: '24.19.0'
++          node-version: '24.22.3'
+       - name: Install locked browser-test dependencies
+         run: |
+           npm install -g pnpm@11.19.0
+--- a/.github/workflows/wordpress.yml
++++ b/.github/workflows/wordpress.yml
+@@ -152,7 +152,7 @@
+       - uses: actions/checkout@v4
+       - uses: actions/setup-node@v4
+         with:
+-          node-version: '24.19.0'
++          node-version: '24.22.3'
+       - uses: actions/setup-java@v4
+         with:
+           distribution: temurin

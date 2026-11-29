@@ -13,6 +13,7 @@ test('receipts reconcile missed peer logout without affecting another browser or
     const peers = new PeerSessions(pool, issuer, async client => ['wp-site-a', 'wp-site-b'].includes(client));
     try {
       await pool.query("INSERT INTO persons(id,status) VALUES($1,'active')", [person]);
+      await pool.query('INSERT INTO iam_subject_links(issuer,subject,person_id) VALUES($1,$2,$3)', [issuer, actor.subject, person]);
       const a = await peers.issue(actor, person), b = await peers.issue({ ...actor, client: 'wp-site-b' }, person);
       const device = await peers.issue({ ...actor, sid: randomUUID(), client: 'wp-site-b' }, person);
       assert(a.receipt !== b.receipt); assert.equal(a.receipt.length, 43);
@@ -42,6 +43,7 @@ test('receipt status respects expiry, identity suspension, client suspension and
     const peers = new PeerSessions(pool, issuer, async () => allowed, async () => admitted);
     try {
       await pool.query("INSERT INTO persons(id,status) VALUES($1,'active')", [person]);
+      await pool.query('INSERT INTO iam_subject_links(issuer,subject,person_id) VALUES($1,$2,$3)', [issuer, actor.subject, person]);
       const receipt = await peers.issue(actor, person);
       admitted = false; assert.equal((await peers.status(receipt.receipt, actor.client)).active, false);
       admitted = true; allowed = false; assert.equal((await peers.status(receipt.receipt, actor.client)).active, false);

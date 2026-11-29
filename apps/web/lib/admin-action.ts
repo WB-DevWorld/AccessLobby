@@ -1,6 +1,7 @@
 import { adminHash, adminNotices, adminUuid, type AdminAccess } from './admin-model';
+import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
-type AccessResult = { state: 'ready'; access: AdminAccess } | { state: 'signed-out' | 'forbidden' | 'unavailable' };
+type AccessResult = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
 type Dependencies = { getAccess: () => Promise<AccessResult>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 
 async function boundedForm(request: Request): Promise<URLSearchParams | null> {
@@ -32,6 +33,7 @@ export async function handleAdminReview(request: Request, expectedOrigin: string
   let access: AccessResult;
   try { access = await dependencies.getAccess(); } catch { return error('Administration is unavailable', 503); }
   if (access.state === 'signed-out') return redirect('/auth/login', expectedOrigin);
+  if (needsOperatorVerification(access)) return operatorStepUpRedirect('/admin/applications');
   if (access.state === 'forbidden') return error('Operator access required', 403);
   if (access.state !== 'ready') return error('Administration is unavailable', 503);
   if (!access.access.capabilities.reviewApplications) return error('Application reviewer access required', 403);
@@ -56,6 +58,7 @@ export async function handleAdminReview(request: Request, expectedOrigin: string
     if (response.status === 401) return redirect('/auth/login', expectedOrigin);
     if (response.status === 403) {
       const body = await response.json().catch(() => ({})) as { error?: string };
+      if (operatorStepUpDenied(response.status, body)) return operatorStepUpRedirect(`/admin/applications/${applicationId}`);
       if (body.error !== 'independent_reviewer_required') return error('Application reviewer access required', 403);
       notice = body.error;
     } else {

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { clearCookie, exchange, flowCookie, origin, secureCookie, sealUntil, sessionCookie, unseal } from '@/lib/oidc';
 import { contextCookie } from '@/lib/contexts';
 import { AccountResolutionError, resolveAccountSession } from '@/lib/account-landing';
-import { invitationLoginReturn } from '@/lib/auth-return';
+import { sealedLoginReturn } from '@/lib/auth-return';
 import { webSessionPayload } from '@/lib/session-receipt';
 export async function GET(request: NextRequest) {
   const jar = await cookies();
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
   try {
     const pending = await unseal(flow);
     if (pending.state !== state || typeof pending.verifier !== 'string' || typeof pending.nonce !== 'string') return failure();
-    const returnTo = Object.hasOwn(pending, 'returnTo') ? invitationLoginReturn(pending.returnTo) : null;
+    const returnTo = Object.hasOwn(pending, 'returnTo') ? sealedLoginReturn(pending.returnTo) : null;
     if (Object.hasOwn(pending, 'returnTo') && !returnTo) return failure();
     const tokens = await exchange(code, pending.verifier, pending.nonce);
     authenticated = true;

@@ -1,0 +1,48 @@
+{
+  "contract": "accesslobby.iam-candidate-corrected-failures.v1",
+  "failures": [
+    {
+      "originalReportSha256": "9bc13d52ab9a3db06fe08a37391dc44de46c131f3254b9e3156601c3b72bb5b0",
+      "startedAt": "2026-11-29T00:52:00.068Z",
+      "finishedAt": "2026-11-29T00:52:32.198Z",
+      "failure": {
+        "phase": "protected_pilot_ordinary_callback",
+        "category": "AssertionError"
+      },
+      "disposition": "Native26.8.2 now refuses ordinary tokens missing Admin API audience and kc-admin-api scope with401. The assertion now proves signed current token plus missing native admin scope/audience before requiring401."
+    },
+    {
+      "originalReportSha256": "9b1d80034b3073c34ffdb5591c54622230da5b5619a71f1ac65f4bf4a1dac95e",
+      "startedAt": "2026-11-29T00:56:28.832Z",
+      "finishedAt": "2026-11-29T00:57:11.173Z",
+      "failure": {
+        "phase": "ordinary_default",
+        "reason": "native_assertion_unclassified",
+        "category": "TimeoutError"
+      },
+      "disposition": "Native execution ancestry rejects linked copied primary while it remains a separate topLevel root. Corrected owned copy to a genuine child; no engine check bypassed."
+    },
+    {
+      "originalReportSha256": "f203abe943a153009c6b8436567061c23e1a4f1f118f7002f6a5c5d4f1b1c76d",
+      "startedAt": "2026-11-29T01:01:52.357Z",
+      "finishedAt": "2026-11-29T01:02:19.152Z",
+      "failure": {
+        "phase": "ordinary_default",
+        "reason": "native_assertion_unclassified",
+        "category": "TimeoutError"
+      },
+      "disposition": "Read-only native diagnosis confirmed no successful login or invalid-credential event; primary source established the execution ancestry boundary."
+    },
+    {
+      "originalReportSha256": "00bd3373b214ac9fa0978e857a2029873a46c47374c9b4f00b7214d17ded89e8",
+      "startedAt": "2026-11-29T01:00:09.005Z",
+      "finishedAt": "2026-11-29T01:00:09.174Z",
+      "failure": {
+        "phase": "identity_migration_apply",
+        "category": "owned_rehearsal_failure"
+      },
+      "disposition": "Local-only Node pg adapter needed to handle multi-statement query results. CI SQL/client and migrations were unchanged."
+    }
+  ],
+  "allFinalArtifactClaimsRemainSeparate": true
+}

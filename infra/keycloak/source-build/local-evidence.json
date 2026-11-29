@@ -1,0 +1,103 @@
+{
+  "contract": "accesslobby.keycloak-owned-source-local-evidence.v1",
+  "recordedUtc": "2026-11-29T01:18:00Z",
+  "activeIntervalStartUtc": "2026-11-29T00:51:11Z",
+  "status": "source_prepared_local_required_model_resolution_blocked_CI_execution_required",
+  "baseAccessLobbySource": "a6d95e0a45a292c79b7b20613478f1a4cc9f6053",
+  "upstreamKeycloakVersion": "26.8.2",
+  "upstreamSourceCommit": "e514445f9dcdabc5bdcf67cab56c1e49655de067",
+  "sourceArchiveSha256": "63e245b0327b20780a91afda9c13a79e05449a121c964b6ecb733811539be83c",
+  "sourceArchiveBytes": 52111961,
+  "preparedSourceBundleSha256": "61c31ac57b614fbf7bf455622a1939c58169e8a49761f0eab92c6760e9b24903",
+  "preparedRootPomSha256": "9da3cfe0c5bb3dd40b9979a4b5ce19428a29ebf073f491b7a6a6cb9db004db0d",
+  "patchSha256": "5417b4ad61fb785c5c87aaae664fb0c2ab20486e1385bb54b34be1149757165c",
+  "coldBuild": {
+    "upstreamExtensionsSha256": "efcae43ba803e0472761209a166d0eb50e6042a1fe3ee928ed592d6d2fd8b3f2",
+    "coldExtensionsSha256": "b238f2331801fbaebff32a341f1ca025b5b4edd78db696633f67e49ad189ef86",
+    "omitted": "optional maven-build-cache-extension:1.2.0 loader only",
+    "testsOrRequiredPluginsDisabled": false
+  },
+  "compiler": {
+    "version": "Temurin21.0.13.1+2",
+    "archiveSha256": "bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e",
+    "archiveBytes": 207869899,
+    "javacExecuted": true,
+    "builderManifestPin": "docker.io/library/eclipse-temurin@sha256:83435ddf44f8299b65d24d1471d884fb31047559708e4013246d9159b75f4ed0",
+    "builderImageExecuted": false
+  },
+  "maven": {
+    "version": "3.9.16",
+    "wrapperVersion": "3.3.4",
+    "archiveSha256": "5af3b743dd8b876b5c45da33b676251e5f1687712644abb4ee519ca56e1d89ce",
+    "publishedSha512Matched": true,
+    "wrapperVersionExecuted": true,
+    "coldModelCommandStrictChecksums": true
+  },
+  "helperVerification": {
+    "pythonBoundaryTests": 17,
+    "javaBoundaryTests": 7,
+    "javaDriverCompilationPassed": true,
+    "helperChecksAreNotIAMAcceptance": true
+  },
+  "baselineObservation": {
+    "rootPomUnchanged": true,
+    "rootPomSha256": "c547dbbab3c84dd12747b98f04241879d1bbc36a2ea8f76b8369ab6e5f3e00ef",
+    "coldConfigurationApplied": true,
+    "effectivePomResolved": false,
+    "runtimeTreeResolved": false,
+    "deploymentTreeResolved": false
+  },
+  "patchedObservation": {
+    "sourcePrepared": true,
+    "effectivePomResolved": false,
+    "runtimeTreeResolved": false,
+    "deploymentTreeResolved": false,
+    "repeatLocalResolutionNotRunBecauseMandatoryPrerequisitesUnavailable": true
+  },
+  "firstOptionalOptimizerRetrievalFailure": [
+    "com.github.albfernandez:juniversalchardet:2.4.0",
+    "org.apache.commons:commons-lang3:3.14.0",
+    "org.codehaus.plexus:plexus-utils:3.5.1"
+  ],
+  "requiredColdModelResolutionFailure": [
+    "org.jboss:jboss-parent:pom:39",
+    "org.infinispan:infinispan-bom:pom:16.0.15",
+    "io.quarkus.platform:quarkus-bom:pom:3.40.1.1",
+    "org.apache.directory.api:api-parent:pom:2.1.8"
+  ],
+  "retrievalClassification": {
+    "scope": "Routed HTTPS retrieval failure; not a claim that authentic Maven Central lacks these coordinates",
+    "observedJarGetHeadStatus": 404,
+    "observedBodyBytes": 1,
+    "retryAfterSeconds": 86250,
+    "bodySha256": "36a9e7f1c95b82ffb99743e0c5c4ce95d83c9a430aac59f84ef3cbfab6145068",
+    "commonsLangPublishedSha1Retrieved": true,
+    "TLSVerificationDisabled": false,
+    "requiredDependencyVersionsSubstituted": false,
+    "requiredPluginsOrTestsDisabled": false
+  },
+  "retainedLocalLogHashes": {
+    "baseline-effective-pom.log": {
+      "sha256": "d81bd3d0fccdb1741a8298f816fd50efb73b29dabb8eb0b56993547db47b860e",
+      "bytes": 632
+    },
+    "baseline-loopback-effective-pom-pooled.log": {
+      "sha256": "74baf9772d0c8dcf3b33515aa14fd6f954c4b648fbc1a8881fdcd994f3c2b9f3",
+      "bytes": 3306
+    },
+    "baseline-cold-effective-pom.log": {
+      "sha256": "f27fbf38b0c57552dfabac3b62e50b977f5b6e8e246b0056d554d32418276f71",
+      "bytes": 3561
+    }
+  },
+  "CIContinuation": "Generated builder stage executes real baseline effective POMs and runtime/deployment dependency trees before patch, patched counterparts, full strict-checksum tests-enabled server build, exact packaged Guava/failureaccess/license verification and whole-distribution extraction. It must pass on an actual CI executor; local helper checks do not satisfy these gates.",
+  "sourceBuildCompleted": false,
+  "finalImageBuilt": false,
+  "fullVulnerabilityScanAccepted": false,
+  "IAMUpgradeAccepted": false,
+  "rollbackAccepted": false,
+  "liveChanged": false,
+  "releaseSelected": false,
+  "productionReady": false,
+  "issue": "Relates to #90; source preparation/build tooling is partial readiness work"
+}

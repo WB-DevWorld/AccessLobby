@@ -1,5 +1,9 @@
 # AccessLobby operator console
 
+**Current operating instructions:** use the [daily operator guide](accesslobby-operator-daily-guide.md) for the implemented controls and the linked release evidence for deployment status. Existing owner grants and visible console acceptance are recorded in [staging evidence](../qa/operator-staging-2026-11-27/README.md); this mission preserves those grants and requires no owner bootstrap. The initial release and bootstrap procedures below are historical context, not instructions to grant the same roles again. New candidate controls require their own exact-release acceptance.
+
+## Historical initial-release procedure
+
 Staging update, 2026-11-27: the qualified29292fbe API/web release and migrations009–015 are deployed, with bounded backup/restore and public/anonymous checks accepted. Initial human role bootstrap and signed-in operator acceptance remain pending; [deployment evidence](../qa/operator-staging-2026-11-27/README.md). The private Keycloak companion is not installed.
 
 Original runbook, 2026-11-25. Use this procedure with a qualified artifact that includes [ADR 015](../adr/015-operator-console.md). The round-two candidate additionally implements [ADR016](../adr/016-operator-controls-and-activation-jobs.md); use its [runbook](operator-round-2.md) for migrations011–013, status changes and queued private activation. Deployment facts come from the evidence linked above. These instructions alone grant no person an operator role.

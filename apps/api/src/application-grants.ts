@@ -72,6 +72,7 @@ export class ApplicationGrantsStore {
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN');
+      await db.query("SET LOCAL statement_timeout='5000ms'");
       const app = (await db.query<{ id: string; client_id: string; name: string; status: string; trust_class: string; admission: string; owner_person_id: string }>(
         'SELECT id,client_id,name,status,trust_class,admission,owner_person_id FROM applications WHERE id=$1 FOR SHARE', [appId])).rows[0];
       if (!app || app.owner_person_id !== actor.toLowerCase()) return fail(404, 'application_not_found');
@@ -88,6 +89,7 @@ export class ApplicationGrantsStore {
         WHERE g.application_id=$1 AND ($2::uuid IS NULL OR g.person_id>$2::uuid)
         ORDER BY g.person_id LIMIT $3`, [appId, after ?? null, pageSize + 1]);
       const rows = result.rows.slice(0, pageSize);
+      await currentGrantOwnerAuthentication(db, actor, owner, auth);
       await db.query('COMMIT');
       return { contract: applicationGrantsContract, application: { id: app.id, clientId: app.client_id, name: app.name,
         status: 'active' as const, trustClass: 'first_party' as const, admission: 'grant_required' as const },

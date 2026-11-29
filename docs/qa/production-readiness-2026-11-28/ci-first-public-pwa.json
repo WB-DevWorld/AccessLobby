@@ -1,0 +1,57 @@
+{
+  "checkedAt": "2026-11-28T21:06:01.744Z",
+  "origin": "https://accesslobby.realjanelove.com",
+  "expectedWebSha": "91e1a66167aa4a74dea44062e41849f8e8efb02c",
+  "runner": "linux",
+  "checks": [
+    {
+      "name": "public.first_load",
+      "status": "PASS",
+      "durationMs": 3256
+    },
+    {
+      "name": "worker.control_and_release",
+      "status": "FAIL",
+      "durationMs": 1031,
+      "errorType": "AssertionError",
+      "sourceLine": "172"
+    }
+  ],
+  "metrics": [
+    {
+      "name": "first-load-150ms-64KiBps",
+      "responseEndMs": 522,
+      "domContentLoadedMs": 1584,
+      "transferBytes": 165131,
+      "resourceCount": 10
+    }
+  ],
+  "viewports": [],
+  "notProven": [
+    "running-image-digest",
+    "installed-authenticated-login",
+    "installed-logout",
+    "real-release-update-A-to-B",
+    "physical-desktop",
+    "android",
+    "ios"
+  ],
+  "browser": "153.0.8010.12",
+  "uiVariant": "refined",
+  "protectedRoutes": [
+    "/account",
+    "/identity",
+    "/contexts",
+    "/apps",
+    "/recovery",
+    "/apps/manage",
+    "/sign-out"
+  ],
+  "failurePage": {
+    "origin": "https://accesslobby.realjanelove.com",
+    "path": "/",
+    "onlineHint": true,
+    "controlled": true
+  },
+  "status": "FAIL"
+}

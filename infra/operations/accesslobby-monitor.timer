@@ -1,0 +1,11 @@
+[Unit]
+Description=AccessLobby independent monitoring schedule
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=15s
+Unit=accesslobby-monitor.service
+
+[Install]
+WantedBy=timers.target

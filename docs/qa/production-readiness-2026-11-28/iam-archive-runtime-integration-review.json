@@ -1,0 +1,60 @@
+{
+  "contract": "accesslobby.iam-archive-runtime-integration-review.v1",
+  "reviewer": "/root/owned_iam_runtime_review",
+  "status": "PASS within finite source integration scope; actual immutable-image execution remains unrun",
+  "observedActiveInterval": {
+    "start": "2026-11-29T01:34:19Z",
+    "end": "2026-11-29T01:36:19Z",
+    "whollyUnattendedIntervals": []
+  },
+  "reviewedFrozenFiles": [
+    {
+      "path": "infra/scripts/container_image_audit.py",
+      "sha256": "c1eba6ce00a439976bc6a711848413c3a4c5232ad6ffd954e9aeba1c77b1242c"
+    },
+    {
+      "path": "infra/scripts/test_container_image_audit.py",
+      "sha256": "c6b9c1e4bc40d905d8ac32540228abb7c25e69f57827b6c57512be3dd742b54e"
+    },
+    {
+      "path": "infra/scripts/iam_archive_runtime.py",
+      "sha256": "cfc3cc6eb7c99c37b523949fb81480f4da46f14bc65918bb8c865ca29a79c212"
+    },
+    {
+      "path": "infra/scripts/test_iam_archive_runtime.py",
+      "sha256": "63f3e402498ba3f1ac5058cecf72a2661707e60f7ad54f6bb8f8a75a665a81d2"
+    }
+  ],
+  "findings": [],
+  "authorshipBoundary": "Reviewer authored the unchanged two-file validator earlier. This independent review applies to root-authored scanner invocation, provenance and publication wiring; it is not an independent reapproval of the reviewer-authored module or a broad release review.",
+  "independentChecks": {
+    "sourceHashesUnchangedDuringReview": true,
+    "focusedSourceTests": {
+      "command": "python3 -m unittest infra.scripts.test_container_image_audit infra.scripts.test_iam_archive_runtime infra.scripts.test_published_container_image_audit",
+      "passed": 85,
+      "failed": 0,
+      "skipped": 0
+    },
+    "diffWhitespace": true,
+    "publicationScannerFingerprintMatches": true,
+    "publicationHelperObservedSha256": "746488e561c2320bb21542e3b1a37949ac08fd33697cb7a912d9b1afff403bba"
+  },
+  "reviewBasis": [
+    "Audit.run resolves a fixed role tag to a validated immutable imageID, invokes thatID, then rechecks the role tag identity before recording its result.",
+    "IAM now uses the exact archive java executable and fixed RuntimeFence classpath/class, with -XX:-UsePerfData to avoid perfdata writes in a read-only container. It has no image-internal or caller-controlled command override.",
+    "The shared actual Docker command retains pull-never, networknone, read-only rootfs, all-capability drop, no-new-privileges,20second bound,pids32,memory128m,cpu0.5; IAM selects UID1000:GID0. The existing command wrapper refuses nonzero process exit by default.",
+    "Any stderr refuses categorically; stdout must satisfy the frozen bounded strict parser. Parser failures become one fixed scanner Refusal without raw values or exception causes.",
+    "Accepted Java metadata is bound to the immutableimageID and nests the validated public proof. Both outer and native proof explicitly describe a separate JVM and leave engine/native/serverTLS/SMTP qualification required.",
+    "The unchanged finally cleanup removes the generated runtime container and confirms no matching container remains; both new source-level invalid-output and stderr cases still exercise cleanup.",
+    "Source provenance now hashes the validator, RuntimeFence.java, runtime-inputs, package lock and owned source-build inputs along with existing Dockerfiles/source. Git source/cleanliness and scanner provenance checks remain.",
+    "Local CI calls container_image_audit.py; post-publication imports and fingerprints that same scanner, maps exact publisher digests to immutable IDs, then calls Audit.run. The new runtime path is therefore shared rather than duplicated or skipped.",
+    "Full installed OS/JAR/library scanning, every severity including unfixed findings, exact Keycloak26.8.2 core-coordinate coverage, fresh databases, HIGH/CRITICAL refusal and unknown-version refusal remain unchanged in strength."
+  ],
+  "limits": [
+    "All85 checks here are source/helper tests; mocked Docker invocation tests are not actual image/runtime proof.",
+    "No Docker, registry pull, live operation, repeated archive/native component execution or server flow qualification was performed by this integration review.",
+    "Actual final source-built image must still pass this runtime command, complete vulnerability scan and all genuine engine/SMTP/TLS/upgrade/rollback gates before selection."
+  ],
+  "sourceEdits": false,
+  "liveChanges": false
+}

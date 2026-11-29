@@ -1,0 +1,38 @@
+{
+  "contract": "accesslobby.offline-apt-source-fix.v1",
+  "source_commit": "cb67b0d93b65c9877f194acb6dde690c0bc73ed0",
+  "composed_dockerfile_sha256": "ed32e7b9a0fb0b09268498e46c3b8f52d5c7511df21cc10749616c595aabc736",
+  "result": "SOURCE_FIX_QUALIFIED_IMAGE_PENDING",
+  "cause": "Exact APT2.8.4ubuntu0.1 no-download local-file path skips acquisition completion before the dpkg absolute path is populated. Public archive permissions alone do not fix it.",
+  "source_analysis": {
+    "report_sha256": "757a0c40ceeecd5f87405db3dd4848f0ba49c1cd14a75b85f421747a40eba9c7",
+    "vendor_source_archive_sha256": "727dc3beaf35623cb49120843b2c0255bd23eeaa00d0481864b2e6e4f50c01e3",
+    "scope": "Official Snapshot archive checksum readback and source callback/shutdown path; retained uploader-signature limitation"
+  },
+  "author_native_report_sha256": "7eca97452192c1ce9084d8f7256b663052f50afd365332cd60b9cc72aa408b75",
+  "changes": [
+    "Preserve exact117 package versions/hashes and full dpkg inventory.",
+    "Normal local-file acquisition replaces only no-download.",
+    "Kernel Docker RUN network=none plus fail-closed /proc/net/dev guard before APT; no remote fallback.",
+    "Public verified DEBs0644 preserve normal _apt sandbox."
+  ],
+  "checks": {
+    "root_runtime_tests": 22,
+    "static_lock": "PASS: unchanged117 inputs",
+    "shell_syntax": "PASS",
+    "independent_review": "iam-offline-apt-delta-review.json"
+  },
+  "native_fixture": {
+    "original_pathname_failure": "REPRODUCED",
+    "normal_acquisition_pathname_defect": "REMOVED",
+    "complete_install": "FAIL: unmapped staffGID50 in isolated single-ID namespace,114 configured packages,not successful installation",
+    "diagnostic_only_sandbox_user": "Root only inside isolated diagnostic matrix; absent from all production source"
+  },
+  "remaining": [
+    "Actual full Docker install and complete package equality",
+    "Actual original/patched Maven model and full tests-enabled server distribution",
+    "Native image/SMTP/TLS/two-store upgrade and rollback",
+    "Five immutable-image and post-publication vulnerability scans"
+  ],
+  "live_changes": false
+}

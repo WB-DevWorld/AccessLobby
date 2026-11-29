@@ -39,6 +39,7 @@ class PeerSession {
   #checkSeconds;
   #graceSeconds;
   #checkedAt;
+  #observedAt;
   #attemptedAt = -Infinity;
   #inFlight = null;
   #ended = false;
@@ -49,6 +50,7 @@ class PeerSession {
     this.#checkSeconds = peer.checkAfterSeconds;
     this.#graceSeconds = peer.offlineGraceSeconds;
     this.#checkedAt = checkedAt;
+    this.#observedAt = checkedAt;
   }
 
   get expiresAt() { return this.#expiresAt; }
@@ -59,14 +61,16 @@ class PeerSession {
       return 'ended';
     }
     // A clock moving backwards must not create more authentication grace.
+    if (now < this.#observedAt) return 'unavailable';
+    this.#observedAt = now;
     const age = now - this.#checkedAt;
-    return age >= 0 && age <= this.#graceSeconds * 1000 ? 'active' : 'unavailable';
+    return age >= 0 && age < this.#graceSeconds * 1000 ? 'active' : 'unavailable';
   }
 
   async check({ api, clientId, fetcher, now }) {
     const started = now();
     if (this.#available(started) === 'ended') return 'ended';
-    if (started < this.#checkedAt) return 'unavailable';
+    if (started < this.#checkedAt || started < this.#observedAt) return 'unavailable';
     if (started - this.#checkedAt < this.#checkSeconds * 1000) return 'active';
     if (this.#inFlight) {
       await this.#inFlight;

@@ -5,6 +5,7 @@ export interface Config {
   allowedClients: string[];
   port: number;
   version: string;
+  operatorMfaRequired: boolean;
 }
 
 export function config(env: NodeJS.ProcessEnv = process.env): Config {
@@ -21,9 +22,11 @@ export function config(env: NodeJS.ProcessEnv = process.env): Config {
   if (issuer.endsWith('/')) throw new Error('OIDC_ISSUER must not end with /');
   const allowedClients = required('ALLOWED_CLIENT_IDS').split(',').map(s => s.trim()).filter(Boolean);
   if (allowedClients.length === 0) throw new Error('No allowed clients');
+  const mfa = env.OPERATOR_MFA_REQUIRED;
+  if (mfa !== undefined && mfa !== 'true' && mfa !== 'false') throw new Error('OPERATOR_MFA_REQUIRED must be true or false');
   return {
     databaseUrl: required('DATABASE_URL'), issuer,
     audience: required('OIDC_API_AUDIENCE'), allowedClients,
-    port: Number(env.PORT ?? 3001), version: env.GIT_SHA ?? 'local'
+    port: Number(env.PORT ?? 3001), version: env.GIT_SHA ?? 'local', operatorMfaRequired: mfa === 'true'
   };
 }

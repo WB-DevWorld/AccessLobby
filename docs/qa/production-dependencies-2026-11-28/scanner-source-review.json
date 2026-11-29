@@ -1,0 +1,23 @@
+{
+  "contract": "accesslobby.scanner-source-review.v1",
+  "execution": "NOT RUN; no scanner binary installed",
+  "trivy": {
+    "tag": "v0.76.2",
+    "commit": "3f6334d223b52188324af3b9923b4249cd206652",
+    "githubSignatureVerified": true,
+    "goRequirement": "1.27.0",
+    "goModSha256": "fd931d9b670a0173e962fef43268ac8ff8b6bbf22bd600d9617e61abae8f1897"
+  },
+  "checkoutV4Commit": "11d5960a326750d5838078e36cf38b85af677262",
+  "inspectedButNotSelectedInstaller": {
+    "trivyActionCommit": "ed142fd0673e97e23eac54620cfb913e5ce36c25",
+    "actionGithubSignatureVerified": true,
+    "actionYamlSha256": "c3cc09c5daa296bc02a1651f6ad1205c6839ac9f0f317ffb204bd5e641a57d73",
+    "setupCommit": "3fb12ec12f41e471780db15c232d5dd185dcb514",
+    "setupActionSha256": "7fe5630d90ffc0dd016fe27e9ff42077ab60874dcbc2a3419523c0f9ef2ebfff",
+    "installScriptCommit": "75c4dc0f45c5d7ffd05ae26df1e0c666787bdf2a",
+    "installScriptSha256": "e00df553be558995b994758bc8995956554a16937f456dc6615b0cc411bfec7a",
+    "verification": "SHA256 checksum; source-built CI proposal chosen instead"
+  },
+  "supplyChainAdvisory": "GHSA-69fq-xp46-6x23; relevant to tooling selection, not observed installed project exposure"
+}

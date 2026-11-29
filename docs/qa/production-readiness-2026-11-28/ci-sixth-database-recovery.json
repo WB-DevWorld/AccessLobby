@@ -1,0 +1,81 @@
+{
+  "contract": "accesslobby.native-database-recovery.v1",
+  "scope": "isolated_native_iam_and_identity_database_restore",
+  "disposable": true,
+  "actualOffhostServiceTested": false,
+  "productionRecoveryTested": false,
+  "stagingQualified": false,
+  "productionQualified": false,
+  "startedAt": "2026-11-28T23:19:42.510Z",
+  "checks": {
+    "finalPostgresTcpReadiness": true,
+    "newSourceDatabasesCreated": true,
+    "actualIdentityMigrationsApplied": true,
+    "initialFreshCodePkceAndApiIdentity": true,
+    "sourceWritersStoppedBeforeBackup": true,
+    "realEncryptedBackupsAndFullInventories": true,
+    "sameIssuerAndSigningKeys": true,
+    "sameNativeSubjectAndDurablePerson": true,
+    "restoredFreshCodePkceAndApiIdentity": true,
+    "noAdditionalPersonOrLink": true,
+    "credentialClientAndRealmKeysRecoveredByActualLogin": true
+  },
+  "passed": true,
+  "source": "c700384654113151ab4a3cdd7643685dc54a3f28",
+  "dirtyWorktree": false,
+  "iamImageId": "sha256:389ded6cc24623a8fced9ff6119a8cfbeb62a4417414af198bd29960c484dbce",
+  "postgresImageId": "sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f",
+  "serverVersionNum": 170011,
+  "identityMigrations": {
+    "expected": 15,
+    "applied": 15,
+    "manifestSha256": "22319a9de0b5ff6fea991523263dd3f033270ce730f5c3a5a9f6de6ee60cbfd1",
+    "currentVersion": "017"
+  },
+  "apiMainSha256": "979368d42290247b534930da2d6e7d40b86ceccff8ec788d1bf619f70b7ee82a",
+  "sourceQuiescedAt": "2026-11-28T23:20:08.728Z",
+  "storage": {
+    "actualCustomDumps": 2,
+    "actualNewStoreRestores": 2,
+    "actualOffhostServiceTested": false,
+    "cleanup": {
+      "failedSteps": [],
+      "passed": true
+    },
+    "contract": "accesslobby.native-database-recovery-storage.v1",
+    "fullInventoriesMatched": true,
+    "iamSchemaNative": true,
+    "passed": true,
+    "remoteService": "isolated TLS SigV4 fixture",
+    "reports": [
+      {
+        "ciphertextBytes": 82702,
+        "ciphertextSha256": "fb482b06b122bfd56a72b8cd2e6ed5bb763ba759eea9819f82d1ea016dc2b0c1",
+        "inventorySha256": "2aff216f30d90df746970e258b272c47c5388b14fe333ca4d86c74d353356389",
+        "kind": "identity",
+        "tableCount": 23
+      },
+      {
+        "ciphertextBytes": 252313,
+        "ciphertextSha256": "ce10ef76ee9f69aa9d758e5ca436ff50bcb373df8bbbf3c064e7e1f67e49e82e",
+        "inventorySha256": "6b9d651c953f1ee46a3713f968bac78f3e308de2e9496cd2c2fc264e7fa134e0",
+        "kind": "iam",
+        "tableCount": 100
+      }
+    ],
+    "scope": "owned_full_native_databases_and_local_tls_storage_fixture",
+    "serverVersionNum": 170011,
+    "source": "c700384654113151ab4a3cdd7643685dc54a3f28"
+  },
+  "restoredAuthenticationAt": "2026-11-28T23:20:39.441Z",
+  "recoveryMeasurement": {
+    "scope": "isolated_controlled_fixture_only",
+    "productionRtoQualified": false,
+    "quiesceToVerifiedFreshIdentityMs": 30713
+  },
+  "cleanup": {
+    "passed": true,
+    "failedSteps": []
+  },
+  "completedAt": "2026-11-28T23:20:39.947Z"
+}

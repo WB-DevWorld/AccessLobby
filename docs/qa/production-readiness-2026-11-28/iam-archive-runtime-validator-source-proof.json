@@ -1,0 +1,67 @@
+{
+  "contract": "accesslobby.iam-archive-runtime-validator-source-proof.v1",
+  "status": "PASS source/native-output validation; actual immutable image integration remains required",
+  "baseline": "26e8c6cbfbd3385c54876a2d411fee3da6c794d7",
+  "files": [
+    {
+      "path": "infra/scripts/iam_archive_runtime.py",
+      "sha256": "cfc3cc6eb7c99c37b523949fb81480f4da46f14bc65918bb8c865ca29a79c212",
+      "bytes": 3571,
+      "mode": "0o644"
+    },
+    {
+      "path": "infra/scripts/test_iam_archive_runtime.py",
+      "sha256": "63f3e402498ba3f1ac5058cecf72a2661707e60f7ad54f6bb8f8a75a665a81d2",
+      "bytes": 6537,
+      "mode": "0o644"
+    }
+  ],
+  "observedActiveInterval": {
+    "start": "2026-11-29T01:22:42Z",
+    "end": "2026-11-29T01:26:57Z",
+    "whollyUnattendedIntervals": []
+  },
+  "tests": {
+    "command": "python3 -m unittest infra.scripts.test_iam_archive_runtime -v",
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0,
+    "coverage": [
+      "Actual accepted wire shape with fresh bounded projection",
+      "Changed JRE/vendor/CA/charset/contract/scope",
+      "Exact booleans and integer117; truthy integers/boolean counts/floats refused",
+      "Missing and extra fields/private sentinels",
+      "Hostile object/dict values refuse without invoking private rendering",
+      "Duplicate keys/multiple JSON documents/diagnostic prefixes or suffixes",
+      "Malformed/invalid UTF8/nonfinite/deep JSON and exact4096-byte bound",
+      "No output, private value echo or raw exception causes on failure"
+    ]
+  },
+  "actualNativeOutput": {
+    "path": "iam-os-triage/owned-jre-native-probe.json normal.stdout",
+    "sourceReportSha256": "85894f6b474f37f5bc626a2467c3feab7a3e3e1806d5dbf1beb059f447463b90",
+    "objectAndByteValidatorsPassed": true,
+    "runtime": "21.0.13.1+2-LTS",
+    "vendor": "Eclipse Adoptium",
+    "defaultCaCount": 117,
+    "scope": "Existing actual separately executed component JVM proof; not a new image or server test."
+  },
+  "api": {
+    "validate_runtime_fence": "object -> fresh bounded dict; exact schema and types",
+    "parse_runtime_fence": "bytes -> same; UTF8 single JSON object,4096bytes,duplicates/nonfinite/trailing-output refused",
+    "failureType": "RuntimeFenceRefusal(ValueError)",
+    "failureMessage": "iam_archive_runtime_invalid"
+  },
+  "boundaries": {
+    "actualDockerUsed": false,
+    "actualImageAuditPerformed": false,
+    "liveChanges": false,
+    "otherSourceEdits": false,
+    "envOrVersionOverrides": false
+  },
+  "remainingRequired": [
+    "Root binds stdout to actual fixed immutable image ID, successful exact Java/RuntimeFence process, isolated network/read-only/UID/capability constraints and confirmed owned cleanup.",
+    "Run through both CI and independent post-publication actual image audit while retaining complete CVE and expectedcoverage gates.",
+    "This validator cannot establish the running IAM JVM/server TLS/SMTP/Keycloak acceptance from a separate component process."
+  ]
+}

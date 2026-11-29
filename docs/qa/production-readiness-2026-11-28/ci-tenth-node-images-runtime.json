@@ -1,0 +1,36 @@
+{
+  "contract": "accesslobby.node-images-runtime.v1",
+  "passed": true,
+  "scope": "actual CI Node images; known global manager/cache locations and network-isolated public startup",
+  "actualDockerImages": true,
+  "liveTested": false,
+  "images": {
+    "api": {
+      "imageId": "sha256:e5091edc63312821c1079c5e2755c57f75e8f1224b414f1edd29670822ba8f15",
+      "nodeVersion": "v24.22.3",
+      "builtinUndici": "7.30.2",
+      "globalManagersAndKnownCachesAbsent": true,
+      "imageIdentityUnchanged": true
+    },
+    "web": {
+      "imageId": "sha256:661bcd885a53a2a4ee0eb5e927a845d00c71be2005785df3188fb135ede13e90",
+      "nodeVersion": "v24.22.3",
+      "builtinUndici": "7.30.2",
+      "globalManagersAndKnownCachesAbsent": true,
+      "publicStartup": true,
+      "imageIdentityUnchanged": true
+    },
+    "reference-consumer": {
+      "imageId": "sha256:3cacfd95d8ee3af10725b8e0202716447da47d1253addbdcc88621f83e6e5d4a",
+      "nodeVersion": "v24.22.3",
+      "builtinUndici": "7.30.2",
+      "globalManagersAndKnownCachesAbsent": true,
+      "publicStartup": true,
+      "anonymousPrivateDenied": true,
+      "imageIdentityUnchanged": true
+    }
+  },
+  "startedAt": "2026-11-29T01:50:51.797Z",
+  "source": "19452aade304d5a310994a946424d7009eab2053",
+  "finishedAt": "2026-11-29T01:50:53.750Z"
+}

@@ -1,0 +1,70 @@
+{
+  "recordedAt": "2026-11-28T20:55:07.689230+00:00",
+  "scope": "fresh unauthenticated public health only; no feature or deployment acceptance inferred",
+  "checks": [
+    {
+      "path": "/health/live",
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+      }
+    },
+    {
+      "path": "/health/ready",
+      "status": 200,
+      "body": {
+        "status": "ready",
+        "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+      }
+    }
+  ],
+  "webWorkerObservation": {
+    "recordedAt": "2026-11-28T21:15:10.687363+00:00",
+    "path": "/sw.js",
+    "status": 200,
+    "build": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+    "cacheControl": "no-store, no-cache, must-revalidate",
+    "scope": "public published worker only; no application/installed acceptance"
+  },
+  "subsequentPublicObservations": [
+    {
+      "observedAt": "2026-11-28T23:05:31Z",
+      "scope": "public_health_and_source_only",
+      "liveMutation": false,
+      "featureAcceptanceClaimed": false,
+      "live": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+        }
+      },
+      "ready": {
+        "status": 200,
+        "body": {
+          "status": "ready",
+          "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+        }
+      }
+    },
+    {
+      "at": "2026-11-29T00:27:55Z",
+      "scope": "public direct HTTPS health/source only; no deployment or authenticated acceptance",
+      "results": [
+        {
+          "path": "/health/live",
+          "httpStatus": 200,
+          "status": "ok",
+          "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+        },
+        {
+          "path": "/health/ready",
+          "httpStatus": 200,
+          "status": "ready",
+          "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import json
+import hashlib
 import unittest
 from pathlib import Path
 
@@ -41,13 +42,56 @@ class KeycloakThemeTests(unittest.TestCase):
 
     def test_custom_iam_image_is_pinned_and_copies_theme(self) -> None:
         dockerfile = (ROOT / "infra/keycloak/Dockerfile").read_text()
-        self.assertIn("quay.io/keycloak/keycloak:26.7.4", dockerfile)
-        self.assertIn("COPY infra/keycloak/themes/accesslobby", dockerfile)
+        pins = json.loads((ROOT / "infra/keycloak/source-build/pins.json").read_text())
+        self.assertEqual(pins["upstreamVersion"], "26.8.2")
+        self.assertEqual(pins["derivativeVersion"], "26.8.2-accesslobby.guava1")
+        self.assertIn("FROM " + pins["builder"]["image"] + " AS keycloak_source_build", dockerfile)
+        self.assertIn('org.opencontainers.image.version="26.8.2-accesslobby.guava1"', dockerfile)
+        self.assertIn("COPY --from=keycloak_source_build --chown=1000:0 /out/keycloak /opt/keycloak", dockerfile)
+        self.assertIn("COPY --chown=1000:0 infra/keycloak/themes/accesslobby", dockerfile)
+        self.assertNotIn("FROM quay.io/keycloak/keycloak", dockerfile)
 
     def test_reconciliation_preserves_theme_selection(self) -> None:
         script = (ROOT / "infra/keycloak/reconcile-realm.sh").read_text()
         for token in ("IAM_LOGIN_THEME", "IAM_DISPLAY_NAME", "loginTheme", "displayName"):
             self.assertIn(token, script)
+
+    def test_native_recovery_messages_are_neutral_and_give_safe_restart_paths(self) -> None:
+        values = dict(line.split("=", 1) for line in
+                      (THEME / "messages/messages_en.properties").read_text().splitlines()
+                      if line and not line.startswith("#"))
+        self.assertEqual(values["emailForgotTitle"], "Reset your password")
+        self.assertEqual(values["emailVerifyTitle"], "Verify your email")
+        self.assertIn("If this account can receive email", values["emailSentMessage"])
+        self.assertNotIn("{0}", values["emailSentMessage"])
+        self.assertIn("latest verification email", values["emailVerifyInstruction3"])
+        for key in ("expiredActionMessage", "expiredActionTokenNoSessionMessage",
+                    "expiredActionTokenSessionExistsMessage", "invalidCodeMessage"):
+            self.assertIn("sign-in again", values[key])
+        self.assertIn("Return to your app", values["accountPasswordUpdatedMessage"])
+
+    def test_registration_override_only_gates_validators_with_the_native_password_field_condition(self) -> None:
+        # Pin the complete upstream template, not a hand-written replacement
+        # form. Reversing this one conditional must recover its exact bytes.
+        # Native browser CI separately proves absent-password registration has
+        # no JS error and the required native password action still completes.
+        template = (THEME / "register.ftl").read_text()
+        notice, body = template.split("-->\n", 1)
+        self.assertIn("Keycloak26.8.2", notice)
+        self.assertIn("SPDX-License-Identifier: Apache-2.0", notice)
+        self.assertIn("https://github.com/keycloak/keycloak/blob/26.8.2/", notice)
+        guarded = ('        <#if passwordRequired??>\n'
+                   '            <@validator.templates/>\n'
+                   '            <@validator.script field="password"/>\n'
+                   '        </#if>')
+        native = ('        <@validator.templates/>\n'
+                  '        <@validator.script field="password"/>')
+        self.assertEqual(body.count(guarded), 1)
+        self.assertIn('<#if passwordRequired?? && (attribute.name == \'username\' || '
+                      '(attribute.name == \'email\' && realm.registrationEmailAsUsername))>', body)
+        restored = body.replace(guarded, native)
+        self.assertEqual(hashlib.sha256(restored.encode()).hexdigest(),
+                         "75661cb29cd3139aa7b8bcfed5bad9192cb3a2f4788f88c98777f0888725dc24")
 
 
 if __name__ == "__main__":

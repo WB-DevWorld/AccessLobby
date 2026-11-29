@@ -1,0 +1,67 @@
+{
+  "contract": "accesslobby.native-mfa-browser-correction.v1",
+  "baseline": "aee96903e2d2cc6483c403301cbce64ea00216eb",
+  "files": [
+    {
+      "path": "infra/scripts/iam-privileged-mfa-smoke.mjs",
+      "sha256": "962a528a2316f9249a74fed8a5875bf1edbe95451cb94643b1a41eed8a2752d6",
+      "priorSha256": "ab26e64cb81c6d26fe41232e95c221bf9ef874e74839ebf0f324f9e07dd9f937"
+    },
+    {
+      "path": "infra/scripts/iam-privileged-mfa-assertions.mjs",
+      "sha256": "88c60353964d3c4b14dcc9f62a6feaf241d931d222e43f722d9e4764293bf983",
+      "priorSha256": "9737e51edae6cd3f70b90bbe801291401c3b47aac0fd556d1eb7a4669335aa25"
+    },
+    {
+      "path": "infra/scripts/iam-privileged-mfa-assertions.test.mjs",
+      "sha256": "7a9d950ebfb5b54e6f64be58e4d57f671016d5937334a714782164fdc767d441",
+      "priorSha256": "b932edf36bd5e98ce3290df309930216b2ad4938eeac9d3005ea3b9b242188bb"
+    }
+  ],
+  "privatePolicyChanged": false,
+  "sourceTests": {
+    "assertionTests": 5,
+    "passed": true,
+    "nativeImageApiQualification": "NOT RUN locally; exact successor CI required"
+  },
+  "actualNativeDistributionProof": {
+    "version": "26.7.4",
+    "officialRelease": "https://api.github.com/repos/keycloak/keycloak/releases/tags/26.7.4",
+    "archiveSha256": "04823c336b797a7e18889a44262a7a64e6bf624cbbcc518c85e2622176ff2eee",
+    "archiveBytes": 176451297,
+    "distributionComponentOnly": true,
+    "candidateDockerImageTested": false,
+    "applicationApiTested": false,
+    "original": {
+      "signedIdNonceAndSubject": true,
+      "signedAccessAzp": true,
+      "signedAccessSubjectAbsent": true,
+      "callbackStatus": 403
+    },
+    "corrected": {
+      "nativeBasicScopeRetained": true,
+      "ordinaryNativeSignedAcr": "1",
+      "genuineWrongFactorRefused": true,
+      "genuineNativeFactorEnrollment": true,
+      "sameSignedIdAndAccessSubject": true,
+      "sameAccessClient": true,
+      "strongSignedIdAcr": "2",
+      "strongSignedAccessAcr": "2",
+      "callbackStatus": 200,
+      "defaultAndStrongCompletionVisible": true
+    },
+    "ownedEngineStopped": true,
+    "ownedH2AndPrivateInputsRemoved": true,
+    "protectedHostOrStagingChanged": false
+  },
+  "sourceEvidence": {
+    "OIDCLoginProtocolFactory.java": "b3ee453fdb7fc8a89b41f497ba53843efdf3bac2f4241807885bf06446573882",
+    "SubMapper.java": "af82c44e26a5d388d40555cd76109b3c8d6fda224a224468233d9ba2ff6a1929"
+  },
+  "observedWorkerStart": "2026-11-28T22:06:46Z",
+  "observedWorkerEnd": "2026-11-28T22:15:53Z",
+  "taskIds": [
+    "R4.04",
+    "R6.06"
+  ]
+}

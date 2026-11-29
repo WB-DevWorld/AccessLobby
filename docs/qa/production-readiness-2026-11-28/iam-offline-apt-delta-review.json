@@ -1,0 +1,95 @@
+{
+  "contract": "accesslobby.owned-runtime-offline-apt-delta-review.v1",
+  "reviewer": "/root/owned_iam_runtime_review",
+  "status": "PASS within finite seven-file source/kernel guard/composed-integration scope; full installation/image acceptance remains unproven",
+  "sourceCommit": "cb67b0d93b65c9877f194acb6dde690c0bc73ed0",
+  "parentCommit": "eab14ff3db4c6797b0f034115f1fdc733ea874b1",
+  "reviewedFiles": [
+    {
+      "path": "infra/keycloak/runtime/README.md",
+      "sha256": "22793fb33a6a59662740ffbc04f85e130d006294c7f5671213c03e62a8bfed21"
+    },
+    {
+      "path": "infra/keycloak/runtime/assert-offline-network.sh",
+      "sha256": "e78adcab7cb1306cce88926e074fe6487f3dee51bea4003ce34214e7c913d416"
+    },
+    {
+      "path": "infra/keycloak/runtime/final-stages.Dockerfile",
+      "sha256": "f10fa96ee4e3ca52fe715dd0b76f510aba46afe16970ed771a7aa4a18838d714"
+    },
+    {
+      "path": "infra/keycloak/runtime/install-runtime-packages.sh",
+      "sha256": "55a07f919819b99cb8cc8720aa81bdad5d231ad5a3dd538fb4a4a220485774b3"
+    },
+    {
+      "path": "infra/keycloak/runtime/packages.Dockerfile",
+      "sha256": "6b7fb4626cdc63cb9adba0b0750017ee0dc4d79e4c5fafcbf6509f6e57e45f03"
+    },
+    {
+      "path": "infra/keycloak/runtime/test_offline_network.py",
+      "sha256": "afef6136265ce7598bb10001f4f0131abf8fd032a7ee901a3a9154ab2a41292d"
+    },
+    {
+      "path": "infra/keycloak/runtime/verify_lock.py",
+      "sha256": "7d5d7619b4df7db3262a728b6f9306618804e8b277b6bf20b96a1c48a81e3020"
+    }
+  ],
+  "rootComposedDockerfileSha256": "ed32e7b9a0fb0b09268498e46c3b8f52d5c7511df21cc10749616c595aabc736",
+  "reviewedInputProofs": [
+    {
+      "report": "apt-offline-source-path/report.json",
+      "sha256": "757a0c40ceeecd5f87405db3dd4848f0ba49c1cd14a75b85f421747a40eba9c7"
+    },
+    {
+      "report": "iam-offline-apt-defect/result.json",
+      "sha256": "7eca97452192c1ce9084d8f7256b663052f50afd365332cd60b9cc72aa408b75"
+    }
+  ],
+  "observedActiveInterval": {
+    "start": "2026-11-29T02:00:55Z",
+    "end": "2026-11-29T02:04:31Z",
+    "whollyUnattendedIntervals": []
+  },
+  "findings": [],
+  "independentChecks": {
+    "changedSourcePathsExactlySeven": true,
+    "authorFrozenBlobsEqualRootWorkingFiles": true,
+    "all117PackageLocksChecksumsUrlsVersionsAndInventoryFilesUnchanged": true,
+    "generatedPackageDeltaOnlyAdds0644": true,
+    "composedDeltaExactlyExpected": {
+      "publicDebChmodRows": 117,
+      "offlineGuardCopy": 1,
+      "kernelRunNetworkNone": 1,
+      "otherSourceBuildLabelsAndProvenanceUnchanged": true
+    },
+    "newOfflineNetworkTests": {
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "actualIsolatedKernelNamespaceAccepted": true,
+      "actualCurrentConnectedNamespaceRefused": true
+    },
+    "changedLockVerifierTests": {
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    "localInputConsistencyPassed": true,
+    "changedShellSyntaxPassed": true
+  },
+  "reviewBasis": [
+    "Removing only --no-download restores the ordinary local-file acquisition path. Existing --no-remove, --no-install-recommends, all117 exact local file arguments, SHA256 checks, complete dpkg inventory equality and unwanted-package fences remain.",
+    "The actual composed OS-install RUN adds kernel --network=none, copies the guard, and invokes it before APT. Unreadable /proc/net/dev, awk failure, missing or duplicate interface entries, structurally unparseable interface rows, or any observed non-loopback interface refuse categorically. No caller path or environment override selects alternative network evidence.",
+    "Public already-verified .deb payloads become0644 so the ordinary _apt sandbox can read them. No production APT sandbox override, allow-unauthenticated, ignore-missing, package drop or hash bypass was introduced.",
+    "The generated117 download lines retain identical canonical snapshot HTTPS URLs, artifact hashes, names and destination paths; only public read permissions change. All package lock, checksum, inventory and runtime-input metadata bytes match the previous accepted source.",
+    "Root composed Dockerfile differs from source10 only by the117 chmod flags, guard COPY and OS RUN network isolation; its existing modified-source labels and provenance COPY remain unchanged.",
+    "The reviewed source analyst report proves the local-file callback/absolute-path cause for exact APT2.8.4ubuntu0.1, while retaining its uploader-signature limitation. The author partial native evidence preserves the original pathname failures and does not call the later unmappedGID50 stop successful installation."
+  ],
+  "limits": [
+    "This review reran only the3 new network tests,5 affected lock-verifier tests, local lock consistency and changed shell syntax; it did not repeat older broad/archive/native qualification.",
+    "Author native normal acquisition passes the earlier pathname defect but still exits100 at an unmapped staffGID50 fixture limitation; complete local installation, final package equality and image acceptance remain unproven.",
+    "Actual DockerCI must execute the complete installer, retain normal mappedUID/GID and _apt sandbox behavior, build the exact image and pass its full vulnerability/runtime/native/SMTP/TLS/upgrade gates. No release or live promotion is approved here."
+  ],
+  "sourceEdits": false,
+  "liveChanges": false
+}

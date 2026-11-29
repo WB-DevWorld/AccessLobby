@@ -1,7 +1,7 @@
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
 import type { Config } from './config.js';
 
-export interface AuthenticatedSubject { issuer: string; subject: string; client: string; sid?: string; expiresAt?: number; issuedAt?: number }
+export interface AuthenticatedSubject { issuer: string; subject: string; client: string; sid?: string; expiresAt?: number; issuedAt?: number; acr?: string }
 export type VerifyToken = (token: string) => Promise<AuthenticatedSubject>;
 
 export async function discovery(issuer: string) {
@@ -22,7 +22,7 @@ export function tokenVerifier(settings: Config, jwksUri: string,
   return async token => {
     const { payload } = await jwtVerify(token, keys, {
       issuer: settings.issuer, audience: settings.audience,
-      algorithms: ['RS256'], clockTolerance: 5
+      algorithms: ['RS256'], clockTolerance: 5, requiredClaims: ['exp']
     });
     const client = payload.azp;
     const allowed = typeof client === 'string' && allowedClient
@@ -35,11 +35,13 @@ export function validateClaims(payload: JWTPayload, settings: Config, allowed?: 
   const client = payload.azp;
   if (typeof payload.sub !== 'string' || !payload.sub ||
       payload.iss !== settings.issuer || typeof client !== 'string' ||
-      !(allowed ?? settings.allowedClients.includes(client))) {
-    throw new Error('Invalid subject or client');
+      !(allowed ?? settings.allowedClients.includes(client)) ||
+      !Number.isSafeInteger(payload.exp) || payload.exp! <= 0) {
+    throw new Error('Invalid subject, client or expiry');
   }
   return { issuer: payload.iss, subject: payload.sub, client,
     ...(typeof payload.sid === 'string' ? { sid: payload.sid } : {}),
     ...(Number.isSafeInteger(payload.iat) && payload.iat! >= 0 ? { issuedAt: payload.iat } : {}),
-    ...(Number.isSafeInteger(payload.exp) ? { expiresAt: payload.exp } : {}) };
+    ...(typeof payload.acr === 'string' ? { acr: payload.acr } : {}),
+    expiresAt: payload.exp! };
 }
