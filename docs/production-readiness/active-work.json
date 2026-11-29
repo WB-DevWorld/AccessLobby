@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-29T07:05:30Z",
-  "project_active_seconds": 33451,
-  "remaining_seconds": 225749,
+  "as_of": "2026-11-29T07:44:20Z",
+  "project_active_seconds": 34114,
+  "remaining_seconds": 225086,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -3723,6 +3723,231 @@
       "last_observed_at": "2026-11-29T07:05:30Z",
       "state": "paused",
       "provenance": "Activeactualfinalheadchecks/equal-treeverification/normalPRmerge and mainqualification handoff; unattendedpriorCIwaitexcluded."
+    },
+    {
+      "interval_id": "root-source17-final-publication-evidence",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-29T07:26:49Z",
+      "end": "2026-11-29T07:27:19Z",
+      "last_observed_at": "2026-11-29T07:27:19Z",
+      "state": "paused",
+      "provenance": "ResumeactualfinalmainCIartifact/run/provenance preparation; priorunattendedpublishingwaitexcluded."
+    },
+    {
+      "interval_id": "root-final-main-published-audit-monitor-1795937284657",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T07:28:04Z",
+      "end": "2026-11-29T07:28:04Z",
+      "last_observed_at": "2026-11-29T07:28:04Z",
+      "state": "paused",
+      "provenance": "OnlyobservedboundedAPIpoll; fractionaltailswaived, unattendedwaitexcluded."
+    },
+    {
+      "interval_id": "root-final-main-published-audit-monitor-1795937345167",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T07:29:05Z",
+      "end": "2026-11-29T07:29:05Z",
+      "last_observed_at": "2026-11-29T07:29:05Z",
+      "state": "paused",
+      "provenance": "OnlyobservedboundedAPIpoll; fractionaltailswaived, unattendedwaitexcluded."
+    },
+    {
+      "interval_id": "root-final-main-published-audit-monitor-1795937405827",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T07:30:05Z",
+      "end": "2026-11-29T07:30:05Z",
+      "last_observed_at": "2026-11-29T07:30:05Z",
+      "state": "paused",
+      "provenance": "OnlyobservedboundedAPIpoll; fractionaltailswaived, unattendedwaitexcluded."
+    },
+    {
+      "interval_id": "root-final-main-published-audit-monitor-1795937466276",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T07:31:06Z",
+      "end": "2026-11-29T07:31:06Z",
+      "last_observed_at": "2026-11-29T07:31:06Z",
+      "state": "paused",
+      "provenance": "OnlyobservedboundedAPIpoll; fractionaltailswaived, unattendedwaitexcluded."
+    },
+    {
+      "interval_id": "root-final-main-published-audit-monitor-1795937526739",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T07:32:06Z",
+      "end": "2026-11-29T07:32:06Z",
+      "last_observed_at": "2026-11-29T07:32:06Z",
+      "state": "paused",
+      "provenance": "OnlyobservedboundedAPIpoll; fractionaltailswaived, unattendedwaitexcluded."
+    },
+    {
+      "interval_id": "root-final-main-published-audit-monitor-1795937588119",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T07:33:07Z",
+      "end": "2026-11-29T07:33:08Z",
+      "last_observed_at": "2026-11-29T07:33:08Z",
+      "state": "paused",
+      "provenance": "OnlyobservedboundedAPIpoll; fractionaltailswaived, unattendedwaitexcluded."
+    },
+    {
+      "interval_id": "root-final-selected-evidence-reader",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.02",
+        "R6.03",
+        "R6.07",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-29T07:33:48Z",
+      "end": null,
+      "last_observed_at": "2026-11-29T07:44:20Z",
+      "state": "active",
+      "provenance": "Actualfinalpublication succeeded; activearchive/evidence-reader exactbinding and selectedrelease/handoff preparation; all unattendedbuildwaitexcluded."
+    },
+    {
+      "interval_id": "final-artifact-reader-filled-delta-review",
+      "worker": "/root/published_identity_insertion_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.02",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T07:34:22Z",
+      "end": "2026-11-29T07:35:13Z",
+      "last_observed_at": "2026-11-29T07:35:13Z",
+      "state": "paused",
+      "provenance": "Observed07:34:21.028–07:35:13.872 inward51seconds. Exact13constantfilleddelta and realrun/artifactmetadata/publicidentity reviewed; noarchive/runtimeclaims."
+    },
+    {
+      "interval_id": "final-authority-independent-source-review",
+      "worker": "/root/final_authority_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.01",
+        "R6.02"
+      ],
+      "start": "2026-11-29T07:35:25Z",
+      "end": "2026-11-29T07:38:11Z",
+      "last_observed_at": "2026-11-29T07:38:11Z",
+      "state": "paused",
+      "provenance": "Observed07:35:24.865–07:38:11.707 inward166seconds. Exactsource authority/durableidentity/currentperson/operator/org/invitation finiteindependentreviewPASS_SOURCE_ONLY; no tests/livewrites."
+    },
+    {
+      "interval_id": "final-receipt-independent-source-review",
+      "worker": "/root/final_receipt_review",
+      "task_ids": [
+        "R4.01",
+        "R6.02"
+      ],
+      "start": "2026-11-29T07:35:37Z",
+      "end": "2026-11-29T07:39:20Z",
+      "provenance": "Observed07:35:36.089–07:39:20.442 inward223seconds. Finiteexactreceipt/web/consumer/cookie/workerreview; sourceconfirmedmediumown-endpostwaitexpiry/SID finding, no runtimeclaims.",
+      "session": "AL-PROD-20261128-01",
+      "last_observed_at": "2026-11-29T07:39:20Z",
+      "state": "paused"
+    },
+    {
+      "interval_id": "final-application-independent-source-review",
+      "worker": "/root/final_application_review",
+      "task_ids": [
+        "R4.01",
+        "R6.02"
+      ],
+      "start": "2026-11-29T07:35:48Z",
+      "end": "2026-11-29T07:40:04Z",
+      "provenance": "Observed07:35:47.732–07:40:04.198 inward256seconds. Finiteapplicationlifecycle/worker/admission/launch/grant/exportsourcePASS_SOURCE_ONLY withcurrentprivilegedcredentialdocdrift;76fileinventory, no live/tests.",
+      "session": "AL-PROD-20261128-01",
+      "last_observed_at": "2026-11-29T07:40:04Z",
+      "state": "paused"
+    },
+    {
+      "interval_id": "final-operations-independent-source-review",
+      "worker": "/root/final_operations_review",
+      "task_ids": [
+        "R4.01",
+        "R6.02"
+      ],
+      "start": "2026-11-29T07:36:03Z",
+      "end": "2026-11-29T07:40:32Z",
+      "provenance": "Observed07:36:02.305–07:40:32.064 inward269seconds. Finiteops/restore/MFA/privateboundariesreview confirms missingDokployMFApropagation; no additionalcritical/high established, host/human unqualified.",
+      "session": "AL-PROD-20261128-01",
+      "last_observed_at": "2026-11-29T07:40:32Z",
+      "state": "paused"
+    },
+    {
+      "interval_id": "final-authority-evidence-encoding",
+      "worker": "/root/final_authority_review",
+      "start": "2026-11-29T07:41:05Z",
+      "end": "2026-11-29T07:42:31Z",
+      "provenance": "Observed07:41:04.784–07:42:31.753 inward86seconds. EvidenceonlyunreferencedJSONblobwrite/readback, nosource/ref/live.",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.09",
+        "R6.10"
+      ],
+      "last_observed_at": "2026-11-29T07:42:31Z",
+      "state": "paused"
+    },
+    {
+      "interval_id": "final-receipt-evidence-encoding",
+      "worker": "/root/final_receipt_review",
+      "start": "2026-11-29T07:41:08Z",
+      "end": "2026-11-29T07:42:28Z",
+      "provenance": "Observed07:41:07.043–07:42:28.896 inward80seconds. Fullreview/finding52filemanifest encodedasoneunreferencedJSONblob; nosource/ref/live.",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.09",
+        "R6.10"
+      ],
+      "last_observed_at": "2026-11-29T07:42:28Z",
+      "state": "paused"
     }
   ],
   "checkpoints": [
@@ -5427,9 +5652,13 @@
   ],
   "allowance_exceeded": false,
   "worker_active_seconds": {
-    "/root": 32358,
+    "/root": 33021,
     "/root/api_production_packaging": 659,
     "/root/builder_icu_compatibility": 669,
+    "/root/final_application_review": 256,
+    "/root/final_authority_review": 252,
+    "/root/final_operations_review": 269,
+    "/root/final_receipt_review": 303,
     "/root/fixture_scanner_triage": 47,
     "/root/guava_remediation_path": 3643,
     "/root/iam_os_triage_resume": 4201,
@@ -5445,7 +5674,7 @@
     "/root/node_runtime_remediation": 725,
     "/root/owned_iam_runtime_review": 1557,
     "/root/postgres_recovery_clients": 285,
-    "/root/published_identity_insertion_review": 1165,
+    "/root/published_identity_insertion_review": 1216,
     "/root/release_evidence_handoff": 1087,
     "/root/round5_acceptance": 2543,
     "/root/round5_directories": 6059,
