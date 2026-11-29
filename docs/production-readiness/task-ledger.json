@@ -1523,10 +1523,10 @@
       "state": "PASS",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
       "code_result": "Fourgenuineexact-sourceindependentcriticaldomainreviewscompleted; receiptmedium/DokployMFAwiredefectclosedSOURCE_ONLYbyoriginalreviewers afterindependentauthorfix; credentialdocdriftclosedscopedSOURCE_ONLY. Earlierincompleteturnsremainuncounted.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "Fourboundedindependentsourcereviews+threeclosurePASS; genuinePR95/96fullchecksPASS; finalmainprivatebrowserfailureseparate",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
-      "observation": "Several independent finite reviews corrected concrete defects. Two secondary review turns did not complete and are not passes; full exact-candidate release review open.",
+      "observation": "Actualindependentreviewfoundandclosedreceipttransaction,MFAwireandprivilegedscope-docdefects. Currentdiagnostichelperprivacygettergapbeingclosedseparately.",
       "remaining_defect": null,
       "next_action": "Confirmfinalcoordinatoronlyaddsreviewed2docs/evidence/ledgers overfrozen4filefix; honorrequiredPRchecks and qualifyresultingmain/sourceartifacts; actualhostacceptance remainsseparate",
       "active_worker_interval_ids": [
@@ -1539,7 +1539,7 @@
         "/root-0073",
         "fixture-scanner-triage-source6"
       ],
-      "delivery_state": "SOURCE_REVIEW_QUALIFIED_CI_PENDING",
+      "delivery_state": "SOURCE_REVIEW_QUALIFIED_CURRENT_BROWSER_DIAG_REVIEW",
       "state_scope": "Finiteindependentsource review + closedfrozencorrectiondeltas; genuineRepositoryPRchecks stillrequired, host/humanproof separate",
       "next_execution_owner": "/root",
       "execution_dependencies": [
@@ -1558,12 +1558,12 @@
       "state": "BLOCKED",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
       "code_result": "Twofile typedclassic/containerd fix7ab frozen; rawroot/runtime/config chain and allsource/platform/scanner/cleanup requirementspreserved. Review001/002 closures sourcechecked; actualexecutionpending.",
-      "ci_result": "PR96head310fdf/treeac7887/checkd25ed49 all15PASS includingactualsame-byteICUinstall/sourcebuild/nativeIAM+full5localaudit. Resultingmain00f143a exactsame reviewedtree; mainCI/publicationpending.",
+      "ci_result": "PR96all15PASS; exactmergedmain00f verify+nativeIAMPASS; private-consolefailsatfirstbrowsernavigation; actualpublishedfinalapplicationauditnotrun.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Actualsameprofile nativeprobe reproduces old.Id==config assumption refusal and validates root/child/config distinction. No payload vulnerability or unsupportedarchitecture is inferred.",
-      "remaining_defect": "Finalmain-sourceCI and actualpublishedfive-imagequalification beforeanyselection; no knownsourcefinding pending",
-      "next_action": "Require actualdualprofile all5prep and FULL5scan/correspondence on26, finiteclosure review, requiredPR/mainCI and actualpublishedsource audit before any selection.",
+      "remaining_defect": "IdentifyactualprivatebrowsernavigationerrorwithoutrelaxingTLS/await/assertions; qualifyexactmainandpublished5imagesbeforeselection",
+      "next_action": "Runreviewedminimaldiagnosticagainstexactsame-sourceIAM, implementonlyevidence-provenfixandactualnegativeguardregressions; newnormalPR/CI/publishedqualification.",
       "active_worker_interval_ids": [
         "published-image-audit-0001",
         "/root-0053",
@@ -1578,7 +1578,7 @@
         "root-published-digest-failure-triage",
         "root-final-published-failure-triage"
       ],
-      "delivery_state": "PR96_CI_QUALIFIED_MAIN_PUBLICATION_PENDING",
+      "delivery_state": "MAIN_PRIVATE_BROWSER_FAILURE_HOLD",
       "state_scope": "Finalreleasecandidate onhold for confirmedsourcecorrections; actual1b58 CI/imageproof isPASSwithinrecordedscope",
       "next_execution_owner": "/root",
       "execution_dependencies": [
@@ -1684,18 +1684,18 @@
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
       "code_result": "PASS (local scope): Implemented and revalidated genuine authority/expiry/query-isolation/toolchain/retention/no-JS/rendering defects; no guard weakened.",
-      "ci_result": "PR96head310fdf/treeac7887/checkd25ed49 all15PASS includingactualsame-byteICUinstall/sourcebuild/nativeIAM+full5localaudit. Resultingmain00f143a exactsame reviewedtree; mainCI/publicationpending.",
+      "ci_result": "PR96all15PASS; exactmergedmain00f verify+nativeIAMPASS; private-consolefailsatfirstbrowsernavigation; actualpublishedfinalapplicationauditnotrun.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Implemented and revalidated genuine authority/expiry/query-isolation/toolchain/retention/no-JS/rendering defects; no guard weakened.",
-      "remaining_defect": "Finalmain-sourceCI and actualpublishedfive-imagequalification beforeanyselection; no knownsourcefinding pending",
-      "next_action": "Fix actual source/native/scan/deployment findings within allowance, preserve original failures/causes, requalify exact changed components and bind final accepted source/digests.",
+      "remaining_defect": "IdentifyactualprivatebrowsernavigationerrorwithoutrelaxingTLS/await/assertions; qualifyexactmainandpublished5imagesbeforeselection",
+      "next_action": "Runreviewedminimaldiagnosticagainstexactsame-sourceIAM, implementonlyevidence-provenfixandactualnegativeguardregressions; newnormalPR/CI/publishedqualification.",
       "active_worker_interval_ids": [
         "scanner-unversioned-inventory-source8",
         "api-production-packaging-1",
         "api-production-packaging-2"
       ],
-      "delivery_state": "PR96_CI_QUALIFIED_MAIN_PUBLICATION_PENDING",
+      "delivery_state": "MAIN_PRIVATE_BROWSER_FAILURE_HOLD",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
@@ -1773,7 +1773,7 @@
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
       "code_result": "PASS (local scope): Readiness evidence package and restartable union-clock checkpoint; NO-GO pending exact CI/live/recovery/monitor evidence.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "Finalsource00f heldafteractualprivatebrowserfailure; historical1b58actualarchivesremainvalidwithinoldscope, notselected.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Readiness evidence package and restartable union-clock checkpoint; NO-GO pending exact CI/live/recovery/monitor evidence.",
@@ -1799,64 +1799,58 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-29T09:01:37Z",
+  "as_of": "2026-11-29T09:22:13Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
     "production_promoted": false,
     "release_selected": false,
     "scope": "Finalizeexistingdeployment underownerstandinggoahead. No newproductiontarget request.",
-    "merged_source": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
-    "merged_tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
-    "main_ci_run": 46236330931,
-    "allMainCiJobs": "PASS",
+    "merged_source": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+    "merged_tree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+    "main_ci_run": 46244050194,
+    "allMainCiJobs": "HOLD: verify + iam-smoke PASS; private-iam-console trusted_browser FAILURE",
     "allMainTheme": "PASS",
-    "actual_same_source_published_audit": "PASS",
-    "appPublisher": {
-      "run": 46237878958,
-      "job": 141267831297,
-      "auditJob": 141268199929
-    },
+    "actual_same_source_published_audit": "NOT RUN: application publisher gated by failed main private-console",
+    "appPublisher": null,
     "iamPublisher": {
-      "run": 46236879464,
-      "job": 141264761548
+      "run": 46244666914,
+      "job": 141288977065,
+      "scope": "Diagnostic same-source publication only; no release selection"
     },
     "verified_archives": {
-      "readerRun": 46238764590,
-      "readerJob": 141270588068,
-      "source": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
-      "local": "PASS",
-      "native": "PASS",
-      "published": "PASS",
-      "nativeIsolatedRecoveryMs": 41771,
-      "productionRtoQualified": false
+      "current_source": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "privateFailure": "Actually hash/read verified by reader46244888588",
+      "local": "ActualproducerjobPASS; archive metadata observed; not independently read yet",
+      "native": "ProducerIAMjobPASS; currentarchive not independently read yet",
+      "published": "NOT RUN",
+      "releaseReady": false
     },
     "selection_hold_findings": [
       {
         "id": "FINAL-RECEIPT-001",
         "scope": "ownsession end transaction",
         "severity": "medium",
-        "status": "FIX_IN_PROGRESS",
+        "status": "CLOSED_SOURCE_AND_GENUINE_PR_CI",
         "reason": "Authentication expiry during database await can be followed by mutation commit and only then outer401"
       },
       {
         "id": "FINAL-OPS-001",
         "scope": "Dokploy MFAsetting",
-        "status": "FIX_IN_PROGRESS",
+        "status": "CLOSED_SOURCE_AND_GENUINE_PR_CI",
         "reason": "Dokploy Compose APIenvironment omitsMFArequiredsetting while operatorplan expectsprotectedpropagation; default mustremainfalse"
       }
     ],
     "doc_correction": {
       "source": "8d2a38640ef66a9b101917d47da0cae949731835",
-      "status": "FROZEN_SOURCE_REVIEW_PENDING",
+      "status": "CLOSED_SOURCE_ONLY",
       "scope": "Correctnarrowcredentialdescriptiontoactualowned26.8 realmwide4roles; no permissionchange"
     },
-    "correction_owner": "/root/native_mfa_api_triage; separate originalreviewers close frozen deltas",
     "four_scope_independent_review": {
       "authority": "PASS_SOURCE_ONLY",
-      "applications": "PASS_SOURCE_ONLY + docdrift",
-      "receipts": "MEDIUMpostwaitauthfindingFIX_IN_PROGRESS",
-      "operations": "CONFIRMEDDokployMFAwirefindingFIX_IN_PROGRESS",
+      "applications": "PASS_SOURCE_ONLY + docclosurePASS_SOURCE_ONLY",
+      "receipts": "Originalmediumfinding+closurePASS_SOURCE_ONLY; genuinePGregressionsran",
+      "operations": "OriginalDokploywirefinding+closurePASS_SOURCE_ONLY; genuinebothComposerenderingran",
       "oldIncompleteReviews": "Not counted"
     },
     "live": {
@@ -1889,7 +1883,7 @@
       "sourceReviews": "Bothcode/wireclosuresSOURCE_ONLYPASS; docclosureSOURCE_ONLYPASS; fullnewCIpending",
       "newMigrations": [],
       "liveMfaEnforcement": false,
-      "independentClosures": "PASS_SOURCE_ONLY: receipt + Dokploywire + 2docscope; actualnew-sourceCI NOT RUN",
+      "independentClosures": "AllthreePASS_SOURCE_ONLY; genuinePR95+PR96CIpass",
       "requiredCI": {
         "run": 46239761996,
         "theme": 46239762003,
@@ -1906,7 +1900,7 @@
         "head": "509a943a8fbeac93c22f2d240425e8e2983694d6",
         "checkout": "b8afb2409d99a8a820594db6461d70a40756c1c0"
       },
-      "mainCI": "IN_PROGRESS",
+      "mainCI": "Sourcecce buildTLSfailure; transportfixedPR96; all15newheadchecksPASS",
       "releaseSelected": false
     },
     "active_pr": {
@@ -1921,7 +1915,7 @@
       "head": "310fdf223d497ff2ab12bb59d7bc3a1730458e70",
       "reviewedCheckout": "d25ed49312438c8b6a728d310a57edf8b2c0baab",
       "headChecks": "15/15PASS",
-      "mainCI": "HOLD actualprivate-consolefixturetrusted_browserfailure; otherjobspassing/running",
+      "mainCI": "HOLD: verify + iam-smoke PASS; private-iam-console trusted_browser FAILURE",
       "mainCiRun": 46244050194,
       "mainThemeRun": 46244050217,
       "mainWordPressRun": 46244050280,
@@ -1935,8 +1929,17 @@
         "cause": "NOT ESTABLISHED",
         "ownedCleanup": true
       },
-      "newBoundaryDiagnostics": "Independentauthor addingfixedsubstep/allowlistedbrowsererror/earlybooleanobservations withallwait/TLS/assertionsunchanged; notcausalfix",
-      "sameSourceIamDiagnosticImage": "ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791"
+      "newBoundaryDiagnostics": "Firstgenuineobserverreproducedinitialpage.goto failure withsamepublishedIAM8fbf; boundedsecondobserverdiagnosticsreview/guardclosure inprogress, no causalfixclaimed",
+      "sameSourceIamDiagnosticImage": "ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791",
+      "firstObserver": {
+        "run": 46245866841,
+        "job": 141292752014,
+        "source": "19058d22a2c28d6bf6b4b92dc9aff0aae383359c",
+        "substep": "console_navigate",
+        "category": "assertion_or_prerequisite_failed",
+        "checks": "PriorTLS/ownership/cleanupPASS",
+        "cause": "NOT ESTABLISHED"
+      }
     },
     "transport_correction": {
       "freeze": {
@@ -1964,6 +1967,23 @@
         "head": "310fdf223d497ff2ab12bb59d7bc3a1730458e70",
         "checkout": "d25ed49312438c8b6a728d310a57edf8b2c0baab"
       }
+    },
+    "as_of": "2026-11-29T09:20:45Z",
+    "historic_qualified_source": {
+      "sha": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+      "tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
+      "ci": 46236330931,
+      "archives": {
+        "readerRun": 46238764590,
+        "readerJob": 141270588068,
+        "source": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+        "local": "PASS",
+        "native": "PASS",
+        "published": "PASS",
+        "nativeIsolatedRecoveryMs": 41771,
+        "productionRtoQualified": false
+      },
+      "selected": false
     }
   },
   "execution_dependency_catalog": {

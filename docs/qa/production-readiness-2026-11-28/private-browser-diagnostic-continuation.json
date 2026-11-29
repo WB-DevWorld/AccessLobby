@@ -1,0 +1,178 @@
+{
+  "contract": "accesslobby.private-browser-diagnostic-continuation.v1",
+  "as_of": "2026-11-29T09:22:13Z",
+  "source": {
+    "sha": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+    "tree": "ac7887ce27b74dcfedb0af86b768874c6a002708"
+  },
+  "mainCI": {
+    "run": 46244050194,
+    "verify": {
+      "job": 141287077303,
+      "result": "PASS"
+    },
+    "iamSmoke": {
+      "job": 141287077079,
+      "result": "PASS"
+    },
+    "privateConsole": {
+      "job": 141287077428,
+      "result": "FAILURE",
+      "phase": "trusted_browser",
+      "cause": "NOT ESTABLISHED"
+    }
+  },
+  "originalFailure": {
+    "contract": "accesslobby.private-fixture-main-failure.v1",
+    "observed_at": "2026-11-29T09:00:40Z",
+    "source": {
+      "sha": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "tree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+      "pr": 96,
+      "head": "310fdf223d497ff2ab12bb59d7bc3a1730458e70",
+      "checkout": "d25ed49312438c8b6a728d310a57edf8b2c0baab"
+    },
+    "producerRun": 46244050194,
+    "producerJob": 141287077428,
+    "exactFailureArchiveReader": {
+      "source": "1fea79f5cc0feafaee9e30c79a36908d8f94b691",
+      "run": 46244888588,
+      "job": 141289684235,
+      "actualResult": {
+        "archiveSha256Verified": "523c2575ae5b8099ab0b5a8c0d3626770c6c1662dee20ecda14c61318e63d24c",
+        "artifact": 15302942927,
+        "checks": {
+          "distinctPublicGatewayLoopbackBinding": true,
+          "fixtureDatabaseReady": true,
+          "importFilenameMatchesRealm": true,
+          "nonrootImageConfigAndTrustedTls": true,
+          "nonrootIngressOwnedUnsharedIamUnchanged": true,
+          "ownedResourcesCleaned": true,
+          "publicBefore": true,
+          "rootImageConfigAndTrustedTls": true,
+          "rootIngressOwnedUnsharedIamUnchanged": true
+        },
+        "contract": "accesslobby.private-fixture-failure-reader.v1",
+        "failure": {
+          "category": "assertion_or_prerequisite_failed",
+          "phase": "trusted_browser"
+        },
+        "fixturePassed": false,
+        "liveChanges": false,
+        "producerJob": 141287077428,
+        "producerRun": 46244050194,
+        "readerPassed": true,
+        "releaseQualified": false,
+        "reportSha256": "ada55d718f1d58e049c6c7fad1d5c80dedde6555d151331ec9c9c7999737837a",
+        "services": {
+          "database": {
+            "exitCode": 0,
+            "oomKilled": false,
+            "running": true,
+            "status": "running"
+          },
+          "iam": {
+            "exitCode": 0,
+            "oomKilled": false,
+            "running": true,
+            "status": "running"
+          },
+          "private_nonroot": {
+            "exitCode": 0,
+            "oomKilled": false,
+            "running": true,
+            "status": "running"
+          },
+          "private_root": {
+            "exitCode": 0,
+            "oomKilled": false,
+            "running": true,
+            "status": "running"
+          },
+          "public_gateway": {
+            "exitCode": 0,
+            "oomKilled": false,
+            "running": true,
+            "status": "running"
+          }
+        },
+        "source": "00f143a5683b5d70073ef3c2b0badd87951b82b1"
+      }
+    },
+    "failureCause": "NOT ESTABLISHED: old diagnostic combines distinct browser operations and maps unknown browser errors to generic category",
+    "confirmed": [
+      "ActualownedIAMsourcebuildandpinnedpackage install completed",
+      "Allfivefixturecontainersrunning/exit0/noOOM atfailure",
+      "PriorpublicandprivateNodeTLS/status/ownershipguards passed",
+      "Allfixtureownedresourcescleaned"
+    ],
+    "next": "Addfixedbrowser-substep/allowlistedfailurecategoriesandpersistbooleanobservationswithoutchangingtimeouts/TLS/assertions; rungenuineinstrumentedfixturewithfixedsource00f publishedIAM bytesindiagnostic scope",
+    "diagnosticIamPublication": {
+      "run": 46244666914,
+      "job": 141288977065,
+      "reference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791",
+      "source": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "promotionAuthorized": false
+    },
+    "sourceOrPolicyFixClaimed": false,
+    "releaseSelected": false,
+    "liveChanges": false
+  },
+  "reproducedObserver": {
+    "run": 46245866841,
+    "job": 141292752014,
+    "observerCode": "19058d22a2c28d6bf6b4b92dc9aff0aae383359c",
+    "fixtureSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+    "sameSourceIam": "sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791",
+    "sourceBoundBy": {
+      "publicationRun": 46244666914,
+      "publicationJob": 141288977065,
+      "artifact": 15303821540,
+      "archiveSha256": "3d01bf56dc3a09a1659bd2ac8940a600d86af38abd93ab4d764a256d45567e32",
+      "manifestSha256": "d1718632c645bd7f18229a032d1f8c7f3ce2fa5663c68120370da192a5a180d6"
+    },
+    "observed": {
+      "phase": "trusted_browser",
+      "category": "assertion_or_prerequisite_failed",
+      "substep": "console_navigate",
+      "browserObservations": {
+        "consoleAsset": false,
+        "foreignOrigin": false,
+        "masterAuthentication": false,
+        "tlsFailure": false
+      },
+      "priorNodeTlsOwnershipBoundaryAndCleanup": true
+    },
+    "rootDiagnosticAssumptionCorrection": "Initial diagnostic preparation incorrectly required an OCI source label that this publisher does not provide. Replaced only that diagnostic assumption with actual source/run/immutable publication manifest hash binding; no product requirement weakened."
+  },
+  "secondObserver": {
+    "sha": "fa84c0ad1143d2199ed5c2cb43a185b14de0a9a1",
+    "tree": "2d32063a7a29d4e566e760b5a85c0f6536a38837",
+    "branch": "diag/private-browser-observer-00f-20261129",
+    "code": "cc9b26ec192e1f8b5fdf24377915ec6d2bccd498",
+    "imageSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+    "previous": "64e01fccafee969ab6f15141e4799abdb4de0d95",
+    "review": {
+      "result": "PASS_SOURCE_ONLY_AFTER_NARROW_GETTER_CLOSURE",
+      "reviewedCode": "cc9b26ec192e1f8b5fdf24377915ec6d2bccd498",
+      "tree": "abd77643aca9db0400c9fe0e9afcfab50d901bf0",
+      "observerFinding": {
+        "source": "a3a30646a4f1df3bf1e1af8cd0baab60aa51c3e7",
+        "kind": "Double-readerror.namecanbypassfixedstringvalidationwithchanginggetter",
+        "closedBy": "cc9b26ec192e1f8b5fdf24377915ec6d2bccd498"
+      },
+      "originalBrowserOperationsByteIdentical": true,
+      "newFullTestsExecutedByReviewer": false,
+      "liveChanges": false
+    },
+    "execution": "QUEUED; no outcome claimed"
+  },
+  "scope": {
+    "sourceFixClaimed": false,
+    "securityRequirementsChanged": false,
+    "releaseSelected": false,
+    "deployed": false,
+    "productionReady": false,
+    "rootLiveChanges": false
+  }
+}
