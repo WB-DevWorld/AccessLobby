@@ -1,0 +1,102 @@
+{
+  "contract": "accesslobby.repository-review-policy.v1",
+  "observedAt": "2026-11-29T19:02:30Z",
+  "repository": "WB-DevWorld/AccessLobby",
+  "issue": 2,
+  "api": "https://api.github.com/repos/WB-DevWorld/AccessLobby/rulesets/23998346",
+  "ruleset": {
+    "id": 23998346,
+    "name": "Protect main",
+    "target": "branch",
+    "source_type": "Repository",
+    "source": "WB-DevWorld/AccessLobby",
+    "enforcement": "active",
+    "conditions": {
+      "ref_name": {
+        "exclude": [],
+        "include": [
+          "refs/heads/main"
+        ]
+      }
+    },
+    "rules": [
+      {
+        "type": "deletion"
+      },
+      {
+        "type": "non_fast_forward"
+      },
+      {
+        "type": "pull_request",
+        "parameters": {
+          "required_approving_review_count": 0,
+          "dismiss_stale_reviews_on_push": false,
+          "required_reviewers": [],
+          "require_code_owner_review": false,
+          "dismissal_restriction": {
+            "enabled": false,
+            "allowed_actors": []
+          },
+          "require_last_push_approval": false,
+          "required_review_thread_resolution": false,
+          "require_extra_approval_for_unattributed_changes": true,
+          "allowed_merge_methods": [
+            "merge",
+            "squash",
+            "rebase"
+          ]
+        }
+      },
+      {
+        "type": "required_status_checks",
+        "parameters": {
+          "strict_required_status_checks_policy": false,
+          "do_not_enforce_on_create": false,
+          "required_status_checks": [
+            {
+              "context": "verify",
+              "integration_id": 15368
+            },
+            {
+              "context": "iam-smoke",
+              "integration_id": 15368
+            }
+          ]
+        }
+      }
+    ],
+    "node_id": "RRS_lACqUmVwb3NpdG9yec5Slen3zgFuL4o",
+    "created_at": "2026-09-25T13:13:42.997+00:00",
+    "updated_at": "2026-09-25T13:13:43.078+00:00",
+    "bypass_actors": [],
+    "current_user_can_bypass": "never",
+    "_links": {
+      "self": {
+        "href": "https://api.github.com/repos/WB-DevWorld/AccessLobby/rulesets/23998346"
+      },
+      "html": {
+        "href": "https://github.com/WB-DevWorld/AccessLobby/rules/23998346"
+      }
+    }
+  },
+  "requestedChange": {
+    "required_approving_review_count": {
+      "from": 0,
+      "to": 1
+    }
+  },
+  "browserPreparation": {
+    "status": "PREPARED_SAVE_BLOCKED_BY_GITHUB_ACCOUNT_VERIFICATION",
+    "target": "https://github.com/WB-DevWorld/AccessLobby/settings/rules/23998346",
+    "currentSessionAvailable": true,
+    "oneApprovalSelected": true,
+    "saveClicked": true,
+    "githubConfirmAccessShown": true,
+    "credentialSubmittedByCoordinator": false
+  },
+  "afterAttemptReadback": {
+    "requiredApprovingReviews": 0,
+    "ruleChanged": false
+  },
+  "remainingGate": "Complete GitHub's protected account verification, save the already prepared minimum one-approval policy, and read back active enforcement while preserving all other rules; keep issue2 open until actual configuration and enforcement evidence exist."
+}

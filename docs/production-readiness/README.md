@@ -23,6 +23,10 @@ Actual deployment and affected signed-in journeys, the coordinated IAM/helper tr
 
 The only next live execution instructions are batch02 and the completed exact selection. [Batch01](cursor-batch-01.md) is historical preparation; it does not supersede this handoff. A blocked prerequisite stops only its dependent lane.
 
+## Continuation evidence
+
+The [29 November reconciliation](../qa/production-readiness-2026-11-28/continuation-2026-11-29.json) aligns current source dependencies, task descriptions and original requirements with the completed release qualification. Prior failed/pending source snapshots remain explicitly historical. The handoff check now rejects contradictory selected-source and environment claims and binds the verdict to the shared clock. The actual GitHub required-review policy remains pending protected verification under issue2; this is separate from source review and live deployment.
+
 ## Shared clock
 
 The allowance is 72 shared active project hours, counted as the union of observed authorized-worker intervals. Parallel work counts once. User waits, inactivity and unattended CI waits are excluded. Open intervals stop at their last observed boundary; no background time accrues after a checkpoint. Resume the same ledger and standing authorization in later sessions.

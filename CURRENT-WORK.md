@@ -2,6 +2,12 @@
 
 Source and artifact selection is complete for `00f143a5683b5d70073ef3c2b0badd87951b82b1`, tree `ac7887ce27b74dcfedb0af86b768874c6a002708`. The selected release is prepared for a controlled rollout to the existing setup. **It has not been deployed or accepted by the coordinator; production readiness is NO-GO.** This section supersedes older current-status entries in the chronological archive below.
 
+## 29 November continuation: current evidence reconciled
+
+The [continuation record](docs/qa/production-readiness-2026-11-28/continuation-2026-11-29.json) corrects stale source dependencies and task descriptions that still called the selected release unqualified. Five source gates and R4.10 now agree with accepted source/artifact evidence; all60 original task definitions and every task environment result remain intact. All27 original requirements and later owner extensions retain actual host/human/operations/device gates. The handoff workflow now cross-checks selection, task states, verdict, original failures and clock, and rejects16 contradictory status variants. Independent scoped review and execution pass; the full closed-checkpoint and actual GitHub result must be read at the committed handoff. Runtime code, selected images and45 operator-tool files are unchanged.
+
+The original required-review control under issue2 is still open: the active main ruleset requires0 approvals. The exact browser form is prepared for1, but GitHub requires protected account verification before saving; API readback confirms no change. [Evidence and pending step](docs/qa/production-readiness-2026-11-28/repository-review-policy-2026-11-29.json). This does not reopen the already completed source reviews or require another production target.
+
 Read in order:
 
 1. [Mission/clock instructions](docs/production-readiness/README.md), [closed active clock](docs/production-readiness/active-work.json) and [sixty-package ledger](docs/production-readiness/task-ledger.json).
@@ -13,7 +19,7 @@ Exact main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs4624405
 
 The original private-browser first-navigation failure and the original GitHub metadata-read failure remain preserved and hash/read verified. Their underlying causes remain unconfirmed. Read-only diagnostics and one bounded failed-job-only rerun per gate passed with unchanged source/guards. Accepted producers were carried; no timeout, TLS, provenance, coverage or severity requirement was relaxed.
 
-The fresh direct live/ready observation at09:56:42UTC still reported8f63578. Health establishes source/status only; Cursor must privately read actual effective/durable pins, configuration and newer activity before changing anything. The qualification branch was freshly read at20595397a8c9e0bd97462d36ba7ed3aed76acbf4. Preserve it and all existing working trees, accepted DNS/mail/WordPress results, the three existing owner grants and legitimate later user activity.
+The fresh direct live/ready observations at18:53:32–18:53:38UTC on29November still reported8f63578. Health establishes source/status only; Cursor must privately read actual effective/durable pins, configuration and newer activity before changing anything. The qualification branch was freshly read at20595397a8c9e0bd97462d36ba7ed3aed76acbf4. Preserve it and all existing working trees, accepted DNS/mail/WordPress results, the three existing owner grants and legitimate later user activity.
 
 Cursor alone serializes protected live changes. Use the selected source/tool hashes and completed batch; do not obtain privileged tooling from moving main or rerun accepted tests for task counts. Drain privileged workers before the coordinated IAM/helper transition. Keep both supplied/effective MFA enforcement explicitly false until actual enrollment and independent recovery qualify. Public IAM administration stays denied. The conformance consumer has in-memory storage and is not a production peer.
 

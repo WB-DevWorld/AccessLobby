@@ -1,0 +1,60 @@
+{
+  "contract": "accesslobby.readiness-continuation.v1",
+  "observedAt": "2026-11-29T19:02:30Z",
+  "priorCanonicalHandoff": "c7c91027c3e51e5765bcb1f878eb5e58adb9904f",
+  "selectedRuntimeSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "selectedRuntimeTree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+  "runtimeCodeChanged": false,
+  "operatorToolBytesChanged": false,
+  "liveRuntimeChanged": false,
+  "publicHealth": {
+    "live": {
+      "httpStatus": 200,
+      "observedAt": "2026-11-29T18:53:32.060703+00:00",
+      "reportedVersion": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "status": "ok"
+    },
+    "ready": {
+      "httpStatus": 200,
+      "observedAt": "2026-11-29T18:53:38.913622+00:00",
+      "reportedVersion": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "status": "ready"
+    }
+  },
+  "publicHealthScope": "Unauthenticated direct HTTPS source/status only; no protected image/configuration or feature acceptance",
+  "cursorQualificationHead": "20595397a8c9e0bd97462d36ba7ed3aed76acbf4",
+  "newCursorResultReceived": false,
+  "observedDefect": {
+    "type": "contradictory_current_handoff_metadata",
+    "baselineSourceGates": {
+      "RELEASE_SELECTED": "BLOCKED",
+      "NATIVE_CI": "BLOCKED",
+      "IMAGE_PUBLICATION": "NOT RUN",
+      "IMAGE_AUDIT": "NOT RUN",
+      "FINAL_REVIEW": "NOT RUN"
+    },
+    "baselineSecurityTask": "R4.10 BLOCKED despite completed final-source/image audit"
+  },
+  "correction": {
+    "fiveSourceGates": "PASS at exact selected source only",
+    "onlyTaskStateChange": "R4.10 BLOCKED to scoped source/artifact PASS",
+    "originalTaskDefinitionsPreserved": 60,
+    "taskEnvironmentResultsUnchanged": 60,
+    "originalRequirementLabelsPreserved": 27,
+    "priorOverwrittenDescriptions": "Retained in task-ledger reconciliation_history; source failures remain in original verified evidence",
+    "remainingEnvironmentGates": "Preserved; no host, human, operations, device or production pass inferred"
+  },
+  "meaningfulValidation": {
+    "correctedRealStatusFixture": "PASS",
+    "contradictoryStatusMutationsRefused": 16,
+    "reviewedWorkflowSha256": "7a0f484fb22ba0cb5ead2b6a1d2a5cbcfc9d28cd26d168515ceb4ef7a570ceaa",
+    "independentReviewer": "/root/handoff_consistency_review",
+    "scopedReview": "PASS; initial rerun-key schema mismatch corrected then actual positive/negative execution passed",
+    "fullClosedCheckpointCheck": "Required after committed closed-clock checkpoint",
+    "actualNewGitHubHandoffCheck": "Read actual run attached to this evidence commit; not inferred here"
+  },
+  "repositoryControl": "docs/qa/production-readiness-2026-11-28/repository-review-policy-2026-11-29.json",
+  "nextProtectedExecution": "docs/production-readiness/cursor-batch-02.md",
+  "productionReady": false,
+  "productionPromoted": false
+}
