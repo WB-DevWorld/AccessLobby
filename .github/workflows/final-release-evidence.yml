@@ -22,7 +22,10 @@ jobs:
           SOURCE = "00f143a5683b5d70073ef3c2b0badd87951b82b1"
           TREE = "ac7887ce27b74dcfedb0af86b768874c6a002708"
           CI, PUB, IAM, THEME = 46244050194, __PUBLISH_RUN_ID__, __IAM_PUBLISH_RUN_ID__, __THEME_RUN_ID__
-          CI_ATTEMPT, ORIGINAL_ATTEMPT = 2, 1
+          CI_ATTEMPT, ORIGINAL_ATTEMPT, PUB_ATTEMPT = 2, 1, 2
+          ORIGINAL_PUB_JOBS = {"images": 141298709622, "published-image-audit": 141299188059}
+          FINAL_PUB_JOBS = {"images": 141302615893, "published-image-audit": 141302614163}
+          PUB_FAIL_ID, PUB_FAIL_SHA = 15305255500, "5edcaac57a699fd40a21c86ee250ed18d2a83601f48fe18d2b64aabbf2c55a7b"
           ORIGINAL_JOBS = {"iam-smoke": 141287077079, "verify": 141287077303, "private-iam-console": 141287077428}
           FINAL_JOBS = {"iam-smoke": 141297005172, "verify": 141297004222, "private-iam-console": 141297002863}
           NATIVE_ID, NATIVE_SHA = __NATIVE_ARTIFACT_ID__, "__NATIVE_ARCHIVE_SHA__"
@@ -97,6 +100,19 @@ jobs:
               for name, item in indexed.items():
                   expected = "failure" if failed_private and name == "private-iam-console" else "success"
                   need(item["id"] == identities[name] and item["run_id"] == CI and item["run_attempt"] == attempt
+                       and item["head_sha"] == SOURCE and item["head_branch"] == "main"
+                       and item["status"] == "completed" and item["conclusion"] == expected)
+                  need(instant(item["started_at"]) <= instant(item["completed_at"]))
+              return indexed
+          def publication_jobs(attempt, identities, failed_audit=False):
+              value = api("actions/runs/" + str(PUB) + "/attempts/" + str(integer(attempt)) + "/jobs?per_page=100&page=1")
+              rows = value["jobs"]
+              need(type(rows) is list and type(value["total_count"]) is int and value["total_count"] == len(rows) == 2)
+              indexed = {item["name"]: item for item in rows}
+              need(set(indexed) == set(identities) == {"images", "published-image-audit"})
+              for name, item in indexed.items():
+                  expected = "failure" if failed_audit and name == "published-image-audit" else "success"
+                  need(item["id"] == identities[name] and item["run_id"] == PUB and item["run_attempt"] == attempt
                        and item["head_sha"] == SOURCE and item["head_branch"] == "main"
                        and item["status"] == "completed" and item["conclusion"] == expected)
                   need(instant(item["started_at"]) <= instant(item["completed_at"]))
@@ -185,7 +201,23 @@ jobs:
               original_private, final_private = original_jobs["private-iam-console"], final_jobs["private-iam-console"]
               need(instant(final_private["started_at"]) >= instant(final_ci["run_started_at"])
                    and instant(final_private["started_at"]) > max(instant(item["completed_at"]) for item in original_jobs.values()))
-              run(PUB, ".github/workflows/publish.yml", "workflow_run")
+              original_pub = run(PUB, ".github/workflows/publish.yml", "workflow_run", ORIGINAL_ATTEMPT, "failure")
+              final_pub = run(PUB, ".github/workflows/publish.yml", "workflow_run", PUB_ATTEMPT)
+              original_pub_jobs = publication_jobs(ORIGINAL_ATTEMPT, ORIGINAL_PUB_JOBS, failed_audit=True)
+              final_pub_jobs = publication_jobs(PUB_ATTEMPT, FINAL_PUB_JOBS)
+              same_carried_execution(original_pub_jobs["images"], final_pub_jobs["images"])
+              final_audit = final_pub_jobs["published-image-audit"]
+              need(instant(final_audit["started_at"]) >= instant(final_pub["run_started_at"])
+                   and instant(final_audit["started_at"]) > max(instant(item["completed_at"]) for item in original_pub_jobs.values()))
+              failed_publication, failed_publication_hash, _ = artifact(PUB_FAIL_ID, PUB, "accesslobby-published-container-image-audit",
+                                                                       PUB_FAIL_SHA, original_pub_jobs["published-image-audit"])
+              need(failed_publication["contract"] == "accesslobby.published-container-image-audit.v1"
+                   and failed_publication["sourceCommit"] == SOURCE and failed_publication["passed"] is False
+                   and failed_publication["result"] == "FAIL" and failed_publication["publisherRunId"] == PUB
+                   and failed_publication["publisherAttempt"] == ORIGINAL_ATTEMPT and failed_publication["images"] == []
+                   and failed_publication["failures"] == ["github_read_failed"]
+                   and "publishedImageMapping" not in failed_publication and "publication" not in failed_publication
+                   and failed_publication["promotionAuthorized"] is False and failed_publication["liveIamSelected"] is False)
               run(IAM, ".github/workflows/publish-iam.yml", "workflow_run")
               run(THEME, ".github/workflows/keycloak-theme.yml", "push")
               private_failed, private_failed_hash, _ = artifact(PRIVATE_FAIL_ID, CI, "accesslobby-private-iam-console",
@@ -291,7 +323,7 @@ jobs:
                    and not any(name.startswith(("007_", "008_")) for name in migrations))
               need(native["identityMigrations"]["manifestSha256"]
                    == hashlib.sha256(json.dumps(migrations, separators=(",", ":")).encode()).hexdigest())
-              published, published_hash, _ = artifact(PUB_ID, PUB, "accesslobby-published-container-image-audit", PUB_SHA)
+              published, published_hash, _ = artifact(PUB_ID, PUB, "accesslobby-published-container-image-audit", PUB_SHA, final_audit)
               need(published_hash == REPORT_SHA and published["sourceCommit"] == SOURCE
                    and published["contract"] == "accesslobby.published-container-image-audit.v1")
               need(all(published[key] is True for key in ("passed", "vulnerabilityCoverageComplete",
@@ -301,11 +333,12 @@ jobs:
               publication = published["publication"]
               need(publication["repository"] == "WB-DevWorld/AccessLobby" and publication["sourceSha"] == SOURCE)
               provenance = {}
-              for key, expected, attempt in (("upstreamCI", CI, CI_ATTEMPT), ("appPublisher", PUB, 1), ("iamPublisher", IAM, 1)):
+              for key, expected, attempt in (("upstreamCI", CI, CI_ATTEMPT), ("appPublisher", PUB, PUB_ATTEMPT), ("iamPublisher", IAM, 1)):
                   item = publication[key]
                   need(item["sourceSha"] == SOURCE and item["runId"] == expected and item["attempt"] == attempt)
                   provenance[key] = {"runId": expected, "attempt": attempt}
               app, iam = publication["appPublisher"], publication["iamPublisher"]
+              need(app["imagesJobId"] == final_pub_jobs["images"]["id"])
               provenance["appPublisher"]["imagesJobId"] = successful_job(app["imagesJobId"], PUB, "images")
               successful_job(iam["jobId"], IAM, "iam-image")
               need(iam["upstreamThemeRunId"] == THEME and iam["upstreamThemeAttempt"] == 1)
@@ -383,7 +416,17 @@ jobs:
                   "localArtifact": {"id": LOCAL_ID, "archiveSha256Verified": LOCAL_SHA, "reportSha256": local_hash,
                                     "producerJob": original_jobs["verify"]["id"], "producerAttempt": ORIGINAL_ATTEMPT},
                   "localImageAuditPassed": True,
-                  "publishedArtifact": {"id": PUB_ID, "archiveSha256Verified": PUB_SHA, "reportSha256": published_hash},
+                  "publisherAttemptEvidence": {"runId": PUB, "originalAttempt": ORIGINAL_ATTEMPT, "originalConclusion": "failure",
+                      "finalAttempt": PUB_ATTEMPT, "finalConclusion": "success", "failedOnlyAuditRerun": True,
+                      "originalJobs": [public_job(original_pub_jobs[name]) for name in ("images", "published-image-audit")],
+                      "finalJobs": [public_job(final_pub_jobs[name]) for name in ("images", "published-image-audit")],
+                      "originalImageProducerTimingsAndStepsRetained": True},
+                  "originalPublishedAuditFailure": {"artifactId": PUB_FAIL_ID, "archiveSha256Verified": PUB_FAIL_SHA,
+                      "reportSha256": failed_publication_hash, "producerJob": original_pub_jobs["published-image-audit"]["id"],
+                      "producerAttempt": ORIGINAL_ATTEMPT, "reason": "github_read_failed", "preScannerFailure": True,
+                      "payloadSecurityVerdictEstablished": False, "underlyingCauseEstablished": False, "behaviorFixClaim": False},
+                  "publishedArtifact": {"id": PUB_ID, "archiveSha256Verified": PUB_SHA, "reportSha256": published_hash,
+                                        "producerJob": final_audit["id"], "producerAttempt": PUB_ATTEMPT},
                   "publishedAuditPassed": True, "publication": provenance, "images": images,
                   "publicBaseline": {"live": public_health("live"), "ready": public_health("ready")},
                   "readerPerformsScanning": False, "releaseQualificationClaimFromReader": False,
