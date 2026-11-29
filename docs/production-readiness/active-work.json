@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-29T05:15:32Z",
-  "project_active_seconds": 29955,
-  "remaining_seconds": 229245,
+  "as_of": "2026-11-29T06:16:26Z",
+  "project_active_seconds": 31808,
+  "remaining_seconds": 227392,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -2692,6 +2692,594 @@
       "last_observed_at": "2026-11-29T05:14:04Z",
       "state": "paused",
       "provenance": "Observed JS05:12:04.382–05:14:04.578 inward119seconds. Finite nativecomponent harness reviewPASS_SOURCE_ONLY: genuinepreparation, emptyboundary/notfakescanner, explicitnon-scan/non-release scope; no tests/mutations by reviewer."
+    },
+    {
+      "interval_id": "root-source16-handoff-checkpoint",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:15:32Z",
+      "end": "2026-11-29T05:16:26Z",
+      "last_observed_at": "2026-11-29T05:16:26Z",
+      "state": "paused",
+      "provenance": "Observed continuation to reconcile completed nativecomponent/current secretcheck and Cursor live-lane handoff. Preceding and subsequent unattendedCI waits excluded."
+    },
+    {
+      "interval_id": "root-source16-ci-monitor-1-20261129051654",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:16:54Z",
+      "end": "2026-11-29T05:16:55Z",
+      "last_observed_at": "2026-11-29T05:16:55Z",
+      "state": "paused",
+      "provenance": "Observed source16 actualrequiredCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-source16-ci-monitor-2-20261129051755",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:17:55Z",
+      "end": "2026-11-29T05:17:55Z",
+      "last_observed_at": "2026-11-29T05:17:55Z",
+      "state": "paused",
+      "provenance": "Observed source16 actualrequiredCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-source16-ci-monitor-3-20261129051855",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:18:55Z",
+      "end": "2026-11-29T05:18:56Z",
+      "last_observed_at": "2026-11-29T05:18:56Z",
+      "state": "paused",
+      "provenance": "Observed source16 actualrequiredCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-source16-ci-monitor-4-20261129051956",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:19:56Z",
+      "end": "2026-11-29T05:19:57Z",
+      "last_observed_at": "2026-11-29T05:19:57Z",
+      "state": "paused",
+      "provenance": "Observed source16 actualrequiredCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-source16-ci-monitor-5-20261129052057",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:20:57Z",
+      "end": "2026-11-29T05:20:57Z",
+      "last_observed_at": "2026-11-29T05:20:57Z",
+      "state": "paused",
+      "provenance": "Observed source16 actualrequiredCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-source16-ci-monitor-6-20261129052157",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:21:57Z",
+      "end": "2026-11-29T05:21:58Z",
+      "last_observed_at": "2026-11-29T05:21:58Z",
+      "state": "paused",
+      "provenance": "Observed source16 actualrequiredCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-source16-ci-monitor-7-20261129052258",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:22:58Z",
+      "end": "2026-11-29T05:22:58Z",
+      "last_observed_at": "2026-11-29T05:22:58Z",
+      "state": "paused",
+      "provenance": "Observed source16 actualrequiredCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-source16-ci-monitor-8-20261129052358",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:23:58Z",
+      "end": "2026-11-29T05:23:59Z",
+      "last_observed_at": "2026-11-29T05:23:59Z",
+      "state": "paused",
+      "provenance": "Observed source16 actualrequiredCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-source16-ci-monitor-9-20261129052459",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:24:59Z",
+      "end": "2026-11-29T05:24:59Z",
+      "last_observed_at": "2026-11-29T05:24:59Z",
+      "state": "paused",
+      "provenance": "Observed source16 actualrequiredCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-source16-ci-monitor-10-20261129052559",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:25:59Z",
+      "end": "2026-11-29T05:26:00Z",
+      "last_observed_at": "2026-11-29T05:26:00Z",
+      "state": "paused",
+      "provenance": "Observed source16 actualrequiredCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-source16-ci-monitor-11-20261129052700",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:27:00Z",
+      "end": "2026-11-29T05:27:01Z",
+      "last_observed_at": "2026-11-29T05:27:01Z",
+      "state": "paused",
+      "provenance": "Observed source16 actualrequiredCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-source16-ci-monitor-12-20261129052801",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:28:01Z",
+      "end": "2026-11-29T05:28:01Z",
+      "last_observed_at": "2026-11-29T05:28:01Z",
+      "state": "paused",
+      "provenance": "Observed source16 actualrequiredCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-source16-final-qualification-merge",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:28:36Z",
+      "end": "2026-11-29T05:32:11Z",
+      "last_observed_at": "2026-11-29T05:32:11Z",
+      "state": "paused",
+      "provenance": "Actual final exacthead native/core/image/check read and normal governed successor merge; no protectedlive change."
+    },
+    {
+      "interval_id": "root-final-artifact-reader-design",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.05",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:32:11Z",
+      "end": "2026-11-29T05:33:41Z",
+      "last_observed_at": "2026-11-29T05:33:41Z",
+      "state": "paused",
+      "provenance": "Observed continued active design of final exactartifact byte/provenance/nativefixture measurement reader. No intervening unattended wait or user wait; sharedwall duration only."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-1-20261129053341",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:33:41Z",
+      "end": "2026-11-29T05:33:41Z",
+      "last_observed_at": "2026-11-29T05:33:41Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-2-20261129053441",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:34:41Z",
+      "end": "2026-11-29T05:34:42Z",
+      "last_observed_at": "2026-11-29T05:34:42Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-3-20261129053542",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:35:42Z",
+      "end": "2026-11-29T05:35:42Z",
+      "last_observed_at": "2026-11-29T05:35:42Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-4-20261129053642",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:36:42Z",
+      "end": "2026-11-29T05:36:43Z",
+      "last_observed_at": "2026-11-29T05:36:43Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-5-20261129053743",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:37:43Z",
+      "end": "2026-11-29T05:37:44Z",
+      "last_observed_at": "2026-11-29T05:37:44Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-6-20261129053844",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:38:44Z",
+      "end": "2026-11-29T05:38:44Z",
+      "last_observed_at": "2026-11-29T05:38:44Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-7-20261129053944",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:39:44Z",
+      "end": "2026-11-29T05:39:45Z",
+      "last_observed_at": "2026-11-29T05:39:45Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-8-20261129054045",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:40:45Z",
+      "end": "2026-11-29T05:40:45Z",
+      "last_observed_at": "2026-11-29T05:40:45Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-9-20261129054145",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:41:45Z",
+      "end": "2026-11-29T05:41:46Z",
+      "last_observed_at": "2026-11-29T05:41:46Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-10-20261129054246",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:42:46Z",
+      "end": "2026-11-29T05:42:46Z",
+      "last_observed_at": "2026-11-29T05:42:46Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-11-20261129054346",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:43:46Z",
+      "end": "2026-11-29T05:43:47Z",
+      "last_observed_at": "2026-11-29T05:43:47Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-12-20261129054447",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:44:47Z",
+      "end": "2026-11-29T05:44:47Z",
+      "last_observed_at": "2026-11-29T05:44:47Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-13-20261129054547",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:45:47Z",
+      "end": "2026-11-29T05:45:48Z",
+      "last_observed_at": "2026-11-29T05:45:48Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-14-20261129054648",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:46:48Z",
+      "end": "2026-11-29T05:46:48Z",
+      "last_observed_at": "2026-11-29T05:46:48Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-15-20261129054748",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:47:48Z",
+      "end": "2026-11-29T05:47:49Z",
+      "last_observed_at": "2026-11-29T05:47:49Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-16-20261129054849",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:48:49Z",
+      "end": "2026-11-29T05:48:50Z",
+      "last_observed_at": "2026-11-29T05:48:50Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-successor-main-monitor-17-20261129054950",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:49:50Z",
+      "end": "2026-11-29T05:49:50Z",
+      "last_observed_at": "2026-11-29T05:49:50Z",
+      "state": "paused",
+      "provenance": "Observed actual successor31c mainCI poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-final-publication-evidence-reader",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R5.05",
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:50:33Z",
+      "end": "2026-11-29T05:57:00Z",
+      "last_observed_at": "2026-11-29T05:57:00Z",
+      "state": "paused",
+      "provenance": "Actual final main31c qualification/producers/immutableartifact evidence collection and bounded archive/RTO/publicbaseline reader preparation."
+    },
+    {
+      "interval_id": "ledger-scope-finite-review",
+      "worker": "/root/iam_os_triage_resume",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:50:37Z",
+      "end": "2026-11-29T05:53:25Z",
+      "last_observed_at": "2026-11-29T05:53:25Z",
+      "state": "paused",
+      "provenance": "Observed JS05:50:36.958–05:53:25.563 inward168seconds. ExacttenR1/globalstate semantic crosscheck: accepted sourcePASS explicitlyscoped, liveNOTRUN preserved; no row correction or test repeat required."
+    },
+    {
+      "interval_id": "root-final-published-monitor-1-20261129055722",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:57:22Z",
+      "end": "2026-11-29T05:57:22Z",
+      "last_observed_at": "2026-11-29T05:57:22Z",
+      "state": "paused",
+      "provenance": "Observed actual final31c published-digest audit poll; all60second unattended intervals excluded."
+    },
+    {
+      "interval_id": "root-final-published-failure-triage",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07",
+        "R6.10"
+      ],
+      "start": "2026-11-29T05:58:15Z",
+      "end": null,
+      "last_observed_at": "2026-11-29T06:16:26Z",
+      "state": "active",
+      "provenance": "Actual final31c published-digest audit failure triage; preserve provenrawreaderfix and allreleasegates, read newbounded failure artifact before changes."
+    },
+    {
+      "interval_id": "published31c-output-extraction",
+      "worker": "/root/native_mfa_api_triage",
+      "start": "2026-11-29T06:02:32Z",
+      "end": "2026-11-29T06:03:01Z",
+      "provenance": "Observed JS06:02:31.078–06:03:01.349 inward29seconds. Actualnew31cpublisher root/child/config digest extraction, no selection.",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "last_observed_at": "2026-11-29T06:03:01Z",
+      "state": "paused"
+    },
+    {
+      "interval_id": "docker29-primary-identity-triage",
+      "worker": "/root/published_identity_insertion_review",
+      "start": "2026-11-29T06:02:49Z",
+      "end": "2026-11-29T06:06:07Z",
+      "provenance": "Observed JS06:02:48.007–06:06:07.149 inward198seconds. Officialrunner/Docker/containerd primarysource facts, exactvendorcodetagunavailable limitationretained; nativeproofrequired.",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "last_observed_at": "2026-11-29T06:06:07Z",
+      "state": "paused"
+    },
+    {
+      "interval_id": "docker-identity-invariant-constraints",
+      "worker": "/root/published_identity_insertion_review",
+      "start": "2026-11-29T06:12:40Z",
+      "end": "2026-11-29T06:14:16Z",
+      "provenance": "Observed JS06:12:39.541–06:14:16.012 inward96seconds. Typedroot-runtime-config/cleanup/malformedmodel constraints; no source/runtimeclaims.",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "last_observed_at": "2026-11-29T06:14:16Z",
+      "state": "paused"
     }
   ],
   "checkpoints": [
@@ -4396,17 +4984,17 @@
   ],
   "allowance_exceeded": false,
   "worker_active_seconds": {
-    "/root": 28862,
+    "/root": 30715,
     "/root/api_production_packaging": 659,
     "/root/builder_icu_compatibility": 358,
     "/root/fixture_scanner_triage": 47,
     "/root/guava_remediation_path": 3643,
-    "/root/iam_os_triage_resume": 3515,
+    "/root/iam_os_triage_resume": 3683,
     "/root/iam_patch_compatibility_review": 1077,
     "/root/iam_vulnerability_patch": 2808,
     "/root/native_console_proof": 784,
     "/root/native_database_recovery": 926,
-    "/root/native_mfa_api_triage": 618,
+    "/root/native_mfa_api_triage": 647,
     "/root/native_mfa_browser": 2341,
     "/root/native_reset_binding": 1256,
     "/root/native_scanner_report_probe": 471,
@@ -4414,7 +5002,7 @@
     "/root/node_runtime_remediation": 725,
     "/root/owned_iam_runtime_review": 1557,
     "/root/postgres_recovery_clients": 285,
-    "/root/published_identity_insertion_review": 525,
+    "/root/published_identity_insertion_review": 819,
     "/root/release_evidence_handoff": 1087,
     "/root/round5_acceptance": 2543,
     "/root/round5_directories": 6059,
