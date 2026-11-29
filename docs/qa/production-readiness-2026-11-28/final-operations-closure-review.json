@@ -1,0 +1,175 @@
+{
+  "contract": "accesslobby.independent-final-operations-closure-review.v1",
+  "reviewer": "final_operations_review",
+  "repository": "WB-DevWorld/AccessLobby",
+  "sourceCommit": "776e7dd38b4608c2ba34685a587455ca82c4e6eb",
+  "sourceTree": "367edf7aa532b7506b6196c60740ff62ba6d8f49",
+  "parentCommit": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+  "parentTree": "0e67bb62821860142326d4f32e4dbe36b489e301",
+  "priorOperationsReviewEvidenceBlob": "08dbb5f8a4b8640debb1dad47e59f1801c7c7c07",
+  "suggestedEvidencePath": "docs/qa/production-readiness-2026-11-28/final-operations-closure-review.json",
+  "verdict": "PASS_SOURCE_ONLY_CLOSURE",
+  "finding": {
+    "id": "OPS-MFA-COMPOSE-1",
+    "status": "CLOSED_IN_SOURCE",
+    "originalFailure": "Protected Dokploy OPERATOR_MFA_REQUIRED interpolation value never reached API environment, so true and invalid were silently discarded before API configuration.",
+    "fix": "Exact existing production forwarding line added to Dokploy API environment; default remains false."
+  },
+  "scope": "Finite closure of Dokploy MFA propagation and associated CI renderer only; no broader source review repeated.",
+  "reviewInterval": {
+    "start": "2026-11-29T07:46:47.827Z",
+    "end": "2026-11-29T07:47:28.159Z",
+    "observedElapsedSeconds": 40.332,
+    "waitIntervals": [],
+    "basis": "Observed JavaScript Date UTC"
+  },
+  "evidenceAuthorDraftingInterval": {
+    "start": "2026-11-29T07:48:06.996Z",
+    "end": "2026-11-29T07:48:06.996Z",
+    "basis": "Separate evidence object drafting; publication/readback completion reported separately",
+    "observedElapsedSeconds": 0
+  },
+  "reviewedCurrentBlobs": [
+    {
+      "path": "compose.dokploy.yaml",
+      "blob": "53366ae12a418b690f8502b3120ea4888bebdeb8",
+      "relevantLines": [
+        100,
+        106
+      ],
+      "coverage": "Exact full-source comparison to reviewed parent establishes only one added forwarding line"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob": "451dc767a17dce6d5f9404a0cec8097cc6362e08",
+      "relevantLines": [
+        161,
+        225
+      ],
+      "coverage": "Existing renderer context plus exact full-source string comparison establishes only import change and ten-line renderer matrix"
+    }
+  ],
+  "reviewedParentBlobs": [
+    {
+      "path": "compose.dokploy.yaml",
+      "blob": "f3d1ccfe4390f80078a9af8cfe13dac23a8804e0",
+      "source": "Previously fully read in finite operations review"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob": "f791e8b27d0a427d004ae8993f4dc9c8ef9bd0c6",
+      "source": "Exact parent fetched for minimal-diff comparison"
+    }
+  ],
+  "unchangedSupportingSource": [
+    {
+      "path": "infra/compose.production.yaml",
+      "blob": "a4c959f4c15d6079eebad3284f9bfe5f21bfe999",
+      "source": "Previously fully read; required interpolation variables enumerated from exact reviewed content",
+      "relevantLine": 73
+    },
+    {
+      "path": "apps/api/src/config.ts",
+      "blob": "8797599eca2c7cd4285de99cf3ca1c556362e84f",
+      "source": "Previously fully read; exact true/false validation retained, missing flag remains false",
+      "relevantLines": [
+        25,
+        30
+      ]
+    }
+  ],
+  "proofs": {
+    "minimalComposeDiff": true,
+    "minimalCiDiff": true,
+    "forwardingLine": "OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}",
+    "currentDefaultEnforcement": false,
+    "rendererPaths": [
+      "compose.dokploy.yaml",
+      "infra/compose.production.yaml"
+    ],
+    "rendererCases": [
+      {
+        "supplied": null,
+        "expected": "false"
+      },
+      {
+        "supplied": "false",
+        "expected": "false"
+      },
+      {
+        "supplied": "true",
+        "expected": "true"
+      },
+      {
+        "supplied": "invalid",
+        "expected": "invalid"
+      }
+    ],
+    "ambientFlagRemovedForEachCase": true,
+    "freshEnvironmentDictionaryForEachCase": true,
+    "actualDockerComposeCommandInCI": [
+      "docker",
+      "compose",
+      "-f",
+      "COMPOSE_PATH",
+      "config",
+      "--format",
+      "json"
+    ],
+    "checkTrue": true,
+    "captureOutputTrue": true,
+    "textTrue": true,
+    "timeoutSeconds": 30,
+    "exactApiEnvironmentValueAsserted": true,
+    "renderedBodyNotPrinted": true,
+    "capturedSubprocessOutputNotForwardedOnError": true,
+    "requiredProductionInputs": [
+      "ALLOWED_CLIENT_IDS",
+      "API_IMAGE",
+      "GIT_SHA",
+      "IAM_ADMIN_PASSWORD",
+      "IAM_ADMIN_USERNAME",
+      "IAM_DB_PASSWORD",
+      "IAM_IMAGE",
+      "IAM_PUBLIC_ORIGIN",
+      "IDENTITY_DB_PASSWORD",
+      "OIDC_ISSUER",
+      "SESSION_SECRET",
+      "WEB_BASE_URL",
+      "WEB_IMAGE"
+    ],
+    "allRequiredProductionInputsSuppliedByExistingStep": true,
+    "missingProductionInputs": [],
+    "consumerImageRequiredByProduction": false,
+    "strictApiInvalidValueRefusalPreservedInPreviouslyReviewedSource": true
+  },
+  "tests": {
+    "executedByThisReviewer": false,
+    "localExecutor": "FAILED; no shell or Docker execution claimed",
+    "sourceValidationPerformed": [
+      "Asserted frozen compose blob identity",
+      "Asserted frozen CI blob identity",
+      "Asserted deleting exact forwarding line reproduces complete reviewed parent Compose",
+      "Asserted reverting only import plus renderer block reproduces complete parent CI",
+      "Enumerated all13 required production interpolation variables and confirmed each supplied by existing CI step",
+      "Inspected renderer matrix's unchanged-value assertion, output capture, failure and deadline handling"
+    ],
+    "runtimeGate": "Exact candidate CI must execute its actual Compose renderer; source review does not report that execution as completed.",
+    "existingConfigTests": "Coordinator/author report existing strict config tests unchanged; no new independent test-source read or execution claimed in this closure."
+  },
+  "enforcementAndHumanLimits": [
+    "No protected environment changed and no live MFA enabled",
+    "Current default false preserved",
+    "Human enrollment, independent recovery, actual enforced narrow policy and second-operator acceptance remain separate gates",
+    "Prior finite operations source-only host/offhost/recovery/monitor limits remain in force",
+    "Other two frozen receipt-related files belong to a separate review and are excluded here"
+  ],
+  "noChanges": {
+    "source": true,
+    "refs": true,
+    "issues": true,
+    "live": true,
+    "evidenceObjectOnly": true
+  },
+  "newFindings": []
+}

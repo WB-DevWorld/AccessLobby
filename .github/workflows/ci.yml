@@ -180,7 +180,7 @@ jobs:
         run: |
           docker compose -f compose.dokploy.yaml config --format json > /tmp/accesslobby-compose.json
           python3 - <<'PY'
-          import json
+          import json, os, subprocess
           with open('/tmp/accesslobby-compose.json') as source:
               config = json.load(source)
           assert set(config['networks']) == {'backend', 'iam-edge', 'iam-egress'}, 'No shared proxy network belongs in source Compose'
@@ -211,6 +211,16 @@ jobs:
           assert str(iam_config['PUBLIC_REGISTRATION_ENABLED']).lower() == 'false'
           assert str(iam_config['IAM_VERIFY_EMAIL']).lower() == 'false'
           assert str(iam_config['IAM_RESET_PASSWORD_ENABLED']).lower() == 'false'
+          for compose_path in ('compose.dokploy.yaml', 'infra/compose.production.yaml'):
+              for supplied, expected_mfa in ((None, 'false'), ('false', 'false'), ('true', 'true'), ('invalid', 'invalid')):
+                  environment = dict(os.environ)
+                  environment.pop('OPERATOR_MFA_REQUIRED', None)
+                  if supplied is not None:
+                      environment['OPERATOR_MFA_REQUIRED'] = supplied
+                  rendered = subprocess.run(['docker', 'compose', '-f', compose_path, 'config', '--format', 'json'],
+                      env=environment, check=True, capture_output=True, text=True, timeout=30)
+                  api_environment = json.loads(rendered.stdout)['services']['api']['environment']
+                  assert api_environment['OPERATOR_MFA_REQUIRED'] == expected_mfa, 'Operator MFA policy must reach the API unchanged'
           print('Branded IAM reconciles privately with dedicated outbound routing; source Compose has no shared proxy network or host ports')
           PY
           export CONSUMER_IMAGE=ghcr.io/example/reference-consumer@sha256:0000000000000000000000000000000000000000000000000000000000000000

@@ -1,0 +1,105 @@
+{
+  "contract": "accesslobby.official-builder-input-transport-failure.v1",
+  "observed_at": "2026-11-29T08:18:01Z",
+  "source": "cce75ffae9279c68ddd4444bb47350bd36b4ff32",
+  "tree": "4f0485252905decbca5f83673b3100f710e3ea8b",
+  "previous_exact_head": {
+    "head": "509a943a8fbeac93c22f2d240425e8e2983694d6",
+    "checkout": "b8afb2409d99a8a820594db6461d70a40756c1c0",
+    "tree": "4f0485252905decbca5f83673b3100f710e3ea8b",
+    "all15Checks": "PASS",
+    "newPgRegressions": "PASSunskippedtwice",
+    "actualComposePolicyMatrix": "PASS"
+  },
+  "failed_runs": {
+    "ci": 46241370320,
+    "theme": 46241370322,
+    "theme_attempts": [
+      {
+        "attempt": 1,
+        "job": 141278693192
+      },
+      {
+        "attempt": 2,
+        "job": 141279235115
+      }
+    ],
+    "native_jobs": [
+      141278693332,
+      141278693408
+    ]
+  },
+  "cause": {
+    "scope": "HTTPS dependency transport from GitHub-hosted builders",
+    "reason": "TLS handshake timeout fetching exact checksum-pinned builder-only libicu78 DEB from archive.ubuntu.com",
+    "package": "libicu78_78.2-2ubuntu1_amd64.deb",
+    "sha256": "c8b97930f9e365d6d00978144b468ac8397ef07d2fb2c453869f05fc3a98c4ca",
+    "runtime_package_change": false
+  },
+  "original_failure_evidence": [
+    {
+      "job": 141278693332,
+      "failureLines": [
+        "2026-11-29T08:11:37.7057407Z ERROR: failed to build: failed to solve: Get \"https://archive.ubuntu.com/ubuntu/pool/main/i/icu/libicu78_78.2-2ubuntu1_amd64.deb\": net/http: TLS handshake timeout",
+        "2026-11-29T08:11:37.7136693Z ##[error]Process completed with exit code 1."
+      ],
+      "samePinnedIcuTlsTimeout": true
+    },
+    {
+      "job": 141278693408,
+      "failureLines": [
+        "2026-11-29T08:11:30.0429055Z ERROR: failed to build: failed to solve: Get \"https://archive.ubuntu.com/ubuntu/pool/main/i/icu/libicu78_78.2-2ubuntu1_amd64.deb\": net/http: TLS handshake timeout",
+        "2026-11-29T08:11:30.0574109Z ##[error]Process completed with exit code 1.",
+        "2026-11-29T08:11:30.7371390Z ##[error]Process completed with exit code 1.",
+        "2026-11-29T08:11:37.6418482Z ##[error]Process completed with exit code 1.",
+        "2026-11-29T08:11:46.2614164Z ##[error]Process completed with exit code 1."
+      ],
+      "samePinnedIcuTlsTimeout": true
+    }
+  ],
+  "retry": {
+    "theme_failed_jobs_retry": "Executedonce, sameexactsource andsamefetchtimeout",
+    "single_native_job_retry": "APIrefusedbecauseparentworkflowstillrunning; noactualnativeretry",
+    "third_blind_retry": false
+  },
+  "probe": {
+    "freeze": {
+      "sha": "5f125c9315cbafe904f2eff750f8f9fa1b80fcdd",
+      "tree": "c812ac26f6d77731d88635cb72aae19a21bf1fad",
+      "branch": "diag/icu-pinned-snapshot-20261129",
+      "base": "cce75ffae9279c68ddd4444bb47350bd36b4ff32"
+    },
+    "run": 46241721161,
+    "job": 141279799148,
+    "result": {
+      "contract": "accesslobby.pinned-icu-transport-probe.v1",
+      "expectedSha256": "c8b97930f9e365d6d00978144b468ac8397ef07d2fb2c453869f05fc3a98c4ca",
+      "liveChanges": false,
+      "observations": {
+        "archive": {
+          "category": "URLError",
+          "passed": false,
+          "reason": "public_transport_or_validation_failure"
+        },
+        "snapshot": {
+          "bytes": 11456466,
+          "finalHostname": "snapshot.ubuntu.com",
+          "passed": true,
+          "sha256": "c8b97930f9e365d6d00978144b468ac8397ef07d2fb2c453869f05fc3a98c4ca",
+          "tlsVerification": true
+        }
+      },
+      "package": "libicu78_78.2-2ubuntu1_amd64.deb",
+      "passed": true,
+      "releaseQualified": false,
+      "scope": "exact public dependency bytes only; no build, scan, release or deployment qualification",
+      "source": "cce75ffae9279c68ddd4444bb47350bd36b4ff32"
+    }
+  },
+  "conclusion": "Officialtimestampedsnapshotreturnedidenticalversion/packagebytes withnormalTLSandexpectedSHA. Minimalone-linebuildertransportcorrectionauthorized; genuinecompletebuilds/native/imagequalificationstillrequired.",
+  "accepted_history_preserved": true,
+  "checksum_tls_fences_retained": true,
+  "source_selection": false,
+  "live_changes": false,
+  "production_ready": false
+}

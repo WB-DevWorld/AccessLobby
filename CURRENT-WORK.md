@@ -1,3 +1,19 @@
+## 2026-11-29 UTC — same-byte official builder input transport
+
+The normally merged PR95 retains all15 passing head checks and two executions of each new real PostgreSQL regression. Resultingmaincce75ff cannot complete native builds: the official archive ICU download hits a TLS handshake timeout, repeated once on the exactsource. [Original failure and verified transport evidence](docs/qa/production-readiness-2026-11-28/iam-builder-icu-transport-failure.json) preserves causes and limits.
+
+A genuine GitHub-runner probe downloaded11,456,466 bytes from Ubuntu's timestamped20261128 snapshot and verified the exact existing c8b97930... SHA256 with normal TLS. [The source-only reviewed correction](docs/qa/production-readiness-2026-11-28/iam-builder-icu-transport-independent-review.json) changes only the compiler-stage URL and records new scoped evidence. Package version/architecture/hash/install-status, final runtime, source libraries and every security/cleanup fence remain unchanged. Full new-source build/native/CI/image qualification is required; no image or live deployment is selected from this byte probe.
+
+Cursor must explicitly keep the protected MFA rollout valuefalse before actual human enrollment/recovery; the older omitted Compose mapping could have left a suppliedtrue value ineffective. Existing live deployment and all accepted estate/mail/owner evidence remain preserved.
+
+## 2026-11-29 UTC — final review corrections
+
+Main1b58c13/tree0e67bb6 passed core/native/theme/private-console/local and actual published-five-image qualification. [The byte-verified held-source evidence](docs/qa/production-readiness-2026-11-28/held-qualified-source-1b58c13.json) retains actual source/artifact hashes, zero HIGH/CRITICAL/unknown-version gates and the isolated41.771-second two-store recovery measurement; it is not host RTO or release selection.
+
+Four finite independent source reviews then found an own-session completion-time authentication gap and a missing Dokploy MFA environment mapping. [The bounded correction](docs/qa/production-readiness-2026-11-28/final-review-corrections.json) rechecks current authentication inside both ending transactions, preserves defaultfalse for the MFA setting, and adds actual PostgreSQL wait and rendered Compose regressions. Independent source closures passed; actual new-source CI/publication are still required. ADR016/operator-round2 now describe the temporary realm-wide privileges needed by the owned26.8.2 helper accurately. No permission change or live MFA enforcement is performed.
+
+The successor stays unselected until this exact corrected source passes its release gates. Cursor retains protected live work. Fresh public health at07:36:26UTC still reports8f63578; accepted estate results and the qualification branch20595397 remain preserved. Production readiness/promotion remain false.
+
 ## 2026-11-29 UTC — typed published runtime identity
 
 Main31c4248 native/core/local5image security qualification passes. Its published check fails before scanning because Docker29/containerd reports the root index or selected runtime manifest as image ID; the verified config digest is a separate value. [Checksum-bound failure and sameprofile actual identity proof](docs/qa/production-readiness-2026-11-28/published-image-identity-diagnostic.json) preserves the observations and cleanup. No actualpayload vulnerability is inferred from this metadata refusal.

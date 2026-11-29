@@ -19,12 +19,21 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import base64, datetime, hashlib, io, json, os, re, urllib.error, urllib.parse, urllib.request, zipfile
-          SOURCE = "1b58c13dcae4cf6981af30b992a37790cf4a94db"
-          TREE = "0e67bb62821860142326d4f32e4dbe36b489e301"
-          CI, PUB, IAM, THEME = 46236330931, 46237878958, 46236879464, 46236330980
-          NATIVE_ID, NATIVE_SHA = 15300328305, "18dda716a116a805b2945bfab3c64d49de7129b64ba53c3dbb45c87cea328669"
-          LOCAL_ID, LOCAL_SHA = 15300707389, "b42135c71d52aa5c2fdebf4771f94a85a9fee0b532b87dedd72d84dcf373bf85"
-          PUB_ID, PUB_SHA, REPORT_SHA = 15301015537, "b6821f4fe81e1a04287d2a2a1504e08654e263044853fa1b47c4b3bbfac1e279", "c95d807028e502d5b35bc4a89a33c7d433f6855a0dcef2856960f803aba60017"
+          SOURCE = "00f143a5683b5d70073ef3c2b0badd87951b82b1"
+          TREE = "ac7887ce27b74dcfedb0af86b768874c6a002708"
+          CI, PUB, IAM, THEME = 46244050194, 46247771356, 46244666914, 46244050217
+          CI_ATTEMPT, ORIGINAL_ATTEMPT, PUB_ATTEMPT = 2, 1, 2
+          ORIGINAL_PUB_JOBS = {"images": 141298709622, "published-image-audit": 141299188059}
+          FINAL_PUB_JOBS = {"images": 141302615893, "published-image-audit": 141302614163}
+          PUB_FAIL_ID, PUB_FAIL_SHA = 15305255500, "5edcaac57a699fd40a21c86ee250ed18d2a83601f48fe18d2b64aabbf2c55a7b"
+          ORIGINAL_JOBS = {"iam-smoke": 141287077079, "verify": 141287077303, "private-iam-console": 141287077428}
+          FINAL_JOBS = {"iam-smoke": 141297005172, "verify": 141297004222, "private-iam-console": 141297002863}
+          NATIVE_ID, NATIVE_SHA = 15303647202, "2f096277f6b719926f1371963b5a8023f0d7efac050a6afb258968d83e100ae3"
+          LOCAL_ID, LOCAL_SHA = 15304060159, "347b876eee7f108f1edd43b6c2d06c064a76db37f71b892b7eac3f76ed42ca7a"
+          PUB_ID, PUB_SHA, REPORT_SHA = 15305625845, "ffe445570b71ca0b8fd036f73bdf04da15a7eba30d124d95653dd55b3adea9c8", "61acec6b5973679ecbb37944526dea426e1e07508c02cae7b91a11d85ef3f910"
+          PRIVATE_FAIL_ID, PRIVATE_FAIL_SHA = 15302942927, "523c2575ae5b8099ab0b5a8c0d3626770c6c1662dee20ecda14c61318e63d24c"
+          PRIVATE_FAIL_REPORT_SHA = "ada55d718f1d58e049c6c7fad1d5c80dedde6555d151331ec9c9c7999737837a"
+          PRIVATE_PASS_ID, PRIVATE_PASS_SHA = 15304252369, "36c7c7e9e8531fab2e15c4ce269290ddf62cb6b22985a64d477b608bdbf26374"
           API = "https://api.github.com/repos/WB-DevWorld/AccessLobby/"
           LIMIT = 8 * 1024 * 1024
           ROLES = {"api": "accesslobby-api", "web": "accesslobby-web", "iam": "accesslobby-iam",
@@ -75,18 +84,57 @@ jobs:
               ) as response:
                   need(response.status == 200)
                   return parse(bounded(response))
-          def run(identity, path, event):
-              value = api("actions/runs/" + str(identity))
+          def run(identity, path, event, attempt=1, conclusion="success"):
+              value = api("actions/runs/" + str(integer(identity)) + "/attempts/" + str(integer(attempt)))
               need(value["id"] == identity and value["head_sha"] == SOURCE and value["head_branch"] == "main")
-              need(value["status"] == "completed" and value["conclusion"] == "success" and value["run_attempt"] == 1)
+              need(value["status"] == "completed" and value["conclusion"] == conclusion and value["run_attempt"] == attempt)
               need(value["path"] == path and value["event"] == event)
               need(value["head_repository"]["full_name"] == value["repository"]["full_name"] == "WB-DevWorld/AccessLobby")
               return value
-          def artifact(identity, run_id, name, expected):
+          def ci_jobs(attempt, identities, failed_private=False):
+              value = api("actions/runs/" + str(CI) + "/attempts/" + str(integer(attempt)) + "/jobs?per_page=100&page=1")
+              rows = value["jobs"]
+              need(type(rows) is list and type(value["total_count"]) is int and value["total_count"] == len(rows) == 3)
+              indexed = {item["name"]: item for item in rows}
+              need(set(indexed) == set(identities) == {"verify", "iam-smoke", "private-iam-console"})
+              for name, item in indexed.items():
+                  expected = "failure" if failed_private and name == "private-iam-console" else "success"
+                  need(item["id"] == identities[name] and item["run_id"] == CI and item["run_attempt"] == attempt
+                       and item["head_sha"] == SOURCE and item["head_branch"] == "main"
+                       and item["status"] == "completed" and item["conclusion"] == expected)
+                  need(instant(item["started_at"]) <= instant(item["completed_at"]))
+              return indexed
+          def publication_jobs(attempt, identities, failed_audit=False):
+              value = api("actions/runs/" + str(PUB) + "/attempts/" + str(integer(attempt)) + "/jobs?per_page=100&page=1")
+              rows = value["jobs"]
+              need(type(rows) is list and type(value["total_count"]) is int and value["total_count"] == len(rows) == 2)
+              indexed = {item["name"]: item for item in rows}
+              need(set(indexed) == set(identities) == {"images", "published-image-audit"})
+              for name, item in indexed.items():
+                  expected = "failure" if failed_audit and name == "published-image-audit" else "success"
+                  need(item["id"] == identities[name] and item["run_id"] == PUB and item["run_attempt"] == attempt
+                       and item["head_sha"] == SOURCE and item["head_branch"] == "main"
+                       and item["status"] == "completed" and item["conclusion"] == expected)
+                  need(instant(item["started_at"]) <= instant(item["completed_at"]))
+              return indexed
+          def same_carried_execution(original, carried):
+              need(original["id"] != carried["id"] and original["started_at"] == carried["started_at"]
+                   and original["completed_at"] == carried["completed_at"])
+              fields = ("name", "number", "status", "conclusion", "started_at", "completed_at")
+              before, after = original["steps"], carried["steps"]
+              need(type(before) is list and type(after) is list and 0 < len(before) == len(after) <= 200)
+              need([{key: item[key] for key in fields} for item in before]
+                   == [{key: item[key] for key in fields} for item in after])
+          def public_job(item):
+              return {key: item[key] for key in ("id", "name", "run_attempt", "conclusion", "started_at", "completed_at")}
+          def artifact(identity, run_id, name, expected, producer=None):
               meta = api("actions/artifacts/" + str(identity))
               need(meta["id"] == identity and meta["name"] == name and meta["expired"] is False)
               need(meta["workflow_run"]["id"] == run_id and meta["workflow_run"]["head_sha"] == SOURCE)
               need(meta["digest"] == "sha256:" + expected and 0 < integer(meta["size_in_bytes"]) <= LIMIT)
+              if producer is not None:
+                  need(producer["run_id"] == run_id and instant(producer["started_at"])
+                       <= instant(meta["created_at"]) <= instant(producer["completed_at"]))
               location = None
               try:
                   with urllib.request.build_opener(NoRedirect()).open(
@@ -142,11 +190,64 @@ jobs:
                          "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "accesslobby-release-evidence"}
               del token
               need(api("git/commits/" + SOURCE)["tree"]["sha"] == TREE)
-              run(CI, ".github/workflows/ci.yml", "push")
-              run(PUB, ".github/workflows/publish.yml", "workflow_run")
+              # Only the original private-console job failed. Original successful
+              # producers remain authoritative for their already-created artifacts.
+              original_ci = run(CI, ".github/workflows/ci.yml", "push", ORIGINAL_ATTEMPT, "failure")
+              final_ci = run(CI, ".github/workflows/ci.yml", "push", CI_ATTEMPT)
+              original_jobs = ci_jobs(ORIGINAL_ATTEMPT, ORIGINAL_JOBS, failed_private=True)
+              final_jobs = ci_jobs(CI_ATTEMPT, FINAL_JOBS)
+              for name in ("verify", "iam-smoke"):
+                  same_carried_execution(original_jobs[name], final_jobs[name])
+              original_private, final_private = original_jobs["private-iam-console"], final_jobs["private-iam-console"]
+              need(instant(final_private["started_at"]) >= instant(final_ci["run_started_at"])
+                   and instant(final_private["started_at"]) > max(instant(item["completed_at"]) for item in original_jobs.values()))
+              original_pub = run(PUB, ".github/workflows/publish.yml", "workflow_run", ORIGINAL_ATTEMPT, "failure")
+              final_pub = run(PUB, ".github/workflows/publish.yml", "workflow_run", PUB_ATTEMPT)
+              original_pub_jobs = publication_jobs(ORIGINAL_ATTEMPT, ORIGINAL_PUB_JOBS, failed_audit=True)
+              final_pub_jobs = publication_jobs(PUB_ATTEMPT, FINAL_PUB_JOBS)
+              same_carried_execution(original_pub_jobs["images"], final_pub_jobs["images"])
+              final_audit = final_pub_jobs["published-image-audit"]
+              need(instant(final_audit["started_at"]) >= instant(final_pub["run_started_at"])
+                   and instant(final_audit["started_at"]) > max(instant(item["completed_at"]) for item in original_pub_jobs.values()))
+              failed_publication, failed_publication_hash, _ = artifact(PUB_FAIL_ID, PUB, "accesslobby-published-container-image-audit",
+                                                                       PUB_FAIL_SHA, original_pub_jobs["published-image-audit"])
+              need(failed_publication["contract"] == "accesslobby.published-container-image-audit.v1"
+                   and failed_publication["sourceCommit"] == SOURCE and failed_publication["passed"] is False
+                   and failed_publication["result"] == "FAIL" and failed_publication["publisherRunId"] == PUB
+                   and failed_publication["publisherAttempt"] == ORIGINAL_ATTEMPT and failed_publication["images"] == []
+                   and failed_publication["failures"] == ["github_read_failed"]
+                   and "publishedImageMapping" not in failed_publication and "publication" not in failed_publication
+                   and failed_publication["promotionAuthorized"] is False and failed_publication["liveIamSelected"] is False)
               run(IAM, ".github/workflows/publish-iam.yml", "workflow_run")
               run(THEME, ".github/workflows/keycloak-theme.yml", "push")
-              local, local_hash, _ = artifact(LOCAL_ID, CI, "accesslobby-container-image-audit", LOCAL_SHA)
+              private_failed, private_failed_hash, _ = artifact(PRIVATE_FAIL_ID, CI, "accesslobby-private-iam-console",
+                                                               PRIVATE_FAIL_SHA, original_private)
+              need(private_failed_hash == PRIVATE_FAIL_REPORT_SHA
+                   and private_failed["contract"] == "accesslobby.private-iam-native.v1"
+                   and private_failed["source"] == SOURCE and private_failed["passed"] is False
+                   and private_failed["checks"]["ownedResourcesCleaned"] is True
+                   and private_failed["failure"]["phase"] == "trusted_browser"
+                   and private_failed["failure"]["category"] == "assertion_or_prerequisite_failed")
+              private_passed, private_passed_hash, _ = artifact(PRIVATE_PASS_ID, CI, "accesslobby-private-iam-console",
+                                                               PRIVATE_PASS_SHA, final_private)
+              need(private_passed["contract"] == "accesslobby.private-iam-native.v1"
+                   and private_passed["source"] == SOURCE and private_passed["passed"] is True
+                   and private_passed["disposable"] is True and private_passed["dirtyWorktree"] is False
+                   and private_passed["stagingQualified"] is False and private_passed["productionQualified"] is False
+                   and "failure" not in private_passed)
+              private_checks = {"distinctPublicGatewayLoopbackBinding", "fixtureDatabaseReady", "importFilenameMatchesRealm",
+                  "nonrootImageConfigAndTrustedTls", "nonrootIngressOwnedUnsharedIamUnchanged", "ownedResourcesCleaned",
+                  "publicBefore", "rootImageConfigAndTrustedTls", "rootIngressOwnedUnsharedIamUnchanged",
+                  "authenticatedMasterConsole", "realmCreationControlVisible", "clientCreationControlVisible",
+                  "browserTlsValidated", "canonicalMasterAuthAndAssets", "consoleSignOut", "publicAfter"}
+              need(set(private_passed["checks"]) == private_checks | {"realmCreated", "clientCreated"}
+                   and all(private_passed["checks"][key] is True for key in private_checks)
+                   and private_passed["checks"]["realmCreated"] is False and private_passed["checks"]["clientCreated"] is False)
+              for label in ("publicBefore", "publicAfter"):
+                  boundary = private_passed["publicBoundaries"][label]
+                  need(boundary["discoveryStatus"] == boundary["jwksStatus"] == 200 and boundary["exactIssuer"] is True
+                       and all(boundary[key] == 404 for key in ("adminRoot", "adminConsole", "masterDiscovery", "health", "metrics")))
+              local, local_hash, _ = artifact(LOCAL_ID, CI, "accesslobby-container-image-audit", LOCAL_SHA, original_jobs["verify"])
               need(local["contract"] == "accesslobby.container-image-audit.v1" and local["sourceCommit"] == SOURCE
                    and local["passed"] is True and local["failures"] == [] and local["vulnerabilityCoverageComplete"] is True
                    and local["rawTemporaryDataRemoved"] is True and local["scanner"]["version"] == "0.76.2")
@@ -163,7 +264,7 @@ jobs:
                   if scan["role"] == "iam":
                       need(type(scan["runtime"]["archiveRuntimeProof"]) is dict
                            and scan["runtime"]["archiveRuntimeProof"] != {})
-              native, native_hash, baseline = artifact(NATIVE_ID, CI, "accesslobby-iam-database-recovery", NATIVE_SHA)
+              native, native_hash, baseline = artifact(NATIVE_ID, CI, "accesslobby-iam-database-recovery", NATIVE_SHA, original_jobs["iam-smoke"])
               need(native["contract"] == "accesslobby.native-database-recovery.v1" and native["source"] == SOURCE)
               need(native["passed"] is True and native["disposable"] is True and native["cleanup"]["passed"] is True
                    and native["cleanup"]["failedSteps"] == [] and native["dirtyWorktree"] is False
@@ -222,7 +323,7 @@ jobs:
                    and not any(name.startswith(("007_", "008_")) for name in migrations))
               need(native["identityMigrations"]["manifestSha256"]
                    == hashlib.sha256(json.dumps(migrations, separators=(",", ":")).encode()).hexdigest())
-              published, published_hash, _ = artifact(PUB_ID, PUB, "accesslobby-published-container-image-audit", PUB_SHA)
+              published, published_hash, _ = artifact(PUB_ID, PUB, "accesslobby-published-container-image-audit", PUB_SHA, final_audit)
               need(published_hash == REPORT_SHA and published["sourceCommit"] == SOURCE
                    and published["contract"] == "accesslobby.published-container-image-audit.v1")
               need(all(published[key] is True for key in ("passed", "vulnerabilityCoverageComplete",
@@ -232,11 +333,12 @@ jobs:
               publication = published["publication"]
               need(publication["repository"] == "WB-DevWorld/AccessLobby" and publication["sourceSha"] == SOURCE)
               provenance = {}
-              for key, expected in (("upstreamCI", CI), ("appPublisher", PUB), ("iamPublisher", IAM)):
+              for key, expected, attempt in (("upstreamCI", CI, CI_ATTEMPT), ("appPublisher", PUB, PUB_ATTEMPT), ("iamPublisher", IAM, 1)):
                   item = publication[key]
-                  need(item["sourceSha"] == SOURCE and item["runId"] == expected and item["attempt"] == 1)
-                  provenance[key] = {"runId": expected, "attempt": 1}
+                  need(item["sourceSha"] == SOURCE and item["runId"] == expected and item["attempt"] == attempt)
+                  provenance[key] = {"runId": expected, "attempt": attempt}
               app, iam = publication["appPublisher"], publication["iamPublisher"]
+              need(app["imagesJobId"] == final_pub_jobs["images"]["id"])
               provenance["appPublisher"]["imagesJobId"] = successful_job(app["imagesJobId"], PUB, "images")
               successful_job(iam["jobId"], IAM, "iam-image")
               need(iam["upstreamThemeRunId"] == THEME and iam["upstreamThemeAttempt"] == 1)
@@ -290,16 +392,41 @@ jobs:
                                  "highCriticalCount": 0, "unknownVersionCount": 0})
               headers = None
               result = {"contract": "accesslobby.final-release-evidence-reader.v1", "sourceSha": SOURCE, "sourceTree": TREE,
-                  "readerPassed": True, "nativeArtifact": {"id": NATIVE_ID, "archiveSha256Verified": NATIVE_SHA,
-                                                        "reportSha256": native_hash},
+                  "readerPassed": True,
+                  "ciAttemptEvidence": {"runId": CI, "originalAttempt": ORIGINAL_ATTEMPT, "originalConclusion": "failure",
+                      "finalAttempt": CI_ATTEMPT, "finalConclusion": "success", "failedOnlyRerun": True,
+                      "originalJobs": [public_job(original_jobs[name]) for name in ("verify", "iam-smoke", "private-iam-console")],
+                      "finalJobs": [public_job(final_jobs[name]) for name in ("verify", "iam-smoke", "private-iam-console")],
+                      "originalSuccessfulProducerTimingsAndStepsRetained": True},
+                  "originalPrivateFailure": {"artifactId": PRIVATE_FAIL_ID, "archiveSha256Verified": PRIVATE_FAIL_SHA,
+                      "reportSha256": private_failed_hash, "producerJob": original_private["id"], "producerAttempt": ORIGINAL_ATTEMPT,
+                      "fixturePassed": False, "phase": "trusted_browser", "category": "assertion_or_prerequisite_failed",
+                      "underlyingCauseEstablished": False, "behaviorFixClaim": False, "ownedResourcesCleaned": True},
+                  "privateConsoleArtifact": {"id": PRIVATE_PASS_ID, "archiveSha256Verified": PRIVATE_PASS_SHA,
+                      "reportSha256": private_passed_hash, "producerJob": final_private["id"], "producerAttempt": CI_ATTEMPT},
+                  "privateConsolePassed": True,
+                  "nativeArtifact": {"id": NATIVE_ID, "archiveSha256Verified": NATIVE_SHA,
+                                                        "reportSha256": native_hash,
+                                                        "producerJob": original_jobs["iam-smoke"]["id"], "producerAttempt": ORIGINAL_ATTEMPT},
                   "nativeRecovery": {"passed": True, "scope": timing["scope"], "productionRtoQualified": False,
                       "quiesceToVerifiedFreshIdentityMs": timing["quiesceToVerifiedFreshIdentityMs"],
                       "actualCustomDumps": 2, "actualNewStoreRestores": 2, "actualRollbackStoreRestores": 2,
                       "fullInventoriesMatched": True, "actualOffhostServiceTested": False,
                       "actualLiveDatabaseUpgradeTested": False, "cleanupPassed": True},
-                  "localArtifact": {"id": LOCAL_ID, "archiveSha256Verified": LOCAL_SHA, "reportSha256": local_hash},
+                  "localArtifact": {"id": LOCAL_ID, "archiveSha256Verified": LOCAL_SHA, "reportSha256": local_hash,
+                                    "producerJob": original_jobs["verify"]["id"], "producerAttempt": ORIGINAL_ATTEMPT},
                   "localImageAuditPassed": True,
-                  "publishedArtifact": {"id": PUB_ID, "archiveSha256Verified": PUB_SHA, "reportSha256": published_hash},
+                  "publisherAttemptEvidence": {"runId": PUB, "originalAttempt": ORIGINAL_ATTEMPT, "originalConclusion": "failure",
+                      "finalAttempt": PUB_ATTEMPT, "finalConclusion": "success", "failedOnlyAuditRerun": True,
+                      "originalJobs": [public_job(original_pub_jobs[name]) for name in ("images", "published-image-audit")],
+                      "finalJobs": [public_job(final_pub_jobs[name]) for name in ("images", "published-image-audit")],
+                      "originalImageProducerTimingsAndStepsRetained": True},
+                  "originalPublishedAuditFailure": {"artifactId": PUB_FAIL_ID, "archiveSha256Verified": PUB_FAIL_SHA,
+                      "reportSha256": failed_publication_hash, "producerJob": original_pub_jobs["published-image-audit"]["id"],
+                      "producerAttempt": ORIGINAL_ATTEMPT, "reason": "github_read_failed", "preScannerFailure": True,
+                      "payloadSecurityVerdictEstablished": False, "underlyingCauseEstablished": False, "behaviorFixClaim": False},
+                  "publishedArtifact": {"id": PUB_ID, "archiveSha256Verified": PUB_SHA, "reportSha256": published_hash,
+                                        "producerJob": final_audit["id"], "producerAttempt": PUB_ATTEMPT},
                   "publishedAuditPassed": True, "publication": provenance, "images": images,
                   "publicBaseline": {"live": public_health("live"), "ready": public_health("ready")},
                   "readerPerformsScanning": False, "releaseQualificationClaimFromReader": False,

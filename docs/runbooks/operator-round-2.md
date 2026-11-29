@@ -29,14 +29,14 @@ Open **Developer tools → Manage request**. An owner can inspect/edit/cancel/re
 
 1. Owner requests and proves the exact callback hostname. An independent reviewer approves the current first-party configuration and evidence reference.
 2. An application operator opens the console app detail and selects **Queue private activation**. Inspect **Activation progress** and the job detail. A queue acknowledgement leaves the application inactive.
-3. The protected runner supplies its database connection, approved public `OIDC_ISSUER` and supported private `IAM_INTERNAL_URL`. It obtains a fresh temporary realm client-management credential through the existing protected mechanism. The credential producer pipes only the short-lived token to one of these commands:
+3. The protected runner supplies its database connection, approved public `OIDC_ISSUER` and supported private `IAM_INTERNAL_URL`. It obtains a fresh temporary privileged realm credential through the existing protected mechanism. The credential producer pipes only the short-lived token to one of these commands:
 
    ```text
    node dist/activation-worker.js --job JOB_UUID --token-stdin
    node dist/activation-worker.js --next --token-stdin
    ```
 
-   These are consumer-side syntax examples, not a complete credential-issuance command. Never type the token into a terminal argument, chat, URL, browser form, Git file or public service environment. Provision and remove any temporary service-account client using the existing protected issuance/cleanup procedure. IAM `manage-clients` is realm-wide client management, while this runner restricts its own action to the claimed job. Human users/realm management remain outside the worker credential's scope.
+   These are consumer-side syntax examples, not a complete credential-issuance command. Never type the token into a terminal argument, chat, URL, browser form, Git file or public service environment. Provision and remove any temporary service-account client using the existing protected issuance/cleanup procedure. For the owned26.8.2 derivative, the helper uses `manage-clients`, `query-clients`, `view-clients` and `manage-realm`; protocol-mapper writes require the latter. The credential has realm-wide client and realm-configuration powers during its validated lifetime. This supersedes the earlier scope description. The runner restricts its own action to the claimed job; connected applications receive none of these administrative roles. Use the matching engine/helper transition and protected issuance/cleanup procedure.
 
 4. Record safe job ID/status/attempt and exact non-secret configuration readback. A successful worker commits active registry state, succeeded job and audit together. Inspect a real consumer login/admission/logout separately; client creation does not prove adoption.
 5. For a retryable transient failure, an application operator inspects the error and current attempt then requests a bounded retry. Configuration/authority mismatch needs a fresh authorized workflow; do not keep retrying revoked authority. A crashed lease is reclaimed/fenced, never executed concurrently as if both workers own it.

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import type { Pool } from 'pg';
 import { openIsolatedDatabase } from './isolated-database.js';
 import { AccountSessionsStore, accountSessionsContract, accountSecurityEventsContract } from '../src/account-sessions.js';
 import { OperatorError } from '../src/operators.js';
@@ -11,6 +13,25 @@ import { manageOperatorRole } from '../src/manage-operator.js';
 const live = { skip: !process.env.TEST_DATABASE_URL };
 const known = (status: number, code: string) => (error: unknown) => error instanceof OperatorError && error.status === status && error.code === code;
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+
+async function waitForSecurityCleanup(pool: Pool, blockerPid: number) {
+  for (let attempt = 0; attempt < 300; attempt++) {
+    const waiting = await pool.query(`SELECT 1 FROM pg_stat_activity
+      WHERE $1::int=ANY(pg_blocking_pids(pid)) AND wait_event_type='Lock'
+        AND query LIKE 'DELETE FROM account_security_events%'`, [blockerPid]);
+    if (waiting.rowCount) return;
+    await delay(5);
+  }
+  assert.fail('The ending must wait on its actual security-event cleanup after initial authentication');
+}
+
+async function mutationCounts(pool: Pool, personId: string) {
+  return (await pool.query(`SELECT
+    (SELECT count(*)::int FROM peer_session_receipts WHERE person_id=$1) AS receipts,
+    (SELECT count(*)::int FROM account_session_endings WHERE person_id=$1) AS endings,
+    (SELECT count(*)::int FROM account_security_events WHERE person_id=$1) AS history,
+    (SELECT count(*)::int FROM operator_audit_events) AS audit`, [personId])).rows[0];
+}
 
 async function fixture() {
   const db = await openIsolatedDatabase(), person = randomUUID(), other = randomUUID();
@@ -158,6 +179,57 @@ test('ordinary security-event failures roll back removal and concurrent receipt 
       } else await assert.rejects(f.peers.status(oldReceipt.receipt, token.client), PeerSessionError);
     }
   } finally { await f.close(); }
+});
+
+test('expiry during a real cleanup wait rolls back ordinary ending and idempotent retry writes', live, async () => {
+  for (const retry of [false, true]) {
+    const f = await fixture(), blocker = await f.pool.connect();
+    let pending: Promise<unknown> | undefined;
+    try {
+      let receipt = await f.peers.issue(f.token, f.person);
+      const selected = (await f.store.list(f.person, f.actor)).sessions[0]!;
+      if (retry) {
+        await f.store.end(f.person, f.actor, selected.handle, { expectedState: selected.expectedState });
+        receipt = await f.peers.issue(f.token, f.person);
+      }
+      const oldHandle = randomUUID();
+      await f.pool.query(`INSERT INTO account_session_endings(handle,person_id,expected_state,receipt_count,ended_at)
+        VALUES($1,$2,repeat('a',64),1,now()-interval '31 days')`, [oldHandle, f.person]);
+      await f.pool.query(`INSERT INTO account_security_events(person_id,action,client_id,handle,receipt_count,occurred_at)
+        VALUES($1,'app_session_ended','expiry-retention-fixture',$2,1,now()-interval '31 days')`, [f.person, oldHandle]);
+      const before = await mutationCounts(f.pool, f.person);
+      await blocker.query('BEGIN'); await blocker.query('LOCK TABLE account_security_events IN ACCESS EXCLUSIVE MODE');
+      const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+      const actor = { ...f.actor, expiresAt: Math.floor(Date.now() / 1000) + 3 };
+      pending = f.store.end(f.person, actor, selected.handle, { expectedState: selected.expectedState }).then(value => value, error => error);
+      await waitForSecurityCleanup(f.pool, pid);
+      assert(actor.expiresAt > Math.floor(Date.now() / 1000), 'The bearer must still be valid when the real wait is observed');
+      while (Date.now() < actor.expiresAt * 1000 + 10) await delay(10);
+      await blocker.query('COMMIT');
+      assert(known(401, 'account_session_unauthorized')(await pending));
+      assert.deepEqual(await mutationCounts(f.pool, f.person), before, 'Expiry must roll back retention, receipt and history writes');
+      assert.equal((await f.peers.status(receipt.receipt, f.token.client)).active, true);
+    } finally { await blocker.query('ROLLBACK'); blocker.release(); await pending; await f.close(); }
+  }
+});
+
+test('a supported SID ending during an actual cleanup wait prevents account-session mutation', live, async () => {
+  const f = await fixture(), blocker = await f.pool.connect();
+  let pending: Promise<unknown> | undefined;
+  try {
+    const peer = { ...f.token, sid: randomUUID() };
+    const receipt = await f.peers.issue(peer, f.person), selected = (await f.store.list(f.person, f.actor)).sessions[0]!;
+    const before = await mutationCounts(f.pool, f.person);
+    await blocker.query('BEGIN'); await blocker.query('LOCK TABLE account_security_events IN ACCESS EXCLUSIVE MODE');
+    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    pending = f.store.end(f.person, f.actor, selected.handle, { expectedState: selected.expectedState }).then(value => value, error => error);
+    await waitForSecurityCleanup(f.pool, pid);
+    assert.equal(await new SessionRevocations(f.pool).revoke(f.issuer, f.actor.sid, randomUUID()), true);
+    await blocker.query('COMMIT');
+    assert(known(401, 'session_ended')(await pending));
+    assert.deepEqual(await mutationCounts(f.pool, f.person), before);
+    assert.equal((await f.peers.status(receipt.receipt, peer.client)).active, true);
+  } finally { await blocker.query('ROLLBACK'); blocker.release(); await pending; await f.close(); }
 });
 
 test('suspension fences a queued ending and old idempotency retention cleanup is bounded to this person', live, async () => {
