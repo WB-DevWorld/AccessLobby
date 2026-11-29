@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-29T02:18:06Z",
-  "project_active_seconds": 22914,
-  "remaining_seconds": 236286,
+  "as_of": "2026-11-29T02:56:58Z",
+  "project_active_seconds": 25041,
+  "remaining_seconds": 234159,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -1020,7 +1020,7 @@
       "end": "2026-11-28T23:12:47Z",
       "last_observed_at": "2026-11-28T23:12:47Z",
       "state": "paused",
-      "provenance": "Exact worker-observed22:59:43\u201323:12:47UTC; all13official-native component and8source/browser groups; no candidateDocker/API/live transfer."
+      "provenance": "Exact worker-observed22:59:43–23:12:47UTC; all13official-native component and8source/browser groups; no candidateDocker/API/live transfer."
     },
     {
       "interval_id": "/root-0073",
@@ -1274,9 +1274,9 @@
         "R6.07"
       ],
       "start": "2026-11-29T00:37:42Z",
-      "end": null,
-      "last_observed_at": "2026-11-29T02:18:06Z",
-      "state": "active",
+      "end": "2026-11-29T02:19:55Z",
+      "last_observed_at": "2026-11-29T02:19:55Z",
+      "state": "paused",
       "provenance": "Environmentready; resume concrete actual-image CVE remediation coordination, preserve source8 and all worktrees"
     },
     {
@@ -1666,6 +1666,138 @@
       "last_observed_at": "2026-11-29T02:17:03Z",
       "state": "paused",
       "provenance": "Observed independent finite2Java diagnostic delta review and12realJava boundary cases; no expectation or guard relaxation."
+    },
+    {
+      "interval_id": "root-observation-12-after-ci-wait",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T02:21:08Z",
+      "end": "2026-11-29T02:24:30Z",
+      "last_observed_at": "2026-11-29T02:24:30Z",
+      "state": "paused",
+      "provenance": "Actual observed root resume/pause; preceding wholly unattended CI wait excluded."
+    },
+    {
+      "interval_id": "iam-runtime-test-role-correction-13",
+      "worker": "/root/guava_remediation_path",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T02:22:03Z",
+      "end": "2026-11-29T02:22:03Z",
+      "last_observed_at": "2026-11-29T02:22:03Z",
+      "state": "paused",
+      "provenance": "Only author-reported observed start is measured. Subsequent local edit tail ended in executor outage without another timestamp; unknown tail waived. Partial uncommitted source is inconsistent and not imported."
+    },
+    {
+      "interval_id": "root-remote-fallback-13",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.10"
+      ],
+      "start": "2026-11-29T02:26:42Z",
+      "end": "2026-11-29T02:34:29Z",
+      "last_observed_at": "2026-11-29T02:34:29Z",
+      "state": "paused",
+      "provenance": "Actual available connector observation after executor outage. Unattended wait/outage before this timestamp excluded; remote source/CI and canonical clock reconstruction continue."
+    },
+    {
+      "interval_id": "iam-runtime-test-role-remote13",
+      "worker": "/root/guava_remediation_path",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T02:31:39Z",
+      "end": "2026-11-29T02:42:25Z",
+      "last_observed_at": "2026-11-29T02:42:25Z",
+      "state": "paused",
+      "provenance": "Actual worker JS timestamp02:31:38.914UTC; start rounded FORWARD conservatively to nextwhole second. Remote source-only implementation on exact source12; no local pass inferred. Unknown earlier outage tail waived. Observed remote end02:42:25.049UTC truncated DOWN; net646seconds (0.135fractional seconds waived).10frozen GitHub blobs verified/readback; compilation/tests unrun due executor outage."
+    },
+    {
+      "interval_id": "root-role-integration-13",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.10"
+      ],
+      "start": "2026-11-29T02:41:55Z",
+      "end": null,
+      "last_observed_at": "2026-11-29T02:56:58Z",
+      "state": "active",
+      "provenance": "Actual observed remote source-freeze receipt; review/integrate exact GitHub blobs, bridge checksums and launch real CI. Prior root idle waiting excluded; author activity recorded independently."
+    },
+    {
+      "interval_id": "iam-role-schema-review-13",
+      "worker": "/root/iam_patch_compatibility_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T02:42:30Z",
+      "end": "2026-11-29T02:47:10Z",
+      "last_observed_at": "2026-11-29T02:47:10Z",
+      "state": "paused",
+      "provenance": "Observed JS02:42:29.514–02:47:10.649 rounded inward;280seconds.6schema/preparation/docs SOURCE_ONLY review; official runtimePOM independently hashed. No execution/ref/live claims."
+    },
+    {
+      "interval_id": "iam-role-java-review-initial-13",
+      "worker": "/root/node_image_fix_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T02:42:19Z",
+      "end": "2026-11-29T02:44:01Z",
+      "last_observed_at": "2026-11-29T02:44:01Z",
+      "state": "paused",
+      "provenance": "Observed JS02:42:18.133–02:44:01.266 rounded inward;102seconds. Finite role/package SOURCE_ONLY review found IAM-ROLE-REVIEW-001 malformed target ignored. No Java/Python execution."
+    },
+    {
+      "interval_id": "iam-role-java-review-closure-13",
+      "worker": "/root/node_image_fix_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T02:52:51Z",
+      "end": "2026-11-29T02:53:19Z",
+      "last_observed_at": "2026-11-29T02:53:19Z",
+      "state": "paused",
+      "provenance": "Observed JS02:52:50.902–02:53:19.972 rounded inward;28seconds. Exact ea37 child closes sole malformed-target finding; source-only, no local tests. Idle wait omitted."
+    },
+    {
+      "interval_id": "iam-role-parser-edge-author-13",
+      "worker": "/root/guava_remediation_path",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T02:50:42Z",
+      "end": "2026-11-29T02:52:54Z",
+      "last_observed_at": "2026-11-29T02:52:54Z",
+      "state": "paused",
+      "provenance": "Observed JS02:50:41.582–02:52:54.222 rounded inward;132seconds. TwoJava source-only child/readback; no local tests/refs/live."
+    },
+    {
+      "interval_id": "release-identity-route-inspection-13",
+      "worker": "/root/owned_iam_runtime_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.10"
+      ],
+      "start": "2026-11-29T02:45:24Z",
+      "end": "2026-11-29T02:51:50Z",
+      "last_observed_at": "2026-11-29T02:51:50Z",
+      "state": "paused",
+      "provenance": "Observed JS02:45:23.407–02:51:50.704 rounded inward;386seconds. Source-only existing report/log route inspection and safe projection proposal; no execution/mutation."
     }
   ],
   "checkpoints": [
@@ -3085,6 +3217,111 @@
       "worker": "/root",
       "operation": "observe",
       "note": "Source11 actual Docker fixes offline117package install and obtains baselineMavenmodels; exact baseline dependencytree guard now refuses. Assigned finite source diagnosis, namespace-test portability fix and prepared SMTP native wiring."
+    },
+    {
+      "as_of": "2026-11-29T02:28:54Z",
+      "project_active_seconds": 23357,
+      "remaining_seconds": 235843,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 22710,
+        "/root/api_production_packaging": 659,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 2865,
+        "/root/iam_os_triage_resume": 3393,
+        "/root/iam_patch_compatibility_review": 797,
+        "/root/iam_vulnerability_patch": 2808,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 323,
+        "/root/node_runtime_remediation": 725,
+        "/root/owned_iam_runtime_review": 1171,
+        "/root/postgres_recovery_clients": 285,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "resume",
+      "note": "Reconstructed exact already-observed post-source12 intervals after executor outage; validated JS mirror against last Python checkpoint. Real Python validation remains required in next CI."
+    },
+    {
+      "as_of": "2026-11-29T02:34:29Z",
+      "project_active_seconds": 23692,
+      "remaining_seconds": 235508,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 23045,
+        "/root/api_production_packaging": 659,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 2865,
+        "/root/iam_os_triage_resume": 3393,
+        "/root/iam_patch_compatibility_review": 797,
+        "/root/iam_vulnerability_patch": 2808,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 323,
+        "/root/node_runtime_remediation": 725,
+        "/root/owned_iam_runtime_review": 1171,
+        "/root/postgres_recovery_clients": 285,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "pause",
+      "note": "Remote coordinator source/hash/clock/instruction preparation complete; waiting on active source author, no coordinator wait charge."
+    },
+    {
+      "as_of": "2026-11-29T02:55:19Z",
+      "project_active_seconds": 24942,
+      "remaining_seconds": 234258,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 23849,
+        "/root/api_production_packaging": 659,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 3643,
+        "/root/iam_os_triage_resume": 3393,
+        "/root/iam_patch_compatibility_review": 1077,
+        "/root/iam_vulnerability_patch": 2808,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 453,
+        "/root/node_runtime_remediation": 725,
+        "/root/owned_iam_runtime_review": 1557,
+        "/root/postgres_recovery_clients": 285,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "observe",
+      "note": "Remote role source/edge child and scoped reviews integrated after executor outage. Unknown local author tail remains waived; current code compilation/tests await genuine CI."
     }
   ],
   "accounting_corrections": [
@@ -3101,6 +3338,12 @@
       "from": "2026-11-29T00:30:49Z",
       "to_observed": "2026-11-29T00:37:24Z",
       "reason": "No inferred root work or startup charge. Independent exact worker intervals may cover parts of this gap when returned."
+    },
+    {
+      "kind": "executor_outage_unknown_author_tail_waived",
+      "from": "2026-11-29T02:22:03Z",
+      "to_observed": "2026-11-29T02:26:42Z",
+      "reason": "No author-reported later measured timestamp; no invented active tail. Root separately measured coverage remains counted; root wait/outage from02:24:30to02:26:42excluded."
     }
   ]
 }

@@ -8,8 +8,8 @@ COPY infra/keycloak/source-build/BuildSource.java infra/keycloak/source-build/Bu
 COPY --from=source_build_inputs build-inputs.properties dependency-management.xml extensions.cold.xml /build/inputs/
 COPY --from=source_build_inputs keycloak-e514445f9dcdabc5bdcf67cab56c1e49655de067.tar.gz /build/work/keycloak-e514445f9dcdabc5bdcf67cab56c1e49655de067.tar.gz
 COPY --from=source_build_inputs apache-maven-3.9.16-bin.zip /build/work/apache-maven-3.9.16-bin.zip
-RUN printf '%s  %s\n' 'eed461336ddd7d9ef2464c670633c3b7db88242256f6000150315aa4a3900f85' /build/BuildSource.java | sha256sum -c - \
-    && printf '%s  %s\n' '32820075523c66fe5b53bfd67f53cd937ef4c6e737c1a86c1722bcd5574af79a' /build/BuildSourceBoundaryChecks.java | sha256sum -c - \
+RUN printf '%s  %s\n' '864d1d2158b207a64d439c1732825ac8f371dbbcff5a3a19148e300e796f1af4' /build/BuildSource.java | sha256sum -c - \
+    && printf '%s  %s\n' '76718c86c0c0824954c78971ce0ea7ca64f99eae7afb4198b1a0a08b03f2aa22' /build/BuildSourceBoundaryChecks.java | sha256sum -c - \
     && javac --release 21 -d /build/guard-classes /build/BuildSource.java /build/BuildSourceBoundaryChecks.java \
     && java -cp /build/guard-classes BuildSourceBoundaryChecks \
     && java /build/BuildSource.java /build/inputs/build-inputs.properties /build/work

@@ -1,0 +1,163 @@
+{
+  "contract": "accesslobby.real-iam-graph-role-proof.v1",
+  "source": "1cabaf6a40112e81fe9949bab208f3f665040afb",
+  "tree": "637d85b6f6ac8a985d93b9d7ab7d331a3db19e83",
+  "checkout": "407dcb0492576145d3e29cb18acd681bd58ec721",
+  "checkout_tree_matches": true,
+  "theme_run": 46215215315,
+  "theme_job": 141197663984,
+  "actual_graph_at": "2026-11-29T02:20:21Z",
+  "original_effective_models": "PASS: both runtime/deployment expected management",
+  "original_tree_command": "PASS: actual47module Maven reactor",
+  "module_trees": [
+    {
+      "module": "runtime",
+      "sha256": "dbe8c49c8acc040b0b5a1a5065cd5c443aee57a097f7ffce2ce0658a29131979",
+      "resolved": [
+        "com.google.guava:guava:jar:33.6.0-jre:compile"
+      ],
+      "failureaccess": "ABSENT"
+    },
+    {
+      "module": "deployment",
+      "sha256": "6fef252a3f5a9824e66d6efd67b61d6078a35345e9f343d1a57e7a3a82266ea4",
+      "resolved": [
+        "com.google.guava:guava:jar:33.6.0-jre:compile",
+        "com.google.guava:failureaccess:jar:1.0.1:test"
+      ],
+      "failureaccess": "TEST_ONLY"
+    }
+  ],
+  "cause": "Incorrect new build assertion expected test-only failureaccess in both graphs/runtime. Actual graph proves runtime absence and deploymentTEST-only presence, corroborated by upstream wildcard exclusion and verified482JAR runtime absence.",
+  "required_correction": "Require exact per-module version/scope and explicit runtime helper absence. Keep root managed fixed versions and upstream exclusions, exact final fixedGuava bytes/onecopy/license and refuse test-only helper leakage. No arbitrary optional-dependency fallback or jar replacement.",
+  "namespace_guard": {
+    "ci_run": 46215215409,
+    "verify_job": 141197664446,
+    "step": "Verify owned IAM source and runtime preparation guards",
+    "result": "PASS actual GitHub kernel acceptance; selected user-vs-privileged backend is not printed and is not invented."
+  },
+  "owned_distribution_result": "FAIL before patch due incorrect guard",
+  "final_native_or_image_audit_result": "NOT RUN",
+  "release_selected": false,
+  "live_changes": false,
+  "ci_run": 46215215409,
+  "verify_final_result": "FAIL at actual IAM image build; mandatory core/browser/rollback/outage and Node image steps before it are recorded by name below",
+  "verify_named_steps": [
+    {
+      "name": "Verify owned IAM source and runtime preparation guards",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Prove actual PostgreSQL17 backup encryption and isolated restore",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Verify database and port isolation on repeat",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Verify small actual HTTP request budgets with an independent control",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Rehearse exact previous and current API binaries and migrations",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Verify refined production UI and native account actions",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Verify operator console with real API and PostgreSQL",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Verify explicit operator verification, nested return and native navigation",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Verify real receipt outage, expiry and recovery deadlines",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Rehearse actual old and current web binaries and receipt rollback",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Verify person controls, application lifecycle and activation queue",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Verify suspension, participating sessions and organization investigation",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Verify production PWA offline and update lifecycle",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Verify Enben Notes browser story and responsive forms",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Check forbidden source material and secrets",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Build the three Node runtime images",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Verify production-only API image and compiled operations",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Verify package-manager-free Node images and runtime startup",
+      "result": "success",
+      "status": "completed"
+    },
+    {
+      "name": "Build the owned IAM and restricted gateway images",
+      "result": "failure",
+      "status": "completed"
+    },
+    {
+      "name": "Build the exact reviewed image scanner outside the candidate worktree",
+      "result": "skipped",
+      "status": "completed"
+    },
+    {
+      "name": "Audit immutable local images, coverage, DB freshness and actual runtimes",
+      "result": "skipped",
+      "status": "completed"
+    },
+    {
+      "name": "Verify web is reachable across a secondary container network",
+      "result": "skipped",
+      "status": "completed"
+    },
+    {
+      "name": "Check reference consumer behind an HTTPS proxy",
+      "result": "skipped",
+      "status": "completed"
+    }
+  ],
+  "full_candidate_result": "NOT QUALIFIED"
+}

@@ -46,6 +46,10 @@ Use only `al-fixture-status-20261128` for the later person cycle; if it owns the
 
 Preserve WordPress alpha.9, hybrid/JIT-off/enforced-off, all accepted45/47/49 mappings, later legitimate users, roles/orders/guest/coming-soon policy. Do not enforce SSO or reset counts to earlier observations.
 
+## Lane D — adjudicate only the reviewed historical secret findings
+
+If the coordinator's GitHub browser is unavailable, use the existing authorized GitHub session to inspect PR92's current exact-head GitGuardian check. The [independent finding review](https://github.com/WB-DevWorld/AccessLobby/pull/92#issuecomment-7247402076) covers only findings42405129 and42406660: a historical random fixture-password prefix and public DOM selectors. Read the actual current result; do not assume every new failure is the same pair. If it contains ONLY those same findings and the inspected content matches, use the app's supported **Skip: false positive** action for that exact check. Record the check ID, head and actual resulting status as skipped, not a clean raw scan. No global ignore, status override, protection change or history rewrite. If there is any new finding, preserve it for source triage and continue the other lanes. Use the approved existing session; do not request or export an app token. This is a source-check adjudication, not release selection or permission to deploy.
+
 ## Return one bounded result
 
 Commit/push sanitized evidence on the preserved qualification branch: exact source/runtime/image/schema, diagnostic comparison, genuine recovery observations, scheduled-backup/alert facts, performed mutations, fixture disposition and UTC worker intervals. Mark each lane PASS/FAIL/BLOCKED/NOT RUN with its actual scope. No real owner UUID, provider/session identifiers, credentials, cookies, capabilities, verification/reset links, key material or private paths.

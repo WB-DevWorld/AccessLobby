@@ -186,3 +186,69 @@ jobs:
         path: artifacts/audit-go-toolchain/
         if-no-files-found: error
         retention-days: 14
+    - name: Print validated public release identity
+      if: success()
+      timeout-minutes: 2
+      env:
+        RELEASE_SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        import hashlib, json, os, re
+        from infra.scripts import published_container_image_audit as p
+        s = p.scanner
+        
+        def need(ok):
+            s.require(ok, 'public_release_identity_invalid')
+        
+        def hexhash(value):
+            need(type(value) is str and re.fullmatch(r'[0-9a-f]{64}', value) is not None)
+            return value
+        
+        def ids(value, fields):
+            return {name: p.positive(value[name]) for name in fields}
+        
+        try:
+            root = Path.cwd().resolve()
+            path = root / 'artifacts/published-container-image-audit/report.json'
+            need(s.regular(path).st_size <= s.MAX_JSON)
+            raw = path.read_bytes()
+            r = s.parse_json(raw)
+            need(r['contract'] == 'accesslobby.published-container-image-audit.v1')
+            need(all(r[name] is True for name in ('passed', 'vulnerabilityCoverageComplete', 'ownedImagesRemoved', 'rawTemporaryDataRemoved')))
+            need(r['promotionAuthorized'] is False and r['liveIamSelected'] is False)
+            need(type(r['failures']) is list and r['failures'] == [])
+            source = p.source_sha(os.environ['RELEASE_SOURCE_SHA'])
+            need(source == p.source_sha(r['sourceCommit']) == p.git(root, 'rev-parse', 'HEAD'))
+            tree = p.source_sha(p.git(root, 'rev-parse', 'HEAD^{tree}'))
+            pub = r['publication']
+            need(pub['repository'] == p.REPOSITORY and p.source_sha(pub['sourceSha']) == source)
+            provenance = {}
+            for name in ('upstreamCI', 'appPublisher', 'iamPublisher'):
+                need(p.source_sha(pub[name]['sourceSha']) == source)
+                provenance[name] = ids(pub[name], ('runId', 'attempt'))
+            provenance['appPublisher'].update(ids(pub['appPublisher'], ('imagesJobId',)))
+            provenance['iamPublisher'].update(ids(pub['iamPublisher'], ('jobId', 'upstreamThemeRunId', 'upstreamThemeAttempt', 'artifactId')))
+            provenance['iamPublisher']['artifactArchiveDigest'] = p.digest(pub['iamPublisher']['artifactArchiveDigest'])
+            provenance['iamPublisher']['manifestSha256'] = hexhash(pub['iamPublisher']['manifestSha256'])
+            need(provenance['appPublisher']['runId'] == p.env_number(os.environ, 'GITHUB_RUN_ID'))
+            need(provenance['appPublisher']['attempt'] == p.env_number(os.environ, 'GITHUB_RUN_ATTEMPT'))
+            mapping = {item['role']: item for item in r['publishedImageMapping']}
+            scanned = {item['role']: item for item in r['images']}
+            need(len(r['publishedImageMapping']) == len(r['images']) == len(s.ROLES))
+            need(set(mapping) == set(scanned) == set(s.ROLES))
+            images = []
+            for role in s.ROLES:
+                item, scan = mapping[role], scanned[role]
+                reference, prefix = item['publishedReference'], p.REPOSITORIES[role] + '@'
+                need(type(reference) is str and reference.startswith(prefix))
+                p.digest(reference[len(prefix):])
+                image_id = p.digest(item['imageId'])
+                need(p.digest(scan['imageId']) == image_id)
+                need(all(type(scan[name]) is int and scan[name] == 0 for name in ('highCriticalCount', 'unknownVersionCount')))
+                images.append({'role': role, 'reference': reference, 'imageId': image_id})
+            result = {'contract': 'accesslobby.published-release-identity.v1', 'sourceSha': source, 'sourceTree': tree, 'images': images, 'publication': provenance, 'auditReportSha256': hashlib.sha256(raw).hexdigest(), 'auditPassed': True, 'promotionAuthorized': False, 'liveIamSelected': False}
+        except Exception:
+            raise SystemExit('public_release_identity_invalid') from None
+        print(json.dumps(result, sort_keys=True, separators=(',', ':'), allow_nan=False))
+        PY
