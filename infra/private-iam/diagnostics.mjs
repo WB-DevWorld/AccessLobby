@@ -47,7 +47,8 @@ export function errorCategory(error) {
 export function browserFailureEvidence(error) {
   const message = typeof error?.message === 'string' ? error.message.slice(0, 8192) : '';
   const marker = /\bnet::(ERR_[A-Z0-9_]+)\b/.exec(message)?.[1];
-  const name = ['Error', 'TimeoutError', 'TypeError', 'AssertionError', 'TargetClosedError', 'NavigationAbortedError'].includes(error?.name) ? error.name : 'unclassified';
+  const rawName = error?.name;
+  const name = typeof rawName === 'string' && ['Error', 'TimeoutError', 'TypeError', 'AssertionError', 'TargetClosedError', 'NavigationAbortedError'].includes(rawName) ? rawName : 'unclassified';
   return {
     name,
     hasNetworkMarker: marker !== undefined,

@@ -223,6 +223,27 @@ test('browser failure snapshot distinguishes interruption and detachment evidenc
   assert.equal(browserFailureEvidence({ name: 'TimeoutError' }).name, 'TimeoutError');
 });
 
+
+test('browser failure name is a single validated snapshot even when a getter changes', () => {
+  const privateValue = 'PRIVATE_BROWSER_NAME_CANARY';
+  const results = [];
+  for (const later of [privateValue, { privateValue }]) {
+    let reads = 0;
+    const error = { get name() { return ++reads === 1 ? 'Error' : later; }, message: '' };
+    const evidence = browserFailureEvidence(error);
+    assert.equal(reads, 1);
+    assert.equal(evidence.name, 'Error');
+    results.push(evidence);
+  }
+  let coercions = 0;
+  const nonprimitive = { toString() { coercions++; return 'Error'; }, toJSON() { coercions++; return privateValue; } };
+  const evidence = browserFailureEvidence({ name: nonprimitive, message: '' });
+  assert.equal(evidence.name, 'unclassified');
+  results.push(evidence);
+  assert.equal(JSON.stringify(results).includes(privateValue), false);
+  assert.equal(coercions, 0);
+});
+
 test('exact Keycloak26.7.4 import mismatch retains a precise safe cause', () => {
   const secret = 'PRIVATE_PASSWORD_CANARY_DO_NOT_PUBLISH';
   const log = `ERROR: Failed to start server in (production) mode\nERROR: File name / realm name mismatch. fixture-realm.json, contains realm ${secret}. File name should be ${secret}-realm.json\njava.lang.IllegalStateException: ${secret} /private/path?code=${secret}\nKC-SERVICES0050`;
