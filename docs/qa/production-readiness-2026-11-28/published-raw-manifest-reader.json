@@ -1,0 +1,39 @@
+{
+  "contract": "accesslobby.published-raw-manifest-reader.v1",
+  "observed_at": "2026-11-29T05:08:02Z",
+  "baseline_source": "92efd83a71f089f21b32117d542f3f89ea105e73",
+  "baseline_main_ci": 46224295360,
+  "original_published_audit": {
+    "run": 46225831470,
+    "job": 141230894283,
+    "result": "FAIL",
+    "reason": "published_platform_unqualified",
+    "scanner_executed": false
+  },
+  "actual_cause_evidence": "published-platform-diagnostic.json",
+  "frozen_fix": {
+    "source": "f4be63e5d96b842113b0b467862c372e10ea3dd4",
+    "parent": "92efd83a71f089f21b32117d542f3f89ea105e73",
+    "tree": "3f503d6deb72c9e3edb700b171a1fededc331359",
+    "files": {
+      "infra/scripts/published_container_image_audit.py": "f8eb4cf9225795ff106af1c88c3bba64881d4186",
+      "infra/scripts/test_published_container_image_audit.py": "70f8d0444d42a8e661d74ff247b509e04e809bc1"
+    },
+    "raw_bytes_exact_bound_before_strict_json": true,
+    "index_and_child_digest_binding": true,
+    "normalization_or_fallback": false,
+    "original_registry_manifest_unchanged": true,
+    "all_other_image_scanner_runtime_cleanup_fences_unchanged": true
+  },
+  "independent_finite_review": "PASS_SOURCE_ONLY",
+  "coordinator_full_frozen_diff_read": true,
+  "actual_unit_result": "NOT RUN",
+  "actual_registry_component_result": "NOT RUN",
+  "qualification_ref": "exact successorPR head/equal-treeActions checkout; source metadata updates cannot substitute for execution",
+  "new_migrations": [],
+  "application_or_iam_policy_changes": false,
+  "selected_release": false,
+  "coordinator_live_changes": false,
+  "production_ready": false,
+  "production_promoted": false
+}

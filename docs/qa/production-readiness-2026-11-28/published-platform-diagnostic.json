@@ -1,0 +1,412 @@
+{
+  "contract": "accesslobby.published-platform-diagnostic.v1",
+  "observed_at": "2026-11-29T05:01:23Z",
+  "candidate_source": "92efd83a71f089f21b32117d542f3f89ea105e73",
+  "candidate_tree": "82b8ac319b83535e3a2d6c310e601fef12d6245c",
+  "main_ci": {
+    "run": 46224295360,
+    "result": "SUCCESS",
+    "actual_local_five_image_audit": "PASS",
+    "audit_artifact": 15295537638,
+    "digest_as_reported_by_github": "sha256:46abfb749d4662a9cda0f26f40668623b3d8061d5157cc91c4588b53923fc074"
+  },
+  "published_audit": {
+    "run": 46225831470,
+    "attempt": 1,
+    "job": 141230894283,
+    "result": "FAIL",
+    "reason": "published_platform_unqualified",
+    "scanner_executed": false,
+    "source_provenance_readback": "PASS before imagepreparation",
+    "cleanup": "PASS"
+  },
+  "failure_artifact_read": {
+    "run": 46226687220,
+    "job": 141233220960,
+    "workflow_source": "c06886025aa34c73667e714782c33e73e45971a3",
+    "independent_review": "PASS_SOURCE_ONLY before actualrun",
+    "actual_result": {
+      "archiveSha256Verified": "70747688835b0bfe5f4513c667c2fad6b0a0de0a8227219fa3f598b197620f2a",
+      "artifactId": 15295564626,
+      "artifactRun": 46225831470,
+      "artifactSource": "92efd83a71f089f21b32117d542f3f89ea105e73",
+      "contract": "accesslobby.artifact-diagnostic.v1",
+      "failures": [
+        "published_platform_unqualified"
+      ],
+      "imagesCount": 0,
+      "liveChanges": false,
+      "ownedImagesRemoved": true,
+      "publicationPresent": true,
+      "publishedMappingCount": 0,
+      "rawTemporaryDataRemoved": true,
+      "releaseQualification": false,
+      "reportPassed": false,
+      "reportSha256": "ed2191be6350408999cde9d4ab8c81505e72c2d3cb30f193141c2ed12cc21975",
+      "reportSourceMatches": true
+    }
+  },
+  "actual_platform_comparison": {
+    "run": 46227059505,
+    "job": 141234402319,
+    "workflow_source": "85b77b587e086bf8fafa4182304e5b74b135a897",
+    "results": [
+      {
+        "clientVersion": {
+          "docker": "28.0.4"
+        },
+        "contract": "accesslobby.manifest-platform-diagnostic.v1",
+        "dockerManifestInspect": {
+          "descriptorCount": 2,
+          "descriptors": [
+            {
+              "digest": "sha256:9b1a2eb8e5f8a7245515518302099adc77742157c95bef3373d768c18c06a502",
+              "platform": {
+                "architecture": "amd64",
+                "os": "linux",
+                "variant": null
+              },
+              "referenceDigest": null,
+              "referenceType": null
+            },
+            {
+              "digest": "sha256:46bec2f23528234604d2d63f98876821ce34e0cca87dd91033a71511829d3915",
+              "platform": {
+                "architecture": "unknown",
+                "os": "unknown",
+                "variant": null
+              },
+              "referenceDigest": null,
+              "referenceType": null
+            }
+          ],
+          "mediaType": "application/vnd.oci.image.index.v1+json",
+          "schemaVersion": 2
+        },
+        "liveChanges": false,
+        "rawBytesMatchPublishedDigest": true,
+        "rawCommandSucceeded": true,
+        "rawRegistryManifest": {
+          "descriptorCount": 2,
+          "descriptors": [
+            {
+              "digest": "sha256:9b1a2eb8e5f8a7245515518302099adc77742157c95bef3373d768c18c06a502",
+              "platform": {
+                "architecture": "amd64",
+                "os": "linux",
+                "variant": null
+              },
+              "referenceDigest": null,
+              "referenceType": null
+            },
+            {
+              "digest": "sha256:46bec2f23528234604d2d63f98876821ce34e0cca87dd91033a71511829d3915",
+              "platform": {
+                "architecture": "unknown",
+                "os": "unknown",
+                "variant": null
+              },
+              "referenceDigest": "sha256:9b1a2eb8e5f8a7245515518302099adc77742157c95bef3373d768c18c06a502",
+              "referenceType": "attestation-manifest"
+            }
+          ],
+          "mediaType": "application/vnd.oci.image.index.v1+json",
+          "schemaVersion": 2
+        },
+        "rawWithoutSingleFinalLfMatchesPublishedDigest": false,
+        "reference": "ghcr.io/wb-devworld/accesslobby-api@sha256:df6f926fd2a99528d8fb2454c1e956675bb63d9883538e61ea56e7d50e75e979",
+        "releaseQualification": false,
+        "role": "api",
+        "source": "92efd83a71f089f21b32117d542f3f89ea105e73"
+      },
+      {
+        "clientVersion": {
+          "docker": "28.0.4"
+        },
+        "contract": "accesslobby.manifest-platform-diagnostic.v1",
+        "dockerManifestInspect": {
+          "descriptorCount": 2,
+          "descriptors": [
+            {
+              "digest": "sha256:60aa459da7e8572e2b1dd14fff5ea82e4994684346794fdcedfa14b86c2ecda6",
+              "platform": {
+                "architecture": "amd64",
+                "os": "linux",
+                "variant": null
+              },
+              "referenceDigest": null,
+              "referenceType": null
+            },
+            {
+              "digest": "sha256:9d5434724b909d6a9df6a77c6c9e6fbbbd7c5468715f5734d251983b6bc4bb1e",
+              "platform": {
+                "architecture": "unknown",
+                "os": "unknown",
+                "variant": null
+              },
+              "referenceDigest": null,
+              "referenceType": null
+            }
+          ],
+          "mediaType": "application/vnd.oci.image.index.v1+json",
+          "schemaVersion": 2
+        },
+        "liveChanges": false,
+        "rawBytesMatchPublishedDigest": true,
+        "rawCommandSucceeded": true,
+        "rawRegistryManifest": {
+          "descriptorCount": 2,
+          "descriptors": [
+            {
+              "digest": "sha256:60aa459da7e8572e2b1dd14fff5ea82e4994684346794fdcedfa14b86c2ecda6",
+              "platform": {
+                "architecture": "amd64",
+                "os": "linux",
+                "variant": null
+              },
+              "referenceDigest": null,
+              "referenceType": null
+            },
+            {
+              "digest": "sha256:9d5434724b909d6a9df6a77c6c9e6fbbbd7c5468715f5734d251983b6bc4bb1e",
+              "platform": {
+                "architecture": "unknown",
+                "os": "unknown",
+                "variant": null
+              },
+              "referenceDigest": "sha256:60aa459da7e8572e2b1dd14fff5ea82e4994684346794fdcedfa14b86c2ecda6",
+              "referenceType": "attestation-manifest"
+            }
+          ],
+          "mediaType": "application/vnd.oci.image.index.v1+json",
+          "schemaVersion": 2
+        },
+        "rawWithoutSingleFinalLfMatchesPublishedDigest": false,
+        "reference": "ghcr.io/wb-devworld/accesslobby-web@sha256:5c82a6b06afb6fd33bcd99b0e35b824c4a9f27e5f6f63cc73f1796df5bbaf560",
+        "releaseQualification": false,
+        "role": "web",
+        "source": "92efd83a71f089f21b32117d542f3f89ea105e73"
+      },
+      {
+        "clientVersion": {
+          "docker": "28.0.4"
+        },
+        "contract": "accesslobby.manifest-platform-diagnostic.v1",
+        "dockerManifestInspect": {
+          "descriptorCount": 2,
+          "descriptors": [
+            {
+              "digest": "sha256:a205c63f7f185bc827af6dafd411632022bfacb462153d69301664ef5ab4de3d",
+              "platform": {
+                "architecture": "amd64",
+                "os": "linux",
+                "variant": null
+              },
+              "referenceDigest": null,
+              "referenceType": null
+            },
+            {
+              "digest": "sha256:003b080dade1ed8f1658b3e411c4ceb8e6365e4d56844b6d0ec49a9bff2158aa",
+              "platform": {
+                "architecture": "unknown",
+                "os": "unknown",
+                "variant": null
+              },
+              "referenceDigest": null,
+              "referenceType": null
+            }
+          ],
+          "mediaType": "application/vnd.oci.image.index.v1+json",
+          "schemaVersion": 2
+        },
+        "liveChanges": false,
+        "rawBytesMatchPublishedDigest": true,
+        "rawCommandSucceeded": true,
+        "rawRegistryManifest": {
+          "descriptorCount": 2,
+          "descriptors": [
+            {
+              "digest": "sha256:a205c63f7f185bc827af6dafd411632022bfacb462153d69301664ef5ab4de3d",
+              "platform": {
+                "architecture": "amd64",
+                "os": "linux",
+                "variant": null
+              },
+              "referenceDigest": null,
+              "referenceType": null
+            },
+            {
+              "digest": "sha256:003b080dade1ed8f1658b3e411c4ceb8e6365e4d56844b6d0ec49a9bff2158aa",
+              "platform": {
+                "architecture": "unknown",
+                "os": "unknown",
+                "variant": null
+              },
+              "referenceDigest": "sha256:a205c63f7f185bc827af6dafd411632022bfacb462153d69301664ef5ab4de3d",
+              "referenceType": "attestation-manifest"
+            }
+          ],
+          "mediaType": "application/vnd.oci.image.index.v1+json",
+          "schemaVersion": 2
+        },
+        "rawWithoutSingleFinalLfMatchesPublishedDigest": false,
+        "reference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:95772afff86124f71e28b76aa7abbc319a59cd8823c0d92487564888e6027471",
+        "releaseQualification": false,
+        "role": "iam-gateway",
+        "source": "92efd83a71f089f21b32117d542f3f89ea105e73"
+      },
+      {
+        "clientVersion": {
+          "docker": "28.0.4"
+        },
+        "contract": "accesslobby.manifest-platform-diagnostic.v1",
+        "dockerManifestInspect": {
+          "descriptorCount": 2,
+          "descriptors": [
+            {
+              "digest": "sha256:e2eef7c14e15c88d058645688fee8744a4ec64d7e3765bb1010f68577046963a",
+              "platform": {
+                "architecture": "amd64",
+                "os": "linux",
+                "variant": null
+              },
+              "referenceDigest": null,
+              "referenceType": null
+            },
+            {
+              "digest": "sha256:38916f373b44a8a0c17a78f22f52a16eea4e4577086155cd306d0cc6cca379e9",
+              "platform": {
+                "architecture": "unknown",
+                "os": "unknown",
+                "variant": null
+              },
+              "referenceDigest": null,
+              "referenceType": null
+            }
+          ],
+          "mediaType": "application/vnd.oci.image.index.v1+json",
+          "schemaVersion": 2
+        },
+        "liveChanges": false,
+        "rawBytesMatchPublishedDigest": true,
+        "rawCommandSucceeded": true,
+        "rawRegistryManifest": {
+          "descriptorCount": 2,
+          "descriptors": [
+            {
+              "digest": "sha256:e2eef7c14e15c88d058645688fee8744a4ec64d7e3765bb1010f68577046963a",
+              "platform": {
+                "architecture": "amd64",
+                "os": "linux",
+                "variant": null
+              },
+              "referenceDigest": null,
+              "referenceType": null
+            },
+            {
+              "digest": "sha256:38916f373b44a8a0c17a78f22f52a16eea4e4577086155cd306d0cc6cca379e9",
+              "platform": {
+                "architecture": "unknown",
+                "os": "unknown",
+                "variant": null
+              },
+              "referenceDigest": "sha256:e2eef7c14e15c88d058645688fee8744a4ec64d7e3765bb1010f68577046963a",
+              "referenceType": "attestation-manifest"
+            }
+          ],
+          "mediaType": "application/vnd.oci.image.index.v1+json",
+          "schemaVersion": 2
+        },
+        "rawWithoutSingleFinalLfMatchesPublishedDigest": false,
+        "reference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:030eb8350d54eeaf2d99524f65f5d588874123150bfd7a4a47f24b6118734072",
+        "releaseQualification": false,
+        "role": "consumer",
+        "source": "92efd83a71f089f21b32117d542f3f89ea105e73"
+      },
+      {
+        "clientVersion": {
+          "docker": "28.0.4"
+        },
+        "contract": "accesslobby.manifest-platform-diagnostic.v1",
+        "dockerManifestInspect": {
+          "descriptorCount": 2,
+          "descriptors": [
+            {
+              "digest": "sha256:6540943c13897216393ec8af5b9b1a4028247d070149b5e7430239fd57519600",
+              "platform": {
+                "architecture": "amd64",
+                "os": "linux",
+                "variant": null
+              },
+              "referenceDigest": null,
+              "referenceType": null
+            },
+            {
+              "digest": "sha256:b7e71a721692d479c6942bc523c47a244134b79fa78dfc93bc821a2a8056defa",
+              "platform": {
+                "architecture": "unknown",
+                "os": "unknown",
+                "variant": null
+              },
+              "referenceDigest": null,
+              "referenceType": null
+            }
+          ],
+          "mediaType": "application/vnd.oci.image.index.v1+json",
+          "schemaVersion": 2
+        },
+        "liveChanges": false,
+        "rawBytesMatchPublishedDigest": true,
+        "rawCommandSucceeded": true,
+        "rawRegistryManifest": {
+          "descriptorCount": 2,
+          "descriptors": [
+            {
+              "digest": "sha256:6540943c13897216393ec8af5b9b1a4028247d070149b5e7430239fd57519600",
+              "platform": {
+                "architecture": "amd64",
+                "os": "linux",
+                "variant": null
+              },
+              "referenceDigest": null,
+              "referenceType": null
+            },
+            {
+              "digest": "sha256:b7e71a721692d479c6942bc523c47a244134b79fa78dfc93bc821a2a8056defa",
+              "platform": {
+                "architecture": "unknown",
+                "os": "unknown",
+                "variant": null
+              },
+              "referenceDigest": "sha256:6540943c13897216393ec8af5b9b1a4028247d070149b5e7430239fd57519600",
+              "referenceType": "attestation-manifest"
+            }
+          ],
+          "mediaType": "application/vnd.oci.image.index.v1+json",
+          "schemaVersion": 2
+        },
+        "rawWithoutSingleFinalLfMatchesPublishedDigest": false,
+        "reference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:b2fbe88e74429e808ca552e922cfaf766fd50f988ebde995afe1cd63cee7132b",
+        "releaseQualification": false,
+        "role": "iam",
+        "source": "92efd83a71f089f21b32117d542f3f89ea105e73"
+      },
+      {
+        "contract": "accesslobby.manifest-diagnostic-cleanup.v1",
+        "passed": true
+      }
+    ]
+  },
+  "confirmed_cause": "The actual Docker28.0.4 manifestinspect projection drops vnd.docker.reference.type/digest annotations. Every rawBuildx index retains them and hashes EXACTLY to its published topindex digest.",
+  "fix_requirements": [
+    "Consume rawregistry index/child bytes, bindSHA256 before strictJSON/platform validation",
+    "Preserve existing registry_manifest and allattestation/runnable/platform checks",
+    "Retain immutablepull/config/repoDigest/realruntime/coverage/severity/unknown gates and mandatory cleanup",
+    "Do not disable provenance, accept transformed hash, fallback tag, unknown arch or waive scanner"
+  ],
+  "source_fix_status": "IMPLEMENTING bounded2file candidate; not yet executed",
+  "release_selected": false,
+  "coordinator_live_changes": false,
+  "production_ready": false,
+  "production_promoted": false
+}

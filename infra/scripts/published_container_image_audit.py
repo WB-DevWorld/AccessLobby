@@ -36,6 +36,7 @@ OUTPUT_ENV = {"api": "PUBLISHED_API_DIGEST", "web": "PUBLISHED_WEB_DIGEST",
 SCANNER_HELPER_SHA256 = "c1eba6ce00a439976bc6a711848413c3a4c5232ad6ffd954e9aeba1c77b1242c"
 MAX_ARCHIVE = 65_536
 MAX_MANIFEST = 8192
+MAX_REGISTRY_MANIFEST = 4 * 1024 * 1024
 # The same-source IAM publisher now performs a complete tests-enabled source build.
 # Wait only for its exact run; missing/failed provenance still refuses.
 IAM_WAIT_SECONDS = 3600
@@ -391,6 +392,15 @@ def registry_manifest(value):
             "platformManifestDigest": runnable[0]["digest"], "attestationDescriptors": len(attestations)}
 
 
+def registry_manifest_bytes(raw, expected_digest):
+    expected_digest = digest(expected_digest)
+    scanner.require(type(raw) is bytes and 0 < len(raw) <= MAX_REGISTRY_MANIFEST,
+                    "registry_manifest_bytes_invalid")
+    scanner.require("sha256:" + hashlib.sha256(raw).hexdigest() == expected_digest,
+                    "registry_manifest_digest_mismatch")
+    return registry_manifest(scanner.parse_json(raw))
+
+
 class PublishedImages:
     def __init__(self, audit, token, actor):
         scanner.require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9\[\]-]{0,99}", actor or "") is not None,
@@ -430,10 +440,12 @@ class PublishedImages:
             scanner.require(self.audit.docker("image", "inspect", "--format", "{{.Id}}", reference, allow_failure=True)[0] != 0,
                             "owned_image_namespace_not_empty")
             self.refs.append(reference)  # Cleanup also attempts a failed partial pull.
-            manifest = registry_manifest(scanner.parse_json(self.docker("manifest", "inspect", reference, timeout=60)[1]))
+            manifest = registry_manifest_bytes(self.docker("buildx", "imagetools", "inspect", "--raw", reference, timeout=60)[1],
+                                               digests[role])
             if manifest["kind"] != "single-manifest":
                 child_reference = REPOSITORIES[role] + "@" + manifest["platformManifestDigest"]
-                child = registry_manifest(scanner.parse_json(self.docker("manifest", "inspect", child_reference, timeout=60)[1]))
+                child = registry_manifest_bytes(self.docker("buildx", "imagetools", "inspect", "--raw", child_reference, timeout=60)[1],
+                                                manifest["platformManifestDigest"])
                 scanner.require(child["kind"] == "single-manifest", "registry_manifest_invalid")
                 manifest["configDigest"] = child["configDigest"]
             self.docker("image", "pull", "--platform", "linux/amd64", "--quiet", reference, timeout=360)
