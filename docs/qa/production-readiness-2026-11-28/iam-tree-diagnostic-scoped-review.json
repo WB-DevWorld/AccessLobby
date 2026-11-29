@@ -1,0 +1,39 @@
+{
+  "contract": "accesslobby.keycloak-tree-diagnostic-scoped-review.v1",
+  "reviewer": "/root/node_image_fix_review",
+  "sourceCommit": "5d0ddee60afdc1de8a244cee75dc2316acaf9b05",
+  "parentCommit": "d675a26ca80459156dcf7a0af888f0f2c6b87d8a",
+  "status": "PASS_WITHIN_FINITE_DIAGNOSTIC_SOURCE_SCOPE",
+  "observedActiveInterval": {
+    "start": "2026-11-29T02:16:21Z",
+    "end": "2026-11-29T02:17:03Z",
+    "whollyUnattendedIntervals": []
+  },
+  "scope": "New diagnostic-only delta in two Java files; not a broad re-review or Maven/native/distribution build",
+  "sourceHashes": {
+    "BuildSource.java": "eed461336ddd7d9ef2464c670633c3b7db88242256f6000150315aa4a3900f85",
+    "BuildSourceBoundaryChecks.java": "32820075523c66fe5b53bfd67f53cd937ef4c6e737c1a86c1722bcd5574af79a"
+  },
+  "independentChecks": {
+    "javacCompilationPassed": true,
+    "actualJavaBoundaryCasesPassed": 12,
+    "actualJavaBoundaryCasesFailed": 0,
+    "expectedDoctypeRefusalObserved": true,
+    "diffWhitespacePassed": true
+  },
+  "findings": [],
+  "basis": [
+    "Refactored version extraction retains the same exact jar-coordinate regex, omitted-for exclusion and exact expected singleton set equality; additional coordinate extraction affects diagnostics only.",
+    "Both actual runtime/deployment tree files and their hashes are captured before either tree refusal, then both fixed-GAV summaries print before exact validation; baseline resolution still must finish before patch().",
+    "Diagnostic output includes only hash, sanitized filename, fixed artifact classifications, bounded ASCII version sets and bounded fixed-prefix coordinates. It does not dump raw tree lines, full paths, arbitrary source context or environment.",
+    "Each set is sorted, limited to six values and length/character checked, with invalid values redacted and larger sets explicitly truncated. New executable cases verify absent/unexpected/unknown-type refusal and bounded/redacted diagnostics.",
+    "Real boundary execution preserves existing positive/negative effective-POM/tree/XML/archive cases and adds genuine generated-file diagnostic cases. No test/compiler/checksum/security gate skip or alternate acceptance path is introduced."
+  ],
+  "limits": [
+    "This does not prove the actual Maven-selected versions, source build, image, runtime or production readiness. The diagnostic candidate must run on the exact CI executor to reveal the source11 graph.",
+    "Previous standalone archive finding and closure records are unchanged and were not re-reviewed."
+  ],
+  "sourceEdits": false,
+  "liveChanges": false,
+  "releaseAuthorized": false
+}

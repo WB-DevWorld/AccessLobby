@@ -6,10 +6,10 @@ import java.util.zip.*;
 public final class BuildSourceBoundaryChecks {
     private static int passed;
 
-    private static void invoke(String method, Class<?>[] types, Object... arguments) throws Exception {
+    private static Object invoke(String method, Class<?>[] types, Object... arguments) throws Exception {
         Method target = BuildSource.class.getDeclaredMethod(method, types);
         target.setAccessible(true);
-        try { target.invoke(null, arguments); }
+        try { return target.invoke(null, arguments); }
         catch (InvocationTargetException error) {
             if (error.getCause() instanceof Exception cause) throw cause;
             throw error;
@@ -47,6 +47,29 @@ public final class BuildSourceBoundaryChecks {
         refuses("mixed resolved Guava accepted", () -> invoke("checkTree", resolutionTypes, tree, "33.7.2-jre", "1.0.3"));
         Files.writeString(tree, "+- com.google.guava:guava:jar:33.7.2-jre:compile\n");
         refuses("missing runtime companion accepted", () -> invoke("checkTree", resolutionTypes, tree, "33.7.2-jre", "1.0.3"));
+        String missing = (String) invoke("treeSummary", resolutionTypes, tree, "33.7.2-jre", "1.0.3");
+        if (!missing.contains("guavaState=expected") || !missing.contains("failureaccessState=missing")
+            || !missing.contains("selectedFailureaccess=[absent]")
+            || !missing.contains("com.google.guava:guava:jar:33.7.2-jre:compile")
+            || !missing.matches(".*treeSha256=[a-f0-9]{64} .*"))
+            throw new AssertionError("missing selection diagnostic is not exact");
+        passed++;
+        Files.writeString(tree, "+- com.google.guava:guava:bundle:33.7.2-jre:compile\n");
+        refuses("unknown artifact type accepted", () -> invoke("checkTree", resolutionTypes, tree, "33.7.2-jre", "1.0.3"));
+        String unknown = (String) invoke("treeSummary", resolutionTypes, tree, "33.7.2-jre", "1.0.3");
+        if (!unknown.contains("guavaState=missing") || !unknown.contains("com.google.guava:guava:bundle:33.7.2-jre:compile"))
+            throw new AssertionError("unknown artifact format diagnostic is missing");
+        passed++;
+        StringBuilder many = new StringBuilder("private-context-do-not-print\n");
+        for (int i = 0; i < 100; i++) many.append("+- com.google.guava:guava:jar:unselected-").append(i).append(":compile\n");
+        many.append("+- com.google.guava:guava:jar:invalid?private-value:compile\n");
+        Files.writeString(tree, many);
+        refuses("unexpected graph accepted", () -> invoke("checkTree", resolutionTypes, tree, "33.7.2-jre", "1.0.3"));
+        String bounded = (String) invoke("treeSummary", resolutionTypes, tree, "33.7.2-jre", "1.0.3");
+        if (bounded.length() > 4096 || !bounded.contains("truncated:") || !bounded.contains("guavaState=unexpected")
+            || bounded.contains("private-context-do-not-print") || bounded.contains("invalid?private-value"))
+            throw new AssertionError("selection diagnostic is unbounded or exposes raw context");
+        passed++;
         Path archive = directory.resolve("unsafe.zip");
         try (var zip = new ZipOutputStream(Files.newOutputStream(archive))) {
             zip.putNextEntry(new ZipEntry("../escaped")); zip.write(1); zip.closeEntry();

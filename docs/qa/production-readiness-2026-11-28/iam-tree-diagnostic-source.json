@@ -1,0 +1,77 @@
+{
+  "task": "Finite source11 actual CI dependency-tree refusal diagnosis and observability correction",
+  "activeIntervals": [
+    {
+      "startUtc": "2026-11-29T02:10:57Z",
+      "endUtc": "2026-11-29T02:16:15Z",
+      "seconds": 318
+    }
+  ],
+  "commit": "5d0ddee60afdc1de8a244cee75dc2316acaf9b05",
+  "scope": "Only BuildSource.java and BuildSourceBoundaryChecks.java; no Dockerfile/workflow/shared ledger/live edits",
+  "changedFileSha256": {
+    "BuildSource.java": "eed461336ddd7d9ef2464c670633c3b7db88242256f6000150315aa4a3900f85",
+    "BuildSourceBoundaryChecks.java": "32820075523c66fe5b53bfd67f53cd937ef4c6e737c1a86c1722bcd5574af79a"
+  },
+  "actualSource11Observation": {
+    "head": "8abd7fe591a790a53671f400cd1734debd761385",
+    "mergeTested": "b3c855ceb5595914346f75e75a5d28262af1df4f",
+    "workflowRun": 46214315050,
+    "job": 141194792779,
+    "offline117PackageInstallPassed": true,
+    "JavaBoundaryChecksPassed": 7,
+    "baselineRuntimeEffectivePomPassed": true,
+    "baselineDeploymentEffectivePomPassed": true,
+    "baseline47ModuleDependencyTreeReactorPassed": true,
+    "guardRefusedBeforePatch": true,
+    "rawTreeSelectedCoordinatesObserved": false
+  },
+  "causeVerdict": "The exact selected/missing/unexpected per-module values are still UNKNOWN because source11 did not print/export the failed tree contents. No passing expectation was guessed.",
+  "provenSourceFact": {
+    "file": "official26.8.2 quarkus/runtime/pom.xml",
+    "sha256": "bbeb439ab0ff1e6620e77149e6fa69226677b8950e678cb9c7f16ae1eeb3c934",
+    "lines": [
+      555,
+      563
+    ],
+    "fact": "Direct Guava dependency explicitly excludes *:* transitives. Dependency management only chooses versions for graph entries; it does not introduce a failureaccess dependency."
+  },
+  "provenOfficialBaselinePackageFact": {
+    "archiveSha256": "dd124787283918bc597628887168333465ee2a811a389e0003569e52be7e487f",
+    "runtimeJarCount": 482,
+    "failureaccessArtifactMetadataPaths": [],
+    "unshadedFailureaccessClassPaths": []
+  },
+  "laterCompanionRisk": "The inspected official482-JAR baseline has no failureaccess artifact metadata or unshaded InternalFutureFailureAccess class. A managed-only1.0.3 override therefore does not itself demonstrate final companion inclusion. No dependency or packaged-count requirement was changed; an explicit new runtime dependency requires concrete graph/packaged evidence and separate coordinator review.",
+  "correction": {
+    "bothRawTreeProofsCopiedAndHashedBeforeAnyGuard": true,
+    "bothModuleStdoutSummariesPrintedBeforeAnyGuard": true,
+    "fixedFields": [
+      "phase+module filename",
+      "treeSha256",
+      "expectedGuava",
+      "selectedGuava",
+      "guavaState=expected|missing|unexpected",
+      "expectedFailureaccess",
+      "selectedFailureaccess",
+      "failureaccessState=expected|missing|unexpected",
+      "resolved fixed-GAV coordinates",
+      "omitted fixed-GAV coordinates"
+    ],
+    "sanitization": "Only com.google.guava:guava/failureaccess coordinates and narrow version characters; arbitrary raw context/path tokens excluded or redacted; per-set values capped at6 with truncation counts. Fixture verifies total summary below4096 characters.",
+    "baselineAndPatchedExpectedVersionsChanged": false,
+    "wrongUnknownMissingRefusalsPreserved": true,
+    "baselineBeforePatchPreserved": true
+  },
+  "verification": {
+    "realJdk21CompilationPassed": true,
+    "JavaBoundaryChecksPassed": 12,
+    "includesMissingUnexpectedUnknownTypeBoundedRedactedDiagnostics": true,
+    "nativeMavenGraphReproducedLocally": false,
+    "realCIWithDiagnosticPassed": false
+  },
+  "releaseHoldUnchanged": true,
+  "actualDistributionBuildAccepted": false,
+  "runtimeAccepted": false,
+  "liveChanged": false
+}

@@ -181,16 +181,59 @@ public final class BuildSource {
             throw new IllegalStateException("effective_pom_dependency_mismatch: " + path.getFileName());
     }
 
-    private static void checkTree(Path path, String guava, String failure) throws Exception {
-        var actual = new HashMap<String, Set<String>>();
+    private record TreeSelection(Map<String, Set<String>> versions, Set<String> resolved, Set<String> omitted) {}
+
+    private static TreeSelection readTree(Path path) throws Exception {
+        var actual = new TreeMap<String, Set<String>>();
+        var resolved = new TreeSet<String>();
+        var omitted = new TreeSet<String>();
         Pattern pattern = Pattern.compile("com\\.google\\.guava:(guava|failureaccess):jar:([^:\\s)]+):");
+        Pattern coordinates = Pattern.compile("com\\.google\\.guava:(guava|failureaccess):[^\\s()\\[\\]]+");
         for (String line : Files.readAllLines(path)) {
+            Matcher coordinate = coordinates.matcher(line);
+            while (coordinate.find()) (line.contains("omitted for") ? omitted : resolved).add(coordinate.group());
             if (line.contains("omitted for")) continue;
             Matcher matcher = pattern.matcher(line);
-            while (matcher.find()) actual.computeIfAbsent(matcher.group(1), k -> new HashSet<>()).add(matcher.group(2));
+            while (matcher.find()) actual.computeIfAbsent(matcher.group(1), k -> new TreeSet<>()).add(matcher.group(2));
         }
+        return new TreeSelection(actual, resolved, omitted);
+    }
+
+    private static String boundedValues(Set<String> values, boolean coordinates) {
+        if (values == null || values.isEmpty()) return "[absent]";
+        var safe = new ArrayList<String>();
+        for (String value : values.stream().sorted().limit(6).toList()) {
+            String allowed = coordinates ? "[A-Za-z0-9_.:+-]{1,160}" : "[A-Za-z0-9][A-Za-z0-9._+-]{0,63}";
+            safe.add(value.matches(allowed) ? value : "[redacted-invalid-value]");
+        }
+        if (values.size() > 6) safe.add("truncated:" + (values.size() - 6));
+        return safe.toString();
+    }
+
+    private static String classification(Set<String> actual, String expected) {
+        if (actual == null || actual.isEmpty()) return "missing";
+        return Set.of(expected).equals(actual) ? "expected" : "unexpected";
+    }
+
+    private static String treeSummary(Path path, String guava, String failure) throws Exception {
+        TreeSelection selection = readTree(path);
+        String file = path.getFileName().toString();
+        if (!file.matches("[A-Za-z0-9._-]{1,96}")) file = "[redacted-invalid-name]";
+        return "moduleFile=" + file + " treeSha256=" + hash(path)
+            + " guavaState=" + classification(selection.versions().get("guava"), guava)
+            + " expectedGuava=" + boundedValues(Set.of(guava), false)
+            + " selectedGuava=" + boundedValues(selection.versions().get("guava"), false)
+            + " failureaccessState=" + classification(selection.versions().get("failureaccess"), failure)
+            + " expectedFailureaccess=" + boundedValues(Set.of(failure), false)
+            + " selectedFailureaccess=" + boundedValues(selection.versions().get("failureaccess"), false)
+            + " resolvedCoordinates=" + boundedValues(selection.resolved(), true)
+            + " omittedCoordinates=" + boundedValues(selection.omitted(), true);
+    }
+
+    private static void checkTree(Path path, String guava, String failure) throws Exception {
+        var actual = readTree(path).versions();
         if (!Set.of(guava).equals(actual.get("guava")) || !Set.of(failure).equals(actual.get("failureaccess")))
-            throw new IllegalStateException("resolved_tree_dependency_mismatch: " + path.getFileName());
+            throw new IllegalStateException("resolved_tree_dependency_mismatch: " + treeSummary(path, guava, failure));
     }
 
     private void inspectResolution(String phase, String guava, String failure) throws Exception {
@@ -207,11 +250,18 @@ public final class BuildSource {
             "-Dincludes=com.google.guava:guava,com.google.guava:failureaccess,org.jspecify:jspecify,com.google.errorprone:error_prone_annotations,com.google.j2objc:j2objc-annotations");
         for (String module : List.of("runtime", "deployment")) {
             Path tree = source.resolve("quarkus/" + module + "/" + filename);
-            checkTree(tree, guava, failure);
             Path output = proof.resolve(phase + "-" + module + "-dependencies.txt");
             Files.copy(tree, output);
             evidence.setProperty(phase + "." + module + ".dependencyTreeSha256", hash(output));
         }
+        save(phase + "_dependency_trees_captured");
+        // Print both bounded selections before either refusal; failed Docker RUNs
+        // do not export their proof files, so stdout must identify the real graph.
+        for (String module : List.of("runtime", "deployment"))
+            System.out.println("AccessLobby dependency-tree diagnostic: "
+                + treeSummary(proof.resolve(phase + "-" + module + "-dependencies.txt"), guava, failure));
+        for (String module : List.of("runtime", "deployment"))
+            checkTree(proof.resolve(phase + "-" + module + "-dependencies.txt"), guava, failure);
         save(phase + "_resolution_verified");
     }
 

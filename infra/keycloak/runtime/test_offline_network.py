@@ -1,6 +1,83 @@
 from pathlib import Path
 import subprocess
 import unittest
+from unittest.mock import Mock
+
+
+_UNPRIVILEGED_NAMESPACE = ("/usr/bin/unshare", "--user", "--map-root-user", "--net")
+_PRIVILEGED_NAMESPACE = ("/usr/bin/sudo", "-n", "/usr/bin/unshare", "--net")
+_CAPABILITY_REFUSALS = frozenset({
+    "unshare: write failed /proc/self/uid_map: Operation not permitted",
+    "unshare: unshare failed: Operation not permitted",
+})
+
+
+def run_guard_in_kernel_namespace(script, runner=None):
+    runner = subprocess.run if runner is None else runner
+
+    def invoke(command):
+        return runner(command, capture_output=True, text=True, timeout=10,
+                      env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"})
+
+    prefix = _UNPRIVILEGED_NAMESPACE
+    probe = invoke([*prefix, "--", "/bin/true"])
+    if probe.returncode != 0:
+        # Only a separately observed kernel capability refusal permits sudo.
+        # Syntax errors, signals, unexpected output and guard errors never do.
+        if probe.returncode != 1 or probe.stdout or probe.stderr.strip() not in _CAPABILITY_REFUSALS:
+            raise AssertionError("unprivileged namespace probe failed: " + probe.stderr[:300])
+        prefix = _PRIVILEGED_NAMESPACE
+        probe = invoke([*prefix, "--", "/bin/true"])
+        if probe.returncode != 0:
+            raise AssertionError("privileged namespace probe failed: " + probe.stderr[:300])
+    # This always runs the real guard against the actual new namespace's /proc.
+    # A failure here is final, never another reason to switch execution paths.
+    result = invoke([*prefix, "--", "/bin/bash", str(script)])
+    if result.returncode != 0:
+        raise AssertionError("kernel namespace guard failed: " + result.stderr[:300])
+    return result
+
+
+class NamespaceSelectionTests(unittest.TestCase):
+    @staticmethod
+    def result(code=0, stderr="", stdout=""):
+        return subprocess.CompletedProcess([], code, stdout=stdout, stderr=stderr)
+
+    def test_observed_uid_map_refusal_uses_fixed_noninteractive_sudo(self):
+        runner = Mock(side_effect=[self.result(1, "unshare: write failed /proc/self/uid_map: Operation not permitted\n"),
+                                   self.result(), self.result()])
+        script = Path(__file__).parent / "assert-offline-network.sh"
+        run_guard_in_kernel_namespace(script, runner)
+        self.assertEqual([call.args[0] for call in runner.call_args_list], [
+            [*_UNPRIVILEGED_NAMESPACE, "--", "/bin/true"],
+            [*_PRIVILEGED_NAMESPACE, "--", "/bin/true"],
+            [*_PRIVILEGED_NAMESPACE, "--", "/bin/bash", str(script)],
+        ])
+
+    def test_arbitrary_probe_failure_never_requests_sudo(self):
+        runner = Mock(return_value=self.result(1, "unshare: unrecognized option"))
+        with self.assertRaisesRegex(AssertionError, "unprivileged namespace probe failed"):
+            run_guard_in_kernel_namespace(Path("/unused-guard"), runner)
+        self.assertEqual(runner.call_count, 1)
+
+    def test_signal_failure_is_not_a_capability_refusal(self):
+        runner = Mock(return_value=self.result(-9, "unshare: unshare failed: Operation not permitted"))
+        with self.assertRaisesRegex(AssertionError, "unprivileged namespace probe failed"):
+            run_guard_in_kernel_namespace(Path("/unused-guard"), runner)
+        self.assertEqual(runner.call_count, 1)
+
+    def test_guard_failure_is_final_without_privileged_retry(self):
+        runner = Mock(side_effect=[self.result(), self.result(1, "runtime_package_network_not_offline\n")])
+        with self.assertRaisesRegex(AssertionError, "kernel namespace guard failed"):
+            run_guard_in_kernel_namespace(Path("/unused-guard"), runner)
+        self.assertEqual(runner.call_count, 2)
+
+    def test_sudo_capability_failure_cannot_be_reported_as_acceptance(self):
+        runner = Mock(side_effect=[self.result(1, "unshare: unshare failed: Operation not permitted"),
+                                   self.result(1, "sudo: a password is required")])
+        with self.assertRaisesRegex(AssertionError, "privileged namespace probe failed"):
+            run_guard_in_kernel_namespace(Path("/unused-guard"), runner)
+        self.assertEqual(runner.call_count, 2)
 
 
 class OfflineNetworkTests(unittest.TestCase):
@@ -9,8 +86,7 @@ class OfflineNetworkTests(unittest.TestCase):
         self.script = self.directory / "assert-offline-network.sh"
 
     def test_kernel_network_namespace_is_accepted(self):
-        result = subprocess.run(["unshare", "--user", "--map-root-user", "--net", "bash", str(self.script)],
-                                capture_output=True, text=True)
+        result = run_guard_in_kernel_namespace(self.script)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(result.stdout)
 

@@ -1,0 +1,74 @@
+{
+  "contract": "accesslobby.smtp-tls-finite-review.v1",
+  "reviewer": "/root/iam_patch_compatibility_review",
+  "scope": "ONLY5new SMTP-TLS files and their CI placement; no repeated broad/source/userns/baseline-tree review",
+  "baseline": "4206bb29d8f0089c650c33e1313c569ffbc813c7",
+  "commit": "636f73777277cbbe076d439f4591aa93efd7b1bf",
+  "manifestSha256": "1f1ab213950bfe60e18ad74df54cb0a5f3ce8e48a3b4221bf8158f1ca6992e9d",
+  "rootCiWorkflowSha256": "d75994dbad8d89292dab6fd9d7ede427636f7d48fbdadf8cc113a64dd9725d96",
+  "frozenFiles": [
+    {
+      "path": "docs/qa/production-readiness-2026-11-28/native-smtp-tls-source.json",
+      "sha256": "782002ac4b5ec5969811e0a50715ea327758f7a4263abb8a69a9eb3f5d5b4766"
+    },
+    {
+      "path": "docs/qa/production-readiness-2026-11-28/native-smtp-tls-temurin-component.json",
+      "sha256": "1d7b4169d75d5b1a91fb349136caa2400f0e74f62523a08dcdac226dbf466e4e"
+    },
+    {
+      "path": "infra/scripts/iam-smtp-tls-fixture.mjs",
+      "sha256": "6611711af65563520b3e9b75eb221d1fcd34ceb702ee174ba2fa44f5ed15c268"
+    },
+    {
+      "path": "infra/scripts/iam-smtp-tls-fixture.test.mjs",
+      "sha256": "0ef81706b528783a4b73c8d94cb83ee7097a25f21e7dccd8476fd603130cb53b"
+    },
+    {
+      "path": "infra/scripts/iam-smtp-tls-smoke.mjs",
+      "sha256": "504c659b6630e5c4afb664083d9a9a06989b97ee5fcb46f5dfea96d3a4ab60d6"
+    }
+  ],
+  "status": "PASS within finite source/real-fixture-test/component-evidence scope; final image and live acceptance remain pending",
+  "findings": [],
+  "independentChecks": {
+    "frozen5AndRootCopiesMatch": true,
+    "authorWorktreeCleanAtFrozenCommit": true,
+    "fixtureTests": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "command": "node --test infra/scripts/iam-smtp-tls-fixture.test.mjs"
+    },
+    "realCryptoAndLoopbackTlsExecuted": true,
+    "oneUnitCommandInVerify": true,
+    "nativeAfterSourceProofBeforePrivateProvision": true,
+    "nativeStepMinutes": 6,
+    "mandatoryCategoricalArtifact": true,
+    "newStockNativeOrDockerReplayPerformedByReviewer": false
+  },
+  "reviewBasis": [
+    "Trusted matching-host, trusted wrong-host and independent untrusted-CA certificates are real independently signed certificates with checked names/chains; private keys stay under an owned empty0700directory and are never mounted into IAM.",
+    "Only the public synthetic trustedCA is mounted read-only into a new UUID-owned engine; no global defaultJRE bundle, existing IAM user/realm or real mail provider is changed.",
+    "Trusted positive requires native204, actual STARTTLS, encrypted greeting, accepted dummy authentication, exactly1owned message and TLS1.2/1.3. Wrong-host/untrustedCA each require actual peer connection/greeting/STARTTLS, native500 and zeroAUTH/MAIL/RCPT/DATA/messages/bytes.401or no-contact cannot count as a certificate refusal pass.",
+    "Real unit TLS handshakes independently produce exact wrong-name/untrusted-chain failures before authentication. The fixture refuses relaying/unowned recipients and reports only counts/protocols rather than message/credential content.",
+    "Bootstrap/SMTP credentials are freshly generated dummy values; private bootstrap input is0600, HTTP/token activity remains loopback, subprocess environments are narrow, and reports retain only fixed categorical failures and safe facts.",
+    "Actual local image tag resolves to an immutable imageID used for the new engine; the report binds current Git source/imageID and records dirtyWorktree honestly. Pipeline exactness also depends on the mandatory later clean-source/image audit and source-bound final qualification; no invented production-clean assertion was added here.",
+    "Owned label+ID resources, active SMTP sockets and private files are cleaned on success/failure; cleanup failures force passedfalse. PublicCA input, stored realmSMTP and verification/token policy are checked unchanged.",
+    "Inspected frozen author component report records7 genuine stock26.8.2+verifiedTemurin archive checks, with all defaultJRE/liveProvider/mailbox/staging/production/finalDocker claims explicitlyfalse. Those component checks are not relabelled final image proof.",
+    "CI runs exactly1unit command, then the bounded native smoke only after actual source-proof export and before private provisioning. Its always-uploaded categorical artifact is mandatory with missing files fatal."
+  ],
+  "limits": [
+    "Reviewer independently ran6real fixture tests; author stock native7report was inspected/hash-bound, not rerun wholesale.",
+    "The final maintained distribution/image, exactCI, defaultJRE trust-store audit, realForwardEmail delivery and live operator acceptance remain separate gates.",
+    "This is not broad production/security approval and selects no release."
+  ],
+  "observedActiveInterval": {
+    "start": "2026-11-29T02:12:12Z",
+    "end": "2026-11-29T02:15:47Z",
+    "whollyUnattendedIntervals": []
+  },
+  "excludedInactivity": "Previous finite review ended01:37:52UTC; no worker time charged through this task start02:12:12UTC.",
+  "sourceEdits": false,
+  "liveChanges": false,
+  "productionApproved": false
+}

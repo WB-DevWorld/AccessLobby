@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-29T02:06:22Z",
-  "project_active_seconds": 22210,
-  "remaining_seconds": 236990,
+  "as_of": "2026-11-29T02:18:06Z",
+  "project_active_seconds": 22914,
+  "remaining_seconds": 236286,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -1275,7 +1275,7 @@
       ],
       "start": "2026-11-29T00:37:42Z",
       "end": null,
-      "last_observed_at": "2026-11-29T02:06:22Z",
+      "last_observed_at": "2026-11-29T02:18:06Z",
       "state": "active",
       "provenance": "Environmentready; resume concrete actual-image CVE remediation coordination, preserve source8 and all worktrees"
     },
@@ -1588,6 +1588,84 @@
       "last_observed_at": "2026-11-29T02:04:31Z",
       "state": "paused",
       "provenance": "Reviewer observed finite seven-file delta/composedDockerfile review and8focused tests. No source/live edits."
+    },
+    {
+      "interval_id": "iam-namespace-portability-author-12",
+      "worker": "/root/iam_os_triage_resume",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T02:10:25Z",
+      "end": "2026-11-29T02:13:34Z",
+      "last_observed_at": "2026-11-29T02:13:34Z",
+      "state": "paused",
+      "provenance": "Author observed actual namespace setup correction;0.836770 fractional second waived. Real unprivileged fixture27PASS; privileged GitHub path remains unproven."
+    },
+    {
+      "interval_id": "iam-namespace-portability-review-12",
+      "worker": "/root/owned_iam_runtime_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T02:13:55Z",
+      "end": "2026-11-29T02:15:31Z",
+      "last_observed_at": "2026-11-29T02:15:31Z",
+      "state": "paused",
+      "provenance": "Observed finite one-file test-setup/failure-semantics review,8focused tests; no production edits."
+    },
+    {
+      "interval_id": "iam-smtp-tls-author-12",
+      "worker": "/root/iam_vulnerability_patch",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T01:57:28Z",
+      "end": "2026-11-29T02:11:05Z",
+      "last_observed_at": "2026-11-29T02:11:05Z",
+      "state": "paused",
+      "provenance": "Observed new SMTP TLS module,6real fixture tests and7genuine stock26.8.2/verifiedarchiveJRE component checks; isolated cleanup. No live mail/realm changes."
+    },
+    {
+      "interval_id": "iam-smtp-tls-review-12",
+      "worker": "/root/iam_patch_compatibility_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T02:12:12Z",
+      "end": "2026-11-29T02:15:47Z",
+      "last_observed_at": "2026-11-29T02:15:47Z",
+      "state": "paused",
+      "provenance": "Observed independent finite5file+CIwiring review and6fixture tests; no stock component replay or production approval."
+    },
+    {
+      "interval_id": "iam-tree-diagnostic-author-12",
+      "worker": "/root/guava_remediation_path",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T02:10:57Z",
+      "end": "2026-11-29T02:16:15Z",
+      "last_observed_at": "2026-11-29T02:16:15Z",
+      "state": "paused",
+      "provenance": "Observed finite exact source11 tree-failure analysis and bounded diagnostic delta,12Java cases; actual graph values still unknown."
+    },
+    {
+      "interval_id": "iam-tree-diagnostic-review-12",
+      "worker": "/root/node_image_fix_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T02:16:21Z",
+      "end": "2026-11-29T02:17:03Z",
+      "last_observed_at": "2026-11-29T02:17:03Z",
+      "state": "paused",
+      "provenance": "Observed independent finite2Java diagnostic delta review and12realJava boundary cases; no expectation or guard relaxation."
     }
   ],
   "checkpoints": [
@@ -2972,6 +3050,41 @@
       "worker": "/root",
       "operation": "observe",
       "note": "Integrated independently reviewed offlineAPT fix; preserved actual source10 artifacts and precise failure scope. No live changes."
+    },
+    {
+      "as_of": "2026-11-29T02:11:25Z",
+      "project_active_seconds": 22513,
+      "remaining_seconds": 236687,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 21866,
+        "/root/api_production_packaging": 659,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 2547,
+        "/root/iam_os_triage_resume": 3204,
+        "/root/iam_patch_compatibility_review": 582,
+        "/root/iam_vulnerability_patch": 1991,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 281,
+        "/root/node_runtime_remediation": 725,
+        "/root/owned_iam_runtime_review": 1075,
+        "/root/postgres_recovery_clients": 285,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "observe",
+      "note": "Source11 actual Docker fixes offline117package install and obtains baselineMavenmodels; exact baseline dependencytree guard now refuses. Assigned finite source diagnosis, namespace-test portability fix and prepared SMTP native wiring."
     }
   ],
   "accounting_corrections": [

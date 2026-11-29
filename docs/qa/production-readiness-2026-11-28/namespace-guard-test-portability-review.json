@@ -1,0 +1,49 @@
+{
+  "contract": "accesslobby.namespace-guard-test-portability-review.v1",
+  "reviewer": "/root/owned_iam_runtime_review",
+  "status": "PASS within finite single-file test-setup/failure-semantics scope; actual privileged GitHub path remains unproven",
+  "sourceCommit": "cd19a588a610537a83906a39453565e78c814cd2",
+  "parentCommit": "cb67b0d93b65c9877f194acb6dde690c0bc73ed0",
+  "reviewedFile": {
+    "path": "infra/keycloak/runtime/test_offline_network.py",
+    "sha256": "fce8b90bec8b3cf7e5fbcc67cab501a6c7fd4eb5a53fa376e08bb073d3856d6b"
+  },
+  "observedActiveInterval": {
+    "start": "2026-11-29T02:13:55Z",
+    "end": "2026-11-29T02:15:31Z",
+    "whollyUnattendedIntervals": []
+  },
+  "findings": [],
+  "independentChecks": {
+    "onlyOneTestFileChanged": true,
+    "rootIntegratedBytesEqualAuthorCommit": true,
+    "targetHashUnchangedDuringReview": true,
+    "focusedTests": {
+      "command": "python3 -m unittest discover -s infra/keycloak/runtime -p 'test_offline_network.py' -v",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "mockedSelectorCases": 5,
+      "actualUnprivilegedKernelNamespaceAcceptance": true,
+      "actualConnectedNamespaceRefusal": true
+    },
+    "changedFileDiffWhitespace": true,
+    "productionNetworkGuardInstallerDockerStagesAndPackagePinsUnchanged": true,
+    "localSudoAvailable": false,
+    "actualPrivilegedCiExecutionObserved": false
+  },
+  "reviewBasis": [
+    "Capability selection uses a separate fixed /usr/bin/unshare --user --map-root-user --net -- /bin/true probe. Only exit1, empty stdout and one of two exact C-locale kernel permission refusals selects the fixed /usr/bin/sudo -n /usr/bin/unshare --net command. Signals, syntax errors, additional output and arbitrary failures do not authorize escalation.",
+    "Both invocation paths use absolute utility paths, a fixed minimal PATH/LC_ALL environment, captured output and10second timeout. Sudo is noninteractive and its own capability probe must succeed before proceeding.",
+    "The real guard is executed unconditionally against the selected actual kernel namespace and its actual /proc/net/dev. Guard failure is final; it cannot trigger a privileged retry or become a skip.",
+    "The five mocked cases exercise selection/failure semantics only. The separate real acceptance test calls the default actual subprocess runner; no fake /proc, mocked acceptance, skip or configuration bypass substitutes for that execution.",
+    "Only this test setup changed. Production RUN --network=none, its actual interface guard, APT sandbox behavior, locked117 artifacts and complete package inventory are untouched."
+  ],
+  "limits": [
+    "The actual GitHub runner sudo path has not run locally because sudo is absent and the local unprivileged namespace path works. The next exact CI must prove that capability path and the real guard result.",
+    "The author/coordinator-reported full Docker OS installation is separate evidence; this reviewer did not rerun package installation or broad runtime/native/image tests.",
+    "No running IAM/serverTLS/SMTP/deployment or production acceptance is established by this test portability review."
+  ],
+  "sourceEdits": false,
+  "liveChanges": false
+}

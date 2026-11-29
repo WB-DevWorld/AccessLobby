@@ -1,0 +1,46 @@
+{
+  "contract": "accesslobby.readiness-ci-checkpoint.v1",
+  "observed_at": "2026-11-29T02:15:45Z",
+  "source": "8abd7fe591a790a53671f400cd1734debd761385",
+  "tree": "5ca0bea912d353c5ddc3fe99a208ca364323a172",
+  "checkout": "b3c855ceb5595914346f75e75a5d28262af1df4f",
+  "checkout_tree_matches": true,
+  "ci_run": 46214315147,
+  "full_result": "FAIL: unit namespace setup and actual IAM baseline dependency-tree assertion",
+  "verify": {
+    "job": 141194793322,
+    "failure": "unshare: write failed /proc/self/uid_map: Operation not permitted",
+    "scope": "New namespace test assumes unprivileged UID-map capability; actual GitHub runner refuses. No actual three-image/scanner execution in this job."
+  },
+  "actual_theme_build": {
+    "run": 46214315050,
+    "job": 141194792779,
+    "passed": [
+      "verified_vendor_jre_input",
+      "BuildSource Java7boundarychecks",
+      "actual117offlinepackage installation/full dpkg inventory: verified_offline_runtime_packages at02:08:02.8680749UTC",
+      "original runtime effectivePOM",
+      "original deployment effectivePOM",
+      "original47module dependency:tree reactor"
+    ],
+    "failure": "BuildSource.checkTree: resolved_tree_dependency_mismatch: accesslobby-baseline-dependencies.txt at02:08:51.4839800UTC",
+    "scope": "Both actual dependency-tree files were written, but exact selected coordinates were not printed/exported. Actual missing/wrong selections remain unknown; source inference is not a graph pass. Driver stops BEFORE source mutation/full distribution."
+  },
+  "native_jobs": {
+    "iam_smoke": 141194793318,
+    "private_console": 141194792982,
+    "result": "FAIL actual image-build prerequisite; later missing-candidate failures are not authentication-regression proof"
+  },
+  "pwa": {
+    "run": 46214315059,
+    "result": "PASS",
+    "scope": "Existing live staging worker checks, not a new deployment"
+  },
+  "next_source": [
+    "Separately probed supported actual-kernel namespace fixture, no guard skipping",
+    "Bounded fixed-coordinate diagnostic for original graph before any source patch",
+    "Native SMTP trusted/wrong-name/untrusted-CA feature with exact-image CI"
+  ],
+  "release_selected": false,
+  "live_changes": false
+}
