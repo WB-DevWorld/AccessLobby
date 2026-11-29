@@ -1,0 +1,107 @@
+{
+  "contract": "accesslobby.raw-reader-native-qualification.v1",
+  "observed_at": "2026-11-29T05:15:32Z",
+  "code_source": "cd0a0bfe8bc8dc3c68235ae19785c7e31cc10be8",
+  "code_tree": "5fc5333c7b88066c08ac08bd95811129575cf34d",
+  "code_freeze": "f4be63e5d96b842113b0b467862c372e10ea3dd4",
+  "image_fixture_source": "92efd83a71f089f21b32117d542f3f89ea105e73",
+  "run": 46228012725,
+  "job": 141237314001,
+  "workflow_source": "28370ef38d025fe863c0c1de11f41233f5eb918d",
+  "actual_unit_tests": {
+    "passed": true,
+    "count": 36
+  },
+  "actual_clock_validator": {
+    "passed": true,
+    "project_active_seconds": 29505
+  },
+  "independent_code_review": "PASS_SOURCE_ONLY",
+  "independent_component_scope_review": "PASS_SOURCE_ONLY",
+  "component_result": {
+    "cleanup": {
+      "failures": [],
+      "passed": true
+    },
+    "codeSource": "cd0a0bfe8bc8dc3c68235ae19785c7e31cc10be8",
+    "contract": "accesslobby.raw-manifest-reader-component.v1",
+    "imageSource": "92efd83a71f089f21b32117d542f3f89ea105e73",
+    "liveChanges": false,
+    "mapping": [
+      {
+        "imageId": "sha256:1d4e933028b05aa91e56944f900a95c23523aa831d144fca0c2963c8f1124f95",
+        "manifest": {
+          "attestationDescriptors": 1,
+          "configDigest": "sha256:1d4e933028b05aa91e56944f900a95c23523aa831d144fca0c2963c8f1124f95",
+          "kind": "single-runtime-platform-index",
+          "platform": "linux/amd64",
+          "platformManifestDigest": "sha256:9b1a2eb8e5f8a7245515518302099adc77742157c95bef3373d768c18c06a502"
+        },
+        "reference": "ghcr.io/wb-devworld/accesslobby-api@sha256:df6f926fd2a99528d8fb2454c1e956675bb63d9883538e61ea56e7d50e75e979",
+        "role": "api"
+      },
+      {
+        "imageId": "sha256:5a442bd521b3d2c4fa73dfdbd50c847cf173a5bb970efde4b34840d753633d51",
+        "manifest": {
+          "attestationDescriptors": 1,
+          "configDigest": "sha256:5a442bd521b3d2c4fa73dfdbd50c847cf173a5bb970efde4b34840d753633d51",
+          "kind": "single-runtime-platform-index",
+          "platform": "linux/amd64",
+          "platformManifestDigest": "sha256:60aa459da7e8572e2b1dd14fff5ea82e4994684346794fdcedfa14b86c2ecda6"
+        },
+        "reference": "ghcr.io/wb-devworld/accesslobby-web@sha256:5c82a6b06afb6fd33bcd99b0e35b824c4a9f27e5f6f63cc73f1796df5bbaf560",
+        "role": "web"
+      },
+      {
+        "imageId": "sha256:f2f083d4f2e738fe00993634ab4b3de0b5d2140e38c27817300edf5f35a0e0c8",
+        "manifest": {
+          "attestationDescriptors": 1,
+          "configDigest": "sha256:f2f083d4f2e738fe00993634ab4b3de0b5d2140e38c27817300edf5f35a0e0c8",
+          "kind": "single-runtime-platform-index",
+          "platform": "linux/amd64",
+          "platformManifestDigest": "sha256:6540943c13897216393ec8af5b9b1a4028247d070149b5e7430239fd57519600"
+        },
+        "reference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:b2fbe88e74429e808ca552e922cfaf766fd50f988ebde995afe1cd63cee7132b",
+        "role": "iam"
+      },
+      {
+        "imageId": "sha256:694d3e01297dbe17e4b22ac928597dacd2967606d6019d1b6a0b609d9d6a0d58",
+        "manifest": {
+          "attestationDescriptors": 1,
+          "configDigest": "sha256:694d3e01297dbe17e4b22ac928597dacd2967606d6019d1b6a0b609d9d6a0d58",
+          "kind": "single-runtime-platform-index",
+          "platform": "linux/amd64",
+          "platformManifestDigest": "sha256:a205c63f7f185bc827af6dafd411632022bfacb462153d69301664ef5ab4de3d"
+        },
+        "reference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:95772afff86124f71e28b76aa7abbc319a59cd8823c0d92487564888e6027471",
+        "role": "iam-gateway"
+      },
+      {
+        "imageId": "sha256:c62fb9fac4167faecb9a2d13bb0c43632e2a3b1bb67077de5c395c26c9dc24d6",
+        "manifest": {
+          "attestationDescriptors": 1,
+          "configDigest": "sha256:c62fb9fac4167faecb9a2d13bb0c43632e2a3b1bb67077de5c395c26c9dc24d6",
+          "kind": "single-runtime-platform-index",
+          "platform": "linux/amd64",
+          "platformManifestDigest": "sha256:e2eef7c14e15c88d058645688fee8744a4ec64d7e3765bb1010f68577046963a"
+        },
+        "reference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:030eb8350d54eeaf2d99524f65f5d588874123150bfd7a4a47f24b6118734072",
+        "role": "reference-consumer"
+      }
+    ],
+    "originalLossyClientRefusals": 5,
+    "passed": true,
+    "preparationCount": 5,
+    "releaseQualification": false,
+    "scanCorrespondenceTested": false,
+    "scannerExecuted": false,
+    "scannerInstalled": false
+  },
+  "scope": "Actual immutable rawmanifest and preparation regression proof. No scanner/CVE/database/scan-correspondence/fullrelease qualification.",
+  "required_ci_run": 46227849154,
+  "required_ci_status": "IN_PROGRESS",
+  "release_selected": false,
+  "live_changes": false,
+  "production_ready": false,
+  "production_promoted": false
+}

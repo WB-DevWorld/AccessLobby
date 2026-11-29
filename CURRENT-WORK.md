@@ -1,3 +1,15 @@
+## Native raw-reader component qualified — 2026-11-29T05:15:32Z
+
+PR93 exactheadcd0a0bf receives36passing unit tests, actual canonicalclock validation and all5real immutable-image preparations with rawindex/child digest, config/platform/aliases and cleanup checks. The independent source and component-scope reviews pass. [Actual proof](docs/qa/production-readiness-2026-11-28/published-raw-reader-native-qualification.json) explicitly excludes scanning and release acceptance. RequiredCI46227849154 is running; publication remains unqualified. No live/source selection. Latest mission clock is paused for unattendedCIwaiting at this observed timestamp.
+
+## 2026-11-29 UTC — published manifest reader correction
+
+PR92 is merged as92efd83a71f089f21b32117d542f3f89ea105e73, tree82b8ac319b83535e3a2d6c310e601fef12d6245c. Its actual mainCI46224295360, nativeMFA/API/recovery/restore/privateconsole and complete local5image audit pass; theme/WP/publicPWA pass within scope. Actual publisher jobs succeed, but the published audit refuses before scanning because Docker28.0.4's normalized manifest view omits attestation-binding annotations. Checksum-verified artifact and actual5index rawbyte/digest evidence establish the cause in [the diagnostic record](docs/qa/production-readiness-2026-11-28/published-platform-diagnostic.json).
+
+The bounded two-file successor fix f4be63e binds exact raw index/child bytes before unchanged strict JSON/platform/attestation validation. Independent finite source review passes; actual unit/native component, final sourceCI/publication and published-image audit remain required. No release is selected. Earlier timestamped entries below preserve historical results. Current shared [clock](docs/production-readiness/active-work.json) and [60-package ledger](docs/production-readiness/task-ledger.json) preserve observed intervals and all original definitions; parallel effort counts once, unattended waits are excluded.
+
+Cursor alone serializes live operations via the bounded batches. Preserve existing grants, realm/SMTP/token/WordPress settings and accepted fixtures. Actual host/privateIAM, humanMFA/independent recovery, off-host recovery/schedules/monitoring and liveconsumer acceptance remain open. Separate production promotion stays deferred under current owner scope. No new generic permission is needed.
+
 ## 72-active-hour mission: integrated implementation and qualified-release hold — 2026-11-28 UTC
 
 The owner gave standing execution authorization and then directed finalizing the existing AccessLobby/Cursor setup. The complete brief was read; all60 original work-package definitions and a single union-of-active-intervals72hour clock are persisted in [the canonical mission](docs/production-readiness/README.md). Earlier history, waits and unknown intervals are excluded; parallel workers count once.
