@@ -451,12 +451,24 @@ class PublishedImages:
         value = scanner.parse_json(self.audit.docker("image", "inspect", "--format", "{{json .Descriptor}}", reference)[1])
         pulled_descriptor(value, raw, expected_digest)
 
-    def require_containerd(self):
+    def driver_types(self):
         status = scanner.parse_json(self.audit.docker("info", "--format", "{{json .DriverStatus}}")[1])
         scanner.require(isinstance(status, list) and len(status) <= 32
             and all(isinstance(item, list) and len(item) == 2
-                    and all(isinstance(part, str) and len(part) <= 1024 for part in item) for item in status)
-            and ["driver-type", "io.containerd.snapshotter.v1"] in status, "published_image_model_unqualified")
+                    and all(isinstance(part, str) and len(part) <= 1024 for part in item) for item in status),
+            "published_image_model_unqualified")
+        return [item for item in status if item[0] == "driver-type"]
+
+    def require_containerd(self):
+        scanner.require(self.driver_types() == [["driver-type", "io.containerd.snapshotter.v1"]],
+                        "published_image_model_unqualified")
+
+    def require_classic(self, reference, image_id):
+        scanner.require(self.driver_types() == [], "published_image_model_unqualified")
+        values = scanner.parse_json(self.audit.docker("image", "inspect", reference)[1])
+        scanner.require(isinstance(values, list) and len(values) == 1 and isinstance(values[0], dict)
+            and values[0].get("Id") == image_id and values[0].get("Descriptor") is None,
+            "published_image_model_unqualified")
 
     def prepare(self, digests):
         scanner.require(self.audit.docker("info", "--format", "{{.OSType}}")[1] == b"linux\n"
@@ -485,7 +497,9 @@ class PublishedImages:
             self.docker("image", "pull", "--platform", "linux/amd64", "--quiet", reference, timeout=360)
             image_id = self.inspect_reference(reference)
             identity_model = "classic-config-digest"
-            if image_id != manifest["configDigest"]:
+            if image_id == manifest["configDigest"]:
+                self.require_classic(reference, image_id)
+            else:
                 scanner.require(image_id == digests[role], "published_image_identity_invalid")
                 self.require_containerd()
                 self.inspect_descriptor(reference, root_raw, digests[role], image_id)

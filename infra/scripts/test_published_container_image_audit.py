@@ -344,10 +344,15 @@ class FakeScan:
             values = sorted(set(self.entries.values())) if "--quiet" in args else sorted(self.entries)
             return 0, ("\n".join(values) + ("\n" if values else "")).encode(), b""
         if args[:2] == ("image", "inspect"):
-            reference, fmt = args[-1], args[3]
+            reference, fmt = args[-1], args[3] if args[2] == "--format" else None
             if reference not in self.entries:
                 return 1, b"", b"private error discarded"
             selected = reference.rsplit("@", 1)[-1]
+            if fmt is None:
+                value = {"Id": self.entries[reference]}
+                if self.model == "containerd" or selected in self.descriptor_overrides:
+                    value["Descriptor"] = self.descriptor_overrides.get(selected, self.descriptors[reference])
+                return 0, json.dumps([value]).encode(), b""
             if fmt == "{{.Id}}":
                 return 0, (self.entries[reference] + "\n").encode(), b""
             if fmt == "{{json .RepoDigests}}":
@@ -450,6 +455,54 @@ class FullSourceFlowTests(unittest.TestCase):
                 value.cleanup()
                 self.assertEqual(scan.entries, {})
                 self.assertFalse(value.auth.exists())
+
+    def test_classic_absent_or_null_descriptor_is_unambiguous(self):
+        for explicit_null in (False, True):
+            with self.subTest(explicit_null=explicit_null), tempfile.TemporaryDirectory() as folder:
+                scan = FakeScan(folder)
+                if explicit_null:
+                    scan.descriptor_overrides[scan.root_digest] = None
+                scan.driver_status = [["Backing Filesystem", "extfs"], ["Supports d_type", "true"]]
+                value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
+                mapping = value.prepare({role: scan.root_digest for role in audit.scanner.ROLES})
+                self.assertTrue(all(item["imageId"] == IMAGE and item["imageIdModel"] == "classic-config-digest" for item in mapping))
+                value.cleanup()
+                self.assertEqual(scan.entries, {})
+
+    def test_classic_config_id_refuses_nonnull_descriptor_or_containerd_profile(self):
+        cases = (("classic", {}), ("classic", False), ("classic", {"digest": DIGEST}),
+                 ("containerd", None), ("containerd", {}), ("containerd", "valid_descriptor"))
+        for model, descriptor in cases:
+            with self.subTest(model=model, descriptor=descriptor), tempfile.TemporaryDirectory() as folder:
+                scan = FakeScan(folder, model=model)
+                scan.pulled_ids[scan.root_digest] = IMAGE
+                scan.descriptor_overrides[scan.root_digest] = ({"digest": scan.root_digest,
+                    "mediaType": "application/vnd.oci.image.index.v1+json", "size": len(scan.index_raw)}
+                    if descriptor == "valid_descriptor" else descriptor)
+                value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
+                with self.assertRaisesRegex(audit.scanner.Refusal, "published_image_model_unqualified"):
+                    value.prepare({role: scan.root_digest for role in audit.scanner.ROLES})
+                self.assertEqual(value.aliases, [])
+                value.cleanup()
+                self.assertEqual(scan.entries, {})
+                self.assertFalse(value.auth.exists())
+
+    def test_driver_type_rows_refuse_duplicate_conflicting_and_malformed_models(self):
+        accepted = ["driver-type", "io.containerd.snapshotter.v1"]
+        for status in ([accepted, accepted], [accepted, ["driver-type", "unreviewed.snapshotter"]],
+                       [accepted, ["driver-type"]], [accepted, {"driver-type": "io.containerd.snapshotter.v1"}],
+                       [["driver-type", "unreviewed.snapshotter"]], None):
+            for model in ("classic", "containerd"):
+                with self.subTest(status=status, model=model), tempfile.TemporaryDirectory() as folder:
+                    scan = FakeScan(folder, model=model)
+                    scan.driver_status = status
+                    value = audit.PublishedImages(scan, SECRET, "github-actions[bot]")
+                    with self.assertRaisesRegex(audit.scanner.Refusal, "published_image_model_unqualified"):
+                        value.prepare({role: scan.root_digest for role in audit.scanner.ROLES})
+                    self.assertEqual(value.aliases, [])
+                    value.cleanup()
+                    self.assertEqual(scan.entries, {})
+                    self.assertFalse(value.auth.exists())
 
     def test_containerd_child_repo_digest_platform_and_alias_remain_bound(self):
         for case in ("child_repo_digest", "child_platform", "alias"):
