@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.private-browser-diagnostic-continuation.v1",
-  "as_of": "2026-11-29T09:22:13Z",
+  "as_of": "2026-11-29T09:27:13Z",
   "source": {
     "sha": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
     "tree": "ac7887ce27b74dcfedb0af86b768874c6a002708"
@@ -165,7 +165,68 @@
       "newFullTestsExecutedByReviewer": false,
       "liveChanges": false
     },
-    "execution": "QUEUED; no outcome claimed"
+    "execution": {
+      "result": "PASS",
+      "run": 46247024244,
+      "job": 141296359530,
+      "actualUnitCases": "Fivebrowserprivacy/classificationcasesranPASS inNode",
+      "actualResults": [
+        {
+          "contract": "accesslobby.private-observer-image.v1",
+          "imageId": "sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791",
+          "imageSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+          "ociRevisionLabelPresent": false,
+          "publicationArchiveSha256Verified": "sha256:3d01bf56dc3a09a1659bd2ac8940a600d86af38abd93ab4d764a256d45567e32",
+          "publicationManifestSha256": "d1718632c645bd7f18229a032d1f8c7f3ce2fa5663c68120370da192a5a180d6",
+          "reference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791",
+          "registryAuthRemoved": true,
+          "releaseQualified": false,
+          "scope": "diagnostic fixture only"
+        },
+        {
+          "contract": "accesslobby.private-iam-native.v1",
+          "passed": true,
+          "ownedResourcesCleaned": true
+        },
+        {
+          "browserObservations": {
+            "consoleAsset": true,
+            "foreignOrigin": false,
+            "masterAuthentication": true,
+            "tlsFailure": false
+          },
+          "browserSubstep": "login_submitted",
+          "checks": {
+            "authenticatedMasterConsole": true,
+            "browserTlsValidated": true,
+            "canonicalMasterAuthAndAssets": true,
+            "clientCreated": false,
+            "clientCreationControlVisible": true,
+            "consoleSignOut": true,
+            "distinctPublicGatewayLoopbackBinding": true,
+            "fixtureDatabaseReady": true,
+            "importFilenameMatchesRealm": true,
+            "nonrootImageConfigAndTrustedTls": true,
+            "nonrootIngressOwnedUnsharedIamUnchanged": true,
+            "ownedResourcesCleaned": true,
+            "publicAfter": true,
+            "publicBefore": true,
+            "realmCreated": false,
+            "realmCreationControlVisible": true,
+            "rootImageConfigAndTrustedTls": true,
+            "rootIngressOwnedUnsharedIamUnchanged": true
+          },
+          "contract": "accesslobby.private-browser-observer-result.v1",
+          "failure": null,
+          "fixtureImageSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+          "fixturePassed": true,
+          "imageScope": "same-source published IAM; unchanged source gateway; diagnostic code adds observations only",
+          "liveChanges": false,
+          "observerCodeSource": "cc9b26ec192e1f8b5fdf24377915ec6d2bccd498",
+          "releaseQualified": false
+        }
+      ]
+    }
   },
   "scope": {
     "sourceFixClaimed": false,
@@ -174,5 +235,15 @@
     "deployed": false,
     "productionReady": false,
     "rootLiveChanges": false
-  }
+  },
+  "conclusion": "Originalfirstnavigationfailureisintermittent; preciseunderlyingcauseunestablished. Observation-onlychangesareNOTacausalfix. Singlefailed-main-jobrerunrequestedwithoriginalfailureevidencepreserved.",
+  "requiredNativeRerun": {
+    "run": 46244050194,
+    "requestedAt": "2026-11-29T09:24:14.216Z",
+    "source": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+    "reason": "Actualsource-bound unchanged-browser-flow observer passed alloriginalguards on same publishedIAM image; one bounded failedjobonly rerun after investigated originalnavigationfailure; no causalfixclaimed",
+    "originalFailureRetained": true,
+    "blindRetry": false
+  },
+  "sameSourceNativeQualificationStatus": "Originalmainfailedprivatefixturehasonefailedjob-onlyrerunrunning. Genuineobservation-onlysame-imagefixturepassedalloriginalguards; originalunderlyingcauseunestablished, no retry/fix acceptance inferred."
 }

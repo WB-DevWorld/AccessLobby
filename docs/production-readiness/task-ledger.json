@@ -1799,7 +1799,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-29T09:22:13Z",
+  "as_of": "2026-11-29T09:27:13Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -1939,6 +1939,26 @@
         "category": "assertion_or_prerequisite_failed",
         "checks": "PriorTLS/ownership/cleanupPASS",
         "cause": "NOT ESTABLISHED"
+      },
+      "secondObserver": {
+        "source": "cc9b26ec192e1f8b5fdf24377915ec6d2bccd498",
+        "run": 46247024244,
+        "job": 141296359530,
+        "actualResult": "PASSalloriginalnativebrowserguards",
+        "observabilityOnly": true,
+        "causalFixClaimed": false
+      },
+      "requiredMainPrivateRerun": {
+        "run": 46244050194,
+        "requestedAt": "2026-11-29T09:24:14.216Z",
+        "source": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+        "reason": "Actualsource-bound unchanged-browser-flow observer passed alloriginalguards on same publishedIAM image; one bounded failedjobonly rerun after investigated originalnavigationfailure; no causalfixclaimed",
+        "originalFailureRetained": true,
+        "blindRetry": false,
+        "attempt": 2,
+        "job": 141297002863,
+        "status": "IN_PROGRESS",
+        "releaseAccepted": false
       }
     },
     "transport_correction": {
