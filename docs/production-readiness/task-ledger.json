@@ -1558,12 +1558,12 @@
       "state": "BLOCKED",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
       "code_result": "Twofile typedclassic/containerd fix7ab frozen; rawroot/runtime/config chain and allsource/platform/scanner/cleanup requirementspreserved. Review001/002 closures sourcechecked; actualexecutionpending.",
-      "ci_result": "PR96all15PASS; exactmergedmain00f verify+nativeIAMPASS; private-consolefailsatfirstbrowsernavigation; actualpublishedfinalapplicationauditnotrun.",
+      "ci_result": "Exactmain00f CI2+Theme+WP PASS; publisherimagesPASS; publishedauditFAILgithub_read_failedbeforefullscan.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Actualsameprofile nativeprobe reproduces old.Id==config assumption refusal and validates root/child/config distinction. No payload vulnerability or unsupportedarchitecture is inferred.",
-      "remaining_defect": "IdentifyactualprivatebrowsernavigationerrorwithoutrelaxingTLS/await/assertions; qualifyexactmainandpublished5imagesbeforeselection",
-      "next_action": "Runreviewedminimaldiagnosticagainstexactsame-sourceIAM, implementonlyevidence-provenfixandactualnegativeguardregressions; newnormalPR/CI/publishedqualification.",
+      "remaining_defect": "EstablishfailedGitHubAPIreadstage/category, finishactualstrict5publishedimageauditandartifactverification; no source/live selectionyet.",
+      "next_action": "Readactualfinalpublishedauditandboundarchives, preserveoriginalfailure/newrequiredpass provenance, selectonlyexactqualifiedsource/digests; host/human/offhost/monitorproofseparate.",
       "active_worker_interval_ids": [
         "published-image-audit-0001",
         "/root-0053",
@@ -1578,7 +1578,7 @@
         "root-published-digest-failure-triage",
         "root-final-published-failure-triage"
       ],
-      "delivery_state": "MAIN_PRIVATE_BROWSER_FAILURE_HOLD",
+      "delivery_state": "PUBLISHED_PROVENANCE_READ_FAILURE_HOLD",
       "state_scope": "Finalreleasecandidate onhold for confirmedsourcecorrections; actual1b58 CI/imageproof isPASSwithinrecordedscope",
       "next_execution_owner": "/root",
       "execution_dependencies": [
@@ -1684,18 +1684,18 @@
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
       "code_result": "PASS (local scope): Implemented and revalidated genuine authority/expiry/query-isolation/toolchain/retention/no-JS/rendering defects; no guard weakened.",
-      "ci_result": "PR96all15PASS; exactmergedmain00f verify+nativeIAMPASS; private-consolefailsatfirstbrowsernavigation; actualpublishedfinalapplicationauditnotrun.",
+      "ci_result": "Exactmain00f CI2+Theme+WP PASS; publisherimagesPASS; publishedauditFAILgithub_read_failedbeforefullscan.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Implemented and revalidated genuine authority/expiry/query-isolation/toolchain/retention/no-JS/rendering defects; no guard weakened.",
-      "remaining_defect": "IdentifyactualprivatebrowsernavigationerrorwithoutrelaxingTLS/await/assertions; qualifyexactmainandpublished5imagesbeforeselection",
-      "next_action": "Runreviewedminimaldiagnosticagainstexactsame-sourceIAM, implementonlyevidence-provenfixandactualnegativeguardregressions; newnormalPR/CI/publishedqualification.",
+      "remaining_defect": "EstablishfailedGitHubAPIreadstage/category, finishactualstrict5publishedimageauditandartifactverification; no source/live selectionyet.",
+      "next_action": "Readactualfinalpublishedauditandboundarchives, preserveoriginalfailure/newrequiredpass provenance, selectonlyexactqualifiedsource/digests; host/human/offhost/monitorproofseparate.",
       "active_worker_interval_ids": [
         "scanner-unversioned-inventory-source8",
         "api-production-packaging-1",
         "api-production-packaging-2"
       ],
-      "delivery_state": "MAIN_PRIVATE_BROWSER_FAILURE_HOLD",
+      "delivery_state": "PUBLISHED_PROVENANCE_READ_FAILURE_HOLD",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
@@ -1799,7 +1799,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-29T09:27:13Z",
+  "as_of": "2026-11-29T09:40:05Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -1809,9 +1809,9 @@
     "merged_source": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
     "merged_tree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
     "main_ci_run": 46244050194,
-    "allMainCiJobs": "HOLD: verify + iam-smoke PASS; private-iam-console trusted_browser FAILURE",
+    "allMainCiJobs": "PASS attempt2: genuineprivatejobrerun; originalverify/nativecarriedwithidenticalexecutiontimings/steps",
     "allMainTheme": "PASS",
-    "actual_same_source_published_audit": "NOT RUN: application publisher gated by failed main private-console",
+    "actual_same_source_published_audit": "FAILgithub_read_failedbeforeimageaudit",
     "appPublisher": null,
     "iamPublisher": {
       "run": 46244666914,
@@ -1915,7 +1915,7 @@
       "head": "310fdf223d497ff2ab12bb59d7bc3a1730458e70",
       "reviewedCheckout": "d25ed49312438c8b6a728d310a57edf8b2c0baab",
       "headChecks": "15/15PASS",
-      "mainCI": "HOLD: verify + iam-smoke PASS; private-iam-console trusted_browser FAILURE",
+      "mainCI": "PASS attempt2: genuineprivatejobrerun; originalverify/nativecarriedwithidenticalexecutiontimings/steps",
       "mainCiRun": 46244050194,
       "mainThemeRun": 46244050217,
       "mainWordPressRun": 46244050280,
@@ -1929,7 +1929,7 @@
         "cause": "NOT ESTABLISHED",
         "ownedCleanup": true
       },
-      "newBoundaryDiagnostics": "Firstgenuineobserverreproducedinitialpage.goto failure withsamepublishedIAM8fbf; boundedsecondobserverdiagnosticsreview/guardclosure inprogress, no causalfixclaimed",
+      "newBoundaryDiagnostics": "Actualsameimageobservation-onlyflowPASS; originalunderlyingnavigationfailureunconfirmed/intermittent, no causalfixclaimed. RequiredoriginalmainprivatejobrerunPASS, allcurrentCIgreen; actualpublishedaudit/archiveverificationpending.",
       "sameSourceIamDiagnosticImage": "ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791",
       "firstObserver": {
         "run": 46245866841,
@@ -1957,8 +1957,24 @@
         "blindRetry": false,
         "attempt": 2,
         "job": 141297002863,
-        "status": "IN_PROGRESS",
-        "releaseAccepted": false
+        "status": "SUCCESS",
+        "releaseAccepted": false,
+        "nativeAndManagerSourceChecks": true
+      },
+      "originalPrivateFailure": {
+        "job": 141287077428,
+        "phase": "trusted_browser",
+        "underlyingCause": "NOT ESTABLISHED",
+        "preserved": true,
+        "sourceChangedBeforeRetry": false
+      },
+      "publication": {
+        "run": 46247771356,
+        "imagesJob": 141298709622,
+        "images": "PASS",
+        "auditJob": 141299188059,
+        "audit": "FAILgithub_read_failed",
+        "exactCause": "NOT ESTABLISHED"
       }
     },
     "transport_correction": {
@@ -1988,7 +2004,7 @@
         "checkout": "d25ed49312438c8b6a728d310a57edf8b2c0baab"
       }
     },
-    "as_of": "2026-11-29T09:20:45Z",
+    "as_of": "2026-11-29T09:35:16Z",
     "historic_qualified_source": {
       "sha": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
       "tree": "0e67bb62821860142326d4f32e4dbe36b489e301",

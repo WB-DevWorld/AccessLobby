@@ -1,0 +1,8 @@
+{
+  "result": "PASS_SOURCE_ONLY",
+  "source": "2c06a7680af4ffd4deb899a63e7d8cedfba2ff7d",
+  "tree": "1ce3f81a6528c670a270ad2d68412096d501f2ce",
+  "blob": "a9ea06effb56f80c9293100e0bc4870c345b9829",
+  "reviewer": "/root/final_receipt_review",
+  "scope": "Strictoriginal+carried+freshprivateattempt binding; unchanged bounded artifact/download/ZIP/native/image/scanner/mapping/cleanup; no actualexecution or acceptance claimed"
+}

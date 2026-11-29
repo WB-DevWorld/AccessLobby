@@ -1,0 +1,15 @@
+{
+  "reviewedSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "reviewer": "/root/final_operations_review",
+  "scope": "ExistingqualifiedCMSformatandindependentrecoverycustody; WindowsactualcompatibilityNOTQUALIFIED",
+  "basis": [
+    "production-operations.md:5,15,34,38,88",
+    "backup.py:78–97",
+    "test_operations.py:129–135,182–196"
+  ],
+  "allowsDedicatedRecipientPreparation": true,
+  "requiresRealBinaryTamperAndRestoreProof": true,
+  "noNewCryptoScheme": true,
+  "testsExecutedByReviewer": false,
+  "liveChanges": false
+}

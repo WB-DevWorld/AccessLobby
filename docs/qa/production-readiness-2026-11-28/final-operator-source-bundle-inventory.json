@@ -1,0 +1,342 @@
+{
+  "contract": "accesslobby.qualified-operator-source-bundle.v1",
+  "sourceSha": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "sourceTree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+  "selectionStatus": "SOURCE_INVENTORIED_FINAL_ARTIFACT_SELECTION_PENDING",
+  "hashAlgorithm": "Git object SHA-1; not a per-file SHA-256 projection",
+  "checkoutMustBeExactCleanImmutableSource": true,
+  "files": [
+    {
+      "path": "compose.dokploy.yaml",
+      "mode": "100644",
+      "gitBlobSha1": "53366ae12a418b690f8502b3120ea4888bebdeb8",
+      "bytes": 4868
+    },
+    {
+      "path": "infra/compose.production.yaml",
+      "mode": "100644",
+      "gitBlobSha1": "a4c959f4c15d6079eebad3284f9bfe5f21bfe999",
+      "bytes": 3643
+    },
+    {
+      "path": "infra/scripts/staging_preflight.py",
+      "mode": "100644",
+      "gitBlobSha1": "8f50daf2ee0e8c5f949459a49d98f392e722e8e7",
+      "bytes": 12771
+    },
+    {
+      "path": "infra/scripts/inspect_staging_runtime.py",
+      "mode": "100644",
+      "gitBlobSha1": "50d5c0b87fb37c87348c3d8f980f9f3bc7aa35b5",
+      "bytes": 10896
+    },
+    {
+      "path": "infra/scripts/pwa_staging_preflight.py",
+      "mode": "100644",
+      "gitBlobSha1": "92d091b3adddd8fbea7048cd6995e5c05a7a4ba6",
+      "bytes": 7464
+    },
+    {
+      "path": "infra/scripts/private-iam-console-check.py",
+      "mode": "100644",
+      "gitBlobSha1": "b2ed697658e863601c0133029904413ce04d5452",
+      "bytes": 17566
+    },
+    {
+      "path": "infra/private-iam/render.py",
+      "mode": "100644",
+      "gitBlobSha1": "e90041d68ce5f4f094aa3b5d7a09026ee399e191",
+      "bytes": 12189
+    },
+    {
+      "path": "infra/private-iam/materialize-certificate.py",
+      "mode": "100644",
+      "gitBlobSha1": "dca786ccc4ffe9478190acc25d6deff92cb11113",
+      "bytes": 19001
+    },
+    {
+      "path": "infra/private-iam/manager_source.py",
+      "mode": "100644",
+      "gitBlobSha1": "60451358a21523353aa9744b8badb6ac33adb251",
+      "bytes": 16942
+    },
+    {
+      "path": "infra/private-iam/diagnose_manager_source.py",
+      "mode": "100644",
+      "gitBlobSha1": "0aa3f92d3db0dc93aedcc9dd830116762bed09a4",
+      "bytes": 12458
+    },
+    {
+      "path": "infra/private-iam/privileged_mfa.py",
+      "mode": "100644",
+      "gitBlobSha1": "7eaa1d1ee00cf1a658e73105091bc50550fc49e6",
+      "bytes": 33468
+    },
+    {
+      "path": "infra/private-iam/connect-proxy.mjs",
+      "mode": "100644",
+      "gitBlobSha1": "a30c15934974fe58787d0f8c1fc88f7659fcee98",
+      "bytes": 4002
+    },
+    {
+      "path": "infra/scripts/private-client-token.mjs",
+      "mode": "100644",
+      "gitBlobSha1": "3c95ce321f592dc2abb193b22829bc8bf46d36de",
+      "bytes": 6371
+    },
+    {
+      "path": "infra/operations/backup.py",
+      "mode": "100644",
+      "gitBlobSha1": "a12efa27926dc3ace20de686e972e38730e48e08",
+      "bytes": 8685
+    },
+    {
+      "path": "infra/operations/monitor.py",
+      "mode": "100644",
+      "gitBlobSha1": "9555b78a43c1fae6c8a5ed926619267fd0b0aec4",
+      "bytes": 14967
+    },
+    {
+      "path": "infra/operations/ops_core.py",
+      "mode": "100644",
+      "gitBlobSha1": "fa70370c2de63d75719faedf52693739182b5e80",
+      "bytes": 9491
+    },
+    {
+      "path": "infra/operations/s3_store.py",
+      "mode": "100644",
+      "gitBlobSha1": "72ce6601f5d5c49be90c339ae43d8cbc5753ecdb",
+      "bytes": 10477
+    },
+    {
+      "path": "apps/api/src/migrate.ts",
+      "mode": "100644",
+      "gitBlobSha1": "7369c49425a5e792cfaad9f6d5a1360016f1b013",
+      "bytes": 1295
+    },
+    {
+      "path": "apps/api/src/manage-operator.ts",
+      "mode": "100644",
+      "gitBlobSha1": "d7353a08c71627024a121cf82a5e03b1c8779b1c",
+      "bytes": 3377
+    },
+    {
+      "path": "apps/api/src/activation-worker.ts",
+      "mode": "100644",
+      "gitBlobSha1": "38407b6f48e607d3f7350efab0791ddac29f8f16",
+      "bytes": 4757
+    },
+    {
+      "path": "apps/api/src/provision-app.ts",
+      "mode": "100644",
+      "gitBlobSha1": "9de2c362e8eabc00ac33f7213fdac126d1dc7a29",
+      "bytes": 11784
+    },
+    {
+      "path": "apps/api/src/suspend-app.ts",
+      "mode": "100644",
+      "gitBlobSha1": "70d33f82203d7e0366999e07adb903e63498f839",
+      "bytes": 5122
+    },
+    {
+      "path": "apps/api/src/invalidate-person-authentication-cli.ts",
+      "mode": "100644",
+      "gitBlobSha1": "1aa9ea6490fe2e748394cd4f14d79d9f5ad0e1a2",
+      "bytes": 941
+    },
+    {
+      "path": "apps/api/Dockerfile",
+      "mode": "100644",
+      "gitBlobSha1": "b2050084431c413139a6272bbc0083332d40b859",
+      "bytes": 1632
+    },
+    {
+      "path": "apps/api/package.json",
+      "mode": "100644",
+      "gitBlobSha1": "bd9f94c8d49ec7ee2ba501ab4c2d3d6965e6cc78",
+      "bytes": 728
+    },
+    {
+      "path": "package.json",
+      "mode": "100644",
+      "gitBlobSha1": "5e6e99fbacf4f7958cbea0429068dd5e3cf93c34",
+      "bytes": 281
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "mode": "100644",
+      "gitBlobSha1": "e680256287eede841d16add3b62cd3725190d19e",
+      "bytes": 281
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "mode": "100644",
+      "gitBlobSha1": "8d61e55dd13521ddb1146eb3a7f883435b30d9e3",
+      "bytes": 60765
+    },
+    {
+      "path": "docs/runbooks/private-iam-certificate-materialization.md",
+      "mode": "100644",
+      "gitBlobSha1": "5543be3098aea022c24ea7cb321c64f7aeef3d5c",
+      "bytes": 13446
+    },
+    {
+      "path": "docs/runbooks/private-iam-console.md",
+      "mode": "100644",
+      "gitBlobSha1": "3e725a65c9485671585bd6e443a34ed22b01b3c0",
+      "bytes": 27157
+    },
+    {
+      "path": "docs/runbooks/privileged-mfa.md",
+      "mode": "100644",
+      "gitBlobSha1": "6ee582e27feaaa5d3b80a78ea7c24e8e6ddbda74",
+      "bytes": 20743
+    },
+    {
+      "path": "docs/runbooks/production-operations.md",
+      "mode": "100644",
+      "gitBlobSha1": "4f05969fa3c522da128d6dcc5d0c31cf64a1bfea",
+      "bytes": 19768
+    },
+    {
+      "path": "docs/runbooks/recovery.md",
+      "mode": "100644",
+      "gitBlobSha1": "3335a58927a730042e4c7533b0df739a712691d6",
+      "bytes": 1296
+    },
+    {
+      "path": "docs/runbooks/deployment.md",
+      "mode": "100644",
+      "gitBlobSha1": "bf05044027fbe94cc2411e96a9b079f401de4bb0",
+      "bytes": 3748
+    },
+    {
+      "path": "docs/runbooks/iam-security-upgrade.md",
+      "mode": "100644",
+      "gitBlobSha1": "8634bae1a1e3f82b03b620e263749def60f45605",
+      "bytes": 5316
+    },
+    {
+      "path": "docs/runbooks/operator-round-2.md",
+      "mode": "100644",
+      "gitBlobSha1": "d653c617524fd895dbc21604073946fc265a3c50",
+      "bytes": 6575
+    },
+    {
+      "path": "docs/runbooks/operator-round-5.md",
+      "mode": "100644",
+      "gitBlobSha1": "4cd77c3214abb5e85cb20d441a171168f3364d51",
+      "bytes": 5102
+    },
+    {
+      "path": "infra/operations/accesslobby-backup-configuration.timer",
+      "mode": "100644",
+      "gitBlobSha1": "23902a2f29222982b68180d67928468d7567722f",
+      "bytes": 229
+    },
+    {
+      "path": "infra/operations/accesslobby-backup-iam.timer",
+      "mode": "100644",
+      "gitBlobSha1": "45e30dea734024bf9fe5f19657685aa98de15a23",
+      "bytes": 199
+    },
+    {
+      "path": "infra/operations/accesslobby-backup-identity.timer",
+      "mode": "100644",
+      "gitBlobSha1": "7cb9dc22edac208b3e2628f34cb4d9741034bdd9",
+      "bytes": 209
+    },
+    {
+      "path": "infra/operations/accesslobby-backup@.service",
+      "mode": "100644",
+      "gitBlobSha1": "e2e8f270bbfa39661ec273f70de44f672c31904a",
+      "bytes": 912
+    },
+    {
+      "path": "infra/operations/accesslobby-external-monitor.service",
+      "mode": "100644",
+      "gitBlobSha1": "062e5bcdca69eeec322c340d5724d6de9bf855d8",
+      "bytes": 891
+    },
+    {
+      "path": "infra/operations/accesslobby-external-monitor.timer",
+      "mode": "100644",
+      "gitBlobSha1": "10731faccf25789a2a5a0807b5918f79f30078cd",
+      "bytes": 204
+    },
+    {
+      "path": "infra/operations/accesslobby-monitor.service",
+      "mode": "100644",
+      "gitBlobSha1": "0e93d7bd65cae86476b8e2ad3ad12ec5c3ef3f85",
+      "bytes": 867
+    },
+    {
+      "path": "infra/operations/accesslobby-monitor.timer",
+      "mode": "100644",
+      "gitBlobSha1": "283994751059cc2e0e313e8e1795e5f263163788",
+      "bytes": 191
+    }
+  ],
+  "supportTrees": [
+    {
+      "path": "infra/private-iam",
+      "gitTreeSha1": "9888ab386ffabd0cebf125189ab867406a83524d"
+    },
+    {
+      "path": "infra/operations",
+      "gitTreeSha1": "0fa46e7f5e367225efc93e7c47f34dda78b0837c"
+    },
+    {
+      "path": "apps/api/src",
+      "gitTreeSha1": "1b1b94e7bbbf7f1ef9d0024c0fcc0151b01f56ff"
+    },
+    {
+      "path": "apps/api/migrations",
+      "gitTreeSha1": "ce02303222e4334de9a45788b6268ea9df2f3cf6"
+    },
+    {
+      "path": "infra/iam-gateway",
+      "gitTreeSha1": "cdc8d4b9328be0cfd7ff60063ad1e9e6f3a05a4e"
+    }
+  ],
+  "compiledCommands": {
+    "containerRole": "api",
+    "mustUseSelectedImmutableApiDigest": true,
+    "pathsAreSourceEntrypointsNotHostExecution": true,
+    "activationWorker": "dist/activation-worker.js; one-job --next --token-stdin or --job JOB_UUID --token-stdin",
+    "invalidateAuthentication": "dist/invalidate-person-authentication-cli.js; protected --request file; no person identifier/reference in argv"
+  },
+  "legacyMetadataPair": {
+    "qualifiedSource": "3ac2df7db0131b7f5c9fedce7b6b574d5b1f3891",
+    "qualifiedTree": "99f520abb5a344bae97dec365af299468656adc3",
+    "currentFilesByteEquivalent": true,
+    "files": [
+      {
+        "path": "infra/private-iam/manager_source.py",
+        "mode": "100644",
+        "gitBlobSha1": "60451358a21523353aa9744b8badb6ac33adb251",
+        "bytes": 16942
+      },
+      {
+        "path": "infra/private-iam/diagnose_manager_source.py",
+        "mode": "100644",
+        "gitBlobSha1": "0aa3f92d3db0dc93aedcc9dd830116762bed09a4",
+        "bytes": 12458
+      }
+    ]
+  },
+  "constraints": [
+    "Keep neighboring Python imports together; directory tree identity includes tests and does not authorize installing all files",
+    "private-client-token.mjs is not copied into the API image; supply the exact selected helper and matching API jose dependency/layout context per runbook",
+    "Provisioning/MFA helpers and audience/scope target Keycloak26.8.2; stop/drain workers until coordinated engine/helper transition completes",
+    "Temporary provisioning roles include realm-wide manage-realm; one-job scope is a trusted-runner restriction, not an engine-enforced one-app token",
+    "Host Python tools need standard library; backup additionally needs PG17 pg_dump/pg_restore/psql and OpenSSL; runtime inspection needs supported Docker",
+    "No automatic live restore entrypoint: use selected recovery/upgrade runbooks and corresponding isolated stores; never point old engine at upgraded IAM database",
+    "API/web reversal is web before API; old receipt cookies require fresh sign-in; source compatibility is not production-safe fallback qualification",
+    "No disposable CI/live-smoke/rollback rehearsal harness is a live operator entrypoint",
+    "Protected configuration/credentials/certificates/key material/storage inputs are external and excluded",
+    "Keep OPERATOR_MFA_REQUIRED=false until actual human enrollment and independent recovery qualify"
+  ],
+  "testsExecutedByInventoryReviewer": false,
+  "liveChanges": false
+}

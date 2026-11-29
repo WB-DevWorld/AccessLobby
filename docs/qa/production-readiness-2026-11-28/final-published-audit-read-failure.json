@@ -1,0 +1,40 @@
+{
+  "contract": "accesslobby.final-published-audit-read-failure.v1",
+  "as_of": "2026-11-29T09:40:05Z",
+  "sourceSha": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "sourceTree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+  "publisherRun": 46247771356,
+  "publisherAttempt": 1,
+  "imagesJob": {
+    "id": 141298709622,
+    "result": "PASS"
+  },
+  "auditJob": {
+    "id": 141299188059,
+    "result": "FAIL",
+    "declaredReason": "github_read_failed",
+    "observedAt": "2026-11-29T09:37:12.9842875Z"
+  },
+  "failedArtifact": {
+    "id": 15305255500,
+    "name": "accesslobby-published-container-image-audit",
+    "bytes": 368,
+    "archiveSha256": "5edcaac57a699fd40a21c86ee250ed18d2a83601f48fe18d2b64aabbf2c55a7b",
+    "status": "METADATA_OBSERVED; archive not independently read yet"
+  },
+  "confirmed": [
+    "Actual main CI2/Theme/WordPress PASS; unchanged source after originalprivatefailure",
+    "ActualpublishingimagesjobPASS",
+    "Auditreports github_read_failed before scannerconstructed; no fullscan result produced",
+    "Scannertemporarysource/modulecache/compiler cleanupPASS"
+  ],
+  "unknown": [
+    "ExactGitHubAPIrequestfamily and HTTP/network errorcategory",
+    "Any vulnerability/coverage result for this finalpublishedset"
+  ],
+  "next": "Directread-onlyobserverusingunmodifiedhelperAPIclients on exactpublishedcontextIDs, fixederrorcategories only; no fakeworkflow_run event or releaseacceptance",
+  "guardsChanged": false,
+  "sourceFixClaimed": false,
+  "releaseSelected": false,
+  "liveChanges": false
+}
