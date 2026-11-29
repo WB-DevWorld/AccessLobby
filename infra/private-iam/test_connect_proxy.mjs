@@ -113,6 +113,57 @@ test('failure evidence retains categories and never exception/log contents', () 
   assert.equal(errorCategory({ code: secret, category: secret, message: secret }), 'assertion_or_prerequisite_failed');
 });
 
+
+test('browser failures retain fixed categories without authenticated request or launch details', () => {
+  const privateValue = 'PRIVATE_BROWSER_DIAGNOSTIC_CANARY';
+  const privateUrl = 'https://iam.example.test/callback?code=' + privateValue + '&state=' + privateValue;
+  const detail = privateUrl + '\nCookie: ' + privateValue + '\nPassword: ' + privateValue + '\n/home/private/' + privateValue;
+  const timeout = new Error('locator.waitFor: Timeout60000ms exceeded\n' + detail);
+  timeout.name = 'TimeoutError';
+  const categories = [errorCategory(timeout)];
+  assert.equal(categories[0], 'playwright_timeout');
+  for (const [marker, expected] of [
+    ['ERR_CERT_AUTHORITY_INVALID', 'browser_certificate_authority_invalid'],
+    ['ERR_CERT_COMMON_NAME_INVALID', 'browser_certificate_name_invalid'],
+    ['ERR_CERT_DATE_INVALID', 'browser_certificate_date_invalid'],
+    ['ERR_CERT_INVALID', 'browser_certificate_invalid'],
+    ['ERR_SSL_PROTOCOL_ERROR', 'browser_tls_protocol_error'],
+    ['ERR_SSL_VERSION_OR_CIPHER_MISMATCH', 'browser_tls_version_or_cipher_mismatch'],
+    ['ERR_PROXY_CONNECTION_FAILED', 'browser_proxy_connection_failed'],
+    ['ERR_TUNNEL_CONNECTION_FAILED', 'browser_tunnel_connection_failed'],
+    ['ERR_CONNECTION_REFUSED', 'browser_connection_refused'],
+    ['ERR_CONNECTION_RESET', 'browser_connection_reset'],
+    ['ERR_CONNECTION_CLOSED', 'browser_connection_closed'],
+    ['ERR_CONNECTION_TIMED_OUT', 'browser_connection_timed_out'],
+    ['ERR_TIMED_OUT', 'browser_timed_out'],
+    ['ERR_NAME_NOT_RESOLVED', 'browser_name_not_resolved'],
+    ['ERR_INTERNET_DISCONNECTED', 'browser_internet_disconnected'],
+  ]) {
+    const category = errorCategory(new Error('page.goto: net::' + marker + ' at ' + detail));
+    categories.push(category);
+    assert.equal(category, expected);
+  }
+  const serialized = JSON.stringify(categories);
+  for (const forbidden of [privateValue, privateUrl, 'code=', 'state=', 'Cookie:', 'Password:', '/home/private/', 'iam.example.test']) {
+    assert.equal(serialized.includes(forbidden), false);
+  }
+});
+
+test('browser diagnostics refuse unknown or unbounded markers and preserve existing categories', () => {
+  const privateValue = 'PRIVATE_BROWSER_DIAGNOSTIC_CANARY';
+  for (const error of [
+    { name: privateValue, message: 'net::ERR_' + privateValue },
+    { name: 'TimeoutError' + privateValue, message: privateValue },
+    { message: 'ERR_CERT_AUTHORITY_INVALID ' + privateValue },
+    { message: 'x'.repeat(8192) + 'net::ERR_CERT_AUTHORITY_INVALID' },
+    { message: 'net::ERR_UNRECOGNIZED at ' + privateValue + ' net::ERR_CERT_AUTHORITY_INVALID' },
+    { message: { toString: () => 'net::ERR_CERT_AUTHORITY_INVALID ' + privateValue } },
+  ]) assert.equal(errorCategory(error), 'assertion_or_prerequisite_failed');
+  assert.equal(errorCategory({ code: 'ERR_ASSERTION', name: 'TimeoutError', message: privateValue }), 'assertion_failed');
+  assert.equal(errorCategory({ code: 'ECONNREFUSED', message: 'net::ERR_CERT_AUTHORITY_INVALID ' + privateValue }), 'econnrefused');
+  assert.equal(errorCategory({ category: 'command_timeout', message: privateValue }), 'command_timeout');
+});
+
 test('exact Keycloak26.7.4 import mismatch retains a precise safe cause', () => {
   const secret = 'PRIVATE_PASSWORD_CANARY_DO_NOT_PUBLISH';
   const log = `ERROR: Failed to start server in (production) mode\nERROR: File name / realm name mismatch. fixture-realm.json, contains realm ${secret}. File name should be ${secret}-realm.json\njava.lang.IllegalStateException: ${secret} /private/path?code=${secret}\nKC-SERVICES0050`;

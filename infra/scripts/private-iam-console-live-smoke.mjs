@@ -345,18 +345,26 @@ try {
   const rootPort = await availablePort();
   await renderAndStart(rootKey, 'root', rootPort, true);
   phase = 'trusted_browser';
+  const observations = report.browserObservations = { masterAuthentication: false, consoleAsset: false, foreignOrigin: false, tlsFailure: false };
   const browserHome = join(work, 'browser-home');
   const nss = join(browserHome, '.pki/nssdb');
+  report.browserSubstep = 'home_directory';
   await mkdir(browserHome, { mode: 0o700 });
+  report.browserSubstep = 'nss_directory';
   await mkdir(nss, { recursive: true });
+  report.browserSubstep = 'nss_initialize';
   await command('certutil', ['-N', '--empty-password', '-d', `sql:${nss}`]);
+  report.browserSubstep = 'nss_import_ca';
   await command('certutil', ['-A', '-d', `sql:${nss}`, '-t', 'C,,', '-n', 'accesslobby-private-fixture', '-i', join(work, 'ca.crt')]);
+  report.browserSubstep = 'proxy_create';
   helper = await createConnectProxy({ canonicalOrigin, tunnelPort: rootPort });
+  report.browserSubstep = 'chromium_launch';
   browser = await chromium.launch({ headless: true, env: { ...process.env, HOME: browserHome },
     proxy: { server: `http://127.0.0.1:${helper.port}` } });
+  report.browserSubstep = 'context_create';
   const context = await browser.newContext({ locale: 'en-US' });
+  report.browserSubstep = 'page_create';
   const page = await context.newPage();
-  const observations = { masterAuthentication: false, consoleAsset: false, foreignOrigin: false, tlsFailure: false };
   page.on('request', req => {
     const url = new URL(req.url());
     if (['http:', 'https:'].includes(url.protocol) && url.origin !== canonicalOrigin) observations.foreignOrigin = true;
@@ -364,11 +372,17 @@ try {
   });
   page.on('requestfailed', req => { if (/CERT|SSL|TLS/.test(req.failure()?.errorText || '')) observations.tlsFailure = true; });
   page.on('response', res => { const url = new URL(res.url()); if (res.status() === 200 && url.origin === canonicalOrigin && url.pathname.startsWith('/resources/') && /\.(?:js|css)$/.test(url.pathname)) observations.consoleAsset = true; });
+  report.browserSubstep = 'console_navigate';
   await page.goto(`${canonicalOrigin}/admin/master/console/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  report.browserSubstep = 'username_visible';
   await page.locator('#username').waitFor({ state: 'visible', timeout: 60000 });
+  report.browserSubstep = 'username_fill';
   await page.locator('#username').fill('private-fixture-admin');
+  report.browserSubstep = 'password_fill';
   await page.locator('#password').fill(adminPassword);
+  report.browserSubstep = 'login_submit';
   await page.locator('#kc-login').click();
+  report.browserSubstep = 'login_submitted';
   phase = 'realm_controls';
   const manageRealms = page.getByRole('link', { name: 'Manage realms', exact: true });
   await manageRealms.waitFor({ state: 'visible', timeout: 60000 });

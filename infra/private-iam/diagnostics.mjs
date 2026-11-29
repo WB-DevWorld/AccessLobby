@@ -1,10 +1,33 @@
 // Only fixed categories leave this module. Never return raw exception/log text.
+// Playwright errors can contain authenticated URLs and browser logs. Inspect only
+// a bounded message for an exact Chromium marker and return a fixed category.
+const browserNetworkCategories = Object.freeze({
+  ERR_CERT_AUTHORITY_INVALID: 'browser_certificate_authority_invalid',
+  ERR_CERT_COMMON_NAME_INVALID: 'browser_certificate_name_invalid',
+  ERR_CERT_DATE_INVALID: 'browser_certificate_date_invalid',
+  ERR_CERT_INVALID: 'browser_certificate_invalid',
+  ERR_SSL_PROTOCOL_ERROR: 'browser_tls_protocol_error',
+  ERR_SSL_VERSION_OR_CIPHER_MISMATCH: 'browser_tls_version_or_cipher_mismatch',
+  ERR_PROXY_CONNECTION_FAILED: 'browser_proxy_connection_failed',
+  ERR_TUNNEL_CONNECTION_FAILED: 'browser_tunnel_connection_failed',
+  ERR_CONNECTION_REFUSED: 'browser_connection_refused',
+  ERR_CONNECTION_RESET: 'browser_connection_reset',
+  ERR_CONNECTION_CLOSED: 'browser_connection_closed',
+  ERR_CONNECTION_TIMED_OUT: 'browser_connection_timed_out',
+  ERR_TIMED_OUT: 'browser_timed_out',
+  ERR_NAME_NOT_RESOLVED: 'browser_name_not_resolved',
+  ERR_INTERNET_DISCONNECTED: 'browser_internet_disconnected',
+});
+
 export function errorCategory(error) {
   const code = error?.code;
   if (code === 'ERR_ASSERTION') return 'assertion_failed';
   if (['ECONNREFUSED', 'ECONNRESET', 'ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT', 'ENOENT', 'ENOMEM'].includes(code)) return code.toLowerCase();
   if (['DEPTH_ZERO_SELF_SIGNED_CERT', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY', 'ERR_TLS_CERT_ALTNAME_INVALID', 'CERT_HAS_EXPIRED'].includes(code)) return 'tls_certificate_rejected';
   if (error?.category && ['command_timeout', 'command_exit_nonzero', 'command_unavailable'].includes(error.category)) return error.category;
+  if (error?.name === 'TimeoutError') return 'playwright_timeout';
+  const marker = typeof error?.message === 'string' ? /\bnet::(ERR_[A-Z_]+)\b/.exec(error.message.slice(0, 8192))?.[1] : undefined;
+  if (marker && Object.hasOwn(browserNetworkCategories, marker)) return browserNetworkCategories[marker];
   return 'assertion_or_prerequisite_failed';
 }
 
