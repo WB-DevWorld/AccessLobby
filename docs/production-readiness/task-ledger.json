@@ -434,15 +434,15 @@
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
-      "code_result": "Implementedboundedfinalreviewcorrection776e7dd; originalindependentreviewer closesfrozendeltaSOURCE_ONLY; actualnewCIpending",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "code_result": "PASS correctedreceiptcompletion-timeauthandDokployMFAwirewithinrecordedscope; independentclosuresandactualPR95CIall15pass",
+      "ci_result": "PR95head509a/tree4f0485: realnewPGexpiry/SIDregressionspassedunskippedtwice; actualComposeMFApropagationmatrixpassed; all15checksPASS. Exactresultingmaincce75ff qualifiedpublicationpending.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Retained genuine local web/reference receipts and selected own-ending groups; completion/admission/expiry races corrected.",
-      "remaining_defect": "Actualnewsource integration and requiredCI/imagequalification",
+      "remaining_defect": "ExactresultingmainCI/imagequalification thenactualhost/humanacceptance",
       "next_action": "Fresh real groups in two clients; control browser authenticated last with verified remaining validity. End one association, distinguish old denial from quiet new SSO and show stale retry cannot end new authentication.",
       "active_worker_interval_ids": [],
-      "delivery_state": "FINAL_REVIEW_CORRECTED_CI_PENDING",
+      "delivery_state": "PR_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
@@ -919,12 +919,12 @@
       "dependency": [],
       "state": "NOT RUN",
       "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
-      "code_result": "Implementedboundedfinalreviewcorrection776e7dd; originalindependentreviewer closesfrozendeltaSOURCE_ONLY; actualnewCIpending",
-      "ci_result": "PASS exact source15 CI46222414709 and genuine compiledMFA/API/currentDBroles/cutoff/native recovery; complete5image audit PASS. Main mergedsource92efd83 treeidentical; same-source publication/published-digest proof remains pending. Actualhuman/host enforcement remains unobserved.",
+      "code_result": "PASS correctedreceiptcompletion-timeauthandDokployMFAwirewithinrecordedscope; independentclosuresandactualPR95CIall15pass",
+      "ci_result": "PR95head509a/tree4f0485: realnewPGexpiry/SIDregressionspassedunskippedtwice; actualComposeMFApropagationmatrixpassed; all15checksPASS. Exactresultingmaincce75ff qualifiedpublicationpending.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "The deterministic canonical audience-resource fixture omission is corrected and actual genuine MFA/API now passes. Host human enrollment/enforcement/independentrecovery remains unobserved; defaultflagfalse.",
-      "remaining_defect": "Actualnewsource integration and requiredCI/imagequalification",
+      "remaining_defect": "ExactresultingmainCI/imagequalification thenactualhost/humanacceptance",
       "next_action": "Complete final currentimage/publication gates, then Cursor qualifies actual human enrollment/protectedroute/independent recovery before coordinated live enforcement. Retain OPERATOR_MFA_REQUIRED=false until those actual gates pass.",
       "active_worker_interval_ids": [
         "mfa-runtime-45",
@@ -936,7 +936,7 @@
         "native-console-proof-71",
         "native-mfa-audience-triage-fix-15"
       ],
-      "delivery_state": "FINAL_REVIEW_CORRECTED_CI_PENDING",
+      "delivery_state": "PR_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "fullDoD includes actualhuman/protectedhost enforcement and independent recovery",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
@@ -1799,7 +1799,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-29T07:51:29Z",
+  "as_of": "2026-11-29T08:11:49Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -1895,13 +1895,34 @@
         "theme": 46239762003,
         "wordpress": 46239761995,
         "state": "IN_PROGRESS"
-      }
+      },
+      "actualPRCi": "PASSall15",
+      "actualNewPgTests": "Eachnewtestexecutedunskippedtwice",
+      "actualComposerendering": "PASSbothdefinitionsall4cases",
+      "normalMerge": {
+        "sha": "cce75ffae9279c68ddd4444bb47350bd36b4ff32",
+        "tree": "4f0485252905decbca5f83673b3100f710e3ea8b",
+        "pr": 95,
+        "head": "509a943a8fbeac93c22f2d240425e8e2983694d6",
+        "checkout": "b8afb2409d99a8a820594db6461d70a40756c1c0"
+      },
+      "mainCI": "IN_PROGRESS",
+      "releaseSelected": false
     },
     "active_pr": {
       "number": 95,
-      "state": "OPEN",
-      "head": "509a943a8fbeac93c22f2d240425e8e2983694d6",
+      "state": "MERGED",
+      "merge_source": "cce75ffae9279c68ddd4444bb47350bd36b4ff32",
       "tree": "4f0485252905decbca5f83673b3100f710e3ea8b"
+    },
+    "current_successor": {
+      "source": "cce75ffae9279c68ddd4444bb47350bd36b4ff32",
+      "tree": "4f0485252905decbca5f83673b3100f710e3ea8b",
+      "mainCi": 46241370320,
+      "mainTheme": 46241370322,
+      "mainWordPress": 46241370376,
+      "state": "Exactmainqualificationrunning",
+      "releaseSelected": false
     }
   },
   "execution_dependency_catalog": {
