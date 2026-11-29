@@ -6,6 +6,7 @@ on:
 permissions:
   contents: read
   packages: read
+  actions: read
 jobs:
   observed-native-fixture:
     runs-on: ubuntu-26.04
@@ -43,6 +44,28 @@ jobs:
         docker = ["/usr/bin/docker", "--host", "unix:///var/run/docker.sock"]
         need = lambda value: value or (_ for _ in ()).throw(ValueError("observer_image_refused"))
         token = os.environ.pop("OBSERVER_REGISTRY_TOKEN")
+        from infra.scripts import published_container_image_audit as p
+        source = "00f143a5683b5d70073ef3c2b0badd87951b82b1"
+        api = p.GitHub(token)
+        producer = api.json(p.API_PREFIX + "runs/46244666914/attempts/1")
+        p.run_metadata(producer, name="Publish immutable IAM image", path=".github/workflows/publish-iam.yml",
+            event="workflow_run", source=source, attempt=1)
+        need(p.jobs(api, 46244666914, 1, "iam-image", source, "Publish immutable IAM image") == 141288977065)
+        meta = api.json(p.API_PREFIX + "artifacts/15303821540")
+        need(meta["name"] == "accesslobby-iam-publication-1" and meta["expired"] is False
+            and meta["workflow_run"]["id"] == 46244666914 and meta["workflow_run"]["head_sha"] == source
+            and meta["digest"] == "sha256:3d01bf56dc3a09a1659bd2ac8940a600d86af38abd93ab4d764a256d45567e32")
+        manifest, archive_hash, manifest_hash = p.unpack_manifest(api.archive(15303821540), meta)
+        need(manifest["contract"] == "accesslobby.iam-publication.v1" and manifest["repository"] == p.REPOSITORY
+            and manifest["sourceSha"] == source and manifest["sourceTree"] == "ac7887ce27b74dcfedb0af86b768874c6a002708"
+            and manifest["liveIamSelected"] is False
+            and manifest["image"] == {"role":"iam","repository":p.REPOSITORIES["iam"],"digest":reference.split("@")[1]}
+            and manifest["publisher"] == {"workflowPath":".github/workflows/publish-iam.yml","job":"iam-image","runId":46244666914,"attempt":1}
+            and manifest["upstream"] == {"workflow":"Keycloak theme","event":"push","branch":"main","runId":46244050217,"attempt":1})
+        p.run_metadata(api.json(p.API_PREFIX + "runs/46244050217/attempts/1"), name="Keycloak theme",
+            path=".github/workflows/keycloak-theme.yml", event="push", source=source, attempt=1)
+        need(manifest["dockerfileSha256"] == p.scanner.sha256(Path("infra/keycloak/Dockerfile"))
+            and manifest["publisherWorkflowSha256"] == p.scanner.sha256(Path(".github/workflows/publish-iam.yml")))
         actor = os.environ["GITHUB_ACTOR"]
         need(token and len(token) <= 8192 and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9\[\]-]{0,99}", actor))
         need(subprocess.run(docker + ["image", "inspect", reference], env=environment,
@@ -65,9 +88,10 @@ jobs:
         need(inspect("{{.Os}}/{{.Architecture}}") == "linux/amd64")
         need(reference in json.loads(inspect("{{json .RepoDigests}}")))
         label = inspect('{{index .Config.Labels "org.opencontainers.image.revision"}}')
-        need(label == "00f143a5683b5d70073ef3c2b0badd87951b82b1")
+        need(label in ("", "<no value>", source))
         print(json.dumps({"contract":"accesslobby.private-observer-image.v1", "reference":reference,
-            "imageId":image, "imageSource":label, "registryAuthRemoved":True,
+            "imageId":image, "imageSource":source, "ociRevisionLabelPresent":label not in ("", "<no value>"),
+            "publicationArchiveSha256Verified":archive_hash, "publicationManifestSha256":manifest_hash, "registryAuthRemoved":True,
             "scope":"diagnostic fixture only", "releaseQualified":False}, sort_keys=True))
         PY
     - name: Build the unchanged source gateway fixture
