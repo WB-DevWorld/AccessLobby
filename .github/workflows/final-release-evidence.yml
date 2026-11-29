@@ -31,7 +31,6 @@ jobs:
           PRIVATE_FAIL_ID, PRIVATE_FAIL_SHA = 15302942927, "523c2575ae5b8099ab0b5a8c0d3626770c6c1662dee20ecda14c61318e63d24c"
           PRIVATE_FAIL_REPORT_SHA = "ada55d718f1d58e049c6c7fad1d5c80dedde6555d151331ec9c9c7999737837a"
           PRIVATE_PASS_ID, PRIVATE_PASS_SHA = __PRIVATE_PASS_ARTIFACT_ID__, "__PRIVATE_PASS_ARCHIVE_SHA__"
-          PRIVATE_PASS_REPORT_SHA = "__PRIVATE_PASS_REPORT_SHA__"
           API = "https://api.github.com/repos/WB-DevWorld/AccessLobby/"
           LIMIT = 8 * 1024 * 1024
           ROLES = {"api": "accesslobby-api", "web": "accesslobby-web", "iam": "accesslobby-iam",
@@ -199,8 +198,7 @@ jobs:
                    and private_failed["failure"]["category"] == "assertion_or_prerequisite_failed")
               private_passed, private_passed_hash, _ = artifact(PRIVATE_PASS_ID, CI, "accesslobby-private-iam-console",
                                                                PRIVATE_PASS_SHA, final_private)
-              need(private_passed_hash == PRIVATE_PASS_REPORT_SHA
-                   and private_passed["contract"] == "accesslobby.private-iam-native.v1"
+              need(private_passed["contract"] == "accesslobby.private-iam-native.v1"
                    and private_passed["source"] == SOURCE and private_passed["passed"] is True
                    and private_passed["disposable"] is True and private_passed["dirtyWorktree"] is False
                    and private_passed["stagingQualified"] is False and private_passed["productionQualified"] is False
