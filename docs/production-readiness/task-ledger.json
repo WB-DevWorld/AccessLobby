@@ -187,7 +187,7 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Compare only the fixture person’s current grants/deadlines and eligible launch navigation; expire/revoke owned access and verify denied navigation cannot authorize entry.",
+      "next_action": "Compare only the fixture person\u2019s current grants/deadlines and eligible launch navigation; expire/revoke owned access and verify denied navigation cannot authorize entry.",
       "active_worker_interval_ids": [],
       "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun",
       "next_execution_owner": "Cursor",
@@ -213,7 +213,7 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Use the existing grants without rebootstrap; inspect current/revoked filters and actual paging. Use separate disposable authority for denial cases, never revoke the owner’s three grants.",
+      "next_action": "Use the existing grants without rebootstrap; inspect current/revoked filters and actual paging. Use separate disposable authority for denial cases, never revoke the owner\u2019s three grants.",
       "active_worker_interval_ids": [],
       "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun",
       "next_execution_owner": "Cursor",
@@ -265,7 +265,7 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Root binds final checks/publication to exact source; Cursor downloads the owner’s actual nine-field grant CSV and tests ownership/current-auth denial. Keep source/local limit tests distinct from live row counts.",
+      "next_action": "Root binds final checks/publication to exact source; Cursor downloads the owner\u2019s actual nine-field grant CSV and tests ownership/current-auth denial. Keep source/local limit tests distinct from live row counts.",
       "active_worker_interval_ids": [
         "root-0001"
       ],
@@ -287,23 +287,24 @@
       "owner": "human-recovery",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Public recovery/native IAM messages; genuine registration/verification continuation fixture; historical delivered WordPress Join preserved.",
-      "ci_result": "PASS (exact head2c46/treeade1ab4, run46200730021; isolated native scope). Whole release verify/image/host acceptance remains separate.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Exact-source native13-check registration/mail/recovery fixture passes, including verified original callback and fresh-login continuity. Historical genuine ForwardEmail/WordPress registration results remain accepted.",
       "remaining_defect": null,
       "next_action": "Qualify only changed advertised continuation in the existing deployment; preserve accepted genuine mailbox/WordPress Join and verification-off policy.",
       "active_worker_interval_ids": [],
-      "work_state": "in_progress",
+      "work_state": "source_qualified_host_pending",
       "delivery_state": "NATIVE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
         "RECEIVING_INBOX"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R2.02",
@@ -314,9 +315,9 @@
       "owner": "human-recovery",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Native delivered-action/reset/reuse/expiry fixture plus signed-out help. Actual existing-inbox recovery remains Cursor work.",
-      "ci_result": "PASS (exact head2c46/treeade1ab4, run46200730021; isolated native scope). Whole release verify/image/host acceptance remains separate.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Exact-source genuine reset, old-password refusal, same-person login, replay/expiry refusal and private delivered action with public reset disabled PASS in owned native CI. Actual existing-inbox recovery remains Cursor lane.",
@@ -330,7 +331,7 @@
         "native-human-complete-64",
         "native-dist-sharing-67"
       ],
-      "work_state": "in_progress",
+      "work_state": "source_qualified_host_pending",
       "delivery_state": "NATIVE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
@@ -338,7 +339,8 @@
         "RECEIVING_INBOX",
         "HOST_ROUTE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R2.03",
@@ -349,44 +351,45 @@
       "owner": "identity-authority",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Actual PG independent pools/process restart/contact-change/no-email-merge/failed-first-login rollback and bounded wait pass.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Actual PG independent pools/process restart/contact-change/no-email-merge/failed-first-login rollback and bounded wait pass.",
       "remaining_defect": null,
-      "next_action": "Bind durable-map/concurrency/restart tests to final source, then verify existing controlled subject/person continuity through the necessary rollout/recovery without email merge or recreation.",
+      "next_action": "Retain selected-source durable mapping/concurrency/restart qualification; verify the existing controlled subject/person through actual rollout and delivered recovery without email merge or recreation.",
       "active_worker_interval_ids": [],
-      "work_state": "in_progress",
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "work_state": "source_qualified_host_pending",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "HOST_ROUTE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R2.04",
       "title": "Ordinary-person suspension",
-      "required_action": "Use the existing separate ordinary status fixture for active → suspended → re-enabled and fresh sign-in; implement missing denial/freshness protections.",
+      "required_action": "Use the existing separate ordinary status fixture for active \u2192 suspended \u2192 re-enabled and fresh sign-in; implement missing denial/freshness protections.",
       "acceptance": "Old bearer/receipt stays unusable after resume; new authentication succeeds; real owner and shared WordPress identity are never suspension targets.",
       "lead_lane": "API + Cursor",
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Retained person status/cutoff/receipt controls plus current authenticated actor completion fences; local native tests pass.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Retained person status/cutoff/receipt controls plus current authenticated actor completion fences; local native tests pass.",
       "remaining_defect": null,
       "next_action": "Use only al-fixture-status-20261128 after its ownership tests; suspend/re-enable through supported controls, retain old bearer/receipt denial and require fresh same-person authentication.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
@@ -394,7 +397,8 @@
         "OWNER_SESSION",
         "STATUS_FIXTURE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R2.05",
@@ -405,24 +409,25 @@
       "owner": "identity-authority",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): All platform HTTP handlers use explicit operator wrapper, same verified actor and current DB roles; all queued mutation/read fences integrated.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "All platform HTTP handlers use explicit operator wrapper, same verified actor and current DB roles; all queued mutation/read fences integrated.",
-      "remaining_defect": "Successor must carry verified actor through locked transaction and completion fence before promotion.",
-      "next_action": "Complete final-source transaction/current-role denials and applicable live native actions; use disposable ordinary/revoked authority, retain self/protected-person guards and existing owner grants.",
+      "remaining_defect": "Actual protected-host operator actions and current-authentication denials remain unaccepted; source completion fences are fixed and qualified.",
+      "next_action": "Use selected-source qualified transaction/current-role fences in affected live native actions; use disposable ordinary/revoked authority, preserve self/protected-person guards and existing owner grants.",
       "active_worker_interval_ids": [],
-      "work_state": "in_progress",
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "work_state": "source_qualified_host_pending",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "OWNER_SESSION"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R2.06",
@@ -433,26 +438,27 @@
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS correctedreceiptcompletion-timeauthandDokployMFAwirewithinrecordedscope; independentclosuresandactualPR95CIall15pass",
-      "ci_result": "PR95head509a/tree4f0485: realnewPGexpiry/SIDregressionspassedunskippedtwice; actualComposeMFApropagationmatrixpassed; all15checksPASS. Exactresultingmaincce75ff qualifiedpublicationpending.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Retained genuine local web/reference receipts and selected own-ending groups; completion/admission/expiry races corrected.",
-      "remaining_defect": "ExactresultingmainCI/imagequalification thenactualhost/humanacceptance",
+      "remaining_defect": "Actual selected-release host sessions and human acceptance remain unobserved; exact source/CI/image qualification is complete.",
       "next_action": "Fresh real groups in two clients; control browser authenticated last with verified remaining validity. End one association, distinguish old denial from quiet new SSO and show stale retry cannot end new authentication.",
       "active_worker_interval_ids": [
         "source18-receipt-mfa-paired-author",
         "root-pr95-actual-regressions-merge"
       ],
-      "delivery_state": "PR_CI_QUALIFIED_HOST_PENDING",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "RECEIPT_CONTROLS"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R2.07",
@@ -463,23 +469,24 @@
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Retained own ending history; private current-response checks added without new retention or global-device claims.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Retained own ending history; private current-response checks added without new retention or global-device claims.",
       "remaining_defect": null,
       "next_action": "Open actual ending history, match action/client/time/count, exercise native own-person paging and current-auth denial without inventing a device or full login inventory.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "RECEIPT_ENDING"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R2.08",
@@ -490,24 +497,25 @@
       "owner": "organization-journeys",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Native create/invite/accept/decline/revoke/role/remove/leave/last-owner and membership/app-entry separation;9 no-JS browser groups pass after real reveal fix.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Native create/invite/accept/decline/revoke/role/remove/leave/last-owner and membership/app-entry separation;9 no-JS browser groups pass after real reveal fix.",
       "remaining_defect": null,
       "next_action": "Run affected native create/invite/recipient/role/removal/leave/last-owner and context-loss journeys on owned organizations; preserve independent application permissions.",
       "active_worker_interval_ids": [],
-      "work_state": "in_progress",
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "work_state": "source_qualified_host_pending",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "OWNER_SESSION"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R2.09",
@@ -553,23 +561,24 @@
       "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Concise four-page UI and native account rendering;15 production UI groups pass with keyboard/200-percent/no-JS/control preservation.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Concise four-page UI and native account rendering;15 production UI groups pass with keyboard/200-percent/no-JS/control preservation.",
       "remaining_defect": null,
       "next_action": "Retain concise four-page114-control and native no-JavaScript tests; qualify visible changed normal-worker forms, errors/expired-auth recovery, keyboard/focus and narrow-view behavior on the selected deployment.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "OWNER_SESSION"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R3.01",
@@ -580,23 +589,24 @@
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Owner request/lifecycle current-actor checks and retained inactive lifecycle tests; live stale-edit proof retained.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Owner request/lifecycle current-actor checks and retained inactive lifecycle tests; live stale-edit proof retained.",
       "remaining_defect": null,
       "next_action": "Retain accepted request/edit/cancel/resubmit/proof/stale refusal. Test only remaining foreign-owner and configuration/current-auth cases against the existing requested fixture without changing its current accepted proof.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "OWNER_SESSION"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R3.02",
@@ -607,23 +617,24 @@
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Current independent-review authority at transaction completion, no activation implied by approval; local regressions pass.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Current independent-review authority at transaction completion, no activation implied by approval; local regressions pass.",
       "remaining_defect": null,
       "next_action": "A current authorized reviewer different from requester reviews the exact existing proof-verified request, with one native auditable decision and no self-review or SQL write.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "OWNER_SESSION"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R3.03",
@@ -634,16 +645,16 @@
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Retained private worker rechecks plus verified actor fences on queue/retry; actual host worker remains unrun.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Retained private worker rechecks plus verified actor fences on queue/retry; actual host worker remains unrun.",
       "remaining_defect": null,
       "next_action": "Queue/execute supported private activation; record lease/retry authority, fresh DNS and exact IAM readback before active registry status, preserve failures and remove only owned temporary worker credentials.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
@@ -651,7 +662,8 @@
         "APP_REVIEW",
         "HOST_ROUTE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R3.04",
@@ -662,10 +674,10 @@
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": null,
-      "code_result": "NOT RUN",
-      "ci_result": "NOT RUN",
-      "artifact_identity": null,
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "code_result": "PASS source scope: selected conformance consumer implements genuine Code+PKCE, central identity, explicit fixture-local linking, admission and independent local resource checks; accounts/links/notes/sessions remain in memory.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
+      "artifact_identity": "docs/releases/production-readiness-selected-2026-11-28.json",
       "environment_result": "NOT RUN",
       "observation": "Proof-verified requested disposable app retained from20595397; independent review/activation/separate route not yet performed.",
       "remaining_defect": null,
@@ -677,7 +689,9 @@
         "ACTIVE_FIXTURE_APP",
         "CONSUMER_ROUTE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence",
+      "delivery_state": "SOURCE_AND_ARTIFACT_QUALIFIED_HOST_PENDING"
     },
     {
       "id": "R3.05",
@@ -688,16 +702,16 @@
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Current grant ownership/cutoff/SID and real grant expiry after awaited completion; fixed hidden discovery/receipt checks.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Current grant ownership/cutoff/SID and real grant expiry after awaited completion; fixed hidden discovery/receipt checks.",
       "remaining_defect": null,
       "next_action": "Use controlled grants for native list/futureUTC/blank renewal/expiry/revoke and real denial; test impossible/past/foreign-owner/suspended-person/paging without changing accepted customer grants.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
@@ -705,7 +719,8 @@
         "ACTIVE_FIXTURE_APP",
         "OWNER_SESSION"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R3.06",
@@ -716,16 +731,16 @@
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Current launch metadata checks and fully fenced discovery; actual metadata-delay expiry tests pass.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Current launch metadata checks and fully fenced discovery; actual metadata-delay expiry tests pass.",
       "remaining_defect": null,
       "next_action": "Write launch metadata through actual operator form; require callback-origin HTTPS, unchanged client/review/grants, real admitted open/unadmitted suppression and ordinary/stale/foreign URL refusal.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
@@ -733,7 +748,8 @@
         "ACTIVE_FIXTURE_APP",
         "OWNER_SESSION"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R3.07",
@@ -744,16 +760,16 @@
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Current operator/app/session fences; retained suspension locking and receipt removal regressions pass.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Current operator/app/session fences; retained suspension locking and receipt removal regressions pass.",
       "remaining_defect": null,
       "next_action": "Last, suspend only the new disposable application. Observe actual admission/targeted receipt denial/audit and preserved peer data; distinguish IAM client disable if required and actually performed.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
@@ -761,7 +777,8 @@
         "ACTIVE_FIXTURE_APP",
         "APP_POSITIVE_TESTS"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R3.08",
@@ -797,24 +814,25 @@
       "owner": "receipt-failure",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
-      "code_result": "PASS (local scope): Actual90.131second owned HTTP outage; strict grace/cold restart/recovery and independent control pass at component snapshot; exact candidate re-run required.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "code_result": "PASS component and selected-source CI scope: real receipt outage/expiry/recovery fixture is required by CI46244050194 verify and that job passed. Historical 90.131-second component observation remains scoped to its original snapshot.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
-      "observation": "Actual90.131second owned HTTP outage; strict grace/cold restart/recovery and independent control pass at component snapshot; exact candidate re-run required.",
+      "observation": "Historical real 90.131-second outage/control/cold-restart result is retained; selected-source required outage fixture passed in CI. Actual newly participating host portal/reference sessions remain unaccepted.",
       "remaining_defect": null,
-      "next_action": "Retain accepted WordPress signed logout/isolation and run exact-source actual90second outage/expiry/re-entry fixture; qualify only newly participating portal/reference paths with valid independent controls.",
+      "next_action": "Retain accepted WordPress signed logout/isolation and selected-source real outage/deadline fixture proof; qualify newly participating host portal/reference paths with valid independent controls. Do not repeat accepted CI without an observed defect or changed source.",
       "active_worker_interval_ids": [],
-      "work_state": "in_progress",
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "work_state": "source_qualified_host_pending",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "RECEIPT_CONTROLS"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R3.10",
@@ -825,16 +843,16 @@
       "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Contract updated for mandatory expiry, current private response checks, operator policy and bounded API429; peer resource rights unchanged.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Contract updated for mandatory expiry, current private response checks, operator policy and bounded API429; peer resource rights unchanged.",
       "remaining_defect": null,
       "next_action": "Publish exact versioned consumer/connector artifacts and instructions, then complete separate compatible HTTPS consumer conformance/local denial; no mandatory POII/DonLoft adoption or email linking.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
@@ -842,7 +860,8 @@
         "ACTIVE_FIXTURE_APP",
         "CONSUMER_ROUTE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R4.01",
@@ -853,27 +872,28 @@
       "owner": "/root",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Actual identity/authority/protocol/receipt/database findings fixed; source/CI/live boundaries and remaining NO-GO gates recorded.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Actual identity/authority/protocol/receipt/database findings fixed; source/CI/live boundaries and remaining NO-GO gates recorded.",
       "remaining_defect": null,
-      "next_action": "Close actual boundary findings with independently reviewed final-source evidence. Keep incomplete secondary reviews uncounted and explicit NO-GO for unresolved release blockers.",
+      "next_action": "Retain finite independent source reviews and closed correction deltas; inspect actual host-boundary differences during rollout and address new findings. Keep production NO-GO until outstanding host/human/operations gates pass.",
       "active_worker_interval_ids": [
         "final-authority-independent-source-review",
         "final-receipt-independent-source-review",
         "final-application-independent-source-review",
         "final-operations-independent-source-review"
       ],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root",
       "execution_dependencies": [
         "FINAL_REVIEW"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R4.02",
@@ -884,23 +904,24 @@
       "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Cryptographic API expiry/ID-claim/client-audience/access binding fixes and real signed local tests pass.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Cryptographic API expiry/ID-claim/client-audience/access binding fixes and real signed local tests pass.",
       "remaining_defect": null,
-      "next_action": "Require final signed protocol negatives and applicable real callback/client boundaries; retain issuer/audience/algorithm/expiry/state/nonce/PKCE checks without unverified claims or cross-client authority.",
+      "next_action": "Retain selected-source signed protocol negatives and qualify remaining actual callback/client boundary cases; preserve issuer/audience/algorithm/expiry/state/nonce/PKCE checks and peer-local authority.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
         "NATIVE_CI",
         "RELEASE_SELECTED"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R4.03",
@@ -911,22 +932,23 @@
       "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Retained secure-cookie/origin/form/cache protections; public recovery and native forms; zero private cache entries required by joined CI.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Retained secure-cookie/origin/form/cache protections; public recovery and native forms; zero private cache entries required by joined CI.",
       "remaining_defect": null,
       "next_action": "Retain final cookie/origin/CSRF/escaping/private-cache regression; on deployed normal worker verify private authority, tokens and receipts remain uncached/unlogged and signed-out history is safe.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R4.04",
@@ -937,14 +959,14 @@
       "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS correctedreceiptcompletion-timeauthandDokployMFAwirewithinrecordedscope; independentclosuresandactualPR95CIall15pass",
-      "ci_result": "PR95head509a/tree4f0485: realnewPGexpiry/SIDregressionspassedunskippedtwice; actualComposeMFApropagationmatrixpassed; all15checksPASS. Exactresultingmaincce75ff qualifiedpublicationpending.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "The deterministic canonical audience-resource fixture omission is corrected and actual genuine MFA/API now passes. Host human enrollment/enforcement/independentrecovery remains unobserved; defaultflagfalse.",
-      "remaining_defect": "ExactresultingmainCI/imagequalification thenactualhost/humanacceptance",
-      "next_action": "Complete final currentimage/publication gates, then Cursor qualifies actual human enrollment/protectedroute/independent recovery before coordinated live enforcement. Retain OPERATOR_MFA_REQUIRED=false until those actual gates pass.",
+      "remaining_defect": "Actual human enrollment, protected-host MFA enforcement and independent recovery remain unobserved; source/native CI/publication gates passed.",
+      "next_action": "Cursor qualifies actual private route, matching engine/helper transition, human enrollment and independent recovery before separate coordinated enforcement. Keep supplied and effective OPERATOR_MFA_REQUIRED=false until those actual gates pass.",
       "active_worker_interval_ids": [
         "mfa-runtime-45",
         "mfa-fixture-correction-46",
@@ -965,7 +987,7 @@
         "source18-receipt-mfa-paired-author",
         "root-pr95-actual-regressions-merge"
       ],
-      "delivery_state": "PR_CI_QUALIFIED_HOST_PENDING",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "fullDoD includes actualhuman/protectedhost enforcement and independent recovery",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
@@ -973,7 +995,8 @@
         "HUMAN_MFA",
         "INDEPENDENT_RECOVERY"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R4.05",
@@ -984,21 +1007,21 @@
       "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
-      "code_result": "PASS (local scope): Bounded per-process request budgets implemented and16 deterministic tests pass; actual small HTTP fixture pending. Native IAM login/signup/reset/edge controls remain separate unqualified scope.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "code_result": "PASS component and selected-source CI scope: bounded per-process request budgets and actual small HTTP fixture passed; historical deterministic/component counts remain scoped. Native IAM login/signup/reset/edge policy acceptance remains separate.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
-      "observation": "Bounded per-process request budgets implemented and16 deterministic tests pass; actual small HTTP fixture pending. Native IAM login/signup/reset/edge controls remain separate unqualified scope. Actual current compiled API:5/5 groups,18small HTTP requests, private/control/export/capability/health behavior and unchanged records/cleanup pass; synthetic local issuer only.",
+      "observation": "Historical component proof:16 deterministic tests and5/5 groups with18 small HTTP requests passed using a synthetic local issuer, independent control and cleanup. Selected-source verify also passed its required request-budget fixture. Actual host aggregation/native IAM/edge controls remain unqualified.",
       "remaining_defect": null,
-      "next_action": "Bind bounded request tests to final source; inspect actual proxy aggregation and native IAM signup/reset/login/invitation policies, then controlled isolated abuse/enumeration cases. Per-instance API budgets alone do not close native IAM/edge coverage.",
+      "next_action": "Retain selected-source bounded request tests; inspect actual proxy aggregation and native IAM signup/reset/login/invitation policies, then run controlled isolated abuse/enumeration cases. Per-instance API budgets alone do not close native IAM/edge coverage.",
       "active_worker_interval_ids": [
         "request-budgets-38",
         "budget-functional-review-39",
         "budget-http-review-40",
         "budget-http-41"
       ],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
@@ -1006,7 +1029,8 @@
         "HOST_ROUTE",
         "APPROVED_ALERT_ROUTE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R4.06",
@@ -1017,23 +1041,24 @@
       "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Current-lock authority, wall-clock deadlines and bounded CSV; migration/owner/receipt concurrency regressions pass locally.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Current-lock authority, wall-clock deadlines and bounded CSV; migration/owner/receipt concurrency regressions pass locally.",
       "remaining_defect": null,
-      "next_action": "Require actualPG stale-session/read/receipt/grant/audit atomicity and bounded CSV negatives at final head; perform native controlled exports/current-auth denials, preserving genuine failed records and rollback evidence.",
+      "next_action": "Retain selected-source PostgreSQL stale-session/read/receipt/grant/audit atomicity and CSV-bound regressions; perform remaining native host exports/current-auth denials while preserving genuine failed records and rollback evidence.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "OWNER_SESSION"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R4.07",
@@ -1044,23 +1069,24 @@
       "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Guarded real DB failures, finite connection/queue/query bounds and actual90second receipt dependency outage/recovery implemented and locally exercised.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Guarded real DB failures, finite connection/queue/query bounds and actual90second receipt dependency outage/recovery implemented and locally exercised.",
       "remaining_defect": null,
-      "next_action": "Finish exact-source actual DB/IAM/DNS/network outage/deadline cases and changed user recovery; do not induce live shared-site outage, extend grace, retry unsafe writes or claim false logout success.",
+      "next_action": "Retain selected-source DB/receipt outage and deadline qualification; inspect actual host topology and qualify remaining changed user recovery cases. Do not induce shared-site outages, extend grace, retry unsafe writes or claim false logout success.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "HOST_ROUTE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R4.08",
@@ -1071,50 +1097,52 @@
       "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Actual PG/API capacity6groups136requests at component snapshot, bounded pages/CSV, independent auth controls. Local p95 not SLA/saturation.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Actual PG/API capacity6groups136requests at component snapshot, bounded pages/CSV, independent auth controls. Local p95 not SLA/saturation.",
       "remaining_defect": null,
       "next_action": "Retain controlled6groups/136request component measurements; record selected environment/resource/cohort envelope and fix observed bottlenecks before any capacity claim. No SLA or password load attack inferred.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "HOST_ROUTE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R4.09",
       "title": "PWA, accessibility and devices",
       "required_action": "Fix installed updates, dirty/multiple windows, offline/reconnect, keyboard/focus/touch, narrow viewports and supported device failures.",
-      "acceptance": "Real supported-device evidence; safe A→B and no private offline authority; absent physical-device results stay unqualified, never relabeled as passes.",
+      "acceptance": "Real supported-device evidence; safe A\u2192B and no private offline authority; absent physical-device results stay unqualified, never relabeled as passes.",
       "lead_lane": "Web + QA",
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Native keyboard/no-JS/UI200-percent/controlling worker regressions prepared and local UI pass; installed mobile/device qualification unrun.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Native keyboard/no-JS/UI200-percent/controlling worker regressions prepared and local UI pass; installed mobile/device qualification unrun.",
       "remaining_defect": null,
       "next_action": "Retain physical Windows and exact-source safe-update evidence; exercise applicable current installed mobile/keyboard/touch/dirty-multiwindow/offline cases on actual supported devices. Missing Android/iOS observations remainNOTRUN.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "DEVICE_ACCESS"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R4.10",
@@ -1124,15 +1152,15 @@
       "lead_lane": "Security + Integrator",
       "owner": "/root",
       "dependency": [],
-      "state": "BLOCKED",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
-      "code_result": "Twofile typedclassic/containerd fix7ab frozen; rawroot/runtime/config chain and allsource/platform/scanner/cleanup requirementspreserved. Review001/002 closures sourcechecked; actualexecutionpending.",
-      "ci_result": "PR96head310fdf/treeac7887/checkd25ed49 all15PASS includingactualsame-byteICUinstall/sourcebuild/nativeIAM+full5localaudit. Resultingmain00f143a exactsame reviewedtree; mainCI/publicationpending.",
-      "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
+      "state": "PASS",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "code_result": "PASS selected source: reviewed bounded dependency/runtime corrections, strict raw manifest and typed image identity checks, source-built inventory/scanner and cleanup guards are integrated. Known source corrections and required PR/main executions are complete.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
+      "artifact_identity": "docs/releases/production-readiness-selected-2026-11-28.json",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
-      "observation": "Actualsameprofile nativeprobe reproduces old.Id==config assumption refusal and validates root/child/config distinction. No payload vulnerability or unsupportedarchitecture is inferred.",
-      "remaining_defect": "Finalmain-sourceCI and actualpublishedfive-imagequalification beforeanyselection; no knownsourcefinding pending",
-      "next_action": "Require actualdualprofile all5prep and FULL5scan/correspondence on26, finiteclosure review, requiredPR/mainCI and actualpublishedsource audit before any selection.",
+      "observation": "Actual five published immutable-image audit passed with required coverage, zero HIGH/CRITICAL findings and zero unknown versions per role. Original build/metadata/browser failures remain retained in their source-bound records. GitGuardian fixture/DOM classifications remain supported false-positive skips, not an unqualified raw-clean secret-scan claim.",
+      "remaining_defect": null,
+      "next_action": "Consume the selected immutable images and exact operator-tool hashes. Reopen this source/artifact gate only for changed bytes, new vulnerability evidence or a concrete defect; continue separate host/human/operations acceptance.",
       "active_worker_interval_ids": [
         "published-image-audit-0001",
         "published-audit-review-48",
@@ -1288,15 +1316,16 @@
         "root-final00f-main-qualification-monitor-1795942097403",
         "root-final00f-main-qualification-monitor-1795942220000"
       ],
-      "delivery_state": "PR96_CI_QUALIFIED_MAIN_PUBLICATION_PENDING",
-      "state_scope": "Finalreleasecandidate onhold for confirmedsourcecorrections; actual1b58 CI/imageproof isPASSwithinrecordedscope",
+      "delivery_state": "SOURCE_AND_ARTIFACT_QUALIFIED_HOST_PENDING",
+      "state_scope": "PASS for selected-source dependency/build/security qualification and actual immutable-image audit. No claim of protected-host deployment, live MFA, operations readiness or production acceptance.",
       "next_execution_owner": "/root",
       "execution_dependencies": [
         "NATIVE_CI",
         "IMAGE_PUBLICATION",
         "IMAGE_AUDIT"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R5.01",
@@ -1331,9 +1360,9 @@
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Explicit operator MFA defaultfalse and preserved pinned rollout/session settings; source runtime patches not auto-promoted.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Explicit operator MFA defaultfalse and preserved pinned rollout/session settings; source runtime patches not auto-promoted.",
@@ -1343,14 +1372,15 @@
         "api-production-packaging-1",
         "api-production-packaging-2"
       ],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "HOST_ROUTE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R5.03",
@@ -1361,24 +1391,25 @@
       "owner": "migration-rollback",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Bounded cross-process migration transaction/advisory serialization; actual full manifest/late failure/rerun/previous-current binary rehearsal9PASS.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Bounded cross-process migration transaction/advisory serialization; actual full manifest/late failure/rerun/previous-current binary rehearsal9PASS.",
       "remaining_defect": null,
-      "next_action": "Require exact candidate full15-file/concurrent/atomic rollback rehearsal and read current schema/checksums. No new migration here; stop unexpected drift, preserve absent007/008 and all audit/data.",
+      "next_action": "Retain selected-source full15-file/concurrent/atomic rollback rehearsal; read current host schema and checksums. No new migration is selected; stop on unexpected drift, preserve absent007/008 and all audit/data.",
       "active_worker_interval_ids": [],
-      "work_state": "in_progress",
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "work_state": "source_qualified_host_pending",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "HOST_ROUTE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R5.04",
@@ -1389,19 +1420,19 @@
       "owner": "operations",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
-      "code_result": "PASS (local scope): Encrypted scoped scheduled backup/readback/retention machinery and systemd units;20 local TLS/crypto fixturesPASS; required actual PG-tool CI and actual schedules/offhost pending.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "code_result": "PASS source/native-fixture scope: protected encrypted backup/readback/retention machinery and systemd units are qualified; selected-source native PostgreSQL two-store recovery passed. Actual authorized off-host service, schedules, retention and independent key access remain unobserved.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
-      "observation": "Encrypted scoped scheduled backup/readback/retention machinery and systemd units;20 local TLS/crypto fixturesPASS; required actual PG-tool CI and actual schedules/offhost pending.",
+      "observation": "Historical20 local TLS/crypto fixtures remain scoped. Selected-source native recovery used real dumps, new-store restores and rollback restores with matching inventories and cleanup. No actual host, OVH service, timer or retention outcome is inferred.",
       "remaining_defect": null,
       "next_action": "Inspect existing schedules first; install qualified scoped identity/IAM/config jobs only after manual full readback and independent recovery. Observe actual timer-triggered success/retention/failure, protected keys and independent access; no competing Dokploy job.",
       "active_worker_interval_ids": [
         "final-independent-recovery-workstation-route-review"
       ],
-      "work_state": "in_progress",
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "work_state": "source_qualified_host_pending",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
@@ -1410,7 +1441,8 @@
         "OFFHOST_ROUTE",
         "RECOVERY_KEY"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R5.05",
@@ -1421,12 +1453,12 @@
       "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
-      "code_result": "PASS (source scope): genuine full nativeIAM+identity restore rehearsal implemented, independently reviewed,3JS+4Python/TLS/crypto tests pass. Actual nativeDocker/host/offhost proof remains pending.",
-      "ci_result": "PASS (exact head2c46/treeade1ab4, run46200730021; isolated native scope). Whole release verify/image/host acceptance remains separate.",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "code_result": "PASS selected-source native fixture: real IAM/identity dumps, two new-store restores and two rollback-store restores matched inventories; fresh native authentication and cleanup passed. Host/off-host recovery remains unaccepted.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
-      "observation": "Exact-source actual nativeIAM+identity PostgreSQL17.11 two-store encrypted backup/new-store restore PASS; fresh signed login recovers same issuer/subject/person, no duplicates. Controlled fixture recovery30.713s, not productionRTO.",
+      "observation": "Selected-source native artifact15303647202/producer141287077079 was read and hash verified by reader46249838890. Isolated quiesce-to-fresh-identity recovery measured39.764 seconds; historical30.713-second proof remains a separate earlier-source result. Neither is a production RTO.",
       "remaining_defect": null,
       "next_action": "Download/decrypt actual corresponding host backups into isolated nonpublic stores, verify links/operators/client/history and genuine login with actual measured recovery. No live overwrite; CI storage is an isolated TLS fixture.",
       "active_worker_interval_ids": [
@@ -1451,7 +1483,8 @@
         "OFFHOST_ROUTE",
         "RECOVERY_KEY"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R5.06",
@@ -1462,16 +1495,16 @@
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Protected configuration backup inventory/independent key custody runbook; actual control-plane and IAM administrative recovery separate live gate.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Protected configuration backup inventory/independent key custody runbook; actual control-plane and IAM administrative recovery separate live gate.",
       "remaining_defect": null,
       "next_action": "Rehearse actual protected deployment/configuration/key/reference recovery through independent access on isolated targets. A DB-only fixture or realm JSON is insufficient control-plane proof.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
@@ -1479,7 +1512,8 @@
         "INDEPENDENT_RECOVERY",
         "RECOVERY_KEY"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R5.07",
@@ -1490,14 +1524,14 @@
       "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
-      "code_result": "PASS (local scope): Actual compiled previous/current web/API session rollback7groups plus migration9groups at component snapshots; old release known security limitations explicitly documented.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "code_result": "PASS selected-source native/component scope: required actual old/current web/API binary/session/migration rehearsals passed; selected IAM two-store upgrade/restore/rollback proof passed. Actual live recovery and a production-safe fallback remain unqualified.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Actual compiled previous/current web/API session rollback7groups plus migration9groups at component snapshots; old release known security limitations explicitly documented.",
       "remaining_defect": null,
-      "next_action": "Bind actual binary/schema/cookie rehearsal to selected exact images; follow web-beforeAPI reversal/freshauth for nested cookies, preserve added history. Do not treat old8f compatibility as security approval.",
+      "next_action": "Retain selected-source binary/schema/cookie and native two-store rollback proof. Cursor captures the current corresponding host stores/pins and qualifies actual recovery before consequential changes. Reverse web before API; never open an upgraded IAM store with the old engine by image swap or treat old8f compatibility as security approval.",
       "active_worker_interval_ids": [
         "/root/postgres_recovery_clients-component-01",
         "/root/iam_os_triage_resume-component-01",
@@ -1505,7 +1539,7 @@
         "root-published-release-handoff-preparation",
         "root-main-publication-provenance"
       ],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
@@ -1513,7 +1547,8 @@
         "QUALIFIED_ROLLBACK",
         "HOST_ROUTE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R5.08",
@@ -1524,17 +1559,17 @@
       "owner": "operations",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Least-privilege local/external monitoring, fixed aggregates and approved-only alerts; actual schedule/delivery/response pending Cursor.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Least-privilege local/external monitoring, fixed aggregates and approved-only alerts; actual schedule/delivery/response pending Cursor.",
       "remaining_defect": null,
       "next_action": "Install qualified least-privilege monitoring, confirm actual IAM schema/events and source/container binding, exercise owned failure/recovery/approved delivery plus human response; actual scheduled independent host probe covers host loss.",
       "active_worker_interval_ids": [],
-      "work_state": "in_progress",
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "work_state": "source_qualified_host_pending",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
@@ -1543,7 +1578,8 @@
         "APPROVED_ALERT_ROUTE",
         "INDEPENDENT_MONITOR_HOST"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R5.09",
@@ -1554,16 +1590,16 @@
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Integrated candidate required CI/browser/runtime fixtures; exact live rollout not performed.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Integrated candidate required CI/browser/runtime fixtures; exact live rollout not performed.",
       "remaining_defect": null,
       "next_action": "Roll exactAPIbeforeweb, selectedconsumer separately, normal worker update; read runtime/durable pins/schema and execute affected owner/ordinary/peer critical journeys. Health or empty page is not staging acceptance.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
@@ -1571,7 +1607,8 @@
         "QUALIFIED_ROLLBACK",
         "HOST_ROUTE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R5.10",
@@ -1582,16 +1619,16 @@
       "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Daily operator guide, MFA/recovery/backup/monitor/budget procedures and accurate task/active ledgers.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Daily operator guide, MFA/recovery/backup/monitor/budget procedures and accurate task/active ledgers.",
       "remaining_defect": null,
       "next_action": "Have an authorized second operator follow actual installation/recovery/rollback/incident instructions; record remaining concrete blockers/owners and approved protected references without exposing them.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "/root + Cursor",
       "execution_dependencies": [
@@ -1599,7 +1636,8 @@
         "HOST_ROUTE",
         "SECOND_OPERATOR"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R6.01",
@@ -1610,14 +1648,14 @@
       "owner": "/root",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Original60 definitions preserved; PR91 source/CI reconciled, live deployment and future scope separated.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
-      "observation": "Original60 definitions preserved; PR91 source/CI reconciled, live deployment and future scope separated. Original O01–O27 and owner extensions mapped individually; all60 id/title/required_action/acceptance values preserved; requirements-matrix.md links current evidence and remaining gates.",
+      "observation": "29 November continuation reconciles all27 original requirement labels, ten owner-extension groups and all60 unchanged definitions against selected00f source/artifacts. Current GitHub approving-review enforcement remains0; actual host/human/device gates remain open.",
       "remaining_defect": null,
-      "next_action": "Reconcile all27original requirements/laterownerextensions and unchanged60definitions against final selected source/CI/runtime. Preserve historical scope and explicitly pending host/device/production gates.",
+      "next_action": "Integrate actual Cursor environment results and verified repository review policy into the current matrix; close only requirements whose complete acceptance evidence exists.",
       "active_worker_interval_ids": [
         "root-0001",
         "round5_person_relations-0002",
@@ -1656,7 +1694,9 @@
         "round5_acceptance-0035",
         "requirements-42",
         "release-evidence-handoff-57",
-        "ledger-scope-finite-review"
+        "ledger-scope-finite-review",
+        "/root/requirements_reconciliation-continuation-20261129T185256Z",
+        "/root-0372"
       ],
       "delivery_state": "PARTIAL_EVIDENCE",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -1664,7 +1704,8 @@
       "execution_dependencies": [
         "FINAL_EVIDENCE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R6.02",
@@ -1675,12 +1716,12 @@
       "owner": "/root",
       "dependency": [],
       "state": "PASS",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "Fourgenuineexact-sourceindependentcriticaldomainreviewscompleted; receiptmedium/DokployMFAwiredefectclosedSOURCE_ONLYbyoriginalreviewers afterindependentauthorfix; credentialdocdriftclosedscopedSOURCE_ONLY. Earlierincompleteturnsremainuncounted.",
       "ci_result": "Four finite independent source reviews plus receipt/MFA-wire/doc-scope/transport closures; final mainCI/theme/WP and actual five-image audit PASS. Diagnostic/evidence-reader deltas separately reviewed.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
-      "observation": "Actualindependentreviewfoundandclosedreceipttransaction,MFAwireandprivilegedscope-docdefects. Currentdiagnostichelperprivacygettergapbeingclosedseparately.",
+      "observation": "Four finite independent source reviews found and closed receipt-transaction, Dokploy MFA wiring and privileged-scope documentation findings. Subsequent transport/diagnostic/evidence-reader deltas have scoped closures in the selected manifest/evidence index; incomplete earlier review turns remain uncounted.",
       "remaining_defect": null,
       "next_action": "Cursor consumes exact selected source/artifacts; reopen source review only for a concrete new correction or finding.",
       "active_worker_interval_ids": [
@@ -1735,7 +1776,8 @@
       "execution_dependencies": [
         "FINAL_REVIEW"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R6.03",
@@ -1925,9 +1967,9 @@
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Protected engine/API recovery machinery and instructions prepared; independent actual human/host recovery remains unrun.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Protected engine/API recovery machinery and instructions prepared; independent actual human/host recovery remains unrun.",
@@ -1951,7 +1993,8 @@
         "INDEPENDENT_RECOVERY",
         "ACTIVE_FIXTURE_APP"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R6.07",
@@ -1962,7 +2005,7 @@
       "owner": "/root + Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Implemented and revalidated genuine authority/expiry/query-isolation/toolchain/retention/no-JS/rendering defects; no guard weakened.",
       "ci_result": "Known source corrections and final exact-main native/local/published5image qualification PASS; original intermittent browser/API-read failures retained/hash-read and investigated, precise original causes unconfirmed.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
@@ -2051,7 +2094,8 @@
       "execution_dependencies": [
         "FINAL_EVIDENCE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R6.08",
@@ -2062,23 +2106,24 @@
       "owner": "Cursor",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): No root live data mutation; all accepted WP/owner/fixture state preserved, actual fixture cleanup reported per isolated run.",
-      "ci_result": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred.",
+      "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "No root live data mutation; all accepted WP/owner/fixture state preserved, actual fixture cleanup reported per isolated run.",
       "remaining_defect": null,
       "next_action": "Inventory owned fixtures/jobs/temporary credentials and clean only authorized new temporary resources; preserve accepted real/qualification identities, local users/orders/roles, mappings and durable audit. Record cleanup refusal as failure.",
       "active_worker_interval_ids": [],
-      "delivery_state": "IMPLEMENTED_LOCAL",
+      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
         "FINAL_EVIDENCE",
         "HOST_ROUTE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R6.09",
@@ -2089,12 +2134,12 @@
       "owner": "/root",
       "dependency": [],
       "state": "NOT RUN",
-      "source_ref": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact",
+      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "Current source/evidence/selection/runbooks/clock/task handoff reconciled; original historical proof remains source-bound.",
-      "ci_result": "Final source/native/published evidence verified; final handoff consistency check runs separately.",
+      "ci_result": "PASS prior immutable handoffc7c91027 check46251262911/job141309783746, plus selected runtime/source/native/published evidence. This ledger correction requires its own scoped reconciliation check and does not inherit a check result for changed documentation.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
-      "observation": "Current docs/contract/guide/task ledger reconciled; historical3ac2 promotion comment superseded; umbrella issues retained.",
+      "observation": "Current five source dependencies and43 task descriptions reconciled to accepted00f qualification; stale fields preserved as explicit history. Requirements matrix links corrected and current review-enforcement gap positively observed.",
       "remaining_defect": null,
       "next_action": "Keep umbrella issues open; integrate Cursor's actual affected host outcomes and close only full accepted gates.",
       "active_worker_interval_ids": [
@@ -2127,7 +2172,14 @@
         "root-final00f-artifact-qualification",
         "final-handoff-application-scope-review",
         "final-handoff-consistency-workflow-review",
-        "root-final-handoff-review-closure"
+        "root-final-handoff-review-closure",
+        "/root/repo_readiness_triage-continuation-20261129T185238Z",
+        "/root/requirements_reconciliation-continuation-20261129T185256Z",
+        "/root/handoff_consistency_review-continuation-20261129T185310Z",
+        "/root/handoff_consistency_review-continuation-20261129T185609Z",
+        "/root/handoff_consistency_review-continuation-20261129T185813Z",
+        "/root/handoff_consistency_review-continuation-20261129T190110Z",
+        "/root-0372"
       ],
       "delivery_state": "SOURCE_AND_HANDOFF_RECONCILED_ENVIRONMENT_GATES_OPEN",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2135,7 +2187,8 @@
       "execution_dependencies": [
         "FINAL_EVIDENCE"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "qualified_release_evidence": "#/selected_source_evidence"
     },
     {
       "id": "R6.10",
@@ -2151,7 +2204,7 @@
       "ci_result": "Actual final CI/native/private/published audit and six-archive verification PASS; isolated recovery39.764s only.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
-      "observation": "The selected release is not yet deployed by the coordinator. Live recovery/monitoring/acceptance remain incomplete; current readiness verdict is NO-GO.",
+      "observation": "Interim continuation checkpoint and evidence guard prepared; original selected runtime/artifacts unchanged. This is a restartable host-pending handoff, not final production acceptance.",
       "remaining_defect": null,
       "next_action": "Deliver exact selected/rollbackmanifest, scoped code/CI/image/live/operations/device results, remaining limits/owners, measured recovery and observed shared active-time checkpoint; no background accrual or readiness inflation.",
       "active_worker_interval_ids": [
@@ -2254,7 +2307,12 @@
         "root-final00f-artifact-qualification",
         "final-handoff-application-scope-review",
         "final-handoff-consistency-workflow-review",
-        "root-final-handoff-review-closure"
+        "root-final-handoff-review-closure",
+        "/root/handoff_consistency_review-continuation-20261129T185310Z",
+        "/root/handoff_consistency_review-continuation-20261129T185609Z",
+        "/root/handoff_consistency_review-continuation-20261129T185813Z",
+        "/root/handoff_consistency_review-continuation-20261129T190110Z",
+        "/root-0372"
       ],
       "delivery_state": "QUALIFIED_SOURCE_HANDOFF_COMPLETE_ACTUAL_OPERATIONS_GATES_OPEN",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2266,7 +2324,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-29T10:13:32Z",
+  "as_of": "2026-11-29T19:04:46Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -2332,8 +2390,8 @@
     },
     "live": {
       "source": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
-      "observed_at": "2026-11-29T09:56:42.811239+00:00",
-      "health": "Direct HTTPS live/ready200; source/status only",
+      "observed_at": "2026-11-29T18:53:38.913622+00:00",
+      "health": "Direct HTTPS live/ready200; source/status only; no protected image/configuration or feature acceptance",
       "root_changes": false
     },
     "cursor_qualification_head": "20595397a8c9e0bd97462d36ba7ed3aed76acbf4",
@@ -2378,7 +2436,10 @@
         "checkout": "b8afb2409d99a8a820594db6461d70a40756c1c0"
       },
       "mainCI": "Sourcecce buildTLSfailure; transportfixedPR96; all15newheadchecksPASS",
-      "releaseSelected": false
+      "releaseSelected": false,
+      "record_scope": "HISTORICAL_SOURCE_CHECKPOINT",
+      "current_gate_authority": false,
+      "interpretation": "Historical PR95 source checkpoint throughcce75ff; pending/false fields describe that earlier observation. Current selected00f source passed after PR96 and final publication; see current_successor."
     },
     "active_pr": null,
     "current_successor": {
@@ -2438,9 +2499,12 @@
         "pr": 96,
         "head": "310fdf223d497ff2ab12bb59d7bc3a1730458e70",
         "checkout": "d25ed49312438c8b6a728d310a57edf8b2c0baab"
-      }
+      },
+      "record_scope": "HISTORICAL_SOURCE_CHECKPOINT",
+      "current_gate_authority": false,
+      "interpretation": "Historical PR96 preparation/head checkpoint before final-main publication. Pending/false fields are retained as history; selected00f final-source publication/audit later passed in current_successor."
     },
-    "as_of": "2026-11-29T10:13:32Z",
+    "as_of": "2026-11-29T19:04:46Z",
     "historic_qualified_source": {
       "sha": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
       "tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
@@ -2455,7 +2519,10 @@
         "nativeIsolatedRecoveryMs": 41771,
         "productionRtoQualified": false
       },
-      "selected": false
+      "selected": false,
+      "record_scope": "HISTORICAL_SOURCE_CHECKPOINT",
+      "current_gate_authority": false,
+      "interpretation": "Historical held1b58c13 source and its own successful artifact proof. It was not selected; current selected source is00f143a."
     },
     "selection_manifest": "docs/releases/production-readiness-selected-2026-11-28.json",
     "selected_scope": "Source/artifacts for conditional controlled existing-staging rollout; no host/production acceptance",
@@ -2464,7 +2531,23 @@
     "handoff_consistency": {
       "workflow": ".github/workflows/readiness-handoff.yml",
       "result": "Read the actual Actions check attached to this immutable handoff commit; snapshot does not infer execution",
-      "sourceRuntimeChanged": false
+      "sourceRuntimeChanged": false,
+      "prior_verified_handoff": {
+        "source": "c7c91027c3e51e5765bcb1f878eb5e58adb9904f",
+        "run": 46251262911,
+        "job": 141309783746,
+        "result": "PASS",
+        "url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46251262911",
+        "scope": "Prior immutable handoff only; changed continuation documents need their own check."
+      }
+    },
+    "continuation_evidence": "docs/qa/production-readiness-2026-11-28/continuation-2026-11-29.json",
+    "repository_review_policy": {
+      "result": "BLOCKED",
+      "required_approving_review_count": 0,
+      "prepared_required_count": 1,
+      "reason": "GitHub account verification required before saving; API readback still0",
+      "evidence": "docs/qa/production-readiness-2026-11-28/repository-review-policy-2026-11-29.json"
     }
   },
   "execution_dependency_catalog": {
@@ -2490,7 +2573,7 @@
     },
     "CONSUMER_ROUTE": {
       "result": "NOT RUN",
-      "scope": "Existing A/TXT proof accepted; separate consumer runtime and selected receipt-capable digest remain undeployed/unselected."
+      "scope": "Existing A/TXT/product proof is accepted and the exact receipt-capable consumer image is selected. Actual independent review/activation and separate consumer deployment, callback/admission/local-resource acceptance remain unrun; in-memory fixture state is not production durability."
     },
     "DEFERRED_PRODUCTION_SCOPE": {
       "result": "DEFERRED",
@@ -2505,8 +2588,10 @@
       "scope": "Coordinator binds final exact source, artifacts, actual accepted environment and observed clock/issue state; earlier evidence remains scoped."
     },
     "FINAL_REVIEW": {
-      "result": "NOT RUN",
-      "scope": "Final critical author-independent review remains open; incomplete secondary reviews are not passes."
+      "result": "PASS",
+      "scope": "Finite independent source reviews and receipt/MFA-wire/documentation/transport correction closures passed within recorded scope. Actual final-source CI and published artifact qualification also passed. Incomplete earlier reviews are uncounted; host/human/operations acceptance remains open.",
+      "evidence_ref": "#/selected_source_evidence",
+      "evidence_source": "00f143a5683b5d70073ef3c2b0badd87951b82b1"
     },
     "HOST_ROUTE": {
       "result": "NOT RUN",
@@ -2517,12 +2602,16 @@
       "scope": "Actual human enrollment/enforced narrow policy remains separate from native CI and default-false flag."
     },
     "IMAGE_AUDIT": {
-      "result": "NOT RUN",
-      "scope": "Fresh OS/Node/JAR built-image scans and post-publication immutable-digest audit must execute successfully."
+      "result": "PASS",
+      "scope": "Actual selected-source local and five published immutable-image audits passed. Required coverage and runtime/config/source correspondence passed; every role has zero HIGH/CRITICAL and zero unknown versions. Original failures remain preserved; this is an artifact gate, not host acceptance.",
+      "evidence_ref": "#/selected_source_evidence",
+      "evidence_source": "00f143a5683b5d70073ef3c2b0badd87951b82b1"
     },
     "IMAGE_PUBLICATION": {
-      "result": "NOT RUN",
-      "scope": "Current exact-source producer checkout, digests and IAM manifest require actual successful publications."
+      "result": "PASS",
+      "scope": "Selected-source application publisher46247771356 and IAM publisher46244666914 succeeded. Exact five references, producer attempts and source-bound manifest/runtime/config identities are recorded in the release manifest and verified archive projection.",
+      "evidence_ref": "#/selected_source_evidence",
+      "evidence_source": "00f143a5683b5d70073ef3c2b0badd87951b82b1"
     },
     "INDEPENDENT_MONITOR_HOST": {
       "result": "NOT RUN",
@@ -2533,8 +2622,10 @@
       "scope": "Actual authorized out-of-band recovery path and second-operator custody must work without AccessLobby sign-in."
     },
     "NATIVE_CI": {
-      "result": "BLOCKED",
-      "scope": "Current owned26.8.2 candidate image is absent from failedbuild. Historical2c46nativeCI and stock26.8.2 components remain scoped positive evidence, not exact current-source clearance."
+      "result": "PASS",
+      "scope": "Selected-source main CI46244050194 attempt2 passed, including native IAM/human/MFA/API/recovery and private-console fixtures. Original failed private job and unchanged failed-job-only rerun are retained; fixture success does not qualify the real host route.",
+      "evidence_ref": "#/selected_source_evidence",
+      "evidence_source": "00f143a5683b5d70073ef3c2b0badd87951b82b1"
     },
     "OFFHOST_ROUTE": {
       "result": "NOT RUN",
@@ -2546,11 +2637,11 @@
     },
     "PRIVATE_IAM": {
       "result": "BLOCKED",
-      "scope": "Actual manager refusal cause/private TLS/browser/master login remains unqualified; exact3ac2 diagnostic is preparation only."
+      "scope": "Selected-source private tooling and native TLS/browser fixture passed; actual manager refusal cause, host certificate/companion/canonical TLS and genuine master-browser route remain unqualified. Use the selected tool bundle; no bypass or cause inference."
     },
     "QUALIFIED_ROLLBACK": {
       "result": "BLOCKED",
-      "scope": "8f component compatibility is documented; security-approved exact successor fallback selection remains open."
+      "scope": "Selected-source native old/new/two-store upgrade and rollback passed in isolation, measured39.764 seconds. Actual current-host corresponding-store/pin recovery and production-safe fallback remain unqualified; old8f compatibility is not security approval and IAM downgrade by image swap is forbidden."
     },
     "RECEIPT_CONTROLS": {
       "result": "NOT RUN",
@@ -2569,8 +2660,10 @@
       "scope": "Confirm supported dedicated encryption certificate and independently usable matching private-key custody; never on backup host."
     },
     "RELEASE_SELECTED": {
-      "result": "BLOCKED",
-      "scope": "Current exact successor is unqualified/unselected; root completes review, checks, publication/provenance and image audit."
+      "result": "PASS",
+      "scope": "Selected source00f143a/treeac7887 and all five immutable artifacts are qualified for a conditional controlled rollout to the existing setup. This satisfies source selection only; actual host prerequisites and production acceptance remain open.",
+      "evidence_ref": "#/selected_source_evidence",
+      "evidence_source": "00f143a5683b5d70073ef3c2b0badd87951b82b1"
     },
     "SECOND_OPERATOR": {
       "result": "NOT RUN",
@@ -2580,5 +2673,499 @@
       "result": "NOT RUN",
       "scope": "Existing al-fixture-status-20261128 is active; complete ownership tests before its supported status cycle."
     }
-  }
+  },
+  "selected_source_evidence": {
+    "runtime_source": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+    "runtime_tree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+    "canonical_evidence_handoff": "c7c91027c3e51e5765bcb1f878eb5e58adb9904f",
+    "evidence_checkpoint": "2026-11-29T10:13:32Z",
+    "scope": "Existing accepted source/CI/artifact evidence reconciled into current task/dependency fields; no new runtime qualification or host observation performed.",
+    "selection_manifest": "docs/releases/production-readiness-selected-2026-11-28.json",
+    "verified_archives": "docs/qa/production-readiness-2026-11-28/final-release-verified-archives.json",
+    "independent_review_index": "docs/qa/production-readiness-2026-11-28/README.md",
+    "review_scope": "Four finite independent source reviews and bounded correction/delta closures; not a claim every file was reread at final source.",
+    "workflow_results": {
+      "main_ci": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46244050194",
+      "theme": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46244050217",
+      "wordpress": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46244050280",
+      "application_publication_and_image_audit": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46247771356",
+      "iam_publication": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46244666914",
+      "archive_reader": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46249838890",
+      "prior_handoff_check": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46251262911"
+    },
+    "original_failures_retained": true,
+    "host_acceptance_inferred": false,
+    "per_task_component_counts_relabelled_as_final_run": false
+  },
+  "reconciliation_history": [
+    {
+      "record_scope": "HISTORICAL_SUPERSEDED_TASK_WORDING",
+      "from_handoff": "c7c91027c3e51e5765bcb1f878eb5e58adb9904f",
+      "from_as_of": "2026-11-29T10:13:32Z",
+      "reason": "Current task/dependency fields lagged the accepted selected release; preserve the earlier strings without treating them as active source gates.",
+      "prior_task_field_groups": [
+        {
+          "task_ids": [
+            "R2.01",
+            "R2.02",
+            "R2.03",
+            "R2.04",
+            "R2.05",
+            "R2.06",
+            "R2.07",
+            "R2.08",
+            "R2.10",
+            "R3.01",
+            "R3.02",
+            "R3.03",
+            "R3.05",
+            "R3.06",
+            "R3.07",
+            "R3.09",
+            "R3.10",
+            "R4.01",
+            "R4.02",
+            "R4.03",
+            "R4.04",
+            "R4.05",
+            "R4.06",
+            "R4.07",
+            "R4.08",
+            "R4.09",
+            "R4.10",
+            "R5.02",
+            "R5.03",
+            "R5.04",
+            "R5.05",
+            "R5.06",
+            "R5.07",
+            "R5.08",
+            "R5.09",
+            "R5.10",
+            "R6.01",
+            "R6.02",
+            "R6.06",
+            "R6.07",
+            "R6.08",
+            "R6.09"
+          ],
+          "field": "source_ref",
+          "previous_value": "feat/production-readiness-batch1; exact candidate identified by PR head/Actions artifact"
+        },
+        {
+          "task_ids": [
+            "R2.01",
+            "R2.02",
+            "R5.05"
+          ],
+          "field": "ci_result",
+          "previous_value": "PASS (exact head2c46/treeade1ab4, run46200730021; isolated native scope). Whole release verify/image/host acceptance remains separate."
+        },
+        {
+          "task_ids": [
+            "R2.01",
+            "R2.02",
+            "R2.03",
+            "R2.05",
+            "R2.08",
+            "R3.09",
+            "R5.03",
+            "R5.04",
+            "R5.08"
+          ],
+          "field": "work_state",
+          "previous_value": "in_progress"
+        },
+        {
+          "task_ids": [
+            "R2.03",
+            "R2.04",
+            "R2.05",
+            "R2.07",
+            "R2.08",
+            "R2.10",
+            "R3.01",
+            "R3.02",
+            "R3.03",
+            "R3.05",
+            "R3.06",
+            "R3.07",
+            "R3.09",
+            "R3.10",
+            "R4.01",
+            "R4.02",
+            "R4.03",
+            "R4.05",
+            "R4.06",
+            "R4.07",
+            "R4.08",
+            "R4.09",
+            "R5.02",
+            "R5.03",
+            "R5.04",
+            "R5.06",
+            "R5.07",
+            "R5.08",
+            "R5.09",
+            "R5.10",
+            "R6.01",
+            "R6.06",
+            "R6.08"
+          ],
+          "field": "ci_result",
+          "previous_value": "Exactmain1b58c13/tree0e67bb6 CI46236330931 + theme + bothpublishers + actualpublished5imageaudit46237878958 PASS. Archivesactuallyhash/readverified46238764590. Finalreviewfoundtwo boundedcorrections; no selection/deployment inferred."
+        },
+        {
+          "task_ids": [
+            "R2.03"
+          ],
+          "field": "next_action",
+          "previous_value": "Bind durable-map/concurrency/restart tests to final source, then verify existing controlled subject/person continuity through the necessary rollout/recovery without email merge or recreation."
+        },
+        {
+          "task_ids": [
+            "R2.03",
+            "R2.04",
+            "R2.05",
+            "R2.07",
+            "R2.08",
+            "R2.10",
+            "R3.01",
+            "R3.02",
+            "R3.03",
+            "R3.05",
+            "R3.06",
+            "R3.07",
+            "R3.09",
+            "R3.10",
+            "R4.01",
+            "R4.02",
+            "R4.03",
+            "R4.05",
+            "R4.06",
+            "R4.07",
+            "R4.08",
+            "R4.09",
+            "R5.02",
+            "R5.03",
+            "R5.04",
+            "R5.06",
+            "R5.07",
+            "R5.08",
+            "R5.09",
+            "R5.10",
+            "R6.08"
+          ],
+          "field": "delivery_state",
+          "previous_value": "IMPLEMENTED_LOCAL"
+        },
+        {
+          "task_ids": [
+            "R2.05"
+          ],
+          "field": "remaining_defect",
+          "previous_value": "Successor must carry verified actor through locked transaction and completion fence before promotion."
+        },
+        {
+          "task_ids": [
+            "R2.05"
+          ],
+          "field": "next_action",
+          "previous_value": "Complete final-source transaction/current-role denials and applicable live native actions; use disposable ordinary/revoked authority, retain self/protected-person guards and existing owner grants."
+        },
+        {
+          "task_ids": [
+            "R2.06",
+            "R4.04"
+          ],
+          "field": "ci_result",
+          "previous_value": "PR95head509a/tree4f0485: realnewPGexpiry/SIDregressionspassedunskippedtwice; actualComposeMFApropagationmatrixpassed; all15checksPASS. Exactresultingmaincce75ff qualifiedpublicationpending."
+        },
+        {
+          "task_ids": [
+            "R2.06",
+            "R4.04"
+          ],
+          "field": "remaining_defect",
+          "previous_value": "ExactresultingmainCI/imagequalification thenactualhost/humanacceptance"
+        },
+        {
+          "task_ids": [
+            "R2.06",
+            "R4.04"
+          ],
+          "field": "delivery_state",
+          "previous_value": "PR_CI_QUALIFIED_HOST_PENDING"
+        },
+        {
+          "task_ids": [
+            "R3.04"
+          ],
+          "field": "source_ref",
+          "previous_value": null
+        },
+        {
+          "task_ids": [
+            "R3.04"
+          ],
+          "field": "code_result",
+          "previous_value": "NOT RUN"
+        },
+        {
+          "task_ids": [
+            "R3.04"
+          ],
+          "field": "ci_result",
+          "previous_value": "NOT RUN"
+        },
+        {
+          "task_ids": [
+            "R3.04"
+          ],
+          "field": "artifact_identity",
+          "previous_value": null
+        },
+        {
+          "task_ids": [
+            "R3.09"
+          ],
+          "field": "code_result",
+          "previous_value": "PASS (local scope): Actual90.131second owned HTTP outage; strict grace/cold restart/recovery and independent control pass at component snapshot; exact candidate re-run required."
+        },
+        {
+          "task_ids": [
+            "R3.09"
+          ],
+          "field": "observation",
+          "previous_value": "Actual90.131second owned HTTP outage; strict grace/cold restart/recovery and independent control pass at component snapshot; exact candidate re-run required."
+        },
+        {
+          "task_ids": [
+            "R3.09"
+          ],
+          "field": "next_action",
+          "previous_value": "Retain accepted WordPress signed logout/isolation and run exact-source actual90second outage/expiry/re-entry fixture; qualify only newly participating portal/reference paths with valid independent controls."
+        },
+        {
+          "task_ids": [
+            "R4.01"
+          ],
+          "field": "next_action",
+          "previous_value": "Close actual boundary findings with independently reviewed final-source evidence. Keep incomplete secondary reviews uncounted and explicit NO-GO for unresolved release blockers."
+        },
+        {
+          "task_ids": [
+            "R4.02"
+          ],
+          "field": "next_action",
+          "previous_value": "Require final signed protocol negatives and applicable real callback/client boundaries; retain issuer/audience/algorithm/expiry/state/nonce/PKCE checks without unverified claims or cross-client authority."
+        },
+        {
+          "task_ids": [
+            "R4.04"
+          ],
+          "field": "next_action",
+          "previous_value": "Complete final currentimage/publication gates, then Cursor qualifies actual human enrollment/protectedroute/independent recovery before coordinated live enforcement. Retain OPERATOR_MFA_REQUIRED=false until those actual gates pass."
+        },
+        {
+          "task_ids": [
+            "R4.05"
+          ],
+          "field": "code_result",
+          "previous_value": "PASS (local scope): Bounded per-process request budgets implemented and16 deterministic tests pass; actual small HTTP fixture pending. Native IAM login/signup/reset/edge controls remain separate unqualified scope."
+        },
+        {
+          "task_ids": [
+            "R4.05"
+          ],
+          "field": "observation",
+          "previous_value": "Bounded per-process request budgets implemented and16 deterministic tests pass; actual small HTTP fixture pending. Native IAM login/signup/reset/edge controls remain separate unqualified scope. Actual current compiled API:5/5 groups,18small HTTP requests, private/control/export/capability/health behavior and unchanged records/cleanup pass; synthetic local issuer only."
+        },
+        {
+          "task_ids": [
+            "R4.05"
+          ],
+          "field": "next_action",
+          "previous_value": "Bind bounded request tests to final source; inspect actual proxy aggregation and native IAM signup/reset/login/invitation policies, then controlled isolated abuse/enumeration cases. Per-instance API budgets alone do not close native IAM/edge coverage."
+        },
+        {
+          "task_ids": [
+            "R4.06"
+          ],
+          "field": "next_action",
+          "previous_value": "Require actualPG stale-session/read/receipt/grant/audit atomicity and bounded CSV negatives at final head; perform native controlled exports/current-auth denials, preserving genuine failed records and rollback evidence."
+        },
+        {
+          "task_ids": [
+            "R4.07"
+          ],
+          "field": "next_action",
+          "previous_value": "Finish exact-source actual DB/IAM/DNS/network outage/deadline cases and changed user recovery; do not induce live shared-site outage, extend grace, retry unsafe writes or claim false logout success."
+        },
+        {
+          "task_ids": [
+            "R4.10"
+          ],
+          "field": "state",
+          "previous_value": "BLOCKED"
+        },
+        {
+          "task_ids": [
+            "R4.10"
+          ],
+          "field": "code_result",
+          "previous_value": "Twofile typedclassic/containerd fix7ab frozen; rawroot/runtime/config chain and allsource/platform/scanner/cleanup requirementspreserved. Review001/002 closures sourcechecked; actualexecutionpending."
+        },
+        {
+          "task_ids": [
+            "R4.10"
+          ],
+          "field": "ci_result",
+          "previous_value": "PR96head310fdf/treeac7887/checkd25ed49 all15PASS includingactualsame-byteICUinstall/sourcebuild/nativeIAM+full5localaudit. Resultingmain00f143a exactsame reviewedtree; mainCI/publicationpending."
+        },
+        {
+          "task_ids": [
+            "R4.10"
+          ],
+          "field": "artifact_identity",
+          "previous_value": "docs/qa/production-readiness-2026-11-28/README.md"
+        },
+        {
+          "task_ids": [
+            "R4.10"
+          ],
+          "field": "observation",
+          "previous_value": "Actualsameprofile nativeprobe reproduces old.Id==config assumption refusal and validates root/child/config distinction. No payload vulnerability or unsupportedarchitecture is inferred."
+        },
+        {
+          "task_ids": [
+            "R4.10"
+          ],
+          "field": "remaining_defect",
+          "previous_value": "Finalmain-sourceCI and actualpublishedfive-imagequalification beforeanyselection; no knownsourcefinding pending"
+        },
+        {
+          "task_ids": [
+            "R4.10"
+          ],
+          "field": "next_action",
+          "previous_value": "Require actualdualprofile all5prep and FULL5scan/correspondence on26, finiteclosure review, requiredPR/mainCI and actualpublishedsource audit before any selection."
+        },
+        {
+          "task_ids": [
+            "R4.10"
+          ],
+          "field": "delivery_state",
+          "previous_value": "PR96_CI_QUALIFIED_MAIN_PUBLICATION_PENDING"
+        },
+        {
+          "task_ids": [
+            "R4.10"
+          ],
+          "field": "state_scope",
+          "previous_value": "Finalreleasecandidate onhold for confirmedsourcecorrections; actual1b58 CI/imageproof isPASSwithinrecordedscope"
+        },
+        {
+          "task_ids": [
+            "R5.03"
+          ],
+          "field": "next_action",
+          "previous_value": "Require exact candidate full15-file/concurrent/atomic rollback rehearsal and read current schema/checksums. No new migration here; stop unexpected drift, preserve absent007/008 and all audit/data."
+        },
+        {
+          "task_ids": [
+            "R5.04"
+          ],
+          "field": "code_result",
+          "previous_value": "PASS (local scope): Encrypted scoped scheduled backup/readback/retention machinery and systemd units;20 local TLS/crypto fixturesPASS; required actual PG-tool CI and actual schedules/offhost pending."
+        },
+        {
+          "task_ids": [
+            "R5.04"
+          ],
+          "field": "observation",
+          "previous_value": "Encrypted scoped scheduled backup/readback/retention machinery and systemd units;20 local TLS/crypto fixturesPASS; required actual PG-tool CI and actual schedules/offhost pending."
+        },
+        {
+          "task_ids": [
+            "R5.05"
+          ],
+          "field": "code_result",
+          "previous_value": "PASS (source scope): genuine full nativeIAM+identity restore rehearsal implemented, independently reviewed,3JS+4Python/TLS/crypto tests pass. Actual nativeDocker/host/offhost proof remains pending."
+        },
+        {
+          "task_ids": [
+            "R5.05"
+          ],
+          "field": "observation",
+          "previous_value": "Exact-source actual nativeIAM+identity PostgreSQL17.11 two-store encrypted backup/new-store restore PASS; fresh signed login recovers same issuer/subject/person, no duplicates. Controlled fixture recovery30.713s, not productionRTO."
+        },
+        {
+          "task_ids": [
+            "R5.07"
+          ],
+          "field": "code_result",
+          "previous_value": "PASS (local scope): Actual compiled previous/current web/API session rollback7groups plus migration9groups at component snapshots; old release known security limitations explicitly documented."
+        },
+        {
+          "task_ids": [
+            "R5.07"
+          ],
+          "field": "next_action",
+          "previous_value": "Bind actual binary/schema/cookie rehearsal to selected exact images; follow web-beforeAPI reversal/freshauth for nested cookies, preserve added history. Do not treat old8f compatibility as security approval."
+        },
+        {
+          "task_ids": [
+            "R6.02"
+          ],
+          "field": "observation",
+          "previous_value": "Actualindependentreviewfoundandclosedreceipttransaction,MFAwireandprivilegedscope-docdefects. Currentdiagnostichelperprivacygettergapbeingclosedseparately."
+        },
+        {
+          "task_ids": [
+            "R6.09"
+          ],
+          "field": "ci_result",
+          "previous_value": "Final source/native/published evidence verified; final handoff consistency check runs separately."
+        }
+      ],
+      "prior_execution_dependencies": {
+        "CONSUMER_ROUTE": {
+          "result": "NOT RUN",
+          "scope": "Existing A/TXT proof accepted; separate consumer runtime and selected receipt-capable digest remain undeployed/unselected."
+        },
+        "FINAL_REVIEW": {
+          "result": "NOT RUN",
+          "scope": "Final critical author-independent review remains open; incomplete secondary reviews are not passes."
+        },
+        "IMAGE_AUDIT": {
+          "result": "NOT RUN",
+          "scope": "Fresh OS/Node/JAR built-image scans and post-publication immutable-digest audit must execute successfully."
+        },
+        "IMAGE_PUBLICATION": {
+          "result": "NOT RUN",
+          "scope": "Current exact-source producer checkout, digests and IAM manifest require actual successful publications."
+        },
+        "NATIVE_CI": {
+          "result": "BLOCKED",
+          "scope": "Current owned26.8.2 candidate image is absent from failedbuild. Historical2c46nativeCI and stock26.8.2 components remain scoped positive evidence, not exact current-source clearance."
+        },
+        "PRIVATE_IAM": {
+          "result": "BLOCKED",
+          "scope": "Actual manager refusal cause/private TLS/browser/master login remains unqualified; exact3ac2 diagnostic is preparation only."
+        },
+        "QUALIFIED_ROLLBACK": {
+          "result": "BLOCKED",
+          "scope": "8f component compatibility is documented; security-approved exact successor fallback selection remains open."
+        },
+        "RELEASE_SELECTED": {
+          "result": "BLOCKED",
+          "scope": "Current exact successor is unqualified/unselected; root completes review, checks, publication/provenance and image audit."
+        }
+      },
+      "environment_results_unchanged": true,
+      "original_task_definitions_unchanged": true,
+      "reconciled_at": "2026-11-29T18:56:29Z"
+    }
+  ]
 }

@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-29T10:13:32Z",
-  "project_active_seconds": 39185,
-  "remaining_seconds": 220015,
+  "as_of": "2026-11-29T19:04:46Z",
+  "project_active_seconds": 40101,
+  "remaining_seconds": 219099,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -1020,7 +1020,7 @@
       "end": "2026-11-28T23:12:47Z",
       "last_observed_at": "2026-11-28T23:12:47Z",
       "state": "paused",
-      "provenance": "Exact worker-observed22:59:43–23:12:47UTC; all13official-native component and8source/browser groups; no candidateDocker/API/live transfer."
+      "provenance": "Exact worker-observed22:59:43\u201323:12:47UTC; all13official-native component and8source/browser groups; no candidateDocker/API/live transfer."
     },
     {
       "interval_id": "/root-0073",
@@ -1745,7 +1745,7 @@
       "end": "2026-11-29T02:47:10Z",
       "last_observed_at": "2026-11-29T02:47:10Z",
       "state": "paused",
-      "provenance": "Observed JS02:42:29.514–02:47:10.649 rounded inward;280seconds.6schema/preparation/docs SOURCE_ONLY review; official runtimePOM independently hashed. No execution/ref/live claims."
+      "provenance": "Observed JS02:42:29.514\u201302:47:10.649 rounded inward;280seconds.6schema/preparation/docs SOURCE_ONLY review; official runtimePOM independently hashed. No execution/ref/live claims."
     },
     {
       "interval_id": "iam-role-java-review-initial-13",
@@ -1758,7 +1758,7 @@
       "end": "2026-11-29T02:44:01Z",
       "last_observed_at": "2026-11-29T02:44:01Z",
       "state": "paused",
-      "provenance": "Observed JS02:42:18.133–02:44:01.266 rounded inward;102seconds. Finite role/package SOURCE_ONLY review found IAM-ROLE-REVIEW-001 malformed target ignored. No Java/Python execution."
+      "provenance": "Observed JS02:42:18.133\u201302:44:01.266 rounded inward;102seconds. Finite role/package SOURCE_ONLY review found IAM-ROLE-REVIEW-001 malformed target ignored. No Java/Python execution."
     },
     {
       "interval_id": "iam-role-java-review-closure-13",
@@ -1771,7 +1771,7 @@
       "end": "2026-11-29T02:53:19Z",
       "last_observed_at": "2026-11-29T02:53:19Z",
       "state": "paused",
-      "provenance": "Observed JS02:52:50.902–02:53:19.972 rounded inward;28seconds. Exact ea37 child closes sole malformed-target finding; source-only, no local tests. Idle wait omitted."
+      "provenance": "Observed JS02:52:50.902\u201302:53:19.972 rounded inward;28seconds. Exact ea37 child closes sole malformed-target finding; source-only, no local tests. Idle wait omitted."
     },
     {
       "interval_id": "iam-role-parser-edge-author-13",
@@ -1784,7 +1784,7 @@
       "end": "2026-11-29T02:52:54Z",
       "last_observed_at": "2026-11-29T02:52:54Z",
       "state": "paused",
-      "provenance": "Observed JS02:50:41.582–02:52:54.222 rounded inward;132seconds. TwoJava source-only child/readback; no local tests/refs/live."
+      "provenance": "Observed JS02:50:41.582\u201302:52:54.222 rounded inward;132seconds. TwoJava source-only child/readback; no local tests/refs/live."
     },
     {
       "interval_id": "release-identity-route-inspection-13",
@@ -1797,7 +1797,7 @@
       "end": "2026-11-29T02:51:50Z",
       "last_observed_at": "2026-11-29T02:51:50Z",
       "state": "paused",
-      "provenance": "Observed JS02:45:23.407–02:51:50.704 rounded inward;386seconds. Source-only existing report/log route inspection and safe projection proposal; no execution/mutation."
+      "provenance": "Observed JS02:45:23.407\u201302:51:50.704 rounded inward;386seconds. Source-only existing report/log route inspection and safe projection proposal; no execution/mutation."
     },
     {
       "interval_id": "root-source13-ci-observation-1",
@@ -1825,7 +1825,7 @@
       "end": "2026-11-29T03:20:00Z",
       "last_observed_at": "2026-11-29T03:20:00Z",
       "state": "paused",
-      "provenance": "Actual observed cloud-tool recovery after explicit startup409failure. Entire root startupwait03:03:46–03:08:26 excluded; resume remote implementation/CI."
+      "provenance": "Actual observed cloud-tool recovery after explicit startup409failure. Entire root startupwait03:03:46\u201303:08:26 excluded; resume remote implementation/CI."
     },
     {
       "interval_id": "builder-icu-vendor-input-14",
@@ -1838,7 +1838,7 @@
       "end": "2026-11-29T03:11:35Z",
       "last_observed_at": "2026-11-29T03:11:35Z",
       "state": "paused",
-      "provenance": "Actual observed03:09:32.895–03:11:35.513 rounded inward;122seconds. Official metadata only, not byte/download/install proof. Interrupted earlier tail unmeasured/waived."
+      "provenance": "Actual observed03:09:32.895\u201303:11:35.513 rounded inward;122seconds. Official metadata only, not byte/download/install proof. Interrupted earlier tail unmeasured/waived."
     },
     {
       "interval_id": "builder-icu-compatibility-initial-14",
@@ -1851,7 +1851,7 @@
       "end": "2026-11-29T03:11:24Z",
       "last_observed_at": "2026-11-29T03:11:24Z",
       "state": "paused",
-      "provenance": "Actual observed03:09:38.479–03:11:24.102 rounded inward;105seconds. Vendor/source boundary review only; actualdependencies/ICU load/full build unproven."
+      "provenance": "Actual observed03:09:38.479\u201303:11:24.102 rounded inward;105seconds. Vendor/source boundary review only; actualdependencies/ICU load/full build unproven."
     },
     {
       "interval_id": "published-identity-insertion-review-14",
@@ -1864,7 +1864,7 @@
       "end": "2026-11-29T03:11:24Z",
       "last_observed_at": "2026-11-29T03:11:24Z",
       "state": "paused",
-      "provenance": "Actual observed03:09:52.626–03:11:24.108 rounded inward;91seconds. Exact67line source-only review PASSSOURCEONLY, no tests. Earlier interrupted insertion review had no measured interval and is not a pass."
+      "provenance": "Actual observed03:09:52.626\u201303:11:24.108 rounded inward;91seconds. Exact67line source-only review PASSSOURCEONLY, no tests. Earlier interrupted insertion review had no measured interval and is not a pass."
     },
     {
       "interval_id": "builder-icu-exact-delta-review-14",
@@ -1877,7 +1877,7 @@
       "end": "2026-11-29T03:15:39Z",
       "last_observed_at": "2026-11-29T03:15:39Z",
       "state": "paused",
-      "provenance": "Observed JS03:15:00.365–03:15:39.473 rounded inward;38seconds. Exact824bc9 source-only review, remaining Dockerfile bytes preserved. No install or tests."
+      "provenance": "Observed JS03:15:00.365\u201303:15:39.473 rounded inward;38seconds. Exact824bc9 source-only review, remaining Dockerfile bytes preserved. No install or tests."
     },
     {
       "interval_id": "root-source14-ci-observation-1",
@@ -1933,7 +1933,7 @@
       "end": "2026-11-29T03:43:55Z",
       "last_observed_at": "2026-11-29T03:43:55Z",
       "state": "paused",
-      "provenance": "Observed JS03:37:48.227–03:43:55.303 rounded inward;366seconds. Concrete vendor audience-resource incompatibility, one-file fixture+signed-audience correction/readback; no local tests/ref/live policy changes."
+      "provenance": "Observed JS03:37:48.227\u201303:43:55.303 rounded inward;366seconds. Concrete vendor audience-resource incompatibility, one-file fixture+signed-audience correction/readback; no local tests/ref/live policy changes."
     },
     {
       "interval_id": "native-mfa-audience-delta-review-15",
@@ -1947,7 +1947,7 @@
       "end": "2026-11-29T03:55:06Z",
       "last_observed_at": "2026-11-29T03:55:06Z",
       "state": "paused",
-      "provenance": "Observed JS03:53:29.523–03:55:06.295 inward96seconds. Finite independent exact onefile audience fixture security review PASS_SOURCE_ONLY, noexecution."
+      "provenance": "Observed JS03:53:29.523\u201303:55:06.295 inward96seconds. Finite independent exact onefile audience fixture security review PASS_SOURCE_ONLY, noexecution."
     },
     {
       "interval_id": "root-source15-ci-observation-1",
@@ -2601,7 +2601,7 @@
       "end": "2026-11-29T04:50:06Z",
       "last_observed_at": "2026-11-29T04:50:06Z",
       "state": "paused",
-      "provenance": "Observed JS04:48:07.396–04:50:06.040 inward118seconds. Exact source/log narrowing of actual published-audit failure; no cause guessed, no mutations."
+      "provenance": "Observed JS04:48:07.396\u201304:50:06.040 inward118seconds. Exact source/log narrowing of actual published-audit failure; no cause guessed, no mutations."
     },
     {
       "interval_id": "publication-artifact-reader-scoped-review",
@@ -2616,14 +2616,14 @@
       "end": "2026-11-29T04:52:39Z",
       "last_observed_at": "2026-11-29T04:52:39Z",
       "state": "paused",
-      "provenance": "Observed JS04:51:12.328–04:52:39.650 inward86seconds. Finite exact onefile read-only diagnostic workflow review PASS_SOURCE_ONLY before actual branch execution; no mutations."
+      "provenance": "Observed JS04:51:12.328\u201304:52:39.650 inward86seconds. Finite exact onefile read-only diagnostic workflow review PASS_SOURCE_ONLY before actual branch execution; no mutations."
     },
     {
       "interval_id": "published-output-digest-extraction",
       "worker": "/root/native_mfa_api_triage",
       "start": "2026-11-29T04:54:40Z",
       "end": "2026-11-29T04:55:55Z",
-      "provenance": "Observed JS04:54:39.273–04:55:55.510 inward75seconds. Actual five source92 publisher index/child/config digest extraction; no selection.",
+      "provenance": "Observed JS04:54:39.273\u201304:55:55.510 inward75seconds. Actual five source92 publisher index/child/config digest extraction; no selection.",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
         "R4.10",
@@ -2638,7 +2638,7 @@
       "worker": "/root/published_identity_insertion_review",
       "start": "2026-11-29T04:54:57Z",
       "end": "2026-11-29T04:57:09Z",
-      "provenance": "Observed JS04:54:56.926–04:57:09.196 inward132seconds. Exact platform refusal sites/stdout/producers inspected; no patch.",
+      "provenance": "Observed JS04:54:56.926\u201304:57:09.196 inward132seconds. Exact platform refusal sites/stdout/producers inspected; no patch.",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
         "R4.10",
@@ -2661,7 +2661,7 @@
       "end": "2026-11-29T05:03:18Z",
       "last_observed_at": "2026-11-29T05:03:18Z",
       "state": "paused",
-      "provenance": "Observed JS05:00:20.279–05:03:18.561 inward177seconds. Bounded2file rawmetadata+exacthash source correction/regressions, frozenunreferenced; no local tests/ref/live claims."
+      "provenance": "Observed JS05:00:20.279\u201305:03:18.561 inward177seconds. Bounded2file rawmetadata+exacthash source correction/regressions, frozenunreferenced; no local tests/ref/live claims."
     },
     {
       "interval_id": "published-raw-reader-delta-review",
@@ -2676,7 +2676,7 @@
       "end": "2026-11-29T05:05:53Z",
       "last_observed_at": "2026-11-29T05:05:53Z",
       "state": "paused",
-      "provenance": "Observed JS05:04:14.427–05:05:53.400 inward98seconds. Finite2file exact raw/hash source delta reviewPASS_SOURCE_ONLY; original parser/subsequentsecurity/runtime/cleanup unchanged; no tests/mutations."
+      "provenance": "Observed JS05:04:14.427\u201305:05:53.400 inward98seconds. Finite2file exact raw/hash source delta reviewPASS_SOURCE_ONLY; original parser/subsequentsecurity/runtime/cleanup unchanged; no tests/mutations."
     },
     {
       "interval_id": "raw-reader-native-component-scope-review",
@@ -2691,7 +2691,7 @@
       "end": "2026-11-29T05:14:04Z",
       "last_observed_at": "2026-11-29T05:14:04Z",
       "state": "paused",
-      "provenance": "Observed JS05:12:04.382–05:14:04.578 inward119seconds. Finite nativecomponent harness reviewPASS_SOURCE_ONLY: genuinepreparation, emptyboundary/notfakescanner, explicitnon-scan/non-release scope; no tests/mutations by reviewer."
+      "provenance": "Observed JS05:12:04.382\u201305:14:04.578 inward119seconds. Finite nativecomponent harness reviewPASS_SOURCE_ONLY: genuinepreparation, emptyboundary/notfakescanner, explicitnon-scan/non-release scope; no tests/mutations by reviewer."
     },
     {
       "interval_id": "root-source16-handoff-checkpoint",
@@ -3203,7 +3203,7 @@
       "end": "2026-11-29T05:53:25Z",
       "last_observed_at": "2026-11-29T05:53:25Z",
       "state": "paused",
-      "provenance": "Observed JS05:50:36.958–05:53:25.563 inward168seconds. ExacttenR1/globalstate semantic crosscheck: accepted sourcePASS explicitlyscoped, liveNOTRUN preserved; no row correction or test repeat required."
+      "provenance": "Observed JS05:50:36.958\u201305:53:25.563 inward168seconds. ExacttenR1/globalstate semantic crosscheck: accepted sourcePASS explicitlyscoped, liveNOTRUN preserved; no row correction or test repeat required."
     },
     {
       "interval_id": "root-final-published-monitor-1-20261129055722",
@@ -3241,7 +3241,7 @@
       "worker": "/root/native_mfa_api_triage",
       "start": "2026-11-29T06:02:32Z",
       "end": "2026-11-29T06:03:01Z",
-      "provenance": "Observed JS06:02:31.078–06:03:01.349 inward29seconds. Actualnew31cpublisher root/child/config digest extraction, no selection.",
+      "provenance": "Observed JS06:02:31.078\u201306:03:01.349 inward29seconds. Actualnew31cpublisher root/child/config digest extraction, no selection.",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
         "R4.10",
@@ -3256,7 +3256,7 @@
       "worker": "/root/published_identity_insertion_review",
       "start": "2026-11-29T06:02:49Z",
       "end": "2026-11-29T06:06:07Z",
-      "provenance": "Observed JS06:02:48.007–06:06:07.149 inward198seconds. Officialrunner/Docker/containerd primarysource facts, exactvendorcodetagunavailable limitationretained; nativeproofrequired.",
+      "provenance": "Observed JS06:02:48.007\u201306:06:07.149 inward198seconds. Officialrunner/Docker/containerd primarysource facts, exactvendorcodetagunavailable limitationretained; nativeproofrequired.",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
         "R4.10",
@@ -3271,7 +3271,7 @@
       "worker": "/root/published_identity_insertion_review",
       "start": "2026-11-29T06:12:40Z",
       "end": "2026-11-29T06:14:16Z",
-      "provenance": "Observed JS06:12:39.541–06:14:16.012 inward96seconds. Typedroot-runtime-config/cleanup/malformedmodel constraints; no source/runtimeclaims.",
+      "provenance": "Observed JS06:12:39.541\u201306:14:16.012 inward96seconds. Typedroot-runtime-config/cleanup/malformedmodel constraints; no source/runtimeclaims.",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
         "R4.10",
@@ -3294,7 +3294,7 @@
       "end": "2026-11-29T06:17:05Z",
       "last_observed_at": "2026-11-29T06:17:05Z",
       "state": "paused",
-      "provenance": "Observed JS06:11:40.276–06:17:05.818 inward324seconds. Twofile typedclassic/containerd graph identity + negativecases frozenunreferenced; no localtest/ref/live claim."
+      "provenance": "Observed JS06:11:40.276\u201306:17:05.818 inward324seconds. Twofile typedclassic/containerd graph identity + negativecases frozenunreferenced; no localtest/ref/live claim."
     },
     {
       "interval_id": "docker-identity-e01-scoped-review",
@@ -3309,7 +3309,7 @@
       "end": "2026-11-29T06:19:43Z",
       "last_observed_at": "2026-11-29T06:19:43Z",
       "state": "paused",
-      "provenance": "Observed JS06:17:48.978–06:19:43.774 inward114seconds. Finite2filee01 reviewraised001/002, preservedoriginalcontentgates; pausedpendingchildclosure."
+      "provenance": "Observed JS06:17:48.978\u201306:19:43.774 inward114seconds. Finite2filee01 reviewraised001/002, preservedoriginalcontentgates; pausedpendingchildclosure."
     },
     {
       "interval_id": "docker-identity-model-closure-author",
@@ -3324,7 +3324,7 @@
       "end": "2026-11-29T06:21:16Z",
       "last_observed_at": "2026-11-29T06:21:16Z",
       "state": "paused",
-      "provenance": "Observed JS06:19:43.880–06:21:16.852 inward92seconds. Same2file childcloses ambiguousclassic descriptors/driver markers; no runtime/test/ref/liveclaims."
+      "provenance": "Observed JS06:19:43.880\u201306:21:16.852 inward92seconds. Same2file childcloses ambiguousclassic descriptors/driver markers; no runtime/test/ref/liveclaims."
     },
     {
       "interval_id": "docker-identity-child-scoped-review",
@@ -3339,14 +3339,14 @@
       "end": "2026-11-29T06:24:28Z",
       "last_observed_at": "2026-11-29T06:24:28Z",
       "state": "paused",
-      "provenance": "Observed JS06:23:13.035–06:24:28.679 inward74seconds. Independent child7ab scopedreview closes001/002; sourceonly no runtime/ref/liveclaims."
+      "provenance": "Observed JS06:23:13.035\u201306:24:28.679 inward74seconds. Independent child7ab scopedreview closes001/002; sourceonly no runtime/ref/liveclaims."
     },
     {
       "interval_id": "published-reader-final-schema-review",
       "worker": "/root/published_identity_insertion_review",
       "start": "2026-11-29T06:29:47Z",
       "end": "2026-11-29T06:31:35Z",
-      "provenance": "Observed06:29:46.582–06:31:35.790 inward108seconds; finalsource evidence-reader schema/native recovery/provenance constraints, no new archive or runtimeclaim.",
+      "provenance": "Observed06:29:46.582\u201306:31:35.790 inward108seconds; finalsource evidence-reader schema/native recovery/provenance constraints, no new archive or runtimeclaim.",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
         "R4.10",
@@ -3362,7 +3362,7 @@
       "worker": "/root/builder_icu_compatibility",
       "start": "2026-11-29T06:29:56Z",
       "end": "2026-11-29T06:32:17Z",
-      "provenance": "Observed06:29:55.990–06:32:17.017 inward141seconds. FrozenhelperAPI/compiler/cleanup and honest fixturevsrelease sequencing constraints; no execution.",
+      "provenance": "Observed06:29:55.990\u201306:32:17.017 inward141seconds. FrozenhelperAPI/compiler/cleanup and honest fixturevsrelease sequencing constraints; no execution.",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
         "R4.10",
@@ -3386,14 +3386,14 @@
       "end": "2026-11-29T06:36:28Z",
       "last_observed_at": "2026-11-29T06:36:28Z",
       "state": "paused",
-      "provenance": "Observed06:33:37.356–06:36:28.809 inward170seconds; exactonefileharness reviewPASS_SOURCE_ONLY, actualGo/compiler/cleanup binding; noexecutionclaims."
+      "provenance": "Observed06:33:37.356\u201306:36:28.809 inward170seconds; exactonefileharness reviewPASS_SOURCE_ONLY, actualGo/compiler/cleanup binding; noexecutionclaims."
     },
     {
       "interval_id": "cursor-finalization-handoff-doc-review",
       "worker": "/root/iam_os_triage_resume",
       "start": "2026-11-29T06:29:57Z",
       "end": "2026-11-29T06:36:00Z",
-      "provenance": "Observed06:29:56.039–06:36:00.147 inward363seconds. Actualsource/runbooks scopedhandoffreview; no newlivegates.",
+      "provenance": "Observed06:29:56.039\u201306:36:00.147 inward363seconds. Actualsource/runbooks scopedhandoffreview; no newlivegates.",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
         "R4.10",
@@ -3409,7 +3409,7 @@
       "worker": "/root/iam_os_triage_resume",
       "start": "2026-11-29T06:36:01Z",
       "end": "2026-11-29T06:38:36Z",
-      "provenance": "Observed06:36:00.147–06:38:36.289 inward155seconds. Exactguide-only2linecorrectionf848, no ref/livewrite.",
+      "provenance": "Observed06:36:00.147\u201306:38:36.289 inward155seconds. Exactguide-only2linecorrectionf848, no ref/livewrite.",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
         "R4.10",
@@ -3425,7 +3425,7 @@
       "worker": "/root/published_identity_insertion_review",
       "start": "2026-11-29T06:38:04Z",
       "end": "2026-11-29T06:38:54Z",
-      "provenance": "Observed06:38:03.432–06:38:54.689 inward50seconds. Boundedread-only13placeholdertemplate reviewPASS_SOURCE_ONLY; no actualarchive/runtimeclaim.",
+      "provenance": "Observed06:38:03.432\u201306:38:54.689 inward50seconds. Boundedread-only13placeholdertemplate reviewPASS_SOURCE_ONLY; no actualarchive/runtimeclaim.",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
         "R4.10",
@@ -3863,7 +3863,7 @@
       "end": "2026-11-29T07:35:13Z",
       "last_observed_at": "2026-11-29T07:35:13Z",
       "state": "paused",
-      "provenance": "Observed07:34:21.028–07:35:13.872 inward51seconds. Exact13constantfilleddelta and realrun/artifactmetadata/publicidentity reviewed; noarchive/runtimeclaims."
+      "provenance": "Observed07:34:21.028\u201307:35:13.872 inward51seconds. Exact13constantfilleddelta and realrun/artifactmetadata/publicidentity reviewed; noarchive/runtimeclaims."
     },
     {
       "interval_id": "final-authority-independent-source-review",
@@ -3877,7 +3877,7 @@
       "end": "2026-11-29T07:38:11Z",
       "last_observed_at": "2026-11-29T07:38:11Z",
       "state": "paused",
-      "provenance": "Observed07:35:24.865–07:38:11.707 inward166seconds. Exactsource authority/durableidentity/currentperson/operator/org/invitation finiteindependentreviewPASS_SOURCE_ONLY; no tests/livewrites."
+      "provenance": "Observed07:35:24.865\u201307:38:11.707 inward166seconds. Exactsource authority/durableidentity/currentperson/operator/org/invitation finiteindependentreviewPASS_SOURCE_ONLY; no tests/livewrites."
     },
     {
       "interval_id": "final-receipt-independent-source-review",
@@ -3888,7 +3888,7 @@
       ],
       "start": "2026-11-29T07:35:37Z",
       "end": "2026-11-29T07:39:20Z",
-      "provenance": "Observed07:35:36.089–07:39:20.442 inward223seconds. Finiteexactreceipt/web/consumer/cookie/workerreview; sourceconfirmedmediumown-endpostwaitexpiry/SID finding, no runtimeclaims.",
+      "provenance": "Observed07:35:36.089\u201307:39:20.442 inward223seconds. Finiteexactreceipt/web/consumer/cookie/workerreview; sourceconfirmedmediumown-endpostwaitexpiry/SID finding, no runtimeclaims.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T07:39:20Z",
       "state": "paused"
@@ -3902,7 +3902,7 @@
       ],
       "start": "2026-11-29T07:35:48Z",
       "end": "2026-11-29T07:40:04Z",
-      "provenance": "Observed07:35:47.732–07:40:04.198 inward256seconds. Finiteapplicationlifecycle/worker/admission/launch/grant/exportsourcePASS_SOURCE_ONLY withcurrentprivilegedcredentialdocdrift;76fileinventory, no live/tests.",
+      "provenance": "Observed07:35:47.732\u201307:40:04.198 inward256seconds. Finiteapplicationlifecycle/worker/admission/launch/grant/exportsourcePASS_SOURCE_ONLY withcurrentprivilegedcredentialdocdrift;76fileinventory, no live/tests.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T07:40:04Z",
       "state": "paused"
@@ -3916,7 +3916,7 @@
       ],
       "start": "2026-11-29T07:36:03Z",
       "end": "2026-11-29T07:40:32Z",
-      "provenance": "Observed07:36:02.305–07:40:32.064 inward269seconds. Finiteops/restore/MFA/privateboundariesreview confirms missingDokployMFApropagation; no additionalcritical/high established, host/human unqualified.",
+      "provenance": "Observed07:36:02.305\u201307:40:32.064 inward269seconds. Finiteops/restore/MFA/privateboundariesreview confirms missingDokployMFApropagation; no additionalcritical/high established, host/human unqualified.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T07:40:32Z",
       "state": "paused"
@@ -3926,7 +3926,7 @@
       "worker": "/root/final_authority_review",
       "start": "2026-11-29T07:41:05Z",
       "end": "2026-11-29T07:42:31Z",
-      "provenance": "Observed07:41:04.784–07:42:31.753 inward86seconds. EvidenceonlyunreferencedJSONblobwrite/readback, nosource/ref/live.",
+      "provenance": "Observed07:41:04.784\u201307:42:31.753 inward86seconds. EvidenceonlyunreferencedJSONblobwrite/readback, nosource/ref/live.",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
         "R6.09",
@@ -3940,7 +3940,7 @@
       "worker": "/root/final_receipt_review",
       "start": "2026-11-29T07:41:08Z",
       "end": "2026-11-29T07:42:28Z",
-      "provenance": "Observed07:41:07.043–07:42:28.896 inward80seconds. Fullreview/finding52filemanifest encodedasoneunreferencedJSONblob; nosource/ref/live.",
+      "provenance": "Observed07:41:07.043\u201307:42:28.896 inward80seconds. Fullreview/finding52filemanifest encodedasoneunreferencedJSONblob; nosource/ref/live.",
       "session": "AL-PROD-20261128-01",
       "task_ids": [
         "R6.09",
@@ -3959,7 +3959,7 @@
       ],
       "start": "2026-11-29T07:39:06Z",
       "end": "2026-11-29T07:44:38Z",
-      "provenance": "Observed07:39:05.178–07:44:38.513 inward332seconds. Bounded4file776e sourcefix + actualPGinterleavingregressions + renderedComposevalidation authored; noexecution/ref/liveclaims.",
+      "provenance": "Observed07:39:05.178\u201307:44:38.513 inward332seconds. Bounded4file776e sourcefix + actualPGinterleavingregressions + renderedComposevalidation authored; noexecution/ref/liveclaims.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T07:44:38Z",
       "state": "paused"
@@ -3973,7 +3973,7 @@
       ],
       "start": "2026-11-29T07:41:55Z",
       "end": "2026-11-29T07:43:22Z",
-      "provenance": "Observed07:41:54.796–07:43:22.859 inward87seconds. Evidenceonly58filemanifestJSONblobreadback, no source/ref/live.",
+      "provenance": "Observed07:41:54.796\u201307:43:22.859 inward87seconds. Evidenceonly58filemanifestJSONblobreadback, no source/ref/live.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T07:43:22Z",
       "state": "paused"
@@ -3987,7 +3987,7 @@
       ],
       "start": "2026-11-29T07:41:51Z",
       "end": "2026-11-29T07:43:40Z",
-      "provenance": "Observed07:41:50.947–07:43:40.942 inward109seconds. Evidenceonly76filemanifestJSONblobreadback.",
+      "provenance": "Observed07:41:50.947\u201307:43:40.942 inward109seconds. Evidenceonly76filemanifestJSONblobreadback.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T07:43:40Z",
       "state": "paused"
@@ -4001,7 +4001,7 @@
       ],
       "start": "2026-11-29T07:43:41Z",
       "end": "2026-11-29T07:43:57Z",
-      "provenance": "Observed07:43:40.942–07:43:57.625 inward16seconds; exact2doc8d2a deltaPASS_SCOPED_DOC_SOURCE_ONLY closesactualrealmcredentialscopecontradiction.",
+      "provenance": "Observed07:43:40.942\u201307:43:57.625 inward16seconds; exact2doc8d2a deltaPASS_SCOPED_DOC_SOURCE_ONLY closesactualrealmcredentialscopecontradiction.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T07:43:57Z",
       "state": "paused"
@@ -4015,7 +4015,7 @@
       ],
       "start": "2026-11-29T07:44:26Z",
       "end": "2026-11-29T07:44:32Z",
-      "provenance": "Observed07:44:25.522–07:44:32.258 inward6seconds; evidenceonlydocclosurereportblob.",
+      "provenance": "Observed07:44:25.522\u201307:44:32.258 inward6seconds; evidenceonlydocclosurereportblob.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T07:44:32Z",
       "state": "paused"
@@ -4029,7 +4029,7 @@
       ],
       "start": "2026-11-29T07:46:34Z",
       "end": "2026-11-29T07:47:48Z",
-      "provenance": "Observed07:46:33.941–07:47:48.438 inward74seconds; exactsource+5/tests+72scopedclosurePASS_SOURCE_ONLY, noexecution.",
+      "provenance": "Observed07:46:33.941\u201307:47:48.438 inward74seconds; exactsource+5/tests+72scopedclosurePASS_SOURCE_ONLY, noexecution.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T07:47:48Z",
       "state": "paused"
@@ -4043,7 +4043,7 @@
       ],
       "start": "2026-11-29T07:47:49Z",
       "end": "2026-11-29T07:47:53Z",
-      "provenance": "Observed07:47:48.438–07:47:53.883 inward4seconds; evidenceonlyblobpublish/readback.",
+      "provenance": "Observed07:47:48.438\u201307:47:53.883 inward4seconds; evidenceonlyblobpublish/readback.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T07:47:53Z",
       "state": "paused"
@@ -4057,7 +4057,7 @@
       ],
       "start": "2026-11-29T07:46:48Z",
       "end": "2026-11-29T07:47:28Z",
-      "provenance": "Observed07:46:47.827–07:47:28.159 inward40seconds; exactCompose+CIrendererMFAwireclosurePASS_SOURCE_ONLY, noexecution.",
+      "provenance": "Observed07:46:47.827\u201307:47:28.159 inward40seconds; exactCompose+CIrendererMFAwireclosurePASS_SOURCE_ONLY, noexecution.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T07:47:28Z",
       "state": "paused"
@@ -4071,7 +4071,7 @@
       ],
       "start": "2026-11-29T07:48:07Z",
       "end": "2026-11-29T07:48:20Z",
-      "provenance": "Observed07:48:06.996–07:48:20.977 inward13seconds; evidenceonlyJSONblobpublish/readback.",
+      "provenance": "Observed07:48:06.996\u201307:48:20.977 inward13seconds; evidenceonlyJSONblobpublish/readback.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T07:48:20Z",
       "state": "paused"
@@ -4388,7 +4388,7 @@
       ],
       "start": "2026-11-29T08:14:48Z",
       "end": "2026-11-29T08:16:38Z",
-      "provenance": "Observed08:14:47.676–08:16:38.268 inward110seconds. Activepin/paths/sourceconstraints inspected, noavailabilityguesswithoutprobe.",
+      "provenance": "Observed08:14:47.676\u201308:16:38.268 inward110seconds. Activepin/paths/sourceconstraints inspected, noavailabilityguesswithoutprobe.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T08:16:38Z",
       "state": "paused"
@@ -4402,7 +4402,7 @@
       ],
       "start": "2026-11-29T08:16:39Z",
       "end": "2026-11-29T08:18:25Z",
-      "provenance": "Observed08:16:38.268–08:18:25.242 inward106seconds. SamebytesofficialsnapshotoneURL+newscopedQA8241frozen/readback; no tests/ref/live.",
+      "provenance": "Observed08:16:38.268\u201308:18:25.242 inward106seconds. SamebytesofficialsnapshotoneURL+newscopedQA8241frozen/readback; no tests/ref/live.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T08:18:25Z",
       "state": "paused"
@@ -4416,7 +4416,7 @@
       ],
       "start": "2026-11-29T08:17:39Z",
       "end": "2026-11-29T08:17:50Z",
-      "provenance": "Observed08:17:38.273–08:17:50.299 inward11seconds. Independentlyreadactualprobe/defaultTLS/sameSHA; pauseduntilfreeze.",
+      "provenance": "Observed08:17:38.273\u201308:17:50.299 inward11seconds. Independentlyreadactualprobe/defaultTLS/sameSHA; pauseduntilfreeze.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T08:17:50Z",
       "state": "paused"
@@ -4430,7 +4430,7 @@
       ],
       "start": "2026-11-29T08:18:50Z",
       "end": "2026-11-29T08:19:29Z",
-      "provenance": "Observed08:18:49.834–08:19:29.262 inward39seconds. Exact2filemechanicalsamebytesURLreviewPASS_SOURCE_ONLY; no newbuild/scanclaims.",
+      "provenance": "Observed08:18:49.834\u201308:19:29.262 inward39seconds. Exact2filemechanicalsamebytesURLreviewPASS_SOURCE_ONLY; no newbuild/scanclaims.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T08:19:29Z",
       "state": "paused"
@@ -4899,7 +4899,7 @@
       "end": "2026-11-29T08:56:30Z",
       "last_observed_at": "2026-11-29T08:56:30Z",
       "state": "paused",
-      "provenance": "Observed08:55:50.797–08:56:30.457 inward39seconds; finiteprivatefixture/diagnostics/proxyreview establishesgenericcategoryinsufficiency, notactualcause; noexecution/sourcechanges."
+      "provenance": "Observed08:55:50.797\u201308:56:30.457 inward39seconds; finiteprivatefixture/diagnostics/proxyreview establishesgenericcategoryinsufficiency, notactualcause; noexecution/sourcechanges."
     },
     {
       "interval_id": "private-browser-observer-instrumentation-author",
@@ -4910,7 +4910,7 @@
       ],
       "start": "2026-11-29T08:58:37Z",
       "end": "2026-11-29T09:01:11Z",
-      "provenance": "Observed08:58:36.495–09:01:11.929 inward154seconds. Threefile19058safeobservabilityonly; sameawait/options/TLS/timeout/cleanup;2JSisolateprivacycasesPASS, fullnativeNOTRUN.",
+      "provenance": "Observed08:58:36.495\u201309:01:11.929 inward154seconds. Threefile19058safeobservabilityonly; sameawait/options/TLS/timeout/cleanup;2JSisolateprivacycasesPASS, fullnativeNOTRUN.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T09:01:11Z",
       "state": "paused"
@@ -4924,7 +4924,7 @@
       ],
       "start": "2026-11-29T09:02:24Z",
       "end": "2026-11-29T09:03:07Z",
-      "provenance": "Observed09:02:23.502–09:03:07.646 inward43seconds. Finite3filediagnosticdeltaPASS_SOURCE_ONLY; no guard/timeouts/TLS changes, no runtimeclaims.",
+      "provenance": "Observed09:02:23.502\u201309:03:07.646 inward43seconds. Finite3filediagnosticdeltaPASS_SOURCE_ONLY; no guard/timeouts/TLS changes, no runtimeclaims.",
       "session": "AL-PROD-20261128-01",
       "last_observed_at": "2026-11-29T09:03:07Z",
       "state": "paused"
@@ -4983,7 +4983,7 @@
       "end": "2026-11-29T09:14:32Z",
       "last_observed_at": "2026-11-29T09:14:32Z",
       "state": "paused",
-      "provenance": "Observed09:11:35.602–09:14:32.051 inward176seconds; finiteboundedprimitivebrowsererrordiagnosticsandprivacytests; no nativeclaim."
+      "provenance": "Observed09:11:35.602\u201309:14:32.051 inward176seconds; finiteboundedprimitivebrowsererrordiagnosticsandprivacytests; no nativeclaim."
     },
     {
       "interval_id": "root-second-observer-execution",
@@ -5012,7 +5012,7 @@
       "end": "2026-11-29T09:19:33Z",
       "last_observed_at": "2026-11-29T09:19:33Z",
       "state": "paused",
-      "provenance": "Observed09:18:51.486–09:19:33.251 inward41seconds; foundactualgetternamesnapshotprivacygap; wait/TLS/cleanupmechanicallysame."
+      "provenance": "Observed09:18:51.486\u201309:19:33.251 inward41seconds; foundactualgetternamesnapshotprivacygap; wait/TLS/cleanupmechanicallysame."
     },
     {
       "interval_id": "private-browser-observer-getter-closure-author",
@@ -5027,7 +5027,7 @@
       "end": "2026-11-29T09:20:27Z",
       "last_observed_at": "2026-11-29T09:20:27Z",
       "state": "paused",
-      "provenance": "Observed09:19:55.235–09:20:27.442 inward31seconds;2filefrozengetterprivacyclosure; meaningfulregressionfailsparent/passchild inJSisolate only."
+      "provenance": "Observed09:19:55.235\u201309:20:27.442 inward31seconds;2filefrozengetterprivacyclosure; meaningfulregressionfailsparent/passchild inJSisolate only."
     },
     {
       "interval_id": "private-browser-observer-getter-closure-review",
@@ -5042,7 +5042,7 @@
       "end": "2026-11-29T09:21:19Z",
       "last_observed_at": "2026-11-29T09:21:19Z",
       "state": "paused",
-      "provenance": "Observed09:21:04.207–09:21:19.980 inward14seconds;2filerawNameprimitiveprivacyclosurePASS_SOURCE_ONLY; unchangedsmokeawaits/guards/cleanup; no executionclaims."
+      "provenance": "Observed09:21:04.207\u201309:21:19.980 inward14seconds;2filerawNameprimitiveprivacyclosurePASS_SOURCE_ONLY; unchangedsmokeawaits/guards/cleanup; no executionclaims."
     },
     {
       "interval_id": "final-cursor-batch-dependency-review",
@@ -5056,7 +5056,7 @@
       "end": "2026-11-29T09:21:38Z",
       "last_observed_at": "2026-11-29T09:21:38Z",
       "state": "paused",
-      "provenance": "Observed09:20:10.878–09:21:38.159 inward87seconds; boundedcurrentrunbookdependency/handoffreviewonly, no sourcereviewrepeat or runtimeclaims."
+      "provenance": "Observed09:20:10.878\u201309:21:38.159 inward87seconds; boundedcurrentrunbookdependency/handoffreviewonly, no sourcereviewrepeat or runtimeclaims."
     },
     {
       "interval_id": "root-native2-monitor-1795944519008",
@@ -5130,7 +5130,7 @@
       "end": "2026-11-29T09:31:32Z",
       "last_observed_at": "2026-11-29T09:31:32Z",
       "state": "paused",
-      "provenance": "Observed09:25:11.711–09:31:32.410 inward380seconds; finite mixedattemptimmutablearchivereadertemplateauthor/readback, no execution/selection/liveclaims."
+      "provenance": "Observed09:25:11.711\u201309:31:32.410 inward380seconds; finite mixedattemptimmutablearchivereadertemplateauthor/readback, no execution/selection/liveclaims."
     },
     {
       "interval_id": "final-operator-bundle-inventory",
@@ -5144,7 +5144,7 @@
       "end": "2026-11-29T09:32:19Z",
       "last_observed_at": "2026-11-29T09:32:19Z",
       "state": "paused",
-      "provenance": "Observed09:27:08.989–09:32:19.798 inward310seconds; finite exactGitblob/treeoperatorinventory andlegacycomponentbyteequivalence, no tests/runtimeclaims."
+      "provenance": "Observed09:27:08.989\u201309:32:19.798 inward310seconds; finite exactGitblob/treeoperatorinventory andlegacycomponentbyteequivalence, no tests/runtimeclaims."
     },
     {
       "interval_id": "final-reader-reporthash-simplification-author",
@@ -5158,7 +5158,7 @@
       "end": "2026-11-29T09:32:38Z",
       "last_observed_at": "2026-11-29T09:32:38Z",
       "state": "paused",
-      "provenance": "Observed09:32:14.893–09:32:38.249 inward23seconds; removeonlyredundantnewprivatepassreporthashinput, exactarchive/source/guardsretained; actualderivedhashstilloutput."
+      "provenance": "Observed09:32:14.893\u201309:32:38.249 inward23seconds; removeonlyredundantnewprivatepassreporthashinput, exactarchive/source/guardsretained; actualderivedhashstilloutput."
     },
     {
       "interval_id": "final-reader-mixed-attempt-review",
@@ -5173,7 +5173,7 @@
       "end": "2026-11-29T09:33:48Z",
       "last_observed_at": "2026-11-29T09:33:48Z",
       "state": "paused",
-      "provenance": "Observed09:32:19.728–09:33:48.973 inward88seconds; finitemixedattempt+tinyhash-inputdeltaPASS_SOURCE_ONLY; no executionclaims."
+      "provenance": "Observed09:32:19.728\u201309:33:48.973 inward88seconds; finitemixedattempt+tinyhash-inputdeltaPASS_SOURCE_ONLY; no executionclaims."
     },
     {
       "interval_id": "root-publisher-monitor-1795945020426",
@@ -5217,7 +5217,7 @@
       "end": "2026-11-29T09:38:18Z",
       "last_observed_at": "2026-11-29T09:38:18Z",
       "state": "paused",
-      "provenance": "Observed09:37:33.727–09:38:18.388 inward44seconds; finiteexistingcrypto/recoveryrunbookroute; no newcryptodesign, no Windowsacceptance."
+      "provenance": "Observed09:37:33.727\u201309:38:18.388 inward44seconds; finiteexistingcrypto/recoveryrunbookroute; no newcryptodesign, no Windowsacceptance."
     },
     {
       "interval_id": "root-publication-github-read-observer-review",
@@ -5246,7 +5246,7 @@
       "end": "2026-11-29T09:43:54Z",
       "last_observed_at": "2026-11-29T09:43:54Z",
       "state": "paused",
-      "provenance": "Observed09:39:15.261–09:43:54.033 inward278seconds; finite unchangedhelperreadfailuretriage +strictreadonlycomponentobserverauthoring; no sourcefix/executionclaims."
+      "provenance": "Observed09:39:15.261\u201309:43:54.033 inward278seconds; finite unchangedhelperreadfailuretriage +strictreadonlycomponentobserverauthoring; no sourcefix/executionclaims."
     },
     {
       "interval_id": "final-publication-github-read-observer-review",
@@ -5261,7 +5261,7 @@
       "end": "2026-11-29T09:44:34Z",
       "last_observed_at": "2026-11-29T09:44:34Z",
       "state": "paused",
-      "provenance": "Observed09:43:39.236–09:44:34.340 inward54seconds; finite readonlyHTTP/componentobserverSOURCE_ONLYPASS, exactsource/guards/privacy; noexecution."
+      "provenance": "Observed09:43:39.236\u201309:44:34.340 inward54seconds; finite readonlyHTTP/componentobserverSOURCE_ONLYPASS, exactsource/guards/privacy; noexecution."
     },
     {
       "interval_id": "root-published-provenance-rerun-bounded",
@@ -5291,7 +5291,7 @@
       "end": "2026-11-29T09:48:23Z",
       "last_observed_at": "2026-11-29T09:48:23Z",
       "state": "paused",
-      "provenance": "Observed09:46:45.285–09:48:23.188 inward97seconds; finitepublisherfailed-onlyattempt2provenance/retainedfailuretemplateauthor, no executionclaims."
+      "provenance": "Observed09:46:45.285\u201309:48:23.188 inward97seconds; finitepublisherfailed-onlyattempt2provenance/retainedfailuretemplateauthor, no executionclaims."
     },
     {
       "interval_id": "final-reader-publisher2-review",
@@ -5306,7 +5306,7 @@
       "end": "2026-11-29T09:49:12Z",
       "last_observed_at": "2026-11-29T09:49:12Z",
       "state": "paused",
-      "provenance": "Observed09:48:47.561–09:49:12.840 inward24seconds; scopedpublisher2/carriedimages/retainedfailurereaderdeltaPASS_SOURCE_ONLY; noexecution."
+      "provenance": "Observed09:48:47.561\u201309:49:12.840 inward24seconds; scopedpublisher2/carriedimages/retainedfailurereaderdeltaPASS_SOURCE_ONLY; noexecution."
     },
     {
       "interval_id": "root-pub2-scan-poll-1795945850098",
@@ -5335,7 +5335,7 @@
       "end": "2026-11-29T09:49:55Z",
       "last_observed_at": "2026-11-29T09:49:55Z",
       "state": "paused",
-      "provenance": "Observed09:48:49.413–09:49:55.543 inward65seconds; finite exact45sourcefiletree/blob/size +strictreadonlydigestpreflightSOURCE_ONLYPASS; no execution."
+      "provenance": "Observed09:48:49.413\u201309:49:55.543 inward65seconds; finite exact45sourcefiletree/blob/size +strictreadonlydigestpreflightSOURCE_ONLYPASS; no execution."
     },
     {
       "interval_id": "root-pub-final-monitor-1795946025333",
@@ -5379,7 +5379,7 @@
       "end": "2026-11-29T10:11:10Z",
       "last_observed_at": "2026-11-29T10:11:10Z",
       "state": "paused",
-      "provenance": "Observed10:10:24.357–10:11:10.617 inward45seconds; finite selectedpins/archives/Cursorbatch/recoveryMFAorder/inmemoryconsumer reviewPASS_SOURCE_ONLY, no formalreviewrepeat/execution."
+      "provenance": "Observed10:10:24.357\u201310:11:10.617 inward45seconds; finite selectedpins/archives/Cursorbatch/recoveryMFAorder/inmemoryconsumer reviewPASS_SOURCE_ONLY, no formalreviewrepeat/execution."
     },
     {
       "interval_id": "final-handoff-consistency-workflow-review",
@@ -5394,7 +5394,7 @@
       "end": "2026-11-29T10:11:11Z",
       "last_observed_at": "2026-11-29T10:11:11Z",
       "state": "paused",
-      "provenance": "Observed10:10:08.470–10:11:11.309 inward62seconds; finite readonlyhandoffworkflow/sourceancestry/45filehash/60definitions/canonicalclock reviewPASS_SOURCE_ONLY; no execution."
+      "provenance": "Observed10:10:08.470\u201310:11:11.309 inward62seconds; finite readonlyhandoffworkflow/sourceancestry/45filehash/60definitions/canonicalclock reviewPASS_SOURCE_ONLY; no execution."
     },
     {
       "interval_id": "root-final-handoff-review-closure",
@@ -5409,6 +5409,104 @@
       "last_observed_at": "2026-11-29T10:13:32Z",
       "state": "paused",
       "provenance": "Finalboundedsource/workflowreviewsPASS; appendactualreviewintervals, closedcheckpoint andpublishfinalhandoffconsistencycheck; no runtime/livechanges."
+    },
+    {
+      "interval_id": "/root-0372",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-29T18:49:30Z",
+      "end": "2026-11-29T19:04:46Z",
+      "last_observed_at": "2026-11-29T19:04:46Z",
+      "state": "paused",
+      "provenance": "Observed continuation start; recover canonical c7c91027 checkpoint, reconcile selected-source dependencies and prepare bounded Cursor execution. Exclude the closed 10:13\u201318:49 inactivity gap."
+    },
+    {
+      "interval_id": "/root/repo_readiness_triage-continuation-20261129T185238Z",
+      "worker": "/root/repo_readiness_triage",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.09"
+      ],
+      "start": "2026-11-29T18:52:38Z",
+      "end": "2026-11-29T18:56:43Z",
+      "last_observed_at": "2026-11-29T18:56:43Z",
+      "state": "paused",
+      "provenance": "Exact observed UTC interval reported by worker in this continuation; overlap counts once."
+    },
+    {
+      "interval_id": "/root/requirements_reconciliation-continuation-20261129T185256Z",
+      "worker": "/root/requirements_reconciliation",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.09"
+      ],
+      "start": "2026-11-29T18:52:56Z",
+      "end": "2026-11-29T18:56:10Z",
+      "last_observed_at": "2026-11-29T18:56:10Z",
+      "state": "paused",
+      "provenance": "Exact observed UTC interval reported by worker in this continuation; overlap counts once."
+    },
+    {
+      "interval_id": "/root/handoff_consistency_review-continuation-20261129T185310Z",
+      "worker": "/root/handoff_consistency_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-29T18:53:10Z",
+      "end": "2026-11-29T18:54:46Z",
+      "last_observed_at": "2026-11-29T18:54:46Z",
+      "state": "paused",
+      "provenance": "Exact observed UTC interval reported by worker in this continuation; overlap counts once."
+    },
+    {
+      "interval_id": "/root/handoff_consistency_review-continuation-20261129T185609Z",
+      "worker": "/root/handoff_consistency_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-29T18:56:09Z",
+      "end": "2026-11-29T18:56:55Z",
+      "last_observed_at": "2026-11-29T18:56:55Z",
+      "state": "paused",
+      "provenance": "Exact observed UTC interval reported by worker in this continuation; overlap counts once."
+    },
+    {
+      "interval_id": "/root/handoff_consistency_review-continuation-20261129T185813Z",
+      "worker": "/root/handoff_consistency_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-29T18:58:13Z",
+      "end": "2026-11-29T18:58:20Z",
+      "last_observed_at": "2026-11-29T18:58:20Z",
+      "state": "paused",
+      "provenance": "Exact observed UTC interval reported by worker in this continuation; overlap counts once."
+    },
+    {
+      "interval_id": "/root/handoff_consistency_review-continuation-20261129T190110Z",
+      "worker": "/root/handoff_consistency_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-29T19:01:10Z",
+      "end": "2026-11-29T19:01:18Z",
+      "last_observed_at": "2026-11-29T19:01:18Z",
+      "state": "paused",
+      "provenance": "Exact observed UTC interval reported by worker in this continuation; overlap counts once."
     }
   ],
   "checkpoints": [
@@ -7165,6 +7263,93 @@
       "worker": "/root",
       "operation": "pause",
       "note": "Final handoff source/workflow reviews passed. Closed observed checkpoint; readonly canonical/source/tool/task consistency check runs after publication. No background time accrues."
+    },
+    {
+      "as_of": "2026-11-29T18:49:30Z",
+      "project_active_seconds": 39185,
+      "remaining_seconds": 220015,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 37570,
+        "/root/api_production_packaging": 659,
+        "/root/builder_icu_compatibility": 1195,
+        "/root/final_application_review": 519,
+        "/root/final_authority_review": 252,
+        "/root/final_operations_review": 980,
+        "/root/final_receipt_review": 645,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 3643,
+        "/root/iam_os_triage_resume": 4201,
+        "/root/iam_patch_compatibility_review": 1077,
+        "/root/iam_vulnerability_patch": 2808,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_api_triage": 1395,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 453,
+        "/root/node_runtime_remediation": 725,
+        "/root/owned_iam_runtime_review": 1557,
+        "/root/postgres_recovery_clients": 285,
+        "/root/published_identity_insertion_review": 2044,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "resume",
+      "note": "Observed continuation start; recover canonical c7c91027 checkpoint, reconcile selected-source dependencies and prepare bounded Cursor execution. Exclude the closed 10:13\u201318:49 inactivity gap."
+    },
+    {
+      "as_of": "2026-11-29T19:04:46Z",
+      "project_active_seconds": 40101,
+      "remaining_seconds": 219099,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 38486,
+        "/root/api_production_packaging": 659,
+        "/root/builder_icu_compatibility": 1195,
+        "/root/final_application_review": 519,
+        "/root/final_authority_review": 252,
+        "/root/final_operations_review": 980,
+        "/root/final_receipt_review": 645,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 3643,
+        "/root/handoff_consistency_review": 157,
+        "/root/iam_os_triage_resume": 4201,
+        "/root/iam_patch_compatibility_review": 1077,
+        "/root/iam_vulnerability_patch": 2808,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_api_triage": 1395,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 453,
+        "/root/node_runtime_remediation": 725,
+        "/root/owned_iam_runtime_review": 1557,
+        "/root/postgres_recovery_clients": 285,
+        "/root/published_identity_insertion_review": 2044,
+        "/root/release_evidence_handoff": 1087,
+        "/root/repo_readiness_triage": 245,
+        "/root/requirements_reconciliation": 194,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "pause",
+      "note": "Closed continuation checkpoint for reviewed evidence/requirements reconciliation and handoff consistency regression; GitHub review-policy save still awaits protected verification. Runtime00f unchanged; live8f healthy. User/CI waits excluded."
     }
   ],
   "accounting_corrections": [
@@ -7197,7 +7382,7 @@
   ],
   "allowance_exceeded": false,
   "worker_active_seconds": {
-    "/root": 37570,
+    "/root": 38486,
     "/root/api_production_packaging": 659,
     "/root/builder_icu_compatibility": 1195,
     "/root/final_application_review": 519,
@@ -7206,6 +7391,7 @@
     "/root/final_receipt_review": 645,
     "/root/fixture_scanner_triage": 47,
     "/root/guava_remediation_path": 3643,
+    "/root/handoff_consistency_review": 157,
     "/root/iam_os_triage_resume": 4201,
     "/root/iam_patch_compatibility_review": 1077,
     "/root/iam_vulnerability_patch": 2808,
@@ -7221,6 +7407,8 @@
     "/root/postgres_recovery_clients": 285,
     "/root/published_identity_insertion_review": 2044,
     "/root/release_evidence_handoff": 1087,
+    "/root/repo_readiness_triage": 245,
+    "/root/requirements_reconciliation": 194,
     "/root/round5_acceptance": 2543,
     "/root/round5_directories": 6059,
     "/root/round5_person_relations": 5325,

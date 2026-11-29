@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.readiness-verdict.v1",
-  "asOf": "2026-11-29T10:13:32Z",
+  "asOf": "2026-11-29T19:04:46Z",
   "verdict": "NO_GO_FOR_PRODUCTION_ACCEPTANCE",
   "sourceArtifactsQualified": true,
   "selectedReleaseSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
@@ -37,13 +37,13 @@
   "liveObservation": {
     "live": {
       "httpStatus": 200,
-      "observedAt": "2026-11-29T09:56:42.351325+00:00",
+      "observedAt": "2026-11-29T18:53:32.060703+00:00",
       "reportedVersion": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
       "status": "ok"
     },
     "ready": {
       "httpStatus": 200,
-      "observedAt": "2026-11-29T09:56:42.811239+00:00",
+      "observedAt": "2026-11-29T18:53:38.913622+00:00",
       "reportedVersion": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
       "status": "ready"
     }
@@ -75,12 +75,19 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-11-29T10:13:32Z",
-    "activeSeconds": 39185,
-    "remainingSeconds": 220015,
+    "asOf": "2026-11-29T19:04:46Z",
+    "activeSeconds": 40101,
+    "remainingSeconds": 219099,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true
   },
-  "handoffConsistencyCheck": "See actual Actions result for this immutable handoff commit; no result inferred before execution"
+  "handoffConsistencyCheck": "See actual Actions result for this immutable handoff commit; no result inferred before execution",
+  "continuationEvidence": "docs/qa/production-readiness-2026-11-28/continuation-2026-11-29.json",
+  "repositoryReviewPolicy": {
+    "requiredApprovingReviews": 0,
+    "preparedRequiredCount": 1,
+    "saved": false,
+    "remainingGate": "GitHub protected account verification followed by ruleset readback; issue2 remains open"
+  }
 }
