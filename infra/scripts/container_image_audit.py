@@ -58,9 +58,13 @@ class ReportFieldRefusal(Refusal):
                      "boolean" if type(value) is bool else "number" if type(value) in {int, float} else
                      "array" if isinstance(value, list) else "object" if isinstance(value, dict) else "other")
         self.length = min(len(value), MAX_JSON + 1) if isinstance(value, str) else None
+        self.package_context = None
 
     def diagnostic(self):
-        return {"field": self.field, "kind": self.kind, "stringLength": self.length}
+        result = {"field": self.field, "kind": self.kind, "stringLength": self.length}
+        if self.package_context is not None:
+            result.update(self.package_context)
+        return result
 
 
 def require(condition, code):
@@ -199,6 +203,56 @@ def primary_url(value):
     return None
 
 
+def package_version(package, category, kind):
+    """A refusal identifies native shape without exporting a package value/path."""
+    value = package.get("Version")
+    try:
+        return text(value, field="package_version")
+    except ReportFieldRefusal as error:
+        relationship = package.get("Relationship", "absent")
+        error.package_context = {
+            "resultClass": category if category in {"os-pkgs", "lang-pkgs"} else "other",
+            "resultType": kind if kind in {"alpine", "debian", "ubuntu", "redhat", "jar", "node-pkg", "gobinary"} else "other",
+            "relationship": relationship if isinstance(relationship, str) and
+                relationship in {"root", "workspace", "direct", "indirect", "unknown", "absent"} else "other",
+            "versionPresence": ("absent" if "Version" not in package else "null" if value is None else
+                                "empty" if value == "" else "present")}
+        raise
+
+
+def native_unknown_go_root(package, packages, category, kind):
+    """Recognize only the pinned parser's unversioned Go main-module graph.
+
+    Native Go reports retain this root when build metadata has no main version;
+    its Version string is omitted by JSON. Keep the unknown in inventory, but
+    never infer a version, satisfy coverage or pass final qualification with it.
+    """
+    require(category == "lang-pkgs" and kind == "gobinary" and "Version" not in package
+            and package.get("Relationship") == "root", "native_go_graph_invalid")
+    name = text(package.get("Name"), field="package_name")
+    require(package.get("ID") == name, "native_go_graph_invalid")
+    dependency_ids, stdlib_count = [], 0
+    for dependency in packages:
+        if dependency is package:
+            continue
+        require(isinstance(dependency, dict), "report_package_invalid")
+        dependency_name = text(dependency.get("Name"), field="package_name")
+        version = package_version(dependency, category, kind)
+        normalized = version if version.startswith("v") else "v" + version
+        identity = dependency_name + "@" + normalized
+        require(dependency.get("ID") == identity and dependency_name != name,
+                "native_go_graph_invalid")
+        dependency_ids.append(identity)
+        if dependency_name == "stdlib":
+            require(dependency.get("Relationship") == "direct"
+                    and re.fullmatch(r"v1\.[0-9]+(?:\.[0-9]+)?(?:rc[0-9]+|beta[0-9]+)?", version),
+                    "native_go_graph_invalid")
+            stdlib_count += 1
+    require(stdlib_count == 1 and len(dependency_ids) == len(set(dependency_ids))
+            and package.get("DependsOn") == sorted(dependency_ids), "native_go_graph_invalid")
+    return {"name": name, "version": None, "versionStatus": "unknown_native_go_main"}
+
+
 def sanitize_report(raw, role, image_id, expected, now, started):
     require(isinstance(raw, dict) and type(raw.get("SchemaVersion")) is int
             and raw["SchemaVersion"] == 2
@@ -217,7 +271,7 @@ def sanitize_report(raw, role, image_id, expected, now, started):
                     text(os_meta.get("Name"), field="os_version"))
     results = raw.get("Results")
     require(isinstance(results, list) and 0 < len(results) <= 20000, "package_coverage_missing")
-    output, discovered, os_count, language_count, severe = [], set(), 0, 0, 0
+    output, discovered, os_count, language_count, severe, unknown_versions = [], set(), 0, 0, 0, 0
     for result in results:
         require(isinstance(result, dict) and result.get("Class") in {"os-pkgs", "lang-pkgs"},
                 "report_result_invalid")
@@ -228,11 +282,16 @@ def sanitize_report(raw, role, image_id, expected, now, started):
             vulnerabilities = []
         require(isinstance(packages, list) and isinstance(vulnerabilities, list)
                 and len(packages) <= 200000 and len(vulnerabilities) <= 200000, "report_result_invalid")
-        safe_packages, safe_vulnerabilities = [], []
+        safe_packages, safe_vulnerabilities, result_unknown_versions = [], [], 0
         for package in packages:
             require(isinstance(package, dict), "report_package_invalid")
-            package_name, version = (text(package.get("Name"), field="package_name"),
-                                     text(package.get("Version"), field="package_version"))
+            package_name = text(package.get("Name"), field="package_name")
+            if "Version" not in package and category == "lang-pkgs" and kind == "gobinary":
+                safe_packages.append(native_unknown_go_root(package, packages, category, kind))
+                result_unknown_versions += 1
+                unknown_versions += 1
+                continue
+            version = package_version(package, category, kind)
             safe_packages.append({"name": package_name, "version": version})
             if (role == "iam" and category == "lang-pkgs" and kind == "jar") or (
                     role not in {"iam", "iam-gateway"} and category == "lang-pkgs" and kind == "node-pkg"):
@@ -258,7 +317,8 @@ def sanitize_report(raw, role, image_id, expected, now, started):
             safe_vulnerabilities.append(item)
             severe += severity in {"HIGH", "CRITICAL"}
         output.append({"class": category, "type": kind,
-                       "packages": sorted(safe_packages, key=lambda p: (p["name"], p["version"])),
+                       "packages": sorted(safe_packages, key=lambda p: (p["name"], p["version"] or "")),
+                       "unknownVersionPackageCount": result_unknown_versions,
                        "vulnerabilities": safe_vulnerabilities})
     require(os_count > 0, "os_coverage_missing")
     require(expected <= discovered, "language_coverage_missing")
@@ -266,7 +326,8 @@ def sanitize_report(raw, role, image_id, expected, now, started):
     return {"role": role, "imageId": image_id, "createdAt": created.isoformat(),
             "os": {"family": family, "version": name}, "osPackageCount": os_count,
             "languagePackageCount": language_count, "highCriticalCount": severe,
-            "results": output}
+            "unknownVersionCount": unknown_versions,
+            "vulnerabilityCoverageComplete": unknown_versions == 0, "results": output}
 
 
 def ci_profile(env, root):
@@ -505,8 +566,11 @@ class Audit:
         require(sha256(self.scanner) == self.report["scanner"]["binarySha256"], "scanner_changed")
         require(not self.git(self.root, "status", "--porcelain", "--untracked-files=normal"),
                 "candidate_checkout_dirty")
+        self.report["vulnerabilityCoverageComplete"] = not any(
+            item["unknownVersionCount"] for item in self.report["images"])
         require(not any(item["highCriticalCount"] for item in self.report["images"]),
                 "high_critical_vulnerability")
+        require(self.report["vulnerabilityCoverageComplete"], "unknown_runtime_package_version")
         self.report["passed"] = True
 
     def save(self):

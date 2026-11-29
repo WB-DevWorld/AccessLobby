@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-28T23:37:04Z",
-  "project_active_seconds": 15084,
-  "remaining_seconds": 244116,
+  "as_of": "2026-11-29T00:15:00Z",
+  "project_active_seconds": 16611,
+  "remaining_seconds": 242589,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -1089,9 +1089,9 @@
         "R6.03"
       ],
       "start": "2026-11-28T23:36:07Z",
-      "end": null,
-      "last_observed_at": "2026-11-28T23:37:04Z",
-      "state": "active",
+      "end": "2026-11-28T23:40:44Z",
+      "last_observed_at": "2026-11-28T23:40:44Z",
+      "state": "paused",
       "provenance": "Resume finite scanner report-schema delta review, integration and exact successor qualification"
     },
     {
@@ -1107,6 +1107,135 @@
       "last_observed_at": "2026-11-28T23:35:47Z",
       "state": "paused",
       "provenance": "Exact worker-observed finite report-schema correction68focused tests and pinned vendor corpus; overlaps root except actual34:04-35:47 interval. No live change."
+    },
+    {
+      "interval_id": "/root-0079",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-11-28T23:49:03Z",
+      "end": "2026-11-28T23:51:24Z",
+      "last_observed_at": "2026-11-28T23:51:24Z",
+      "state": "paused",
+      "provenance": "Resume exact source7 native artifact/check review after excluded unattended CI execution"
+    },
+    {
+      "interval_id": "/root-0080",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-28T23:55:34Z",
+      "end": "2026-11-29T00:06:36Z",
+      "last_observed_at": "2026-11-29T00:06:36Z",
+      "state": "paused",
+      "provenance": "Resume exact image-audit refusal inspection; inspect new bounded field diagnostics before making another correction"
+    },
+    {
+      "interval_id": "scanner-unversioned-inventory-source8",
+      "worker": "/root/scanner_report_schema",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-28T23:56:30Z",
+      "end": "2026-11-29T00:02:55Z",
+      "last_observed_at": "2026-11-29T00:02:55Z",
+      "state": "paused",
+      "provenance": "Exact worker-observed finite native unknown-version representation with finalhardfail;74focusedtests. Actualnativeparserproof separate; noimage/liveclaim."
+    },
+    {
+      "interval_id": "native-scanner-parser-probe-1",
+      "worker": "/root/native_scanner_report_probe",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-28T23:57:13Z",
+      "end": "2026-11-28T23:58:30Z",
+      "last_observed_at": "2026-11-28T23:58:30Z",
+      "state": "paused",
+      "provenance": "Exact worker-reported observed native pinned parser/verifiedcompiler component interval;46seconds actual unattended waits excluded by separate gaps. Noimage/vulnerability/liveclaim."
+    },
+    {
+      "interval_id": "native-scanner-parser-probe-2",
+      "worker": "/root/native_scanner_report_probe",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-28T23:58:37Z",
+      "end": "2026-11-29T00:04:28Z",
+      "last_observed_at": "2026-11-29T00:04:28Z",
+      "state": "paused",
+      "provenance": "Exact worker-reported observed native pinned parser/verifiedcompiler component interval;46seconds actual unattended waits excluded by separate gaps. Noimage/vulnerability/liveclaim."
+    },
+    {
+      "interval_id": "native-scanner-parser-probe-3",
+      "worker": "/root/native_scanner_report_probe",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-29T00:05:07Z",
+      "end": "2026-11-29T00:05:50Z",
+      "last_observed_at": "2026-11-29T00:05:50Z",
+      "state": "paused",
+      "provenance": "Exact worker-reported observed native pinned parser/verifiedcompiler component interval;46seconds actual unattended waits excluded by separate gaps. Noimage/vulnerability/liveclaim."
+    },
+    {
+      "interval_id": "/root-0085",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.02",
+        "R6.03"
+      ],
+      "start": "2026-11-29T00:08:54Z",
+      "end": null,
+      "last_observed_at": "2026-11-29T00:15:00Z",
+      "state": "active",
+      "provenance": "Resume review of frozen production-only API image and actual native migration/API packaging proof"
+    },
+    {
+      "interval_id": "api-production-packaging-1",
+      "worker": "/root/api_production_packaging",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R5.02",
+        "R6.07"
+      ],
+      "start": "2026-11-28T23:59:47Z",
+      "end": "2026-11-29T00:09:07Z",
+      "last_observed_at": "2026-11-29T00:09:07Z",
+      "state": "paused",
+      "provenance": "Exact worker-observed production dependency assembly and isolated nativePG/API proof; twoactive intervals preserve90second gap; noDocker/liveclaim."
+    },
+    {
+      "interval_id": "api-production-packaging-2",
+      "worker": "/root/api_production_packaging",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R5.02",
+        "R6.07"
+      ],
+      "start": "2026-11-29T00:10:37Z",
+      "end": "2026-11-29T00:12:16Z",
+      "last_observed_at": "2026-11-29T00:12:16Z",
+      "state": "paused",
+      "provenance": "Exact worker-observed production dependency assembly and isolated nativePG/API proof; twoactive intervals preserve90second gap; noDocker/liveclaim."
     }
   ],
   "checkpoints": [
@@ -1900,6 +2029,338 @@
       "worker": "/root",
       "operation": "observe",
       "note": "Finite schema correction integrated; primary corpus/hash and unchanged guard AST verified;68focused174script tests passed; prepare exact source7"
+    },
+    {
+      "as_of": "2026-11-28T23:39:53Z",
+      "project_active_seconds": 15253,
+      "remaining_seconds": 243947,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 14744,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 255
+      },
+      "worker": "/root",
+      "operation": "observe",
+      "note": "Source7 e379722/treeb1c438a pushed with exact local/remote tree equality; CI46202553666 running; unchanged historical findings classified in current check"
+    },
+    {
+      "as_of": "2026-11-28T23:40:44Z",
+      "project_active_seconds": 15304,
+      "remaining_seconds": 243896,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 14795,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 255
+      },
+      "worker": "/root",
+      "operation": "pause",
+      "note": "Exclude wholly unattended full exact-source CI wait; code and evidence are persisted in source7"
+    },
+    {
+      "as_of": "2026-11-28T23:49:03Z",
+      "project_active_seconds": 15304,
+      "remaining_seconds": 243896,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 14795,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 255
+      },
+      "worker": "/root",
+      "operation": "resume",
+      "note": "Resume exact source7 native artifact/check review after excluded unattended CI execution"
+    },
+    {
+      "as_of": "2026-11-28T23:50:59Z",
+      "project_active_seconds": 15420,
+      "remaining_seconds": 243780,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 14911,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 255
+      },
+      "worker": "/root",
+      "operation": "observe",
+      "note": "Collected source7 verified native artifacts; updated shared current-state precedence without churning frozen candidate source"
+    },
+    {
+      "as_of": "2026-11-28T23:51:24Z",
+      "project_active_seconds": 15445,
+      "remaining_seconds": 243755,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 14936,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 255
+      },
+      "worker": "/root",
+      "operation": "pause",
+      "note": "Exclude unattended exact-source scanner compilation and immutable-image checks; no independent worker active"
+    },
+    {
+      "as_of": "2026-11-28T23:55:34Z",
+      "project_active_seconds": 15445,
+      "remaining_seconds": 243755,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 14936,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 255
+      },
+      "worker": "/root",
+      "operation": "resume",
+      "note": "Resume exact image-audit refusal inspection; inspect new bounded field diagnostics before making another correction"
+    },
+    {
+      "as_of": "2026-11-29T00:00:52Z",
+      "project_active_seconds": 15763,
+      "remaining_seconds": 243437,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 15254,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 255
+      },
+      "worker": "/root",
+      "operation": "observe",
+      "note": "Source7 bounded diagnostic proves missing API package version; pinned native root semantics/probe and actual production packaging correction assigned; unknown versions still hardfail"
+    },
+    {
+      "as_of": "2026-11-29T00:04:29Z",
+      "project_active_seconds": 15980,
+      "remaining_seconds": 243220,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 15471,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "observe",
+      "note": "Review/integrate explicit native unknown-version inventory with hardfail;74focused tests; actual parser component proof retained separately"
+    },
+    {
+      "as_of": "2026-11-29T00:06:36Z",
+      "project_active_seconds": 16107,
+      "remaining_seconds": 243093,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 15598,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "pause",
+      "note": "Root pauses while the assigned actual API production-packaging implementation/smoke continues; no background clock accrual"
+    },
+    {
+      "as_of": "2026-11-29T00:08:54Z",
+      "project_active_seconds": 16107,
+      "remaining_seconds": 243093,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 15598,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "resume",
+      "note": "Resume review of frozen production-only API image and actual native migration/API packaging proof"
+    },
+    {
+      "as_of": "2026-11-29T00:10:54Z",
+      "project_active_seconds": 16227,
+      "remaining_seconds": 242973,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 15718,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "observe",
+      "note": "Review production-only API image/helper; close finite child-output/refusal and temp-boundary findings before exact successor"
+    },
+    {
+      "as_of": "2026-11-29T00:13:56Z",
+      "project_active_seconds": 16547,
+      "remaining_seconds": 242653,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 15900,
+        "/root/api_production_packaging": 659,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "observe",
+      "note": "Production-only API dependency assembly integrated;6focused/180script tests and exact2stepCI delta validated; prepare source8"
+    },
+    {
+      "as_of": "2026-11-29T00:15:00Z",
+      "project_active_seconds": 16611,
+      "remaining_seconds": 242589,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 15964,
+        "/root/api_production_packaging": 659,
+        "/root/fixture_scanner_triage": 47,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "observe",
+      "note": "Source8 finite reviews and180script/74scanner/6helper tests complete; real-image/native final-head qualification pending; prepare immutable source payload"
     }
   ],
   "accounting_corrections": [

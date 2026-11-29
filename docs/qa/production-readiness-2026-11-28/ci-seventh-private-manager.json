@@ -1,0 +1,71 @@
+{
+  "checks": {
+    "metadata_only_probe": {
+      "materialized": false,
+      "passed": true,
+      "sourceBytesUnchanged": true,
+      "sourceContentRead": false
+    },
+    "native_manager_anchor": {
+      "defaultHostPathRefused": true,
+      "fstatPairExact": true,
+      "passed": true,
+      "realEcPairValidated": true,
+      "rootOwned0700And0600": true,
+      "sourceBytesUnchanged": true
+    },
+    "post_crypto_generation_fences": {
+      "caseEvidence": {
+        "identical-leaf-race": {
+          "cryptoValidationReached": true,
+          "ownedOutputAbsent": true,
+          "sourceRefusalObserved": true
+        },
+        "restart-race": {
+          "cryptoValidationReached": true,
+          "ownedOutputAbsent": true,
+          "sourceRefusalObserved": true
+        },
+        "same-inode-mount-race": {
+          "cryptoValidationReached": true,
+          "ownedOutputAbsent": true,
+          "sourceRefusalObserved": true
+        }
+      },
+      "hostMountNamespaceUnchanged": true,
+      "identicalByteLeafReplacement": true,
+      "managerRestart": true,
+      "observedReasons": {
+        "identical-leaf-race": "manager_source_changed",
+        "restart-race": "manager_process_changed",
+        "same-inode-mount-race": "manager_mount_required"
+      },
+      "ownedPartialOutputRemoved": true,
+      "passed": true,
+      "privatePropagation": true,
+      "restartRunningGenerationConfirmed": true,
+      "sameInodeCoveringMount": true,
+      "sameManagerProcessAndNamespaceConfirmed": true
+    },
+    "unsafe_sources_refused": {
+      "nonrunning": true,
+      "passed": true,
+      "symlinkLeaf": true,
+      "unboundFile": true,
+      "unsafeBindRoot": true,
+      "wrongFullId": true
+    }
+  },
+  "cleanup": {
+    "creationAccountingConfirmed": true,
+    "ownedContainersRemoved": true,
+    "ownedSyntheticFilesRemoved": true
+  },
+  "completedAt": "2026-11-28T23:39:33.993296+00:00",
+  "contract": "accesslobby.private-iam-manager-source-native.v1",
+  "disposable": true,
+  "passed": true,
+  "productionQualified": false,
+  "stagingQualified": false,
+  "syntheticManagerProcess": true
+}

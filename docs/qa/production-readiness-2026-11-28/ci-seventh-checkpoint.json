@@ -1,0 +1,67 @@
+{
+  "contract": "accesslobby.exact-source-ci-checkpoint.v1",
+  "asOf": "2026-11-29T00:00:52Z",
+  "head": "e379722914c56a7231cbc06eb161881b4e4a872f",
+  "headTree": "b1c438a3079451ec2ceb3212432f97fb19fa59d1",
+  "testedMerge": "2274d0cc12269272d8c42f9f2b71fdafe5d32f80",
+  "testedMergeTree": "b1c438a3079451ec2ceb3212432f97fb19fa59d1",
+  "treeEqualityVerified": true,
+  "runId": 46202553666,
+  "wholeRunPassed": false,
+  "wholeRunPending": false,
+  "wholeRunConclusion": "failure",
+  "nativeIamJob": {
+    "id": 141157818886,
+    "conclusion": "success"
+  },
+  "privateConsoleJob": {
+    "id": 141157818913,
+    "conclusion": "success"
+  },
+  "verifyJob": {
+    "id": 141157818667,
+    "conclusion": "failure",
+    "onlyFailedStep": "Audit immutable local images, coverage, DB freshness and actual runtimes"
+  },
+  "nativeHumanChecks": 13,
+  "nativeMfaGroups": 13,
+  "actualCompiledApiChecks": 9,
+  "fullNativeTwoStoreRecoveryPassed": true,
+  "controlledRecoveryMs": 42476,
+  "productionRtoQualified": false,
+  "gitGuardian": {
+    "checkId": 141157827839,
+    "incidents": [
+      42405129,
+      42406660
+    ],
+    "rawConclusion": "failure",
+    "supportedAction": "Skip: false positive",
+    "observedConclusion": "skipped",
+    "visibleConfirmationObserved": true,
+    "sameHistoricalSourceFindings": true,
+    "globalConfigurationChanged": false,
+    "historyRewritten": false,
+    "cleanRawScanClaimed": false
+  },
+  "auditArtifact": {
+    "id": 15285963570,
+    "sha256": "4e75fb595838616a59862b55debf0443e7c78f4b35b3220656bd8c9c26610c59",
+    "digestVerified": true,
+    "reportDiagnostics": [
+      {
+        "field": "package_version",
+        "kind": "null",
+        "phase": "report_validation",
+        "role": "api",
+        "stringLength": null
+      }
+    ],
+    "exactMissingPackageIdentityObserved": false,
+    "rawTemporaryDataRemoved": true
+  },
+  "liveChangedByCoordinator": false,
+  "sourceSelectedForRollout": false,
+  "productionReady": false,
+  "productionPromoted": false
+}

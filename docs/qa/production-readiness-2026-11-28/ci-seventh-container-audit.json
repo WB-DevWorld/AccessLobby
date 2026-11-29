@@ -1,0 +1,60 @@
+{
+  "completedAt": "2026-11-28T23:54:52.649415+00:00",
+  "contract": "accesslobby.container-image-audit.v1",
+  "databases": {
+    "JavaDB": {
+      "downloadedAt": "2026-11-28T23:54:44.684681+00:00",
+      "nextUpdate": "2026-12-01T00:57:53.322898+00:00",
+      "schema": 1,
+      "sha256": "e0581658fff805194319f6b981be299c5f0f8f58593f36005b862861c41b876b",
+      "updatedAt": "2026-11-28T00:57:53.322898+00:00"
+    },
+    "VulnerabilityDB": {
+      "downloadedAt": "2026-11-28T23:54:28.228361+00:00",
+      "nextUpdate": "2026-11-29T19:00:28.355904+00:00",
+      "schema": 2,
+      "sha256": "b364f82c010372257bc204638557f6ab57711c0b1d41b93b8e52dc61ac39fb7f",
+      "updatedAt": "2026-11-28T19:00:28.355904+00:00"
+    }
+  },
+  "failures": [
+    "report_field_invalid"
+  ],
+  "images": [],
+  "inputSha256": {
+    "apps/api/Dockerfile": "40cae85ec8c7a9cc8dc2b5ddca72e8dfbd1fe1fa0f14e9431c2339ebd6611530",
+    "apps/api/package.json": "70da478623354d644dde7e0ae8027918153a6685811ab9a418f56511d2ca83c2",
+    "apps/web/Dockerfile": "18b5fcf012a0bf32bb81bcc0b14a2a30d4fa99c9b37fe095be779c595a87185b",
+    "apps/web/package.json": "4f62ae39bfd1bcdb1baac332626e819eaf11d2059778fe15a7dbd55d5b72f640",
+    "examples/reference-consumer/Dockerfile": "59c12181c35e5122dd4b8e263e23f684ceb05cea86874c5cf0cb00669f5e98d7",
+    "examples/reference-consumer/package.json": "79cc8cd52d754e74d7cd28c285914882778a05049bcabc9b9a6200f6bbff8e44",
+    "infra/iam-gateway/Dockerfile": "22aa39a9b8fe0d201fe49ef359d2dfcd230fa393defa4a48415e2fdc217371aa",
+    "infra/keycloak/Dockerfile": "b373d615806dd7ba163e5b9766d35525c8e7e0d2a80a8bd0c983def9b887fd86",
+    "infra/scripts/container_image_audit.py": "a3922ef32aab386a227e5bcaca9179a14b52e74d65837697eda4c85a0706f85a",
+    "pnpm-lock.yaml": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff"
+  },
+  "passed": false,
+  "rawTemporaryDataRemoved": true,
+  "reportDiagnostics": [
+    {
+      "field": "package_version",
+      "kind": "null",
+      "phase": "report_validation",
+      "role": "api",
+      "stringLength": null
+    }
+  ],
+  "scanner": {
+    "arch": "amd64",
+    "binarySha256": "3a19c3ecc8ec6cadd510256024437419c0c886474515331f38c2fcf039a612e8",
+    "goModSha256": "fd931d9b670a0173e962fef43268ac8ff8b6bbf22bd600d9617e61abae8f1897",
+    "goVersion": "go1.27.4",
+    "os": "linux",
+    "sourceCommit": "3f6334d223b52188324af3b9923b4249cd206652",
+    "sourceModified": false,
+    "version": "0.76.2"
+  },
+  "scope": "five locally built CI images; no deployed-image approval",
+  "sourceCommit": "2274d0cc12269272d8c42f9f2b71fdafe5d32f80",
+  "startedAt": "2026-11-28T23:54:23.160960+00:00"
+}

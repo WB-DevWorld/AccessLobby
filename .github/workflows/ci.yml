@@ -256,6 +256,18 @@ jobs:
           docker build -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
           docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
           docker build -f examples/reference-consumer/Dockerfile -t accesslobby-reference-consumer:ci .
+      - name: Verify production-only API image and compiled operations
+        timeout-minutes: 7
+        run: |
+          node --test infra/scripts/api-image-runtime-smoke.test.mjs
+          node infra/scripts/api-image-runtime-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-api-image-runtime
+          path: artifacts/api-image-runtime/
+          if-no-files-found: error
+          retention-days: 7
       - name: Install the exact checksum-verified audit Go compiler
         timeout-minutes: 5
         run: python3 infra/scripts/audit_go_toolchain.py

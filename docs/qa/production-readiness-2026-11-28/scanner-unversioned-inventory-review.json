@@ -1,0 +1,27 @@
+{
+  "contract": "accesslobby.finite-native-unknown-inventory-review.v1",
+  "reviewer": "coordinator, independent of author",
+  "baseline": "e379722914c56a7231cbc06eb161881b4e4a872f",
+  "scope": "Only native Go-root representation/strict final failure and diagnostics; not actual image acceptance",
+  "changedExistingFunctions": [
+    "Audit.run",
+    "ReportFieldRefusal.__init__",
+    "ReportFieldRefusal.diagnostic",
+    "sanitize_report"
+  ],
+  "primarySourceHashesIndependentlyVerified": true,
+  "unknownInventedVersion": false,
+  "unknownPackagesDropped": false,
+  "unknownSatisfiesExpectedCoverage": false,
+  "unknownRuntimeVersionsStillFail": true,
+  "allFiveScansRetainedWithUnknown": true,
+  "severeAndUnfixedFindingsStillFailFirst": true,
+  "sourceScannerDatabaseImageRuntimeCleanupFunctionsAstUnchanged": true,
+  "sourceScannerFlagsUnchanged": true,
+  "publisherOnlyExactHelperFingerprintChanged": true,
+  "nativeParserComponentProofSeparateFromImageProof": true,
+  "focusedScannerPublisherTests": 74,
+  "passed": true,
+  "actualCiPackageIdentityEstablished": false,
+  "actualImageAuditPassed": false
+}

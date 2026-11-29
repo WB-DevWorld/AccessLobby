@@ -46,6 +46,17 @@ def report(*, role="api", severity=None, fixed=""):
     return result
 
 
+def native_unknown_go_result():
+    # Exact native Go parser semantics: parse_test.go TestParse retains a root
+    # Version=""; Package.Version JSON omitempty drops it. The parser builds
+    # the root graph over every versioned dependency, including Go stdlib.
+    return {"Class": "lang-pkgs", "Type": "gobinary", "Target": PRIVATE,
+            "Packages": [{"ID": "github.com/aquasecurity/test", "Name": "github.com/aquasecurity/test",
+                          "Relationship": "root", "DependsOn": ["example.com/dependency@v1.2.3", "stdlib@v1.23.12"]},
+                         {"ID": "stdlib@v1.23.12", "Name": "stdlib", "Version": "v1.23.12", "Relationship": "direct"},
+                         {"ID": "example.com/dependency@v1.2.3", "Name": "example.com/dependency", "Version": "v1.2.3"}]}
+
+
 def build_text(**overrides):
     fields = {"GOOS": "linux", "GOARCH": "amd64", "vcs.revision": audit.SCANNER_COMMIT,
               "vcs.modified": "false"}
@@ -168,11 +179,81 @@ class ReportTests(unittest.TestCase):
                 with self.subTest(field=field, kind=kind), self.assertRaises(audit.ReportFieldRefusal) as raised:
                     self.clean(raw)
                 diagnostic = raised.exception.diagnostic()
-                self.assertEqual(diagnostic, {"field": field, "kind": kind, "stringLength": size})
+                expected = {"field": field, "kind": kind, "stringLength": size}
+                if field == "package_version":
+                    expected.update(resultClass="lang-pkgs", resultType="node-pkg", relationship="absent",
+                                    versionPresence="null" if value is None else "present")
+                self.assertEqual(diagnostic, expected)
                 self.assertNotIn(PRIVATE, json.dumps(diagnostic))
                 self.assertNotIn(PRIVATE, repr(raised.exception))
         self.assertEqual(audit.ReportFieldRefusal(PRIVATE, PRIVATE).diagnostic()["field"], "unknown")
         self.assertEqual(audit.ReportFieldRefusal([], PRIVATE).diagnostic()["field"], "unknown")
+
+    def test_native_unknown_go_root_is_explicit_inventory_and_incomplete_coverage(self):
+        raw = report(); raw["Results"].append(native_unknown_go_result())
+        safe = self.clean(raw)
+        self.assertEqual(safe["unknownVersionCount"], 1)
+        self.assertFalse(safe["vulnerabilityCoverageComplete"])
+        self.assertEqual(safe["languagePackageCount"], 1)  # Only the real expected Node package.
+        root = safe["results"][2]["packages"][1]
+        self.assertEqual(root, {"name": "github.com/aquasecurity/test", "version": None,
+                                "versionStatus": "unknown_native_go_main"})
+        self.assertEqual(safe["results"][2]["unknownVersionPackageCount"], 1)
+        self.assertNotIn(PRIVATE, json.dumps(safe))
+        # No invented version or unknown Go root can replace known core coverage.
+        raw["Results"].pop(1)
+        with self.assertRaisesRegex(audit.Refusal, "^language_coverage_missing$"):
+            self.clean(raw)
+
+    def test_missing_versions_remain_refused_outside_exact_native_go_root(self):
+        for category, kind in (("os-pkgs", "alpine"), ("lang-pkgs", "node-pkg"), ("lang-pkgs", "jar")):
+            raw = report(); target = raw["Results"][0] if category == "os-pkgs" else raw["Results"][1]
+            target.update(Class=category, Type=kind); target["Packages"][0].pop("Version")
+            with self.subTest(kind=kind), self.assertRaises(audit.ReportFieldRefusal):
+                self.clean(raw)
+        for value in (None, "", True, [], PRIVATE):
+            raw = report(); result = native_unknown_go_result(); result["Packages"][0]["Version"] = value
+            raw["Results"].append(result)
+            with self.subTest(kind=type(value).__name__), self.assertRaises(audit.ReportFieldRefusal):
+                self.clean(raw)
+
+    def test_unknown_go_graph_cannot_hide_unversioned_dependencies_or_wrong_native_shape(self):
+        changes = [lambda r: r["Packages"][0].update(Relationship="direct"),
+                   lambda r: r["Packages"][0].update(ID="different"),
+                   lambda r: r["Packages"][0].update(DependsOn=[]),
+                   lambda r: r["Packages"][0].update(DependsOn=["stdlib@v1.23.12"]),
+                   lambda r: r["Packages"][0].update(DependsOn=["unobserved@v1.0.0"]),
+                   lambda r: r["Packages"][1].update(Relationship="root"),
+                   lambda r: r["Packages"][1].update(Version="v0.0.0"),
+                   lambda r: r["Packages"].pop(1),
+                   lambda r: r["Packages"].append(deepcopy(r["Packages"][1])),
+                   lambda r: r["Packages"][2].pop("Version"),
+                   lambda r: r["Packages"][2].update(ID="different"),
+                   lambda r: r["Packages"][2].update(Name="github.com/aquasecurity/test")]
+        for change in changes:
+            raw = report(); result = native_unknown_go_result(); change(result); raw["Results"].append(result)
+            with self.subTest(change=change), self.assertRaises(audit.Refusal):
+                self.clean(raw)
+
+    def test_unknown_root_keeps_high_critical_and_unfixed_findings_unchanged(self):
+        raw = report(severity="CRITICAL", fixed=""); raw["Results"].append(native_unknown_go_result())
+        safe = self.clean(raw)
+        self.assertEqual(safe["highCriticalCount"], 1)
+        self.assertEqual(safe["unknownVersionCount"], 1)
+        self.assertFalse(safe["vulnerabilityCoverageComplete"])
+        self.assertEqual(safe["results"][1]["vulnerabilities"][0]["fixedVersion"], "")
+
+    def test_package_context_diagnostics_allow_only_fixed_native_categories(self):
+        for package, presence in (({}, "absent"), ({"Version": None}, "null"), ({"Version": ""}, "empty"),
+                                  ({"Version": PRIVATE, "Relationship": {"private": PRIVATE}}, "present")):
+            with self.assertRaises(audit.ReportFieldRefusal) as raised:
+                audit.package_version(package, PRIVATE, PRIVATE)
+            diagnostic = raised.exception.diagnostic()
+            self.assertEqual(diagnostic["resultClass"], "other")
+            self.assertEqual(diagnostic["resultType"], "other")
+            self.assertEqual(diagnostic["versionPresence"], presence)
+            self.assertIn(diagnostic["relationship"], {"absent", "other"})
+            self.assertNotIn(PRIVATE, json.dumps(diagnostic))
 
     def test_high_and_critical_unfixed_remain_counted(self):
         for severity in ("HIGH", "CRITICAL"):
@@ -510,8 +591,32 @@ class FlowTests(unittest.TestCase):
             self.assertFalse(instance.report["passed"])
             self.assertEqual(instance.report["images"], [])
             self.assertEqual(instance.report["reportDiagnostics"], [{"phase": "report_validation", "role": "api",
-                "field": "package_version", "kind": "string", "stringLength": len(PRIVATE)}])
+                "field": "package_version", "kind": "string", "stringLength": len(PRIVATE),
+                "resultClass": "lang-pkgs", "resultType": "node-pkg", "relationship": "absent", "versionPresence": "present"}])
             self.assertNotIn(PRIVATE, json.dumps(instance.report))
+
+    def test_unknown_native_root_retains_all_five_scans_then_fails_final_qualification(self):
+        class UnknownRootFlow(FakeFlow):
+            def scanner_command(self, *args, **kwargs):
+                result = super().scanner_command(*args, **kwargs)
+                if "--output" in args:
+                    target = Path(args[args.index("--output") + 1])
+                    if target.stem == "api":
+                        value = json.loads(target.read_text()); value["Results"].append(native_unknown_go_result())
+                        target.write_text(json.dumps(value))
+                return result
+        for severe, expected in ((None, "unknown_runtime_package_version"), ("api", "high_critical_vulnerability")):
+            with self.subTest(severe=severe), tempfile.TemporaryDirectory() as folder, patch.object(audit, "utcnow", return_value=NOW):
+                instance = UnknownRootFlow(folder, severe=severe)
+                with self.assertRaisesRegex(audit.Refusal, "^" + expected + "$"):
+                    instance.run()
+                self.assertEqual([item["role"] for item in instance.report["images"]], list(audit.ROLES))
+                self.assertEqual(len([args for args in instance.calls if "--output" in args]), 5)
+                self.assertFalse(instance.report["passed"])
+                self.assertFalse(instance.report["vulnerabilityCoverageComplete"])
+                self.assertEqual(instance.report["images"][0]["unknownVersionCount"], 1)
+                self.assertEqual(instance.report["images"][0]["highCriticalCount"], int(severe is not None))
+                self.assertNotIn(PRIVATE, json.dumps(instance.report))
 
     def test_unfixed_critical_fails_after_retaining_sanitized_findings_for_all_roles(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(audit, "utcnow", return_value=NOW):

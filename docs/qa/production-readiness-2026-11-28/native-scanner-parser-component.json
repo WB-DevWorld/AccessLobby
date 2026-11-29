@@ -1,0 +1,70 @@
+{
+  "contract": "accesslobby.pinned-native-scanner-parser-component-proof.v1",
+  "scope": "Actual pinned Trivy native Go binary parser invoked on existing owned esbuild binary; not a full CLI/filesystem/image vulnerability audit",
+  "actualPinnedParserExecuted": true,
+  "componentOnly": true,
+  "actualImageAuditPerformed": false,
+  "vulnerabilityMatchingPerformed": false,
+  "sourceCommit": "3f6334d223b52188324af3b9923b4249cd206652",
+  "sourceUnmodified": true,
+  "sourceHashes": {
+    "go.mod": "fd931d9b670a0173e962fef43268ac8ff8b6bbf22bd600d9617e61abae8f1897",
+    "nativeParser": "21b5c659967e84af469c3f027b5df0d4fc0d2e212a80ce8278c6a55833d4f1e0",
+    "nativePackageType": "6f275f97608876e692e79175f4f3c78641aad0eb80aba7224c7eecab6b54ae5a"
+  },
+  "officialCompiler": {
+    "contract": "accesslobby.native-scanner-probe-prerequisite.v1",
+    "componentOnly": true,
+    "startedAt": "2026-11-28T23:58:30+00:00",
+    "downloadStartedAt": "2026-11-28T23:58:30+00:00",
+    "downloadCompletedAt": "2026-11-28T23:58:37+00:00",
+    "archiveBytes": 70680823,
+    "archiveSha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840",
+    "verifiedBeforeExtraction": true,
+    "installed": true,
+    "initialExtractionRefusal": "legitimate_root_directory_entry_reconciled_without_accepting_links_or_traversal",
+    "compilerVersion": "go version go1.27.4 linux/amd64",
+    "compilerSha256": "de0ae3e082ce7599eae4fb69fa2ef1e43b8f31ffd3fce62cdf81930aa9005050"
+  },
+  "probeExecutableSha256": "f6e950cb83120d799e26fc3b209debd70f61da09d88f6b60b40591887140b92c",
+  "probeProgramSha256": "2ddc01f1b1791411e42ac3c99b00d2a7f598dc019ce50461f290e20835f04969",
+  "input": {
+    "publicNpmPackage": "@esbuild/linux-x64",
+    "npmVersion": "0.25.12",
+    "binaryBytes": 10358936,
+    "binarySha256": "bab29b2ca7a9e89b67cf720b77b2d743f9f31f5cf0d5bd74ee8c8de30ced7014",
+    "executedInputBinary": false,
+    "bytesUnchanged": true
+  },
+  "nativePackages": [
+    {
+      "name": "github.com/evanw/esbuild",
+      "nativeVersionPresent": false,
+      "relationship": "root",
+      "version": ""
+    },
+    {
+      "name": "stdlib",
+      "nativeVersionPresent": true,
+      "relationship": "direct",
+      "version": "v1.23.12"
+    },
+    {
+      "name": "golang.org/x/sys",
+      "nativeVersionPresent": true,
+      "relationship": "unknown",
+      "version": "v0.0.0-20220715151400-c0bba94af5f8"
+    }
+  ],
+  "nativeDependencyGroups": 1,
+  "unknownMainVersionPresentAsEmptyString": true,
+  "unknownMainVersionOmittedFromNativeJson": true,
+  "versionedStdlibPreserved": true,
+  "rawReportRetained": false,
+  "completedAt": "2026-11-29T00:02:49+00:00",
+  "limitations": [
+    "The actual CI image record remains unidentified; this is a same-owned-package representative component, not a proof of CI input image equality.",
+    "No vulnerability database was downloaded or queried; no vulnerability count or production-security conclusion is inferred.",
+    "No source sanitizer, image packaging, release gate or live setting was changed."
+  ]
+}
