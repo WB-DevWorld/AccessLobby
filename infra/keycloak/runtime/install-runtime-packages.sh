@@ -13,13 +13,17 @@ test "$(dpkg --print-architecture)" = amd64
 test -f /etc/os-release && grep -Eq '^VERSION_ID="?24\.04"?$' /etc/os-release
 keyring=$(sha256sum /usr/share/keyrings/ubuntu-archive-keyring.gpg)
 test "${keyring%% *}" = 80a36b0a6de2f69f49d2df75ef473ccde121e9e190b9ea01d20a4f63778d5c31
+bash "$inputs/assert-offline-network.sh"
 test -d "$debs" && test ! -L "$debs"
 cd "$debs"
 sha256sum --strict --check "$inputs/deb-files.sha256"
 count=$(find . -maxdepth 1 -type f -name '*.deb' | wc -l)
 test "$count" = 117
 mapfile -t files < <(find "$debs" -maxdepth 1 -type f -name '*.deb' -print | sort)
-DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get --yes --no-download --no-remove \
+# APT must acquire these local files to resolve their absolute dpkg paths.
+# --no-download skips that callback, even for absolute file arguments. Kernel
+# network isolation and the guard above prevent any remote fallback instead.
+DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get --yes --no-remove \
     --no-install-recommends install "${files[@]}"
 actual=$(mktemp)
 trap 'rm -f "$actual"' EXIT

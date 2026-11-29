@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-29T01:41:10Z",
-  "project_active_seconds": 20698,
-  "remaining_seconds": 238502,
+  "as_of": "2026-11-29T02:06:22Z",
+  "project_active_seconds": 22210,
+  "remaining_seconds": 236990,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -1275,7 +1275,7 @@
       ],
       "start": "2026-11-29T00:37:42Z",
       "end": null,
-      "last_observed_at": "2026-11-29T01:41:10Z",
+      "last_observed_at": "2026-11-29T02:06:22Z",
       "state": "active",
       "provenance": "Environmentready; resume concrete actual-image CVE remediation coordination, preserve source8 and all worktrees"
     },
@@ -1536,6 +1536,58 @@
       "last_observed_at": "2026-11-29T01:37:52Z",
       "state": "paused",
       "provenance": "Finite final4workflow/context/order/privateauthreview; checkoutcredential andpublisherbudgetfindingsclosed. Actualbuild/imagequalificationpending."
+    },
+    {
+      "interval_id": "iam-offline-apt-author-11",
+      "worker": "/root/iam_os_triage_resume",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T01:45:46Z",
+      "end": "2026-11-29T01:58:39Z",
+      "last_observed_at": "2026-11-29T01:58:39Z",
+      "state": "paused",
+      "provenance": "Author observed scoped offlineAPT correction and actual isolated install matrix;0.622128 fractional second conservatively waived. No live/host installation."
+    },
+    {
+      "interval_id": "iam-offline-apt-source-11",
+      "worker": "/root/guava_remediation_path",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T01:49:44Z",
+      "end": "2026-11-29T01:53:31Z",
+      "last_observed_at": "2026-11-29T01:53:31Z",
+      "state": "paused",
+      "provenance": "Observed exactvendorAPT source/absolute-file callback analysis; no source/live mutation."
+    },
+    {
+      "interval_id": "iam-smtp-native-defaults-11",
+      "worker": "/root/iam_vulnerability_patch",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T01:53:20Z",
+      "end": "2026-11-29T01:55:05Z",
+      "last_observed_at": "2026-11-29T01:55:05Z",
+      "state": "paused",
+      "provenance": "Observed finite stock26.8.2 SMTP TLS defaults source inspection; separate TLSnegative fixture implementation remains active and uncharged until observed boundary."
+    },
+    {
+      "interval_id": "iam-offline-apt-review-11",
+      "worker": "/root/owned_iam_runtime_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T02:00:55Z",
+      "end": "2026-11-29T02:04:31Z",
+      "last_observed_at": "2026-11-29T02:04:31Z",
+      "state": "paused",
+      "provenance": "Reviewer observed finite seven-file delta/composedDockerfile review and8focused tests. No source/live edits."
     }
   ],
   "checkpoints": [
@@ -2850,6 +2902,76 @@
       "worker": "/root",
       "operation": "observe",
       "note": "Resume preserved concrete Node/IAM/OS CVE lanes after reconnect; record complete image reports and vendor-primary distinction without waivers"
+    },
+    {
+      "as_of": "2026-11-29T01:47:30Z",
+      "project_active_seconds": 21078,
+      "remaining_seconds": 238122,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 20431,
+        "/root/api_production_packaging": 659,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 2320,
+        "/root/iam_os_triage_resume": 2431,
+        "/root/iam_patch_compatibility_review": 582,
+        "/root/iam_vulnerability_patch": 1886,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 281,
+        "/root/node_runtime_remediation": 725,
+        "/root/owned_iam_runtime_review": 859,
+        "/root/postgres_recovery_clients": 285,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "observe",
+      "note": "Source10 actual immutable-tree CI reached offline package installation and failed; finite isolated correction delegated; Node proof still running. PR and canonical progress updated, no live change."
+    },
+    {
+      "as_of": "2026-11-29T02:06:22Z",
+      "project_active_seconds": 22210,
+      "remaining_seconds": 236990,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 21563,
+        "/root/api_production_packaging": 659,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 2320,
+        "/root/iam_os_triage_resume": 2431,
+        "/root/iam_patch_compatibility_review": 582,
+        "/root/iam_vulnerability_patch": 1886,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 281,
+        "/root/node_runtime_remediation": 725,
+        "/root/owned_iam_runtime_review": 859,
+        "/root/postgres_recovery_clients": 285,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "observe",
+      "note": "Integrated independently reviewed offlineAPT fix; preserved actual source10 artifacts and precise failure scope. No live changes."
     }
   ],
   "accounting_corrections": [

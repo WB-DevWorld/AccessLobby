@@ -1,0 +1,29 @@
+{
+  "contract": "accesslobby.native-database-recovery.v1",
+  "scope": "isolated_native_iam_and_identity_database_restore",
+  "disposable": true,
+  "actualOffhostServiceTested": false,
+  "productionRecoveryTested": false,
+  "stagingQualified": false,
+  "productionQualified": false,
+  "actualLiveDatabaseUpgradeTested": false,
+  "startedAt": "2026-11-29T01:43:09.894Z",
+  "checks": {},
+  "engineReadbacks": [],
+  "passed": false,
+  "source": "19452aade304d5a310994a946424d7009eab2053",
+  "dirtyWorktree": false,
+  "cleanup": {
+    "passed": true,
+    "failedSteps": []
+  },
+  "failure": {
+    "phase": "prerequisites",
+    "category": "owned_rehearsal_failure",
+    "command": {
+      "kind": "docker",
+      "exitCode": 1
+    }
+  },
+  "completedAt": "2026-11-29T01:43:10.014Z"
+}

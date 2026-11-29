@@ -40,7 +40,7 @@ def generated_package_stage(lock: dict) -> str:
              "FROM scratch AS runtime_os_packages"]
     for package in lock["packages"]:
         filename = package_filename(package)
-        lines.append("ADD --checksum=sha256:" + package["debSha256"] + " " + lock["uri"] + package["debPath"] + " /debs/" + filename)
+        lines.append("ADD --chmod=0644 --checksum=sha256:" + package["debSha256"] + " " + lock["uri"] + package["debPath"] + " /debs/" + filename)
     return "\n".join(lines) + "\n"
 
 

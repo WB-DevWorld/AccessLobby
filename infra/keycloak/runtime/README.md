@@ -13,7 +13,9 @@ supplies UTF-8 without a generated locale package.
 Canonical snapshot 20261128T000000Z supplies all 117 final packages, including
 current versions of the original 92 base packages. Each .deb checksum and size is
 bound to GPG-verified Canonical metadata. The package stage uses HTTPS Docker ADD
-with its exact checksum. The OS stage installs local packages with no download,
+with its exact checksum and public read permissions. The OS stage installs local
+packages with normal APT acquisition inside a kernel-isolated network namespace
+(RUN --network=none), and refuses any observed non-loopback interface. It
 retains the real dpkg database and compares the entire resulting inventory.
 No packages or shared libraries are deleted to hide scanner findings.
 
@@ -45,6 +47,12 @@ To replay all Canonical signatures and package hashes, pass --recheck-vendor and
 --ubuntu-keyring with the public archive keyring read from the pinned Ubuntu base.
 The helper checks that keyring's exact hash, uses a fresh GPG home and accepts no
 unsigned or mismatched index. This input replay does not replace image scanning.
+
+APT's --no-download option is unsuitable for these volatile local files: it
+stops acquisition before their basenames become absolute dpkg paths. The actual
+first CI installation exposed that error. Normal local acquisition, no package
+removal, immutable input checks and kernel network isolation remain required.
+The source does not disable APT's ordinary sandbox user.
 
 Still mandatory: an actual Docker build, complete image inventory/strict
 HIGH/CRITICAL/unfixed/unknown scan, genuine engine/native and old-to-new upgrade
