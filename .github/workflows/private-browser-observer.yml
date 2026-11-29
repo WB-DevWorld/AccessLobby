@@ -1,0 +1,134 @@
+name: Observe private browser fixture on exact IAM bytes
+on:
+  push:
+    branches: [diag/private-browser-observer-00f-20261129]
+    paths: [.github/workflows/private-browser-observer.yml]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  observed-native-fixture:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      IAM_IMAGE: ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791
+      GATEWAY_IMAGE: accesslobby-iam-gateway:ci
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: 19058d22a2c28d6bf6b4b92dc9aff0aae383359c
+        persist-credentials: false
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24.22.3'
+    - name: Install the same native browser fixture dependencies
+      run: |
+        npm install -g pnpm@11.19.0
+        pnpm install --frozen-lockfile
+        pnpm exec playwright install --with-deps chromium
+        sudo apt-get install -y libnss3-tools
+    - name: Run actual diagnostic privacy and proxy unit regressions
+      run: node --test infra/private-iam/test_connect_proxy.mjs
+    - name: Pull the fixed same-source IAM publication with temporary read-only registry auth
+      timeout-minutes: 5
+      env:
+        OBSERVER_REGISTRY_TOKEN: ${{ github.token }}
+      run: |
+        python3 - <<'PY'
+        import base64, json, os, re, subprocess, tempfile
+        from pathlib import Path
+        reference = "ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791"
+        environment = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}
+        docker = ["/usr/bin/docker", "--host", "unix:///var/run/docker.sock"]
+        need = lambda value: value or (_ for _ in ()).throw(ValueError("observer_image_refused"))
+        token = os.environ.pop("OBSERVER_REGISTRY_TOKEN")
+        actor = os.environ["GITHUB_ACTOR"]
+        need(token and len(token) <= 8192 and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9\[\]-]{0,99}", actor))
+        need(subprocess.run(docker + ["image", "inspect", reference], env=environment,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20).returncode != 0)
+        with tempfile.TemporaryDirectory(prefix="accesslobby-observer-registry-", dir=os.environ["RUNNER_TEMP"]) as private:
+            need(Path(private).stat().st_mode & 0o077 == 0)
+            target = Path(private) / "config.json"
+            descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(descriptor, "w") as output:
+                json.dump({"auths": {"ghcr.io": {"auth": base64.b64encode((actor + ":" + token).encode()).decode()}}}, output)
+            token = None
+            subprocess.run(docker + ["--config", private, "pull", "--platform", "linux/amd64", "--quiet", reference],
+                check=True, env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
+        need(not Path(private).exists())
+        def inspect(format):
+            return subprocess.check_output(docker + ["image", "inspect", "--format", format, reference],
+                env=environment, timeout=20).decode().strip()
+        image = inspect("{{.Id}}")
+        need(re.fullmatch(r"sha256:[0-9a-f]{64}", image))
+        need(inspect("{{.Os}}/{{.Architecture}}") == "linux/amd64")
+        need(reference in json.loads(inspect("{{json .RepoDigests}}")))
+        label = inspect('{{index .Config.Labels "org.opencontainers.image.revision"}}')
+        need(label == "00f143a5683b5d70073ef3c2b0badd87951b82b1")
+        print(json.dumps({"contract":"accesslobby.private-observer-image.v1", "reference":reference,
+            "imageId":image, "imageSource":label, "registryAuthRemoved":True,
+            "scope":"diagnostic fixture only", "releaseQualified":False}, sort_keys=True))
+        PY
+    - name: Build the unchanged source gateway fixture
+      run: docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
+    - name: Run the genuine instrumented trusted-TLS and administrator browser fixture
+      timeout-minutes: 8
+      run: node infra/scripts/private-iam-console-live-smoke.mjs
+    - name: Print only fixed browser stages and categorical observations
+      if: always()
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        import json, os, re
+        path = Path("artifacts/private-iam-console/report.json")
+        if not path.is_file() or path.is_symlink() or path.stat().st_size > 131072:
+            raise SystemExit("observer_report_missing")
+        def unique(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError("duplicate_json")
+                result[key] = value
+            return result
+        def label(value):
+            if type(value) is not str or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", value):
+                raise ValueError("observer_label_refused")
+            return value
+        def booleans(value):
+            if type(value) is not dict or any(type(v) is not bool for v in value.values()):
+                raise ValueError("observer_flags_refused")
+            return {label(k):v for k,v in value.items()}
+        r = json.loads(path.read_bytes(), object_pairs_hook=unique,
+            parse_constant=lambda _: (_ for _ in ()).throw(ValueError("nonfinite_json")))
+        if r["source"] != "19058d22a2c28d6bf6b4b92dc9aff0aae383359c" or type(r["passed"]) is not bool:
+            raise SystemExit("observer_source_refused")
+        failure = {key:label(r["failure"][key]) for key in ("phase","category")} if "failure" in r else None
+        result = {"contract":"accesslobby.private-browser-observer-result.v1",
+            "observerCodeSource":r["source"],"fixtureImageSource":"00f143a5683b5d70073ef3c2b0badd87951b82b1",
+            "fixturePassed":r["passed"],"failure":failure,"browserSubstep":label(r.get("browserSubstep","not_started")),
+            "browserObservations":booleans(r.get("browserObservations",{})),"checks":booleans(r["checks"]),
+            "imageScope":"same-source published IAM; unchanged source gateway; diagnostic code adds observations only",
+            "releaseQualified":False,"liveChanges":False}
+        print(json.dumps(result, sort_keys=True, separators=(",",":"), allow_nan=False))
+        PY
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: private-browser-observer-00f
+        path: artifacts/private-iam-console/
+        if-no-files-found: error
+        retention-days: 14
+    - name: Remove only the owned diagnostic image references
+      if: always()
+      shell: bash
+      run: |
+        set -euo pipefail
+        for reference in "$IAM_IMAGE" "$GATEWAY_IMAGE"; do
+          if docker image inspect "$reference" > /dev/null 2>&1; then
+            docker image rm "$reference" > /dev/null
+          fi
+          if docker image inspect "$reference" > /dev/null 2>&1; then
+            exit 1
+          fi
+        done
