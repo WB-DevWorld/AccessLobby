@@ -1,3 +1,7 @@
+## Current successor — raw published-manifest reader
+
+Main92efd83 native/core/local5image security qualification passes. Its actual published check refuses lossy DockerCLI metadata before scanning; [checksum-bound native diagnosis](published-platform-diagnostic.json) proves the missing annotations and unchanged raw registry bytes. [Two-file correction and scope](published-raw-manifest-reader.json) preserves exact platform/attestation and all scanner/runtime/cleanup checks. Source-only review passes; genuine unit/rawregistry component and finalsource/publication remain pending. No selection, deployment or production acceptance is implied.
+
 # Existing-environment readiness candidate — 28 November 2026
 
 **Disposition: NO-GO for production promotion.** This candidate implements the next dependency-ready mission packages. Exact source CI/image qualification and protected-host acceptance remain required. The owner directed this mission to finalize the existing setup; no separate production target is invented or requested again.
