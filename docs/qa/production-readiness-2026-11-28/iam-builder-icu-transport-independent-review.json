@@ -1,0 +1,47 @@
+{
+  "contract": "accesslobby.builder-icu-transport-independent-review.v1",
+  "result": "PASS_SOURCE_ONLY",
+  "reviewer": "/root/published_identity_insertion_review",
+  "reviewedCommit": "8241b46c079478406f08d92956d5395daaa25c35",
+  "reviewedTree": "54e47230aef073a559071cac320f9aaa570794e4",
+  "baselineSource": "cce75ffae9279c68ddd4444bb47350bd36b4ff32",
+  "files": [
+    {
+      "path": "infra/keycloak/Dockerfile",
+      "gitBlob": "2444b9502c6e1da3e5ad9df8f78f70622bc12094"
+    },
+    {
+      "path": "docs/qa/production-readiness-2026-11-28/iam-builder-icu-snapshot-transport.json",
+      "gitBlob": "c553ab6e86c01ae445c5ba517fbff5c68cc2c0b1"
+    }
+  ],
+  "singleUrlReplacement": true,
+  "allOtherDockerfileBytesUnchanged": true,
+  "qaMatchesActualProbe": true,
+  "probe": {
+    "runId": 46241721161,
+    "jobId": 141279799148,
+    "source": "5f125c9315cbafe904f2eff750f8f9fa1b80fcdd",
+    "observedAt": "2026-11-29T08:15:57.2243329Z",
+    "bytes": 11456466,
+    "sha256": "c8b97930f9e365d6d00978144b468ac8397ef07d2fb2c453869f05fc3a98c4ca",
+    "normalTlsVerification": true,
+    "archiveControl": "URLError"
+  },
+  "findings": [],
+  "testsExecutedByReviewer": false,
+  "newBuildOrScanQualified": false,
+  "sourceRefOrLiveWrites": false,
+  "activeIntervals": [
+    {
+      "start": "2026-11-29T08:17:38.273Z",
+      "end": "2026-11-29T08:17:50.299Z",
+      "seconds": 12.026
+    },
+    {
+      "start": "2026-11-29T08:18:49.834Z",
+      "end": "2026-11-29T08:19:29.262Z",
+      "seconds": 39.428
+    }
+  ]
+}
