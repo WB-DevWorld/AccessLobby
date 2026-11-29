@@ -1,0 +1,75 @@
+{
+  "contract": "accesslobby.builder-icu-snapshot-transport.v1",
+  "recordedAt": "2026-11-29T08:17:48.270Z",
+  "baselineSource": "cce75ffae9279c68ddd4444bb47350bd36b4ff32",
+  "baselineTree": "4f0485252905decbca5f83673b3100f710e3ea8b",
+  "scope": "Only the builder-stage official transport URL changes; byte identity and all build/runtime fences are preserved.",
+  "package": {
+    "name": "libicu78",
+    "version": "78.2-2ubuntu1",
+    "architecture": "amd64",
+    "filename": "libicu78_78.2-2ubuntu1_amd64.deb",
+    "bytes": 11456466,
+    "sha256": "c8b97930f9e365d6d00978144b468ac8397ef07d2fb2c453869f05fc3a98c4ca",
+    "priorUrl": "https://archive.ubuntu.com/ubuntu/pool/main/i/icu/libicu78_78.2-2ubuntu1_amd64.deb",
+    "currentUrl": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/pool/main/i/icu/libicu78_78.2-2ubuntu1_amd64.deb",
+    "snapshotUtc": "20261128T000000Z",
+    "provenance": "Original official package checksum/dependency evidence remains in iam-builder-icu-input.json. Exact new transport bytes were independently measured by the bounded native GitHub probe below."
+  },
+  "nativeProbe": {
+    "workflowSource": "5f125c9315cbafe904f2eff750f8f9fa1b80fcdd",
+    "runId": 46241721161,
+    "jobId": 141279799148,
+    "jobConclusion": "success",
+    "observedResult": {
+      "contract": "accesslobby.pinned-icu-transport-probe.v1",
+      "expectedSha256": "c8b97930f9e365d6d00978144b468ac8397ef07d2fb2c453869f05fc3a98c4ca",
+      "liveChanges": false,
+      "observations": {
+        "archive": {
+          "category": "URLError",
+          "passed": false,
+          "reason": "public_transport_or_validation_failure"
+        },
+        "snapshot": {
+          "bytes": 11456466,
+          "finalHostname": "snapshot.ubuntu.com",
+          "passed": true,
+          "sha256": "c8b97930f9e365d6d00978144b468ac8397ef07d2fb2c453869f05fc3a98c4ca",
+          "tlsVerification": true
+        }
+      },
+      "package": "libicu78_78.2-2ubuntu1_amd64.deb",
+      "passed": true,
+      "releaseQualified": false,
+      "scope": "exact public dependency bytes only; no build, scan, release or deployment qualification",
+      "source": "cce75ffae9279c68ddd4444bb47350bd36b4ff32"
+    }
+  },
+  "sourceDelta": {
+    "dockerfile": "infra/keycloak/Dockerfile",
+    "singleUrlReplacement": true,
+    "allOtherDockerfileBytesUnchanged": true,
+    "unchanged": [
+      "SHA256 pin",
+      "package version/architecture",
+      "public input permissions0644",
+      "dpkg install/no repair",
+      "exact version/architecture/installed status readback",
+      "owned input removal",
+      "immutable builder image",
+      "Ubuntu24.04/JRE/117 final runtime input layers",
+      "Guava managed source/runtime-test roles and mandatory full tests",
+      "TLS and scanner/security guards"
+    ]
+  },
+  "limitations": {
+    "newLocalTestsExecuted": false,
+    "newImageBuildExecuted": false,
+    "newDpkgInstallExecuted": false,
+    "newNativeOrVulnerabilityQualification": false,
+    "releaseQualified": false,
+    "liveChanges": false
+  },
+  "authorization": "Owner standing mission plus coordinator's explicit verified-probe authorization for same-byte transport correction. No package upgrade, TLS bypass, new runtime dependency or unrelated refactor."
+}
