@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-29T04:21:08Z",
-  "project_active_seconds": 27924,
-  "remaining_seconds": 231276,
+  "as_of": "2026-11-29T05:01:23Z",
+  "project_active_seconds": 29106,
+  "remaining_seconds": 230094,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -2221,10 +2221,432 @@
         "R6.10"
       ],
       "start": "2026-11-29T04:18:48Z",
-      "end": null,
-      "last_observed_at": "2026-11-29T04:21:08Z",
-      "state": "active",
+      "end": "2026-11-29T04:23:05Z",
+      "last_observed_at": "2026-11-29T04:23:05Z",
+      "state": "paused",
       "provenance": "Observed final actual fullCI/audit/heads/rules review and normal governed merge preparation; no protected live operation."
+    },
+    {
+      "interval_id": "root-published-release-handoff-preparation",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.07",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:23:05Z",
+      "end": "2026-11-29T04:24:41Z",
+      "last_observed_at": "2026-11-29T04:24:41Z",
+      "state": "paused",
+      "provenance": "Observed continued preparation of exact-source publication/rollback handoff; read existing release schemas before final digest population. No unattended CI wait in this interval."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-1-20261129042504",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:25:04Z",
+      "end": "2026-11-29T04:25:04Z",
+      "last_observed_at": "2026-11-29T04:25:04Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-2-20261129042604",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:26:04Z",
+      "end": "2026-11-29T04:26:05Z",
+      "last_observed_at": "2026-11-29T04:26:05Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-3-20261129042705",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:27:05Z",
+      "end": "2026-11-29T04:27:05Z",
+      "last_observed_at": "2026-11-29T04:27:05Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-4-20261129042805",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:28:05Z",
+      "end": "2026-11-29T04:28:06Z",
+      "last_observed_at": "2026-11-29T04:28:06Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-5-20261129042906",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:29:06Z",
+      "end": "2026-11-29T04:29:06Z",
+      "last_observed_at": "2026-11-29T04:29:06Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-6-20261129043006",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:30:06Z",
+      "end": "2026-11-29T04:30:07Z",
+      "last_observed_at": "2026-11-29T04:30:07Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-7-20261129043107",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:31:07Z",
+      "end": "2026-11-29T04:31:08Z",
+      "last_observed_at": "2026-11-29T04:31:08Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-8-20261129043208",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:32:08Z",
+      "end": "2026-11-29T04:32:09Z",
+      "last_observed_at": "2026-11-29T04:32:09Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-9-20261129043309",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:33:09Z",
+      "end": "2026-11-29T04:33:09Z",
+      "last_observed_at": "2026-11-29T04:33:09Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-10-20261129043409",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:34:09Z",
+      "end": "2026-11-29T04:34:10Z",
+      "last_observed_at": "2026-11-29T04:34:10Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-11-20261129043510",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:35:10Z",
+      "end": "2026-11-29T04:35:10Z",
+      "last_observed_at": "2026-11-29T04:35:10Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-12-20261129043610",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:36:10Z",
+      "end": "2026-11-29T04:36:11Z",
+      "last_observed_at": "2026-11-29T04:36:11Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-13-20261129043711",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:37:11Z",
+      "end": "2026-11-29T04:37:12Z",
+      "last_observed_at": "2026-11-29T04:37:12Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-14-20261129043812",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:38:12Z",
+      "end": "2026-11-29T04:38:12Z",
+      "last_observed_at": "2026-11-29T04:38:12Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-15-20261129043912",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:39:12Z",
+      "end": "2026-11-29T04:39:13Z",
+      "last_observed_at": "2026-11-29T04:39:13Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-16-20261129044013",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:40:13Z",
+      "end": "2026-11-29T04:40:13Z",
+      "last_observed_at": "2026-11-29T04:40:13Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-ci-monitor-17-20261129044113",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:41:13Z",
+      "end": "2026-11-29T04:41:14Z",
+      "last_observed_at": "2026-11-29T04:41:14Z",
+      "state": "paused",
+      "provenance": "Observed actual mergedsource CI poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-main-publication-provenance",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R5.07",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:41:43Z",
+      "end": "2026-11-29T04:43:06Z",
+      "last_observed_at": "2026-11-29T04:43:06Z",
+      "state": "paused",
+      "provenance": "Observed main-source native/core/security completion and discovery of exact publication runs/producers; final digest handoff preparation."
+    },
+    {
+      "interval_id": "root-published-audit-monitor-1-20261129044324",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:43:24Z",
+      "end": "2026-11-29T04:43:24Z",
+      "last_observed_at": "2026-11-29T04:43:24Z",
+      "state": "paused",
+      "provenance": "Observed actual same-source published image audit job poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-published-audit-monitor-2-20261129044424",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:44:24Z",
+      "end": "2026-11-29T04:44:25Z",
+      "last_observed_at": "2026-11-29T04:44:25Z",
+      "state": "paused",
+      "provenance": "Observed actual same-source published image audit job poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-published-audit-monitor-3-20261129044525",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:45:25Z",
+      "end": "2026-11-29T04:45:26Z",
+      "last_observed_at": "2026-11-29T04:45:26Z",
+      "state": "paused",
+      "provenance": "Observed actual same-source published image audit job poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-published-audit-monitor-4-20261129044626",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:46:26Z",
+      "end": "2026-11-29T04:46:26Z",
+      "last_observed_at": "2026-11-29T04:46:26Z",
+      "state": "paused",
+      "provenance": "Observed actual same-source published image audit job poll; all60second unattended waits excluded."
+    },
+    {
+      "interval_id": "root-published-digest-failure-triage",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07",
+        "R6.10"
+      ],
+      "start": "2026-11-29T04:46:49Z",
+      "end": null,
+      "last_observed_at": "2026-11-29T05:01:23Z",
+      "state": "active",
+      "provenance": "Actual postpublished digest audit failure triage; no live selection, requirement waiver or repeated unmodified rerun."
+    },
+    {
+      "interval_id": "published-failure-source-triage",
+      "worker": "/root/published_identity_insertion_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T04:48:08Z",
+      "end": "2026-11-29T04:50:06Z",
+      "last_observed_at": "2026-11-29T04:50:06Z",
+      "state": "paused",
+      "provenance": "Observed JS04:48:07.396–04:50:06.040 inward118seconds. Exact source/log narrowing of actual published-audit failure; no cause guessed, no mutations."
+    },
+    {
+      "interval_id": "publication-artifact-reader-scoped-review",
+      "worker": "/root/published_identity_insertion_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "start": "2026-11-29T04:51:13Z",
+      "end": "2026-11-29T04:52:39Z",
+      "last_observed_at": "2026-11-29T04:52:39Z",
+      "state": "paused",
+      "provenance": "Observed JS04:51:12.328–04:52:39.650 inward86seconds. Finite exact onefile read-only diagnostic workflow review PASS_SOURCE_ONLY before actual branch execution; no mutations."
+    },
+    {
+      "interval_id": "published-output-digest-extraction",
+      "worker": "/root/native_mfa_api_triage",
+      "start": "2026-11-29T04:54:40Z",
+      "end": "2026-11-29T04:55:55Z",
+      "provenance": "Observed JS04:54:39.273–04:55:55.510 inward75seconds. Actual five source92 publisher index/child/config digest extraction; no selection.",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "last_observed_at": "2026-11-29T04:55:55Z",
+      "state": "paused"
+    },
+    {
+      "interval_id": "published-platform-source-narrowing",
+      "worker": "/root/published_identity_insertion_review",
+      "start": "2026-11-29T04:54:57Z",
+      "end": "2026-11-29T04:57:09Z",
+      "provenance": "Observed JS04:54:56.926–04:57:09.196 inward132seconds. Exact platform refusal sites/stdout/producers inspected; no patch.",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.03",
+        "R6.07"
+      ],
+      "last_observed_at": "2026-11-29T04:57:09Z",
+      "state": "paused"
     }
   ],
   "checkpoints": [
@@ -3929,7 +4351,7 @@
   ],
   "allowance_exceeded": false,
   "worker_active_seconds": {
-    "/root": 26831,
+    "/root": 28013,
     "/root/api_production_packaging": 659,
     "/root/builder_icu_compatibility": 239,
     "/root/fixture_scanner_triage": 47,
@@ -3939,7 +4361,7 @@
     "/root/iam_vulnerability_patch": 2808,
     "/root/native_console_proof": 784,
     "/root/native_database_recovery": 926,
-    "/root/native_mfa_api_triage": 366,
+    "/root/native_mfa_api_triage": 441,
     "/root/native_mfa_browser": 2341,
     "/root/native_reset_binding": 1256,
     "/root/native_scanner_report_probe": 471,
@@ -3947,7 +4369,7 @@
     "/root/node_runtime_remediation": 725,
     "/root/owned_iam_runtime_review": 1557,
     "/root/postgres_recovery_clients": 285,
-    "/root/published_identity_insertion_review": 91,
+    "/root/published_identity_insertion_review": 427,
     "/root/release_evidence_handoff": 1087,
     "/root/round5_acceptance": 2543,
     "/root/round5_directories": 6059,
