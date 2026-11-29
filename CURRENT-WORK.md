@@ -1,3 +1,11 @@
+## 2026-11-29 UTC — typed published runtime identity
+
+Main31c4248 native/core/local5image security qualification passes. Its published check fails before scanning because Docker29/containerd reports the root index or selected runtime manifest as image ID; the verified config digest is a separate value. [Checksum-bound failure and sameprofile actual identity proof](docs/qa/production-readiness-2026-11-28/published-image-identity-diagnostic.json) preserves the observations and cleanup. No actualpayload vulnerability is inferred from this metadata refusal.
+
+[The bounded identity fix](docs/qa/production-readiness-2026-11-28/published-image-identity-model-fix.json) keeps the classic config-ID proof and adds a strict typed containerd root/runtime/config graph, an explicit owned runtime-child pull and runtime alias. Unknown/conflicting models refuse. The original raw/strict manifest parsers, source, platform, RepoDigest, scan/correspondence, severity/coverage/JVM and cleanup requirements stay intact. Two scoped review findings are closed in a child commit; actual unit/Ubuntu24+26 preparation, FULL5image scan on26 and normal finalsource/publication proof remain required. No release is selected.
+
+The same72hour shared active clock and all60definitions continue; source/CI and liveacceptance have explicit scopes. Cursor alone serializes protectedlive lanes. Preservecurrent roles/realm/mail/token/WordPress data and acceptedfixtures; no rebootstrap or newgeneric permission is needed. Older entries remain historical. Production/actualhost gates remain open and separate from artifactqualification.
+
 ## 2026-11-29 UTC — published manifest reader correction
 
 PR92 is merged as92efd83a71f089f21b32117d542f3f89ea105e73, tree82b8ac319b83535e3a2d6c310e601fef12d6245c. Its actual mainCI46224295360, nativeMFA/API/recovery/restore/privateconsole and complete local5image audit pass; theme/WP/publicPWA pass within scope. Actual publisher jobs succeed, but the published audit refuses before scanning because Docker28.0.4's normalized manifest view omits attestation-binding annotations. Checksum-verified artifact and actual5index rawbyte/digest evidence establish the cause in [the diagnostic record](docs/qa/production-readiness-2026-11-28/published-platform-diagnostic.json).

@@ -1,0 +1,130 @@
+{
+  "contract": "accesslobby.published-image-identity-diagnostic.v1",
+  "observed_at": "2026-11-29T06:16:26Z",
+  "source": "31c424835fe68cfaf5bc9a52dcd06e0db921d9e0",
+  "tree": "5fc5333c7b88066c08ac08bd95811129575cf34d",
+  "main_ci": {
+    "run": 46229354502,
+    "result": "SUCCESS",
+    "local_five_image_audit": "PASS at05:49:13.9969678UTC",
+    "artifact": 15298130824,
+    "digest_as_reported_by_github": "sha256:5202ff8964844ca9e82a3804262bfd5a22b616ebf46a4aa7d7da4c564f31b524"
+  },
+  "published_audit": {
+    "run": 46230812341,
+    "job": 141246243459,
+    "result": "FAIL before scanning"
+  },
+  "verified_failure_reader": {
+    "source": "911ee244782aef461869e362f732012f3c8b5198",
+    "run": 46231522621,
+    "job": 141248171503,
+    "result": {
+      "archiveSha256Verified": "22583c3934a252c2ec1a7c9659781cdf494ed535945995e122beb2e115f58081",
+      "artifactId": 15297912519,
+      "artifactRun": 46230812341,
+      "artifactSource": "31c424835fe68cfaf5bc9a52dcd06e0db921d9e0",
+      "commandDiagnostics": [],
+      "contract": "accesslobby.artifact-diagnostic.v1",
+      "failures": [
+        "published_image_identity_invalid"
+      ],
+      "imagesCount": 0,
+      "liveChanges": false,
+      "ownedImagesRemoved": true,
+      "publicationPresent": true,
+      "publishedMappingCount": 0,
+      "rawTemporaryDataRemoved": true,
+      "releaseQualification": false,
+      "reportPassed": false,
+      "reportSha256": "1ca18abfca6dd67da072c96f07272b681d99161142733e59b8f81e0a54a1157f",
+      "reportSourceMatches": true
+    }
+  },
+  "same_profile_native_probe": {
+    "source": "75564c5269abfcedf8ccc9f7c2d14d9d329db41a",
+    "run": 46231963526,
+    "job": 141249523194,
+    "result": {
+      "cleanup": {
+        "failures": [],
+        "passed": true
+      },
+      "contract": "accesslobby.published-identity-diagnostic.v1",
+      "diagnosticOnly": true,
+      "inspectObservations": [
+        {
+          "defaultInspect": {
+            "architecture": "amd64",
+            "descriptorDigest": "sha256:0648cd58dd7cdfdc84ac1a7daaed775b93bb27bb92e61d117c3283aa8b90174d",
+            "descriptorMediaType": "application/vnd.oci.image.index.v1+json",
+            "id": "sha256:0648cd58dd7cdfdc84ac1a7daaed775b93bb27bb92e61d117c3283aa8b90174d",
+            "os": "linux",
+            "repoDigests": [
+              "ghcr.io/wb-devworld/accesslobby-api@sha256:0648cd58dd7cdfdc84ac1a7daaed775b93bb27bb92e61d117c3283aa8b90174d"
+            ]
+          },
+          "explicitPlatformInspect": {
+            "architecture": "amd64",
+            "descriptorDigest": "sha256:b436df857432933e9ed273b00edadb6a49992b4ebde507639f5ec58261895871",
+            "descriptorMediaType": "application/vnd.oci.image.manifest.v1+json",
+            "id": "sha256:b436df857432933e9ed273b00edadb6a49992b4ebde507639f5ec58261895871",
+            "os": "linux",
+            "repoDigests": [
+              "ghcr.io/wb-devworld/accesslobby-api@sha256:0648cd58dd7cdfdc84ac1a7daaed775b93bb27bb92e61d117c3283aa8b90174d"
+            ]
+          },
+          "explicitPlatformInspectSucceeded": true,
+          "formatId": "sha256:0648cd58dd7cdfdc84ac1a7daaed775b93bb27bb92e61d117c3283aa8b90174d",
+          "reference": "ghcr.io/wb-devworld/accesslobby-api@sha256:0648cd58dd7cdfdc84ac1a7daaed775b93bb27bb92e61d117c3283aa8b90174d",
+          "runtimeChildInspectSucceeded": false,
+          "runtimeChildReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:b436df857432933e9ed273b00edadb6a49992b4ebde507639f5ec58261895871"
+        }
+      ],
+      "liveChanges": false,
+      "originalPreparationPassed": false,
+      "preparationFailure": "published_image_identity_invalid",
+      "profile": {
+        "clientVersion": "29.4.2",
+        "driver": "overlayfs",
+        "driverType": "io.containerd.snapshotter.v1",
+        "hostArchitecture": "x86_64",
+        "hostOsType": "linux",
+        "runnerImage": "ubuntu26",
+        "runnerImageVersion": "20261122.9.1",
+        "serverApiVersion": "1.54",
+        "serverVersion": "29.4.2"
+      },
+      "rawManifestObservations": {
+        "ghcr.io/wb-devworld/accesslobby-api@sha256:0648cd58dd7cdfdc84ac1a7daaed775b93bb27bb92e61d117c3283aa8b90174d": {
+          "attestationDescriptors": 1,
+          "kind": "single-runtime-platform-index",
+          "platform": "linux/amd64",
+          "platformManifestDigest": "sha256:b436df857432933e9ed273b00edadb6a49992b4ebde507639f5ec58261895871"
+        },
+        "ghcr.io/wb-devworld/accesslobby-api@sha256:b436df857432933e9ed273b00edadb6a49992b4ebde507639f5ec58261895871": {
+          "configDigest": "sha256:80ce26f04b75995da1431975dd87057ec59028b5870f2add39641d5a7c301c61",
+          "kind": "single-manifest",
+          "platform": "linux/amd64"
+        }
+      },
+      "releaseQualification": false,
+      "scannerExecuted": false,
+      "source": "31c424835fe68cfaf5bc9a52dcd06e0db921d9e0"
+    }
+  },
+  "interpretation": "ActualDocker29containerd .Id isroot/runtimemanifestdescriptor, while verifiedconfigDigest isseparate. Originalguardiswronguniversalidentityassumption; productioncontentbindingremainsrequired.",
+  "fix_status": "IMPLEMENTING strict classic/containerd models, runtimechildpull/alias and allcleanup; frozenreview+bothprofiles+FULLactual5scan required",
+  "ledger_scope_review": {
+    "source": "31c424835fe68cfaf5bc9a52dcd06e0db921d9e0",
+    "result": "NO_ROW_INCONSISTENCY",
+    "scope": "tenR1scoped sourcePASS versus unrun environmentfields and global scope semantics",
+    "definitionsPreserved": 60,
+    "correctionRequired": false,
+    "reportingPhrase": "Ten prior source packages reconciled; affected successor live journeys remain NOT RUN."
+  },
+  "release_selected": false,
+  "live_changes": false,
+  "production_ready": false,
+  "production_promoted": false
+}
