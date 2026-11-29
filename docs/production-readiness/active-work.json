@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-29T03:53:43Z",
-  "project_active_seconds": 27402,
-  "remaining_seconds": 231798,
+  "as_of": "2026-11-29T04:00:50Z",
+  "project_active_seconds": 27654,
+  "remaining_seconds": 231546,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -1916,9 +1916,9 @@
         "R6.10"
       ],
       "start": "2026-11-29T03:34:33Z",
-      "end": null,
-      "last_observed_at": "2026-11-29T03:53:43Z",
-      "state": "active",
+      "end": "2026-11-29T03:56:05Z",
+      "last_observed_at": "2026-11-29T03:56:05Z",
+      "state": "paused",
       "provenance": "Current exact CI inspection after wholly unattended wait."
     },
     {
@@ -1934,6 +1934,62 @@
       "last_observed_at": "2026-11-29T03:43:55Z",
       "state": "paused",
       "provenance": "Observed JS03:37:48.227–03:43:55.303 rounded inward;366seconds. Concrete vendor audience-resource incompatibility, one-file fixture+signed-audience correction/readback; no local tests/ref/live policy changes."
+    },
+    {
+      "interval_id": "native-mfa-audience-delta-review-15",
+      "worker": "/root/builder_icu_compatibility",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.04",
+        "R4.10"
+      ],
+      "start": "2026-11-29T03:53:30Z",
+      "end": "2026-11-29T03:55:06Z",
+      "last_observed_at": "2026-11-29T03:55:06Z",
+      "state": "paused",
+      "provenance": "Observed JS03:53:29.523–03:55:06.295 inward96seconds. Finite independent exact onefile audience fixture security review PASS_SOURCE_ONLY, noexecution."
+    },
+    {
+      "interval_id": "root-source15-ci-observation-1",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.10"
+      ],
+      "start": "2026-11-29T03:57:27Z",
+      "end": "2026-11-29T03:58:16Z",
+      "last_observed_at": "2026-11-29T03:58:16Z",
+      "state": "paused",
+      "provenance": "Observed current source15 CI check after wholly unattended wait; preceding wait excluded."
+    },
+    {
+      "interval_id": "root-source15-ci-observation-2",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.10"
+      ],
+      "start": "2026-11-29T03:59:49Z",
+      "end": "2026-11-29T03:59:50Z",
+      "last_observed_at": "2026-11-29T03:59:50Z",
+      "state": "paused",
+      "provenance": "Observed exact CI/WordPress job check after unattended wait. No intervening wait charged."
+    },
+    {
+      "interval_id": "root-source15-clock-preservation",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-29T03:59:50Z",
+      "end": null,
+      "last_observed_at": "2026-11-29T04:00:50Z",
+      "state": "active",
+      "provenance": "Observed continuation after prior checkpoint: prepare durable evidence-only branch to preserve clock/review/CI facts through executor outages; source candidate stays unchanged."
     }
   ],
   "checkpoints": [
@@ -3638,9 +3694,9 @@
   ],
   "allowance_exceeded": false,
   "worker_active_seconds": {
-    "/root": 26309,
+    "/root": 26561,
     "/root/api_production_packaging": 659,
-    "/root/builder_icu_compatibility": 143,
+    "/root/builder_icu_compatibility": 239,
     "/root/fixture_scanner_triage": 47,
     "/root/guava_remediation_path": 3643,
     "/root/iam_os_triage_resume": 3515,

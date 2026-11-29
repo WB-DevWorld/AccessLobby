@@ -1,0 +1,38 @@
+{
+  "contract": "accesslobby.candidate-checkpoint.v1",
+  "observed_at": "2026-11-29T04:00:50Z",
+  "source": "b90b0b057f85a87914a2945be6531da78b28f27d",
+  "tree": "82b8ac319b83535e3a2d6c310e601fef12d6245c",
+  "actual_equal_tree_checkout": "464be0e17f0d89ac2c81e8024f0cc3fd1ac7e00c",
+  "ci_run": 46222414709,
+  "current_results": {
+    "native_and_verify": "IN_PROGRESS",
+    "wordpress": "PASS all10jobs actual46222414732",
+    "theme": "IN_PROGRESS",
+    "published_digest_audit": "NOT_RUN"
+  },
+  "review_file": "native-mfa-api-audience-delta-review.json",
+  "historical_source14_record": "native-mfa-api-audience-fix.json",
+  "gitguardian": {
+    "check_id": 141219869738,
+    "actual_conclusion": "failure",
+    "only_incident_ids": [
+      42405129,
+      42406660
+    ],
+    "reported_source_anchors_independently_fetched": true,
+    "classified_as": "historical nonsecret fixtures; prior supported skip is not current status",
+    "current_app_skip_performed_by_coordinator": false
+  },
+  "release_selected": false,
+  "coordinator_live_changes": false,
+  "production_ready": false,
+  "production_promoted": false,
+  "clock": {
+    "as_of": "2026-11-29T04:00:50Z",
+    "project_active_seconds": 27654,
+    "remaining_seconds": 231546
+  },
+  "executor": "failed; remoteGitHubCIcontinues",
+  "next": "Require genuine exactsource native and image/security gates, normal PR/mainCI/publication with complete actual digest audit, then selected source/digests to Cursor. Preserve protected live serialization and all remaining host gates."
+}

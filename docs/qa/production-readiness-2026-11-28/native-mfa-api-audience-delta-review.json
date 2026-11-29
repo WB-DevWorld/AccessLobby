@@ -1,0 +1,15 @@
+{
+  "contract": "accesslobby.native-mfa-audience-delta-review.v1",
+  "commit": "aac3a9cba9862edaa1d1241847dc11d1d8a7f743",
+  "result": "PASS_SOURCE_ONLY",
+  "reviewer": "/root/builder_icu_compatibility",
+  "canonical_resource_exact": true,
+  "owned_mode_scoping_preserved": true,
+  "nine_real_api_requirements_preserved": true,
+  "master_console_wordpress_independent_controls_preserved": true,
+  "execution_performed": false,
+  "interval": {
+    "start": "2026-11-29T03:53:30Z",
+    "end": "2026-11-29T03:55:06Z"
+  }
+}
