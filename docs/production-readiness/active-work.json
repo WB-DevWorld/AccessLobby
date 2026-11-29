@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-29T02:56:58Z",
-  "project_active_seconds": 25041,
-  "remaining_seconds": 234159,
+  "as_of": "2026-11-29T03:16:57Z",
+  "project_active_seconds": 25855,
+  "remaining_seconds": 233345,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -1729,9 +1729,9 @@
         "R6.10"
       ],
       "start": "2026-11-29T02:41:55Z",
-      "end": null,
-      "last_observed_at": "2026-11-29T02:56:58Z",
-      "state": "active",
+      "end": "2026-11-29T02:59:44Z",
+      "last_observed_at": "2026-11-29T02:59:44Z",
+      "state": "paused",
       "provenance": "Actual observed remote source-freeze receipt; review/integrate exact GitHub blobs, bridge checksums and launch real CI. Prior root idle waiting excluded; author activity recorded independently."
     },
     {
@@ -1798,6 +1798,86 @@
       "last_observed_at": "2026-11-29T02:51:50Z",
       "state": "paused",
       "provenance": "Observed JS02:45:23.407–02:51:50.704 rounded inward;386seconds. Source-only existing report/log route inspection and safe projection proposal; no execution/mutation."
+    },
+    {
+      "interval_id": "root-source13-ci-observation-1",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.10"
+      ],
+      "start": "2026-11-29T03:01:29Z",
+      "end": "2026-11-29T03:03:46Z",
+      "last_observed_at": "2026-11-29T03:03:46Z",
+      "state": "paused",
+      "provenance": "Observed source13 genuine graph/Java54 and upstream Kiota ICU failure; root paused for starting executor."
+    },
+    {
+      "interval_id": "root-after-failed-startup-14",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.10"
+      ],
+      "start": "2026-11-29T03:08:26Z",
+      "end": null,
+      "last_observed_at": "2026-11-29T03:16:57Z",
+      "state": "active",
+      "provenance": "Actual observed cloud-tool recovery after explicit startup409failure. Entire root startupwait03:03:46–03:08:26 excluded; resume remote implementation/CI."
+    },
+    {
+      "interval_id": "builder-icu-vendor-input-14",
+      "worker": "/root/iam_os_triage_resume",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T03:09:33Z",
+      "end": "2026-11-29T03:11:35Z",
+      "last_observed_at": "2026-11-29T03:11:35Z",
+      "state": "paused",
+      "provenance": "Actual observed03:09:32.895–03:11:35.513 rounded inward;122seconds. Official metadata only, not byte/download/install proof. Interrupted earlier tail unmeasured/waived."
+    },
+    {
+      "interval_id": "builder-icu-compatibility-initial-14",
+      "worker": "/root/builder_icu_compatibility",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T03:09:39Z",
+      "end": "2026-11-29T03:11:24Z",
+      "last_observed_at": "2026-11-29T03:11:24Z",
+      "state": "paused",
+      "provenance": "Actual observed03:09:38.479–03:11:24.102 rounded inward;105seconds. Vendor/source boundary review only; actualdependencies/ICU load/full build unproven."
+    },
+    {
+      "interval_id": "published-identity-insertion-review-14",
+      "worker": "/root/published_identity_insertion_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.10"
+      ],
+      "start": "2026-11-29T03:09:53Z",
+      "end": "2026-11-29T03:11:24Z",
+      "last_observed_at": "2026-11-29T03:11:24Z",
+      "state": "paused",
+      "provenance": "Actual observed03:09:52.626–03:11:24.108 rounded inward;91seconds. Exact67line source-only review PASSSOURCEONLY, no tests. Earlier interrupted insertion review had no measured interval and is not a pass."
+    },
+    {
+      "interval_id": "builder-icu-exact-delta-review-14",
+      "worker": "/root/builder_icu_compatibility",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10"
+      ],
+      "start": "2026-11-29T03:15:01Z",
+      "end": "2026-11-29T03:15:39Z",
+      "last_observed_at": "2026-11-29T03:15:39Z",
+      "state": "paused",
+      "provenance": "Observed JS03:15:00.365–03:15:39.473 rounded inward;38seconds. Exact824bc9 source-only review, remaining Dockerfile bytes preserved. No install or tests."
     }
   ],
   "checkpoints": [
@@ -3322,6 +3402,43 @@
       "worker": "/root",
       "operation": "observe",
       "note": "Remote role source/edge child and scoped reviews integrated after executor outage. Unknown local author tail remains waived; current code compilation/tests await genuine CI."
+    },
+    {
+      "as_of": "2026-11-29T03:16:57Z",
+      "project_active_seconds": 25855,
+      "remaining_seconds": 233345,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 24762,
+        "/root/api_production_packaging": 659,
+        "/root/builder_icu_compatibility": 143,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 3643,
+        "/root/iam_os_triage_resume": 3515,
+        "/root/iam_patch_compatibility_review": 1077,
+        "/root/iam_vulnerability_patch": 2808,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 453,
+        "/root/node_runtime_remediation": 725,
+        "/root/owned_iam_runtime_review": 1557,
+        "/root/postgres_recovery_clients": 285,
+        "/root/published_identity_insertion_review": 91,
+        "/root/release_evidence_handoff": 1087,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640
+      },
+      "worker": "/root",
+      "operation": "observe",
+      "note": "Recovered canonical clock from source13 after failedstartup; pinned builder-onlyICU source14 input and exactdelta review prepared for genuineCI. No unobserved/local pass or live change."
     }
   ],
   "accounting_corrections": [
@@ -3344,6 +3461,12 @@
       "from": "2026-11-29T02:22:03Z",
       "to_observed": "2026-11-29T02:26:42Z",
       "reason": "No author-reported later measured timestamp; no invented active tail. Root separately measured coverage remains counted; root wait/outage from02:24:30to02:26:42excluded."
+    },
+    {
+      "kind": "second_executor_startup_wait_and_unknown_interrupted_workers_waived",
+      "root_wait_from": "2026-11-29T03:03:46Z",
+      "root_resume": "2026-11-29T03:08:26Z",
+      "reason": "Startupexplicitlyfailed409environment_offline. No root startupcharge; pre-reset package/insertion-worker unknown tails are not invented. GitHub source13 clock is the recovery baseline."
     }
   ]
 }

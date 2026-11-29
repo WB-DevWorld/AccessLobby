@@ -71,5 +71,14 @@
     "actual_publisher_execution": false
   },
   "coordinator_live_changes": false,
-  "release_selected": false
+  "release_selected": false,
+  "exact_delta_review": {
+    "reviewer": "/root/builder_icu_compatibility",
+    "source": "824bc9aa4dc13994f3a1340cd4721eb4f9a9173e",
+    "tree": "f80e027c0abde9006174ff939ed7b418088079ea",
+    "result": "PASS_SOURCE_ONLY",
+    "docker_git_blob": "f168a838a06cbb4de40f3ff81be5c3b02e434c42",
+    "remainder_exactly_preserved": true,
+    "actual_install_or_execution": false
+  }
 }
