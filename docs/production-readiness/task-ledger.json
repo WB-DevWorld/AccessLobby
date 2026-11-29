@@ -1799,7 +1799,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-29T08:46:05Z",
+  "as_of": "2026-11-29T09:01:37Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -1921,11 +1921,22 @@
       "head": "310fdf223d497ff2ab12bb59d7bc3a1730458e70",
       "reviewedCheckout": "d25ed49312438c8b6a728d310a57edf8b2c0baab",
       "headChecks": "15/15PASS",
-      "mainCI": "IN_PROGRESS",
+      "mainCI": "HOLD actualprivate-consolefixturetrusted_browserfailure; otherjobspassing/running",
       "mainCiRun": 46244050194,
       "mainThemeRun": 46244050217,
       "mainWordPressRun": 46244050280,
-      "releaseSelected": false
+      "releaseSelected": false,
+      "privateFailureReader": {
+        "run": 46244888588,
+        "job": 141289684235,
+        "archive": 15302942927,
+        "verified": true,
+        "category": "assertion_or_prerequisite_failed",
+        "cause": "NOT ESTABLISHED",
+        "ownedCleanup": true
+      },
+      "newBoundaryDiagnostics": "Independentauthor addingfixedsubstep/allowlistedbrowsererror/earlybooleanobservations withallwait/TLS/assertionsunchanged; notcausalfix",
+      "sameSourceIamDiagnosticImage": "ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791"
     },
     "transport_correction": {
       "freeze": {

@@ -1,0 +1,96 @@
+{
+  "contract": "accesslobby.private-fixture-main-failure.v1",
+  "observed_at": "2026-11-29T09:00:40Z",
+  "source": {
+    "sha": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+    "tree": "ac7887ce27b74dcfedb0af86b768874c6a002708",
+    "pr": 96,
+    "head": "310fdf223d497ff2ab12bb59d7bc3a1730458e70",
+    "checkout": "d25ed49312438c8b6a728d310a57edf8b2c0baab"
+  },
+  "producerRun": 46244050194,
+  "producerJob": 141287077428,
+  "exactFailureArchiveReader": {
+    "source": "1fea79f5cc0feafaee9e30c79a36908d8f94b691",
+    "run": 46244888588,
+    "job": 141289684235,
+    "actualResult": {
+      "archiveSha256Verified": "523c2575ae5b8099ab0b5a8c0d3626770c6c1662dee20ecda14c61318e63d24c",
+      "artifact": 15302942927,
+      "checks": {
+        "distinctPublicGatewayLoopbackBinding": true,
+        "fixtureDatabaseReady": true,
+        "importFilenameMatchesRealm": true,
+        "nonrootImageConfigAndTrustedTls": true,
+        "nonrootIngressOwnedUnsharedIamUnchanged": true,
+        "ownedResourcesCleaned": true,
+        "publicBefore": true,
+        "rootImageConfigAndTrustedTls": true,
+        "rootIngressOwnedUnsharedIamUnchanged": true
+      },
+      "contract": "accesslobby.private-fixture-failure-reader.v1",
+      "failure": {
+        "category": "assertion_or_prerequisite_failed",
+        "phase": "trusted_browser"
+      },
+      "fixturePassed": false,
+      "liveChanges": false,
+      "producerJob": 141287077428,
+      "producerRun": 46244050194,
+      "readerPassed": true,
+      "releaseQualified": false,
+      "reportSha256": "ada55d718f1d58e049c6c7fad1d5c80dedde6555d151331ec9c9c7999737837a",
+      "services": {
+        "database": {
+          "exitCode": 0,
+          "oomKilled": false,
+          "running": true,
+          "status": "running"
+        },
+        "iam": {
+          "exitCode": 0,
+          "oomKilled": false,
+          "running": true,
+          "status": "running"
+        },
+        "private_nonroot": {
+          "exitCode": 0,
+          "oomKilled": false,
+          "running": true,
+          "status": "running"
+        },
+        "private_root": {
+          "exitCode": 0,
+          "oomKilled": false,
+          "running": true,
+          "status": "running"
+        },
+        "public_gateway": {
+          "exitCode": 0,
+          "oomKilled": false,
+          "running": true,
+          "status": "running"
+        }
+      },
+      "source": "00f143a5683b5d70073ef3c2b0badd87951b82b1"
+    }
+  },
+  "failureCause": "NOT ESTABLISHED: old diagnostic combines distinct browser operations and maps unknown browser errors to generic category",
+  "confirmed": [
+    "ActualownedIAMsourcebuildandpinnedpackage install completed",
+    "Allfivefixturecontainersrunning/exit0/noOOM atfailure",
+    "PriorpublicandprivateNodeTLS/status/ownershipguards passed",
+    "Allfixtureownedresourcescleaned"
+  ],
+  "next": "Addfixedbrowser-substep/allowlistedfailurecategoriesandpersistbooleanobservationswithoutchangingtimeouts/TLS/assertions; rungenuineinstrumentedfixturewithfixedsource00f publishedIAM bytesindiagnostic scope",
+  "diagnosticIamPublication": {
+    "run": 46244666914,
+    "job": 141288977065,
+    "reference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791",
+    "source": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+    "promotionAuthorized": false
+  },
+  "sourceOrPolicyFixClaimed": false,
+  "releaseSelected": false,
+  "liveChanges": false
+}
