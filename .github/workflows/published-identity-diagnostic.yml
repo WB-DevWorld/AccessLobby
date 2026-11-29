@@ -1,0 +1,141 @@
+name: Observe published image identity
+on:
+  push:
+    branches: [diag/published-identity-31c-20261129]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  identity-observation:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/diag/published-identity-31c-20261129'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 31c424835fe68cfaf5bc9a52dcd06e0db921d9e0
+          persist-credentials: false
+      - name: Observe unchanged preparation and typed engine identities
+        env:
+          IDENTITY_READ_TOKEN: ${{ github.token }}
+          IDENTITY_ACTOR: ${{ github.actor }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, sys
+          from pathlib import Path
+          from infra.scripts import published_container_image_audit as p
+          s = p.scanner
+          SOURCE = "31c424835fe68cfaf5bc9a52dcd06e0db921d9e0"
+          DIGESTS = {"api": "sha256:0648cd58dd7cdfdc84ac1a7daaed775b93bb27bb92e61d117c3283aa8b90174d",
+              "web": "sha256:15ed6233ee0d5c66c28344117ec56a540a577bf09f525bce77b70f5a59967d29",
+              "iam-gateway": "sha256:40dc9efc8d03aa4683f9845741e15c91a15b4d4f054e5968781789d0f3aa7d36",
+              "reference-consumer": "sha256:b1d093cb33ac90ac2cbc48f7072cdb28c24016d092d0d85e60edd74c3e12863c",
+              "iam": "sha256:c2dae6747e8c56028e4263889fdb442d88e2c0e6d9258afa6a6fb62839e11391"}
+          refs = {p.REPOSITORIES[role] + "@" + value for role, value in DIGESTS.items()}
+          raw_manifests, inspections, profile = {}, [], {}
+          def sha(value):
+              return value if type(value) is str and re.fullmatch(r"sha256:[0-9a-f]{64}", value) else None
+          def word(value):
+              return value if type(value) is str and re.fullmatch(r"[A-Za-z0-9_.:/+-]{0,160}", value) else None
+          def inspect_projection(data):
+              s.require(type(data) is list and len(data) == 1 and type(data[0]) is dict, "diagnostic_inspect_invalid")
+              item = data[0]
+              descriptor = item.get("Descriptor", {})
+              descriptor = descriptor if type(descriptor) is dict else {}
+              repos = item.get("RepoDigests", [])
+              return {"id": sha(item.get("Id")), "descriptorDigest": sha(descriptor.get("digest")),
+                  "descriptorMediaType": word(descriptor.get("mediaType")), "os": word(item.get("Os")),
+                  "architecture": word(item.get("Architecture")),
+                  "repoDigests": [value for value in repos if type(value) is str and any(value.startswith(prefix + "@") for prefix in p.REPOSITORIES.values())]}
+          class ObservedAudit(s.Audit):
+              def command(self, args, **kwargs):
+                  result = super().command(args, **kwargs)
+                  if result[0] != 0 or args[0] != s.DOCKER or "--config" not in args:
+                      return result
+                  split = args.index("--config") + 2
+                  command = args[split:]
+                  if command[:4] == ["buildx", "imagetools", "inspect", "--raw"]:
+                      reference = command[-1]
+                      manifest = p.registry_manifest_bytes(result[1], reference.rsplit("@", 1)[1])
+                      raw_manifests[reference] = manifest
+                  elif command[:4] == ["image", "inspect", "--format", "{{.Id}}"] and command[-1] in refs:
+                      reference = command[-1]
+                      observation = {"reference": reference, "formatId": sha(result[1].decode().strip())}
+                      details = super().command(args[:split] + ["image", "inspect", reference], allow_failure=True)
+                      if details[0] == 0:
+                          observation["defaultInspect"] = inspect_projection(s.parse_json(details[1]))
+                      selected = super().command(args[:split] + ["image", "inspect", "--platform", "linux/amd64", reference], allow_failure=True)
+                      observation["explicitPlatformInspectSucceeded"] = selected[0] == 0
+                      if selected[0] == 0:
+                          observation["explicitPlatformInspect"] = inspect_projection(s.parse_json(selected[1]))
+                      top = raw_manifests.get(reference, {})
+                      child = top.get("platformManifestDigest")
+                      if child:
+                          child_ref = reference.rsplit("@", 1)[0] + "@" + child
+                          specific = super().command(args[:split] + ["image", "inspect", child_ref], allow_failure=True)
+                          observation["runtimeChildReference"] = child_ref
+                          observation["runtimeChildInspectSucceeded"] = specific[0] == 0
+                          if specific[0] == 0:
+                              observation["runtimeChildInspect"] = inspect_projection(s.parse_json(specific[1]))
+                      inspections.append(observation)
+                  # Return exact original stdout/exit/stderr; no identity or guard is changed.
+                  return result
+          root = Path.cwd().resolve()
+          tool = Path(os.environ["RUNNER_TEMP"]) / "accesslobby-image-audit-tool"
+          audit = images = None
+          created, original_passed, failure = False, False, None
+          cleanup = []
+          try:
+              s.require(p.git(root, "rev-parse", "HEAD") == SOURCE, "diagnostic_source_invalid")
+              s.require(p.git(root, "hash-object", "infra/scripts/published_container_image_audit.py") ==
+                  "f8eb4cf9225795ff106af1c88c3bba64881d4186", "diagnostic_source_invalid")
+              s.require(not tool.exists() and not tool.is_symlink(), "diagnostic_boundary_not_empty")
+              tool.mkdir(mode=0o700)
+              created = True
+              audit = ObservedAudit(root, Path(os.environ["RUNNER_TEMP"]), SOURCE)
+              info = s.parse_json(audit.docker("info", "--format", "{{json .}}")[1])
+              versions = s.parse_json(audit.docker("version", "--format", "{{json .}}")[1])
+              profile = {"serverVersion": word(info.get("ServerVersion")), "driver": word(info.get("Driver")),
+                  "driverType": next((word(row[1]) for row in info.get("DriverStatus", []) if type(row) is list and len(row) == 2 and row[0] == "driver-type"), None),
+                  "hostArchitecture": word(info.get("Architecture")), "hostOsType": word(info.get("OSType")),
+                  "clientVersion": word(versions.get("Client", {}).get("Version")),
+                  "serverApiVersion": word(versions.get("Server", {}).get("ApiVersion")),
+                  "runnerImage": word(os.environ.get("ImageOS")), "runnerImageVersion": word(os.environ.get("ImageVersion"))}
+              token = os.environ.pop("IDENTITY_READ_TOKEN")
+              actor = os.environ.pop("IDENTITY_ACTOR")
+              images = p.PublishedImages(audit, token, actor)
+              del token
+              images.prepare(DIGESTS)
+              original_passed = True
+          except s.Refusal as error:
+              code = error.args[0] if error.args else None
+              failure = code if type(code) is str and re.fullmatch(r"[a-z0-9_]{1,120}", code) else "diagnostic_refused"
+          except Exception:
+              failure = "diagnostic_internal_failure"
+          finally:
+              if images is not None:
+                  try:
+                      images.cleanup()
+                  except Exception:
+                      cleanup.append("owned_image_cleanup_failed")
+              if audit is not None:
+                  try:
+                      audit.cleanup()
+                      s.require(not audit.private.exists(), "raw_cleanup_failed")
+                  except Exception:
+                      cleanup.append("raw_cleanup_failed")
+              if created:
+                  try:
+                      tool.rmdir()
+                  except Exception:
+                      cleanup.append("diagnostic_boundary_cleanup_failed")
+          result = {"contract": "accesslobby.published-identity-diagnostic.v1", "source": SOURCE,
+              "diagnosticOnly": True, "originalPreparationPassed": original_passed, "preparationFailure": failure,
+              "profile": profile, "rawManifestObservations": raw_manifests, "inspectObservations": inspections,
+              "cleanup": {"passed": not cleanup, "failures": cleanup}, "scannerExecuted": False,
+              "releaseQualification": False, "liveChanges": False}
+          print(json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False))
+          sys.exit(0 if inspections and not cleanup else 1)
+          PY
