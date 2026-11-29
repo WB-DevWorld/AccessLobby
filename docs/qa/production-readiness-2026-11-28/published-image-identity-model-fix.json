@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.published-identity-model-fix.v1",
-  "observed_at": "2026-11-29T06:33:44Z",
+  "observed_at": "2026-11-29T06:41:52Z",
   "base_source": "31c424835fe68cfaf5bc9a52dcd06e0db921d9e0",
   "actual_failure_evidence": "published-image-identity-diagnostic.json",
   "freeze": {
@@ -23,10 +23,10 @@
   "coordinator_frozen_diffs_read": true,
   "parsers_and_scanner_unchanged": true,
   "all_security_coverage_runtime_and_cleanup_fences_retained": true,
-  "actual_units": "NOT RUN",
-  "actual_classic_and_containerd_all5_preparations": "NOT RUN",
-  "actual_full5scan_and_correspondence_26": "NOT RUN",
-  "fullsource_CI_publication": "NOT RUN",
+  "actual_units": "PASS43 on actualclassicmatrixjob141256738500; finalheadCIrunning",
+  "actual_classic_and_containerd_all5_preparations": "ClassicDocker28 actualwholejobPASS. Containerd26actualpreparationstepSUCCESS; fullscannerjobnotyetcomplete.",
+  "actual_full5scan_and_correspondence_26": "IN_PROGRESS",
+  "fullsource_CI_publication": "FinalPRheadf848 CI46234489859/theme46234489845 inprogress; no merge/publicationselection",
   "new_migrations": [],
   "application_or_IAM_policy_changes": false,
   "selected_release": false,
@@ -35,9 +35,9 @@
   "production_promoted": false,
   "independent_closure_reviewer": "/root/published_identity_insertion_review",
   "coordinator_candidate": {
-    "sha": "22fa618eed622b21c3d75c58da27cfa69cbb6042",
-    "tree": "a508857dd96ca771abd16a6cd3769de7f252e3e3",
-    "parent": "7abef6d4ead5c587f9387f469a85d55be43ba403"
+    "sha": "f848ca61f5386536b3390da2e8fec860716dcdc9",
+    "tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
+    "parent": "22fa618eed622b21c3d75c58da27cfa69cbb6042"
   },
   "pull_request": 94,
   "component_harness": {
@@ -45,9 +45,26 @@
     "sha": "34b9114c500fe96b4507927f238a9056fb82d898",
     "tree": "c1b7ec754165a4cc4ee29aa660578cc939fb5c35",
     "code": "22fa618eed622b21c3d75c58da27cfa69cbb6042",
-    "state": "FROZEN_UNREFERENCED_REVIEW_PENDING",
-    "actual_execution": "NOT RUN",
+    "state": "SOURCE_REVIEW_PASS_ACTUAL_RUN_IN_PROGRESS",
+    "run": 46234283475,
     "fixture_image_source": "31c424835fe68cfaf5bc9a52dcd06e0db921d9e0",
     "release_qualification": false
+  },
+  "guide_only_correction": {
+    "source": "f848ca61f5386536b3390da2e8fec860716dcdc9",
+    "parent": "22fa618eed622b21c3d75c58da27cfa69cbb6042",
+    "path": "docs/runbooks/private-iam-console.md",
+    "code_blobs_unchanged": true
+  },
+  "final_evidence_reader_template": {
+    "sha": "574d5a198eff51f84d0d2f0d0d09060f923c0e47",
+    "tree": "c342e4490aca88b53eaeff5186414453f4d537bd",
+    "base": "22fa618eed622b21c3d75c58da27cfa69cbb6042",
+    "unreferenced": true,
+    "unexecuted": true,
+    "placeholders": "must bind actual final source/run/artifact values before any ref/execution",
+    "source_review": "PASS_SOURCE_ONLY_TEMPLATE",
+    "numeric_placeholders": 13,
+    "actual_execution": "NOT RUN"
   }
 }
