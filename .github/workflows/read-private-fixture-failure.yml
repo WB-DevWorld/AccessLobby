@@ -17,139 +17,139 @@ jobs:
       run: |
         set -euo pipefail
         python3 - <<'PY'
-          import datetime, hashlib, io, json, os, re, urllib.error, urllib.parse, urllib.request, zipfile
-          SOURCE = "00f143a5683b5d70073ef3c2b0badd87951b82b1"
-          API = "https://api.github.com/repos/WB-DevWorld/AccessLobby/"
-          LIMIT = 8 * 1024 * 1024
-          def need(ok):
-              if not ok:
-                  raise ValueError("release_evidence_refusal")
-          def bounded(response, limit=LIMIT):
-              data = response.read(limit + 1)
-              need(len(data) <= limit)
-              return data
-          def unique(pairs):
-              value = {}
-              for key, item in pairs:
-                  need(key not in value)
-                  value[key] = item
-              return value
-          def nonfinite(_):
-              raise ValueError("nonfinite_json")
-          def parse(raw):
-              return json.loads(raw, object_pairs_hook=unique, parse_constant=nonfinite)
-          def digest(value):
-              need(type(value) is str and re.fullmatch(r"sha256:[0-9a-f]{64}", value))
-              return value
-          def integer(value):
-              need(type(value) is int and value > 0)
-              return value
-          def hexhash(value):
-              need(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value))
-              return value
-          def instant(value):
-              need(type(value) is str)
-              parsed = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
-              need(parsed.utcoffset() == datetime.timedelta(0))
-              return parsed
-          def successful_job(identity, run_id, name):
-              job = api("actions/jobs/" + str(integer(identity)))
-              need(job["id"] == identity and job["run_id"] == run_id and job["head_sha"] == SOURCE
-                   and job["name"] == name and job["status"] == "completed" and job["conclusion"] == "success")
-              return identity
-          class NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self, request, fp, code, msg, headers, newurl):
-                  return None
-          headers = None
-          def api(path):
-              with urllib.request.build_opener(NoRedirect()).open(
-                  urllib.request.Request(API + path, headers=headers), timeout=30
-              ) as response:
-                  need(response.status == 200)
-                  return parse(bounded(response))
-          def run(identity, path, event):
-              value = api("actions/runs/" + str(identity))
-              need(value["id"] == identity and value["head_sha"] == SOURCE and value["head_branch"] == "main")
-              need(value["status"] == "completed" and value["conclusion"] == "success" and value["run_attempt"] == 1)
-              need(value["path"] == path and value["event"] == event)
-              need(value["head_repository"]["full_name"] == value["repository"]["full_name"] == "WB-DevWorld/AccessLobby")
-              return value
-          def artifact(identity, run_id, name, expected):
-              meta = api("actions/artifacts/" + str(identity))
-              need(meta["id"] == identity and meta["name"] == name and meta["expired"] is False)
-              need(meta["workflow_run"]["id"] == run_id and meta["workflow_run"]["head_sha"] == SOURCE)
-              need(meta["digest"] == "sha256:" + expected and 0 < integer(meta["size_in_bytes"]) <= LIMIT)
-              location = None
-              try:
-                  with urllib.request.build_opener(NoRedirect()).open(
-                      urllib.request.Request(API + "actions/artifacts/" + str(identity) + "/zip", headers=headers), timeout=30
-                  ) as response:
-                      need(response.status == 200)
-                      archive = bounded(response)
-              except urllib.error.HTTPError as error:
-                  need(error.code in (302, 303, 307, 308))
-                  location = error.headers.get("Location")
-                  need(type(location) is str)
-              if location is not None:
-                  target = urllib.parse.urlsplit(location)
-                  need(target.scheme == "https" and target.hostname and target.port in (None, 443)
-                       and not target.username and not target.password and not target.fragment)
-                  need(any(target.hostname.endswith(suffix) for suffix in
-                           (".blob.core.windows.net", ".amazonaws.com", ".githubusercontent.com")))
-                  # Deliberately create a separate request with NO GitHub bearer.
-                  with urllib.request.build_opener(NoRedirect()).open(
-                      urllib.request.Request(location, headers={"User-Agent": "accesslobby-release-evidence"}), timeout=30
-                  ) as response:
-                      need(response.status == 200)
-                      archive = bounded(response)
-              need(len(archive) == meta["size_in_bytes"] and hashlib.sha256(archive).hexdigest() == expected)
-              with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
-                  entries = bundle.infolist()
-                  expected_names = {"report.json", "baseline.json"} if name == "accesslobby-iam-database-recovery" else {"report.json"}
-                  need(len(entries) == len(expected_names) and {item.filename for item in entries} == expected_names)
-                  need(sum(item.file_size for item in entries) <= 2 * 1024 * 1024)
-                  need(all(not item.is_dir() and not (item.flag_bits & 1) and item.file_size > 0
-                       and ((item.external_attr >> 16) & 0o170000) != 0o120000 for item in entries))
-                  raw = bundle.read("report.json")
-                  extra = parse(bundle.read("baseline.json")) if "baseline.json" in expected_names else None
-              return parse(raw), hashlib.sha256(raw).hexdigest(), extra
+        import datetime, hashlib, io, json, os, re, urllib.error, urllib.parse, urllib.request, zipfile
+        SOURCE = "00f143a5683b5d70073ef3c2b0badd87951b82b1"
+        API = "https://api.github.com/repos/WB-DevWorld/AccessLobby/"
+        LIMIT = 8 * 1024 * 1024
+        def need(ok):
+            if not ok:
+                raise ValueError("release_evidence_refusal")
+        def bounded(response, limit=LIMIT):
+            data = response.read(limit + 1)
+            need(len(data) <= limit)
+            return data
+        def unique(pairs):
+            value = {}
+            for key, item in pairs:
+                need(key not in value)
+                value[key] = item
+            return value
+        def nonfinite(_):
+            raise ValueError("nonfinite_json")
+        def parse(raw):
+            return json.loads(raw, object_pairs_hook=unique, parse_constant=nonfinite)
+        def digest(value):
+            need(type(value) is str and re.fullmatch(r"sha256:[0-9a-f]{64}", value))
+            return value
+        def integer(value):
+            need(type(value) is int and value > 0)
+            return value
+        def hexhash(value):
+            need(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value))
+            return value
+        def instant(value):
+            need(type(value) is str)
+            parsed = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+            need(parsed.utcoffset() == datetime.timedelta(0))
+            return parsed
+        def successful_job(identity, run_id, name):
+            job = api("actions/jobs/" + str(integer(identity)))
+            need(job["id"] == identity and job["run_id"] == run_id and job["head_sha"] == SOURCE
+                 and job["name"] == name and job["status"] == "completed" and job["conclusion"] == "success")
+            return identity
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, request, fp, code, msg, headers, newurl):
+                return None
+        headers = None
+        def api(path):
+            with urllib.request.build_opener(NoRedirect()).open(
+                urllib.request.Request(API + path, headers=headers), timeout=30
+            ) as response:
+                need(response.status == 200)
+                return parse(bounded(response))
+        def run(identity, path, event):
+            value = api("actions/runs/" + str(identity))
+            need(value["id"] == identity and value["head_sha"] == SOURCE and value["head_branch"] == "main")
+            need(value["status"] == "completed" and value["conclusion"] == "success" and value["run_attempt"] == 1)
+            need(value["path"] == path and value["event"] == event)
+            need(value["head_repository"]["full_name"] == value["repository"]["full_name"] == "WB-DevWorld/AccessLobby")
+            return value
+        def artifact(identity, run_id, name, expected):
+            meta = api("actions/artifacts/" + str(identity))
+            need(meta["id"] == identity and meta["name"] == name and meta["expired"] is False)
+            need(meta["workflow_run"]["id"] == run_id and meta["workflow_run"]["head_sha"] == SOURCE)
+            need(meta["digest"] == "sha256:" + expected and 0 < integer(meta["size_in_bytes"]) <= LIMIT)
+            location = None
+            try:
+                with urllib.request.build_opener(NoRedirect()).open(
+                    urllib.request.Request(API + "actions/artifacts/" + str(identity) + "/zip", headers=headers), timeout=30
+                ) as response:
+                    need(response.status == 200)
+                    archive = bounded(response)
+            except urllib.error.HTTPError as error:
+                need(error.code in (302, 303, 307, 308))
+                location = error.headers.get("Location")
+                need(type(location) is str)
+            if location is not None:
+                target = urllib.parse.urlsplit(location)
+                need(target.scheme == "https" and target.hostname and target.port in (None, 443)
+                     and not target.username and not target.password and not target.fragment)
+                need(any(target.hostname.endswith(suffix) for suffix in
+                         (".blob.core.windows.net", ".amazonaws.com", ".githubusercontent.com")))
+                # Deliberately create a separate request with NO GitHub bearer.
+                with urllib.request.build_opener(NoRedirect()).open(
+                    urllib.request.Request(location, headers={"User-Agent": "accesslobby-release-evidence"}), timeout=30
+                ) as response:
+                    need(response.status == 200)
+                    archive = bounded(response)
+            need(len(archive) == meta["size_in_bytes"] and hashlib.sha256(archive).hexdigest() == expected)
+            with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+                entries = bundle.infolist()
+                expected_names = {"report.json", "baseline.json"} if name == "accesslobby-iam-database-recovery" else {"report.json"}
+                need(len(entries) == len(expected_names) and {item.filename for item in entries} == expected_names)
+                need(sum(item.file_size for item in entries) <= 2 * 1024 * 1024)
+                need(all(not item.is_dir() and not (item.flag_bits & 1) and item.file_size > 0
+                     and ((item.external_attr >> 16) & 0o170000) != 0o120000 for item in entries))
+                raw = bundle.read("report.json")
+                extra = parse(bundle.read("baseline.json")) if "baseline.json" in expected_names else None
+            return parse(raw), hashlib.sha256(raw).hexdigest(), extra
 
-          try:
-              token = os.environ.pop("EVIDENCE_READ_TOKEN")
-              headers = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
-                         "User-Agent": "accesslobby-private-fixture-evidence"}
-              del token
-              job = api("actions/jobs/141287077428")
-              need(job["head_sha"] == SOURCE and job["run_id"] == 46244050194
-                   and job["name"] == "private-iam-console" and job["conclusion"] == "failure")
-              report, report_hash, _ = artifact(15302942927, 46244050194, "accesslobby-private-iam-console",
-                  "523c2575ae5b8099ab0b5a8c0d3626770c6c1662dee20ecda14c61318e63d24c")
-              need(report["contract"] == "accesslobby.private-iam-native.v1" and report["source"] == SOURCE
-                   and report["passed"] is False and report["checks"]["ownedResourcesCleaned"] is True)
-              def label(value):
-                  need(type(value) is str and re.fullmatch(r"[A-Za-z0-9_-]{1,100}", value))
-                  return value
-              failure = {key: label(report["failure"][key]) for key in ("phase", "category")}
-              checks = {label(key): value for key, value in report["checks"].items() if type(value) is bool}
-              services = {}
-              for name, item in report.get("servicesAtFailure", {}).items():
-                  need(name in {"database", "iam", "public_gateway", "private_nonroot", "private_root"})
-                  services[name] = {key: item[key] for key in ("running", "oomKilled", "inspectUnavailable") if type(item.get(key)) is bool}
-                  if "exitCode" in item:
-                      need(type(item["exitCode"]) is int and 0 <= item["exitCode"] <= 255)
-                      services[name]["exitCode"] = item["exitCode"]
-                  if "status" in item:
-                      services[name]["status"] = label(item["status"])
-                  if type(item.get("logCategories")) is list:
-                      services[name]["logCategories"] = [label(x) for x in item["logCategories"]]
-              result = {"contract": "accesslobby.private-fixture-failure-reader.v1", "source": SOURCE,
-                  "producerRun": 46244050194, "producerJob": 141287077428, "artifact": 15302942927,
-                  "archiveSha256Verified": "523c2575ae5b8099ab0b5a8c0d3626770c6c1662dee20ecda14c61318e63d24c",
-                  "reportSha256": report_hash, "failure": failure, "checks": checks, "services": services,
-                  "readerPassed": True, "fixturePassed": False, "releaseQualified": False, "liveChanges": False}
-          except Exception:
-              raise SystemExit("private_fixture_failure_reader_failed") from None
-          finally:
-              headers = None
-          print(json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False))
+        try:
+            token = os.environ.pop("EVIDENCE_READ_TOKEN")
+            headers = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+                       "User-Agent": "accesslobby-private-fixture-evidence"}
+            del token
+            job = api("actions/jobs/141287077428")
+            need(job["head_sha"] == SOURCE and job["run_id"] == 46244050194
+                 and job["name"] == "private-iam-console" and job["conclusion"] == "failure")
+            report, report_hash, _ = artifact(15302942927, 46244050194, "accesslobby-private-iam-console",
+                "523c2575ae5b8099ab0b5a8c0d3626770c6c1662dee20ecda14c61318e63d24c")
+            need(report["contract"] == "accesslobby.private-iam-native.v1" and report["source"] == SOURCE
+                 and report["passed"] is False and report["checks"]["ownedResourcesCleaned"] is True)
+            def label(value):
+                need(type(value) is str and re.fullmatch(r"[A-Za-z0-9_-]{1,100}", value))
+                return value
+            failure = {key: label(report["failure"][key]) for key in ("phase", "category")}
+            checks = {label(key): value for key, value in report["checks"].items() if type(value) is bool}
+            services = {}
+            for name, item in report.get("servicesAtFailure", {}).items():
+                need(name in {"database", "iam", "public_gateway", "private_nonroot", "private_root"})
+                services[name] = {key: item[key] for key in ("running", "oomKilled", "inspectUnavailable") if type(item.get(key)) is bool}
+                if "exitCode" in item:
+                    need(type(item["exitCode"]) is int and 0 <= item["exitCode"] <= 255)
+                    services[name]["exitCode"] = item["exitCode"]
+                if "status" in item:
+                    services[name]["status"] = label(item["status"])
+                if type(item.get("logCategories")) is list:
+                    services[name]["logCategories"] = [label(x) for x in item["logCategories"]]
+            result = {"contract": "accesslobby.private-fixture-failure-reader.v1", "source": SOURCE,
+                "producerRun": 46244050194, "producerJob": 141287077428, "artifact": 15302942927,
+                "archiveSha256Verified": "523c2575ae5b8099ab0b5a8c0d3626770c6c1662dee20ecda14c61318e63d24c",
+                "reportSha256": report_hash, "failure": failure, "checks": checks, "services": services,
+                "readerPassed": True, "fixturePassed": False, "releaseQualified": False, "liveChanges": False}
+        except Exception:
+            raise SystemExit("private_fixture_failure_reader_failed") from None
+        finally:
+            headers = None
+        print(json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False))
         PY
