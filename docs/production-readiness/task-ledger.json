@@ -1799,13 +1799,13 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-29T06:41:52Z",
+  "as_of": "2026-11-29T06:46:45Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
     "production_promoted": false,
     "scope": "Finalize existing deployment per owner steering; separate production target not requested again.",
-    "candidate_ci": "PR94finalheadf848 mandatoryCI/themeinprogress; actual43units/classic5imageprepare+cleanupPASS;26prepstepsuccess, realfullscannerbuild inprogress. No selection/livechange.",
+    "candidate_ci": "Actualwholedualprofilecomponent46234283475 PASS: Docker28classic+Docker29containerd5imagepreparation/cleanup,43testsperbackend, actualfullTrivy/runtime/correspondence26 PASS. Finalheadf848 CI46234489859/theme46234489845 stillrunning. No selectedmainrelease/livechange.",
     "cursor_qualification_head": "20595397a8c9e0bd97462d36ba7ed3aed76acbf4",
     "live_source": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
     "last_tested_candidate": {
@@ -1886,16 +1886,19 @@
       "helper_blob": "fb3ca40e8cf0dc1ccf893b6ab1a7c4ba93fcfd9a",
       "test_blob": "bb3045603ab6cb24c4682960cf2bc5eae686d50d",
       "source_result": "PASS_SOURCE_ONLY independentclosure001/002",
-      "actual_tests": "PASS43 classiccomponent; finalheadCIinprogress",
-      "actual_both_profiles": "ClassicactualPASS;26preparationstepsuccess, fullmatrixpending",
-      "actual_full_five_scan_correspondence_26": "IN_PROGRESS",
+      "actual_tests": "PASS43 perbackend",
+      "actual_both_profiles": "PASS actualbothwholejobs",
+      "actual_full_five_scan_correspondence_26": "PASS actualpinnedTrivy/runtime/all5coverage+zeroHIGHCRIT+unknown+scanmappingandcleanup",
       "release_selected": false,
       "coordinator_candidate": {
         "sha": "f848ca61f5386536b3390da2e8fec860716dcdc9",
         "tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
         "parent": "22fa618eed622b21c3d75c58da27cfa69cbb6042"
       },
-      "component_run": 46234283475
+      "component_run": 46234283475,
+      "finalhead_required_CI": "IN_PROGRESS",
+      "code_source": "22fa618eed622b21c3d75c58da27cfa69cbb6042",
+      "runbook_only_finalhead": "f848ca61f5386536b3390da2e8fec860716dcdc9"
     }
   },
   "execution_dependency_catalog": {

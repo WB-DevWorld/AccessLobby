@@ -1,0 +1,320 @@
+{
+  "codeSource": "22fa618eed622b21c3d75c58da27cfa69cbb6042",
+  "actualHelperBlob": "fb3ca40e8cf0dc1ccf893b6ab1a7c4ba93fcfd9a",
+  "helperIdenticalAtFinalGuideCandidate": true,
+  "finalHead": "f848ca61f5386536b3390da2e8fec860716dcdc9",
+  "run": 46234283475,
+  "jobs": [
+    141256738500,
+    141256738350
+  ],
+  "wholeMatrix": "SUCCESS",
+  "classic": {
+    "codeSource": "22fa618eed622b21c3d75c58da27cfa69cbb6042",
+    "contract": "accesslobby.published-identity-component.v1",
+    "failures": [],
+    "fixtureImageSource": "31c424835fe68cfaf5bc9a52dcd06e0db921d9e0",
+    "imageCount": 5,
+    "liveChanges": false,
+    "mapping": [
+      {
+        "imageId": "sha256:80ce26f04b75995da1431975dd87057ec59028b5870f2add39641d5a7c301c61",
+        "imageIdModel": "classic-config-digest",
+        "localOwnedAlias": "accesslobby-api:ci",
+        "manifest": {
+          "attestationDescriptors": 1,
+          "configDigest": "sha256:80ce26f04b75995da1431975dd87057ec59028b5870f2add39641d5a7c301c61",
+          "kind": "single-runtime-platform-index",
+          "platform": "linux/amd64",
+          "platformManifestDigest": "sha256:b436df857432933e9ed273b00edadb6a49992b4ebde507639f5ec58261895871"
+        },
+        "publishedReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:0648cd58dd7cdfdc84ac1a7daaed775b93bb27bb92e61d117c3283aa8b90174d",
+        "role": "api",
+        "runtimeReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:0648cd58dd7cdfdc84ac1a7daaed775b93bb27bb92e61d117c3283aa8b90174d"
+      },
+      {
+        "imageId": "sha256:fff1bb4c570464dbf703792f47aefbc539cde39dac936e27bb2143acf57b7a4f",
+        "imageIdModel": "classic-config-digest",
+        "localOwnedAlias": "accesslobby-web:ci",
+        "manifest": {
+          "attestationDescriptors": 1,
+          "configDigest": "sha256:fff1bb4c570464dbf703792f47aefbc539cde39dac936e27bb2143acf57b7a4f",
+          "kind": "single-runtime-platform-index",
+          "platform": "linux/amd64",
+          "platformManifestDigest": "sha256:7b5d51371c2b09f34f6566cc42e5110c76bc5719eeaef7bf2fa93a5821117afe"
+        },
+        "publishedReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:15ed6233ee0d5c66c28344117ec56a540a577bf09f525bce77b70f5a59967d29",
+        "role": "web",
+        "runtimeReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:15ed6233ee0d5c66c28344117ec56a540a577bf09f525bce77b70f5a59967d29"
+      },
+      {
+        "imageId": "sha256:a34c817edaceb61abd79d94c59fccaa8124b485ddaa8417e8ba140fe5a7c1daf",
+        "imageIdModel": "classic-config-digest",
+        "localOwnedAlias": "accesslobby-iam:ci",
+        "manifest": {
+          "attestationDescriptors": 1,
+          "configDigest": "sha256:a34c817edaceb61abd79d94c59fccaa8124b485ddaa8417e8ba140fe5a7c1daf",
+          "kind": "single-runtime-platform-index",
+          "platform": "linux/amd64",
+          "platformManifestDigest": "sha256:501d89cc73baf6e9ea86ec0c054a5ee2c39fca0d657e145b4914244e1b7ccdd7"
+        },
+        "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:c2dae6747e8c56028e4263889fdb442d88e2c0e6d9258afa6a6fb62839e11391",
+        "role": "iam",
+        "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:c2dae6747e8c56028e4263889fdb442d88e2c0e6d9258afa6a6fb62839e11391"
+      },
+      {
+        "imageId": "sha256:3035db3259e1989a873b615af4fae3018068773c42cef02cfc7020aa40ce56c2",
+        "imageIdModel": "classic-config-digest",
+        "localOwnedAlias": "accesslobby-iam-gateway:ci",
+        "manifest": {
+          "attestationDescriptors": 1,
+          "configDigest": "sha256:3035db3259e1989a873b615af4fae3018068773c42cef02cfc7020aa40ce56c2",
+          "kind": "single-runtime-platform-index",
+          "platform": "linux/amd64",
+          "platformManifestDigest": "sha256:259f73ff3457484c2eeaf0a063d27746964e9df605ba1b9a6173c19e5c0ea660"
+        },
+        "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:40dc9efc8d03aa4683f9845741e15c91a15b4d4f054e5968781789d0f3aa7d36",
+        "role": "iam-gateway",
+        "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:40dc9efc8d03aa4683f9845741e15c91a15b4d4f054e5968781789d0f3aa7d36"
+      },
+      {
+        "imageId": "sha256:101633a613851fb9f47bcadbc55c985ddc26daf0a47187af90410f98a7e78241",
+        "imageIdModel": "classic-config-digest",
+        "localOwnedAlias": "accesslobby-reference-consumer:ci",
+        "manifest": {
+          "attestationDescriptors": 1,
+          "configDigest": "sha256:101633a613851fb9f47bcadbc55c985ddc26daf0a47187af90410f98a7e78241",
+          "kind": "single-runtime-platform-index",
+          "platform": "linux/amd64",
+          "platformManifestDigest": "sha256:0632723aa1c2f0f69b5a04669f9754c1a2ea597c06188118b840edd48ec9df10"
+        },
+        "publishedReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b1d093cb33ac90ac2cbc48f7072cdb28c24016d092d0d85e60edd74c3e12863c",
+        "role": "reference-consumer",
+        "runtimeReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b1d093cb33ac90ac2cbc48f7072cdb28c24016d092d0d85e60edd74c3e12863c"
+      }
+    ],
+    "ownedImagesRemoved": true,
+    "passed": true,
+    "phase": "prepare",
+    "profile": {
+      "clientVersion": "28.0.4",
+      "serverVersion": "28.0.4"
+    },
+    "promotionAuthorized": false,
+    "rawTemporaryDataRemoved": true,
+    "releaseQualification": false,
+    "scanCorrespondencePassed": false,
+    "scannerCompleted": false,
+    "scannerInvocationAttempted": false
+  },
+  "containerd": [
+    {
+      "codeSource": "22fa618eed622b21c3d75c58da27cfa69cbb6042",
+      "contract": "accesslobby.published-identity-component.v1",
+      "failures": [],
+      "fixtureImageSource": "31c424835fe68cfaf5bc9a52dcd06e0db921d9e0",
+      "imageCount": 5,
+      "liveChanges": false,
+      "mapping": [
+        {
+          "imageId": "sha256:b436df857432933e9ed273b00edadb6a49992b4ebde507639f5ec58261895871",
+          "imageIdModel": "containerd-manifest-digest",
+          "localOwnedAlias": "accesslobby-api:ci",
+          "manifest": {
+            "attestationDescriptors": 1,
+            "configDigest": "sha256:80ce26f04b75995da1431975dd87057ec59028b5870f2add39641d5a7c301c61",
+            "kind": "single-runtime-platform-index",
+            "platform": "linux/amd64",
+            "platformManifestDigest": "sha256:b436df857432933e9ed273b00edadb6a49992b4ebde507639f5ec58261895871"
+          },
+          "publishedReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:0648cd58dd7cdfdc84ac1a7daaed775b93bb27bb92e61d117c3283aa8b90174d",
+          "role": "api",
+          "runtimeReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:b436df857432933e9ed273b00edadb6a49992b4ebde507639f5ec58261895871"
+        },
+        {
+          "imageId": "sha256:7b5d51371c2b09f34f6566cc42e5110c76bc5719eeaef7bf2fa93a5821117afe",
+          "imageIdModel": "containerd-manifest-digest",
+          "localOwnedAlias": "accesslobby-web:ci",
+          "manifest": {
+            "attestationDescriptors": 1,
+            "configDigest": "sha256:fff1bb4c570464dbf703792f47aefbc539cde39dac936e27bb2143acf57b7a4f",
+            "kind": "single-runtime-platform-index",
+            "platform": "linux/amd64",
+            "platformManifestDigest": "sha256:7b5d51371c2b09f34f6566cc42e5110c76bc5719eeaef7bf2fa93a5821117afe"
+          },
+          "publishedReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:15ed6233ee0d5c66c28344117ec56a540a577bf09f525bce77b70f5a59967d29",
+          "role": "web",
+          "runtimeReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:7b5d51371c2b09f34f6566cc42e5110c76bc5719eeaef7bf2fa93a5821117afe"
+        },
+        {
+          "imageId": "sha256:501d89cc73baf6e9ea86ec0c054a5ee2c39fca0d657e145b4914244e1b7ccdd7",
+          "imageIdModel": "containerd-manifest-digest",
+          "localOwnedAlias": "accesslobby-iam:ci",
+          "manifest": {
+            "attestationDescriptors": 1,
+            "configDigest": "sha256:a34c817edaceb61abd79d94c59fccaa8124b485ddaa8417e8ba140fe5a7c1daf",
+            "kind": "single-runtime-platform-index",
+            "platform": "linux/amd64",
+            "platformManifestDigest": "sha256:501d89cc73baf6e9ea86ec0c054a5ee2c39fca0d657e145b4914244e1b7ccdd7"
+          },
+          "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:c2dae6747e8c56028e4263889fdb442d88e2c0e6d9258afa6a6fb62839e11391",
+          "role": "iam",
+          "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:501d89cc73baf6e9ea86ec0c054a5ee2c39fca0d657e145b4914244e1b7ccdd7"
+        },
+        {
+          "imageId": "sha256:259f73ff3457484c2eeaf0a063d27746964e9df605ba1b9a6173c19e5c0ea660",
+          "imageIdModel": "containerd-manifest-digest",
+          "localOwnedAlias": "accesslobby-iam-gateway:ci",
+          "manifest": {
+            "attestationDescriptors": 1,
+            "configDigest": "sha256:3035db3259e1989a873b615af4fae3018068773c42cef02cfc7020aa40ce56c2",
+            "kind": "single-runtime-platform-index",
+            "platform": "linux/amd64",
+            "platformManifestDigest": "sha256:259f73ff3457484c2eeaf0a063d27746964e9df605ba1b9a6173c19e5c0ea660"
+          },
+          "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:40dc9efc8d03aa4683f9845741e15c91a15b4d4f054e5968781789d0f3aa7d36",
+          "role": "iam-gateway",
+          "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:259f73ff3457484c2eeaf0a063d27746964e9df605ba1b9a6173c19e5c0ea660"
+        },
+        {
+          "imageId": "sha256:0632723aa1c2f0f69b5a04669f9754c1a2ea597c06188118b840edd48ec9df10",
+          "imageIdModel": "containerd-manifest-digest",
+          "localOwnedAlias": "accesslobby-reference-consumer:ci",
+          "manifest": {
+            "attestationDescriptors": 1,
+            "configDigest": "sha256:101633a613851fb9f47bcadbc55c985ddc26daf0a47187af90410f98a7e78241",
+            "kind": "single-runtime-platform-index",
+            "platform": "linux/amd64",
+            "platformManifestDigest": "sha256:0632723aa1c2f0f69b5a04669f9754c1a2ea597c06188118b840edd48ec9df10"
+          },
+          "publishedReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b1d093cb33ac90ac2cbc48f7072cdb28c24016d092d0d85e60edd74c3e12863c",
+          "role": "reference-consumer",
+          "runtimeReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:0632723aa1c2f0f69b5a04669f9754c1a2ea597c06188118b840edd48ec9df10"
+        }
+      ],
+      "ownedImagesRemoved": true,
+      "passed": true,
+      "phase": "prepare",
+      "profile": {
+        "clientVersion": "29.4.2",
+        "serverVersion": "29.4.2"
+      },
+      "promotionAuthorized": false,
+      "rawTemporaryDataRemoved": true,
+      "releaseQualification": false,
+      "scanCorrespondencePassed": false,
+      "scannerCompleted": false,
+      "scannerInvocationAttempted": false
+    },
+    {
+      "codeSource": "22fa618eed622b21c3d75c58da27cfa69cbb6042",
+      "contract": "accesslobby.published-identity-component.v1",
+      "failures": [],
+      "fixtureImageSource": "31c424835fe68cfaf5bc9a52dcd06e0db921d9e0",
+      "imageCount": 5,
+      "liveChanges": false,
+      "mapping": [
+        {
+          "imageId": "sha256:b436df857432933e9ed273b00edadb6a49992b4ebde507639f5ec58261895871",
+          "imageIdModel": "containerd-manifest-digest",
+          "localOwnedAlias": "accesslobby-api:ci",
+          "manifest": {
+            "attestationDescriptors": 1,
+            "configDigest": "sha256:80ce26f04b75995da1431975dd87057ec59028b5870f2add39641d5a7c301c61",
+            "kind": "single-runtime-platform-index",
+            "platform": "linux/amd64",
+            "platformManifestDigest": "sha256:b436df857432933e9ed273b00edadb6a49992b4ebde507639f5ec58261895871"
+          },
+          "publishedReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:0648cd58dd7cdfdc84ac1a7daaed775b93bb27bb92e61d117c3283aa8b90174d",
+          "role": "api",
+          "runtimeReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:b436df857432933e9ed273b00edadb6a49992b4ebde507639f5ec58261895871"
+        },
+        {
+          "imageId": "sha256:7b5d51371c2b09f34f6566cc42e5110c76bc5719eeaef7bf2fa93a5821117afe",
+          "imageIdModel": "containerd-manifest-digest",
+          "localOwnedAlias": "accesslobby-web:ci",
+          "manifest": {
+            "attestationDescriptors": 1,
+            "configDigest": "sha256:fff1bb4c570464dbf703792f47aefbc539cde39dac936e27bb2143acf57b7a4f",
+            "kind": "single-runtime-platform-index",
+            "platform": "linux/amd64",
+            "platformManifestDigest": "sha256:7b5d51371c2b09f34f6566cc42e5110c76bc5719eeaef7bf2fa93a5821117afe"
+          },
+          "publishedReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:15ed6233ee0d5c66c28344117ec56a540a577bf09f525bce77b70f5a59967d29",
+          "role": "web",
+          "runtimeReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:7b5d51371c2b09f34f6566cc42e5110c76bc5719eeaef7bf2fa93a5821117afe"
+        },
+        {
+          "imageId": "sha256:501d89cc73baf6e9ea86ec0c054a5ee2c39fca0d657e145b4914244e1b7ccdd7",
+          "imageIdModel": "containerd-manifest-digest",
+          "localOwnedAlias": "accesslobby-iam:ci",
+          "manifest": {
+            "attestationDescriptors": 1,
+            "configDigest": "sha256:a34c817edaceb61abd79d94c59fccaa8124b485ddaa8417e8ba140fe5a7c1daf",
+            "kind": "single-runtime-platform-index",
+            "platform": "linux/amd64",
+            "platformManifestDigest": "sha256:501d89cc73baf6e9ea86ec0c054a5ee2c39fca0d657e145b4914244e1b7ccdd7"
+          },
+          "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:c2dae6747e8c56028e4263889fdb442d88e2c0e6d9258afa6a6fb62839e11391",
+          "role": "iam",
+          "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:501d89cc73baf6e9ea86ec0c054a5ee2c39fca0d657e145b4914244e1b7ccdd7"
+        },
+        {
+          "imageId": "sha256:259f73ff3457484c2eeaf0a063d27746964e9df605ba1b9a6173c19e5c0ea660",
+          "imageIdModel": "containerd-manifest-digest",
+          "localOwnedAlias": "accesslobby-iam-gateway:ci",
+          "manifest": {
+            "attestationDescriptors": 1,
+            "configDigest": "sha256:3035db3259e1989a873b615af4fae3018068773c42cef02cfc7020aa40ce56c2",
+            "kind": "single-runtime-platform-index",
+            "platform": "linux/amd64",
+            "platformManifestDigest": "sha256:259f73ff3457484c2eeaf0a063d27746964e9df605ba1b9a6173c19e5c0ea660"
+          },
+          "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:40dc9efc8d03aa4683f9845741e15c91a15b4d4f054e5968781789d0f3aa7d36",
+          "role": "iam-gateway",
+          "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:259f73ff3457484c2eeaf0a063d27746964e9df605ba1b9a6173c19e5c0ea660"
+        },
+        {
+          "imageId": "sha256:0632723aa1c2f0f69b5a04669f9754c1a2ea597c06188118b840edd48ec9df10",
+          "imageIdModel": "containerd-manifest-digest",
+          "localOwnedAlias": "accesslobby-reference-consumer:ci",
+          "manifest": {
+            "attestationDescriptors": 1,
+            "configDigest": "sha256:101633a613851fb9f47bcadbc55c985ddc26daf0a47187af90410f98a7e78241",
+            "kind": "single-runtime-platform-index",
+            "platform": "linux/amd64",
+            "platformManifestDigest": "sha256:0632723aa1c2f0f69b5a04669f9754c1a2ea597c06188118b840edd48ec9df10"
+          },
+          "publishedReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b1d093cb33ac90ac2cbc48f7072cdb28c24016d092d0d85e60edd74c3e12863c",
+          "role": "reference-consumer",
+          "runtimeReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:0632723aa1c2f0f69b5a04669f9754c1a2ea597c06188118b840edd48ec9df10"
+        }
+      ],
+      "ownedImagesRemoved": true,
+      "passed": true,
+      "phase": "full",
+      "profile": {
+        "clientVersion": "29.4.2",
+        "serverVersion": "29.4.2"
+      },
+      "promotionAuthorized": false,
+      "rawTemporaryDataRemoved": true,
+      "releaseQualification": false,
+      "scanCorrespondencePassed": true,
+      "scannerCompleted": true,
+      "scannerInvocationAttempted": true
+    },
+    {
+      "contract": "accesslobby.scanner-cleanup.v1",
+      "passed": true,
+      "moduleCacheCleaned": true,
+      "toolRemoved": true
+    },
+    {
+      "contract": "accesslobby.audit-go-result.v1",
+      "result": "owned_toolchain_removed"
+    }
+  ],
+  "releaseQualification": false,
+  "liveChanges": false
+}
