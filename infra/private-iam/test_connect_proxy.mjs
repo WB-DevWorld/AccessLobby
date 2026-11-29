@@ -11,7 +11,7 @@ import { randomBytes } from 'node:crypto';
 import { createConnectProxy, parseOrigin } from './connect-proxy.mjs';
 import { loopbackHttpsGet } from './loopback-https.mjs';
 import { canonicalCapabilities, nginxProcessIdentity } from './runtime-assertions.mjs';
-import { errorCategory, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic } from './diagnostics.mjs';
+import { errorCategory, browserFailureEvidence, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic } from './diagnostics.mjs';
 
 test('unsafe origins, browser port substitution and unsafe target ports are refused', async () => {
   for (const value of ['http://iam.example.test', 'https://name:password@iam.example.test', 'https://iam.example.test/admin', 'https://iam.example.test?code=x', 'https://127.0.0.1', 'https://iam.example.test:80', 'https://iam.example.test:443']) assert.throws(() => parseOrigin(value));
@@ -123,6 +123,16 @@ test('browser failures retain fixed categories without authenticated request or 
   const categories = [errorCategory(timeout)];
   assert.equal(categories[0], 'playwright_timeout');
   for (const [marker, expected] of [
+    ['ERR_ABORTED', 'browser_aborted'],
+    ['ERR_NETWORK_CHANGED', 'browser_network_changed'],
+    ['ERR_EMPTY_RESPONSE', 'browser_empty_response'],
+    ['ERR_NO_SUPPORTED_PROXIES', 'browser_no_supported_proxies'],
+    ['ERR_BLOCKED_BY_CLIENT', 'browser_blocked_by_client'],
+    ['ERR_BLOCKED_BY_RESPONSE', 'browser_blocked_by_response'],
+    ['ERR_INVALID_URL', 'browser_invalid_url'],
+    ['ERR_INVALID_ARGUMENT', 'browser_invalid_argument'],
+    ['ERR_FAILED', 'browser_failed'],
+    ['ERR_HTTP_RESPONSE_CODE_FAILURE', 'browser_http_response_code_failure'],
     ['ERR_CERT_AUTHORITY_INVALID', 'browser_certificate_authority_invalid'],
     ['ERR_CERT_COMMON_NAME_INVALID', 'browser_certificate_name_invalid'],
     ['ERR_CERT_DATE_INVALID', 'browser_certificate_date_invalid'],
@@ -162,6 +172,76 @@ test('browser diagnostics refuse unknown or unbounded markers and preserve exist
   assert.equal(errorCategory({ code: 'ERR_ASSERTION', name: 'TimeoutError', message: privateValue }), 'assertion_failed');
   assert.equal(errorCategory({ code: 'ECONNREFUSED', message: 'net::ERR_CERT_AUTHORITY_INVALID ' + privateValue }), 'econnrefused');
   assert.equal(errorCategory({ category: 'command_timeout', message: privateValue }), 'command_timeout');
+});
+
+
+test('browser failure evidence exposes only fixed labels and booleans for known and unknown failures', () => {
+  const privateValue = 'PRIVATE_BROWSER_FAILURE_CANARY';
+  const privateDetail = 'https://iam.example.test/callback?code=' + privateValue + '\nCookie: ' + privateValue + '\n/home/private/' + privateValue;
+  const known = browserFailureEvidence(new Error('page.goto: net::ERR_ABORTED at ' + privateDetail));
+  assert.deepEqual(known, { name: 'Error', hasNetworkMarker: true, networkCategory: 'browser_aborted',
+    interruptedNavigation: false, targetClosed: false, frameDetached: false, pageCrashed: false });
+  const unknown = browserFailureEvidence({ name: privateValue, message: 'net::ERR_' + privateValue + '_123 at ' + privateDetail });
+  assert.deepEqual(unknown, { name: 'unclassified', hasNetworkMarker: true, networkCategory: 'unknown',
+    interruptedNavigation: false, targetClosed: false, frameDetached: false, pageCrashed: false });
+  const serialized = JSON.stringify([known, unknown]);
+  for (const forbidden of [privateValue, 'ERR_ABORTED', 'ERR_' + privateValue, 'code=', 'Cookie:', '/home/private/', 'iam.example.test']) {
+    assert.equal(serialized.includes(forbidden), false);
+  }
+  for (const error of [
+    { message: 'x'.repeat(8192) + 'net::ERR_ABORTED Page crashed' },
+    { message: { toString: () => 'net::ERR_ABORTED Page crashed' } },
+  ]) {
+    const evidence = browserFailureEvidence(error);
+    assert.equal(evidence.hasNetworkMarker, false);
+    assert.equal(evidence.networkCategory, 'none');
+    assert.equal(evidence.pageCrashed, false);
+  }
+});
+
+test('browser failure snapshot distinguishes interruption and detachment evidence before cleanup', () => {
+  const privateValue = 'PRIVATE_BROWSER_FAILURE_CANARY';
+  const cases = [
+    ['Navigation to "' + privateValue + '" is interrupted by another navigation to "' + privateValue + '"', 'interruptedNavigation'],
+    ['Target page, context or browser has been closed ' + privateValue, 'targetClosed'],
+    ['page.goto: Navigating frame was detached ' + privateValue, 'frameDetached'],
+    ['page.goto: Frame was detached ' + privateValue, 'frameDetached'],
+    ['Page crashed ' + privateValue, 'pageCrashed'],
+  ];
+  for (const [message, key] of cases) {
+    const error = new Error(message);
+    const captured = browserFailureEvidence(error);
+    assert.equal(captured[key], true);
+    error.message = 'Target page, context or browser has been closed';
+    assert.equal(captured.targetClosed, key === 'targetClosed');
+    assert.equal(JSON.stringify(captured).includes(privateValue), false);
+  }
+  const advisory = browserFailureEvidence(new Error('page.goto: net::ERR_ABORTED; maybe frame was detached?'));
+  assert.equal(advisory.networkCategory, 'browser_aborted');
+  assert.equal(advisory.frameDetached, false);
+  assert.equal(browserFailureEvidence({ name: 'TargetClosedError' }).targetClosed, true);
+  assert.equal(browserFailureEvidence({ name: 'TimeoutError' }).name, 'TimeoutError');
+});
+
+
+test('browser failure name is a single validated snapshot even when a getter changes', () => {
+  const privateValue = 'PRIVATE_BROWSER_NAME_CANARY';
+  const results = [];
+  for (const later of [privateValue, { privateValue }]) {
+    let reads = 0;
+    const error = { get name() { return ++reads === 1 ? 'Error' : later; }, message: '' };
+    const evidence = browserFailureEvidence(error);
+    assert.equal(reads, 1);
+    assert.equal(evidence.name, 'Error');
+    results.push(evidence);
+  }
+  let coercions = 0;
+  const nonprimitive = { toString() { coercions++; return 'Error'; }, toJSON() { coercions++; return privateValue; } };
+  const evidence = browserFailureEvidence({ name: nonprimitive, message: '' });
+  assert.equal(evidence.name, 'unclassified');
+  results.push(evidence);
+  assert.equal(JSON.stringify(results).includes(privateValue), false);
+  assert.equal(coercions, 0);
 });
 
 test('exact Keycloak26.7.4 import mismatch retains a precise safe cause', () => {

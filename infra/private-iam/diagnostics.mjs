@@ -1,7 +1,18 @@
 // Only fixed categories leave this module. Never return raw exception/log text.
 // Playwright errors can contain authenticated URLs and browser logs. Inspect only
 // a bounded message for an exact Chromium marker and return a fixed category.
+// Chromium net/base/net_error_list.h, observed blob51d5349547a4a41589cdab18a5496529445d3b42.
 const browserNetworkCategories = Object.freeze({
+  ERR_ABORTED: 'browser_aborted',
+  ERR_NETWORK_CHANGED: 'browser_network_changed',
+  ERR_EMPTY_RESPONSE: 'browser_empty_response',
+  ERR_NO_SUPPORTED_PROXIES: 'browser_no_supported_proxies',
+  ERR_BLOCKED_BY_CLIENT: 'browser_blocked_by_client',
+  ERR_BLOCKED_BY_RESPONSE: 'browser_blocked_by_response',
+  ERR_INVALID_URL: 'browser_invalid_url',
+  ERR_INVALID_ARGUMENT: 'browser_invalid_argument',
+  ERR_FAILED: 'browser_failed',
+  ERR_HTTP_RESPONSE_CODE_FAILURE: 'browser_http_response_code_failure',
   ERR_CERT_AUTHORITY_INVALID: 'browser_certificate_authority_invalid',
   ERR_CERT_COMMON_NAME_INVALID: 'browser_certificate_name_invalid',
   ERR_CERT_DATE_INVALID: 'browser_certificate_date_invalid',
@@ -26,9 +37,27 @@ export function errorCategory(error) {
   if (['DEPTH_ZERO_SELF_SIGNED_CERT', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY', 'ERR_TLS_CERT_ALTNAME_INVALID', 'CERT_HAS_EXPIRED'].includes(code)) return 'tls_certificate_rejected';
   if (error?.category && ['command_timeout', 'command_exit_nonzero', 'command_unavailable'].includes(error.category)) return error.category;
   if (error?.name === 'TimeoutError') return 'playwright_timeout';
-  const marker = typeof error?.message === 'string' ? /\bnet::(ERR_[A-Z_]+)\b/.exec(error.message.slice(0, 8192))?.[1] : undefined;
+  const marker = typeof error?.message === 'string' ? /\bnet::(ERR_[A-Z0-9_]+)\b/.exec(error.message.slice(0, 8192))?.[1] : undefined;
   if (marker && Object.hasOwn(browserNetworkCategories, marker)) return browserNetworkCategories[marker];
   return 'assertion_or_prerequisite_failed';
+}
+
+// Snapshot fixed error observations before cleanup. Message hints are not
+// independently established runtime causes; no exception or marker is returned.
+export function browserFailureEvidence(error) {
+  const message = typeof error?.message === 'string' ? error.message.slice(0, 8192) : '';
+  const marker = /\bnet::(ERR_[A-Z0-9_]+)\b/.exec(message)?.[1];
+  const rawName = error?.name;
+  const name = typeof rawName === 'string' && ['Error', 'TimeoutError', 'TypeError', 'AssertionError', 'TargetClosedError', 'NavigationAbortedError'].includes(rawName) ? rawName : 'unclassified';
+  return {
+    name,
+    hasNetworkMarker: marker !== undefined,
+    networkCategory: marker ? Object.hasOwn(browserNetworkCategories, marker) ? browserNetworkCategories[marker] : 'unknown' : 'none',
+    interruptedNavigation: /\bis interrupted by another navigation\b|\bnavigation (?:was|is) interrupted\b/i.test(message),
+    targetClosed: name === 'TargetClosedError' || /\bTarget page, context or browser has been closed\b|\b(?:Target|Browser|Page|Context) (?:closed|has been closed)\b/i.test(message),
+    frameDetached: /\b(?:Navigating frame was detached|Frame has been detached)\b|(?:^|[:\n])\s*Frame was detached\b/i.test(message),
+    pageCrashed: /\b(?:Page|Target) (?:has )?crashed\b/i.test(message),
+  };
 }
 
 export function logCategories(value) {

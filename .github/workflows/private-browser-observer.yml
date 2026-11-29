@@ -18,7 +18,7 @@ jobs:
     steps:
     - uses: actions/checkout@v4
       with:
-        ref: 19058d22a2c28d6bf6b4b92dc9aff0aae383359c
+        ref: cc9b26ec192e1f8b5fdf24377915ec6d2bccd498
         persist-credentials: false
     - uses: actions/setup-node@v4
       with:
@@ -125,9 +125,21 @@ jobs:
             return {label(k):v for k,v in value.items()}
         r = json.loads(path.read_bytes(), object_pairs_hook=unique,
             parse_constant=lambda _: (_ for _ in ()).throw(ValueError("nonfinite_json")))
-        if r["source"] != "19058d22a2c28d6bf6b4b92dc9aff0aae383359c" or type(r["passed"]) is not bool:
+        if r["source"] != "cc9b26ec192e1f8b5fdf24377915ec6d2bccd498" or type(r["passed"]) is not bool:
             raise SystemExit("observer_source_refused")
         failure = {key:label(r["failure"][key]) for key in ("phase","category")} if "failure" in r else None
+        if failure is not None:
+            evidence = r["failure"]["browser"]
+            boolkeys = {"hasNetworkMarker","interruptedNavigation","targetClosed","frameDetached","pageCrashed"}
+            if type(evidence) is not dict or set(evidence) != boolkeys | {"name","networkCategory"}:
+                raise ValueError("observer_browser_shape_refused")
+            if evidence["name"] not in ("Error","TimeoutError","TypeError","AssertionError","TargetClosedError","NavigationAbortedError","unclassified"):
+                raise ValueError("observer_browser_name_refused")
+            if evidence["networkCategory"] not in ["none","unknown","browser_aborted","browser_network_changed","browser_empty_response","browser_no_supported_proxies","browser_blocked_by_client","browser_blocked_by_response","browser_invalid_url","browser_invalid_argument","browser_failed","browser_http_response_code_failure","browser_certificate_authority_invalid","browser_certificate_name_invalid","browser_certificate_date_invalid","browser_certificate_invalid","browser_tls_protocol_error","browser_tls_version_or_cipher_mismatch","browser_proxy_connection_failed","browser_tunnel_connection_failed","browser_connection_refused","browser_connection_reset","browser_connection_closed","browser_connection_timed_out","browser_timed_out","browser_name_not_resolved","browser_internet_disconnected"]:
+                raise ValueError("observer_browser_category_refused")
+            if any(type(evidence[key]) is not bool for key in boolkeys):
+                raise ValueError("observer_browser_flags_refused")
+            failure["browser"] = {key:evidence[key] for key in sorted(evidence)}
         result = {"contract":"accesslobby.private-browser-observer-result.v1",
             "observerCodeSource":r["source"],"fixtureImageSource":"00f143a5683b5d70073ef3c2b0badd87951b82b1",
             "fixturePassed":r["passed"],"failure":failure,"browserSubstep":label(r.get("browserSubstep","not_started")),
