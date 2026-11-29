@@ -1,0 +1,563 @@
+{
+  "schema": "accesslobby.final-source-review.v1",
+  "review_id": "final-authority-review",
+  "repository": "WB-DevWorld/AccessLobby",
+  "suggested_path": "docs/qa/production-readiness-2026-11-28/final-authority-review.json",
+  "source": {
+    "commit_sha": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
+    "tree_sha": "0e67bb62821860142326d4f32e4dbe36b489e301",
+    "tree_truncated": false,
+    "access": "GitHub connector exact commit/file and tree reads"
+  },
+  "result": {
+    "classification": "PASS_SOURCE_ONLY_WITH_SCOPE_LIMITS",
+    "confirmed_critical_findings": 0,
+    "confirmed_high_findings": 0,
+    "summary": "No confirmed critical/high flaw within assigned authority source scope.",
+    "scope": [
+      "Durable identity/provider mapping",
+      "Current person/operator authority",
+      "Ordinary person suspension and re-enablement",
+      "Organization/member/invitation API and native Next action mutations",
+      "Transaction-time current actor/role/last-owner/recipient binding",
+      "Stale queued and replayed requests"
+    ]
+  },
+  "review_interval": {
+    "start_utc": "2026-11-29T07:35:24.865Z",
+    "end_utc": "2026-11-29T07:38:11.707Z",
+    "observed_active_seconds": 166.842,
+    "excluded_wait_seconds": 0,
+    "measurement": "Observed JavaScript Date timestamps; no waits in review interval."
+  },
+  "evidence_authoring_interval": {
+    "start_utc": "2026-11-29T07:41:04.784Z",
+    "content_completed_utc": "2026-11-29T07:42:20.312Z",
+    "observed_content_authoring_seconds": 75.528,
+    "excluded_wait_seconds": 0,
+    "measurement": "Separate observed content-authoring interval. GitHub create/readback completion timestamps are returned to coordinator after the single blob is created."
+  },
+  "execution": {
+    "source_review_only": true,
+    "test_suites_run": false,
+    "live_actions_performed": false,
+    "live_acceptance_claimed": false,
+    "source_ref_issue_mutations_during_review": false,
+    "review_repeated_for_evidence_authoring": false,
+    "evidence_write": "Authorized single unreferenced Git blob only; no branch, tree, commit or ref creation/movement."
+  },
+  "guards": [
+    {
+      "id": "durable_provider_mapping",
+      "source": [
+        {
+          "path": "apps/api/src/identity.ts",
+          "lines": [
+            21,
+            48
+          ]
+        },
+        {
+          "path": "apps/api/migrations/001_identity.sql",
+          "lines": [
+            13,
+            20
+          ]
+        }
+      ],
+      "evidence": "Serializes first resolution using exact issuer and subject; inserts durable person and provider link atomically. Composite provider-link primary key and restrictive person foreign key protect mapping. Email/contact claims do not participate."
+    },
+    {
+      "id": "current_operator_authority",
+      "source": [
+        {
+          "path": "apps/api/src/operators.ts",
+          "lines": [
+            56,
+            103
+          ]
+        },
+        {
+          "path": "apps/api/src/main.ts",
+          "lines": [
+            205,
+            215
+          ]
+        },
+        {
+          "path": "apps/api/src/operator-assurance.ts",
+          "lines": [
+            7,
+            14
+          ]
+        }
+      ],
+      "evidence": "Active person and current nonrevoked database grants confer operator permissions. Protected reads retain person/grant locks and authenticate before and after work. HTTP operator wrapper checks current access and signed assurance. Token and organization roles confer no operator permission."
+    },
+    {
+      "id": "ordinary_person_status_and_stale_replay",
+      "source": [
+        {
+          "path": "apps/api/src/person-controls.ts",
+          "lines": [
+            40,
+            103
+          ]
+        },
+        {
+          "path": "apps/api/src/operator-authentication.ts",
+          "lines": [
+            10,
+            28
+          ]
+        },
+        {
+          "path": "apps/api/migrations/011_person_controls.sql",
+          "lines": [
+            1,
+            14
+          ]
+        }
+      ],
+      "evidence": "Locks actor and target deterministically; checks active actor/current identity_operator grant and protected/self targets. expectedVersion and narrow same-operation retry handling prevent stale requests reversing later transitions. Both transitions advance authentication cutoff. Status, receipt deletion and audit commit together; verified browser authentication is checked after locks and before commit."
+    },
+    {
+      "id": "organization_current_membership_and_last_owner",
+      "source": [
+        {
+          "path": "apps/api/src/organizations.ts",
+          "lines": [
+            34,
+            75
+          ]
+        },
+        {
+          "path": "apps/api/src/organizations.ts",
+          "lines": [
+            137,
+            244
+          ]
+        }
+      ],
+      "evidence": "Organization writer lock serializes membership/invitation mutations. Current membership determines authority. Participating persons lock in UUID order. Administrator limits apply. Owner departure/demotion requires another active person with active owner membership. Final authentication checks follow event insertion."
+    },
+    {
+      "id": "recipient_bound_invitation_response",
+      "source": [
+        {
+          "path": "apps/api/src/main.ts",
+          "lines": [
+            559,
+            561
+          ]
+        },
+        {
+          "path": "apps/api/src/invitation-links.ts",
+          "lines": [
+            24,
+            38
+          ]
+        },
+        {
+          "path": "apps/api/src/invitation-links.ts",
+          "lines": [
+            61,
+            88
+          ]
+        },
+        {
+          "path": "apps/api/src/account-application-access.ts",
+          "lines": [
+            14,
+            27
+          ]
+        }
+      ],
+      "evidence": "Actual HTTP response route uses InvitationLinksStore. Lookup and locked reread bind invitation to current person. Checks active organization, pending state, expiry, duplicate membership and current subject/person/SID/cutoff. Final authentication check follows event insert. Legacy OrganizationStore.respond is not this HTTP route."
+    },
+    {
+      "id": "native_next_action_boundaries",
+      "source": [
+        {
+          "path": "apps/web/lib/context-action.ts",
+          "lines": [
+            31,
+            108
+          ]
+        },
+        {
+          "path": "apps/web/lib/person-controls-action.ts",
+          "lines": [
+            30,
+            69
+          ]
+        },
+        {
+          "path": "apps/web/lib/invitation-links.ts",
+          "lines": [
+            68,
+            96
+          ]
+        },
+        {
+          "path": "apps/web/lib/current-identity.ts",
+          "lines": [
+            11,
+            68
+          ]
+        }
+      ],
+      "evidence": "Routes resolve current identity/admin access and forward verified session bearer through identityApi. Handlers require deliberate same-origin POST, bounded exact forms, fixed API targets and no submitted actor/authority. Uncertain replies do not assert successful mutations."
+    }
+  ],
+  "test_source_evidence": [
+    {
+      "paths": [
+        "apps/api/test/identity.integration.test.ts"
+      ],
+      "observed_assertions": [
+        "Stable mapping across independent pools/process restart",
+        "Issuer separation and no email/contact merge",
+        "Concurrent first resolution",
+        "Rollback and finite mapping deadline"
+      ],
+      "execution_status": "SOURCE_INSPECTED_NOT_RUN"
+    },
+    {
+      "paths": [
+        "apps/api/test/person-controls.integration.test.ts"
+      ],
+      "observed_assertions": [
+        "Protected/self targets and current grants",
+        "Same-operation retries and stale replay after later transition",
+        "Cutoff persists across re-enable",
+        "Audit rollback",
+        "Concurrent protected grant and ordinary suspension"
+      ],
+      "execution_status": "SOURCE_INSPECTED_NOT_RUN"
+    },
+    {
+      "paths": [
+        "apps/api/test/organizations.integration.test.ts",
+        "apps/api/test/organization-journeys.test.ts"
+      ],
+      "observed_assertions": [
+        "Owner/administrator/member boundaries",
+        "Simultaneous owner departures",
+        "Suspended alternate owners do not satisfy last-owner rule",
+        "Target person and organization lock waits",
+        "Cutoff/expiry checks",
+        "All organization mutations roll back after SID termination during real event-table wait"
+      ],
+      "execution_status": "SOURCE_INSPECTED_NOT_RUN"
+    },
+    {
+      "paths": [
+        "apps/api/test/invitation-links.test.ts"
+      ],
+      "observed_assertions": [
+        "Foreign recipients and own subject binding",
+        "Single-use/terminal invitation states",
+        "Expired/revoked/inactive organization denial",
+        "Actual organization lock waits and changed cutoff",
+        "Event failure rollback",
+        "SID termination during actual membership/event waits"
+      ],
+      "execution_status": "SOURCE_INSPECTED_NOT_RUN"
+    },
+    {
+      "paths": [
+        "apps/api/test/production-operator-authentication.integration.test.ts"
+      ],
+      "observed_assertions": [
+        "Person status mutation rejects cutoff changed while queued",
+        "Stale/foreign/expired/peer/ended authentication rejected",
+        "Real audit waits",
+        "Current revoked grants reject mutations",
+        "Bearer expiry during audited person mutation rolls back"
+      ],
+      "execution_status": "SOURCE_INSPECTED_NOT_RUN"
+    },
+    {
+      "paths": [
+        "apps/api/test/request-authentication.integration.test.ts"
+      ],
+      "observed_assertions": [
+        "Durable provider link and expiry required",
+        "SID ended during actual provider-link SELECT wait rejected",
+        "Queued request current-authority test mechanics inspected"
+      ],
+      "scope_note": "No independent self-logout or receipt acceptance claim.",
+      "execution_status": "SOURCE_INSPECTED_NOT_RUN"
+    },
+    {
+      "paths": [
+        "apps/web/test/context-action.test.ts",
+        "apps/web/test/person-controls.test.ts",
+        "apps/web/test/invitation-links.test.ts"
+      ],
+      "observed_assertions": [
+        "Same-origin and method boundaries",
+        "Exact authority/return-field rejection",
+        "Bounded forms and exact forwarding",
+        "Leave scope and current own membership selection",
+        "Stale person requests and uncertain outcomes"
+      ],
+      "execution_status": "SOURCE_INSPECTED_NOT_RUN"
+    }
+  ],
+  "limits": [
+    "Source and existing test implementations only; no test execution or deployed-behavior claim.",
+    "IAM runtime, scanners, receipts and application lifecycle acceptance are outside assigned scope.",
+    "Caller-application lifecycle is an inter-scope observation: these domain helpers inspect person/link/SID/expiry, while main.ts lines 180-188 checks caller application state after domain work returns. Application reviewer reports HTTP protection for accesslobby-web/accesslobby-api; protected CLI behavior remains with that reviewer. No externally reachable exploit established; not counted as a finding or independent lifecycle pass.",
+    "Invitation expiry is rechecked immediately before business writes at invitation-links.ts line 77; final post-event check concerns authentication. No critical/high flaw established from expiry crossing during an already-authorized transaction.",
+    "Main controller and shared account helper were inspected only for the portions explicitly marked in inventory."
+  ],
+  "reviewed_file_blob_inventory": [
+    {
+      "path": "apps/api/migrations/001_identity.sql",
+      "blob_sha": "16f3274657d68a1cd2d35bb8492f3d171c750772",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/migrations/003_organizations.sql",
+      "blob_sha": "d46a2d20aafc1188fb94b9ae6754829abcecbdd9",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/migrations/009_platform_operators.sql",
+      "blob_sha": "9c77b03fdc7035db7130433a666634ad904a5ed7",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/migrations/011_person_controls.sql",
+      "blob_sha": "6430f780781a294acfaa3805d62974233b4d9295",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/src/identity.ts",
+      "blob_sha": "6e2c2105aa8b6fce70decc75c1333d9bee8c55b1",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/src/auth.ts",
+      "blob_sha": "8451660ca7f2468314d5d92bb7e60087d164b68c",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/src/request-authentication.ts",
+      "blob_sha": "f16ce7d17a44f38232096fb9d46262f2a3b959e7",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/src/operators.ts",
+      "blob_sha": "74dfffd2360547f643f40a4ece95d8950099374a",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/src/operator-authentication.ts",
+      "blob_sha": "7b94e43daaf2d8cbbe265afe6a6c23e8a33b5e35",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/src/operator-assurance.ts",
+      "blob_sha": "43502fae5e9007f14c342b7f4ce4ce2c116e10d4",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/src/manage-operator.ts",
+      "blob_sha": "d7353a08c71627024a121cf82a5e03b1c8779b1c",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/src/person-controls.ts",
+      "blob_sha": "f35d4d570c26bfdeca05ded86e75b7d8a6ec1916",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/src/organizations.ts",
+      "blob_sha": "02f3de2d74e75b1516e81f10e72a687bed372022",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/src/invitation-links.ts",
+      "blob_sha": "0b060b8220c996dcfcadf865cfaf5cc5432e5573",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/src/account-application-access.ts",
+      "blob_sha": "fa95ea5b0d9b2328802fefff4609f74403ada496",
+      "kind": "source",
+      "reviewed_portions": "lockSelfServicePerson helper only; application-access listing is outside this review.",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/src/main.ts",
+      "blob_sha": "03c147517b8bb1d229418b571585bb69b870c8c1",
+      "kind": "source",
+      "reviewed_portions": "Authentication wrappers and assigned person/organization/invitation routes only.",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/web/lib/current-identity.ts",
+      "blob_sha": "00ffb207699d77f14cf90e9afdc367c9a049fcdc",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/web/lib/admin.ts",
+      "blob_sha": "c396190cb83d2b81bfb73992d8c4139db6e8a9e0",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/web/lib/context-action.ts",
+      "blob_sha": "d647ba90ea6c670c9ea80bdd5d2b7604f0748a27",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/web/lib/contexts.ts",
+      "blob_sha": "6bf191460d11eb609f00cb1b992942c4988bf364",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/web/lib/person-controls-action.ts",
+      "blob_sha": "efdf2a56eb9f3b754365436a0ce6470e9acc2874",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/web/lib/invitation-links.ts",
+      "blob_sha": "38c16bdaabe45b3c2f604012750140bae94c5fc5",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/web/app/contexts/action/route.ts",
+      "blob_sha": "aebe45a7ee21591c501b97ac5ca7dfac0e41569a",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/web/app/admin/people/action/route.ts",
+      "blob_sha": "ae0795143b530c08a895a046f0c0f72e9debbb6b",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/web/app/invitations/[id]/action/route.ts",
+      "blob_sha": "228b54fdde3a0604487f590dd353b5e7b7c0e33d",
+      "kind": "source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/test/identity.integration.test.ts",
+      "blob_sha": "2320f409d2017f94ff8714f1323ce1c8db5e0ec0",
+      "kind": "test_source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/test/person-controls.integration.test.ts",
+      "blob_sha": "559b3fa73393a84342a2f63a573c06a80edb7208",
+      "kind": "test_source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/test/organizations.integration.test.ts",
+      "blob_sha": "086e4dcf2a8bbe6b9568e6410250031260766831",
+      "kind": "test_source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/test/organization-journeys.test.ts",
+      "blob_sha": "d552fba863b1e3ceda53671f4d000410a17863ca",
+      "kind": "test_source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/test/invitation-links.test.ts",
+      "blob_sha": "23169e2d8129c6095b8095cc747e017807e67ad2",
+      "kind": "test_source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/test/production-operator-authentication.integration.test.ts",
+      "blob_sha": "1c78911a8cf25a95d469cf3a4be21c4c65345e4e",
+      "kind": "test_source",
+      "reviewed_portions": "Person status/current operator authentication cases and shared boundary-test mechanics; no application lifecycle acceptance claim.",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/api/test/request-authentication.integration.test.ts",
+      "blob_sha": "18367bce8bb4efe5eceedea79bddbdfc3e167481",
+      "kind": "test_source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/web/test/context-action.test.ts",
+      "blob_sha": "10d176c938f927d150cc62135ce946a41d35938b",
+      "kind": "test_source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/web/test/person-controls.test.ts",
+      "blob_sha": "71ba5de558045a5cc478362335a4a8d12802f744",
+      "kind": "test_source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    },
+    {
+      "path": "apps/web/test/invitation-links.test.ts",
+      "blob_sha": "61c2320d6f9cc98eb31ae691595cdd27cf708a2c",
+      "kind": "test_source",
+      "reviewed_portions": "Within assigned authority scope",
+      "matched_requested_tree": true
+    }
+  ]
+}

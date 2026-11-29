@@ -44,6 +44,9 @@ export class AccountSessionsStore {
     const revoked = await db.query(`SELECT 1 FROM revoked_oidc_sessions
       WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()`, [actor.issuer, actor.sid]);
     if (revoked.rowCount) return fail(401, 'session_ended');
+    if (!Number.isSafeInteger(actor.expiresAt) || actor.expiresAt! <= Math.floor(Date.now() / 1000)) {
+      return fail(401, 'account_session_unauthorized');
+    }
   }
 
   async list(personId: string, actor: AuthenticatedSubject, after?: unknown) {
@@ -125,6 +128,7 @@ export class AccountSessionsStore {
       const prior = previous.rows[0];
       if (prior) {
         if (prior.expected_state !== body.expectedState) return fail(409, 'app_session_end_already_recorded');
+        await this.person(db, personId, actor, 'update');
         await db.query('COMMIT');
         return { contract: accountSessionsContract, handle: handle.toLowerCase(), ended: true as const,
           changed: false, receiptCount: prior.receipt_count };
@@ -147,6 +151,7 @@ export class AccountSessionsStore {
         [handle, personId, body.expectedState, removed.rowCount]);
       await db.query(`INSERT INTO account_security_events(person_id,action,client_id,handle,receipt_count) VALUES($1,'app_session_ended',$2,$3,$4)`,
         [personId, key.client_id, handle, removed.rowCount]);
+      await this.person(db, personId, actor, 'update');
       await db.query('COMMIT');
       return { contract: accountSessionsContract, handle: handle.toLowerCase(), ended: true as const,
         changed: true, receiptCount: removed.rowCount };
