@@ -12,7 +12,7 @@ import { chromium } from 'playwright';
 import { createConnectProxy } from '../private-iam/connect-proxy.mjs';
 import { loopbackHttpsGet } from '../private-iam/loopback-https.mjs';
 import { canonicalCapabilities, nginxProcessIdentity, nginxProcStatusCommand } from '../private-iam/runtime-assertions.mjs';
-import { errorCategory, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic } from '../private-iam/diagnostics.mjs';
+import { errorCategory, browserFailureEvidence, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic } from '../private-iam/diagnostics.mjs';
 
 const execute = promisify(execFile);
 const repository = resolve(new URL('../..', import.meta.url).pathname);
@@ -422,7 +422,7 @@ try {
   await publicBoundary('publicAfter');
   report.passed = true;
 } catch (error) {
-  report.failure = { phase, category: errorCategory(error),
+  report.failure = { phase, category: errorCategory(error), browser: browserFailureEvidence(error),
     ...(error.safeCommandEvidence ? { command: error.safeCommandEvidence } : {}) };
   report.servicesAtFailure = await collectFailureDiagnostics();
   process.exitCode = 1;
