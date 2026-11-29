@@ -2179,7 +2179,8 @@
         "/root/handoff_consistency_review-continuation-20261129T185609Z",
         "/root/handoff_consistency_review-continuation-20261129T185813Z",
         "/root/handoff_consistency_review-continuation-20261129T190110Z",
-        "/root-0372"
+        "/root-0372",
+        "/root-continuation-publication-20261129T190446Z"
       ],
       "delivery_state": "SOURCE_AND_HANDOFF_RECONCILED_ENVIRONMENT_GATES_OPEN",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2312,7 +2313,8 @@
         "/root/handoff_consistency_review-continuation-20261129T185609Z",
         "/root/handoff_consistency_review-continuation-20261129T185813Z",
         "/root/handoff_consistency_review-continuation-20261129T190110Z",
-        "/root-0372"
+        "/root-0372",
+        "/root-continuation-publication-20261129T190446Z"
       ],
       "delivery_state": "QUALIFIED_SOURCE_HANDOFF_COMPLETE_ACTUAL_OPERATIONS_GATES_OPEN",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2324,7 +2326,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-29T19:04:46Z",
+  "as_of": "2026-11-29T19:11:34Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -2504,7 +2506,7 @@
       "current_gate_authority": false,
       "interpretation": "Historical PR96 preparation/head checkpoint before final-main publication. Pending/false fields are retained as history; selected00f final-source publication/audit later passed in current_successor."
     },
-    "as_of": "2026-11-29T19:04:46Z",
+    "as_of": "2026-11-29T19:11:34Z",
     "historic_qualified_source": {
       "sha": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
       "tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
@@ -2530,16 +2532,12 @@
     "operations_ready": false,
     "handoff_consistency": {
       "workflow": ".github/workflows/readiness-handoff.yml",
-      "result": "Read the actual Actions check attached to this immutable handoff commit; snapshot does not infer execution",
-      "sourceRuntimeChanged": false,
-      "prior_verified_handoff": {
-        "source": "c7c91027c3e51e5765bcb1f878eb5e58adb9904f",
-        "run": 46251262911,
-        "job": 141309783746,
-        "result": "PASS",
-        "url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46251262911",
-        "scope": "Prior immutable handoff only; changed continuation documents need their own check."
-      }
+      "result": "PASS for merged checkpoint9812ed89; exact later evidence-checkpoint run must be read separately",
+      "pr": 97,
+      "prCheckRun": 46299149839,
+      "mergedCheckRun": 46299284515,
+      "mergedHandoffSource": "9812ed89d73261cae6785a0aab529e9d294dfefc",
+      "sourceRuntimeChanged": false
     },
     "continuation_evidence": "docs/qa/production-readiness-2026-11-28/continuation-2026-11-29.json",
     "repository_review_policy": {

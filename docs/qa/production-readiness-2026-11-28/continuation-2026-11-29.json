@@ -50,11 +50,31 @@
     "reviewedWorkflowSha256": "7a0f484fb22ba0cb5ead2b6a1d2a5cbcfc9d28cd26d168515ceb4ef7a570ceaa",
     "independentReviewer": "/root/handoff_consistency_review",
     "scopedReview": "PASS; initial rerun-key schema mismatch corrected then actual positive/negative execution passed",
-    "fullClosedCheckpointCheck": "Required after committed closed-clock checkpoint",
-    "actualNewGitHubHandoffCheck": "Read actual run attached to this evidence commit; not inferred here"
+    "fullClosedCheckpointCheck": "PASS on committed local treea417e0e2f0656dffc0c20ff09a6b0addd34d071f; remote tree identical",
+    "actualNewGitHubHandoffCheck": "PASS PR97/46299149839 and merged checkpoint9812ed89/46299284515; later checkpoint result remains separately observable"
   },
   "repositoryControl": "docs/qa/production-readiness-2026-11-28/repository-review-policy-2026-11-29.json",
   "nextProtectedExecution": "docs/production-readiness/cursor-batch-02.md",
   "productionReady": false,
-  "productionPromoted": false
+  "productionPromoted": false,
+  "publication": {
+    "pr": 97,
+    "head": "36d188ee7f6eb4991cbc9094f2c065f35d3012c6",
+    "merged": "9812ed89d73261cae6785a0aab529e9d294dfefc",
+    "base": "evidence/production-readiness-20261129",
+    "prHandoffCheck": {
+      "run": 46299149839,
+      "result": "PASS"
+    },
+    "mergedHandoffCheck": {
+      "run": 46299284515,
+      "result": "PASS"
+    },
+    "genericRuntimeCi": "Automatically queued by PR, in progress at observation; not claimed as a new runtime qualification or new release selection"
+  },
+  "closedClockCheckpoint": {
+    "asOf": "2026-11-29T19:11:34Z",
+    "projectActiveSeconds": 40509,
+    "remainingSeconds": 218691
+  }
 }
