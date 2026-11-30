@@ -7,6 +7,7 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+from contextlib import redirect_stdout, redirect_stderr
 from unittest.mock import patch
 
 import emit_build_inputs as emitter
@@ -105,6 +106,8 @@ class BuildContextWiringTests(unittest.TestCase):
             self.assertNotIn('source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs"', text)
             self.assertNotIn('source_build_inputs=${{ runner.temp }}/accesslobby-iam-source-inputs', text)
             self.assertIn('mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"', text)
+            self.assertEqual(text.count('name: Retain source and package acquisition evidence even before Docker'),
+                             3 if name.endswith('/ci.yml') else 1)
 
     @unittest.skipUnless(shutil.which('docker'), 'actual image-only Compose config requires Docker')
     def test_image_only_compose_needs_no_source_input_variable(self):
@@ -121,6 +124,39 @@ class BuildContextWiringTests(unittest.TestCase):
         model = json.loads(result.stdout)
         self.assertEqual(model['services']['iam']['image'], env['IAM_IMAGE'])
         self.assertNotIn('source_build_inputs', model['services']['iam'].get('build', {}).get('additional_contexts', {}))
+
+
+class InputFailureEvidenceTests(unittest.TestCase):
+    def test_archive_failure_keeps_stage_without_private_transport_exception(self):
+        for stage in ['source_archive', 'maven_archive']:
+            with self.subTest(stage=stage), patch.object(emitter, 'fetch_verified',
+                    side_effect=OSError('PRIVATE-PROXY-URL-AND-CREDENTIAL')):
+                with self.assertRaises(emitter.ArchiveInputFailure) as caught:
+                    emitter.fetch_archive({}, Path('/unused'), stage)
+                self.assertEqual(caught.exception.stage, stage)
+                self.assertEqual(caught.exception.reason, 'archive_transport_or_integrity_refused')
+                self.assertNotIn('PRIVATE', str(caught.exception))
+
+    def test_redirected_manifest_and_job_log_preserve_the_same_safe_failure(self):
+        failures = [
+            emitter.PackageAcquisitionFailure('owned-fixture.deb', 'downloaded_hash_mismatch'),
+            emitter.ArchiveInputFailure('source_archive', OSError('PRIVATE-SENTINEL')),
+            ValueError('PRIVATE-SENTINEL'),
+        ]
+        for failure in failures:
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with self.subTest(error=type(failure).__name__), \
+                 patch('sys.argv', ['emit_build_inputs.py', '--cache', '/unused-cache', '--output-dir', '/unused-output']), \
+                 patch.object(emitter, 'emit', side_effect=failure), redirect_stdout(stdout), redirect_stderr(stderr):
+                with self.assertRaises(SystemExit) as stopped:
+                    emitter.main()
+                self.assertEqual(stopped.exception.code, 1)
+            self.assertEqual(stdout.getvalue(), stderr.getvalue())
+            result = json.loads(stdout.getvalue())
+            self.assertEqual(result['status'], 'failed')
+            self.assertIs(result['actualBuildAccepted'], False)
+            self.assertNotIn('PRIVATE', stdout.getvalue())
+
 
 
 if __name__ == '__main__':

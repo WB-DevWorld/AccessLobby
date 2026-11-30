@@ -304,6 +304,14 @@ jobs:
             --cache "$RUNNER_TEMP/accesslobby-iam-build/cache" \
             --output-dir "$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
+      - name: Retain source and package acquisition evidence even before Docker
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accesslobby-iam-inputs-${{ github.job }}
+          path: ${{ runner.temp }}/accesslobby-iam-source-input-manifest.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Build the owned IAM and restricted gateway images
         timeout-minutes: 45
         run: |
@@ -504,6 +512,14 @@ jobs:
             --cache "$RUNNER_TEMP/accesslobby-iam-build/cache" \
             --output-dir "$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
+      - name: Retain source and package acquisition evidence even before Docker
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accesslobby-iam-inputs-${{ github.job }}
+          path: ${{ runner.temp }}/accesslobby-iam-source-input-manifest.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Build branded IAM image
         timeout-minutes: 45
         run: |
@@ -857,6 +873,14 @@ jobs:
             --cache "$RUNNER_TEMP/accesslobby-iam-build/cache" \
             --output-dir "$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
+      - name: Retain source and package acquisition evidence even before Docker
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accesslobby-iam-inputs-${{ github.job }}
+          path: ${{ runner.temp }}/accesslobby-iam-source-input-manifest.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Build the exact IAM and gateway fixture images
         timeout-minutes: 45
         run: |

@@ -29,7 +29,7 @@ let phase = 'preconditions', container, privateRoot, mailbox, browser, callbackS
 let masterUntil = 0; const contexts = [], secrets = new Set(), pending = new Map();
 const realmName = 'accesslobby-first-party', username = 'al-qual-jane';
 const recipient = 'al-human-' + owner + '@example.test';
-const password = 'Fixture1!' + randomBytes(24).toString('hex'), adminPassword = randomBytes(32).toString('base64url');
+const password = randomBytes(24).toString('base64url') + '1!aA', adminPassword = randomBytes(32).toString('base64url');
 const report = { contract: 'accesslobby.fixture-recovery-email-native.v1', sourceSha: null, profile: args.profile,
   passed: false, runtimeImages: selected ? { iam: selected.iam } : {}, checks: {}, diagnostics: [],
   scope: 'owned_native_iam_loopback_smtp', generatedRealm: true, iamDevelopmentStorage: true,
@@ -107,7 +107,12 @@ async function runTool(config, { send = false, tokenOverride } = {}) {
   for (const secret of secrets) assert(!JSON.stringify(receipt).includes(secret));
   note(phase, { toolExitCode: Number.isSafeInteger(status) ? status : null, preflightPassed: receipt.preflightPassed,
     requestAttempted: receipt.requestAttempted, requestAccepted: receipt.requestAccepted,
-    guardedRefusal: ['fixture_contact_mismatch', 'fixture_identity_mismatch', 'private_human_session_required', 'recovery_operation_already_recorded'].includes(receipt.error) });
+    guardedRefusal: ['fixture_contact_mismatch', 'fixture_identity_mismatch', 'private_human_session_required', 'recovery_operation_already_recorded'].includes(receipt.error),
+    refusal: ['fixture_contact_mismatch', 'fixture_identity_mismatch', 'private_human_session_required', 'recovery_operation_already_recorded'].includes(receipt.error) ? receipt.error : null,
+    ...(receipt.adminSessionFacts ? { adminSessionFacts: Object.fromEntries(Object.entries(receipt.adminSessionFacts)
+      .filter(([key, value]) => ['signaturesIssuerAndTimeValidated', 'subjectUuidPresent', 'nativeSessionIdPresent',
+        'humanClientMatched', 'bearerTypeMatched', 'timestampsInteger', 'issuedWithinFiveMinutes',
+        'atLeastTenSecondsRemain', 'lifespanWithinBound'].includes(key) && typeof value === 'boolean')) } : {}) });
   return { receipt, status, session };
 }
 

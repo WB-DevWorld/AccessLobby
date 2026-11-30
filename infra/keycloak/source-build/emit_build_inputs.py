@@ -8,12 +8,29 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sys
 import tarfile
 import tempfile
 
 from prepare import ROOT, MANIFEST, OVERRIDE, cold_build_extensions, fetch_verified, require_outside_repo
 from acquire_packages import (BUILDER_ICU, PackageAcquisitionFailure, acquire_all,
                               copy_verified, publish_directory, safe_directory)
+
+
+class ArchiveInputFailure(ValueError):
+    def __init__(self, stage, error):
+        super().__init__('archive_input_refused')
+        self.stage = stage
+        self.reason = str(error) if isinstance(error, ValueError) and str(error) in {
+            'cached_artifact_hash_mismatch', 'downloaded_artifact_hash_mismatch', 'https_source_required'
+        } else 'archive_transport_or_integrity_refused'
+
+
+def fetch_archive(pin, cache, stage):
+    try:
+        return fetch_verified(pin, cache)
+    except Exception as error:
+        raise ArchiveInputFailure(stage, error) from error
 
 
 def emit(cache: Path, output: Path) -> dict:
@@ -26,8 +43,8 @@ def emit(cache: Path, output: Path) -> dict:
     if output.exists() or output.is_symlink():
         raise ValueError("fresh_output_directory_required")
     pins = json.loads(MANIFEST.read_text())
-    source = fetch_verified(pins["source"], cache)
-    maven = fetch_verified(pins["mavenArchive"], cache)
+    source = fetch_archive(pins["source"], cache, 'source_archive')
+    maven = fetch_archive(pins["mavenArchive"], cache, 'maven_archive')
     with tarfile.open(source) as archive:
         original = archive.extractfile(pins["source"]["directory"] + "/.mvn/extensions.xml").read()
     cold = cold_build_extensions(original, pins)
@@ -148,14 +165,23 @@ def main():
     try:
         result = emit(args.cache, args.output_dir)
     except PackageAcquisitionFailure as error:
-        print(json.dumps({"contract": "accesslobby.keycloak-builder-inputs.v2", "status": "failed",
+        result = {"contract": "accesslobby.keycloak-builder-inputs.v2", "status": "failed",
                           "failure": {"category": error.reason, "filename": error.filename},
-                          "actualBuildAccepted": False, "liveChanges": False}, sort_keys=True))
-        raise SystemExit(1)
+                          "actualBuildAccepted": False, "liveChanges": False}
+    except ArchiveInputFailure as error:
+        result = {"contract": "accesslobby.keycloak-builder-inputs.v2", "status": "failed",
+                  "failure": {"category": error.reason, "stage": error.stage},
+                  "actualBuildAccepted": False, "liveChanges": False}
     except Exception:
-        print(json.dumps({"contract": "accesslobby.keycloak-builder-inputs.v2", "status": "failed",
+        result = {"contract": "accesslobby.keycloak-builder-inputs.v2", "status": "failed",
                           "failure": {"category": "input_preparation_refused"},
-                          "actualBuildAccepted": False, "liveChanges": False}, sort_keys=True))
+                          "actualBuildAccepted": False, "liveChanges": False}
+    if result.get('status') == 'failed':
+        encoded = json.dumps(result, sort_keys=True)
+        print(encoded)
+        # Workflows redirect stdout to the public input manifest. Preserve the
+        # same bounded safe failure in the job log when preparation stops early.
+        print(encoded, file=sys.stderr)
         raise SystemExit(1)
     print(json.dumps(result, indent=2))
 

@@ -4,6 +4,7 @@ on:
     paths:
       - .github/workflows/private-operator-tools.yml
       - infra/scripts/*reviewed-activation*
+      - infra/scripts/private-native-admin*
       - infra/scripts/*fixture-recovery-email*
       - infra/scripts/*private*operator*report*
       - infra/operations/*offhost*
@@ -12,6 +13,7 @@ on:
     paths:
       - .github/workflows/private-operator-tools.yml
       - infra/scripts/*reviewed-activation*
+      - infra/scripts/private-native-admin*
       - infra/scripts/*fixture-recovery-email*
       - infra/scripts/*private*operator*report*
       - infra/operations/*offhost*
@@ -71,7 +73,7 @@ jobs:
           AL_TOOL: ${{ matrix.tool }}
         run: |
           if [ "$AL_TOOL" = activation ]; then
-            node --test infra/scripts/run-reviewed-activation.test.mjs
+            node --test infra/scripts/run-reviewed-activation.test.mjs infra/scripts/private-native-admin.test.mjs
           else
             node --test infra/scripts/request-fixture-recovery-email.test.mjs
           fi

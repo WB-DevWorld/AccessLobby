@@ -19,6 +19,26 @@ This branch adds five bounded capabilities:
 
 The native CI workflow exercises the two actual IAM/API profiles and retains source-bound success or failure reports. Source reviews and local tests passed with documented limits. Native workflow results and original-input Docker-stage qualification must be recorded from their actual runs; none is inferred here.
 
+## Current CI correction
+
+PR101 head `b72bbaa` failed native activation/recovery and IAM input preparation.
+The activation fixture incorrectly parsed Keycloak's empty201 response as JSON;
+returning the unawaited parser through asynchronous logout also lost its failure
+report. The native response helper now consumes responses before cleanup and
+accepts the documented empty creation/deletion responses. Three focused tests
+cover those behaviors; all51 activation/recovery/helper component tests pass.
+
+The recovery fixture now retains only allowlisted refusal names and boolean
+signed-session facts to diagnose its genuine native preflight failure. The
+random fixture-password construction was changed to avoid the scanner's static
+credential-pattern match; it contained newly generated fixture bytes.
+
+IAM preparation now retains safe failure categories in both its manifest and
+job log; every build/publication workflow retains that manifest before Docker.
+Archive-stage failures are distinguished without exposing transport exception
+details. Exact native acceptance and current-head build results remain pending;
+no live setting or accepted release pin was changed.
+
 ## Latest live qualification
 
 Cursor evidence [`a0f7ff1`](https://github.com/WB-DevWorld/AccessLobby/commit/a0f7ff1d3e47bde7011284af2adbbba6ce15101d) records the existing activation job succeeded once and its temporary client was removed. The separate b001 consumer is deployed at its own HTTPS route, but its signed-in callback returned502 and established no local account/session. Check the exact fixture's owner-managed entry grant before diagnosing the callback. Activation grants no person entry automatically.

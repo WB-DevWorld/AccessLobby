@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, chmodSync, lstatSy
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { profiles } from './run-reviewed-activation.mjs';
+import { withNativeAdminSession } from './private-native-admin.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const images = {
@@ -75,12 +76,8 @@ async function endNativeSession(value) {
   assert.equal(response.status, 204);
 }
 async function admin(path, init = {}) {
-  const value = await nativeSession();
-  try {
-    const response = await request(base + path, { ...init, headers: { authorization: 'Bearer ' + value.access_token,
-      ...(init.body ? { 'content-type': 'application/json' } : {}) } });
-    assert(response.ok); return response.status === 204 ? null : response.json();
-  } finally { await endNativeSession(value); }
+  return withNativeAdminSession({ open: nativeSession, request: (path, options) => request(base + path, options),
+    close: endNativeSession }, path, init);
 }
 function runNode(script, args = [], expectedStatus = 0) {
   const result = command(['exec', '-i', '--user', String(process.getuid()), harness, 'node', script, ...args], { timeout: 180000, allowFailure: true });
