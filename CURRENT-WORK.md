@@ -1,3 +1,19 @@
+## Public-input cache follow-up — 30 November, source97c
+
+PR101 successor `97c9d4d7a293e080f4a0fe8947411d591b733a50` fixes the actual late
+cold-input failure by sharing only public immutable archives/packages across CI
+and publication. Every restore runs the full emitter and all size/hash checks;
+cache availability is optional. Local source guards and workflow ordering pass.
+Actual cache-hit/rehash and whole successor checks remain pending.
+
+Prior3aeb native tools, WordPress, theme and IAM/private-console passes remain
+accepted within their exact scope. Broad3aeb verify failed the480second bundle
+deadline at its last builder ICU input; that failure is retained with its artifact
+hash. This is not a complete candidate CI pass. Selected/live pins are unchanged.
+[Current evidence](docs/qa/readiness-operator-tools-2026-11-30/README.md) and the
+[bounded Cursor batch04](docs/production-readiness/cursor-batch-04.md) preserve
+actual activation and remaining real consumer/recovery/operations gates.
+
 ## 30 November continuation — qualified operator tooling, no live promotion
 
 PR101 source `3aeb1e54aaa44499745f36275f31b7a35836dc44` passes all six jobs

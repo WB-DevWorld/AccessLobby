@@ -66,5 +66,30 @@
     "providerIncidentClosedClaimed": false,
     "globalScannerSettingsChanged": false,
     "historyRewritten": false
+  },
+  "issueReconciliation": {
+    "asOf": "2026-11-30T16:18:51Z",
+    "issues": [
+      90,
+      85,
+      74,
+      76,
+      10
+    ],
+    "allRemainOpen": true,
+    "actualActivationAcceptedSeparately": true,
+    "liveConsumerCallbackFailureRetained": true,
+    "sourceMergeOrProductionInferred": false
+  },
+  "cacheFollowup": {
+    "sourceSha": "97c9d4d7a293e080f4a0fe8947411d591b733a50",
+    "priorBroadCiFailure": "package_bundle_deadline at builder ICU; original artifact retained",
+    "workflowCacheSequencesValidated": 5,
+    "emitterUnconditionalAfterRestore": true,
+    "cacheContainsOnlyPublicInputs": true,
+    "credentialsOrGeneratedRealmCached": false,
+    "acquisitionAndToolCodeUnchangedFromQualified3aeb": true,
+    "realCacheHitObserved": false,
+    "successorWholeCiPassed": false
   }
 }

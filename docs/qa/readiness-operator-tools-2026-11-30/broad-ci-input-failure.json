@@ -1,0 +1,25 @@
+{
+  "contract": "accesslobby.retained-input-failure.v1",
+  "sourceSha": "3aeb1e54aaa44499745f36275f31b7a35836dc44",
+  "workflowRun": 46456363109,
+  "job": 141980348947,
+  "artifact": 15397034642,
+  "artifactZipSha256": "87485b9a2bdf15381807e78311d4e8835881e7dd4c062e41016dc54ba9770c82",
+  "reportedFailure": {
+    "actualBuildAccepted": false,
+    "contract": "accesslobby.keycloak-builder-inputs.v2",
+    "failure": {
+      "category": "package_bundle_deadline",
+      "filename": "libicu78_78.2-2ubuntu1_amd64.deb"
+    },
+    "liveChanges": false,
+    "status": "failed"
+  },
+  "underlyingLatencyCauseEstablished": false,
+  "wholeCandidateCiPassed": false,
+  "scope": {
+    "liveChanges": false,
+    "productionReady": false
+  },
+  "otherJobsBuiltSamePinnedInputs": true
+}

@@ -25,10 +25,21 @@ All six jobs passed. Each retained ZIP was independently downloaded and matched
 to its GitHub-reported SHA256 before the source-bound JSON was retained here.
 The reports identify the exact immutable runtime pairs and successful cleanup.
 
-Theme46456363367 and all WordPress connector jobs46456363115 pass on the current
-head. Whole-candidate CI46456363109 is a separate gate and remains running at
-this checkpoint; its private-console job passed. No merge, publication, whole
-release-image acceptance or deployment follows from the native pass.
+Theme46456363367 and all WordPress connector jobs46456363115 pass at3aeb.
+Whole-candidate CI46456363109 failed its broad verify job: package acquisition
+exhausted the480second bundle deadline at the final builder ICU input. Native
+IAM/private-console jobs passed. [The original safe failed manifest and artifact
+identity](broad-ci-input-failure.json) remain retained. No whole-candidate pass,
+merge, publication or deployment follows from the other passing jobs.
+
+Successor97c9d4d7a293e080f4a0fe8947411d591b733a50 adds only verified-public-input
+cache wiring and matching documentation. The emitter is unconditional after
+restore; source/archive/package verification is never skipped. Cache entries
+contain no credentials, operator inputs, generated realms or build outputs and
+are saved only after the full context was independently checked. Restore/save
+availability is optional. Actual warm restore and rehash, final images and all
+successor head checks remain pending in CI46461339970, theme46461339860,
+WordPress46461339878 and native tools46461339810. Selected/live pins are unchanged.
 
 ## Preserved failures and correction limits
 
