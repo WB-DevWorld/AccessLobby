@@ -1,0 +1,157 @@
+{
+  "contract": "accesslobby.corrective-source-ci-qualification.v1",
+  "pr": 102,
+  "source": "03af9162f61b8486539439633a46d946bf744d53",
+  "sourceTree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+  "testedSyntheticMerge": "3426d687c50d88abd504e1023e0090ab8388a96d",
+  "mergedAs": "48765eb1d26e141e028c04baab417ae0f4fef289",
+  "normalMerge": true,
+  "wholeSourcePassed": true,
+  "actionsPassed": 20,
+  "checks": [
+    {
+      "id": 142086845505,
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 142086838827,
+      "name": "WP 6.9.12 PHP 8.3 Woo none default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086838796,
+      "name": "Windows installable ZIP",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086838780,
+      "name": "PHP 8.3 protocol and package",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086838693,
+      "name": "WP 7.1.5 PHP 8.4 Woo 11.3.1 default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086838676,
+      "name": "WP 7.1.4 PHP 8.4 Woo 11.2.1 default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086838597,
+      "name": "WP 7.1.5 PHP 8.3 Woo 11.3.1 default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086838593,
+      "name": "PHP 8.4 protocol and package",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086838463,
+      "name": "PHP 8.5 protocol and package",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086838433,
+      "name": "WP 7.1.1 PHP 8.4 Woo 11.1.1 kadence SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086838121,
+      "name": "report-boundary",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086838115,
+      "name": "native-operator (activation, legacy, ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe269830...",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086838096,
+      "name": "Representative HTTPS fixture",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086838032,
+      "name": "native-operator (recovery, legacy, ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f...",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086837964,
+      "name": "native-operator (activation, selected, ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e908472...",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086837912,
+      "name": "native-operator (recovery, selected, ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e9084725f...",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086837645,
+      "name": "iam-smoke",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086837603,
+      "name": "private-iam-console",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086837562,
+      "name": "offhost-inspection",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086837011,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142086834636,
+      "name": "iam-theme",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "scanner": "REVIEWED_PUBLIC_FORM_TEXT_FALSE_POSITIVE_SKIPPED",
+  "nativeOperatorRun": 46486350599,
+  "wordpressRun": 46486350898,
+  "themeRun": 46486350670,
+  "ciRun": 46486350652,
+  "nativeRecoveryArtifact": 15410432641,
+  "localImageAuditArtifact": 15410189341,
+  "localImageAuditIndependentlyHashRead": true,
+  "allFiveImagesCovered": true,
+  "highCriticalCount": 0,
+  "unknownVersionCount": 0,
+  "retainedLowerFindings": true,
+  "originalInputAndNativeFailuresPreserved": true,
+  "postMergeMainCi": "RUNNING",
+  "newPublishedImagesAccepted": false,
+  "releaseSelected": false,
+  "liveChanges": false,
+  "productionReady": false
+}

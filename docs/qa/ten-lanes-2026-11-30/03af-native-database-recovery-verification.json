@@ -1,0 +1,30 @@
+{
+  "contract": "accesslobby.two-engine-native-monitor-verification.v1",
+  "source": "03af9162f61b8486539439633a46d946bf744d53",
+  "testedSource": "3426d687c50d88abd504e1023e0090ab8388a96d",
+  "sameTree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+  "run": 46486350652,
+  "job": 142086837645,
+  "artifact": 15410432641,
+  "archiveSha256": "9951dac034f9dd4466d32674d131fd43b3a2eaa842baf06323c76eec558780dd",
+  "reportSha256": "3cb7403a02b1776fa4d5218bf5d3eeda91cd86f835624c2a08b4f2e52d0b5bcb",
+  "passed": true,
+  "checks": 18,
+  "bothNativeMonitoringStagesPassed": true,
+  "exactSourceSqlSha256": "fa99ca3a3f9c53b141dd1e86156b142d1a6491b6575e09c19c3c6322e028a812",
+  "observedVersions": [
+    "26.7.4",
+    "26.8.2",
+    "26.7.4"
+  ],
+  "exactOneNewErrorPerStage": true,
+  "restrictedSeparateLoginAndCleanupVerified": true,
+  "storedPolicyVerifiedSeparately": true,
+  "all15IdentityMigrationsApplied": true,
+  "twoNativeStoresRestoredAndRolledBack": true,
+  "actualOffhostAccepted": false,
+  "liveUpgradeAccepted": false,
+  "productionRtoAccepted": false,
+  "recoveryFixtureMilliseconds": 43783,
+  "wholeCiAccepted": false
+}

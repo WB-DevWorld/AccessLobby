@@ -1,0 +1,13 @@
+{
+  "contract": "accesslobby.corrective-tool-inventory-verification.v1",
+  "observedAt": "2026-11-30T18:56:57Z",
+  "source": "03af9162f61b8486539439633a46d946bf744d53",
+  "sourceTree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+  "fileCount": 53,
+  "rawBytesReadFromGit": true,
+  "allGitBlobAndSha256IdentitiesMatched": true,
+  "historical45FileInventoryUnchanged": true,
+  "runtimeCodeCopiedToEvidenceBranch": false,
+  "liveChanges": false,
+  "wholeSourceQualification": "PASS_ALL20_AT_EXACT_HEAD_TREE"
+}

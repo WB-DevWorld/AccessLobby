@@ -2290,7 +2290,17 @@
         "ten-lanes-input_review-20261130-15",
         "ten-lanes-activation_review-20261130-16",
         "ten-lanes-consumer_review-20261130-17",
-        "ten-lanes-consumer_review-20261130-18"
+        "ten-lanes-consumer_review-20261130-18",
+        "/root/ten-lanes-20261130-0421",
+        "/root/ten-lanes-20261130-0437",
+        "/root/ten-lanes-20261130-0438",
+        "/root/ten-lanes-20261130-0442",
+        "/root/ten-lanes-20261130-0443",
+        "/root/ten-lanes-20261130-0444",
+        "/root/ten-lanes-20261130-0445",
+        "/root/ten-lanes-20261130-0446",
+        "/root/ten-lanes-20261130-0447",
+        "/root/ten-lanes-20261130-0448"
       ],
       "delivery_state": "SOURCE_CORRECTIONS_QUALIFIED_HOST_VALIDATION_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2806,7 +2816,8 @@
       "destinationPublished": false,
       "actualDelivery": "NOT RUN",
       "actualResponse": "NOT RUN",
-      "noRenewedGenericApprovalNeeded": true
+      "noRenewedGenericApprovalNeeded": true,
+      "privateHandoffSaved": true
     },
     "continuation": {
       "source": "97c9d4d7a293e080f4a0fe8947411d591b733a50",
@@ -2832,8 +2843,17 @@
       "post_merge_b1ad_publication": "PASS: exact-main20 jobs, separate IAM publisher and5published-image audit independently hash-read; baseline held for newly reproduced defects.",
       "new_corrective_source": "03af9162f61b8486539439633a46d946bf744d53",
       "new_corrective_pr": 102,
-      "new_corrective_status": "03af916 corrects source-confirmed empty stored event types versus native API default projection, retains exact stored checks and sanitized diagnostics. Root10focused tests PASS; independent review no blocking finding. Fresh native/wholeCI pending. At prioraf480, all19 other Actions jobs passed, including independent hash-read five-image audit/private-console; native monitoring failed and its original report stays retained.",
-      "sixteen_item_record": "docs/qa/ten-lanes-2026-11-30/README.md"
+      "new_corrective_status": "PASS all20Actions at03af916; actual final five-image audit, native SQL/two-engine restore and5native operator archives independently hash-read. Normal merge48765eb1 same71af tree. Main follow-up running; new publication not accepted, old rollout held and no live changes.",
+      "sixteen_item_record": "docs/qa/ten-lanes-2026-11-30/README.md",
+      "new_corrective_merged_as": "48765eb1d26e141e028c04baab417ae0f4fef289",
+      "new_corrective_tree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+      "new_corrective_evidence": "docs/qa/ten-lanes-2026-11-30/03af-successor-ci-qualification.json",
+      "post_merge_main_runs": {
+        "ci": 46490943846,
+        "theme": 46490944068,
+        "wordpress": 46490943834,
+        "nativeOperator": 46490944017
+      }
     },
     "rollout_hold_for_corrective_successor": true
   },

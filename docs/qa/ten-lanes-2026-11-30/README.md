@@ -92,3 +92,28 @@ tests; [finite independent review](af480-followup-review.json) found no blocker.
 The original af480 failure remains retained. All 19 other af480 Actions jobs
 passed, with [actual five-image/private-console reports independently read](af480-additional-ci-artifact-verification.json).
 Fresh current-head native monitoring and complete CI remain pending.
+
+## Verified corrected native monitoring and recovery
+
+At03af916, all19 other Actions jobs have passed; the sole final verify/image job
+is running. The [actual two-engine native report](03af-native-database-recovery.json)
+and [independent archive/source/SQL verification](03af-native-database-recovery-verification.json)
+confirm native26.7.4→26.8.2 restore and26.7.4 rollback, the same durable identity,
+all15 migrations,18checks, exact SQL counters0→1/1→2, all8restricted-login
+proofs and cleanup. API projection and exact stored policy are independently
+checked. The43,783ms measurement is controlled-fixture-only; no live upgrade,
+current-provider recovery, production RTO or real SMTP delivery is inferred.
+
+The corrected source's [reviewed public-form-text scanner finding](03af-scanner-classification.json)
+is skipped through the supported action. The private approved-recipient handoff
+is saved with exact tooling hashes and the unsent test recipe.
+
+## Qualified source merged
+
+[Exact qualification](03af-successor-ci-qualification.json) records all20Actions
+passes at03af916 and normal merge48765eb1 with the exact same71af1dfb tree.
+[Final actual image audit](03af-local-image-audit-verification.json) was downloaded
+and SHA256-read: all16source inputs matched, all5roles covered, no unknown
+versions and zero HIGH/CRITICAL; all lower findings retained. All current native
+operator and two-engine monitoring/recovery reports are independently hash-read.
+Main follow-up/publication remain separate and are not yet accepted.

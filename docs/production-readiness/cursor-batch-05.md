@@ -14,22 +14,21 @@ b001 HTTPS consumer reached callback502 and created no local account/session.
 Fresh bounded public GET observations at17:48UTC still show API8f63578, web200,
 and the expected first-party issuer. These reads do not establish protected pins.
 
-The exact b1ad main source passed 20 jobs and both publishers; root independently
-hash-read seven archives and all five published/runtime/config identities.
-Subsequent finite reviews found concrete authority, completion, input and
-monitoring defects. Both the older 00f selection and b1ad baseline are held for
-the corrective successor. PR102 source af480 has local integration and bounded
-cache migration. All six native operator jobs, ten WordPress jobs and the theme
-job passed. Actual restored input bytes were independently verified, with 118
-package hits, zero acquisition attempts and all 125 original context identities.
-At af480 the application/five-image audit and private console also passed, with
-actual reports independently hash-read. Its native monitoring failed; the
-original failure remains retained. Corrective head03af916 fixes source-confirmed
-empty stored-policy versus API-default projection semantics and adds fixed safe
-failure stages; 10 focused tests and independent review passed. Full current-head
-CI, actual new native monitoring and successor image audit remain open.
-Prior 71068 cold-input HTTP503 failures remain retained. Never promote from this
-preparation checkpoint or a moving branch.
+PR102 qualified source03af916 merged normally as48765eb1. Exact PR head,
+synthetic audit checkout and fetched main share71af1dfb tree. All20Actions jobs
+passed, with actual final five-image audit, two-engine SQL/browser recovery and
+five native operator reports independently hash-read. All images have complete
+coverage, no unknown versions and zero HIGH/CRITICAL; lower findings retained.
+Main follow-up is running; publication/digests are not yet accepted or selected.
+Prior71068 cold-input and af480 native fixture failures remain retained. Both
+historical selected00f and b1ad baseline remain held for a separately qualified
+corrective successor. No live image or policy changed.
+
+[Corrective operator inventory](../releases/corrective-operator-tools-2026-11-30.json)
+pins53 public tooling/runbook files at03af916. Fetch those bytes from its exact
+source SHA, not the historical evidence checkout. It selects no new application
+image and authorizes no bulk installation or timer change. The original45-file
+selected-source proof stays intact.
 
 ## 1. Read the existing protected baseline once
 

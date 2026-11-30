@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.readiness-verdict.v1",
-  "asOf": "2026-11-30T18:40:28Z",
+  "asOf": "2026-11-30T19:06:29Z",
   "verdict": "NO_GO_FOR_PRODUCTION_ACCEPTANCE",
   "sourceArtifactsQualified": true,
   "selectedReleaseSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
@@ -75,9 +75,9 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-11-30T18:40:28Z",
-    "activeSeconds": 55966,
-    "remainingSeconds": 203234,
+    "asOf": "2026-11-30T19:06:29Z",
+    "activeSeconds": 56776,
+    "remainingSeconds": 202424,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true
@@ -114,15 +114,22 @@
     "source": "03af9162f61b8486539439633a46d946bf744d53",
     "tree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
     "pr": 102,
-    "nativeOperator": "PENDING_CURRENT_HEAD",
-    "wordpress": "PENDING_CURRENT_HEAD",
-    "theme": "PENDING_CURRENT_HEAD",
-    "wholeSourceCI": "PENDING_CURRENT_HEAD",
-    "nativeMonitoring": "PENDING_CURRENT_HEAD",
-    "imageAudit": "PENDING_CURRENT_HEAD",
+    "nativeOperator": "PASS_ALL_6",
+    "wordpress": "PASS_ALL_10",
+    "theme": "PASS",
+    "wholeSourceCI": "PASS_ALL20_AT_QUALIFIED_HEAD_TREE",
+    "nativeMonitoring": "PASS_BOTH_NATIVE_ENGINES_EXACT_SQL_AND_BROWSER",
+    "imageAudit": "PASS_FIVE_LOCAL_IMAGES_ZERO_HIGH_CRITICAL_COMPLETE_COVERAGE",
     "releaseSelected": false,
     "liveRollout": false,
-    "mergeBlocked": true,
-    "priorFailureEvidence": "docs/qa/ten-lanes-2026-11-30/retained-af480-native-monitor-failure.json"
-  }
+    "mergeBlocked": false,
+    "priorFailureEvidence": "docs/qa/ten-lanes-2026-11-30/retained-af480-native-monitor-failure.json",
+    "privateConsole": "PASS",
+    "nativeRecoveryEvidence": "docs/qa/ten-lanes-2026-11-30/03af-native-database-recovery-verification.json",
+    "nativeRecoveryFixtureMilliseconds": 43783,
+    "mergedAs": "48765eb1d26e141e028c04baab417ae0f4fef289",
+    "postMergeMainCI": "RUNNING",
+    "newPublicationAccepted": false
+  },
+  "correctiveOperatorInventory": "docs/releases/corrective-operator-tools-2026-11-30.json"
 }

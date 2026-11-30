@@ -1,0 +1,32 @@
+{
+  "contract": "accesslobby.reviewed-scanner-classification.v1",
+  "observedAt": "2026-11-30T18:43:00Z",
+  "pr": 102,
+  "head": "03af9162f61b8486539439633a46d946bf744d53",
+  "checkRunId": 142086845505,
+  "incidentId": 42406660,
+  "occurrenceId": 319736967,
+  "findingCommit": "71068abeeed2915cd671dd84b180cbda9f9bf85c",
+  "path": "infra/scripts/iam-database-recovery.mjs",
+  "line": 264,
+  "reviewedFinding": "Public native login form selectors beside a public incorrect-password error message. No stored credential in this finding. Deliberate wrong password is generated at runtime.",
+  "classification": "FALSE_POSITIVE",
+  "supportedAction": "Skip: false positive",
+  "visibleFinalHeading": "You tagged this GitGuardian alert as a false positive",
+  "finalConclusion": "skipped",
+  "secretScanPassed": false,
+  "scannerPolicyChanged": false,
+  "historyRewritten": false,
+  "findingOccurrences": [
+    {
+      "commit": "71068abeeed2915cd671dd84b180cbda9f9bf85c",
+      "line": 264,
+      "occurrenceId": 319736967
+    },
+    {
+      "commit": "03af9162f61b8486539439633a46d946bf744d53",
+      "line": 275,
+      "occurrenceId": 319747123
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "contract": "accesslobby.native-tool-report-verification.v1",
+  "source": "03af9162f61b8486539439633a46d946bf744d53",
+  "run": 46486350599,
+  "allFiveArchivesHashRead": true,
+  "reports": [
+    {
+      "artifactId": 15410086649,
+      "artifactName": "private-operator-recovery-selected",
+      "artifactSha256": "sha256:543bcc509d8ef5b54e49a2bb61354cf56c6593ad5af1ae70a5b360feff7e215b",
+      "report": "03af-private-operator-recovery-selected.json",
+      "reportSha256": "589b77bcf86556ece857b584b96cc2042f2a6c6141c7f105461b235c19e17c20",
+      "checks": 10,
+      "sidecarVerified": true,
+      "passed": true,
+      "cleanupPassed": true,
+      "engineVersionReported": "26.8.2",
+      "scope": "owned_native_iam_loopback_smtp"
+    },
+    {
+      "artifactId": 15410056362,
+      "artifactName": "private-operator-activation-legacy",
+      "artifactSha256": "sha256:ce38af9fb470dffbe645a1845f5e26dffba216e6371fcf489159645fcf38f9f4",
+      "report": "03af-private-operator-activation-legacy.json",
+      "reportSha256": "a526525ead4c1ea29cb3f659957f7f8c3a6b83baaec94a9d4ce759e293559f4b",
+      "checks": 9,
+      "sidecarVerified": true,
+      "passed": true,
+      "cleanupPassed": true,
+      "engineVersionReported": null,
+      "scope": null
+    },
+    {
+      "artifactId": 15409558867,
+      "artifactName": "private-operator-recovery-legacy",
+      "artifactSha256": "sha256:5597cc38e00acf9d00031e24b67f45de38c9f15f73bc3401fdcdbc7acfa24c03",
+      "report": "03af-private-operator-recovery-legacy.json",
+      "reportSha256": "671ebd5c7cf6bafb1f5008d5a028c096c5ea4beca54282378349a87164d7fc02",
+      "checks": 10,
+      "sidecarVerified": true,
+      "passed": true,
+      "cleanupPassed": true,
+      "engineVersionReported": "26.7.4",
+      "scope": "owned_native_iam_loopback_smtp"
+    },
+    {
+      "artifactId": 15407984313,
+      "artifactName": "private-operator-activation-selected",
+      "artifactSha256": "sha256:45ba244f8f3fd4b66c11e757b2461bd85920f1e1ec5dc88fd7df8709e6dc351a",
+      "report": "03af-private-operator-activation-selected.json",
+      "reportSha256": "d3101532035eae51b9b73fd3899c526be2cc87c60dc5b31433d7e05f7540aede",
+      "checks": 9,
+      "sidecarVerified": true,
+      "passed": true,
+      "cleanupPassed": true,
+      "engineVersionReported": null,
+      "scope": null
+    },
+    {
+      "artifactId": 15407879247,
+      "artifactName": "private-operator-offhost-inspection",
+      "artifactSha256": "sha256:81850ed5c9df1bbb75d7032b85076b0933a6db0babf7591da9d47fd2e58224c0",
+      "report": "03af-private-operator-offhost-inspection.json",
+      "reportSha256": "707023160c7f8a948feb9165ae2984df9aaf5b667feb1a4ac59c8a01b50d2538",
+      "checks": 24,
+      "sidecarVerified": true,
+      "passed": true,
+      "cleanupPassed": true,
+      "engineVersionReported": null,
+      "scope": "owned_local_real_TLS_streaming_SigV4_protocol"
+    }
+  ],
+  "liveAccepted": false,
+  "wholeSourceAccepted": false
+}

@@ -1,0 +1,57 @@
+{
+  "contract": "accesslobby.corrective-local-image-audit-verification.v1",
+  "source": "03af9162f61b8486539439633a46d946bf744d53",
+  "testedSource": "3426d687c50d88abd504e1023e0090ab8388a96d",
+  "sameTree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+  "run": 46486350652,
+  "job": 142086837011,
+  "artifact": 15410189341,
+  "archiveSha256": "6d75dba2364a00620dd8cdee1d8549f3fd65d8b8aa7395613c889a0f94b71f5c",
+  "reportSha256": "5d6ceb2d16c999cabb1a11592ace35aae0c7f40dc8afa94c4a79e0118e8379af",
+  "sourceInputsIndependentlyMatched": 16,
+  "images": [
+    {
+      "role": "api",
+      "imageId": "sha256:5bb95be970e020a8838db5c5ca1c7f81671ec6a5535f3c5693229deae6f5a741",
+      "highCritical": 0,
+      "unknown": 0,
+      "coverageComplete": true,
+      "retainedLowerFindings": 11
+    },
+    {
+      "role": "web",
+      "imageId": "sha256:863e672b40fa9104ded88a860b1281f620c4c742abb44c166e1fbc8c8beaa306",
+      "highCritical": 0,
+      "unknown": 0,
+      "coverageComplete": true,
+      "retainedLowerFindings": 11
+    },
+    {
+      "role": "iam",
+      "imageId": "sha256:00e8b542f74133550df889954e77ac02b1534f79fee8657762ae1e89045e5154",
+      "highCritical": 0,
+      "unknown": 0,
+      "coverageComplete": true,
+      "retainedLowerFindings": 35
+    },
+    {
+      "role": "iam-gateway",
+      "imageId": "sha256:50a4c7c0e2ed3c41bcc2a9a6bbb92bf2d64391d1e7ac0d586e204224106c9f55",
+      "highCritical": 0,
+      "unknown": 0,
+      "coverageComplete": true,
+      "retainedLowerFindings": 1
+    },
+    {
+      "role": "reference-consumer",
+      "imageId": "sha256:69015a9723cf2527769d0c66f0241daf297255c9c8bca17c21fb8aebe81dee89",
+      "highCritical": 0,
+      "unknown": 0,
+      "coverageComplete": true,
+      "retainedLowerFindings": 11
+    }
+  ],
+  "passed": true,
+  "actualPublishedImagesAudited": false,
+  "liveAcceptance": false
+}
