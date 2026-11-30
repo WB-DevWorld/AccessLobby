@@ -1,5 +1,25 @@
 # Execution ledger — MVP-0
 
+## Private activation and disposable consumer — 2026-11-30 UTC
+
+Active interval `2026-11-30T14:29:00Z`–`2026-11-30T14:46:26Z`. The running API, web, IAM, and gateway were not promoted. Public ready still reports `8f63578deb485a9457522f2b8ff0d4b89bb2c588`. The engine remains 26.7.4, so the temporary credential used the matching three-role helper. The 26.8.2 helper was not used.
+
+Activation: PASS. Job `9057fab6-36be-4ece-a58b-85fd8666f72b` succeeded at `2026-11-30 14:36:49 UTC`, attempt 1, lease cleared, with no recorded error. Application `6960062a-794d-4fb5-8f7b-7b5742149a82` is `active`, `first_party`, hidden, and `grant_required`. Review reference `QUAL-REVIEW-20261130`, lifecycle revision 1, and review revision 5 remain. Domain proof and the stored challenge are unchanged. The IAM client is the one public code client, PKCE S256, with the exact callback and signed-out return, implicit flow off, direct grants off, and no service account. Its audience mapper is `accesslobby-api` on the access token only. No temporary provisioning client remains. Operator audit records `application.review_approved` at `2026-11-30 11:28:59 UTC`, `application.activation_job.queued` at `2026-11-30 11:29:34 UTC`, and `application.activated_private` plus `application.activation_job.succeeded` at `2026-11-30 14:36:49 UTC`. The application event is `application.activated` at the same time. Status was not written by a direct SQL update.
+
+Disposable consumer: deployed on its own HTTPS route for `al-qual-consumer.realjanelove.com`. The running image is `ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b0017c89b6ba004c90ca3eb027964a1201f6bc125429cd01a6bad3010cc21d5f`, with `APP_ENTRY_REQUIRED=true` and client `al-qual-consumer`. The reference consumer and Enben container identities are unchanged. `/` returns 200, `/login` returns 303 to the staging realm with that client and PKCE S256, `/private` returns 401 before sign-in, and both health routes return 200. A genuine fixture sign-in reached the callback. The consumer then returned 502 in 302ms and the unavailable page. The home page afterward still offers Sign in, so no local account was created. From the consumer, discovery returns 200 with the expected issuer, an invalid authorization-code request returns 400, and anonymous `/v1/me` returns 401. Signed-in admission, explicit local linking, and peer-local denial were not reached. This consumer keeps links, notes, and sessions in memory. That is not production durability or named-peer adoption.
+
+Audit filters and the native CSV download: NOT RUN. The stored activation rows above were read back. No browser export was downloaded.
+
+Existing WordPress sessions: training user 45 remains `customer` with 1 session, and user 49 remains `subscriber` with 1 session. One AccessLobby plugin is active, and the user count is 61. No session was created, ended, or relinked. The staging installation was not found on the training host or the woo-app host in this search, so that session check was not repeated.
+
+Private console: the loopback companion is still running. Master browser login and the SSH/CONNECT route remain NOT RUN. No realm or client was created.
+
+Password recovery: BLOCKED. No protected credential reference for `al-qual-jane` is present, and no reset or action email was sent.
+
+Backups: NOT ACCEPTED. This interval did not observe a scheduled execution, install a runner, or use destination credentials.
+
+Issues 59, 72, 74, 76, 85, 90, and 10 stay open. Production remains NO-GO.
+
 ## Independent review after owner sign-in — 2026-11-30 UTC
 
 Active interval `2026-11-30T11:26:00Z`–`2026-11-30T11:31:54Z`. The qualification Edge session reached the account and operator console. It is not the requesting fixture. Independent review `QUAL-REVIEW-20261130` was approved at `2026-11-30 11:28:59 UTC` for application `6960062a-794d-4fb5-8f7b-7b5742149a82`. The product then queued private activation job `9057fab6-36be-4ece-a58b-85fd8666f72b` at `2026-11-30 11:29:34 UTC`. The job remains `queued`, attempt 0, not retryable, with no recorded error. The registry row remains `requested` with domain proof still present. The protected worker `provision-app --activate-first-party QUAL-REVIEW-20261130` exited 1 because `IAM_PROVISIONING_TOKEN` is absent on the API runner. No token was created or printed, and status was not written in SQL. The app is not active. No consumer image was deployed. The reference consumer and Enben were unchanged.
