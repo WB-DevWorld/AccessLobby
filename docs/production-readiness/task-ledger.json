@@ -2521,7 +2521,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-30T16:01:41Z",
+  "as_of": "2026-11-30T16:13:09Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -2758,7 +2758,12 @@
       "whole_candidate_selected": false,
       "new_live_images_selected": false,
       "cursor_batch": "cursor-batch-04.md",
-      "native_operator_result": "PASS all six jobs; four actual legacy/selected tool profiles plus offhost TLS fixture and report boundary. Full candidate CI remains separate."
+      "native_operator_result": "PASS all six jobs; four actual legacy/selected tool profiles plus offhost TLS fixture and report boundary. Full candidate CI remains separate.",
+      "theme_result": "PASS run46456363367",
+      "wordpress_result": "PASS run46456363115",
+      "broad_ci_result": "RUNNING run46456363109; private-console PASS",
+      "scanner_result": "Reviewed false positive through supported check action; GitGuardian check141980362375 is skipped, not an unqualified scan pass",
+      "checkpoint_at": "2026-11-30T16:13:09Z"
     }
   },
   "execution_dependency_catalog": {

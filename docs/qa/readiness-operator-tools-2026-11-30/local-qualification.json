@@ -52,5 +52,19 @@
       "run": 46455830952,
       "failure": "incorrect_fixture_attribute_name_confirmed_by_retained_subject_absence"
     }
-  ]
+  ],
+  "scannerReview": {
+    "provider": "GitGuardian",
+    "checkRun": 141980362375,
+    "incident": 42457434,
+    "originalSource": "db7d668a2ddc96259adac65f07c23ad080885ee4",
+    "classification": "false_positive",
+    "mechanism": "supported GitHub check action Skip: false positive",
+    "observedCheckConclusion": "skipped",
+    "nativeUiConfirmation": "You tagged this GitGuardian alert as a false positive",
+    "reason": "Original fixture expression combines a static prefix with 24 CSPRNG bytes; no stored credential. Current source starts with generated random data.",
+    "providerIncidentClosedClaimed": false,
+    "globalScannerSettingsChanged": false,
+    "historyRewritten": false
+  }
 }

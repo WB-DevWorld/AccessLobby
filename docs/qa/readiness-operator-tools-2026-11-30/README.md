@@ -25,9 +25,10 @@ All six jobs passed. Each retained ZIP was independently downloaded and matched
 to its GitHub-reported SHA256 before the source-bound JSON was retained here.
 The reports identify the exact immutable runtime pairs and successful cleanup.
 
-Whole-candidate CI46456363109, theme46456363367 and WordPress46456363115 are
-separate gates. They were still running at preparation of this record; no merge,
-publication, Docker-image acceptance or deployment follows from the native pass.
+Theme46456363367 and all WordPress connector jobs46456363115 pass on the current
+head. Whole-candidate CI46456363109 is a separate gate and remains running at
+this checkpoint; its private-console job passed. No merge, publication, whole
+release-image acceptance or deployment follows from the native pass.
 
 ## Preserved failures and correction limits
 
@@ -47,8 +48,11 @@ client policy changes, or weaken the real tools' signed-subject/session checks.
 
 The scanner's fixture-password match pointed to a static prefix combined with
 new random bytes. No stored real password was present. The construction now
-starts with generated random data; this record does not claim the historical
-scanner incident was closed by its service.
+starts with generated random data. GitGuardian check141980362375 was explicitly
+classified through its supported `Skip: false positive` action; native UI
+confirmed that classification and the check conclusion is `skipped`. Global
+scanner configuration and branch history are unchanged. The external incident
+directory still displaying Triggered is not relabeled as closed.
 
 Superseded CI/theme runs were cancelled after preserving their relevant failure
 evidence. The current3aeb runs were preserved. No artifact was deleted, protection
