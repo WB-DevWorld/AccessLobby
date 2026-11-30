@@ -2,7 +2,9 @@
 
 Continue the existing deployment under the owner's standing authorization. The scope is to finalize the available AccessLobby setup. A separate production target is deferred.
 
-- [Current-runtime Cursor continuation](cursor-batch-03.md)
+- [Current post-activation Cursor continuation](cursor-batch-04.md)
+- [Native operator tooling qualification](../qa/readiness-operator-tools-2026-11-30/README.md)
+- [Prior current-runtime Cursor batch](cursor-batch-03.md)
 - [Selected-release coordinated rollout batch](cursor-batch-02.md)
 - [Exact release and rollback disposition](../releases/production-readiness-selected-2026-11-28.json)
 - [Qualified release evidence](../qa/production-readiness-2026-11-28/README.md)
@@ -22,7 +24,7 @@ The implementation covers account/organization actions, application review and a
 
 Actual deployment and affected signed-in journeys, the coordinated IAM/helper transition, human MFA and independent recovery, off-host scheduled recovery and monitoring response remain separate acceptance gates. Existing mail, DNS, WordPress, owner grants and historical qualified results retain their recorded scope. Keep legitimate newer user activity.
 
-Batch03 continues the current8f runtime's private operator lanes. Batch02 governs the selected00f coordinated rollout after its actual prerequisites pass. [Batch01](cursor-batch-01.md) is historical preparation; it does not supersede either batch. A blocked prerequisite stops only its dependent lane.
+Batch04 continues the current8f runtime after Cursor's accepted private activation and the separate consumer callback failure; it preserves batch03 and avoids repeating that activation. Batch02 governs the selected00f coordinated rollout after its actual prerequisites pass. [Batch01](cursor-batch-01.md) is historical preparation; it does not supersede the current batches. A blocked prerequisite stops only its dependent lane.
 
 ## Continuation evidence
 

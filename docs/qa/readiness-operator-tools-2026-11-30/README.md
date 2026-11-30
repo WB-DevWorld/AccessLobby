@@ -1,0 +1,76 @@
+# Native operator tooling and IAM input continuation — 30 November 2026
+
+Candidate: PR101, exact source `3aeb1e54aaa44499745f36275f31b7a35836dc44`,
+tree `eb6cb7f9b92ca5ff677d12fb430d15188bbda7d2`. The candidate is not a new
+selected or deployed release. Current selected coordinated source remains00f143a;
+Cursor's last reported API/web runtime remains8f63578 with IAM26.7.4.
+
+## Completed source and qualification work
+
+| Area | Observed result | Evidence |
+|---|---|---|
+| Activation response handling | Empty native201/204 responses are consumed safely; JSON rejection is awaited before logout/cleanup. | Three focused response-lifecycle tests; original failing run46450414716 retained. |
+| Native administrator fixtures | Both owned engines issue full native tokens with signed subject/session claims using the actual client-prefixed setting and standard basic scope. Live token guards are unchanged. |53 component tests, including signed missing-subject/session refusal; native fixture configuration is explicit in reports. |
+| Activation, selected26.8.2 | PASS, nine native checks: genuine default worker/DNS/IAM readback, one activation commit, repeat-success no-op, changed-authority refusal, helper mismatch refusal,60-second owned-session refresh and cleanup. | [Selected report](native-activation-selected.json). |
+| Activation, legacy26.7.4 | PASS, the same nine native checks against the legacy immutable API/IAM pair. | [Legacy report](native-activation-legacy.json). |
+| Recovery, selected26.8.2 | PASS, ten checks: genuine owned verification, real CLI, contact/subject/peer refusal, one loopback delivery, no resend, preserved policy/credentials, native UPDATE_PASSWORD form, caller session cleanup. | [Selected report](native-recovery-selected.json). |
+| Recovery, legacy26.7.4 | PASS, the same ten checks against the actual legacy IAM. | [Legacy report](native-recovery-legacy.json). |
+| Existing-object inspection | PASS,19 actual TLS/signature/streaming/no-write/budget/privacy/change/truncation checks in an owned fixture. | [Inspection report](native-offhost-inspection.json). |
+| Report boundary | PASS in the same exact-source native workflow. | Run46456363142, job141980348618. |
+| Original IAM inputs | All118 locked packages acquired and rehashed;125 published context files verified; the independent shell fence validates all117 runtime packages.45,099,874 package bytes. | [Local results and retained failures](local-qualification.json). Context manifest SHA256`ed2121bd1e300a691cb073398d20767a0844a8d825adcd281f48f9965c31e9c5`. |
+| Acquisition failure handling | Safe HTTP categories and archive stages are retained in logs/manifests. Transient responses get up to five attempts within the unchanged480-second bundle deadline;401/403/404 refuse immediately. |48 source-build guard tests pass; one Docker-only local skip. All build/publication workflows retain preparation evidence before Docker. |
+
+Native workflow: [46456363142](https://github.com/WB-DevWorld/AccessLobby/actions/runs/46456363142).
+All six jobs passed. Each retained ZIP was independently downloaded and matched
+to its GitHub-reported SHA256 before the source-bound JSON was retained here.
+The reports identify the exact immutable runtime pairs and successful cleanup.
+
+Whole-candidate CI46456363109, theme46456363367 and WordPress46456363115 are
+separate gates. They were still running at preparation of this record; no merge,
+publication, Docker-image acceptance or deployment follows from the native pass.
+
+## Preserved failures and correction limits
+
+The first activation fixture parsed an empty creation response as JSON and let
+that rejected parser escape during asynchronous logout. A later native run
+correctly refused missing signed subjects. The initial fixture token-mode
+change used an incorrect unprefixed attribute; pinned upstream
+`models/Constants.java` defines `client.use.lightweight.access.token.enabled`.
+The corrected fixture requires the actual existing property before writing it.
+Earlier failed reports remain failures; they are not relabeled as passes.
+
+The source archive at pinned upstream commit e514445f confirms that native
+admin-cli is created directly and enables lightweight access tokens. The owned
+fixture explicitly requests full tokens and attaches the standard basic mapper.
+This does not establish a conforming live human token, authorize live master
+client policy changes, or weaken the real tools' signed-subject/session checks.
+
+The scanner's fixture-password match pointed to a static prefix combined with
+new random bytes. No stored real password was present. The construction now
+starts with generated random data; this record does not claim the historical
+scanner incident was closed by its service.
+
+Superseded CI/theme runs were cancelled after preserving their relevant failure
+evidence. The current3aeb runs were preserved. No artifact was deleted, protection
+removed, or published/live image changed.
+
+## Live acceptance and restart point
+
+Cursor evidencea0f7ff1 establishes the existing private activation succeeded
+once at14:36:49UTC, with the same client/registry and temporary-client cleanup.
+The separate b001 HTTPS consumer is deployed but its genuine callback returned502
+without a local account/session. App activation does not grant a person entry.
+The canonical task/dependency ledger now records those separate outcomes rather
+than continuing to call that activation queued.
+
+Use [Cursor batch04](../../production-readiness/cursor-batch-04.md) for exact
+consumer admission, fresh session/history, audit CSV, real-inbox two-cycle
+recovery, existing-provider inspection and private-console browser acceptance.
+Preserve the earlier batches and accepted evidence. The batch has been prepared;
+it has not been sent to or executed by Cursor through this session.
+
+Actual provider objects/scheduled execution, matching-format isolated restore,
+monitoring delivery/response, live human recovery, final current-candidate
+build/release selection and affected live flows remain unaccepted. Production
+remains **NO-GO**. Native loopback email/form evidence is not a completed real
+password recovery, and a downloaded object hash is not proof of backup capture.

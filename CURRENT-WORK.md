@@ -1,3 +1,21 @@
+## 30 November continuation — qualified operator tooling, no live promotion
+
+PR101 source `3aeb1e54aaa44499745f36275f31b7a35836dc44` passes all six jobs
+of native tools run46456363142: actual legacy/selected activation and recovery,
+read-only backup inspection, and report safety.53 focused component tests pass;
+48 source-build guard tests pass with one local Docker-only skip. All118 original
+IAM package inputs and the117-package runtime fence pass locally. Whole-candidate
+CI/theme/WordPress are still separate running gates; selected/live pins are unchanged.
+
+[Exact evidence](docs/qa/readiness-operator-tools-2026-11-30/README.md) preserves
+original failures and source-bound native reports. The canonical task record now
+accepts Cursor's actual completed activationa0f7ff1 and separately records the
+consumer callback502. [New bounded Cursor batch04](docs/production-readiness/cursor-batch-04.md)
+continues genuine consumer admission, session/history/audit actions, delivered
+recovery, existing-provider inspection and private-console acceptance. It is
+prepared, not transmitted or executed here. The prior batch03 is unchanged.
+Production remains NO-GO; no new image or live setting was selected or deployed.
+
 ## 30 November — actual mixed-runtime qualification closed
 
 Exact diagnostic105b69c8/run46424193758/job141866806236 passed8/8 real native controls plus cleanup on immutable8f API/26.7.4 IAM/selected00f consumer. Root downloaded and hash-verified artifact15381670305 and its report; independent evidence closurePASS_WITH_SCOPE. Actual native confirmation, independentSID survival, API stop/restart,35/91-second grace boundaries and same-cookie300-second expiry were observed. Original three failures remain retained; incomplete fixture profile was corrected normally and original logout timeout cause remains unproved. [Scoped qualification](docs/qa/production-readiness-2026-11-28/mixed-native-qualification-2026-11-30.json).

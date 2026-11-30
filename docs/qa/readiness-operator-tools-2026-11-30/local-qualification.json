@@ -1,0 +1,56 @@
+{
+  "contract": "accesslobby.operator-tools-local-qualification.v1",
+  "validatedAgainstSource": "3aeb1e54aaa44499745f36275f31b7a35836dc44",
+  "localComponentTests": {
+    "nativeOperatorTools": {
+      "passed": 53,
+      "failed": 0,
+      "skipped": 0
+    },
+    "sourceBuildGuards": {
+      "passed": 48,
+      "failed": 0,
+      "skipped": 1,
+      "skipReason": "Docker is not installed in this workspace"
+    }
+  },
+  "originalInputContext": {
+    "manifestSha256": "ed2121bd1e300a691cb073398d20767a0844a8d825adcd281f48f9965c31e9c5",
+    "runtimePackages": 117,
+    "builderPackages": 1,
+    "packageBytes": 45099874,
+    "publishedFilesRehashed": 125,
+    "runtimeBuildFencePassed": true,
+    "pinsChanged": false,
+    "tlsVerificationDisabled": false,
+    "dockerBuildAccepted": false
+  },
+  "scope": {
+    "liveChanges": false,
+    "productionReady": false,
+    "realInboxRecoveryTested": false,
+    "currentProviderBackupOrRestoreTested": false
+  },
+  "retainedFailures": [
+    {
+      "source": "b72bbaa9ec89b9061e1bdb7c38b90ecfadf490e6",
+      "run": 46450414716,
+      "failure": "empty_201_parsed_as_json_and_unhandled_during_logout"
+    },
+    {
+      "source": "f1a3e9ce4cf42cfa13ef96a6cef44615dbf3791a",
+      "run": 46454029244,
+      "failure": "native_admin_token_missing_required_signed_subject"
+    },
+    {
+      "source": "f057e78e9f457ee009fc1419b76ed8a5c2c28431",
+      "run": 46455182504,
+      "failure": "native_admin_subject_mapper_not_attached_in_fixture"
+    },
+    {
+      "source": "07dd59a28fd85ad4980f5c518b462ac3a6c37d78",
+      "run": 46455830952,
+      "failure": "incorrect_fixture_attribute_name_confirmed_by_retained_subject_absence"
+    }
+  ]
+}
