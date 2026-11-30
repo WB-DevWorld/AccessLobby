@@ -1,0 +1,106 @@
+{
+  "contract": "accesslobby.current-runtime-operator-continuation.v1",
+  "asOf": "2026-11-30T11:59:25Z",
+  "qualificationSource": "6f857864360f679a3d0207fcbe6a3999bb8ce60d",
+  "evidenceAuthority": "Committed Cursor operator report, read and reconciled by coordinator; no coordinator protected-host execution",
+  "priorCanonicalHandoff": "f437f9f6740ca6b2f22ff525bae74aa263967afd",
+  "selectedRuntimeSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "reportedLiveSource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+  "runtimeImagesChanged": false,
+  "lastKnownEngine": {
+    "version": "26.7.4",
+    "basis": "Previously reported engine; Cursor reports IAM unchanged. Require exact private version/image readback before choosing helper."
+  },
+  "privateIam": {
+    "source": "3ac2df7db0131b7f5c9fedce7b6b574d5b1f3891",
+    "metadata": "PASS_REPORTED",
+    "protectedMaterialization": "PASS_REPORTED",
+    "storeUnchanged": true,
+    "render": "PASS_REPORTED",
+    "companion": "RUNNING_LOOPBACK_ONLY_REPORTED",
+    "trustedLoopbackTls": "PASS_REPORTED",
+    "canonicalAdminStatus": 302,
+    "masterBrowser": "NOT_RUN",
+    "publicAdminMasterHealthMetrics": 404,
+    "publicDiscovery": 200
+  },
+  "application": {
+    "id": "6960062a-794d-4fb5-8f7b-7b5742149a82",
+    "clientId": "al-qual-consumer",
+    "reviewReference": "QUAL-REVIEW-20261130",
+    "reviewedAt": "2026-11-30T11:28:59Z",
+    "independentReview": "PASS_REPORTED",
+    "jobId": "9057fab6-36be-4ece-a58b-85fd8666f72b",
+    "queuedAt": "2026-11-30T11:29:34Z",
+    "jobStatus": "queued",
+    "attempt": 0,
+    "lastError": null,
+    "retryable": false,
+    "registryStatus": "requested",
+    "active": false,
+    "directCliResult": "Refused missing IAM_PROVISIONING_TOKEN before mutation; direct provision-app does not consume the queued activation job",
+    "consumerDeployed": false
+  },
+  "credentialProcedure": {
+    "currentHelperSource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+    "currentHelperBlob": "4eb754e998a04bcc14e855a28f4ee470a5695f21",
+    "currentHelperSha256": "09763070a9b773668fd03ed97afe6aca1effafd95b1b16dca688336f5c2b4c13",
+    "laterHelperSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+    "laterHelperSha256": "27e4b38b20294b186e9eec99db04d93498923a0c76055adf30a395df8a88170a",
+    "helperProfilesInterchangeable": false,
+    "workerAndProvisionerByteIdenticalAcrossSources": true,
+    "temporaryTokenSeconds": 90,
+    "refreshTokenAllowed": false,
+    "permanentPublicApiCredentialRequired": false,
+    "queuedBrowserExpiryInvalidatesJob": false,
+    "queuedAgeTimeout": false,
+    "leaseStartsOnClaim": true,
+    "helperIncludedInApiImage": false,
+    "readonlyHelperMount": "/app/infra/scripts/private-client-token.mjs",
+    "newProcedureExecuted": false
+  },
+  "recovery": {
+    "user": "al-qual-jane",
+    "approvedInbox": "jane@cetechbpa.com",
+    "publicResetAllowed": false,
+    "requiredActionEnabled": true,
+    "requiredActionDefault": false,
+    "messageSent": false,
+    "originalBlocker": "No protected historical fixture password reference",
+    "supportedNextProcedure": "Two genuine delivered targeted UPDATE_PASSWORD cycles: establish protectedP0 baseline, then prove P0 denial/P1 success and stable identity. First cycle does not prove unknown original-password denial.",
+    "newProcedureExecuted": false
+  },
+  "backups": {
+    "configuredSchedules": 3,
+    "configuredRetention": 30,
+    "destinationPresent": true,
+    "credentialFieldsPresent": true,
+    "scheduledExecutionProof": false,
+    "destinationCredentialsUsed": false,
+    "scopedObjectsListed": false,
+    "downloaded": false,
+    "restored": false,
+    "formatVerified": false,
+    "newRunnerInstalled": false,
+    "legacyAndCmsFormatsInterchangeable": false
+  },
+  "monitoring": {
+    "notificationConfigured": false,
+    "testSent": false,
+    "approvedDestination": "PENDING_OWNER_TEXT_REPLY"
+  },
+  "mixedConsumer": {
+    "contractCompatibility": "SOURCE_INFERENCE_ONLY",
+    "exactMixedRuntimeQualified": false,
+    "newConsumerDeploymentAllowedByThisRecord": false,
+    "inMemoryFixture": true
+  },
+  "scope": {
+    "noCoordinatorLiveChanges": true,
+    "productionReady": false,
+    "productionPromoted": false,
+    "selectedHostRolloutAccepted": false,
+    "acceptedHistoricalResultsPreserved": true
+  },
+  "nextBatch": "docs/production-readiness/cursor-batch-03.md"
+}

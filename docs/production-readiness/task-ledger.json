@@ -79,18 +79,21 @@
       "code_result": "PASS: PR91 merged reviewed exact tree",
       "ci_result": "PASS: 15 head checks; 16 main check records",
       "artifact_identity": "docs/releases/production-readiness-selected-2026-11-28.json",
-      "environment_result": "NOT RUN: newly delivered affected features",
+      "environment_result": "PARTIAL current8f record/independent review/queue observed; new selected-release readiness features remain unrun.",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Read existing requested app readiness before review, after review and after actual worker result; never call stored proof/review state current health or activation.",
-      "active_worker_interval_ids": [],
+      "next_action": "Read app/job status after real worker execution; retain actual current-runtime scope and do not call a queue active.",
+      "active_worker_interval_ids": [
+        "cursor-20261130-independent-review-and-queue"
+      ],
       "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
         "OWNER_SESSION"
       ],
-      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution."
+      "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
+      "latest_environment_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json"
     },
     {
       "id": "R1.04",
@@ -319,17 +322,21 @@
       "code_result": "PASS (local scope): Native delivered-action/reset/reuse/expiry fixture plus signed-out help. Actual existing-inbox recovery remains Cursor work.",
       "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
-      "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
+      "environment_result": "BLOCKED_REPORTED before any mail because historical fixture password reference absent; two delivered cycles are now documented, not executed.",
       "observation": "Exact-source genuine reset, old-password refusal, same-person login, replay/expiry refusal and private delivered action with public reset disabled PASS in owned native CI. Actual existing-inbox recovery remains Cursor lane.",
       "remaining_defect": null,
-      "next_action": "Recover existing al-qual-jane through genuine delivered mail; old/new credential and durable identity continuity, one-use/expiry and supported targeted action. Do not repeat accepted unrelated Join.",
+      "next_action": "Cursor: use authorized native targeted action mail to establish protectedP0, then genuine second cycle P0 denial/P1 success, same identity/map and consumed-link refusal. Preserve public-reset/verification/SMTP policies.",
       "active_worker_interval_ids": [
         "native-human-fix-43",
         "native-human-password-continuation-47",
         "native-expiry-adapter-49",
         "native-reset-binding-56",
         "native-human-complete-64",
-        "native-dist-sharing-67"
+        "native-dist-sharing-67",
+        "cursor-20261130-private-iam-recovery-backup",
+        "nov30-private-recovery-backup-route-review",
+        "root-20261130-runtime-handoff-reconciliation",
+        "nov30-batch03-recovery-backup-procedure-review"
       ],
       "work_state": "source_qualified_host_pending",
       "delivery_state": "NATIVE_CI_QUALIFIED_HOST_PENDING",
@@ -340,7 +347,8 @@
         "HOST_ROUTE"
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
-      "qualified_release_evidence": "#/selected_source_evidence"
+      "qualified_release_evidence": "#/selected_source_evidence",
+      "latest_environment_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json"
     },
     {
       "id": "R2.03",
@@ -530,10 +538,10 @@
       "code_result": "PASS scoped source: selected private-IAM/certificate tools; manager/diagnostic pair byte-equivalent to qualified3ac pair.",
       "ci_result": "PASS actual main private-iam-console141297002863 and manager-source fixture; passing archive hash/read verified46249838890. Real host route remains open.",
       "artifact_identity": null,
-      "environment_result": "NOT RUN",
+      "environment_result": "PARTIAL_PASS_REPORTED: metadata/materialization/store unchanged/render/loopback-only companion/trusted TLS/public denials. Genuine master browser/SSH-CONNECT remains NOT RUN.",
       "observation": null,
-      "remaining_defect": "Actual protected-host private route and genuine authorized browser acceptance not observed",
-      "next_action": "Cursor: use selected exact tool bundle and host metadata guards, then qualify actual certificate materialization/private companion/canonical trusted browser/master controls/logout/public denials; retain refusal if host prerequisites fail.",
+      "remaining_defect": "Actual genuine master-browser/SSH-CONNECT route remains unaccepted; earlier manager/materialization/loopback blockers are resolved in the reported current runtime.",
+      "next_action": "Reuse accepted protected pair/companion and exact8f browser runbook; finish existing admin authentication, trusted canonical controls/logout/public denials without recreating accepted setup.",
       "active_worker_interval_ids": [
         "root-final00f-private-fixture-triage",
         "final00f-private-browser-failure-source-triage",
@@ -543,14 +551,19 @@
         "root-second-observer-execution",
         "private-browser-second-observer-review",
         "private-browser-observer-getter-closure-author",
-        "private-browser-observer-getter-closure-review"
+        "private-browser-observer-getter-closure-review",
+        "cursor-20261130-private-iam-recovery-backup",
+        "nov30-private-recovery-backup-route-review",
+        "root-20261130-runtime-handoff-reconciliation",
+        "nov30-batch03-recovery-backup-procedure-review"
       ],
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
         "HOST_ROUTE"
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
-      "delivery_state": "NATIVE_CI_QUALIFIED_HOST_PENDING"
+      "delivery_state": "NATIVE_CI_QUALIFIED_HOST_PENDING",
+      "latest_environment_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json"
     },
     {
       "id": "R2.10",
@@ -621,11 +634,16 @@
       "code_result": "PASS (local scope): Current independent-review authority at transaction completion, no activation implied by approval; local regressions pass.",
       "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
-      "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
+      "environment_result": "PASS_REPORTED current8f independent approved review QUAL-REVIEW-20261130 at11:28:59Z; configuration/current-authority negative acceptance and selected-release scope remain separate.",
       "observation": "Current independent-review authority at transaction completion, no activation implied by approval; local regressions pass.",
       "remaining_defect": null,
-      "next_action": "A current authorized reviewer different from requester reviews the exact existing proof-verified request, with one native auditable decision and no self-review or SQL write.",
-      "active_worker_interval_ids": [],
+      "next_action": "Preserve this approval and current job; recheck current generations through worker. Do not reapprove merely because old browser bearer expired.",
+      "active_worker_interval_ids": [
+        "cursor-20261130-independent-review-and-queue",
+        "nov30-queued-authority-and-helper-layout-review",
+        "nov30-versioned-activation-route-review",
+        "root-20261130-runtime-handoff-reconciliation"
+      ],
       "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
@@ -634,7 +652,8 @@
         "OWNER_SESSION"
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
-      "qualified_release_evidence": "#/selected_source_evidence"
+      "qualified_release_evidence": "#/selected_source_evidence",
+      "latest_environment_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json"
     },
     {
       "id": "R3.03",
@@ -649,11 +668,17 @@
       "code_result": "PASS (local scope): Retained private worker rechecks plus verified actor fences on queue/retry; actual host worker remains unrun.",
       "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
-      "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
+      "environment_result": "QUEUE_PASS_REPORTED only: job9057fab6 remainsqueued/attempt0. DirectCLI refused before token/IAM mutation; activation NOT RUN.",
       "observation": "Retained private worker rechecks plus verified actor fences on queue/retry; actual host worker remains unrun.",
       "remaining_defect": null,
-      "next_action": "Queue/execute supported private activation; record lease/retry authority, fresh DNS and exact IAM readback before active registry status, preserve failures and remove only owned temporary worker credentials.",
-      "active_worker_interval_ids": [],
+      "next_action": "Invoke existing --job/--token-stdin worker or supported withScopedClientToken callback using exact8f helper on confirmed26.7.4; capture success/app linkage/native readback and temporary-client/admin-session cleanup.",
+      "active_worker_interval_ids": [
+        "cursor-20261130-independent-review-and-queue",
+        "nov30-queued-authority-and-helper-layout-review",
+        "nov30-versioned-activation-route-review",
+        "root-20261130-runtime-handoff-reconciliation",
+        "nov30-batch03-activation-procedure-review"
+      ],
       "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
@@ -663,7 +688,8 @@
         "HOST_ROUTE"
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
-      "qualified_release_evidence": "#/selected_source_evidence"
+      "qualified_release_evidence": "#/selected_source_evidence",
+      "latest_environment_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json"
     },
     {
       "id": "R3.04",
@@ -682,7 +708,12 @@
       "observation": "Proof-verified requested disposable app retained from20595397; independent review/activation/separate route not yet performed.",
       "remaining_defect": null,
       "next_action": "Deploy newly selected digest to the separate existing DNS route with admission required; real Code+PKCE/durable mapping/admission/resource denial, exact callbacks and unchanged existing Enben/reference services.",
-      "active_worker_interval_ids": [],
+      "active_worker_interval_ids": [
+        "nov30-mixed-profile-compatibility-review",
+        "nov30-mixed-native-cleanup-provenance-review",
+        "nov30-mixed-native-harness-author",
+        "nov30-mixed-native-protocol-review"
+      ],
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
         "RELEASE_SELECTED",
@@ -822,7 +853,11 @@
       "observation": "Historical real 90.131-second outage/control/cold-restart result is retained; selected-source required outage fixture passed in CI. Actual newly participating host portal/reference sessions remain unaccepted.",
       "remaining_defect": null,
       "next_action": "Retain accepted WordPress signed logout/isolation and selected-source real outage/deadline fixture proof; qualify newly participating host portal/reference paths with valid independent controls. Do not repeat accepted CI without an observed defect or changed source.",
-      "active_worker_interval_ids": [],
+      "active_worker_interval_ids": [
+        "nov30-mixed-profile-compatibility-review",
+        "nov30-mixed-native-harness-author",
+        "nov30-mixed-native-protocol-review"
+      ],
       "work_state": "source_qualified_host_pending",
       "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -1424,12 +1459,16 @@
       "code_result": "PASS source/native-fixture scope: protected encrypted backup/readback/retention machinery and systemd units are qualified; selected-source native PostgreSQL two-store recovery passed. Actual authorized off-host service, schedules, retention and independent key access remain unobserved.",
       "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
-      "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
+      "environment_result": "PREPARATION_ONLY:3 schedules/30copies/existing destination/encryption fields present; no execution/object/fullGET/restore proof.",
       "observation": "Historical20 local TLS/crypto fixtures remain scoped. Selected-source native recovery used real dumps, new-store restores and rollback restores with matching inventories and cleanup. No actual host, OVH service, timer or retention outcome is inferred.",
       "remaining_defect": null,
-      "next_action": "Inspect existing schedules first; install qualified scoped identity/IAM/config jobs only after manual full readback and independent recovery. Observe actual timer-triggered success/retention/failure, protected keys and independent access; no competing Dokploy job.",
+      "next_action": "Use existing configured credential for scoped listing/fullGET/private access and matching current Dokploy format/restore before changing schedules or installing competing jobs.",
       "active_worker_interval_ids": [
-        "final-independent-recovery-workstation-route-review"
+        "final-independent-recovery-workstation-route-review",
+        "cursor-20261130-private-iam-recovery-backup",
+        "nov30-private-recovery-backup-route-review",
+        "root-20261130-runtime-handoff-reconciliation",
+        "nov30-batch03-recovery-backup-procedure-review"
       ],
       "work_state": "source_qualified_host_pending",
       "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
@@ -1442,7 +1481,8 @@
         "RECOVERY_KEY"
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
-      "qualified_release_evidence": "#/selected_source_evidence"
+      "qualified_release_evidence": "#/selected_source_evidence",
+      "latest_environment_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json"
     },
     {
       "id": "R5.05",
@@ -1457,10 +1497,10 @@
       "code_result": "PASS selected-source native fixture: real IAM/identity dumps, two new-store restores and two rollback-store restores matched inventories; fresh native authentication and cleanup passed. Host/off-host recovery remains unaccepted.",
       "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
-      "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
+      "environment_result": "NOT RUN actual legacy offhost corresponding-store restore; format/key custody/isolated target need inspection.",
       "observation": "Selected-source native artifact15303647202/producer141287077079 was read and hash verified by reader46249838890. Isolated quiesce-to-fresh-identity recovery measured39.764 seconds; historical30.713-second proof remains a separate earlier-source result. Neither is a production RTO.",
       "remaining_defect": null,
-      "next_action": "Download/decrypt actual corresponding host backups into isolated nonpublic stores, verify links/operators/client/history and genuine login with actual measured recovery. No live overwrite; CI storage is an isolated TLS fixture.",
+      "next_action": "Identify current Dokploy legacy format/version; restore real corresponding IAM/identity plus control-plane archives only through matching supported tools on new isolated targets, with inventories/login/capture-window evidence.",
       "active_worker_interval_ids": [
         "native-db-recovery-55",
         "native-db-recovery-review-59",
@@ -1473,7 +1513,9 @@
         "/root/iam_vulnerability_patch-candidate-01",
         "root-final-artifact-reader-design",
         "root-final-publication-evidence-reader",
-        "final-independent-recovery-workstation-route-review"
+        "final-independent-recovery-workstation-route-review",
+        "nov30-private-recovery-backup-route-review",
+        "nov30-batch03-recovery-backup-procedure-review"
       ],
       "delivery_state": "NATIVE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -1484,7 +1526,8 @@
         "RECOVERY_KEY"
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
-      "qualified_release_evidence": "#/selected_source_evidence"
+      "qualified_release_evidence": "#/selected_source_evidence",
+      "latest_environment_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json"
     },
     {
       "id": "R5.06",
@@ -1563,11 +1606,14 @@
       "code_result": "PASS (local scope): Least-privilege local/external monitoring, fixed aggregates and approved-only alerts; actual schedule/delivery/response pending Cursor.",
       "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
-      "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
+      "environment_result": "NOT RUN: no notification destination/approved route, actual delivered alert or response.",
       "observation": "Least-privilege local/external monitoring, fixed aggregates and approved-only alerts; actual schedule/delivery/response pending Cursor.",
       "remaining_defect": null,
-      "next_action": "Install qualified least-privilege monitoring, confirm actual IAM schema/events and source/container binding, exercise owned failure/recovery/approved delivery plus human response; actual scheduled independent host probe covers host loss.",
-      "active_worker_interval_ids": [],
+      "next_action": "Continue diagnostics; use only an explicitly approved destination after owner reply, prove actual schema/least-privilege compatibility and delivery/response. No silent default.",
+      "active_worker_interval_ids": [
+        "cursor-20261130-private-iam-recovery-backup",
+        "root-20261130-runtime-handoff-reconciliation"
+      ],
       "work_state": "source_qualified_host_pending",
       "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -1579,7 +1625,8 @@
         "INDEPENDENT_MONITOR_HOST"
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
-      "qualified_release_evidence": "#/selected_source_evidence"
+      "qualified_release_evidence": "#/selected_source_evidence",
+      "latest_environment_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json"
     },
     {
       "id": "R5.09",
@@ -1768,7 +1815,9 @@
         "final-reader-publisher2-review",
         "final-published-digest-source-projection-review",
         "final-handoff-application-scope-review",
-        "final-handoff-consistency-workflow-review"
+        "final-handoff-consistency-workflow-review",
+        "nov30-mixed-native-cleanup-provenance-review",
+        "nov30-mixed-native-protocol-review"
       ],
       "delivery_state": "SOURCE_REVIEW_AND_BOUND_DELTAS_QUALIFIED",
       "state_scope": "Finite independent source review and closed correction deltas; actual host/human acceptance is separate",
@@ -2086,7 +2135,10 @@
         "final-publication-github-read-triage-author",
         "final-publication-github-read-observer-review",
         "root-published-provenance-rerun-bounded",
-        "final-reader-publisher2-author"
+        "final-reader-publisher2-author",
+        "nov30-mixed-native-cleanup-provenance-review",
+        "nov30-mixed-native-harness-author",
+        "nov30-mixed-native-protocol-review"
       ],
       "delivery_state": "SOURCE_CORRECTIONS_QUALIFIED_HOST_VALIDATION_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2138,10 +2190,10 @@
       "code_result": "Current source/evidence/selection/runbooks/clock/task handoff reconciled; original historical proof remains source-bound.",
       "ci_result": "PASS prior immutable handoffc7c91027 check46251262911/job141309783746, plus selected runtime/source/native/published evidence. This ledger correction requires its own scoped reconciliation check and does not inherit a check result for changed documentation.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
-      "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
+      "environment_result": "New committed current-runtime operator evidence6f857864 reconciled; source/runtime/queue/browser/backup distinctions preserved.",
       "observation": "Current five source dependencies and43 task descriptions reconciled to accepted00f qualification; stale fields preserved as explicit history. Requirements matrix links corrected and current review-enforcement gap positively observed.",
       "remaining_defect": null,
-      "next_action": "Keep umbrella issues open; integrate Cursor's actual affected host outcomes and close only full accepted gates.",
+      "next_action": "Integrate actual subsequent Cursor outcomes without overwriting selected-release qualification or closing incomplete umbrella gates.",
       "active_worker_interval_ids": [
         "root-0001",
         "stale-form-remedy-36",
@@ -2180,7 +2232,14 @@
         "/root/handoff_consistency_review-continuation-20261129T185813Z",
         "/root/handoff_consistency_review-continuation-20261129T190110Z",
         "/root-0372",
-        "/root-continuation-publication-20261129T190446Z"
+        "/root-continuation-publication-20261129T190446Z",
+        "nov30-mixed-profile-compatibility-review",
+        "nov30-private-recovery-backup-route-review",
+        "nov30-queued-authority-and-helper-layout-review",
+        "nov30-versioned-activation-route-review",
+        "root-20261130-runtime-handoff-reconciliation",
+        "nov30-batch03-activation-procedure-review",
+        "nov30-batch03-recovery-backup-procedure-review"
       ],
       "delivery_state": "SOURCE_AND_HANDOFF_RECONCILED_ENVIRONMENT_GATES_OPEN",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2189,7 +2248,8 @@
         "FINAL_EVIDENCE"
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
-      "qualified_release_evidence": "#/selected_source_evidence"
+      "qualified_release_evidence": "#/selected_source_evidence",
+      "latest_environment_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json"
     },
     {
       "id": "R6.10",
@@ -2314,7 +2374,8 @@
         "/root/handoff_consistency_review-continuation-20261129T185813Z",
         "/root/handoff_consistency_review-continuation-20261129T190110Z",
         "/root-0372",
-        "/root-continuation-publication-20261129T190446Z"
+        "/root-continuation-publication-20261129T190446Z",
+        "root-20261130-runtime-handoff-reconciliation"
       ],
       "delivery_state": "QUALIFIED_SOURCE_HANDOFF_COMPLETE_ACTUAL_OPERATIONS_GATES_OPEN",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2326,7 +2387,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-29T19:11:34Z",
+  "as_of": "2026-11-30T12:11:31Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -2396,7 +2457,7 @@
       "health": "Direct HTTPS live/ready200; source/status only; no protected image/configuration or feature acceptance",
       "root_changes": false
     },
-    "cursor_qualification_head": "20595397a8c9e0bd97462d36ba7ed3aed76acbf4",
+    "cursor_qualification_head": "6f857864360f679a3d0207fcbe6a3999bb8ce60d",
     "historic_resolved_published_failures": [
       {
         "source": "92efd83a71f089f21b32117d542f3f89ea105e73",
@@ -2506,7 +2567,7 @@
       "current_gate_authority": false,
       "interpretation": "Historical PR96 preparation/head checkpoint before final-main publication. Pending/false fields are retained as history; selected00f final-source publication/audit later passed in current_successor."
     },
-    "as_of": "2026-11-29T19:11:34Z",
+    "as_of": "2026-11-30T12:11:31Z",
     "historic_qualified_source": {
       "sha": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
       "tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
@@ -2546,6 +2607,15 @@
       "prepared_required_count": 1,
       "reason": "GitHub account verification required before saving; API readback still0",
       "evidence": "docs/qa/production-readiness-2026-11-28/repository-review-policy-2026-11-29.json"
+    },
+    "current_execution_batch": "docs/production-readiness/cursor-batch-03.md",
+    "selected_release_batch": "docs/production-readiness/cursor-batch-02.md",
+    "current_runtime_continuation_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json",
+    "current_runtime_scope": "Preserve8f while completing version-matched current private-worker/browser/recovery/backup lanes; no selected00f rollout inferred.",
+    "alert_destination_approval": {
+      "result": "PENDING_OWNER_REPLY",
+      "question": "Which existing inbox/private route receives operational test alerts?",
+      "defaultSubmitted": false
     }
   },
   "execution_dependency_catalog": {
@@ -2571,7 +2641,7 @@
     },
     "CONSUMER_ROUTE": {
       "result": "NOT RUN",
-      "scope": "Existing A/TXT/product proof is accepted and the exact receipt-capable consumer image is selected. Actual independent review/activation and separate consumer deployment, callback/admission/local-resource acceptance remain unrun; in-memory fixture state is not production durability."
+      "scope": "DNS/proof and current8f independent approval/queue are accepted within recorded scope. Worker activation and consumer route remain unrun; newconsumer/oldAPI/26.7.4 exact mixed profile is not qualified, in-memory peer state is not production durability."
     },
     "DEFERRED_PRODUCTION_SCOPE": {
       "result": "DEFERRED",
@@ -2592,8 +2662,8 @@
       "evidence_source": "00f143a5683b5d70073ef3c2b0badd87951b82b1"
     },
     "HOST_ROUTE": {
-      "result": "NOT RUN",
-      "scope": "Established protected host lane is reserved to Cursor; current mission execution is unconfirmed, no new credential/host assumption."
+      "result": "PASS",
+      "scope": "Reported Cursor protected-host access for metadata/companion/inspection oncurrent8f only; no selected-release host promotion or full recovery accepted."
     },
     "HUMAN_MFA": {
       "result": "NOT RUN",
@@ -2630,12 +2700,12 @@
       "scope": "Historical OVH bucket/prefix is a lead; current scoped credential/access/scheduled success/integrity requires private observation."
     },
     "OWNER_SESSION": {
-      "result": "NOT RUN",
-      "scope": "Use existing authorized Edge profile/quiet SSO first; current active person/capabilities must be observed privately."
+      "result": "PASS",
+      "scope": "Recorded authorized nonrequester account/operator session11:26:00-11:31:54Z; not a claim that it remains authenticated. Renew normally for new browser actions; queued worker uses its own fresh private credential."
     },
     "PRIVATE_IAM": {
       "result": "BLOCKED",
-      "scope": "Selected-source private tooling and native TLS/browser fixture passed; actual manager refusal cause, host certificate/companion/canonical TLS and genuine master-browser route remain unqualified. Use the selected tool bundle; no bypass or cause inference."
+      "scope": "Native selected tooling and actual reported manager/materialization/protected pair/loopback TLS/public denials pass within scope. Genuine authorized master-browser route remains unrun; current worker requires confirmed engine-matched private credential. No bypass or full private-browser acceptance inferred."
     },
     "QUALIFIED_ROLLBACK": {
       "result": "BLOCKED",
@@ -2670,6 +2740,10 @@
     "STATUS_FIXTURE": {
       "result": "NOT RUN",
       "scope": "Existing al-fixture-status-20261128 is active; complete ownership tests before its supported status cycle."
+    },
+    "MIXED_CURRENT_CONSUMER": {
+      "result": "NOT RUN",
+      "scope": "Optional current8f API/26.7.4 native IAM/new00f consumer profile: compatible by source inspection, isolated real-image execution not yet run. Diagnosticff59545 has review findings under correction; this does not reopen already qualified00f/26.8 selected profile."
     }
   },
   "selected_source_evidence": {
