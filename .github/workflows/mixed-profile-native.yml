@@ -33,6 +33,8 @@ jobs:
           assert not subprocess.check_output(['git','status','--porcelain'],text=True).strip()
           PY
           python3 infra/scripts/project_active_clock.py docs/production-readiness/active-work.json report
+      - name: Fetch exact accepted consumer publication record
+        run: git fetch --no-tags origin f437f9f6740ca6b2f22ff525bae74aa263967afd
       - name: Install unchanged browser and inspection dependencies
         run: |
           npm install -g pnpm@11.19.0

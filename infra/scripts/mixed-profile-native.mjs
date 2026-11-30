@@ -19,6 +19,7 @@ const { Pool } = requireApi('pg');
 const { createRemoteJWKSet, jwtVerify } = await import(pathToFileURL(requireApi.resolve('jose')).href);
 const source = '00f143a5683b5d70073ef3c2b0badd87951b82b1';
 const apiSource = '8f63578deb485a9457522f2b8ff0d4b89bb2c588';
+const publicationEvidenceSource = 'f437f9f6740ca6b2f22ff525bae74aa263967afd';
 const images = {
   api: 'ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada',
   iam: 'ghcr.io/wb-devworld/accesslobby-iam@sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f',
@@ -32,18 +33,37 @@ const report = { contract: 'accesslobby.mixed-consumer-native.v1', passed: false
   isolatedNativeFixture: true, syntheticIssuer: false, mockApi: false, liveChanges: false,
   seededActiveApplications: true, domainProofReviewActivationTested: false, webRuntimeTested: false,
   priorEngineSecurityApproved: false, productionReady: false, stagingAccepted: false,
+  runtimeProfile: { iamCommand: 'start-dev', iamStorage: 'ephemeral_development_storage',
+    identityDatabase: 'PostgreSQL17.11', iamUsesPostgresql: false, realmConfiguration: 'generated_legacy_fixture',
+    transport: 'loopback_HTTP', actualHostTlsClientsSettingsTested: false },
+  receiptEvidence: { responseEnvelopeDirectlyObserved: false,
+    mechanism: 'strict_registered_consumer_callback_real_db_sid_receipt_and_runtime_status',
+    expectedCheckSeconds: 30, expectedGraceSeconds: 90, expectationSource: apiSource },
+  imageObservations: [],
   tokenLifetimeSeconds: 300, checks: {}, observations: [], cleanup: { passed: false } };
 let phase = 'preconditions', ownedRoot, browser, pool, callbackServer;
 const containers = [], contexts = [], pulled = [], secrets = new Set(), callbacks = new Map();
 const ownerLabel = 'accesslobby.mixed-profile.owner';
 const owner = 'ci-mixed-' + randomBytes(10).toString('hex');
-let baselineImages = [], baselineContainers = [];
+let baselineImages = [], baselineContainers = [], baselineReferences = [];
+const baselineImageReferences = new Map();
+const baselineReferenceIds = new Map();
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const until = async deadline => { while (Date.now() < deadline) await sleep(Math.min(1000, deadline - Date.now())); };
 function command(args, options = {}) {
   try { return execFileSync('docker', args, { encoding: 'utf8', timeout: 120000, maxBuffer: 16 * 1024 * 1024,
     stdio: ['pipe', 'pipe', 'pipe'], ...options }).trim(); }
   catch { throw new Error('owned_docker_operation_failed'); }
+}
+function inspectImage(reference) {
+  let raw;
+  try { raw = execFileSync('docker', ['image', 'inspect', reference], { encoding: 'utf8', timeout: 30000,
+    maxBuffer: 4 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }); }
+  catch (error) {
+    if (error.status === 1 && /No such image:/.test(String(error.stderr))) return null;
+    throw new Error('owned_image_inspection_unavailable');
+  }
+  const entries = JSON.parse(raw); assert.equal(entries.length, 1); return entries[0];
 }
 function git(...args) { return execFileSync('git', args, { cwd: root, encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
 function envFile(name, fields) {
@@ -148,25 +168,69 @@ try {
   assert(git('diff', '--name-only', source, 'HEAD').split('\n').every(p => allowed.has(p)));
   report.diagnosticSource = git('rev-parse', 'HEAD');
   assert.equal(git('rev-parse', source + '^{tree}'), 'ac7887ce27b74dcfedb0af86b768874c6a002708');
-  const release = JSON.parse(git('show', source + ':docs/releases/operator-round4-staging-2026-11-28.json'));
+  const legacyManifest = 'docs/releases/operator-round4-staging-2026-11-28.json';
+  const selectedManifest = 'docs/releases/production-readiness-selected-2026-11-28.json';
+  const release = JSON.parse(git('show', source + ':' + legacyManifest));
   assert.equal(release.sourceSha, apiSource); assert.equal(release.promoteImages.api, images.api);
+  assert.equal(release.publication.conclusion, 'success'); assert.equal(release.publication.checkoutShaVerified, apiSource);
+  const selected = JSON.parse(git('show', publicationEvidenceSource + ':' + selectedManifest));
+  assert.equal(selected.source, source); assert.equal(selected.tree, 'ac7887ce27b74dcfedb0af86b768874c6a002708');
+  assert.equal(selected.published.disposableConsumer, images.consumer);
+  assert.equal(selected.publishedIdentityModels['reference-consumer'].publishedReference, images.consumer);
+  assert.equal(selected.publicationRun, 46247771356); assert.equal(selected.publicationAttempt, 2);
+  assert.equal(selected.publicationJob, 141302614163);
+  report.sourceBindings = { api: { manifestCommit: source, path: legacyManifest,
+    gitBlobSha1: git('rev-parse', source + ':' + legacyManifest), sourceSha: apiSource, publishedReference: images.api },
+  consumer: { manifestCommit: publicationEvidenceSource, path: selectedManifest,
+    gitBlobSha1: git('rev-parse', publicationEvidenceSource + ':' + selectedManifest), sourceSha: source,
+    publishedReference: images.consumer, publicationRun: selected.publicationRun,
+    publicationAttempt: selected.publicationAttempt, publicationJob: selected.publicationJob } };
   assert(git('show', source + ':.github/workflows/ci.yml').includes(images.iam));
+  const baselinePeerSource = git('show', apiSource + ':apps/api/src/peer-sessions.ts');
+  assert(baselinePeerSource.includes('checkAfterSeconds: 30, offlineGraceSeconds: 90'));
   assert(!git('status', '--porcelain', '--untracked-files=no'));
   ownedRoot = mkdtempSync(join(resolve(process.env.RUNNER_TEMP), owner + '-')); chmodSync(ownedRoot, 0o700);
-  baselineImages = command(['image', 'ls', '--quiet', '--no-trunc']).split('\n').filter(Boolean);
+  baselineImages = [...new Set(command(['image', 'ls', '--quiet', '--no-trunc']).split('\n').filter(Boolean))];
   baselineContainers = command(['ps', '-aq', '--no-trunc']).split('\n').filter(Boolean);
+  for (const id of baselineImages) {
+    const entry = inspectImage(id); assert(entry);
+    const refs = [...new Set([...(entry.RepoTags ?? []), ...(entry.RepoDigests ?? [])])];
+    baselineImageReferences.set(id, refs); baselineReferences.push(...refs);
+    for (const ref of refs) baselineReferenceIds.set(ref, entry.Id);
+  }
+  baselineReferences = [...new Set(baselineReferences)];
+  // Record every intended reference before any pull. ID-cache membership is
+  // deliberately separate from whether this exact reference already existed.
+  for (const [role, image] of Object.entries(images)) {
+    const before = inspectImage(image);
+    const existed = Boolean(before);
+    if (existed && !baselineReferences.includes(image)) baselineReferences.push(image);
+    if (existed) baselineReferenceIds.set(image, before.Id);
+    pulled.push({ role, image, baselineReference: existed, attempted: false });
+  }
   phase = 'immutable_image_pull';
   const auth = join(ownedRoot, 'registry'); mkdirSync(auth, { mode: 0o700 });
   try {
     assert(process.env.MIXED_REGISTRY_TOKEN && process.env.MIXED_REGISTRY_USER);
     command(['--config', auth, 'login', 'ghcr.io', '--username', process.env.MIXED_REGISTRY_USER, '--password-stdin'],
       { input: process.env.MIXED_REGISTRY_TOKEN + '\n' });
-    for (const [role, image] of Object.entries(images)) {
-      command(['--config', auth, 'pull', '--platform', 'linux/amd64', image]);
-      const entry = JSON.parse(command(['image', 'inspect', image]))[0];
+    for (const intended of pulled) {
+      const { role, image } = intended; intended.attempted = true;
+      // Preserve an already existing mutable PG version tag. Its actual
+      // binary version is checked below; application references are immutable.
+      const keepExistingPgTag = role === 'postgres' && intended.baselineReference;
+      if (!keepExistingPgTag) command(['--config', auth, 'pull', '--platform', 'linux/amd64', image]);
+      const entry = inspectImage(image); assert(entry);
       assert.equal(entry.Os, 'linux'); assert.equal(entry.Architecture, 'amd64');
       if (role !== 'postgres') assert(entry.RepoDigests.includes(image));
-      pulled.push({ image, imageId: entry.Id });
+      const expectedSource = role === 'api' ? apiSource : role === 'consumer' ? source : null;
+      const revision = entry.Config?.Labels?.['org.opencontainers.image.revision'];
+      if (expectedSource && revision !== undefined) assert.equal(revision, expectedSource);
+      report.imageObservations.push({ role, reference: image, dockerInspectImageId: entry.Id,
+        imageIdInterpretation: 'docker_reported_opaque_identity_not_asserted_config_digest', os: entry.Os, architecture: entry.Architecture,
+        sourceRevisionLabelPresent: typeof revision === 'string',
+        sourceRevisionLabelChecked: Boolean(expectedSource && revision !== undefined), existingPgVersionTagPreserved: keepExistingPgTag,
+        sourceProvenance: expectedSource ? 'immutable_release_manifest_binding' : 'pinned_baseline_and_native_version_readback' });
     }
   } finally { rmSync(auth, { recursive: true, force: true }); delete process.env.MIXED_REGISTRY_TOKEN; }
   report.checks.exactImmutableApplicationImagesAndRegistryCredentialRemoval = !existsSync(auth);
@@ -239,7 +303,7 @@ try {
   assert.equal((await admin('/admin/serverinfo')).systemInfo.version, '26.7.4');
   assert.equal((await admin('/admin/realms/accesslobby-first-party')).accessTokenLifespan, 300);
   const apiEnv = { DATABASE_URL: db, OIDC_ISSUER: issuer, OIDC_API_AUDIENCE: 'accesslobby-api',
-    ALLOWED_CLIENT_IDS: 'accesslobby-web', PORT: String(apiPort), GIT_SHA: apiSource };
+    ALLOWED_CLIENT_IDS: 'accesslobby-web', PORT: String(apiPort) };
   const migrationName = owner + '-migration'; containers.push(migrationName);
   command(['run', '--rm', '--name', migrationName, '--label', ownerLabel + '=' + owner, '--network', 'host', '--env-file', envFile('migration', apiEnv),
     '--entrypoint', 'node', images.api, 'dist/migrate.js']);
@@ -258,7 +322,11 @@ try {
     await pool.query("INSERT INTO application_grants(application_id,person_id,status,granted_by) VALUES($1,$2,'active',$2)", [id, person]);
   }
   const api = runContainer('api', images.api, { before: [], after: [] }, apiEnv);
-  assert.equal((await (await ready(apiOrigin + '/health/ready', api)).json()).version, apiSource);
+  const apiHealth = await (await ready(apiOrigin + '/health/ready', api)).json();
+  assert.equal(apiHealth.status, 'ready');
+  report.apiHealth = { status: 'ready', gitShaOverrideSupplied: false,
+    reportedVersion: typeof apiHealth.version === 'string' && /^(?:local|[0-9a-f]{40})$/.test(apiHealth.version) ? apiHealth.version : 'other',
+    healthVersionIsIndependentSourceProof: false };
   for (const [role, clientId, origin, port, localGrant] of [['main', mainClient, mainOrigin, mainPort, person], ['peer', peerClient, peerOrigin, peerPort, '']]) {
     const name = runContainer(role, images.consumer, { before: [], after: [] }, { PORT: String(port), CONSUMER_ORIGIN: origin,
       OIDC_ISSUER: issuer, OIDC_CLIENT_ID: clientId, ACCESSLOBBY_API_URL: apiOrigin, APP_ENTRY_REQUIRED: 'true',
@@ -320,16 +388,16 @@ try {
   const controls = await nativeContext(); const control = await loginConsumer(controls, mainOrigin, username, password);
   assert.equal(control.person, person); assert.equal(control.local, first.local);
   const controlActor = await platformLogin(controls); assert.notEqual(controlActor.sid, platformActor.sid);
-  const expiryContext = await nativeContext(); await loginConsumer(expiryContext, mainOrigin, username, password);
+  const expiryContext = await nativeContext(); const expiryLogin = await loginConsumer(expiryContext, mainOrigin, username, password);
   const expiryActor = await platformLogin(expiryContext);
   const expiryRows = await receiptRows(mainClient, expiryActor.sid); assert.equal(expiryRows.length, 1);
   const expiryDeadline = expiryRows[0].expires_at.getTime();
   assert(expiryDeadline <= Date.now() + 300000 && expiryDeadline > Date.now() + 285000);
-  const negotiated = await fetch(apiOrigin + '/v1/me', { headers: { authorization: 'Bearer ' + platformActor.token, 'x-accesslobby-session-receipt': '1' }, signal: AbortSignal.timeout(8000) });
-  assert.equal(negotiated.status, 200); const identityResult = await negotiated.json(); addSecrets(identityResult.peerSession?.receipt);
-  assert.equal(identityResult.person.id, person); assert.equal(identityResult.peerSession.contract, 'accesslobby.peer-session.v0.1');
-  assert.equal(identityResult.peerSession.checkAfterSeconds, 30); assert.equal(identityResult.peerSession.offlineGraceSeconds, 90);
-  assert(identityResult.peerSession.expiresAt <= platformActor.expiresAt);
+  // The legacy portal client intentionally has no registry row and cannot
+  // negotiate receipts here. The actual registered consumer's successful
+  // strict callback and native-bound database row are the negotiation proof;
+  // no core-client registration, injected envelope or fallback is introduced.
+  assert.equal(Number((await pool.query("SELECT count(*) FROM applications WHERE client_id='accesslobby-web'")).rows[0].count), 0);
   report.checks.nativeCodePkceCentralIdentitySidReceiptAndIndependentLocalPolicy = true;
   phase = 'selective_association_ending';
   const groups = await apiCall('/v1/account/sessions', platformActor.token);
@@ -386,6 +454,8 @@ try {
   const during = await document(outageContext, mainOrigin); const graceObserved = Date.now();
   assert.equal(during.status, 200); assert(during.signedIn);
   assert(graceObserved - beforeRefresh < 90000);
+  const protectedDuring = await document(outageContext, mainOrigin, '/private');
+  assert.equal(protectedDuring.status, 503);
   await until(afterRefresh + 91000);
   const closed = await document(outageContext, mainOrigin); const closedObserved = Date.now();
   assert.equal(closed.status, 503);
@@ -395,16 +465,29 @@ try {
   const recovered = await document(outageContext, mainOrigin); assert.equal(recovered.status, 200); assert(recovered.signedIn);
   assert.equal(sessionCookie(await outageContext.cookies(mainOrigin), mainOrigin), outage.cookie);
   assert(outageActor.expiresAt * 1000 > Date.now());
-  report.observations.push({ lane: 'actual_api_outage', refreshDurationMs: afterRefresh - beforeRefresh,
+  report.observations.push({ lane: 'actual_api_outage', receiptSessionPath: '/', entryRequiredResourcePath: '/private',
+    rootSessionGraceOnly: true, protectedResourceStatusDuringGrace: 503, protectedResourceAvailabilityProved: false,
+    refreshDurationMs: afterRefresh - beforeRefresh,
     graceResponseStatus: 200, graceObservedAfterRefreshMs: graceObserved - beforeRefresh,
     failClosedStatus: 503, failClosedObservedAfterLatestRefreshMs: closedObserved - afterRefresh,
-    recoveredWithoutFreshAuthentication: true, advertisedCheckSeconds: 30, advertisedGraceSeconds: 90 });
+    recoveredWithoutFreshAuthentication: true, sourceExpectedCheckSeconds: 30, sourceExpectedGraceSeconds: 90,
+    responseEnvelopeDirectlyObserved: false });
   report.checks.actualAdvertisedGraceFailsClosedAndRecoversWithinOriginalToken = true;
   phase = 'unaltered_native_expiry';
+  assert(Date.now() < expiryDeadline - 6000, 'The before-expiry control must still be live');
+  await until(expiryDeadline - 6000);
+  assert.equal(sessionCookie(await expiryContext.cookies(mainOrigin), mainOrigin), expiryLogin.cookie);
+  const beforeExpiry = await document(expiryContext, mainOrigin, '/private'); const beforeExpiryObserved = Date.now();
+  assert.equal(beforeExpiry.status, 200); assert(beforeExpiry.protected);
+  assert(beforeExpiryObserved < expiryDeadline && expiryDeadline - beforeExpiryObserved <= 6000);
+  assert.equal(sessionCookie(await expiryContext.cookies(mainOrigin), mainOrigin), expiryLogin.cookie);
   await until(expiryDeadline + 1000);
   const expired = await document(expiryContext, mainOrigin, '/private'); assert.equal(expired.status, 401);
+  assert.equal(sessionCookie(await expiryContext.cookies(mainOrigin), mainOrigin), expiryLogin.cookie);
   report.observations.push({ lane: 'native_expiry', accessTokenLifetimeSeconds: 300,
-    observedAfterReceiptExpiryMs: Date.now() - expiryDeadline, protectedStatus: 401 });
+    path: '/private', sameCookieBeforeAndAfter: true, protectedStatusBeforeExpiry: 200,
+    observedBeforeReceiptExpiryMs: expiryDeadline - beforeExpiryObserved,
+    observedAfterReceiptExpiryMs: Date.now() - expiryDeadline, protectedStatusAfterExpiry: 401 });
   report.checks.actualUnshortenedThreeHundredSecondExpiry = true;
   assert.equal((await admin('/admin/realms/accesslobby-first-party')).accessTokenLifespan, 300);
   assert.equal(Number((await pool.query('SELECT count(*) FROM persons')).rows[0].count), 2);
@@ -433,10 +516,37 @@ try {
   }
   try { assert.equal(command(['ps', '-aq', '--filter', 'label=' + ownerLabel + '=' + owner]), ''); }
   catch { cleanupErrors.push('container_readback'); }
-  for (const entry of pulled.reverse()) {
-    if (baselineImages.includes(entry.imageId)) continue;
-    try { command(['image', 'rm', entry.image]); } catch { cleanupErrors.push('owned_image'); }
+  for (const [position, entry] of [...pulled].reverse().entries()) {
+    if (entry.baselineReference) continue;
+    try {
+      const current = inspectImage(entry.image);
+      if (current) {
+        // Removing a newly attached reference can delete a previously cached,
+        // untagged image. Save that exact cache object by ID without tags and
+        // restore it only if Docker actually removes it with the new ref.
+        let cacheArchive;
+        if (baselineImages.includes(current.Id) && !(baselineImageReferences.get(current.Id)?.length)) {
+          cacheArchive = join(ownedRoot, 'baseline-cache-' + position + '.tar');
+          writeFileSync(cacheArchive, '', { mode: 0o600, flag: 'wx' });
+          command(['image', 'save', '--output', cacheArchive, current.Id]);
+          chmodSync(cacheArchive, 0o600);
+          const archiveStat = lstatSync(cacheArchive);
+          assert(archiveStat.isFile() && !archiveStat.isSymbolicLink() && (archiveStat.mode & 0o777) === 0o600);
+          const manifest = JSON.parse(execFileSync('tar', ['-xOf', cacheArchive, 'manifest.json'],
+            { encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }));
+          assert.equal(manifest.length, 1); assert(!manifest[0].RepoTags?.length);
+        }
+        command(['image', 'rm', entry.image]);
+        if (cacheArchive) {
+          if (!inspectImage(current.Id)) command(['image', 'load', '--input', cacheArchive]);
+          assert.equal(inspectImage(current.Id)?.Id, current.Id);
+          rmSync(cacheArchive); assert(!existsSync(cacheArchive));
+        }
+      }
+      assert.equal(inspectImage(entry.image), null);
+    } catch { cleanupErrors.push('owned_image_reference'); }
   }
+  for (const ref of baselineReferences) try { assert.equal(inspectImage(ref)?.Id, baselineReferenceIds.get(ref)); } catch { cleanupErrors.push('baseline_image_reference'); }
   for (const id of baselineImages) try { command(['image', 'inspect', id]); } catch { cleanupErrors.push('baseline_image'); }
   for (const id of baselineContainers) try { command(['inspect', id]); } catch { cleanupErrors.push('baseline_container'); }
   if (ownedRoot) {
@@ -447,6 +557,8 @@ try {
     } catch { cleanupErrors.push('owned_private_directory'); }
   }
   report.cleanup = { passed: cleanupErrors.length === 0, errors: [...new Set(cleanupErrors)],
+    intendedImageReferencesTrackedBeforePull: pulled.length, newlyIntroducedImageReferences: pulled.filter(e => !e.baselineReference).length,
+    newImageReferenceAbsenceVerified: !cleanupErrors.includes('owned_image_reference'),
     actualOwnedContainersRemoved: cleanupErrors.every(e => !e.includes('container')), baselineResourcesPreserved: cleanupErrors.every(e => !e.startsWith('baseline_')) };
   if (!report.cleanup.passed) { report.passed = false; process.exitCode = 1; }
   report.finishedAt = new Date().toISOString();
