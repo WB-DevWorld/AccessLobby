@@ -33,15 +33,20 @@ const report = { contract: 'accesslobby.mixed-consumer-native.v1', passed: false
   isolatedNativeFixture: true, syntheticIssuer: false, mockApi: false, liveChanges: false,
   seededActiveApplications: true, domainProofReviewActivationTested: false, webRuntimeTested: false,
   priorEngineSecurityApproved: false, productionReady: false, stagingAccepted: false,
+  priorFailure: { source: '94ed9eec8f4e62e35d861c3e7c6442a3d3519baf', run: 46419033895, job: 141849094134,
+    reportSha256: '82d6a29c839a6cd42881debf30713bc058586c3cd29bdf713d7b7f1e60a280e1',
+    result: 'FAIL', phase: 'native_identity_receipt_and_local_policy', causeEstablished: false },
   runtimeProfile: { iamCommand: 'start-dev', iamStorage: 'ephemeral_development_storage',
     identityDatabase: 'PostgreSQL17.11', iamUsesPostgresql: false, realmConfiguration: 'generated_legacy_fixture',
     transport: 'loopback_HTTP', actualHostTlsClientsSettingsTested: false },
   receiptEvidence: { responseEnvelopeDirectlyObserved: false,
     mechanism: 'strict_registered_consumer_callback_real_db_sid_receipt_and_runtime_status',
     expectedCheckSeconds: 30, expectedGraceSeconds: 90, expectationSource: apiSource },
-  imageObservations: [],
+  imageObservations: [], diagnostics: [],
   tokenLifetimeSeconds: 300, checks: {}, observations: [], cleanup: { passed: false } };
-let phase = 'preconditions', ownedRoot, browser, pool, callbackServer;
+let phase = 'preconditions', subphase = 'none', ownedRoot, browser, pool, callbackServer;
+let diagnosticIssuerOrigin, readOwnedProfileDiagnostics;
+let consumerLoginAttempt = 0, platformLoginAttempt = 0;
 const containers = [], contexts = [], pulled = [], secrets = new Set(), callbacks = new Map();
 const ownerLabel = 'accesslobby.mixed-profile.owner';
 const owner = 'ci-mixed-' + randomBytes(10).toString('hex');
@@ -97,6 +102,47 @@ async function ready(url, name, seconds = 90) {
   throw new Error('owned_runtime_readiness_timeout');
 }
 function addSecrets(...values) { for (const value of values) if (typeof value === 'string' && value.length > 3) secrets.add(value); }
+function failureCategory(error) {
+  const codes = new Set(['ERR_JWT_CLAIM_VALIDATION_FAILED', 'ERR_JWT_EXPIRED', 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED',
+    'ERR_JWKS_NO_MATCHING_KEY', 'ERR_JOSE_ALG_NOT_ALLOWED', 'ERR_JWS_INVALID']);
+  if (codes.has(error?.code)) return error.code;
+  if (error?.name === 'AssertionError') return 'assertion_failed';
+  if (error?.name === 'TimeoutError') return 'browser_timeout';
+  if (error?.name === 'AbortError') return 'bounded_operation_timeout';
+  return 'fixture_prerequisite_or_runtime_failure';
+}
+function noteDiagnostic(value) {
+  // Call sites supply only fixed category words, booleans and bounded numbers.
+  // Never accept arbitrary exception messages, token claims, URLs or page text.
+  if (report.diagnostics.length < 80) report.diagnostics.push(value);
+}
+async function notePage(page, operation, attempt, stage, status = null) {
+  const visible = async locator => { try { return await locator.isVisible(); } catch { return false; } };
+  let pageCategory = 'unavailable';
+  try {
+    const current = new URL(page.url());
+    if (current.origin === diagnosticIssuerOrigin) {
+      if (current.pathname.includes('/login-actions/required-action')) pageCategory = 'native_required_action';
+      else if (current.pathname.includes('/login-actions/authenticate')) pageCategory = 'native_authentication';
+      else if (current.pathname.includes('/protocol/openid-connect/auth')) pageCategory = 'native_authorization';
+      else pageCategory = 'native_other';
+    } else if (current.pathname === '/account-choice') pageCategory = 'consumer_account_choice';
+    else if (current.pathname === '/callback') pageCategory = 'owned_callback';
+    else if (current.pathname === '/') pageCategory = 'owned_home';
+    else pageCategory = 'other';
+  } catch {}
+  noteDiagnostic({ operation, attempt, stage, pageCategory,
+    documentStatus: Number.isSafeInteger(status) && status >= 100 && status <= 599 ? status : null,
+    usernameVisible: await visible(page.locator('input[name="username"]')),
+    passwordVisible: await visible(page.locator('input[name="password"]')),
+    nativeLoginSubmitVisible: await visible(page.locator('#kc-login')),
+    nativeProfileFormVisible: await visible(page.locator('#kc-update-profile-form')),
+    nativeRegistrationProfileFormVisible: await visible(page.locator('#kc-register-form')),
+    accountChoiceVisible: await visible(page.getByRole('button', { name: 'Create my account for this app', exact: true })),
+    authenticatedHeadingVisible: await visible(page.getByRole('heading', { name: 'You are signed into the reference app', exact: true })),
+    consumerFailureHeadingVisible: await visible(page.getByRole('heading', { name: 'The sign-in service is temporarily unavailable', exact: true })),
+    nativeProfileHeadingVisible: await visible(page.getByRole('heading', { name: /^(?:Update account information|Update your account|Update profile)$/ })) });
+}
 async function nativeContext() {
   const context = await browser.newContext({ serviceWorkers: 'block' }); contexts.push(context); return context;
 }
@@ -113,24 +159,43 @@ function sessionCookie(cookies, origin) {
 }
 async function loginConsumer(context, origin, username, password) {
   const page = await context.newPage(); page.setDefaultTimeout(15000);
+  const attempt = ++consumerLoginAttempt;
+  let documentStatus = null;
+  page.on('response', response => { if (response.request().isNavigationRequest() && response.request().frame() === page.mainFrame()) documentStatus = response.status(); });
   try {
+    subphase = 'consumer_login_navigation';
     await page.goto(origin + '/login', { waitUntil: 'domcontentloaded', timeout: 20000 });
+    await notePage(page, 'consumer_login', attempt, 'after_navigation', documentStatus);
     if (new URL(page.url()).origin !== origin) {
+      subphase = 'consumer_native_username';
       await page.locator('input[name="username"]').fill(username);
+      subphase = 'consumer_native_password';
       await page.locator('input[name="password"]').fill(password);
+      subphase = 'consumer_native_submit';
       await page.locator('#kc-login').click();
+      await notePage(page, 'consumer_login', attempt, 'after_native_submit', documentStatus);
     }
+    subphase = 'consumer_callback_return';
     await page.waitForURL(url => url.origin === origin, { timeout: 20000 });
     if (new URL(page.url()).pathname === '/account-choice') {
+      subphase = 'consumer_local_account_creation';
       await page.getByRole('button', { name: 'Create my account for this app', exact: true }).click();
       await page.waitForURL(origin + '/');
     }
+    subphase = 'consumer_authenticated_home';
     const r = await document(context, origin);
+    noteDiagnostic({ operation: 'consumer_login', attempt, stage: 'home_readback', documentStatus: r.status, authenticatedHeadingPresent: r.signedIn });
     assert.equal(r.status, 200); assert(r.signedIn);
+    subphase = 'consumer_local_identity_rows';
     const ids = await page.locator('.identifier-row .code').allTextContents();
+    noteDiagnostic({ operation: 'consumer_login', attempt, stage: 'identity_rows', rowCount: Math.min(ids.length, 100) });
     assert.equal(ids.length, 2); addSecrets(...ids);
+    subphase = 'consumer_session_cookie';
     const cookie = sessionCookie(await context.cookies(origin), origin); assert(cookie); addSecrets(cookie);
     return { person: ids[0], local: ids[1], cookie };
+  } catch (error) {
+    await notePage(page, 'consumer_login', attempt, 'failure', documentStatus);
+    throw error;
   } finally { await page.close(); }
 }
 async function deniedConsumer(context, origin, username, password) {
@@ -240,6 +305,7 @@ try {
   const apiOrigin = 'http://127.0.0.1:' + apiPort;
   const mainOrigin = 'http://localhost:' + mainPort, peerOrigin = 'http://127.0.0.1:' + peerPort;
   const issuer = 'http://localhost:' + iamPort + '/realms/accesslobby-first-party';
+  diagnosticIssuerOrigin = new URL(issuer).origin;
   const iamBase = 'http://127.0.0.1:' + iamPort;
   const password = randomBytes(28).toString('base64url'), adminPassword = randomBytes(28).toString('base64url');
   const subject = randomUUID(), deniedSubject = randomUUID(), person = randomUUID(), deniedPerson = randomUUID();
@@ -303,6 +369,20 @@ try {
   }
   assert.equal((await admin('/admin/serverinfo')).systemInfo.version, '26.7.4');
   assert.equal((await admin('/admin/realms/accesslobby-first-party')).accessTokenLifespan, 300);
+  readOwnedProfileDiagnostics = async stage => {
+    for (const [role, ownedSubject, ownedUsername] of [['main', subject, username], ['denial', deniedSubject, deniedUsername]]) {
+      const user = await admin('/admin/realms/accesslobby-first-party/users/' + ownedSubject);
+      const actions = Array.isArray(user.requiredActions) ? user.requiredActions : [];
+      noteDiagnostic({ operation: 'owned_iam_profile', stage, role,
+        ownedUserMatched: user.id === ownedSubject && user.username === ownedUsername, enabled: user.enabled === true,
+        emailPresent: typeof user.email === 'string' && user.email.length > 0,
+        firstNamePresent: typeof user.firstName === 'string' && user.firstName.length > 0,
+        lastNamePresent: typeof user.lastName === 'string' && user.lastName.length > 0,
+        verifyProfileActionAssigned: actions.includes('VERIFY_PROFILE'), verifyEmailActionAssigned: actions.includes('VERIFY_EMAIL'),
+        updatePasswordActionAssigned: actions.includes('UPDATE_PASSWORD'), requiredActionCount: Math.min(actions.length, 100) });
+    }
+  };
+  await readOwnedProfileDiagnostics('before_native_login');
   const apiEnv = { DATABASE_URL: db, OIDC_ISSUER: issuer, OIDC_API_AUDIENCE: 'accesslobby-api',
     ALLOWED_CLIENT_IDS: 'accesslobby-web', PORT: String(apiPort) };
   const migrationName = owner + '-migration'; containers.push(migrationName);
@@ -338,27 +418,48 @@ try {
   const keys = createRemoteJWKSet(new URL(issuer + '/protocol/openid-connect/certs'));
   browser = await chromium.launch();
   async function platformLogin(context) {
+    const attempt = ++platformLoginAttempt;
     const verifier = randomBytes(32).toString('base64url'), state = randomBytes(24).toString('base64url'), nonce = randomBytes(24).toString('base64url');
     addSecrets(verifier, state, nonce); const pending = {}; callbacks.set(state, pending);
     const auth = new URL(issuer + '/protocol/openid-connect/auth');
     auth.search = new URLSearchParams({ client_id: 'accesslobby-web', redirect_uri: platformCallback, response_type: 'code', scope: 'openid profile email',
       state, nonce, code_challenge_method: 'S256', code_challenge: createHash('sha256').update(verifier).digest('base64url') }).toString();
     const page = await context.newPage();
+    let documentStatus = null;
+    page.on('response', response => { if (response.request().isNavigationRequest() && response.request().frame() === page.mainFrame()) documentStatus = response.status(); });
     try {
+      subphase = 'platform_authorization_navigation';
       await page.goto(auth.href, { waitUntil: 'domcontentloaded' });
+      await notePage(page, 'platform_login', attempt, 'after_navigation', documentStatus);
       if (!pending.code) {
+        subphase = 'platform_native_credential_submit';
         await page.locator('input[name="username"]').fill(username); await page.locator('input[name="password"]').fill(password); await page.locator('#kc-login').click();
       }
+      subphase = 'platform_callback_return';
       await page.waitForURL(url => url.origin === new URL(platformCallback).origin && url.pathname === '/callback'); assert(pending.code);
+      subphase = 'platform_native_code_exchange';
       const r = await fetch(issuer + '/protocol/openid-connect/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code',
         client_id: 'accesslobby-web', redirect_uri: platformCallback, code: pending.code, code_verifier: verifier }), signal: AbortSignal.timeout(8000) });
+      noteDiagnostic({ operation: 'platform_login', attempt, stage: 'code_exchange', documentStatus: r.status });
       assert.equal(r.status, 200); const t = await r.json(); addSecrets(t.access_token, t.id_token, t.refresh_token);
+      subphase = 'platform_access_signature_audience_validation';
       const access = (await jwtVerify(t.access_token, keys, { issuer, audience: 'accesslobby-api', algorithms: ['RS256'] })).payload;
+      subphase = 'platform_identity_signature_audience_validation';
       const identity = (await jwtVerify(t.id_token, keys, { issuer, audience: 'accesslobby-web', algorithms: ['RS256'] })).payload;
+      subphase = 'platform_native_claim_binding';
+      noteDiagnostic({ operation: 'platform_login', attempt, stage: 'validated_claim_flags', signaturesIssuerAndAudienceValidated: true,
+        nativeLifetimeMatchesThreeHundred: access.exp - access.iat === 300, nonceMatches: identity.nonce === nonce,
+        accessSidPresent: typeof access.sid === 'string' && access.sid.length > 0,
+        identitySidPresent: typeof identity.sid === 'string' && identity.sid.length > 0,
+        nativeSidMatches: access.sid === identity.sid, nativeSubjectMatches: access.sub === identity.sub,
+        authorizedPartyMatches: access.azp === 'accesslobby-web' });
       assert.equal(access.exp - access.iat, 300); assert.equal(identity.nonce, nonce);
       assert.equal(access.sid, identity.sid); assert.equal(access.sub, identity.sub); assert.equal(access.azp, 'accesslobby-web');
       assert.equal(typeof access.sid, 'string'); addSecrets(access.sid, access.sub);
       return { token: t.access_token, sid: access.sid, expiresAt: access.exp };
+    } catch (error) {
+      await notePage(page, 'platform_login', attempt, 'failure', documentStatus);
+      throw error;
     } finally { callbacks.delete(state); await page.close(); }
   }
   async function apiCall(path, token, expected = 200, body) {
@@ -371,26 +472,37 @@ try {
       (browserSid ? ' AND sid=$3' : '') + ' ORDER BY created_at,console_handle', browserSid ? [client, person, browserSid] : [client, person])).rows;
   }
   phase = 'native_identity_receipt_and_local_policy';
+  subphase = 'first_main_context';
   const mainContext = await nativeContext();
-  const first = await loginConsumer(mainContext, mainOrigin, username, password); assert.equal(first.person, person);
+  const first = await loginConsumer(mainContext, mainOrigin, username, password);
+  subphase = 'first_main_person_binding'; assert.equal(first.person, person);
   const platformActor = await platformLogin(mainContext);
+  subphase = 'native_iam_session_inventory_binding';
   const nativeSessions = await admin('/admin/realms/accesslobby-first-party/users/' + subject + '/sessions');
   assert(nativeSessions.some(s => s.id === platformActor.sid));
+  subphase = 'first_main_database_receipt_binding';
   let mainRows = await receiptRows(mainClient, platformActor.sid); assert.equal(mainRows.length, 1); assert.equal(mainRows[0].person_id, person);
-  const peer = await loginConsumer(mainContext, peerOrigin, username, password); assert.equal(peer.person, person);
+  const peer = await loginConsumer(mainContext, peerOrigin, username, password);
+  subphase = 'peer_person_receipt_binding'; assert.equal(peer.person, person);
   assert.equal((await receiptRows(peerClient, platformActor.sid)).length, 1);
+  subphase = 'main_local_resource_granted';
   assert.equal((await document(mainContext, mainOrigin, '/private')).status, 200);
+  subphase = 'peer_local_resource_denied';
   const peerDenied = await document(mainContext, peerOrigin, '/private'); assert.equal(peerDenied.status, 403); assert(peerDenied.localDenied);
   await postLogout(mainContext, mainOrigin, 'current');
+  subphase = 'peer_survives_app_only_logout';
   assert.equal((await document(mainContext, peerOrigin, '/private')).status, 403);
   const repeated = await loginConsumer(mainContext, mainOrigin, username, password);
+  subphase = 'repeat_main_identity_and_native_receipts';
   assert.equal(repeated.person, first.person); assert.equal(repeated.local, first.local);
   mainRows = await receiptRows(mainClient, platformActor.sid); assert.equal(mainRows.length, 2);
   const controls = await nativeContext(); const control = await loginConsumer(controls, mainOrigin, username, password);
+  subphase = 'control_identity_binding';
   assert.equal(control.person, person); assert.equal(control.local, first.local);
-  const controlActor = await platformLogin(controls); assert.notEqual(controlActor.sid, platformActor.sid);
+  const controlActor = await platformLogin(controls); subphase = 'independent_control_native_sid'; assert.notEqual(controlActor.sid, platformActor.sid);
   const expiryContext = await nativeContext(); const expiryLogin = await loginConsumer(expiryContext, mainOrigin, username, password);
   const expiryActor = await platformLogin(expiryContext);
+  subphase = 'expiry_receipt_and_deadline_binding';
   const expiryRows = await receiptRows(mainClient, expiryActor.sid); assert.equal(expiryRows.length, 1);
   const expiryDeadline = expiryRows[0].expires_at.getTime();
   assert(expiryDeadline <= Date.now() + 300000 && expiryDeadline > Date.now() + 285000);
@@ -496,8 +608,10 @@ try {
   assert.equal(Object.keys(report.checks).length, 8);
   assert(Object.values(report.checks).every(value => value === true));
   report.passed = true;
-} catch {
-  report.failurePhase = phase; report.passed = false; process.exitCode = 1;
+} catch (error) {
+  report.failurePhase = phase; report.failureSubphase = subphase; report.failureCategory = failureCategory(error);
+  report.passed = false; process.exitCode = 1;
+  try { await readOwnedProfileDiagnostics?.('after_failure'); } catch { noteDiagnostic({ operation: 'owned_iam_profile', stage: 'after_failure', readbackUnavailable: true }); }
 } finally {
   const cleanupErrors = [];
   for (const context of contexts.reverse()) try { await context.close(); } catch { cleanupErrors.push('browser_context'); }
