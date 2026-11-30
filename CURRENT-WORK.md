@@ -1,5 +1,31 @@
 # Execution ledger — MVP-0
 
+## Independent review after owner sign-in — 2026-11-30 UTC
+
+Active interval `2026-11-30T11:26:00Z`–`2026-11-30T11:31:54Z`. The qualification Edge session reached the account and operator console. It is not the requesting fixture. Independent review `QUAL-REVIEW-20261130` was approved at `2026-11-30 11:28:59 UTC` for application `6960062a-794d-4fb5-8f7b-7b5742149a82`. The product then queued private activation job `9057fab6-36be-4ece-a58b-85fd8666f72b` at `2026-11-30 11:29:34 UTC`. The job remains `queued`, attempt 0, not retryable, with no recorded error. The registry row remains `requested` with domain proof still present. The protected worker `provision-app --activate-first-party QUAL-REVIEW-20261130` exited 1 because `IAM_PROVISIONING_TOKEN` is absent on the API runner. No token was created or printed, and status was not written in SQL. The app is not active. No consumer image was deployed. The reference consumer and Enben were unchanged.
+
+## Private IAM diagnosis, recovery hold, and backup inspection — 2026-11-30 UTC
+
+Active interval `2026-11-30T10:35:00Z`–`2026-11-30T10:49:06Z`. Tasks R2.09, R2.02, and the R5.04/R5.08 inspection ran in that one interval. No unattended wait is included. Application promotion was not performed. Live and ready still report `8f63578deb485a9457522f2b8ff0d4b89bb2c588`. Schema remains `001`–`006` and `009`–`017`. The three operator roles remain one `application_operator`, one `application_reviewer`, and one `identity_operator`. `application_grants` contains 0 rows; this read did not write or revoke a grant. IAM and gateway containers and the accepted gateway digest are unchanged. Public `/admin/`, master, health, and metrics remain 404, and discovery remains 200, including after the companion below started.
+
+R2.09 metadata diagnostic from exact source `3ac2df7db0131b7f5c9fedce7b6b574d5b1f3891`: PASS. The rediscovered manager identity matches the previously recorded manager, is running, and the store remains one regular mode `0600` file. Contract `accesslobby.private-iam-manager-source-diagnostic.v1` completed with `metadataConsistent:true`, stage `complete`, reason `metadata_consistent`. `sourceContentRead`, `sourceWriteAttempted`, `materialized`, `certificateValidated`, and `deployed` are false. Checks that are false and did not refuse the diagnostic: `callerSharesMountNamespace`, `nestedDeclaredBindSelected`, and `selectedBindIsLeaf`. The store was unchanged.
+
+R2.09 materialization from that same source: PASS. Result `materialized:true`, `certificateValidated:true`, `singleExactCertificate:true`, `sourceUnchanged:true`, `sourceReadOnly:true`, `protectedFiles:true`, `deployed:false`. The store stayed mode `0600` and unchanged. Both PEM files are regular, mode `0600`, and nonempty.
+
+R2.09 render: PASS. A bare image-digest inspect does not resolve the accepted gateway image locally; the same accepted digest in its qualified repository reference does. The renderer returned `rendered:true` and `deployed:false`.
+
+R2.09 loopback companion: PASS for publication and TLS only. Nginx configuration test passed. Compose project `accesslobby-private-console` is running from that rendered package, published only on `127.0.0.1`, attached to the existing IAM edge plus its own ingress, with read-only TLS mounts and the public proxy label absent. IAM did not join the companion ingress. Loopback TLS verification succeeded. A canonical Host request for `/admin/` through that loopback returned 302. This is not browser console acceptance.
+
+R2.09 master browser login and the SSH/CONNECT route: NOT RUN. No realm or client was created.
+
+R2.02 password recovery: BLOCKED before any message was sent. Public `resetPasswordAllowed` is false. Registration stays allowed, verify-email stays false, duplicate emails stay disallowed, and the access-token lifespan stays 300. SMTP remains Forward Email port 587 with authentication, STARTTLS, no implicit SSL, and a sender and password present. `al-qual-jane` is the one matching user, enabled, verified, addressed to `jane@cetechbpa.com`, and has no required action. `UPDATE_PASSWORD` is enabled and is not a default action. No protected fixture credential reference for that account was present, so the old credential could not be baselined and no reset or action email was sent. The qualification profile has Forward Email cookies; the inbox was not opened.
+
+R5.04/R5.08 inspection: NOT ACCEPTED. Three backup schedules are enabled, each keeping 30 copies and including an encryption key, with a destination: web-server at `0 3 * * *`, IAM PostgreSQL at `15 3 * * *`, and identity PostgreSQL at `30 3 * * *`. One off-host destination exists, provider `Other`, created `2026-09-25T12:36:34.003544`, with endpoint, bucket, region, and credentials present. No notification row, generic schedule, or volume backup is configured. The audit log has no backup action, and backup metadata has no last-run timestamp. The missing input is an actual scheduled execution record or an off-host object listing. Destination credentials were not used. No backup runner was installed and no alert was sent.
+
+Activation preparation: NOT RUN. Application `6960062a-794d-4fb5-8f7b-7b5742149a82`, client `al-qual-consumer`, remains the verified hidden `grant_required` request. Its challenge was not rotated. The qualification Edge profile did not resume a session. Its normal Sign in action is open on the IAM username/password form, with no MFA prompt. The reference consumer and Enben were not changed. No consumer image was deployed.
+
+Issues 59, 72, 74, 76, 85, and 90 stay open.
+
 ## DNS proof and remaining qualification gates — 2026-11-28 UTC
 
 The selected application pins are unchanged. Public DNS for the current `al-qual-consumer` request now matches the published values: TXT `_accesslobby-verify.al-qual-consumer.realjanelove.com` is `accesslobby-verify=5j9xrJjc2xV_FzY6lmXejLW74DRXo2Zv-UkFRisdlnE`, and A `al-qual-consumer.realjanelove.com` is `49.12.212.170`. No AAAA was requested or returned. The API container's Node resolver returned one TXT answer and an exact match. The earlier statement that this name had no A record describes the state before this publication.
