@@ -17,7 +17,14 @@ export async function prepareOwnedFullAdminFixture({ read, write }, environment 
   const after = await read('/admin/realms/master/clients/' + client.id);
   assert.equal(after.attributes['use.lightweight.access.token.enabled'], 'false');
   assert.equal(after.clientId, client.clientId); assert.equal(after.serviceAccountsEnabled, false);
-  return { ownedFixtureOnly: true, fullNativeAdminAccessTokensRequested: true, liveConfigurationChanged: false };
+  // Native admin-cli is created directly, without ordinary default scopes.
+  // Its standard basic mapper supplies the signed subject required by tools.
+  const scopes = await read('/admin/realms/master/client-scopes');
+  const basic = scopes.filter(scope => scope.name === 'basic' && scope.protocol === 'openid-connect');
+  assert.equal(basic.length, 1); assert.match(basic[0].id, /^[a-f0-9-]{36}$/i);
+  await write('/admin/realms/master/clients/' + client.id + '/default-client-scopes/' + basic[0].id, null);
+  return { ownedFixtureOnly: true, fullNativeAdminAccessTokensRequested: true,
+    standardBasicSubjectMapperAttached: true, liveConfigurationChanged: false };
 }
 
 export async function withNativeAdminSession({ open, request, close }, path, init = {}) {

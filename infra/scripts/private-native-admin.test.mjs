@@ -7,14 +7,17 @@ test('full-token setup is CI-only and changes only the owned native client repre
     enabled: true, publicClient: true, serviceAccountsEnabled: false, directAccessGrantsEnabled: true,
     attributes: { 'use.lightweight.access.token.enabled': 'true', preserved: 'owned-fixture-setting' } };
   let state = structuredClone(client), writes = 0;
-  const native = { read: async path => path.includes('?') ? [state] : state,
-    write: async (_path, value) => { writes++; state = value; } };
+  const native = { read: async path => path.endsWith('/client-scopes') ? [
+    { id: '22222222-2222-4222-8222-222222222222', name: 'basic', protocol: 'openid-connect' }
+  ] : path.includes('?') ? [state] : state,
+    write: async (path, value) => { writes++; if (!path.includes('/default-client-scopes/')) state = value; else assert.equal(value, null); } };
   await assert.rejects(prepareOwnedFullAdminFixture(native, {})); assert.equal(writes, 0);
   const result = await prepareOwnedFullAdminFixture(native, { CI: 'true', GITHUB_ACTIONS: 'true' });
-  assert.equal(writes, 1); assert.equal(result.ownedFixtureOnly, true); assert.equal(result.liveConfigurationChanged, false);
+  assert.equal(writes, 2); assert.equal(result.ownedFixtureOnly, true); assert.equal(result.liveConfigurationChanged, false);
+  assert.equal(result.standardBasicSubjectMapperAttached, true);
   assert.deepEqual(state, { ...client, attributes: { ...client.attributes, 'use.lightweight.access.token.enabled': 'false' } });
   await assert.rejects(prepareOwnedFullAdminFixture({ ...native, read: async () => [{ ...client, serviceAccountsEnabled: true }] },
-    { CI: 'true', GITHUB_ACTIONS: 'true' })); assert.equal(writes, 1);
+    { CI: 'true', GITHUB_ACTIONS: 'true' })); assert.equal(writes, 2);
 });
 
 test('native creation and deletion responses have no JSON body and still end their session', async () => {

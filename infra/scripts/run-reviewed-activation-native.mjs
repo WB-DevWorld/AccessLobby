@@ -66,6 +66,10 @@ async function nativeSession() {
   assert.equal(typeof value.access_token, 'string'); assert.equal(typeof value.refresh_token, 'string');
   secrets.add(value.access_token); secrets.add(value.refresh_token);
   const claims = JSON.parse(Buffer.from(value.access_token.split('.')[1], 'base64url').toString());
+  report.observations.nativeAdminTokenShape = { unsignedShapeOnly: true,
+    subjectPresent: typeof claims.sub === 'string' && claims.sub.length > 0,
+    sessionPresent: typeof claims.sid === 'string' && claims.sid.length > 0,
+    issuerMatchesFixture: claims.iss === 'http://localhost:8080/realms/master' };
   secrets.add(claims.sub); secrets.add(claims.sid);
   assert.equal(claims.exp - claims.iat, 60, 'The native master lifespan is observed, never changed');
   return { ...value, claims };

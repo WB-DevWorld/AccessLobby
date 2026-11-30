@@ -18,12 +18,14 @@ test.after(() => { if (beforeCi === undefined) delete process.env.CI; else proce
 
 async function fixture({ tokenClaims, tokenIssuer, tokenKey = keys.privateKey, realmChanges, actionChanges, userChanges,
   clientChanges, serverVersion = '26.7.4', sendBehavior, postRead, configChanges, sessionChanges,
-  expiresAfterSeconds = 60, issuedAtOffset = 0 } = {}) {
+  expiresAfterSeconds = 60, issuedAtOffset = 0, omitSubject = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'al-recovery-test-')); chmodSync(root, 0o700);
   const state = join(root, 'state'); mkdirSync(state, { mode: 0o700 });
   const id = randomUUID(), operationId = randomUUID();
-  const token = await new SignJWT({ sid: randomUUID(), azp: 'admin-cli', typ: 'Bearer', ...tokenClaims })
-    .setProtectedHeader({ alg: 'RS256', kid: 'owned-unit' }).setSubject(id).setIssuer(tokenIssuer ?? base + '/realms/master')
+  const signer = new SignJWT({ sid: randomUUID(), azp: 'admin-cli', typ: 'Bearer', ...tokenClaims });
+  if (!omitSubject) signer.setSubject(id);
+  const token = await signer
+    .setProtectedHeader({ alg: 'RS256', kid: 'owned-unit' }).setIssuer(tokenIssuer ?? base + '/realms/master')
     .setIssuedAt(Math.floor(Date.now() / 1000) + issuedAtOffset)
     .setExpirationTime(Math.floor(Date.now() / 1000) + expiresAfterSeconds).sign(tokenKey);
   const sessionFile = join(root, 'session.json'), configFile = join(root, 'request.json');
@@ -74,6 +76,16 @@ test('default preflight is GET-only, does not create a journal or end a borrowed
     assert.equal(r.borrowedAdminSessionEnded, false); assert.equal(r.deliveryObserved, false); assert.equal(r.passwordRecoveryComplete, false);
     assert.equal(JSON.stringify(r).includes(f.token), false); assert.equal(JSON.stringify(r).includes(f.user.email), false);
   });
+});
+test('signed lightweight tokens without subject or session never authorize privileged reads or mail', async () => {
+  for (const options of [{ omitSubject: true }, { tokenClaims: { sid: undefined } }]) {
+    await using(options, async f => {
+      const r = await f.invoke(true);
+      assert.equal(r.error, 'private_human_session_required'); assert.equal(r.preflightPassed, false);
+      assert.equal(f.putCount(), 0); assert.equal(f.calls.length, 1);
+      assert.equal(f.calls[0].path, '/realms/master/protocol/openid-connect/certs');
+    });
+  }
 });
 test('explicit send makes exactly one native UPDATE_PASSWORD PUT and preserves policy observations', async () => {
   await using({}, async f => {

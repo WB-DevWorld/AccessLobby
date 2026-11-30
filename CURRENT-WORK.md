@@ -49,6 +49,13 @@ five times within the existing480second bundle deadline, and immediately
 refuses permanent401/403/404 responses. Original URLs, sizes, hashes and TLS
 checks remain pinned. Native and full-build results still require their new run.
 
+Upstream pinned source confirms native `admin-cli` is created directly without
+ordinary default client scopes; disabling lightweight mode alone does not
+attach its subject mapper. The isolated fixture also attaches the existing
+standard `basic` scope and reports that preparation. Production subject/session
+checks are unchanged. A cryptographically signed missing-subject/missing-session
+regression confirms recovery refuses before protected metadata or mail.
+
 ## Latest live qualification
 
 Cursor evidence [`a0f7ff1`](https://github.com/WB-DevWorld/AccessLobby/commit/a0f7ff1d3e47bde7011284af2adbbba6ce15101d) records the existing activation job succeeded once and its temporary client was removed. The separate b001 consumer is deployed at its own HTTPS route, but its signed-in callback returned502 and established no local account/session. Check the exact fixture's owner-managed entry grant before diagnosing the callback. Activation grants no person entry automatically.

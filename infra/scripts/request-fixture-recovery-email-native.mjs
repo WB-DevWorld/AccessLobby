@@ -61,6 +61,9 @@ async function adminSession(fresh = false) {
     signal: AbortSignal.timeout(8000) });
   assert.equal(r.status, 200); const session = await r.json();
   remember(session.access_token, session.refresh_token); assert.equal(typeof session.access_token, 'string');
+  const shape = JSON.parse(Buffer.from(session.access_token.split('.')[1], 'base64url').toString());
+  report.nativeAdminTokenShape = { unsignedShapeOnly: true, subjectPresent: typeof shape.sub === 'string' && shape.sub.length > 0,
+    sessionPresent: typeof shape.sid === 'string' && shape.sid.length > 0, issuerMatchesFixture: shape.iss === base + '/realms/master' };
   masterSession = session; masterUntil = Date.now() + 20000; return session;
 }
 async function admin(path, init = {}) {
