@@ -48,6 +48,7 @@ const owner = 'ci-mixed-' + randomBytes(10).toString('hex');
 let baselineImages = [], baselineContainers = [], baselineReferences = [];
 const baselineImageReferences = new Map();
 const baselineReferenceIds = new Map();
+const baselinePreservationArchives = new Set();
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const until = async deadline => { while (Date.now() < deadline) await sleep(Math.min(1000, deadline - Date.now())); };
 function command(args, options = {}) {
@@ -535,12 +536,19 @@ try {
           const manifest = JSON.parse(execFileSync('tar', ['-xOf', cacheArchive, 'manifest.json'],
             { encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }));
           assert.equal(manifest.length, 1); assert(!manifest[0].RepoTags?.length);
+          baselinePreservationArchives.add(cacheArchive);
         }
-        command(['image', 'rm', entry.image]);
-        if (cacheArchive) {
-          if (!inspectImage(current.Id)) command(['image', 'load', '--input', cacheArchive]);
-          assert.equal(inspectImage(current.Id)?.Id, current.Id);
-          rmSync(cacheArchive); assert(!existsSync(cacheArchive));
+        try { command(['image', 'rm', entry.image]); }
+        finally {
+          // Docker can remove the image before returning an error or timing
+          // out. Always attempt exact baseline restoration on that path too;
+          // the original removal error still propagates and fails cleanup.
+          if (cacheArchive) {
+            if (!inspectImage(current.Id)) command(['image', 'load', '--input', cacheArchive]);
+            assert.equal(inspectImage(current.Id)?.Id, current.Id);
+            rmSync(cacheArchive); assert(!existsSync(cacheArchive));
+            baselinePreservationArchives.delete(cacheArchive);
+          }
         }
       }
       assert.equal(inspectImage(entry.image), null);
@@ -549,7 +557,8 @@ try {
   for (const ref of baselineReferences) try { assert.equal(inspectImage(ref)?.Id, baselineReferenceIds.get(ref)); } catch { cleanupErrors.push('baseline_image_reference'); }
   for (const id of baselineImages) try { command(['image', 'inspect', id]); } catch { cleanupErrors.push('baseline_image'); }
   for (const id of baselineContainers) try { command(['inspect', id]); } catch { cleanupErrors.push('baseline_container'); }
-  if (ownedRoot) {
+  if (baselinePreservationArchives.size) cleanupErrors.push('baseline_preservation_archive_retained');
+  if (ownedRoot && baselinePreservationArchives.size === 0) {
     try {
       assert(lstatSync(ownedRoot).isDirectory() && !lstatSync(ownedRoot).isSymbolicLink());
       const rel = relative(resolve(process.env.RUNNER_TEMP), ownedRoot);
@@ -557,6 +566,8 @@ try {
     } catch { cleanupErrors.push('owned_private_directory'); }
   }
   report.cleanup = { passed: cleanupErrors.length === 0, errors: [...new Set(cleanupErrors)],
+    protectedBaselinePreservationArchivesRetained: baselinePreservationArchives.size,
+    protectedPrivateDirectoryRetained: Boolean(ownedRoot && baselinePreservationArchives.size),
     intendedImageReferencesTrackedBeforePull: pulled.length, newlyIntroducedImageReferences: pulled.filter(e => !e.baselineReference).length,
     newImageReferenceAbsenceVerified: !cleanupErrors.includes('owned_image_reference'),
     actualOwnedContainersRemoved: cleanupErrors.every(e => !e.includes('container')), baselineResourcesPreserved: cleanupErrors.every(e => !e.startsWith('baseline_')) };
