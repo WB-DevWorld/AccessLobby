@@ -196,7 +196,13 @@ If activation committed but cleanup failed, the result retains
 `activationCommitted:true`, exits nonzero, and reports the cleanup failure.
 Do not blindly rerun activation or assume rollback. Inspect that selected job,
 its actual client and the privately recorded owned administrative resources.
-If final readback was unavailable, commit state is unknown, not presumed false.
+If final database readback was unavailable, `activationCommitted`,
+`applicationActive` and `jobState` are `null`: the earlier preflight snapshot
+does not establish the worker's outcome. If the database confirms the commit
+but native client verification fails, `activationCommitted:true` is retained
+with `nativeClientReadbackVerified:false`; the run still fails. Neither failure
+authorizes an automatic replay. Inspect the selected job through the approved
+private route before deciding the next governed action.
 After a host/process interruption, `finally` cannot be guaranteed: use private
 IAM audit and the selected job's recorded state. Never delete clients by a
 prefix or end an unrelated preexisting session. Remove the protected session

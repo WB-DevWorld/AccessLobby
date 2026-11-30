@@ -31,7 +31,7 @@ jobs:
           SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'
         with:
           path: ${{ runner.temp }}/accesslobby-iam-build/cache
-          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py') }}
+          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py') }}
       - name: Prepare checksum-bound IAM source and package inputs outside the checkout
         timeout-minutes: 12
         run: |
@@ -46,7 +46,7 @@ jobs:
         timeout-minutes: 3
         with:
           path: ${{ runner.temp }}/accesslobby-iam-build/cache
-          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py') }}
+          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py') }}
       - name: Retain source and package acquisition evidence even before Docker
         if: always()
         uses: actions/upload-artifact@v4

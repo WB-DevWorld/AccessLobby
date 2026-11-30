@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { nativeClaims, imageIdentity, recoveryEngines, ownedIdentity, finalOutcome, commandFailure } from './iam-database-recovery.mjs';
+import { qualifyNativeLoginCounter } from './monitor-native-login.mjs';
 
 const issuer = 'http://127.0.0.1:18081/realms/al-recovery-owned';
 const expected = { issuer, client: 'accesslobby-recovery-fixture', nonce: 'owned-nonce', now: 1000 };
@@ -63,4 +64,60 @@ test('native command diagnostics retain fixed SQLSTATE/status only and never pri
     { kind: 'postgres', exitCode: 2, signal: 'SIGTERM' });
   assert.deepEqual(commandFailure(error, 'docker'), { kind: 'docker', exitCode: 2, signal: 'SIGTERM' });
   assert.deepEqual(commandFailure({ code: privateValue, signal: privateValue, stderr: privateValue }, 'storage'), { kind: 'storage' });
+});
+
+function monitorFixture({ failMetrics = false, wrongPrivileges = false, ignoreExclusion = false, extraError = false, failCleanup = false } = {}) {
+  const calls = [], fixedSql = 'SELECT json_build_object()', database = 'al_recovery_iam_before';
+  let enabled = [], count = 0, transaction = false, credentials;
+  const owner = { query: async sql => {
+    if (sql.startsWith('CREATE ROLE')) calls.push('create-role');
+    if (sql.startsWith('DROP OWNED')) calls.push('drop-owned');
+    if (sql.startsWith('DROP ROLE')) { calls.push('drop-role'); if (failCleanup) throw Error('PRIVATE-SENTINEL-cleanup'); }
+    return { rows: [{ count: 0 }] };
+  }, end: async () => calls.push('owner-end') };
+  const reader = { query: async (sql, args) => {
+    if (sql === 'BEGIN READ ONLY') { assert.equal(transaction, false); transaction = true; }
+    if (sql === 'COMMIT' || sql === 'ROLLBACK') { transaction = false; calls.push(sql.toLowerCase()); }
+    if (sql.startsWith('SELECT current_user=')) {
+      assert.equal(transaction, true); assert.deepEqual(args, [credentials.user]);
+      return { rows: [{ exact_login: true, read_only: !wrongPrivileges, read_only_default: true, unprivileged_role: true,
+        no_role_membership: true, sensitive_tables_denied: true, column_grants_only: true, writes_denied: true }] };
+    }
+    if (sql === fixedSql) {
+      assert.equal(transaction, true); if (failMetrics) throw Error('PRIVATE-SENTINEL-metrics');
+      return { rows: [{ json_build_object: { eventsEnabled: true,
+        loginErrorsRecorded: ignoreExclusion || !enabled.length || enabled.includes('LOGIN_ERROR'), loginErrors: count } }] };
+    }
+    return { rows: [] };
+  }, end: async () => calls.push('reader-end') };
+  return { calls, options: { fixedSql, database, environment: { CI: 'true', GITHUB_ACTIONS: 'true' },
+    openOwner: async () => owner,
+    openMonitor: async value => { credentials = value; assert.match(value.user, /^al_monitor_[a-f0-9]{24}$/);
+      assert.match(value.password, /^[a-f0-9]{64}$/); calls.push('monitor-login'); return reader; },
+    setEventTypes: async types => { enabled = types; calls.push('event-policy'); },
+    failLogin: async () => { calls.push('browser-refusal'); count += extraError ? 2 : 1; return true; } } };
+}
+
+test('monitor native probe refuses outside owned CI before connection and accepts only the fixed IAM databases', async () => {
+  for (const delta of [{ environment: {} }, { database: 'existing-iam' }]) {
+    const f = monitorFixture(); await assert.rejects(qualifyNativeLoginCounter({ ...f.options, ...delta }));
+    assert.deepEqual(f.calls, []);
+  }
+});
+
+test('monitor probe requires policy controls, one browser refusal and separate restricted read-only login, then removes its exact role', async () => {
+  const f = monitorFixture(); const result = await qualifyNativeLoginCounter(f.options);
+  assert.equal(result.loginErrorsBefore, 0); assert.equal(result.loginErrorsAfter, 1);
+  assert.equal(result.cleanupPassed, true); assert.equal(result.explicitExclusionRefused, true);
+  assert.equal(f.calls.filter(value => value === 'browser-refusal').length, 1);
+  assert.deepEqual(f.calls.slice(-4), ['reader-end', 'drop-owned', 'drop-role', 'owner-end']);
+  assert(!JSON.stringify(result).includes('al_monitor_')); assert(!JSON.stringify(result).includes('PRIVATE-SENTINEL'));
+});
+
+test('monitor probe rolls back denied reads and cannot pass with unsafe privilege, ignored policy, extra event or failed role cleanup', async () => {
+  for (const mode of ['failMetrics', 'wrongPrivileges', 'ignoreExclusion', 'extraError', 'failCleanup']) {
+    const f = monitorFixture({ [mode]: true }); await assert.rejects(qualifyNativeLoginCounter(f.options));
+    assert.deepEqual(f.calls.slice(-4), ['reader-end', 'drop-owned', 'drop-role', 'owner-end']);
+    if (['failMetrics', 'wrongPrivileges'].includes(mode)) assert(f.calls.includes('rollback'));
+  }
 });

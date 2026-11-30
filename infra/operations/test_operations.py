@@ -482,19 +482,29 @@ class OperationsTests(unittest.TestCase):
                 atomic_json(self.state / ('backup-' + kind + '-' + suffix + '.json'), row)
         probe = monitor.probe_https
         tls_context = ssl.create_default_context(cafile=self.cert)
-        metrics = {'identity': {'failed': 0, 'staleQueued': 0, 'expiredRunning': 0}, 'iam': {'eventsEnabled': True, 'loginErrors': 0}}
+        metrics = {'identity': {'failed': 0, 'staleQueued': 0, 'expiredRunning': 0},
+                   'iam': {'eventsEnabled': True, 'loginErrorsRecorded': True, 'loginErrors': 0}}
         with patch('monitor.probe_https', side_effect=lambda *args, **kwargs: probe(*args, **kwargs, context=tls_context)), \
              patch('monitor.postgres_metrics', side_effect=lambda _config, kind, _query: metrics[kind]), \
              patch('monitor.api_error_counts', return_value={'identity.unavailable': 0, 'identity.rejected': 0, 'identity.resolved': 1}):
             passing = monitor.execute(self.config)
             self.assertEqual(passing['status'], 'pass')
+            for recording in [False, None, 1, 'true']:
+                metrics['iam']['loginErrorsRecorded'] = recording
+                unavailable = monitor.execute(self.config)
+                self.assertEqual(unavailable['status'], 'fail')
+                self.assertEqual(unavailable['failures'],
+                                 [{'check': 'login-errors', 'error': 'iam_login_events_disabled_or_missing'}])
+                self.assertEqual(unavailable['alertDelivery'], 'local-outbox-only')
+            metrics['iam']['loginErrorsRecorded'] = True
+            self.assertEqual(monitor.execute(self.config)['status'], 'pass')
             metrics['iam']['loginErrors'] = 5
             metrics['identity']['staleQueued'] = 1
             failed = monitor.execute(self.config)
             self.assertEqual(failed['status'], 'fail')
             self.assertEqual({row['error'] for row in failed['failures']}, {'iam_login_error_threshold', 'activation_worker_attention_required'})
             self.assertEqual(failed['alertDelivery'], 'local-outbox-only')
-            self.assertEqual(len(list((self.state / 'outbox').glob('*.json'))), 1)
+            self.assertEqual(len(list((self.state / 'outbox').glob('*.json'))), 2)
             self.config['monitor']['certificate_warning_days'] = 60
             cert_failure = monitor.execute(self.config)
             self.assertIn('certificate_expiring', {row['error'] for row in cert_failure['failures']})

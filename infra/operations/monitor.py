@@ -26,6 +26,9 @@ WORKER_SQL = """SELECT json_build_object(
  'expiredRunning',count(*) FILTER(WHERE status='running' AND lease_expires_at<clock_timestamp()))
  FROM application_activation_jobs"""
 LOGIN_SQL = """SELECT json_build_object('eventsEnabled',COALESCE(bool_or(r.events_enabled),false),
+ 'loginErrorsRecorded',COALESCE(bool_or(r.events_enabled AND
+ (NOT EXISTS(SELECT 1 FROM realm_enabled_event_types t WHERE t.realm_id=r.id)
+ OR EXISTS(SELECT 1 FROM realm_enabled_event_types t WHERE t.realm_id=r.id AND t.value='LOGIN_ERROR'))),false),
  'loginErrors',(SELECT count(*) FROM event_entity e WHERE e.realm_id IN
  (SELECT id FROM realm WHERE name='accesslobby-first-party') AND e.type='LOGIN_ERROR'
  AND e.event_time>(extract(epoch FROM clock_timestamp())*1000)::bigint-300000))
@@ -218,9 +221,9 @@ def execute(config, *, external=False):
             check('activation-queue', worker)
         def login():
             values = postgres_metrics(config, 'iam', LOGIN_SQL)
-            exact(values, ['eventsEnabled', 'loginErrors'])
+            exact(values, ['eventsEnabled', 'loginErrorsRecorded', 'loginErrors'])
             integer(values['loginErrors'], 0, 1000000000)
-            if values['eventsEnabled'] is not True:
+            if values['eventsEnabled'] is not True or values['loginErrorsRecorded'] is not True:
                 raise OpsError('iam_login_events_disabled_or_missing')
             if values['loginErrors'] >= login_threshold:
                 raise OpsError('iam_login_error_threshold')

@@ -29,6 +29,9 @@ class AtomicInputEmissionTests(unittest.TestCase):
             body = b'<extensions/>'
             member.size = len(body)
             archive.addfile(member, io.BytesIO(body))
+        for key, path in [('source', self.source), ('mavenArchive', self.maven)]:
+            self.pins[key]['filename'] = path.name
+            self.pins[key]['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
         self.cold = b'<extensions><!-- owned emission fixture --></extensions>'
         self.pins['coldBuild']['coldExtensionsSha256'] = hashlib.sha256(self.cold).hexdigest()
         self.manifest = self.root / 'pins.json'
@@ -84,6 +87,45 @@ class AtomicInputEmissionTests(unittest.TestCase):
             self.emit(changed)
         self.assertFalse(self.output.exists())
         self.assertFalse(list(self.root.glob('.inputs-*')))
+
+    def test_archive_replacement_after_fetch_is_refused_before_publication(self):
+        real_snapshot = emitter.snapshot_archive
+        for selected in ['source', 'mavenArchive']:
+            with self.subTest(archive=selected):
+                path = self.source if selected == 'source' else self.maven
+                original = path.read_bytes()
+                def replaced(source, staging, pin, stage):
+                    if source == path:
+                        path.write_bytes(b'X' * len(original))
+                    return real_snapshot(source, staging, pin, stage)
+                with patch.object(emitter, 'snapshot_archive', side_effect=replaced):
+                    with self.assertRaises(emitter.ArchiveInputFailure) as caught:
+                        self.emit()
+                self.assertEqual(caught.exception.reason, 'cached_input_hash_mismatch')
+                self.assertFalse(self.output.exists())
+                self.assertFalse(list(self.root.glob('.inputs-*')))
+                path.write_bytes(original)
+
+    def test_cache_replacement_during_package_work_keeps_verified_archive_snapshot(self):
+        original = self.maven.read_bytes()
+        def replaced(cache):
+            rows = self.fake_packages(cache)
+            self.maven.write_bytes(b'X' * len(original))
+            return rows
+        self.emit(replaced)
+        self.assertEqual((self.output / self.maven.name).read_bytes(), original)
+
+    def test_archive_link_after_fetch_never_enters_context(self):
+        original = self.maven.read_bytes()
+        outside = self.root / 'outside'
+        outside.write_bytes(original)
+        self.maven.unlink()
+        self.maven.symlink_to(outside)
+        with self.assertRaises(emitter.ArchiveInputFailure) as caught:
+            self.emit()
+        self.assertEqual(caught.exception.reason, 'artifact_file_refused')
+        self.assertFalse(self.output.exists())
+        self.assertTrue(self.maven.is_symlink())
 
     def test_existing_output_is_preserved_before_fetching(self):
         self.output.mkdir()

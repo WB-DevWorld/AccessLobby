@@ -1,0 +1,196 @@
+{
+  "acceptedPriorFixture": {
+    "checksRun": 19,
+    "path": "docs/qa/readiness-operator-tools-2026-11-30/native-offhost-inspection-97c9d4d.json",
+    "scope": "Previously accepted local TLS/signature/streaming fixture; not replayed in full by this lane.",
+    "sourceSha": "97c9d4d7a293e080f4a0fe8947411d591b733a50"
+  },
+  "activeIntervalThroughEvidencePreparation": {
+    "end": "2026-11-30T17:43:20Z",
+    "start": "2026-11-30T17:35:20Z",
+    "waitIntervals": []
+  },
+  "boundaries": {
+    "actualExistingProvider": "NOT_RUN",
+    "deployments": false,
+    "githubMutations": false,
+    "isolatedRestore": "NOT_RUN",
+    "legacyDecryption": "NOT_RUN",
+    "liveAccess": false,
+    "liveWrites": false,
+    "productionReady": false,
+    "scheduledCapture": "NOT_RUN",
+    "schedulerOrRetentionChanges": false,
+    "sharedDependenciesChanged": false
+  },
+  "branch": "review/offhost-ten-lanes-20261130",
+  "contract": "accesslobby.offhost-independent-review.v1",
+  "findingsFixed": [
+    {
+      "after": "Probe both the selected version and current key. Send Range bytes=0-0 without an ETag condition. Require401/403 from both forms; expose fixed numeric statuses and aggregate denial only.",
+      "before": "A selected version returned anonymous403 while the unversioned current key returned200/206; inspection passed and published a private download.",
+      "id": "current-key-anonymous-read",
+      "redEvidence": "Two subcases failed against the original inspector: version403/current200 and version403/current206.",
+      "regressions": [
+        "test_public_current_key_is_not_hidden_by_denied_version_read",
+        "test_unknown_current_key_status_fails_after_version_denial",
+        "test_unversioned_probe_is_unconditional_and_not_duplicated"
+      ]
+    },
+    {
+      "after": "Require a single scalar value for listing controls and each required object field, including the optional continuation token when present. Reject duplicates and nested values with invalid_storage_response before HEAD or streaming.",
+      "before": "ElementTree findtext selected the first duplicate Prefix, IsTruncated, Key, LastModified, ETag or Size; the listing was reported complete.",
+      "id": "ambiguous-listing-scalars",
+      "redEvidence": "Six duplicate-field subcases failed against the original inspector. Final regressions use conflicting second values.",
+      "regressions": [
+        "test_duplicate_listing_scalar_fields_are_refused",
+        "test_nested_or_duplicate_pagination_metadata_is_refused"
+      ]
+    }
+  ],
+  "issueRelationship": "No issue: local independent review lane; the integration coordinator retains readiness umbrella linkage and live-provider acceptance.",
+  "protocolReferences": [
+    {
+      "relevance": "AWS documents distinct current-key and version-specific read permissions and Range semantics.",
+      "url": "https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html"
+    },
+    {
+      "relevance": "AWS documents listing controls and object fields, and requires clients to handle invalid XML in200 responses.",
+      "url": "https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjectsV2.html"
+    }
+  ],
+  "qualifiedFilesSha256": {
+    "docs/runbooks/offhost-object-inspection.md": "7af45b380a94d077eb3810bf8ebd672e51410ecd8a543b389c935a4787fe779e",
+    "infra/operations/inspect_offhost.py": "8842c557f893c8bf0e75ecde268105b111fd2ef0deaf5f7af42cee42dae30ec2",
+    "infra/operations/test_inspect_offhost.py": "bc49107bca25ca8812a4718c0e25d40730f56ed56f62f126e5651bf6d7a879f1"
+  },
+  "readinessItem": 8,
+  "reviewBaseSha": "b1ad6c412e5cccdc0f00e9143a063f094ca09b65",
+  "reviewItems": [
+    {
+      "evidence": "Only71 GET and21 HEAD requests in final selected fixture; zero PUT/POST/DELETE. ReadOnlyStore does not expose shared writes.",
+      "item": "HTTP authority",
+      "status": "TARGETED_PASS"
+    },
+    {
+      "evidence": "Literal prefix membership, unsafe path-segment refusal, exact selected key in listing, no redirect following; accepted prior fixture holds negative-scope evidence.",
+      "item": "Exact prefix and key scope",
+      "status": "SOURCE_REVIEW"
+    },
+    {
+      "evidence": "Existing complete multi-page/count-limit case passed with the changed parser; configured page/object bounds remain.",
+      "item": "Listing size and completion",
+      "status": "TARGETED_PASS"
+    },
+    {
+      "evidence": "Six conflicting duplicate scalar fields and two pagination/nesting subcases are refused.",
+      "item": "Listing metadata ambiguity",
+      "status": "FIXED_TARGETED_PASS"
+    },
+    {
+      "evidence": "A selected prior version remains readable when the current listing differs. Explicit version and HEAD-observed version pins are retained.",
+      "item": "Version selection",
+      "status": "TARGETED_PASS"
+    },
+    {
+      "evidence": "Authenticated full read remains If-Match pinned; returned size/ETag/time/version are checked and final HEAD mutation prevents publication.",
+      "item": "Conditional streaming coherence",
+      "status": "TARGETED_PASS"
+    },
+    {
+      "evidence": "Duplicate critical headers, content encoding, ambiguous transfer encoding, byte-limit overrun and declared-length truncation refusal remain; prior accepted fixture covers truncation.",
+      "item": "Transport ambiguity and truncation",
+      "status": "SOURCE_REVIEW"
+    },
+    {
+      "evidence": "Selected-version403 does not hide public current-key200/206. Current404/412/500 stays unconfirmed and fails.",
+      "item": "Anonymous permission forms",
+      "status": "FIXED_TARGETED_PASS"
+    },
+    {
+      "evidence": "An unversioned selection uses one unconditional Range byte0 probe; a versioned selection uses at most two; response bodies are not consumed.",
+      "item": "Unversioned anonymous bound",
+      "status": "TARGETED_PASS"
+    },
+    {
+      "evidence": "ETag is conditional metadata; download SHA256 identifies observed bytes. Supplied capture checksum provenance, decryption and archive validity remain false.",
+      "item": "Integrity claim",
+      "status": "SOURCE_REVIEW"
+    },
+    {
+      "evidence": "Existing three-role atomic download assertions passed: output0700, files0600, private exact-key inventory and no pending files. Shared path/input primitives were reviewed without editing.",
+      "item": "Private input/output custody",
+      "status": "TARGETED_PASS"
+    },
+    {
+      "evidence": "Public and uncertain current-key responses leave no object or pending download; final HEAD refusal still prevents publication.",
+      "item": "Refused download cleanup",
+      "status": "TARGETED_PASS"
+    },
+    {
+      "evidence": "Per-request and total alarms, object/aggregate limits and16MiB reserve checks remain; accepted prior fixture holds dedicated timeout/reserve results.",
+      "item": "Budgets and disk reserve",
+      "status": "SOURCE_REVIEW"
+    },
+    {
+      "evidence": "Existing three-role assertions exclude fixture credentials, endpoint, bucket, exact keys and private paths. New fields are only HTTP status numbers and booleans.",
+      "item": "Shareable report privacy",
+      "status": "TARGETED_PASS"
+    },
+    {
+      "evidence": "Encoded-DTD bypass reproduced and handed off for one shared correction across inspection, backup and retention.",
+      "item": "XML declaration dependency",
+      "status": "COORDINATOR_FOLLOWUP"
+    }
+  ],
+  "sharedDependencyFinding": {
+    "before": "The raw b'<!' guard misses UTF-16 XML declarations. ElementTree expands an internal entity; the offhost TLS listing can pass.",
+    "component": "infra/operations/s3_store.py:xml_document",
+    "coordination": "Coordinator owns the shared parser correction and shared regressions. This lane makes no shared-file change and adds no redundant UTF-8-only restriction.",
+    "encodingsReproduced": [
+      "utf-16",
+      "utf-16-le",
+      "utf-16-be"
+    ],
+    "expectedError": "invalid_storage_response",
+    "status": "REPRODUCED_AND_HANDED_TO_COORDINATOR"
+  },
+  "verification": {
+    "actualchecks": {
+      "test_complete_multi_page_list_and_count_limit": true,
+      "test_duplicate_listing_scalar_fields_are_refused": true,
+      "test_final_head_detects_substitution_and_never_publishes_file": true,
+      "test_full_signed_streaming_three_roles_and_private_atomic_downloads": true,
+      "test_nested_or_duplicate_pagination_metadata_is_refused": true,
+      "test_public_current_key_is_not_hidden_by_denied_version_read": true,
+      "test_public_or_unknown_anonymous_status_never_passes": true,
+      "test_selected_prior_version_is_bound_even_if_current_listing_changed": true,
+      "test_unknown_current_key_status_fails_after_version_denial": true,
+      "test_unversioned_probe_is_unconditional_and_not_duplicated": true
+    },
+    "additionalChecks": [
+      "git diff --check",
+      "python3 -m py_compile inspect_offhost.py test_inspect_offhost.py ci_offhost_inspection.py"
+    ],
+    "checksRun": 10,
+    "cleanup": {
+      "fixtureThreadStopped": true,
+      "listenerClosed": true,
+      "privateFixtureDirectoryAbsent": true
+    },
+    "command": "python3 -m unittest test_inspect_offhost.OffhostInspectionTests.test_public_current_key_is_not_hidden_by_denied_version_read test_inspect_offhost.OffhostInspectionTests.test_duplicate_listing_scalar_fields_are_refused test_inspect_offhost.OffhostInspectionTests.test_unknown_current_key_status_fails_after_version_denial test_inspect_offhost.OffhostInspectionTests.test_unversioned_probe_is_unconditional_and_not_duplicated test_inspect_offhost.OffhostInspectionTests.test_nested_or_duplicate_pagination_metadata_is_refused test_inspect_offhost.OffhostInspectionTests.test_full_signed_streaming_three_roles_and_private_atomic_downloads test_inspect_offhost.OffhostInspectionTests.test_selected_prior_version_is_bound_even_if_current_listing_changed test_inspect_offhost.OffhostInspectionTests.test_complete_multi_page_list_and_count_limit test_inspect_offhost.OffhostInspectionTests.test_public_or_unknown_anonymous_status_never_passes test_inspect_offhost.OffhostInspectionTests.test_final_head_detects_substitution_and_never_publishes_file -v",
+    "errorCases": 0,
+    "failedCases": 0,
+    "finalRunHarness": "Same ten selected cases executed with ci_offhost_inspection.RecordedResults to collect request counts and teardown state.",
+    "observedMethods": {
+      "DELETE": 0,
+      "GET": 71,
+      "HEAD": 21,
+      "POST": 0,
+      "PUT": 0
+    },
+    "passed": true,
+    "scope": "Ten selected cases only: five new regressions plus five affected existing cases. No broad accepted suite replay.",
+    "skippedCases": 0
+  }
+}

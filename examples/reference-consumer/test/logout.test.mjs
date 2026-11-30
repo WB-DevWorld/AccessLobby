@@ -37,3 +37,21 @@ test('unsigned claims, nonce and missing session scope cannot clear sessions', a
     await assert.rejects(verifyLogoutToken(token, publicKey, issuer, client));
   }
 });
+
+test('logout replay retention covers signed age, allowed clock skew and whole-second rounding', async t => {
+  const epoch = 1700000000000;
+  t.mock.timers.enable({ apis: ['Date'], now: epoch });
+  const { publicKey, privateKey } = await generateKeyPair('RS256');
+  const token = await new SignJWT({ events: event, sid: 'skewed-session' })
+    .setProtectedHeader({ alg: 'RS256' }).setIssuer(issuer).setAudience(client)
+    .setIssuedAt(epoch / 1000 + 5).setExpirationTime(epoch / 1000 + 600).setJti('skewed-event').sign(privateKey);
+  const logout = await verifyLogoutToken(token, publicKey, issuer, client);
+  const processed = new Map([[logout.jti, logout.replayUntil]]);
+  t.mock.timers.setTime(epoch + 310999);
+  await verifyLogoutToken(token, publicKey, issuer, client);
+  assert.ok(logout.replayUntil > Date.now(), 'The replay deadline must extend beyond every accepted instant');
+  for (const [jti, until] of processed) if (until < Date.now()) processed.delete(jti);
+  assert.equal(processed.has(logout.jti), true, 'A still-verifiable signed event must remain a known replay');
+  t.mock.timers.setTime(epoch + 311000);
+  await assert.rejects(verifyLogoutToken(token, publicKey, issuer, client));
+});

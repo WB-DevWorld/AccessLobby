@@ -59,7 +59,7 @@ python3 infra/operations/inspect_offhost.py list --config /private/operations/in
 
 `inventory.private.json` contains the real keys, ETags and metadata; keep it private. `report.json` and stdout contain bounded role/count/size/time observations and fixed errors, without the bucket, keys, endpoint, credentials or private paths. Run-specific opaque handles map back through the private inventory.
 
-The tool lists current keys. It does not enumerate deleted historical versions. An empty prefix, incomplete pagination, duplicate or out-of-prefix response fails rather than becoming a healthy zero.
+The tool lists current keys. It does not enumerate deleted historical versions. An empty prefix, incomplete pagination, duplicate or out-of-prefix response fails rather than becoming a healthy zero. Listing controls and each object's key, ETag, size and timestamp must each have one scalar XML value; duplicate or nested values are refused instead of choosing the first value.
 
 For full inspection, use another new `output_dir` and add a selection for each role:
 
@@ -80,7 +80,9 @@ Copy the ETag exactly, including its quotes. It is an opaque conditional-read va
 python3 infra/operations/inspect_offhost.py inspect --config /private/operations/inspection.json
 ```
 
-This performs a full authenticated streaming GET for each selection and computes `downloadedObjectSha256`; bytes are discarded by default. A separate anonymous GET requests only byte0 and closes without consuming a possibly public response. Only401/403 is recorded as an observed denial. Successful anonymous reads fail;404 and other uncertain statuses also fail. This observation does not certify universal bucket/object ACL privacy.
+This performs a full authenticated streaming GET for each selection and computes `downloadedObjectSha256`; bytes are discarded by default. Separate anonymous GETs request only byte0 and close without consuming a possibly public response. When a version is pinned, one probe targets that version and another targets the same current key without `versionId`; an unversioned selection needs only the current-key probe. These probes have no ETag condition, so an older selected ETag cannot obscure a publicly readable current object. Version-specific and current-key S3 read permissions can differ.
+
+`anonymousGetStatus` records the selected-object request and `anonymousCurrentKeyGetStatus` records the current-key request. `anonymousAccessDeniedObserved` is true only when both return401/403. Successful anonymous reads fail;404 and other uncertain statuses also fail, including when the selected version was denied. These observations do not certify universal bucket/object ACL privacy.
 
 If an independently retained capture checksum really exists, selection may additionally include both `trusted_capture_sha256` and `trusted_capture_reference`. The tool compares that supplied value with downloaded bytes but cannot authenticate its provenance: `captureChecksumProvenanceVerified` remains false. Do not relabel a new download hash or ETag as capture-time evidence.
 

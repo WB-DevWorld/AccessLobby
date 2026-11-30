@@ -1,0 +1,130 @@
+{
+  "item": 9,
+  "title": "Independent consumer entry, receipt and peer-local authorization review",
+  "issue_disposition": "Relates to #90; bounded source fixes and focused local proof only. Live consumer callback and production readiness gates remain open.",
+  "base_commit": "b1ad6c412e5cccdc0f00e9143a063f094ca09b65",
+  "branch": "review/consumer-ten-lanes-20261130",
+  "runtime": "Node v24.22.3, existing pinned jose 6.2.12 dependency; disposable loopback HTTP/OIDC fixtures and deterministic clocks; no Docker",
+  "recorded_at_utc": "2026-11-30T17:47:50Z",
+  "actual_active_intervals_utc": [
+    {
+      "start": "2026-11-30T17:36:12Z",
+      "end": "2026-11-30T17:47:50Z",
+      "scope": "Consumer code review, reproductions, fixes, focused checks and this report; timestamped portion only. Final commit/report handoff interval is reported separately to coordinator."
+    }
+  ],
+  "reproduced_defects": [
+    {
+      "id": "note-form-admission-completion",
+      "before": "A streamed /notes POST passed entry, remained open while entry was revoked, then completed with HTTP 303 and saved the note instead of refusing.",
+      "after": "Recheck entry after the form body completes, followed by the captured local-session check. The focused HTTP regression returns 403 and verifies no note was saved."
+    },
+    {
+      "id": "protected-membership-admission-completion",
+      "before": "A /private request with a selected organization passed entry, waited for membership, and returned 200/protected content after entry was revoked during that wait.",
+      "after": "Recheck entry after selected-membership resolution and before the final captured-session check. Gated regression returns 403 without the protected page."
+    },
+    {
+      "id": "backchannel-inflight-callback",
+      "before": "A verified matching backchannel logout returned 200 while the callback final entry response was gated. The callback then returned 303/account-choice because no local entry had existed when logout removal ran.",
+      "after": "Track only active callbacks and accepted verified logout events, reuse the existing AND-scoped sid/sub predicate, and refuse matching callbacks with 401 before local linking or session/pending-account publication. Response completion/close retires the callback tracker. Tests cover initial setup, returning mapped accounts, independent user preservation, fresh sign-in, invalid events, replayed events and unrelated events."
+    },
+    {
+      "id": "logout-replay-window",
+      "before": "With a deterministic clock and allowed +5s signed iat, the same signed logout verified again at 310s although the historical replay record expired after 300s. A direct local probe printed verifiedAgainAfterSeconds=310 and oldReplayCacheExpired=true; no token was printed.",
+      "after": "The verifier returns a replay deadline derived from signed iat, configured 300s maximum age, 5s clock tolerance and whole-second rounding. The endpoint retains its existing replay record through that deadline. Deterministic regression verifies retention at 310.999s and token refusal at 311s."
+    }
+  ],
+  "review_matrix": [
+    {
+      "area": "Code+PKCE, single-use state and ID-token audience/nonce/subject/issue/expiry",
+      "result": "Focused existing protocol regressions pass; untrusted extra audiences, foreign azp, missing required claims and mismatched state create no authentication."
+    },
+    {
+      "area": "Access-token subject/client/session binding before admission",
+      "result": "Focused mismatch regression reaches neither entry nor identity."
+    },
+    {
+      "area": "Admission before receipts and final callback admission",
+      "result": "Ungrant/revoke/expire 403 and unavailable 503 paths refuse before identity work; final admission change also refuses. No local grant is inferred from activation/operator authority."
+    },
+    {
+      "area": "Receipt issuance refusal",
+      "result": "Focused denial/race regressions retain one negotiated request and zero receiptless retries."
+    },
+    {
+      "area": "Malformed optional receipt and genuine absence",
+      "result": "Malformed, null, invalid intervals/expiry/capability and advertised undefined are rejected. Only absent own peerSession selects documented legacy local expiry."
+    },
+    {
+      "area": "Signed authentication and receipt expiry",
+      "result": "Filtered HTTP regressions confirm negotiated local expiry at actual signed ID/access or receipt expiry despite a larger expires_in."
+    },
+    {
+      "area": "Outage grace, retry spacing and backward clocks",
+      "result": "Deterministic receipt tests pass strict less-than90s grace, awaiting time consumption, retry throttling, shortening authority and backward-clock refusal. No receipt policy changed."
+    },
+    {
+      "area": "Concurrent checks and local-session replacement/logout",
+      "result": "Existing focused tests pass single coalesced status check, exact captured-entry retirement, independent receipts and no revival after deletion/replacement."
+    },
+    {
+      "area": "Completion-time admission after awaited protected work",
+      "result": "Two reproduced defects fixed and covered by gated/streamed local HTTP regressions."
+    },
+    {
+      "area": "In-flight callback backchannel logout and replay lifetime",
+      "result": "Two reproduced defects fixed; focused positive/negative and deterministic clock regressions pass."
+    },
+    {
+      "area": "Safe error and private value presentation",
+      "result": "Fixture assertions cover callback/session refusal responses and recorded child logs for tokens, provider session identifiers and receipt capabilities; responses retain no-store and no stale-cookie deletion."
+    },
+    {
+      "area": "Peer-local mapping and permissions",
+      "result": "Explicit dual-auth link uniqueness, independent local IDs, local resource grant denial despite admission, selected membership checks and two-user note read/update/delete isolation pass. Account mappings/notes remain peer-owned and in-memory."
+    }
+  ],
+  "focused_validation": [
+    {
+      "command": "node --test examples/reference-consumer/test/admission-completion.integration.test.mjs examples/reference-consumer/test/context.integration.test.mjs examples/reference-consumer/test/admission-callback.integration.test.mjs examples/reference-consumer/test/logout.test.mjs examples/reference-consumer/test/account-links.test.mjs examples/reference-consumer/test/peer-sessions.test.mjs examples/reference-consumer/test/oidc-protocol.integration.test.mjs examples/reference-consumer/test/notes.integration.test.mjs",
+      "exit_code": 0,
+      "tests": 41,
+      "passed": 41,
+      "failed": 0,
+      "skipped": 0,
+      "duration_ms": 3456.136794
+    },
+    {
+      "command": "node --test --test-name-pattern='only absent optional receipt|negotiated local sessions expire' examples/reference-consumer/test/peer-sessions.integration.test.mjs",
+      "exit_code": 0,
+      "tests": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "duration_ms": 16502.181442
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    }
+  ],
+  "independent_review": "Sibling recovery_review reported read-only review of the pending implementation, no concrete defect, and 8/8 relevant local tests passing. Mixed/single-claim callback HTTP variants are not separately exercised; existing mixed-claim unit scope and the shared matching predicate remain the evidence.",
+  "limits": [
+    "Source/local-fixture proof only; no CI, actual IAM/API/database, live route, browser acceptance or deployment qualification is inferred.",
+    "The separate genuine b001 HTTPS callback 502 with no local session remains unaccepted. No live fix, owner grant, deployment or production promotion is claimed.",
+    "No credentials, cookies, private values, live mutations, grants, IAM, SMTP, WordPress, DNS or deployment changes were made.",
+    "Remote admission checks remain bounded request-time checks, with an unavoidable interval between a completed remote response and a local action; this is not distributed atomic revocation or immediate push invalidation.",
+    "Sessions, receipts, callback tracking, replay cache, account links and notes remain in-memory demonstration state. Legacy receipt-absent sessions retain their explicitly documented local expiry policy.",
+    "Shared CURRENT-WORK and mission ledgers are coordinator-owned and were not edited here."
+  ],
+  "tested_files_sha256": {
+    "examples/reference-consumer/server.mjs": "19c3075c99d21363bf31d890f5ce855823474dae4d41ce22ef18c24c00328cf7",
+    "examples/reference-consumer/logout.mjs": "be16213fcd92b422ca1046d52dc3a82903166af2352e70e72107c603641516d3",
+    "examples/reference-consumer/test/admission-completion.integration.test.mjs": "15cb97e2522de3e4433230db5c9e3d4c43b5648245eac925e1aae547ea4b967f",
+    "examples/reference-consumer/test/context.integration.test.mjs": "f2f49b1fc9dcc147f1a3565cf381904026f460b5cecbe3d2b53b392eceb7525e",
+    "examples/reference-consumer/test/logout.test.mjs": "4b5952fe84d50bde863a3217405523fd7d4da96896ad4abf3ed032180c2b0732",
+    "examples/reference-consumer/test/notes-fixture.mjs": "7906459b4c5d7647ac9d31b9e6f41ea9ffeb07955a41f1ef06b5d99dfdbe5837",
+    "examples/reference-consumer/README.md": "784818e15dd2369babef9506d4478771da2eb7ca7383ec1cea050d9d1b672de2"
+  }
+}

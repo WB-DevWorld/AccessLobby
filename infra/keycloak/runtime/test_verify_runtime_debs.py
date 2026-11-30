@@ -62,6 +62,33 @@ class RuntimeDebDirectoryTests(unittest.TestCase):
                 self.assertNotEqual(self.verify(), 0)
                 path.rmdir()
 
+    def test_duplicate_manifest_row_cannot_omit_an_unchecked_package(self):
+        rows = self.checksums.read_text().splitlines(keepends=True)
+        rows[10] = rows[0]
+        self.checksums.write_text(''.join(rows))
+        (self.debs / 'package-010.deb').write_bytes(b'unchecked modified package')
+        self.assertNotEqual(self.verify(), 0)
+
+    def test_malformed_manifest_never_reads_or_echoes_external_paths(self):
+        for name in ['../PRIVATE-PATH.deb', '/PRIVATE-PATH.deb', 'package-000.deb PRIVATE']:
+            with self.subTest(name=name):
+                rows = self.checksums.read_text().splitlines(keepends=True)
+                rows[0] = '0' * 64 + '  ' + name + '\n'
+                self.checksums.write_text(''.join(rows))
+                result = subprocess.run(['bash', str(Path(__file__).with_name('verify-runtime-debs.sh')),
+                                         str(self.checksums), str(self.debs)], capture_output=True, text=True, timeout=5)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stderr.strip(), 'runtime_deb_manifest_invalid')
+                self.assertFalse(result.stdout)
+
+    def test_hash_failure_keeps_bounded_safe_diagnostic(self):
+        (self.debs / 'package-010.deb').write_bytes(b'changed')
+        result = subprocess.run(['bash', str(Path(__file__).with_name('verify-runtime-debs.sh')),
+                                 str(self.checksums), str(self.debs)], capture_output=True, text=True, timeout=5)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stderr.strip(), 'runtime_deb_hash_mismatch')
+        self.assertFalse(result.stdout)
+
 
 if __name__ == '__main__':
     unittest.main()

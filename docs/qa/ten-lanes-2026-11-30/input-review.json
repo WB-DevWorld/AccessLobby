@@ -1,0 +1,139 @@
+{
+  "contract": "accesslobby.iam-public-input-review.v1",
+  "issueDisposition": "Relates to #90 and #10; local source and component proof only, with CI/image/live gates remaining.",
+  "observedAtUtc": "2026-11-30T17:44:56Z",
+  "baseSource": "b1ad6c412e5cccdc0f00e9143a063f094ca09b65",
+  "laneBranch": "review/input-ten-lanes-20261130",
+  "status": "local_component_fixes_verified",
+  "reproducedOnBase": [
+    {
+      "case": "archive_replaced_after_fetch",
+      "contextPublished": true,
+      "changedArchivePublished": true,
+      "contextFileCount": 125,
+      "fix": "Independently hash-bound no-follow archive copies into a private staging directory before parsing source metadata or acquiring packages."
+    },
+    {
+      "case": "cached_archive_symlink",
+      "matchingLinkAccepted": true,
+      "fix": "Reject archive links/devices/FIFOs before bounded hashing; keep unrelated cache data unchanged."
+    },
+    {
+      "case": "cache_hit_after_bundle_deadline",
+      "expiredHitAccepted": true,
+      "fix": "Apply the original package bundle deadline and cancellation to cache-hit verification, worker completion and publication verification."
+    },
+    {
+      "case": "duplicate_checksum_omits_installed_file",
+      "fencePassedWithChangedUncheckedDeb": true,
+      "fix": "Require unique safe manifest basenames before the complete directory and SHA256 checks."
+    }
+  ],
+  "additionalControls": {
+    "archiveMaximumBytes": 134217728,
+    "archivePartialFiles": "fresh private files; atomic no-replace cache publication; unrelated partials preserved",
+    "packageReads": "at most original locked size plus one byte; budget rechecked while hashing",
+    "runtimeDiagnostic": "bounded fixed refusal category; no checksum command file-name output",
+    "sourceAndPackagePinsChanged": false,
+    "tlsPolicyRelaxed": false,
+    "redirectPolicyRelaxed": false,
+    "packageDeadlinesOrRetriesIncreased": false,
+    "vulnerabilityPolicyChanged": false,
+    "selectedOrLiveImagePinsChanged": false
+  },
+  "validation": [
+    {
+      "command": "python3 -m unittest discover -s infra/keycloak/source-build -p 'test_*.py' -q",
+      "tests": 59,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "skipReason": "Actual image-only Compose configuration requires unavailable Docker."
+    },
+    {
+      "command": "python3 -m unittest discover -s infra/keycloak/runtime -p 'test_*.py' -q",
+      "tests": 36,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "command": "python3 infra/keycloak/runtime/verify_lock.py",
+      "localConsistency": true,
+      "packages": 117,
+      "primaryVendorSignaturesRechecked": false
+    },
+    {
+      "command": "git diff --check",
+      "passed": true
+    }
+  ],
+  "realWarmCacheReplay": {
+    "observedAtUtc": "2026-11-30T17:42:04.214918Z",
+    "originalPackageInputs": 118,
+    "cacheHits": 118,
+    "workerAttempts": 0,
+    "matchingContextFileSizeAndSha256Pairs": 125,
+    "all120OriginalCacheFileHashesPreserved": true,
+    "independentRuntimeDebFencePassed": true,
+    "runtimeFenceOutputBytes": 0,
+    "archiveNetworkCallsAndPackageSubprocessLaunchesProhibitedByFixture": true,
+    "durationSeconds": 1.781,
+    "contextManifestSha256": "a38576d27e56d8ccf142b52a24db6e77bee9ab2bb4f177fd71a6ea2014eba1ba",
+    "freshOwnedContextRemovedAfterReadback": true,
+    "existingVerifiedInputsOverwrittenOrDeleted": false
+  },
+  "workflowReview": {
+    "sequences": [
+      {
+        "workflow": ".github/workflows/ci.yml",
+        "independentInputPreparationSequences": 3
+      },
+      {
+        "workflow": ".github/workflows/keycloak-theme.yml",
+        "independentInputPreparationSequences": 1
+      },
+      {
+        "workflow": ".github/workflows/publish-iam.yml",
+        "independentInputPreparationSequences": 1
+      }
+    ],
+    "sequence": [
+      "fresh0700Workspace",
+      "optionalCacheRestore",
+      "unconditionalCompleteEmitter",
+      "saveCacheOnlyAfterPreparationSuccessAndMiss",
+      "alwaysRetainInputManifest",
+      "DockerBuild"
+    ],
+    "cacheRestoreAndSaveTimeoutMinutesEach": 3,
+    "cacheSegmentDownloadTimeoutMinutes": 2,
+    "preparationStepTimeoutMinutes": 12,
+    "cacheFailureDoesNotBypassEmitter": true,
+    "savePrecedesLaterImageOrBrowserFailure": true,
+    "diagnosticQualificationWorkflowRemainsColdAndIndependent": true,
+    "workflowFilesEditedInThisLane": false,
+    "suggestedIntegratorChange": "Include prepare.py and emit_build_inputs.py in all matching cache keys, so archive verification policy changes rotate the cache key alongside acquire_packages.py."
+  },
+  "limits": [
+    "Archive transport retains its pre-existing60second socket timeout and12minute workflow outer bound; it does not use the package subprocess wall deadline.",
+    "No new cold public download was attempted; actual original public bytes were independently replayed from the supplied cache.",
+    "Docker, new image builds/scans and actual APT installation were not available in this lane.",
+    "The new source requires exact-source CI/image qualification; prior CI or publication does not prove this successor.",
+    "The retained original3aeb480second bundle failure remains a failure; no transport root cause is inferred.",
+    "No remote artifacts, live service, protected credentials, source packs or private data were read by this lane."
+  ],
+  "activeTimeAccounting": {
+    "recordedIntervalsUtc": [
+      {
+        "start": "2026-11-30T17:36:49Z",
+        "end": "2026-11-30T17:44:56Z"
+      }
+    ],
+    "excludedWaitIntervalsUtc": [],
+    "note": "Conservative recorded lower bound. Initial untimestamped instruction/code reading and later final packaging are excluded; the final handoff supplies the end of packaging."
+  },
+  "liveChanges": false,
+  "productionReady": false,
+  "productionPromoted": false
+}

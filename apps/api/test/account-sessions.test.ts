@@ -25,6 +25,15 @@ async function waitForSecurityCleanup(pool: Pool, blockerPid: number) {
   assert.fail('The ending must wait on its actual security-event cleanup after initial authentication');
 }
 
+async function waitForOwnedBlocker(pool: Pool, blockerPid: number) {
+  for (let attempt = 0; attempt < 300; attempt++) {
+    if ((await pool.query(`SELECT 1 FROM pg_stat_activity
+      WHERE $1::int=ANY(pg_blocking_pids(pid)) AND wait_event_type='Lock'`, [blockerPid])).rowCount) return;
+    await delay(5);
+  }
+  assert.fail('The account operation must actually wait on the owned PostgreSQL blocker');
+}
+
 async function mutationCounts(pool: Pool, personId: string) {
   return (await pool.query(`SELECT
     (SELECT count(*)::int FROM peer_session_receipts WHERE person_id=$1) AS receipts,
@@ -128,6 +137,85 @@ test('a stale page cannot end changed records and exact concurrent retries prese
     assert.equal((await f.pool.query('SELECT count(*)::int AS n FROM account_security_events')).rows[0].n, 1);
     assert.equal((await f.pool.query('SELECT count(*)::int AS n FROM account_session_endings')).rows[0].n, 1);
   } finally { await f.close(); }
+});
+
+test('fresh browser authentication can end an old app association without ending the fresh browser or another client', live, async () => {
+  const f = await fixture();
+  try {
+    const oldReceipt = await f.peers.issue(f.token, f.person);
+    const selected = (await f.store.list(f.person, f.actor)).sessions[0]!;
+    const freshActor = { ...f.actor, sid: randomUUID() };
+    const freshPortal = await f.peers.issue(freshActor, f.person);
+    const freshApp = await f.peers.issue({ ...freshActor, client: f.token.client }, f.person);
+    const otherClient = await f.peers.issue({ ...f.token, client: 'preserved-other-client' }, f.person);
+    const own = await f.store.list(f.person, freshActor);
+    assert.equal(own.sessions.find(row => row.handle === selected.handle)?.currentBrowser, false);
+    assert.equal(own.sessions.find(row => row.clientId === f.token.client && row.handle !== selected.handle)?.currentBrowser, true);
+    const ended = await f.store.end(f.person, freshActor, selected.handle, { expectedState: selected.expectedState });
+    assert.equal(ended.changed, true);
+    await assert.rejects(f.peers.status(oldReceipt.receipt, f.token.client), PeerSessionError);
+    const retry = await f.store.end(f.person, freshActor, selected.handle, { expectedState: selected.expectedState });
+    assert.equal(retry.changed, false);
+    for (const [receipt, client] of [[freshPortal, freshActor.client], [freshApp, f.token.client], [otherClient, 'preserved-other-client']] as const) {
+      assert.equal((await f.peers.status(receipt.receipt, client)).active, true);
+    }
+    const history = await f.store.history(f.person, freshActor);
+    assert.equal(history.events.length, 1);
+    assert.equal(history.events[0]?.clientId, f.token.client);
+  } finally { await f.close(); }
+});
+
+test('a queued own-session ending rechecks its registered first-party client before committing', live, async () => {
+  const f = await fixture(), blocker = await f.pool.connect();
+  let pending: Promise<unknown> | undefined;
+  try {
+    const receipt = await f.peers.issue(f.token, f.person), selected = (await f.store.list(f.person, f.actor)).sessions[0]!;
+    await f.pool.query(`INSERT INTO applications(id,client_id,name,owner_person_id,redirect_uri,logout_uri,
+      visibility,admission,trust_class,status,origin_challenge,origin_verified_at,activated_at)
+      VALUES($1,'accesslobby-web','Synthetic account portal',$2,'https://portal.example.test/callback',
+        'https://portal.example.test/','hidden','authenticated_open','first_party','active','owned-proof',now(),now())`,
+    [randomUUID(), f.person]);
+    const before = await mutationCounts(f.pool, f.person);
+    await blocker.query('BEGIN');
+    // Model a client-state change after bearer preflight, before the domain
+    // transaction obtains authority. The person lock also queues the old code.
+    await blocker.query("UPDATE applications SET status='suspended' WHERE client_id='accesslobby-web'");
+    await blocker.query('SELECT id FROM persons WHERE id=$1 FOR UPDATE', [f.person]);
+    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    pending = f.store.end(f.person, f.actor, selected.handle, { expectedState: selected.expectedState }).then(value => value, error => error);
+    await waitForOwnedBlocker(f.pool, pid);
+    await blocker.query('COMMIT');
+    const result = await pending;
+    assert.deepEqual(await mutationCounts(f.pool, f.person), before, 'A client-state change must prevent receipt/history writes from committing');
+    assert(known(401, 'account_session_unauthorized')(result), 'Current client denial must occur before receipt/history writes commit');
+    assert.equal((await f.peers.status(receipt.receipt, f.token.client)).active, true);
+    await assert.rejects(f.store.list(f.person, f.actor), known(401, 'account_session_unauthorized'));
+    await assert.rejects(f.store.history(f.person, f.actor), known(401, 'account_session_unauthorized'));
+  } finally { await blocker.query('ROLLBACK'); blocker.release(); await pending; await f.close(); }
+});
+
+test('own-session and personal-history stores recheck browser authentication after their actual protected query wait', live, async () => {
+  for (const operation of ['list', 'history'] as const) {
+    const f = await fixture(), blocker = await f.pool.connect();
+    let pending: Promise<unknown> | undefined;
+    try {
+      await f.peers.issue(f.token, f.person);
+      if (operation === 'history') {
+        const selected = (await f.store.list(f.person, f.actor)).sessions[0]!;
+        await f.store.end(f.person, f.actor, selected.handle, { expectedState: selected.expectedState });
+      }
+      await blocker.query('BEGIN');
+      // Both identifiers are fixed source constants, never request input.
+      await blocker.query(operation === 'list' ? 'LOCK TABLE peer_session_receipts IN ACCESS EXCLUSIVE MODE' :
+        'LOCK TABLE account_security_events IN ACCESS EXCLUSIVE MODE');
+      const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+      pending = f.store[operation](f.person, f.actor).then(value => value, error => error);
+      await waitForOwnedBlocker(f.pool, pid);
+      await new SessionRevocations(f.pool).revoke(f.issuer, f.actor.sid, randomUUID());
+      await blocker.query('COMMIT');
+      assert(known(401, 'session_ended')(await pending), 'A store must not return rows after its authenticated browser session ends');
+    } finally { await blocker.query('ROLLBACK'); blocker.release(); await pending; await f.close(); }
+  }
 });
 
 test('active current authentication is rechecked and expired or suspended authentication never ends a session', live, async () => {

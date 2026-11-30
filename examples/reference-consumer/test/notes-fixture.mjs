@@ -21,6 +21,7 @@ export async function notesFixture(options = {}) {
   const receipts = new Map(), privateValues = new Set(), statusByUser = new Map();
   let receiptVariant = options.receiptVariant || 'absent', statusMode = 'active', negotiations = 0, statusChecks = 0;
   let identityRequests = 0, receiptlessRequests = 0, entryChecks = 0, entryAfterCheck, entryAfterReceipt;
+  let pausedEntry;
   const checkAfterSeconds = options.checkAfterSeconds ?? 1, offlineGraceSeconds = options.offlineGraceSeconds ?? 2;
   let origin, upstreamOrigin, issuer, entry = 'allowed', browserUser = 'alice';
   const jwt = async (claims, audience, user, lifetime = options.tokenSeconds ?? 600) => {
@@ -97,6 +98,12 @@ export async function notesFixture(options = {}) {
         entryChecks++;
         const observed = entry;
         if (entryAfterCheck) { entry = entryAfterCheck; entryAfterCheck = undefined; }
+        if (pausedEntry?.check === entryChecks) {
+          const pause = pausedEntry;
+          pausedEntry = undefined;
+          pause.entered();
+          await pause.untilReleased;
+        }
         return observed === 'allowed'
           ? json(response, { contract: 'accesslobby.app-entry.v0.1', applicationId: '8b233ee8-3333-4444-8888-e53089a74eca', clientId, admitted: true })
           : json(response, { error: 'application_entry_denied' }, observed === 'unavailable' ? 503 : 403);
@@ -145,6 +152,13 @@ export async function notesFixture(options = {}) {
     setEntry: value => { entry = value; }, setBrowserUser: user => { browserUser = user; },
     setEntryAfterCheck: value => { entryAfterCheck = value; },
     setEntryAfterReceipt: value => { entryAfterReceipt = value; },
+    pauseEntryCheck(check) {
+      let entered, release;
+      const whenEntered = new Promise(resolve => { entered = resolve; });
+      const untilReleased = new Promise(resolve => { release = resolve; });
+      pausedEntry = { check, entered, untilReleased };
+      return { whenEntered, release };
+    },
     logoutToken: user => jwt({ sid: `fixture-${user}`, jti: randomUUID(), events: { [BACKCHANNEL_EVENT]: {} } }, clientId, user),
     async callback(user) {
       const start = await fetch(`${origin}/login`, { redirect: 'manual' });

@@ -3,7 +3,7 @@ import http from 'node:http';
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { mayViewPrivate } from './policy.mjs';
-import { verifyLogoutToken, removeSessions } from './logout.mjs';
+import { verifyLogoutToken, removeSessions, matchesLogout } from './logout.mjs';
 import { AccountLinks } from './account-links.mjs';
 import { appEntryRequired, publicRegistrationEnabled, notesEnabled } from './config.mjs';
 import { Notes, NoteError, notesList, noteEditor, testNotesNotice } from './notes.mjs';
@@ -42,6 +42,7 @@ const pendingAccounts = new Map();
 const legacyFailures = new Map();
 const links = new AccountLinks();
 const processedLogoutTokens = new Map();
+const callbackAttempts = new Set();
 const peerSessions = new PeerSessionReconciler(api, clientId);
 for (const url of [origin, issuer, api]) {
   const parsed = new URL(url);
@@ -268,6 +269,11 @@ async function handle(request, response) {
         content: '<div class="actions"><a class="button button-primary" href="/login">Try signing in again</a><a class="button" href="/">Return home</a></div>',
       }, { 'set-cookie': [cookie(flowName, '', 0)] });
     }
+    const attempt = { logouts: [], closed: false };
+    callbackAttempts.add(attempt);
+    const finishAttempt = () => { attempt.closed = true; callbackAttempts.delete(attempt); };
+    response.once('finish', finishAttempt);
+    response.once('close', finishAttempt);
     const doc = await discover();
     const body = new URLSearchParams({ grant_type: 'authorization_code', client_id: clientId, redirect_uri: callback,
       code: path.searchParams.get('code'), code_verifier: pendingFlow.verifier });
@@ -318,6 +324,11 @@ async function handle(request, response) {
     };
     if (!await checkAppEntry(response, authenticated)) return;
     if (!Number.isFinite(authenticated.expires) || authenticated.expires <= Date.now()) throw new Error('Authentication expired');
+    if (attempt.closed) return;
+    if (attempt.logouts.some(logout => matchesLogout(authenticated, logout))) {
+      return sendPage(response, 401, { title: 'Sign-in session ended', message: 'Sign in again to continue using this app.',
+        content: '<div class="actions"><a class="button button-primary" href="/login">Sign in</a><a class="button" href="/">Return home</a></div>' });
+    }
     let localUserId;
     if (pendingFlow.intent === 'link') {
       const stillLegacy = legacySessions.get(jar[legacyName]);
@@ -432,7 +443,9 @@ async function handle(request, response) {
       const now = Date.now();
       for (const [jti, until] of processedLogoutTokens) if (until < now) processedLogoutTokens.delete(jti);
       if (processedLogoutTokens.has(event.jti)) return send(response, 400, 'Replay rejected');
-      processedLogoutTokens.set(event.jti, now + 300000);
+      processedLogoutTokens.set(event.jti, event.replayUntil);
+      // An in-flight callback may not have published its local entry yet.
+      for (const attempt of callbackAttempts) attempt.logouts.push(event);
       removeSessions(sessions, event);
       removeSessions(pendingAccounts, event);
       return send(response, 200, 'OK');
@@ -462,6 +475,8 @@ async function handle(request, response) {
       if (request.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') return sendPage(response, 415, { title: 'Request rejected', message: 'Use the note form to save your note.' });
       const fields = await formBody(request, 131072);
       if (!fields) return sendPage(response, 413, { title: 'Note too large', message: 'Please use a smaller note.' });
+      // A slow request body can outlive the admission checked at route entry.
+      if (!await checkAppEntry(response, active)) return;
       if (!await checkSession(response, sessions, jar[sessionName], active)) return;
       if (fields.getAll('title').length !== 1 || fields.getAll('body').length !== 1) throw new NoteError(400, 'Use the title and note fields to save your note.');
       if (match[1]) notes.update(active.localUserId, match[1], fields.get('title'), fields.get('body'));
@@ -515,6 +530,7 @@ async function handle(request, response) {
       let organizations;
       try { organizations = await loadMemberships(api, active); }
       catch { return sendPage(response, 503, { title: 'Membership check unavailable', message: 'Return to the app and try again later, or choose your personal context.' }); }
+      if (!await checkAppEntry(response, active)) return;
       if (!await checkSession(response, sessions, jar[sessionName], active)) return;
       if (!selectedMembership(active, organizations)) return sendPage(response, 403, {
         title: 'Organization membership ended',

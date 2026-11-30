@@ -8,11 +8,13 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import sys
 import tarfile
 import tempfile
 
-from prepare import ROOT, MANIFEST, OVERRIDE, cold_build_extensions, fetch_verified, require_outside_repo
+from prepare import (ROOT, MANIFEST, MAX_ARCHIVE_BYTES, OVERRIDE, cold_build_extensions,
+                     fetch_verified, require_outside_repo)
 from acquire_packages import (BUILDER_ICU, PackageAcquisitionFailure, acquire_all,
                               copy_verified, publish_directory, safe_directory)
 
@@ -22,7 +24,9 @@ class ArchiveInputFailure(ValueError):
         super().__init__('archive_input_refused')
         self.stage = stage
         self.reason = str(error) if isinstance(error, ValueError) and str(error) in {
-            'cached_artifact_hash_mismatch', 'downloaded_artifact_hash_mismatch', 'https_source_required'
+            'cached_artifact_hash_mismatch', 'downloaded_artifact_hash_mismatch', 'https_source_required',
+            'artifact_file_refused', 'artifact_size_refused', 'cached_input_refused',
+            'cached_input_size_mismatch', 'cached_input_hash_mismatch'
         } else 'archive_transport_or_integrity_refused'
 
 
@@ -31,6 +35,21 @@ def fetch_archive(pin, cache, stage):
         return fetch_verified(pin, cache)
     except Exception as error:
         raise ArchiveInputFailure(stage, error) from error
+
+
+def snapshot_archive(source, staging, pin, stage):
+    """Reopen without following links and bind the exact bytes in our context."""
+    destination = staging / pin['filename']
+    try:
+        info = source.lstat()
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError('artifact_file_refused')
+        if not 0 < info.st_size <= MAX_ARCHIVE_BYTES:
+            raise ValueError('artifact_size_refused')
+        copy_verified(source, destination, {**pin, 'bytes': info.st_size})
+    except Exception as error:
+        raise ArchiveInputFailure(stage, error) from error
+    return destination
 
 
 def emit(cache: Path, output: Path) -> dict:
@@ -43,51 +62,55 @@ def emit(cache: Path, output: Path) -> dict:
     if output.exists() or output.is_symlink():
         raise ValueError("fresh_output_directory_required")
     pins = json.loads(MANIFEST.read_text())
-    source = fetch_archive(pins["source"], cache, 'source_archive')
-    maven = fetch_archive(pins["mavenArchive"], cache, 'maven_archive')
-    with tarfile.open(source) as archive:
-        original = archive.extractfile(pins["source"]["directory"] + "/.mvn/extensions.xml").read()
-    cold = cold_build_extensions(original, pins)
-    if hashlib.sha256(cold).hexdigest() != pins["coldBuild"]["coldExtensionsSha256"]:
-        raise ValueError("cold_extensions_hash_mismatch")
-    properties = {
-        "source.commit": pins["source"]["commit"],
-        "source.filename": pins["source"]["filename"],
-        "source.url": pins["source"]["url"],
-        "source.sha256": pins["source"]["sha256"],
-        "source.directory": pins["source"]["directory"],
-        "derivative.version": pins["derivativeVersion"],
-        "jdk.version": "21.0.13.1",
-        "maven.filename": pins["mavenArchive"]["filename"],
-        "maven.url": pins["mavenArchive"]["url"],
-        "maven.sha256": pins["mavenArchive"]["sha256"],
-        "pom.baseline.sha256": pins["source"]["rootPomSha256"],
-        "pom.patched.sha256": pins["source"]["patchedRootPomSha256"],
-        "runtime.pom.sha256": pins["source"]["runtimePomSha256"],
-        "wrapper.properties.sha256": pins["source"]["wrapperPropertiesSha256"],
-        "license.sha256": pins["source"]["licenseSha256"],
-        "extensions.upstream.sha256": pins["coldBuild"]["upstreamExtensionsSha256"],
-        "extensions.cold.sha256": hashlib.sha256(cold).hexdigest(),
-        "dependency.block.sha256": hashlib.sha256(OVERRIDE.encode()).hexdigest(),
-        "output.directory": "/out",
-    }
-    for dependency in pins["runtimeDependencies"] + pins["managedTestDependencies"]:
-        _, artifact, version = dependency["coordinate"].split(":")
-        properties[artifact + ".version"] = version
-        properties[artifact + ".sha256"] = dependency["sha256"]
-    for value in properties.values():
-        if "\n" in value or "\r" in value or "\\" in value:
-            raise ValueError("unexpected_properties_value")
-    builder = pins["builder"]["image"]
-    if not re.fullmatch(r"docker\.io/library/eclipse-temurin@sha256:[a-f0-9]{64}", builder):
-        raise ValueError("immutable_builder_required")
-    driver_sha256 = hashlib.sha256(Path(__file__).with_name("BuildSource.java").read_bytes()).hexdigest()
-    boundary_sha256 = hashlib.sha256(Path(__file__).with_name("BuildSourceBoundaryChecks.java").read_bytes()).hexdigest()
-    packages = acquire_all(cache / "packages")
-    if (len(packages) != 118 or sum(p["role"] == "runtime" for p in packages) != 117
-            or sum(p["role"] == "builder" for p in packages) != 1):
-        raise ValueError("complete_package_bundle_required")
-    dockerfile = f'''# Generated proposal. Root integrates final runtime stages separately.
+    staging = Path(tempfile.mkdtemp(prefix="." + output.name + "-", dir=output.parent))
+    try:
+        source = fetch_archive(pins["source"], cache, 'source_archive')
+        source = snapshot_archive(source, staging, pins["source"], 'source_archive')
+        maven = fetch_archive(pins["mavenArchive"], cache, 'maven_archive')
+        maven = snapshot_archive(maven, staging, pins["mavenArchive"], 'maven_archive')
+        with tarfile.open(source) as archive:
+            original = archive.extractfile(pins["source"]["directory"] + "/.mvn/extensions.xml").read()
+        cold = cold_build_extensions(original, pins)
+        if hashlib.sha256(cold).hexdigest() != pins["coldBuild"]["coldExtensionsSha256"]:
+            raise ValueError("cold_extensions_hash_mismatch")
+        properties = {
+            "source.commit": pins["source"]["commit"],
+            "source.filename": pins["source"]["filename"],
+            "source.url": pins["source"]["url"],
+            "source.sha256": pins["source"]["sha256"],
+            "source.directory": pins["source"]["directory"],
+            "derivative.version": pins["derivativeVersion"],
+            "jdk.version": "21.0.13.1",
+            "maven.filename": pins["mavenArchive"]["filename"],
+            "maven.url": pins["mavenArchive"]["url"],
+            "maven.sha256": pins["mavenArchive"]["sha256"],
+            "pom.baseline.sha256": pins["source"]["rootPomSha256"],
+            "pom.patched.sha256": pins["source"]["patchedRootPomSha256"],
+            "runtime.pom.sha256": pins["source"]["runtimePomSha256"],
+            "wrapper.properties.sha256": pins["source"]["wrapperPropertiesSha256"],
+            "license.sha256": pins["source"]["licenseSha256"],
+            "extensions.upstream.sha256": pins["coldBuild"]["upstreamExtensionsSha256"],
+            "extensions.cold.sha256": hashlib.sha256(cold).hexdigest(),
+            "dependency.block.sha256": hashlib.sha256(OVERRIDE.encode()).hexdigest(),
+            "output.directory": "/out",
+        }
+        for dependency in pins["runtimeDependencies"] + pins["managedTestDependencies"]:
+            _, artifact, version = dependency["coordinate"].split(":")
+            properties[artifact + ".version"] = version
+            properties[artifact + ".sha256"] = dependency["sha256"]
+        for value in properties.values():
+            if "\n" in value or "\r" in value or "\\" in value:
+                raise ValueError("unexpected_properties_value")
+        builder = pins["builder"]["image"]
+        if not re.fullmatch(r"docker\.io/library/eclipse-temurin@sha256:[a-f0-9]{64}", builder):
+            raise ValueError("immutable_builder_required")
+        driver_sha256 = hashlib.sha256(Path(__file__).with_name("BuildSource.java").read_bytes()).hexdigest()
+        boundary_sha256 = hashlib.sha256(Path(__file__).with_name("BuildSourceBoundaryChecks.java").read_bytes()).hexdigest()
+        packages = acquire_all(cache / "packages")
+        if (len(packages) != 118 or sum(p["role"] == "runtime" for p in packages) != 117
+                or sum(p["role"] == "builder" for p in packages) != 1):
+            raise ValueError("complete_package_bundle_required")
+        dockerfile = f'''# Generated proposal. Root integrates final runtime stages separately.
 # Build with --platform linux/amd64 --build-context source_build_inputs=ABSOLUTE_INPUT_DIRECTORY
 FROM {builder} AS keycloak_source_build
 COPY --from=source_build_inputs builder-debs/{BUILDER_ICU['filename']} /tmp/accesslobby-builder-libicu78.deb
@@ -115,14 +138,10 @@ RUN printf '%s  %s\\n' '{driver_sha256}' /build/BuildSource.java | sha256sum -c 
 # Final labels must identify version {pins['derivativeVersion']}, upstream commit and AccessLobby patch provenance.
 # Building this stage is not final-image, runtime, upgrade, rollback or production acceptance.
 '''
-    staging = Path(tempfile.mkdtemp(prefix="." + output.name + "-", dir=output.parent))
-    try:
         (staging / "build-inputs.properties").write_text("".join(key + "=" + value + "\n" for key, value in sorted(properties.items())))
         (staging / "dependency-management.xml").write_text(OVERRIDE)
         (staging / "extensions.cold.xml").write_bytes(cold)
         (staging / "extensions.upstream.xml").write_bytes(original)
-        for path in [source, maven]:
-            shutil.copyfile(path, staging / path.name)
         (staging / "builder-debs").mkdir()
         (staging / "runtime-debs").mkdir()
         for pin in packages:

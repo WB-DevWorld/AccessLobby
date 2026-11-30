@@ -154,7 +154,7 @@ test('owned session refresh/end requires native denial and borrowed session is n
 });
 
 function executionFixture({ before = queued, workerState = 'succeeded', after = succeeded, helperCleanupFailure = false, cleanupFailure = false } = {}) {
-  const calls = [], report = { activationCommitted: null };
+  const calls = [], report = { activationCommitted: null, nativeClientReadbackVerified: false };
   const admin = { accessToken: 'private-admin', fetchHelper: async () => {},
     startExecute: async () => calls.push('admin-start'),
     observeScopedToken: async () => ({ signedLifetimeSeconds: 90 }),
@@ -229,15 +229,41 @@ test('prior success never runs worker or creates a temporary client; failed/runn
   }
 });
 
-test('worker failure/idle and unreadable final state fail closed without repair', async () => {
+test('worker failure/idle fails closed without repair', async () => {
   for (const workerState of ['failed', 'idle']) {
     const f = executionFixture({ workerState, after: { ...queued, job_status: 'failed' } });
     await assert.rejects(executePrepared(f.options), /worker_did_not_succeed/);
     assert.equal(f.report.activationCommitted, false);
   }
-  const f = executionFixture(); f.options.readSnapshot = async () => { throw new Error('PRIVATE-SENTINEL-sql'); };
+});
+
+test('lost final database readback replaces early snapshot facts with unknown and still cleans both owned layers', async () => {
+  for (const before of [queued, succeeded]) {
+    const f = executionFixture({ before });
+    // run() records these early observations before the awaited worker/readback.
+    Object.assign(f.report, { jobState: before.job_status, activationCommitted: before === succeeded,
+      applicationActive: before.application_status === 'active' });
+    f.options.readSnapshot = async () => { throw new Error('PRIVATE-SENTINEL-sql'); };
+    f.options.verifyApplication = async () => assert.fail('Cannot verify a client without a final database snapshot');
+    await assert.rejects(executePrepared(f.options), /activation_readback_failed/);
+    assert.equal(f.report.activationCommitted, null); assert.equal(f.report.applicationActive, null);
+    assert.equal(f.report.jobState, null); assert.equal(f.report.readbackUnavailable, true);
+    assert.equal(f.report.nativeClientReadbackVerified, false);
+    assert.deepEqual(f.calls.slice(-2), ['temporary-cleanup', 'admin-cleanup']);
+    assert.equal(f.calls.filter(call => call === 'worker').length, before === queued ? 1 : 0);
+    assert(!JSON.stringify(f.report).includes('PRIVATE-SENTINEL'));
+  }
+});
+
+test('known database commit stays true when only native client verification fails and cleanup still runs', async () => {
+  const f = executionFixture();
+  f.options.verifyApplication = async () => { throw new Error('PRIVATE-SENTINEL-iam'); };
   await assert.rejects(executePrepared(f.options), /activation_readback_failed/);
-  assert.equal(f.report.activationCommitted, null); assert.equal(f.report.readbackUnavailable, true);
+  assert.equal(f.report.activationCommitted, true); assert.equal(f.report.applicationActive, true);
+  assert.equal(f.report.jobState, 'succeeded'); assert.equal(f.report.nativeClientReadbackVerified, false);
+  assert.equal(f.calls.filter(call => call === 'worker').length, 1);
+  assert.deepEqual(f.calls.slice(-2), ['temporary-cleanup', 'admin-cleanup']);
+  assert(!JSON.stringify(f.report).includes('PRIVATE-SENTINEL'));
 });
 
 test('snapshot reads use a read-only transaction, release connection and refuse untyped database state', async () => {

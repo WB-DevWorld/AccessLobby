@@ -1,0 +1,69 @@
+{
+  "contract": "accesslobby.ten-lane-independent-source-reviews.v1",
+  "sourceBase": "b1ad6c412e5cccdc0f00e9143a063f094ca09b65",
+  "reviews": [
+    {
+      "reviewer": "recovery_review",
+      "scope": "consumer completion/logout corrections",
+      "commit": "5d8518bcc414b20efcbed9529a4c61c1aa759b5c",
+      "conclusion": "no concrete findings",
+      "independentTargetedTestsPassed": 8,
+      "limits": [
+        "single-claim/partial-match callback permutations not separately exercised",
+        "no native/live proof",
+        "replay memory is not restart-persistent"
+      ]
+    },
+    {
+      "reviewer": "offhost_review",
+      "scope": "shared XML plus archive/fence correction",
+      "commit": "84577639a90546be47ef5d468499ce2ccea6890d",
+      "conclusion": "encoded XML diagnostic finding reproduced and corrected; no remaining blocking findings",
+      "targetedInputTestsPassed": 15,
+      "xmlTestsPassed": 6,
+      "limits": [
+        "no cold external download, Docker or live proof"
+      ]
+    },
+    {
+      "reviewer": "input_review",
+      "scope": "account-session registry/current-auth transaction fencing",
+      "commit": "aca84bdb40c88cb8151ae1a2401fc616537bb00c",
+      "conclusion": "no blocking findings",
+      "reviewedRealPgEvidence": true,
+      "independentlyReplayedPgTests": false,
+      "limits": [
+        "reviewer inspected evidence; root independently ran entire231-test API suite on17.11"
+      ]
+    },
+    {
+      "reviewer": "account_audit_review",
+      "scope": "native LOGIN_ERROR filter, restricted role/SQL and genuine wrong-password fixture hook",
+      "commit": "0c173186569288e050e8e1290ec71559bf929cf3",
+      "conclusion": "no material findings",
+      "pinnedUpstreamArchiveHashAndMappingsIndependentlyRead": true,
+      "limits": [
+        "no independent local native runtime; actual26.7.4/26.8.2 CI required"
+      ]
+    }
+  ],
+  "githubHumanApprovalClaimed": false,
+  "liveChanges": false,
+  "integratedFilesSha256": {
+    "infra/scripts/run-reviewed-activation.mjs": "479185c06b0f0751ea6d3a1f92d2e7fdec7d6f3544069f1570413b3ed435855a",
+    "infra/scripts/request-fixture-recovery-email.mjs": "d02608e49b2881b59e47d90cfe98e9e68b12c3e11170d9863303eb52a7da48d5",
+    "infra/operations/inspect_offhost.py": "8842c557f893c8bf0e75ecde268105b111fd2ef0deaf5f7af42cee42dae30ec2",
+    "infra/operations/s3_store.py": "90f135e71a150d27e6d9c24c07c5dc5e3e79ba94f08656bc3e944ad3ea6f4c30",
+    "infra/operations/monitor.py": "1b5821fbe432a4668744d50d41e9db9d375dced0668495ab041782393751f6e1",
+    "examples/reference-consumer/server.mjs": "19c3075c99d21363bf31d890f5ce855823474dae4d41ce22ef18c24c00328cf7",
+    "examples/reference-consumer/logout.mjs": "be16213fcd92b422ca1046d52dc3a82903166af2352e70e72107c603641516d3",
+    "apps/api/src/account-sessions.ts": "b3f943cf9127150679b0d7df479caaa9c6e2b9e41e4327176665b3ddaf546079",
+    "infra/keycloak/source-build/prepare.py": "c80fb983cac4e573d32c9121b5f4ac129fb284f7b1db1eb87666785bc2d3720a",
+    "infra/keycloak/source-build/emit_build_inputs.py": "b3da6c4ae1090b32d285058724b1bd08131c4d18500276f01a7103aa1c1899ee",
+    "infra/keycloak/source-build/acquire_packages.py": "31b465dabe9579067cb184047dcfdca7b962658c4723657592cb1292c0085f40",
+    "infra/keycloak/runtime/verify-runtime-debs.sh": "a6d022d2fba9ab4097cb6f8c64e3e43aee28104b4d036a37f177c944980bbe3a",
+    "infra/scripts/monitor-native-login.mjs": "db0a9ddeb8e0eecb85a6607ba24ee64c7b7b1320a28cef542240b4444620b9ca",
+    "infra/scripts/iam-database-recovery.mjs": "db8ab8b5006f45fd5299f180efc89f314e50746803c1be608ce232fef175b4f1"
+  },
+  "commitIdentifiersScope": "local agent snapshots; the public integrated candidate is bound to its exact tree and per-file digests"
+}

@@ -1,0 +1,305 @@
+{
+  "contract": "accesslobby.continuation-publication-reader.v1",
+  "source": "b1ad6c412e5cccdc0f00e9143a063f094ca09b65",
+  "tree": "27c27eac56b749150e4ef6391212255538c2627f",
+  "observedAt": "2026-11-30T17:45:44.861450+00:00",
+  "mainRuns": {
+    "ci": 46466293494,
+    "theme": 46466293492,
+    "wordpress": 46466293486,
+    "nativeTools": 46466293651
+  },
+  "allMainJobsPassed": 20,
+  "publisherRuns": {
+    "app": 46471148545,
+    "iam": 46468340376
+  },
+  "publisherJobs": {
+    "appImages": 142033033007,
+    "publishedAudit": 142034093510,
+    "iam": 142023093565
+  },
+  "publicationArtifacts": [
+    {
+      "artifact": 15404630819,
+      "name": "accesslobby-published-container-image-audit",
+      "archiveSha256": "sha256:7c4ee190d1880ea81641fef675ada067bfad13a2dc86c8c536b387e50b71c6a7",
+      "members": 1,
+      "json": [
+        {
+          "name": "report.json",
+          "bytes": 137635,
+          "sha256": "6919622aeb716bca001875e6821bf0fd017f51ab64d05be5a71f46f226939bbe",
+          "keys": [
+            "completedAt",
+            "contract",
+            "databases",
+            "failures",
+            "images",
+            "inputSha256",
+            "liveIamSelected",
+            "ownedImagesRemoved",
+            "passed",
+            "promotionAuthorized",
+            "publication",
+            "publishedImageMapping",
+            "rawTemporaryDataRemoved",
+            "scanner",
+            "scope",
+            "sourceCommit",
+            "startedAt",
+            "vulnerabilityCoverageComplete"
+          ]
+        }
+      ]
+    },
+    {
+      "artifact": 15402167383,
+      "name": "accesslobby-iam-publication-1",
+      "archiveSha256": "sha256:b2400ca8f41d3ebb0e5b7e73be5b4d63e27f2d9b188a04d215e6808bc3808eca",
+      "members": 1,
+      "json": [
+        {
+          "name": "iam-publication.json",
+          "bytes": 897,
+          "sha256": "cd4584b47e08f58013c7f6b9218ba7c82fd4e2cb78910824842681e87b1913da",
+          "keys": [
+            "contract",
+            "dockerfileSha256",
+            "image",
+            "liveIamSelected",
+            "publisher",
+            "publisherWorkflowSha256",
+            "repository",
+            "sourceSha",
+            "sourceTree",
+            "upstream"
+          ]
+        }
+      ]
+    },
+    {
+      "artifact": 15401702668,
+      "name": "accesslobby-iam-source-build-publication-1",
+      "archiveSha256": "sha256:6429d47ecc4678fc5baf2fcd89391597fcfbddcefed3c1c4efd0aafe72780855",
+      "members": 21,
+      "json": [
+        {
+          "name": "provenance.json",
+          "bytes": 73283,
+          "sha256": "dce784c898a257147981896366d07d53ff19acbf246c8f92e73c9803504580de",
+          "keys": [
+            "_type",
+            "predicateType",
+            "subject",
+            "predicate"
+          ]
+        }
+      ]
+    },
+    {
+      "artifact": 15401802640,
+      "name": "accesslobby-iam-inputs-iam-image",
+      "archiveSha256": "sha256:4b31c1ed6560362cfb87d4e9c0b39ade4282b7708772194e43baff68407f216a",
+      "members": 1,
+      "json": [
+        {
+          "name": "accesslobby-iam-source-input-manifest.json",
+          "bytes": 70243,
+          "sha256": "a38576d27e56d8ccf142b52a24db6e77bee9ab2bb4f177fd71a6ea2014eba1ba",
+          "keys": [
+            "contract",
+            "builderImage",
+            "builderDriverSha256",
+            "builderBoundaryChecksSha256",
+            "sourceBuildPinsSha256",
+            "packageAcquisition",
+            "files",
+            "actualBuildAccepted"
+          ]
+        }
+      ]
+    }
+  ],
+  "sourceInputFilesIndependentlyMatched": 16,
+  "separateIamManifestMatched": true,
+  "publisherWorkflowAndDockerfileMatchedSource": true,
+  "iamInputCacheRevalidated": 118,
+  "images": [
+    {
+      "role": "api",
+      "reference": "ghcr.io/wb-devworld/accesslobby-api@sha256:f4b027d8ff06d3b9f79df155f0f087fe113f1bb91a6c3723de22573a03daece4",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:fdec279bd7fb95dd77eda10dc5bede89cb7fda29116b7642eb8181c0d2e40cbf",
+      "imageId": "sha256:fdec279bd7fb95dd77eda10dc5bede89cb7fda29116b7642eb8181c0d2e40cbf",
+      "imageIdModel": "containerd-manifest-digest",
+      "configDigest": "sha256:e42c06c71f89a800d3d361d6d97827e63dfbceb5af3c10d28713ba8b4fe14242",
+      "platform": "linux/amd64",
+      "highCriticalCount": 0,
+      "unknownVersions": 0,
+      "coverageComplete": true
+    },
+    {
+      "role": "web",
+      "reference": "ghcr.io/wb-devworld/accesslobby-web@sha256:1c524d74b3bb29e50837f231ba3061edc62a00026c6098a4bc09ea090e30341f",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:9e31d90027a2eb2054043c016c401c948193fcd5e89e7bf455aad4629e3a2621",
+      "imageId": "sha256:9e31d90027a2eb2054043c016c401c948193fcd5e89e7bf455aad4629e3a2621",
+      "imageIdModel": "containerd-manifest-digest",
+      "configDigest": "sha256:f91d93d5cc3323637cdc9a35c0094165c93b24d5943a55b390b224a1096e57bb",
+      "platform": "linux/amd64",
+      "highCriticalCount": 0,
+      "unknownVersions": 0,
+      "coverageComplete": true
+    },
+    {
+      "role": "iam",
+      "reference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:8f7f816b699656e3c1505a8fd24469571d16567b467fe178f5ea88254c27e757",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:862c7d033d18b5f1a5647a39b987fee29d1c2ed62fe2bef214dae408cbbaa9b4",
+      "imageId": "sha256:862c7d033d18b5f1a5647a39b987fee29d1c2ed62fe2bef214dae408cbbaa9b4",
+      "imageIdModel": "containerd-manifest-digest",
+      "configDigest": "sha256:22b1c729129134d1685875e4855964301a24b39792fd344744b2c3de234c74d1",
+      "platform": "linux/amd64",
+      "highCriticalCount": 0,
+      "unknownVersions": 0,
+      "coverageComplete": true
+    },
+    {
+      "role": "iam-gateway",
+      "reference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:a8e900b31d6966808d8a1acba0dd1721d0879334a9f088af87956bd8de91e13c",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:a139468a4b681cd6a7754fc7c96ec9c001a6dc02385e45382b6cdccfac819884",
+      "imageId": "sha256:a139468a4b681cd6a7754fc7c96ec9c001a6dc02385e45382b6cdccfac819884",
+      "imageIdModel": "containerd-manifest-digest",
+      "configDigest": "sha256:ff2163dd6b6df6f4b79aa04db6a1ebfc3108773020df5e70db72f0db872de139",
+      "platform": "linux/amd64",
+      "highCriticalCount": 0,
+      "unknownVersions": 0,
+      "coverageComplete": true
+    },
+    {
+      "role": "reference-consumer",
+      "reference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:82333fd9e212c3f63483d3cc186f4b56273de13f1900a08849b6d2abc56cfc20",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:e490760a17cd6aed0201ec8600474462acbf1429cfa304f41488853be4e71dfc",
+      "imageId": "sha256:e490760a17cd6aed0201ec8600474462acbf1429cfa304f41488853be4e71dfc",
+      "imageIdModel": "containerd-manifest-digest",
+      "configDigest": "sha256:d6d9aeb0b8c0bb80a64db2d8f90649090cd8083a835cdb9d91fb1d09f3f740fb",
+      "platform": "linux/amd64",
+      "highCriticalCount": 0,
+      "unknownVersions": 0,
+      "coverageComplete": true
+    }
+  ],
+  "allFindingsRetained": true,
+  "selectedReleaseChanged": false,
+  "liveImagesChanged": false,
+  "productionReady": false,
+  "scope": "independently hash-read b1ad publication baseline, separate from current corrective candidate",
+  "extraArchives": [
+    {
+      "artifactId": 15402991829,
+      "artifactName": "accesslobby-container-image-audit",
+      "archiveSha256": "6d0d2575a148fe79462f6e78088013620be824813d59e84b4f8bc15e3de87f79",
+      "reports": [
+        {
+          "path": "report.json",
+          "sha256": "21062d5ffa94f0b76310d10ce60cd7022c92310474d36086c90442d75ec4ea43",
+          "contract": "accesslobby.container-image-audit.v1",
+          "passed": true,
+          "keys": [
+            "completedAt",
+            "contract",
+            "databases",
+            "failures",
+            "images",
+            "inputSha256",
+            "passed",
+            "rawTemporaryDataRemoved",
+            "scanner",
+            "scope",
+            "sourceCommit",
+            "startedAt",
+            "vulnerabilityCoverageComplete"
+          ]
+        }
+      ]
+    },
+    {
+      "artifactId": 15402171579,
+      "artifactName": "accesslobby-private-iam-console",
+      "archiveSha256": "6ef1ecbd0abcf7c9341706fa2866b61ceab20bdfd719cfa3a1a4574225c6eca0",
+      "reports": [
+        {
+          "path": "report.json",
+          "sha256": "ceefa1dd6ce72cc31e600ca5cfa3c7107b28392cb94ea4818a3c5106f7680005",
+          "contract": "accesslobby.private-iam-native.v1",
+          "passed": true,
+          "keys": [
+            "contract",
+            "disposable",
+            "stagingQualified",
+            "productionQualified",
+            "startedAt",
+            "checks",
+            "passed",
+            "composeVersion",
+            "source",
+            "dirtyWorktree",
+            "lastPublicProbe",
+            "publicBoundaries",
+            "privateRuntimeBindings",
+            "privateHardening",
+            "lastPrivateProbe",
+            "privateResponses"
+          ]
+        }
+      ]
+    },
+    {
+      "artifactId": 15401712866,
+      "artifactName": "accesslobby-iam-database-recovery",
+      "archiveSha256": "314e3f478e26b2515d7e094bb9ffced3cd130da0be2ebe829f3ba26abb70eec4",
+      "reports": [
+        {
+          "path": "baseline.json",
+          "sha256": "7c7e3fff667bd0274a5ef71459169c588e80dc295f8658f51f672307deab668e",
+          "contract": "accesslobby.iam-upgrade-baseline.v1",
+          "passed": true,
+          "keys": [
+            "contract",
+            "passed",
+            "reference",
+            "source",
+            "liveTested",
+            "imageId",
+            "platform",
+            "privateRegistryInputsRemoved"
+          ]
+        },
+        {
+          "path": "report.json",
+          "sha256": "fc623f7fc126080756c9ec29f0322747735ae5384b4f8548841aedd022577192",
+          "contract": "accesslobby.native-database-recovery.v1",
+          "passed": true,
+          "keys": [
+            "contract",
+            "scope",
+            "disposable",
+            "actualOffhostServiceTested",
+            "productionRecoveryTested",
+            "stagingQualified",
+            "productionQualified",
+            "actualLiveDatabaseUpgradeTested",
+            "startedAt",
+            "checks",
+            "engineReadbacks",
+            "passed",
+            "source",
+            "dirtyWorktree",
+            "iamImageId",
+            "engines"
+          ]
+        }
+      ]
+    }
+  ],
+  "strictArchiveCount": 7,
+  "sourceBoundLocalAuditNativeRecoveryAndPrivateConsoleRead": true
+}

@@ -11,6 +11,7 @@ import { homedir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+import { qualifyNativeLoginCounter } from './monitor-native-login.mjs';
 
 const repository = resolve(new URL('../..', import.meta.url).pathname);
 const execute = promisify(execFile);
@@ -78,7 +79,9 @@ export async function main() {
   let pg, pgPassFile, image, engines, source, issuer, base, apiOrigin, adminToken, originalError, cleaning = false, dockerReady = false;
   const secret = randomBytes(32).toString('hex'), bootstrap = randomBytes(32).toString('hex');
   const userPassword = randomBytes(48).toString('base64url');
-  const client = 'accesslobby-recovery-fixture', realm = 'al-recovery-' + tag;
+  // The whole server/database is uniquely owned; this exact native realm name
+  // also lets the production monitor's fixed SQL run without substituting SQL.
+  const client = 'accesslobby-recovery-fixture', realm = 'accesslobby-first-party';
   const bootstrapName = 'al-recovery-admin-' + tag;
   const username = 'al-recovery-person-' + tag, dbUser = 'alrecovery';
   const sourceDbs = { identity: 'al_recovery_identity_before', iam: 'al_recovery_iam_before' };
@@ -234,6 +237,60 @@ export async function main() {
     const value = results.get(state); assert(value?.accepted, 'Fresh native Code+PKCE login did not complete');
     results.delete(state); await context.close(); contexts.splice(contexts.indexOf(context), 1); return value;
   }
+  async function failedNativePassword() {
+    const context = await browser.newContext(); contexts.push(context);
+    try {
+      const tab = await context.newPage(); tab.setDefaultTimeout(20000);
+      const url = new URL(issuer + '/protocol/openid-connect/auth');
+      for (const [key, value] of Object.entries({ client_id: client, response_type: 'code', redirect_uri: callbackOrigin + '/callback',
+        scope: 'openid profile email', state: randomBytes(32).toString('base64url'), nonce: randomBytes(32).toString('base64url'),
+        prompt: 'login', code_challenge_method: 'S256', code_challenge: shaBase64(randomBytes(32).toString('base64url')) })) url.searchParams.set(key, value);
+      await tab.goto(url.href, { waitUntil: 'domcontentloaded' });
+      const form = tab.locator('#kc-form-login'); assert.equal(await form.count(), 1); assert(await form.isVisible());
+      assert.equal((await form.getAttribute('method')).toLowerCase(), 'post');
+      const action = new URL(await form.getAttribute('action'), tab.url());
+      assert.equal(action.origin, base); assert.equal(action.pathname, '/realms/' + realm + '/login-actions/authenticate');
+      assert(!action.username && !action.password && !action.hash);
+      const incorrect = randomBytes(48).toString('base64url'); assert.notEqual(incorrect, userPassword);
+      await tab.locator('#username').fill(username); await tab.locator('#password').fill(incorrect);
+      const [response] = await Promise.all([tab.waitForNavigation({ waitUntil: 'domcontentloaded' }), tab.locator('#kc-login').click()]);
+      assert.equal(response.status(), 200); assert.equal(response.headers()['content-type']?.split(';')[0], 'text/html');
+      for (const raw of [tab.url(), response.url()]) {
+        const target = new URL(raw); assert.equal(target.origin, base);
+        assert.equal(target.pathname, '/realms/' + realm + '/login-actions/authenticate');
+      }
+      const error = tab.locator('#input-error-username'); assert.equal(await error.count(), 1); assert(await error.isVisible());
+      assert.equal((await error.innerText()).trim(), 'The username, email or password is incorrect.');
+      for (const selector of ['#username', '#password', '#kc-login']) {
+        assert(await form.locator(selector).isVisible()); assert(await form.locator(selector).isEnabled());
+      }
+      assert.equal(await tab.getByRole('heading', { name: 'Authentication complete', exact: true }).count(), 0);
+      return true;
+    } finally { await context.close(); contexts.splice(contexts.indexOf(context), 1); }
+  }
+  async function nativeMonitoring(stage, database, pgPort) {
+    const fixedSql = await command('python3', ['-c', "import sys;sys.path.insert(0,'infra/operations');from monitor import LOGIN_SQL;print(LOGIN_SQL)"]);
+    const require = createRequire(join(repository, 'apps/api/package.json')), { Client } = require('pg');
+    const connect = async credentials => {
+      const connection = new Client({ host: '127.0.0.1', port: pgPort, database, ...credentials,
+        connectionTimeoutMillis: 5000, query_timeout: 8000 });
+      try { await connection.connect(); return connection; }
+      catch (error) { try { await connection.end(); } catch {} throw error; }
+    };
+    const observed = await qualifyNativeLoginCounter({ fixedSql, database,
+      openOwner: () => connect({ user: dbUser, password: secret }), openMonitor: connect,
+      setEventTypes: async enabledEventTypes => {
+        const settings = { eventsEnabled: true, eventsExpiration: 600, enabledEventTypes, eventsListeners: [],
+          adminEventsEnabled: false, adminEventsDetailsEnabled: false };
+        await admin('/' + realm + '/events/config', { method: 'PUT', body: JSON.stringify(settings) });
+        const actual = await (await admin('/' + realm + '/events/config')).json();
+        for (const [key, expected] of Object.entries(settings)) assert.deepEqual(actual[key], expected);
+      }, failLogin: failedNativePassword });
+    report.nativeMonitoring ??= [];
+    report.nativeMonitoring.push({ stage, fixtureRealm: realm, fixedSqlSha256: sha(fixedSql),
+      eventPolicy: { eventsEnabled: true, eventsExpiration: 600, enabledEventTypes: ['LOGIN_ERROR'],
+        eventsListeners: [], adminEventsEnabled: false, adminEventsDetailsEnabled: false }, ...observed });
+  }
   try {
     assert.equal(process.env.CI, 'true'); assert.equal(process.env.GITHUB_ACTIONS, 'true');
     await command('docker', ['version']); dockerReady = true;
@@ -323,6 +380,8 @@ export async function main() {
     browser = await chromium.launch({ headless: true, executablePath: process.env.IAM_DATABASE_RECOVERY_CHROMIUM || undefined });
     phase = 'initial_real_authentication'; const before = await signIn(jwtVerify, createRemoteJWKSet);
     const beforeKeys = await signingKeys(); checks.initialFreshCodePkceAndApiIdentity = true;
+    phase = 'initial_native_monitoring'; await nativeMonitoring('before', sourceDbs.iam, pgPort);
+    checks.initialNativeMonitorReadonlyAndGenuineFailedLogin = true;
     assert.match(before.personId, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
     await sql(sourceDbs.identity, "INSERT INTO platform_operator_roles(person_id,role,grant_reference) VALUES ('" + before.personId +
       "','identity_operator','RECOVERY-FIXTURE')");
@@ -353,6 +412,8 @@ export async function main() {
     checks.sameNativeSubjectAndDurablePerson = true; checks.restoredFreshCodePkceAndApiIdentity = true;
     await identityState(restoreDbs.identity, before.personId); checks.samePersonAndActiveOperatorGrant = true;
     checks.noAdditionalPersonOrLink = true; checks.credentialClientAndRealmKeysRecoveredByActualLogin = true;
+    phase = 'restored_native_monitoring'; await nativeMonitoring('after', restoreDbs.iam, pgPort);
+    checks.restoredNativeMonitorReadonlyAndGenuineFailedLogin = true;
     if (engines.upgrade) {
       phase = 'candidate_writers_stop'; await stopApi(); await stopEngine(candidateEngine);
       phase = 'preupgrade_rollback_engine'; await engine(rollbackDbs.iam, pgPort, 'rollback', engines.before);

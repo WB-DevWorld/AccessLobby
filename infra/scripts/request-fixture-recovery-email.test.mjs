@@ -17,7 +17,7 @@ const beforeCi = process.env.CI; process.env.CI = 'true';
 test.after(() => { if (beforeCi === undefined) delete process.env.CI; else process.env.CI = beforeCi; });
 
 async function fixture({ tokenClaims, tokenIssuer, tokenKey = keys.privateKey, realmChanges, actionChanges, userChanges,
-  clientChanges, serverVersion = '26.7.4', sendBehavior, postRead, configChanges, sessionChanges,
+  clientChanges, serverVersion = '26.7.4', sendBehavior, preRequestRead, postRead, configChanges, sessionChanges,
   expiresAfterSeconds = 60, issuedAtOffset = 0, omitSubject = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'al-recovery-test-')); chmodSync(root, 0o700);
   const state = join(root, 'state'); mkdirSync(state, { mode: 0o700 });
@@ -49,7 +49,9 @@ async function fixture({ tokenClaims, tokenIssuer, tokenKey = keys.privateKey, r
     else if (u.pathname === '/admin/realms/accesslobby-first-party') value = realm;
     else if (u.pathname.endsWith('/authentication/required-actions/UPDATE_PASSWORD')) value = action;
     else if (u.pathname === '/admin/realms/accesslobby-first-party/users/' + id) {
-      userReads++; value = userReads >= 3 && postRead ? await postRead({ root, state, user }) : user;
+      userReads++;
+      if (userReads === 2 && preRequestRead) await preRequestRead({ root, state, user, realm, action });
+      value = userReads >= 3 && postRead ? await postRead({ root, state, user, realm, action }) : user;
     } else if (u.pathname.endsWith('/execute-actions-email') && options.method === 'PUT') {
       puts++; if (sendBehavior) return sendBehavior({ root, state, options });
       return new Response(null, { status: 204 });
@@ -123,6 +125,34 @@ test('post-request contact drift is reported without rollback, contact writes or
     assert.equal(f.putCount(), 1); assert.equal(r.observedPolicyFieldsUnchanged, false); assert.equal(r.policyOrCredentialWritesPerformed, false);
   });
 });
+for (const [name, changes] of [['disabled', { enabled: false }], ['globally default', { defaultAction: true }]]) {
+  test('password action becoming ' + name + ' after preflight refuses before mail', async () => using({
+    preRequestRead({ action }) { Object.assign(action, changes); },
+  }, async f => {
+    const r = await f.invoke(true);
+    assert.equal(r.preflightPassed, true); assert.equal(f.putCount(), 0);
+    assert.equal(r.error, 'password_action_mismatch'); assert.equal(r.requestAttempted, false);
+    assert.equal(existsSync(join(f.state, 'recovery-' + f.config.operationId + '.json')), false);
+    assert.equal(existsSync(join(f.state, 'fixture-recovery-email.lock')), false);
+    assert.equal(r.borrowedAdminSessionEnded, false);
+  }));
+  test('password action becoming ' + name + ' after accepted mail remains unconfirmed', async () => {
+    let changedAction;
+    await using({ postRead({ user, action }) {
+      if (!changedAction) { Object.assign(action, changes); changedAction = action; }
+      return user;
+    } }, async f => {
+      const r = await f.invoke(true);
+      assert.equal(r.requestAccepted, true); assert.equal(r.observedPolicyFieldsUnchanged, false);
+      assert.equal(r.error, 'password_action_mismatch'); assert.equal(r.passwordRecoveryComplete, false);
+      assert.equal(f.putCount(), 1); assert.equal(r.policyOrCredentialWritesPerformed, false);
+      assert.equal(readProtectedJson(join(f.state, 'recovery-' + f.config.operationId + '.json')).status, 'accepted_metadata_uncertain');
+      Object.assign(changedAction, { enabled: true, defaultAction: false });
+      const again = await f.invoke(true);
+      assert.equal(again.error, 'recovery_operation_already_recorded'); assert.equal(f.putCount(), 1);
+    });
+  });
+}
 
 for (const [name, options, error] of [
   ['wrong user', { userChanges: { username: 'different-fixture' } }, 'fixture_identity_mismatch'],

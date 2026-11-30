@@ -303,8 +303,11 @@ export async function requestFixtureRecoveryEmail({ configFile, send = false, ap
     report.targetIdentityAndContactMatched = true; report.otherActorsQuiescentAcknowledged = true; report.preflightPassed = true;
     if (!send) return report;
     journal = acquireJournal(config);
-    const [freshUser, freshRealm] = await Promise.all([request('/admin/realms/' + REALM + '/users/' + config.target.id), request('/admin/realms/' + REALM)]);
-    assess(config, freshRealm, action, freshUser);
+    const [freshUser, freshRealm, freshAction] = await Promise.all([
+      request('/admin/realms/' + REALM + '/users/' + config.target.id), request('/admin/realms/' + REALM),
+      request('/admin/realms/' + REALM + '/authentication/required-actions/UPDATE_PASSWORD'),
+    ]);
+    assess(config, freshRealm, freshAction, freshUser);
     if (userSnapshot(freshUser) !== userSnapshot(user) || realmSnapshot(freshRealm) !== realmSnapshot(realm)) fail('fixture_or_policy_changed_before_request');
     if (claims.exp - Math.floor(Date.now() / 1000) < 10) fail('private_human_session_expiring');
     journal.begin();
@@ -316,8 +319,11 @@ export async function requestFixtureRecoveryEmail({ configFile, send = false, ap
     await request('/admin/realms/' + REALM + '/users/' + config.target.id + '/execute-actions-email', { method: 'PUT', body: '["UPDATE_PASSWORD"]' });
     accepted = true; report.requestAccepted = true;
     journal.write({ ...journalValue, status: 'native_request_accepted', nativeHttpStatus: 204 });
-    const [afterUser, afterRealm] = await Promise.all([request('/admin/realms/' + REALM + '/users/' + config.target.id), request('/admin/realms/' + REALM)]);
-    assess(config, afterRealm, action, afterUser, true);
+    const [afterUser, afterRealm, afterAction] = await Promise.all([
+      request('/admin/realms/' + REALM + '/users/' + config.target.id), request('/admin/realms/' + REALM),
+      request('/admin/realms/' + REALM + '/authentication/required-actions/UPDATE_PASSWORD'),
+    ]);
+    assess(config, afterRealm, afterAction, afterUser, true);
     if (realmSnapshot(afterRealm) !== realmSnapshot(realm)) fail('observed_policy_changed_after_request');
     report.observedPolicyFieldsUnchanged = true;
     journal.write({ ...journalValue, status: 'native_request_accepted_metadata_rechecked', nativeHttpStatus: 204 });

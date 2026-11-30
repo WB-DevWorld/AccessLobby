@@ -73,6 +73,15 @@ def utc(value, *, http=False):
         raise OpsError('invalid_object_timestamp') from error
 
 
+def xml_scalar(parent, name, *, required=True):
+    values = parent.findall(name)
+    if not values and not required:
+        return None
+    if len(values) != 1 or len(values[0]) or values[0].text is None:
+        raise OpsError('invalid_storage_response')
+    return values[0].text
+
+
 def validate(config, mode):
     exact(config, ['contract', 'approved_read_only', 'storage', 'roles', 'limits', 'output_dir'])
     if config['contract'] != CONTRACT or config['approved_read_only'] is not True or mode not in {'list', 'inspect'}:
@@ -221,27 +230,31 @@ class ReadOnlyStore:
                 query['continuation-token'] = token
             body, _, _, _ = self._request('GET', query=query)
             root = xml_document(body)
-            if root.tag != 'ListBucketResult' or root.findtext('Prefix') != prefix or root.findtext('IsTruncated') not in {'true', 'false'}:
+            if root.tag != 'ListBucketResult':
+                raise OpsError('invalid_storage_response')
+            truncated = xml_scalar(root, 'IsTruncated')
+            next_token = xml_scalar(root, 'NextContinuationToken', required=False)
+            if xml_scalar(root, 'Prefix') != prefix or truncated not in {'true', 'false'}:
                 raise OpsError('invalid_storage_response')
             for item in root.findall('Contents'):
-                key = object_key(item.findtext('Key'))
+                key = object_key(xml_scalar(item, 'Key'))
                 if not key.startswith(prefix):
                     raise OpsError('object_outside_approved_prefix')
                 if key in seen:
                     raise OpsError('duplicate_storage_object')
                 seen.add(key)
-                size = item.findtext('Size') or ''
+                size = xml_scalar(item, 'Size')
                 if not size.isdigit() or int(size) > 20 * 1024 ** 3:
                     raise OpsError('invalid_storage_response')
-                objects.append({'key': key, 'etag': entity_tag(item.findtext('ETag')),
-                                'size': int(size), 'last_modified': utc(item.findtext('LastModified'))})
+                objects.append({'key': key, 'etag': entity_tag(xml_scalar(item, 'ETag')),
+                                'size': int(size), 'last_modified': utc(xml_scalar(item, 'LastModified'))})
                 if len(objects) > self.limits['max_objects_per_role']:
                     raise OpsError('object_listing_limit_exceeded')
-            if root.findtext('IsTruncated') == 'false':
+            if truncated == 'false':
                 if not objects:
                     raise OpsError('approved_prefix_empty')
                 return objects
-            token = text(root.findtext('NextContinuationToken'), 4096)
+            token = text(next_token, 4096)
         raise OpsError('object_listing_incomplete')
 
     def head(self, selection):
@@ -268,17 +281,29 @@ class ReadOnlyStore:
         if count != snapshot['size'] or entity_tag(meta['etag']) != snapshot['etag'] or \
                 utc(meta['last-modified'], http=True) != snapshot['last_modified'] or meta['x-amz-version-id'] != snapshot['version_id']:
             raise OpsError('object_snapshot_changed')
+        # GetObjectVersion and current-key GetObject can have different policies.
+        # Probe both request forms; the current-key probe must not inherit a
+        # historical version's If-Match condition and hide a public current read.
         _, anonymous, _, _ = self._request('GET', selection['key'], query=query,
-                                            headers={**headers, 'range': 'bytes=0-0'}, anonymous=True)
+                                            headers={'range': 'bytes=0-0'}, anonymous=True)
+        if query:
+            _, current, _, _ = self._request('GET', selection['key'], headers={'range': 'bytes=0-0'}, anonymous=True)
+        else:
+            current = anonymous
         status = anonymous['status']
+        current_status = current['status']
         expected = selection.get('trusted_capture_sha256')
         observed = {'bytesRead': count, 'downloadedObjectSha256': digest, 'anonymousGetStatus': status,
-                    'anonymousAccessDeniedObserved': status in {401, 403}, 'universalPrivateAclVerified': False,
+                    'anonymousCurrentKeyGetStatus': current_status,
+                    'anonymousCurrentKeyAccessDeniedObserved': current_status in {401, 403},
+                    'anonymousAccessDeniedObserved': status in {401, 403} and current_status in {401, 403},
+                    'universalPrivateAclVerified': False,
                     'suppliedCaptureChecksumPresent': expected is not None,
                     'suppliedCaptureChecksumMatched': hmac.compare_digest(digest, expected) if expected is not None else None,
                     'captureChecksumProvenanceVerified': False}
-        if status not in {401, 403}:
-            raise ObservationRefused('anonymous_object_read_allowed' if status in {200, 206} else 'anonymous_access_unconfirmed', observed)
+        if not observed['anonymousAccessDeniedObserved']:
+            allowed = status in {200, 206} or current_status in {200, 206}
+            raise ObservationRefused('anonymous_object_read_allowed' if allowed else 'anonymous_access_unconfirmed', observed)
         final_selection = {**selection, **({'version_id': snapshot['version_id']} if snapshot['version_id'] is not None else {})}
         if self.head(final_selection) != snapshot:
             raise OpsError('object_snapshot_changed')

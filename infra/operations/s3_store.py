@@ -18,12 +18,19 @@ from ops_core import OpsError, bounded, exact, integer, read_json, secure_path
 EMPTY_HASH = hashlib.sha256(b'').hexdigest()
 
 
+class _StorageTreeBuilder(ET.TreeBuilder):
+    def doctype(self, _name, _pubid, _system):
+        # Expat decodes the document before invoking this hook, so encoded
+        # declarations cannot evade the inexpensive raw-byte check below.
+        raise OpsError('invalid_storage_response')
+
+
 def xml_document(data):
     if b'<!' in data:
         raise OpsError('invalid_storage_response')
     try:
-        root = ET.fromstring(data)
-    except ET.ParseError as error:
+        root = ET.fromstring(data, parser=ET.XMLParser(target=_StorageTreeBuilder()))
+    except (ET.ParseError, LookupError, ValueError) as error:
         raise OpsError('invalid_storage_response') from error
     for element in root.iter():
         element.tag = element.tag.rsplit('}', 1)[-1]

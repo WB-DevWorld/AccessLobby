@@ -31,13 +31,21 @@ export class AccountSessionsStore {
         !Number.isSafeInteger(actor.expiresAt) || actor.expiresAt! <= Math.floor(Date.now() / 1000)) {
       return fail(401, 'account_session_unauthorized');
     }
+    // Bearer verification precedes this transaction. Lock the current registry
+    // state before the person, matching receipt issuance and client lifecycle.
+    // A missing row retains the already-verified legacy client allowlist.
+    const application = (await db.query<{ status: string; trust_class: string }>(
+      'SELECT status,trust_class FROM applications WHERE client_id=$1 FOR SHARE', [actor.client])).rows[0];
+    if (application && (application.status !== 'active' || application.trust_class !== 'first_party')) {
+      return fail(401, 'account_session_unauthorized');
+    }
     const result = await db.query<{ status: string; session_not_before: string }>(`SELECT status,session_not_before
       FROM persons WHERE id=$1 FOR ${lock === 'update' ? 'UPDATE' : 'SHARE'}`, [personId]);
     const person = result.rows[0];
     // A blocked transaction must not outlive its authenticating bearer.
     if (!person || actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
     if (person.status !== 'active') return fail(403, 'identity_suspended');
-    const link = await db.query('SELECT 1 FROM iam_subject_links WHERE person_id=$1 AND issuer=$2 AND subject=$3',
+    const link = await db.query('SELECT 1 FROM iam_subject_links WHERE person_id=$1 AND issuer=$2 AND subject=$3 FOR SHARE',
       [personId, actor.issuer, actor.subject]);
     if (!link.rowCount) return fail(401, 'account_session_unauthorized');
     if (!isCurrentPersonAuthentication({ sessionNotBefore: Number(person.session_not_before) }, actor)) return fail(401, 'session_ended');
@@ -67,6 +75,7 @@ export class AccountSessionsStore {
         WHERE ($4::uuid IS NULL OR s.handle>$4::uuid) ORDER BY s.handle LIMIT $5`,
       [personId, actor.issuer, actor.sid, after || null, pageSize + 1]);
       const rows = result.rows.slice(0, pageSize);
+      await this.person(db, personId, actor, 'share');
       await db.query('COMMIT');
       return { contract: accountSessionsContract, sessions: rows.map(row => ({ handle: row.handle, clientId: row.client_id,
         applicationName: safeApplicationName(row.application_name), createdAt: row.created_at.toISOString(), expiresAt: row.expires_at.toISOString(),
@@ -98,6 +107,7 @@ export class AccountSessionsStore {
         WHERE e.person_id=$1 AND e.occurred_at>=clock_timestamp()-interval '30 days'
           AND ($2::bigint IS NULL OR e.id<$2::bigint) ORDER BY e.id DESC LIMIT $3`, [personId, cursor, pageSize + 1]);
       const rows = found.rows.slice(0, pageSize);
+      await this.person(db, personId, actor, 'share');
       await db.query('COMMIT');
       return { contract: accountSecurityEventsContract, events: rows.map(row => ({ id: row.event_handle, action: row.action,
         clientId: row.client_id, applicationName: safeApplicationName(row.application_name), occurredAt: row.occurred_at.toISOString(), receiptCount: row.receipt_count })),

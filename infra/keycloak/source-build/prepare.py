@@ -11,13 +11,16 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import tarfile
+import tempfile
 import urllib.request
 import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[3]
 MANIFEST = Path(__file__).with_name("pins.json")
+MAX_ARCHIVE_BYTES = 128 * 1024 * 1024
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 ANCHOR = "    <dependencyManagement>\n\n        <dependencies>\n"
 OVERRIDE = """            <!-- AccessLobby-owned security patch; preserve the upstream platform. -->
@@ -61,24 +64,56 @@ def require_outside_repo(path: Path) -> Path:
 def fetch_verified(pin: dict, cache: Path) -> Path:
     """Use normal HTTPS certificate validation and fail on any checksum mismatch."""
     target = cache / pin["filename"]
-    if target.exists():
-        if not target.is_file() or digest(target) != pin["sha256"]:
-            raise ValueError("cached_artifact_hash_mismatch: " + pin["filename"])
+    if target.exists() or target.is_symlink():
+        verify_artifact(target, pin, "cached_artifact_hash_mismatch")
         return target
     if not pin["url"].startswith("https://"):
         raise ValueError("https_source_required")
-    temporary = target.with_name(target.name + ".partial")
+    descriptor, name = tempfile.mkstemp(prefix="." + target.name + ".", suffix=".partial", dir=cache)
+    temporary = Path(name)
     try:
-        with urllib.request.urlopen(pin["url"], timeout=60) as response:
-            with temporary.open("xb") as output:
-                while chunk := response.read(1024 * 1024):
+        with os.fdopen(descriptor, "wb") as output:
+            with urllib.request.urlopen(pin["url"], timeout=60) as response:
+                size = 0
+                while chunk := response.read(min(1024 * 1024, MAX_ARCHIVE_BYTES + 1 - size)):
+                    size += len(chunk)
+                    if size > MAX_ARCHIVE_BYTES:
+                        raise ValueError("artifact_size_refused")
                     output.write(chunk)
-        if digest(temporary) != pin["sha256"]:
-            raise ValueError("downloaded_artifact_hash_mismatch: " + pin["filename"])
-        os.replace(temporary, target)
+            output.flush()
+            os.fsync(output.fileno())
+        verify_artifact(temporary, pin, "downloaded_artifact_hash_mismatch")
+        try:
+            os.link(temporary, target, follow_symlinks=False)
+        except FileExistsError:
+            verify_artifact(target, pin, "cached_artifact_hash_mismatch")
     finally:
         temporary.unlink(missing_ok=True)
     return target
+
+
+def verify_artifact(path: Path, pin: dict, hash_reason: str) -> None:
+    """Bound archive reads and refuse links/devices before hashing cache bytes."""
+    try:
+        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_NOCTTY)
+    except OSError as error:
+        raise ValueError("artifact_file_refused") from error
+    with os.fdopen(descriptor, "rb") as source:
+        info = os.fstat(source.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError("artifact_file_refused")
+        if not 0 < info.st_size <= MAX_ARCHIVE_BYTES:
+            raise ValueError("artifact_size_refused")
+        result, size = hashlib.sha256(), 0
+        while chunk := source.read(min(1024 * 1024, info.st_size + 1 - size)):
+            size += len(chunk)
+            if size > info.st_size:
+                raise ValueError("artifact_size_refused")
+            result.update(chunk)
+        if size != info.st_size:
+            raise ValueError("artifact_size_refused")
+        if result.hexdigest() != pin["sha256"]:
+            raise ValueError(hash_reason)
 
 
 def patch_pom(original: bytes, pins: dict) -> bytes:

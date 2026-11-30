@@ -72,7 +72,7 @@ node /app/infra/scripts/request-fixture-recovery-email.mjs --config /run/accessl
 
 Prepare dependencies and private files before supplying a fresh token. A token with fewer than ten seconds remaining is refused. No password, token or contact value is a command-line argument or receipt field.
 
-The command rechecks the user/contact and selected policy fields immediately before the single request, writes a private intent journal, invokes only that user's native action-email endpoint with `["UPDATE_PASSWORD"]`, and reads the user/policy back. It follows no HTTP redirect and never retries the write.
+The command rechecks the user/contact, realm policy and enabled/nondefault `UPDATE_PASSWORD` action immediately before the single request, writes a private intent journal, invokes only that user's native action-email endpoint with `["UPDATE_PASSWORD"]`, and reads the user, realm and action policy back. A changed or unavailable action policy refuses before sending or records accepted-but-unconfirmed after HTTP204. It follows no HTTP redirect and never retries the write.
 
 Keycloak's action-email API has no atomic expected-contact precondition. These reads cannot close a concurrent change between the last read and native send. Accordingly `contactBindingAtomic` is alwaysfalse. A post-send mismatch or lost response remains uncertain, even when the request already committed. The command does not restore contacts or undo credentials to hide that uncertainty.
 
