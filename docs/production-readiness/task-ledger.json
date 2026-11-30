@@ -1729,7 +1729,7 @@
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: no notification destination/approved route, actual delivered alert or response.",
       "observation": "Least-privilege local/external monitoring, fixed aggregates and approved-only alerts; actual schedule/delivery/response pending Cursor.",
-      "remaining_defect": "Owner approved test recipient privately. Actual protected SMTP send/inbox/response and installed native monitor/schedule/independent host remain unaccepted. Native event-filter false-health bug fixed in corrective source; changed-source native qualification pending.",
+      "remaining_defect": "Approved recipient and private handoff are saved. Actual protected SMTP send/inbox/response, installed native monitor/schedule and independent host remain unrun. Fixed query is now genuinely qualified on both native26.7.4/26.8.2 engines at exact corrective source; no live event-policy change inferred.",
       "next_action": "Cursor uses the saved private monitoring-test handoff and already approved inbox through existing protected SMTP custody. Record SMTP acceptance, actual inbox arrival/response separately; qualify fixed LOGIN_SQL/event filter and least-privilege columns without automatically changing live policy.",
       "active_worker_interval_ids": [
         "cursor-20261130-private-iam-recovery-backup",
@@ -2181,15 +2181,15 @@
       "lead_lane": "Feature owner + QA",
       "owner": "/root + Cursor",
       "dependency": [],
-      "state": "NOT RUN",
-      "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "state": "PASS",
+      "source_ref": "48765eb1d26e141e028c04baab417ae0f4fef289",
       "code_result": "PASS (local scope): Implemented and revalidated genuine authority/expiry/query-isolation/toolchain/retention/no-JS/rendering defects; no guard weakened.",
       "ci_result": "Known source corrections and final exact-main native/local/published5image qualification PASS; original intermittent browser/API-read failures retained/hash-read and investigated, precise original causes unconfirmed.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Implemented and revalidated genuine authority/expiry/query-isolation/toolchain/retention/no-JS/rendering defects; no guard weakened.",
-      "remaining_defect": "New16-item correction has actual local regressions and scoped native/WordPress passes.71068 full CI/theme blocked by upstream503 package responses; original artifacts retained and bounded unchanged-input cache migration under review. Protected host/human/operations gates remain separate.",
-      "next_action": "Root finishes exact corrective head qualification and normal PR102 integration; preserve source/transport failures. Cursor holds selected00f/b1ad rollout for corrected artifacts and continues only independent existing-runtime batch05 lanes.",
+      "remaining_defect": null,
+      "next_action": "Cursor completes fresh protected baseline/source selection and remaining host/human/operations gates using batch05 and exact corrective package; do not redeploy old00f/b1ad or repeat completed activation.",
       "active_worker_interval_ids": [
         "scanner-unversioned-inventory-source8",
         "api-production-packaging-1",
@@ -2300,7 +2300,15 @@
         "/root/ten-lanes-20261130-0445",
         "/root/ten-lanes-20261130-0446",
         "/root/ten-lanes-20261130-0447",
-        "/root/ten-lanes-20261130-0448"
+        "/root/ten-lanes-20261130-0448",
+        "ten-lanes-input_review-20261130-19",
+        "ten-lanes-recovery_review-20261130-20",
+        "ten-lanes-activation_review-20261130-21",
+        "/root/ten-lanes-20261130-0449",
+        "/root/ten-lanes-20261130-0450",
+        "/root/ten-lanes-20261130-0453",
+        "/root/ten-lanes-20261130-0455",
+        "/root/ten-lanes-20261130-0456"
       ],
       "delivery_state": "SOURCE_CORRECTIONS_QUALIFIED_HOST_VALIDATION_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2324,7 +2332,15 @@
           "record": "docs/qa/readiness-operator-tools-2026-11-30/README.md",
           "scope": "PASS all20 head GitHub Actions checks including full5localimage audit, all native tools/IAM restore/MFA, WordPress and actual warm118-package/125-context-file revalidation. Normal merge b1ad6c4 has exact same tree. Original480second failure retained. No new publication/live selection or production acceptance."
         }
-      ]
+      ],
+      "previous_source_scoped_observation": {
+        "state": "NOT RUN",
+        "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+        "remaining_defect": "New16-item correction has actual local regressions and scoped native/WordPress passes.71068 full CI/theme blocked by upstream503 package responses; original artifacts retained and bounded unchanged-input cache migration under review. Protected host/human/operations gates remain separate.",
+        "next_action": "Root finishes exact corrective head qualification and normal PR102 integration; preserve source/transport failures. Cursor holds selected00f/b1ad rollout for corrected artifacts and continues only independent existing-runtime batch05 lanes."
+      },
+      "qualification_scope": "source_and_published_artifacts_only; host/human/operations acceptance remains in its existing open tasks",
+      "evidence_ref": "docs/qa/ten-lanes-2026-11-30/48765-publication-verification.json"
     },
     {
       "id": "R6.08",
@@ -2843,7 +2859,7 @@
       "post_merge_b1ad_publication": "PASS: exact-main20 jobs, separate IAM publisher and5published-image audit independently hash-read; baseline held for newly reproduced defects.",
       "new_corrective_source": "03af9162f61b8486539439633a46d946bf744d53",
       "new_corrective_pr": 102,
-      "new_corrective_status": "PASS all20Actions at03af916; actual final five-image audit, native SQL/two-engine restore and5native operator archives independently hash-read. Normal merge48765eb1 same71af tree. Main follow-up running; new publication not accepted, old rollout held and no live changes.",
+      "new_corrective_status": "PASS exact main48765: all20source jobs and3publisher jobs, strict7archive reads, separate IAM manifest/source proof, actual5published image identities, complete coverage, zero unknown/HIGH/CRITICAL with lower findings retained. Corrective package qualified; no live selection/rollout accepted.",
       "sixteen_item_record": "docs/qa/ten-lanes-2026-11-30/README.md",
       "new_corrective_merged_as": "48765eb1d26e141e028c04baab417ae0f4fef289",
       "new_corrective_tree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
@@ -2853,7 +2869,11 @@
         "theme": 46490944068,
         "wordpress": 46490943834,
         "nativeOperator": 46490944017
-      }
+      },
+      "main_cache_readback": "PASS exact main cache11334856808 at new policy key; main input artifact15410494338 independently hash-read,118hits/0attempts/125original file identities. Inputs only; not publication or live acceptance.",
+      "new_corrective_publication_accepted": true,
+      "new_corrective_qualified_package": "docs/releases/corrective-48765-qualified-2026-11-30.json",
+      "new_corrective_publication_evidence": "docs/qa/ten-lanes-2026-11-30/48765-publication-verification.json"
     },
     "rollout_hold_for_corrective_successor": true
   },

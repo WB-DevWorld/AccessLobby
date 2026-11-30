@@ -434,6 +434,10 @@
     "reason": "Subsequent bounded reviews reproduced authority/completion/input/monitoring defects; previous finite qualification remains historical source proof, not permission to roll out old images.",
     "correctivePr": 102,
     "evidence": "docs/qa/ten-lanes-2026-11-30/README.md",
-    "existingLiveRuntimeChanged": false
+    "existingLiveRuntimeChanged": false,
+    "qualifiedCorrectivePackage": "docs/releases/corrective-48765-qualified-2026-11-30.json",
+    "correctiveSource": "48765eb1d26e141e028c04baab417ae0f4fef289",
+    "sourceAndPublishedArtifactsQualified": true,
+    "remaining": "Fresh protected baseline/source and pin selection plus host/human/operations gates. Historical00f rollout remains held."
   }
 }

@@ -1,0 +1,159 @@
+{
+  "contract": "accesslobby.exact-main-source-qualification.v1",
+  "source": "48765eb1d26e141e028c04baab417ae0f4fef289",
+  "sourceTree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+  "sourceChecksPassed": true,
+  "actionsJobsPassed": 20,
+  "jobs": [
+    {
+      "run": 46490943846,
+      "id": 142103046713,
+      "name": "private-iam-console",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490943846,
+      "id": 142103047395,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490943846,
+      "id": 142103047452,
+      "name": "iam-smoke",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490944068,
+      "id": 142103046766,
+      "name": "iam-theme",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490944017,
+      "id": 142103047200,
+      "name": "offhost-inspection",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490944017,
+      "id": 142103047555,
+      "name": "native-operator (activation, selected, ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e908472...",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490944017,
+      "id": 142103047705,
+      "name": "native-operator (recovery, legacy, ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f...",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490944017,
+      "id": 142103047732,
+      "name": "native-operator (recovery, selected, ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e9084725f...",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490944017,
+      "id": 142103047802,
+      "name": "report-boundary",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490944017,
+      "id": 142103047968,
+      "name": "native-operator (activation, legacy, ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe269830...",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490943834,
+      "id": 142103046180,
+      "name": "Windows installable ZIP",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490943834,
+      "id": 142103046473,
+      "name": "PHP 8.3 protocol and package",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490943834,
+      "id": 142103046573,
+      "name": "Representative HTTPS fixture",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490943834,
+      "id": 142103046596,
+      "name": "WP 7.1.4 PHP 8.4 Woo 11.2.1 default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490943834,
+      "id": 142103046664,
+      "name": "WP 6.9.12 PHP 8.3 Woo none default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490943834,
+      "id": 142103046738,
+      "name": "PHP 8.4 protocol and package",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490943834,
+      "id": 142103046776,
+      "name": "WP 7.1.5 PHP 8.3 Woo 11.3.1 default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490943834,
+      "id": 142103046812,
+      "name": "PHP 8.5 protocol and package",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490943834,
+      "id": 142103046818,
+      "name": "WP 7.1.5 PHP 8.4 Woo 11.3.1 default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run": 46490943834,
+      "id": 142103046883,
+      "name": "WP 7.1.1 PHP 8.4 Woo 11.1.1 kadence SSO",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "actualNativeRecoveryArchiveRead": true,
+  "actualPrivateConsoleArchiveRead": true,
+  "actualLocalFiveImageAuditRead": true,
+  "actualIamPublicationRead": true,
+  "applicationPublisherRun": 46495440390,
+  "allPublishedImageAcceptance": "PASS_ACTUAL_FIVE_PUBLISHED_IMAGES",
+  "applicationReleaseSelected": false,
+  "liveChanges": false,
+  "productionReady": false,
+  "all23ChecksSuccessful": true
+}

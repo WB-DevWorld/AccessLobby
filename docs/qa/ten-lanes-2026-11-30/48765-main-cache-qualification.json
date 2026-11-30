@@ -1,0 +1,87 @@
+{
+  "contract": "accesslobby.main-public-input-cache-readback.v1",
+  "scope": "finite independent main input artifact and public cache metadata readback only",
+  "source": "48765eb1d26e141e028c04baab417ae0f4fef289",
+  "tree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+  "inputs": {
+    "artifactId": 15410494338,
+    "artifactName": "accesslobby-iam-inputs-iam-theme",
+    "artifactZipBytes": 13924,
+    "artifactZipDigest": "sha256:465ae3101dc1780592e6409ad28a089b6b5c48e858db6bf4dbf8cee655b25b04",
+    "artifactCreatedAtUtc": "2026-11-30T19:03:17Z",
+    "workflowRunId": 46490944068,
+    "source": "48765eb1d26e141e028c04baab417ae0f4fef289",
+    "tree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+    "headBranch": "main",
+    "event": "push",
+    "sourceBindingPassed": true,
+    "cacheHits": 118,
+    "acquisitionAttempts": 0,
+    "runtimeInputs": 117,
+    "builderInputs": 1,
+    "originalContextFileIdentitiesMatched": 125,
+    "localOriginalContextFilesIndependentlyRehashed": 125,
+    "originalReceiptPinIdentitiesMatched": 118,
+    "manifestSha256": "a38576d27e56d8ccf142b52a24db6e77bee9ab2bb4f177fd71a6ea2014eba1ba",
+    "inputPreparationAccepted": true,
+    "actualBuildAccepted": false
+  },
+  "newMainCacheSaved": true,
+  "mainCache": {
+    "id": 11334856808,
+    "ref": "refs/heads/main",
+    "key": "iam-public-inputs-v1-Linux-X64-fae68a8775fa9144b3d3455384b2a403480b10dc73f9f22c87e7da62c96540fc",
+    "version": "24003e87bf1ec943947df1e5a8942810268c274de68969b6ba1c49964e796c10",
+    "last_accessed_at": "2026-11-30T19:11:18.854573Z",
+    "created_at": "2026-11-30T19:03:16.491276Z",
+    "size_in_bytes": 106366876
+  },
+  "separatePullRequestCache": {
+    "id": 11332390782,
+    "ref": "refs/pull/102/merge",
+    "key": "iam-public-inputs-v1-Linux-X64-fae68a8775fa9144b3d3455384b2a403480b10dc73f9f22c87e7da62c96540fc",
+    "version": "24003e87bf1ec943947df1e5a8942810268c274de68969b6ba1c49964e796c10",
+    "last_accessed_at": "2026-11-30T18:47:40.120124Z",
+    "created_at": "2026-11-30T18:14:03.758061Z",
+    "size_in_bytes": 106366597
+  },
+  "priorBaselineMainCacheStillPresent": {
+    "id": 11328175587,
+    "ref": "refs/heads/main",
+    "key": "iam-public-inputs-v1-Linux-X64-e06d5f8dec778cd3e27e2a4803a245d33f12125a2bffa21d2972089b852b3ab7",
+    "version": "24003e87bf1ec943947df1e5a8942810268c274de68969b6ba1c49964e796c10",
+    "last_accessed_at": "2026-11-30T19:03:10.243604Z",
+    "created_at": "2026-11-30T16:53:58.721786Z",
+    "size_in_bytes": 106369029
+  },
+  "cacheMetadataQuery": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/caches?ref=refs/heads/main&key=iam-public-inputs-v1-&per_page=20",
+  "metadataSnapshotSavedAtUtc": "2026-11-30T19:11:19.313533+00:00",
+  "artifactSourceBinding": "GitHub artifact.workflow_run and main push run metadata; input manifest has no repository-head field",
+  "rawEvidenceSha256": {
+    "exact-new-key-all-refs.raw.json": "2976fad362173b26a33a4bba7571e5cd2ac96b589f3baf95e267d1067c16b6c4",
+    "input-readback.sanitized.json": "3f9432b45152c5db0b18c3745de0a71bba1acb50c06760368341c2052c2ce902",
+    "main-caches.raw.json": "5d832380359d3afa615be7fd8df90a900c53f934c904ad29fea7ab253affd4ca",
+    "main-input-manifest.json": "a38576d27e56d8ccf142b52a24db6e77bee9ab2bb4f177fd71a6ea2014eba1ba",
+    "theme-artifacts.raw.json": "fb57c9c4e6de1d286515af4b31aa5063a95712bdb23c23ef60103fb7aa3ecec2",
+    "theme-inputs-15410494338.zip": "465ae3101dc1780592e6409ad28a089b6b5c48e858db6bf4dbf8cee655b25b04",
+    "theme-run.raw.json": "a7f7c4f8656b8506400c9cb9b6f3f43e57997a4f22d4a46c4c9d997c58352067"
+  },
+  "activeIntervalsUtc": [
+    {
+      "start": "2026-11-30T19:10:44Z",
+      "end": "2026-11-30T19:13:30Z"
+    }
+  ],
+  "recordedActiveSeconds": 166,
+  "excludedWaitIntervalsUtc": [],
+  "limits": [
+    "No cache archive was downloaded; cache persistence is established by actual public GitHub metadata.",
+    "Only one actual main input artifact was downloaded and hash-read; no workflow completion was polled.",
+    "No source/cache write, workflow action, extra test suite, full-build, publication or live acceptance is claimed."
+  ],
+  "fullBuildAccepted": false,
+  "publicationAccepted": false,
+  "liveAccepted": false,
+  "productionReady": false,
+  "productionPromoted": false
+}

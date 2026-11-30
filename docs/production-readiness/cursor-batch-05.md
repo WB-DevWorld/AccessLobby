@@ -14,15 +14,20 @@ b001 HTTPS consumer reached callback502 and created no local account/session.
 Fresh bounded public GET observations at17:48UTC still show API8f63578, web200,
 and the expected first-party issuer. These reads do not establish protected pins.
 
-PR102 qualified source03af916 merged normally as48765eb1. Exact PR head,
-synthetic audit checkout and fetched main share71af1dfb tree. All20Actions jobs
-passed, with actual final five-image audit, two-engine SQL/browser recovery and
-five native operator reports independently hash-read. All images have complete
-coverage, no unknown versions and zero HIGH/CRITICAL; lower findings retained.
-Main follow-up is running; publication/digests are not yet accepted or selected.
-Prior71068 cold-input and af480 native fixture failures remain retained. Both
-historical selected00f and b1ad baseline remain held for a separately qualified
-corrective successor. No live image or policy changed.
+PR102 qualified source03af916 merged normally as48765eb1. Exact PR head and
+main share71af1dfb tree. All20main source jobs and all3publisher jobs passed.
+Seven archives were independently hash-read: actual5published image audit,
+separate IAM manifest/source/input proof, local image audit, native recovery
+and private console. All16source input hashes and published/runtime/config
+identities matched; coverage is complete, zero unknown/HIGH/CRITICAL, with
+lower findings retained. Native26.7.4→26.8.2 recovery and26.7.4 rollback include
+both genuine restricted-login SQL/browser counters and cleanup.
+
+[Exact corrective package](../releases/corrective-48765-qualified-2026-11-30.json)
+is qualified as source and published artifacts. It selects no live target/pin.
+Older00f/b1ad rollout stays held. Fresh public GETs at19:39UTC still report API8f
+and the expected issuer; these are not private durable-pin readbacks. Original
+71068/af480 failures remain retained. No coordinator live image/policy changed.
 
 [Corrective operator inventory](../releases/corrective-operator-tools-2026-11-30.json)
 pins53 public tooling/runbook files at03af916. Fetch those bytes from its exact
@@ -36,7 +41,10 @@ Read actual container identities, effective/durable image pins, migration
 checksums, native engine version and legitimate later activity through the
 established protected route. Preserve current8f/IAM26.7.4 unless a separately
 qualified exact successor release is explicitly selected. Use the engine-matched
-private helper. This correction adds no application migration; preserve all15
+private helper. Complete source/pin selection against the exact qualified
+corrective package after this fresh protected baseline; existing standing
+authorization covers routine controlled staging work without renewed generic
+owner permission. This correction adds no application migration; preserve all15
 migration files, including the intentional absence of007/008.
 
 Do not re-review, requeue, reactivate or recreate the completed application,

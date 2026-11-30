@@ -1,0 +1,36 @@
+{
+  "observedAt": "2026-11-30T19:39:44.037839+00:00",
+  "scope": "one bounded public GET pass through configured urllib route; not independent native monitoring or protected host readback",
+  "checks": [
+    {
+      "check": "live",
+      "status": 200,
+      "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "issuer": null,
+      "responseWithinBound": true
+    },
+    {
+      "check": "ready",
+      "status": 200,
+      "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "issuer": null,
+      "responseWithinBound": true
+    },
+    {
+      "check": "web",
+      "status": 200,
+      "version": null,
+      "issuer": null,
+      "responseWithinBound": true
+    },
+    {
+      "check": "discovery",
+      "status": 200,
+      "version": null,
+      "issuer": "https://iam.accesslobby.realjanelove.com/realms/accesslobby-first-party",
+      "responseWithinBound": true
+    }
+  ],
+  "actualEmailSent": false,
+  "liveChanges": false
+}

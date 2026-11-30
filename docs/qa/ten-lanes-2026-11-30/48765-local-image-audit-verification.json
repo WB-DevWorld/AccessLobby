@@ -1,0 +1,52 @@
+{
+  "contract": "accesslobby.exact-main-local-image-audit-verification.v1",
+  "source": "48765eb1d26e141e028c04baab417ae0f4fef289",
+  "sourceTree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+  "ciRun": 46490943846,
+  "verifyJob": 142103047395,
+  "artifact": 15414381678,
+  "archiveSha256": "7cac33e2159a713ba80ec621e79e1c3fd1c9a18fc5039526bb10fb1c8f2a2d78",
+  "reportSha256": "a61b756b42583e6b4fc9d6c57f931a045845661848e1f824a29c150117eb433c",
+  "sourceInputHashesMatched": 16,
+  "images": [
+    {
+      "role": "api",
+      "imageId": "sha256:adcf71606dd8359177e4426f66acd6d89fc1f0a1ac710ed45a2352ab273c84be",
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true
+    },
+    {
+      "role": "web",
+      "imageId": "sha256:adecf89f161e650d1e1dd47310a5ed6067c7bb4b6b7b2f19077161dd4f368e12",
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true
+    },
+    {
+      "role": "iam",
+      "imageId": "sha256:3f550910dbfc97cb906d3f939d8c7e49c4eb44a51024537c7157d8906a09b8d1",
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true
+    },
+    {
+      "role": "iam-gateway",
+      "imageId": "sha256:f8a88be87f149ac71cc70ae2100485216709d7daea2fedee92ff622c6612b56f",
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true
+    },
+    {
+      "role": "reference-consumer",
+      "imageId": "sha256:2b5d690fe9df1952b1b2de04750537613494a26750978893d9f213dbac3144c3",
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true
+    }
+  ],
+  "allLowerFindingsRetained": true,
+  "passed": true,
+  "publishedImagesAccepted": false,
+  "productionAccepted": false
+}

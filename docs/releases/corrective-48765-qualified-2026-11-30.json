@@ -1,0 +1,125 @@
+{
+  "contract": "accesslobby.corrective-qualified-package.v1",
+  "source": "48765eb1d26e141e028c04baab417ae0f4fef289",
+  "tree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+  "pr": 102,
+  "qualifiedHead": "03af9162f61b8486539439633a46d946bf744d53",
+  "status": "SOURCE_AND_PUBLISHED_ARTIFACT_QUALIFIED_CORRECTIVE_SUCCESSOR",
+  "evidence": "docs/qa/ten-lanes-2026-11-30/48765-publication-verification.json",
+  "sourceCiRun": 46490943846,
+  "iamPublisher": {
+    "run": 46492439476,
+    "job": 142108308422,
+    "attempt": 1
+  },
+  "appPublisher": {
+    "run": 46495440390,
+    "imagesJob": 142118968628,
+    "auditJob": 142120065533,
+    "attempt": 1
+  },
+  "published": {
+    "api": "ghcr.io/wb-devworld/accesslobby-api@sha256:9cf57af7d245aa4df5dec9c362ecc65da98124d6c46509d394654edee50aaeef",
+    "web": "ghcr.io/wb-devworld/accesslobby-web@sha256:20f0bb659684fe646ffe6620fcaa9c8e88ee15364fd2c0edbd12df78ccdb1a27",
+    "iam": "ghcr.io/wb-devworld/accesslobby-iam@sha256:445a4d274bba97c1adc9bbe788aa278a82438898ef19a8a9f7fe45a3eda718c0",
+    "iam-gateway": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:eaf70d3ff80347f0f415820d5c6c1fdf2f4982b104211e805ac9b905d8c5ed92",
+    "reference-consumer": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:98db843112820e9529d9ebe2a0824b4cb11a52ecb585fb61458632dbf4fb8b66"
+  },
+  "imageIdentities": [
+    {
+      "imageId": "sha256:2b333620d1dd1b5ef4f33cdc6e5375d4c14afd656abeebfd50b35bacfba164af",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-api:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:840f075e47041d34ee8eea2c605539b498442ac9d90f2f1039f66cf3a3b2a02d",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:2b333620d1dd1b5ef4f33cdc6e5375d4c14afd656abeebfd50b35bacfba164af"
+      },
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:9cf57af7d245aa4df5dec9c362ecc65da98124d6c46509d394654edee50aaeef",
+      "role": "api",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:2b333620d1dd1b5ef4f33cdc6e5375d4c14afd656abeebfd50b35bacfba164af"
+    },
+    {
+      "imageId": "sha256:b2915e226fa3df0a2c973ce94e99c9713c367d219b85ea61ad3d7cf67dc23fc1",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-web:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:9d6582df1515fd8e77b0cbe517236c407664e26e46e94cdfcc719532e10a6c9a",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:b2915e226fa3df0a2c973ce94e99c9713c367d219b85ea61ad3d7cf67dc23fc1"
+      },
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:20f0bb659684fe646ffe6620fcaa9c8e88ee15364fd2c0edbd12df78ccdb1a27",
+      "role": "web",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:b2915e226fa3df0a2c973ce94e99c9713c367d219b85ea61ad3d7cf67dc23fc1"
+    },
+    {
+      "imageId": "sha256:5bd62b6667486902a597df34babf4fef0d992e61d5de03edf25456faf20516e7",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-iam:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:30a6514ff166437de8d4047683db283c1bddf675332a9c1212c4c4be16b00017",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:5bd62b6667486902a597df34babf4fef0d992e61d5de03edf25456faf20516e7"
+      },
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:445a4d274bba97c1adc9bbe788aa278a82438898ef19a8a9f7fe45a3eda718c0",
+      "role": "iam",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:5bd62b6667486902a597df34babf4fef0d992e61d5de03edf25456faf20516e7"
+    },
+    {
+      "imageId": "sha256:e247d98f2d1b62fbf9a44ed0d86948275f27be78261f49ba9232cd2e13d8d8fa",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-iam-gateway:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:30a2fcf218e6c5ee0ffc454f15ad6be05fbfe44fa2eccfb2558b78ceacc31fac",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:e247d98f2d1b62fbf9a44ed0d86948275f27be78261f49ba9232cd2e13d8d8fa"
+      },
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:eaf70d3ff80347f0f415820d5c6c1fdf2f4982b104211e805ac9b905d8c5ed92",
+      "role": "iam-gateway",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:e247d98f2d1b62fbf9a44ed0d86948275f27be78261f49ba9232cd2e13d8d8fa"
+    },
+    {
+      "imageId": "sha256:3e1b39a18c73cc04a2e5e34ccbd855aff963839d42c2bf3bac59537d258b4dc7",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-reference-consumer:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:1d1105fdc46d8a22d5ccf3ac92666f613b2a4eea679be07ce7564509f09a674d",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:3e1b39a18c73cc04a2e5e34ccbd855aff963839d42c2bf3bac59537d258b4dc7"
+      },
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:98db843112820e9529d9ebe2a0824b4cb11a52ecb585fb61458632dbf4fb8b66",
+      "role": "reference-consumer",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:3e1b39a18c73cc04a2e5e34ccbd855aff963839d42c2bf3bac59537d258b4dc7"
+    }
+  ],
+  "operatorInventory": "docs/releases/corrective-operator-tools-2026-11-30.json",
+  "operatorInventorySource": "03af9162f61b8486539439633a46d946bf744d53",
+  "operatorInventoryTreeEqualsPackageTree": true,
+  "older00fAndB1adRolloutHeld": true,
+  "target": "existing controlled staging after fresh protected baseline and explicit source/pin selection",
+  "applicationReleaseSelected": false,
+  "hostRolloutAccepted": false,
+  "operationsReady": false,
+  "productionReady": false,
+  "promotionAuthorized": false,
+  "liveChangesByCoordinator": false,
+  "remainingHostWork": [
+    "fresh protected baseline and coordinated image/pin selection",
+    "actual consumer admission/audit CSV/sessions/history acceptance",
+    "authorized private master-console and SSH route",
+    "genuine delivered two-cycle recovery",
+    "existing-provider capture/isolated restore/schedule",
+    "approved SMTP monitoring delivery/inbox/response",
+    "installed-device acceptance"
+  ]
+}

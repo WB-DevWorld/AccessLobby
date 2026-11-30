@@ -3,7 +3,7 @@
   "sourceSha": "03af9162f61b8486539439633a46d946bf744d53",
   "sourceTree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
   "repository": "WB-DevWorld/AccessLobby",
-  "status": "NATIVE_TOOLING_AND_PR_SOURCE_QUALIFIED_NOT_RELEASE_SELECTION",
+  "status": "QUALIFIED_CORRECTIVE_TOOLS_AND_PUBLISHED_PACKAGE_NOT_HOST_SELECTION",
   "sourceMustBeExactAndClean": true,
   "fetchFilesFromSourceShaNotHistoricalEvidenceCode": true,
   "fileCount": 53,
@@ -413,7 +413,12 @@
     "nativeDatabaseRecoveryArtifact": 15410432641,
     "actualSourceSqlOnBothEnginesPassed": true,
     "currentWholeSourceCI": "PASS_ALL20_AT_EXACT_HEAD_TREE",
-    "nativeOperatorReportsIndependentlyHashRead": "docs/qa/ten-lanes-2026-11-30/03af-native-tool-verification.json"
+    "nativeOperatorReportsIndependentlyHashRead": "docs/qa/ten-lanes-2026-11-30/03af-native-tool-verification.json",
+    "mergedEquivalentSource": "48765eb1d26e141e028c04baab417ae0f4fef289",
+    "mainSourceJobsPassed": 20,
+    "mainPublisherJobsPassed": 3,
+    "sameSourcePublishedAuditPassed": true,
+    "qualifiedPackage": "docs/releases/corrective-48765-qualified-2026-11-30.json"
   },
   "compiledApiSourceEntriesAreNotStandaloneHostCommands": true,
   "compiledApiRuntimeMustRemainExplicitlyPinned": true,

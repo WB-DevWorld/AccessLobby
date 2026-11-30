@@ -1,0 +1,46 @@
+{
+  "contract": "accesslobby.independent-iam-publication-read.v1",
+  "source": "48765eb1d26e141e028c04baab417ae0f4fef289",
+  "tree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+  "publisherRun": 46492439476,
+  "publisherJob": 142108308422,
+  "publisherAttempt": 1,
+  "upstreamThemeRun": 46490944068,
+  "strictManifestHelperPassed": true,
+  "records": [
+    {
+      "artifact": 15413450597,
+      "name": "accesslobby-iam-inputs-iam-image",
+      "archiveSha256": "sha256:672b3701c425c389109ca1ae7cd77be26b90cc1144625c2d7fbf590085498dd4",
+      "bytes": 13924,
+      "members": 1,
+      "manifestSha256": "a38576d27e56d8ccf142b52a24db6e77bee9ab2bb4f177fd71a6ea2014eba1ba"
+    },
+    {
+      "artifact": 15413063302,
+      "name": "accesslobby-iam-source-build-publication-1",
+      "archiveSha256": "sha256:35b8e48458df1918382e2865165d3d726a9a07905695e7cd9ba7ca0f8454ef10",
+      "bytes": 211002,
+      "members": 21,
+      "provenanceSha256": "7bf963d48695463f08581b6da576a8aba5c3793a13443acbf663a306c0dd2687"
+    },
+    {
+      "artifact": 15412763772,
+      "name": "accesslobby-iam-publication-1",
+      "archiveSha256": "sha256:76a36eae8972f4f3ef42bf942c4238d648148cdc2fb16b2c17904c23d6246d7b",
+      "bytes": 663,
+      "members": 1,
+      "manifestSha256": "7033d45c26ccb063253fad5f5c8e139626fa4be2892d0ea3f09bd1fa29b174eb",
+      "strictManifestHelperPassed": true,
+      "image": {
+        "digest": "sha256:445a4d274bba97c1adc9bbe788aa278a82438898ef19a8a9f7fe45a3eda718c0",
+        "repository": "ghcr.io/wb-devworld/accesslobby-iam",
+        "role": "iam"
+      }
+    }
+  ],
+  "publishedFiveImageAuditAccepted": false,
+  "applicationReleaseSelected": false,
+  "liveChanged": false,
+  "sourceBuildEvidenceVerified": "docs/qa/ten-lanes-2026-11-30/48765-iam-source-build-proof-verification.json"
+}

@@ -1,119 +1,68 @@
-# Parallel readiness corrections — 30 November 2026
+# Corrective readiness round — 30 November 2026
 
-The owner requested at least ten concrete items and permitted parallel agents.
-Six isolated worktrees produced corrections and independent reviews. Root
-integrated the scoped commits, reproduced/fixed the shared encoded-DTD and safe
-encoding-diagnostic gaps, and verified the published baseline separately.
+PR102 merged normally as48765eb1d26e141e028c04baab417ae0f4fef289, tree71af1dfb.
+The exact PR head03af916, audited synthetic merge and fetched main have the same
+tree. Six agents worked in isolated checkouts; root integrated and verified the
+results. [All20main checks and3publisher checks passed](48765-main-and-publisher-checks.json).
+[Seven archives and actual published image identities](48765-publication-verification.json)
+were independently hash-read. Complete coverage; zero unknown versions and zero
+HIGH/CRITICAL; lower findings remain in the full reports.
 
-## Corrective candidate
-
-| Item | Result before changed-source CI |
+| Item | Source/artifact result |
 |---|---|
-| 1. Post-merge source/regression status | All 20 exact b1ad main jobs passed; corrective af480 broad CI is separate. |
-| 2. Native operator profiles | All six corrected af480 native-tool jobs passed on the legacy and selected fixture profiles. |
-| 3. Separate IAM publisher | Actual manifest/source/workflow/Dockerfile/archive identities independently matched. |
-| 4. Application image publication | Four exact publisher output references retained. |
-| 5. Five published image audit | Hash-read actual source-bound audit; complete coverage, no unknown versions, zero HIGH/CRITICAL, lower findings retained. |
-| 6. Activation uncertainty | Corrected stale early facts after final database-read failure; known commit survives separate IAM verification failure. |
-| 7. Recovery policy | Re-read actual UPDATE_PASSWORD metadata before/after one send; ambiguity cannot authorize resend. |
-| 8. Existing-object inspection | Check current and selected-version anonymous access; reject duplicate/ambiguous listing scalars. |
-| 9. Consumer entry/logout | Recheck admission after slow forms/membership; reject in-flight callbacks ended by matching verified logout; retain replay for the signed acceptance window. |
-| 10. Audit export authority | Bounded review found no production defect; added current actor-binding list/CSV coverage. |
-| 11. Own sessions/history | Current registry/provider/expiry/SID fencing through the actual transaction; fresh/other-client receipts survive intended ending. |
-| 12. Input acquisition/offline fence | Hash-bound no-follow archive snapshots; bounded cache/deadline acceptance; unique complete checksum rows; five matching cache sequences include verification policy. |
-| 13. Shared storage XML | Parser-level encoded-DTD refusal before expansion, preserved valid UTF8/UTF16; safe unsupported-encoding diagnostics. |
-| 14. Native monitoring | Require actual LOGIN_ERROR recording, and extend the owned two-engine recovery driver with restricted-role SQL and genuine failed-login controls. |
-| 15. Approved alert destination | Owner-approved recipient retained privately. Actual protected-route send/inbox/response remains unrun. |
-| 16. Runtime/handoff reconciliation | Four current public GET responses200 and reported8f retained separately from failed direct network-route monitor probes; no false native monitoring PASS. |
+| 1. Main regression status | All20exact-main source jobs passed. |
+| 2. Native operator profiles | All6jobs passed across both engine profiles and read-only inspection. |
+| 3. Separate IAM publisher | Exact manifest, source/tree, workflow/Dockerfile, job and archive independently matched. |
+| 4. Application publication | All4published references match actual image-job outputs. |
+| 5. Five-image audit | Actual published/root/runtime/config identities match; complete coverage, zero unknown/HIGH/CRITICAL. |
+| 6. Activation outcome | Final readback uncertainty cannot reuse stale early facts; known commit survives separate IAM-check failure. |
+| 7. Recovery policy | Native action metadata is re-read before/after one request; uncertain acceptance cannot authorize resend. |
+| 8. Existing-object privacy | Current and selected-version anonymous access checked; duplicate listing scalars refused. |
+| 9. Consumer completion/logout | Admission rechecked after awaited work; matching logout cancels in-flight callback; signed replay window retained. |
+| 10. Audit export authority | Current actor-binding list/CSV coverage added; finite review found no production defect. |
+| 11. Own sessions/history | Registry/provider/expiry/SID authority fenced through real transactions; fresh/other-client receipts survive. |
+| 12. Build inputs and cache | No-follow archive snapshots, deadlines/unique checksums, and bounded old-cache migration with full current revalidation. |
+| 13. Shared storage XML | Encoded DTDs and unsafe encoding errors refused; valid UTF8/UTF16 retained. |
+| 14. Native monitoring/recovery | Exact fixed SQL, separate restricted logins, genuine native password refusals, counters0→1/1→2, restore/rollback and cleanup passed. |
+| 15. Approved alert recipient | Private destination and exact-source handoff saved; actual SMTP/inbox/response NOT RUN. |
+| 16. Durable handoff |53corrective file identities, historical45files,60task definitions and31contradictory status controls verified. |
 
-[Local integration](local-integration.json) records actual component checks.
-[Independent reviews](independent-source-reviews.json) retain finite source scopes
-and limitations. Each lane has its own reproduced-before/corrected-after record.
+## Current evidence
 
-## Qualified baseline and remaining boundaries
+- [Exact-main source checks](48765-main-ci-qualification.json), [local audit](48765-local-image-audit-verification.json) and [published audit](48765-publication-verification.json).
+- [Separate IAM manifest](48765-iam-publication-verification.json) and [all20build-proof subjects](48765-iam-source-build-proof-verification.json).
+- [Main native recovery/private-console verification](48765-native-console-verification.json).
+- [Main cache persistence](48765-main-cache-qualification.json): cache11334856808 under refs/heads/main,118package hits/zero acquisition attempts, all125original context identities.
+- [53-file corrective inventory](../../releases/corrective-operator-tools-2026-11-30.json), pinned to03af916 whose tree equals main48765. Fetch corrective files from that source SHA, not the historical evidence checkout.
+- [Local component integration](local-integration.json), [finite independent reviews](independent-source-reviews.json) and [native API-default correction](monitoring-native-default-projection-followup.json).
 
-[b1ad publication verification](b1ad-publication-verification.json) hash-binds
-seven downloaded archives, the separate IAM publisher, all five immutable
-published/runtime/config identities and16 exact source inputs. The baseline
-[artifact manifest](../../releases/continuation-b1ad-qualified-2026-11-30.json)
-is explicitly not selected and has subsequent defects requiring this successor.
-Do not deploy it merely because historical source/publication checks passed.
+## Preserved earlier outcomes
 
-[Five native reports](af480-native-tool-verification.json) were downloaded and
-SHA256-verified, including both recovery/activation profiles and all 24 real
-TLS/SigV4 inspection cases. Cleanup and explicit non-live boundaries passed.
+[Four original71068HTTP503 manifests](retained-71068-input-failures.json) remain
+failures; the underlying transport cause was not established. The correction
+reuses only exact unchanged-input caches and revalidates every byte. The original
+[af480native assertion failure](retained-af480-native-monitor-failure.json) remains
+retained. Both pinned engines expand empty stored event types into API defaults;
+current qualification verifies exact stored policy separately. Fresh native
+runs passed without changing SQL, privilege, browser, TLS or deadline requirements.
+The reviewed public native-form scanner finding is skipped, not a scan PASS.
+[Older b1ad publication proof](b1ad-publication-verification.json) is historical
+and remains held for the qualified corrective successor.
 
-At af480, all six native operator jobs, all ten WordPress jobs and the IAM theme
-job passed. Actual new native monitoring, the full CI run, built/published
-images and any later normal merge remain separate gates. Existing selected00f
-and reported live8f/IAM26.7.4 are unchanged. Real current-provider capture/restore,
-private console browser, live consumer admission/session/CSV, real inbox recovery,
-alert delivery/response and physical device acceptance remain open. Cursor owns
-the protected live lane; source/component work does not close those gates.
+## Remaining live boundaries
 
-## Preserved first corrective-source transport failure
+The [corrective package](../../releases/corrective-48765-qualified-2026-11-30.json)
+is source/artifact qualified; no live source/pin was selected here. Older00f/b1ad
+rollout stays held pending fresh protected baseline and explicit source selection.
+The [current Cursor batch](../../production-readiness/cursor-batch-05.md) covers
+actual consumer admission/CSV/sessions/history, private master browser/SSH,
+genuine delivered recovery, existing-provider capture/restore/schedule, approved
+monitoring delivery/inbox/response and physical-device acceptance. Existing
+activation is not repeated. All5linked issues remain open for their live gates.
 
-At71068 all6native-tool and10WordPress jobs passed, but CI/theme could not
-prepare unchanged public package inputs after HTTP503 refusals. [Four original
-failed manifests and their verified ZIP identities](retained-71068-input-failures.json)
-remain failures. The underlying transport cause is unproved.
-
-The [bounded cache migration](input-cache-migration.md) offers one exact prior
-main cache only with the same original pin-file hashes, validates its matched
-key/outcome and safe partial cleanup, always runs the current emitter, and saves
-only a completely reverified context under the current6-policy-file key.
-[Five-sequence wiring](cache-migration-wiring.json) and 74 source tests, including
-15 migration regressions, pass locally with one Docker skip. The actual af480
-theme run restored all 118 packages with zero acquisition attempts, revalidated
-all 125 original build-context files, and saved the new policy cache. Its full
-manifest SHA256 matches the original verified context. See the
-[downloaded cache evidence](af480-cache-qualification.json). New-source native
-monitoring and complete successor CI/images remain pending.
-
-The [reviewed scanner finding](af480-scanner-classification.json) is static public
-login-form text and selectors. Its supported false-positive action was verified
-as skipped; it is not described as a passed secret scan.
-
-## Retained native-monitoring failure at af480
-
-The exact-tree native IAM recovery run failed during `initial_native_monitoring`
-with an AssertionError. Initial Code+PKCE/person authentication and baseline
-26.7.4 readback passed; owned cleanup passed. The original
-[archive/report evidence](retained-af480-native-monitor-failure.json) remains a
-failure, with the exact assertion under diagnosis. This blocks merge. Existing
-operator/profile, WordPress, theme and private-console passes do not close it.
-
-## Event-policy projection correction
-
-Source `03af9162f61b8486539439633a46d946bf744d53` preserves all security assertions
-while distinguishing exact stored event selection from Keycloak's default API
-projection. Both upstream versions confirm that behavior. Root ran 10 focused
-tests; [finite independent review](af480-followup-review.json) found no blocker.
-The original af480 failure remains retained. All 19 other af480 Actions jobs
-passed, with [actual five-image/private-console reports independently read](af480-additional-ci-artifact-verification.json).
-Fresh current-head native monitoring and complete CI remain pending.
-
-## Verified corrected native monitoring and recovery
-
-At03af916, all19 other Actions jobs have passed; the sole final verify/image job
-is running. The [actual two-engine native report](03af-native-database-recovery.json)
-and [independent archive/source/SQL verification](03af-native-database-recovery-verification.json)
-confirm native26.7.4→26.8.2 restore and26.7.4 rollback, the same durable identity,
-all15 migrations,18checks, exact SQL counters0→1/1→2, all8restricted-login
-proofs and cleanup. API projection and exact stored policy are independently
-checked. The43,783ms measurement is controlled-fixture-only; no live upgrade,
-current-provider recovery, production RTO or real SMTP delivery is inferred.
-
-The corrected source's [reviewed public-form-text scanner finding](03af-scanner-classification.json)
-is skipped through the supported action. The private approved-recipient handoff
-is saved with exact tooling hashes and the unsent test recipe.
-
-## Qualified source merged
-
-[Exact qualification](03af-successor-ci-qualification.json) records all20Actions
-passes at03af916 and normal merge48765eb1 with the exact same71af1dfb tree.
-[Final actual image audit](03af-local-image-audit-verification.json) was downloaded
-and SHA256-read: all16source inputs matched, all5roles covered, no unknown
-versions and zero HIGH/CRITICAL; all lower findings retained. All current native
-operator and two-engine monitoring/recovery reports are independently hash-read.
-Main follow-up/publication remain separate and are not yet accepted.
+[Fresh public GETs at19:39UTC](final-public-read-observation.json) return200 and
+report API8f63578 and the expected issuer. This is a public read snapshot, not
+native host monitoring or durable-pin/engine verification. Cursor retains the
+protected live lane. No real email was sent and no coordinator live state was
+changed. Production remains NO-GO. Older fixed inline readers were not rerun for
+this source; [current reader scope](release-reader-applicability.md) is explicit.

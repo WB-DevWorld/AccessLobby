@@ -1,0 +1,147 @@
+{
+  "contract": "accesslobby.main-native-console-artifact-verification.v1",
+  "passed": true,
+  "source": "48765eb1d26e141e028c04baab417ae0f4fef289",
+  "tree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+  "runId": 46490943846,
+  "event": "push",
+  "headBranch": "main",
+  "syntheticMerge": false,
+  "runSnapshot": {
+    "status": "in_progress",
+    "conclusion": null,
+    "observedAt": "2026-11-30T19:16:49.414Z"
+  },
+  "jobs": [
+    {
+      "id": 142103047452,
+      "name": "iam-smoke",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142103046713,
+      "name": "private-iam-console",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "archives": [
+    {
+      "artifactId": 15411439912,
+      "name": "accesslobby-iam-database-recovery",
+      "archiveSha256": "65c48fed29f4e68e7af60801bf1ef3173310dd5a4fa4f669c0e62da048a0713c",
+      "sizeBytes": 2615,
+      "apiDigestMatched": true,
+      "workflowSourceMatched": true
+    },
+    {
+      "artifactId": 15411847929,
+      "name": "accesslobby-private-iam-console",
+      "archiveSha256": "b108f3f9f983cc7fa8375e4b688e31612ff32b051e17a5ba7bfc752375184c1e",
+      "sizeBytes": 1019,
+      "apiDigestMatched": true,
+      "workflowSourceMatched": true
+    }
+  ],
+  "rawFileSha256": {
+    "api-metadata.json": "a38f198275627c515f2672e9c8114024c522581e08a2758d6096e7656613b7a7",
+    "archive-verification.json": "79eadfa09dda3f7d9d4c704520a6f15ebdf6c4b1c45dc15bc4b3fcf9642b65d1",
+    "15411847929/report.json": "9e085a5f6908388af3295a71fafba96fac7648b4b8a906f373c4aeb0c20db5ca",
+    "15411439912/report.json": "1b76adc28e116f9aef9c7016279ca9da01b60efaa3d0f043d62623cd8e76f9cb",
+    "15411439912/baseline.json": "d312e41398cd0dc7ed059730b752bf22589caf94b0112fe77b07af7adb8d739e"
+  },
+  "nativeRecovery": {
+    "passed": true,
+    "trueChecks": 18,
+    "engineReadbacks": [
+      {
+        "stage": "before",
+        "imageId": "sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+        "expectedVersion": "26.7.4",
+        "observedVersion": "26.7.4"
+      },
+      {
+        "stage": "after",
+        "imageId": "sha256:9343ad7e7a26eef15d04865e3be407e8ebac98429ef0b135b6fe3c91c5b60011",
+        "expectedVersion": "26.8.2",
+        "observedVersion": "26.8.2"
+      },
+      {
+        "stage": "rollback",
+        "imageId": "sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+        "expectedVersion": "26.7.4",
+        "observedVersion": "26.7.4"
+      }
+    ],
+    "postgresVersionNum": 170011,
+    "identityMigrations": {
+      "expected": 15,
+      "applied": 15,
+      "manifestSha256": "22319a9de0b5ff6fea991523263dd3f033270ce730f5c3a5a9f6de6ee60cbfd1",
+      "currentVersion": "017"
+    },
+    "fixedSqlSha256": "fa99ca3a3f9c53b141dd1e86156b142d1a6491b6575e09c19c3c6322e028a812",
+    "monitoring": [
+      {
+        "stage": "before",
+        "fixedSqlSha256": "fa99ca3a3f9c53b141dd1e86156b142d1a6491b6575e09c19c3c6322e028a812",
+        "trueRestrictedPrivileges": 8,
+        "storedPolicyVerified": true,
+        "genuineBrowserPasswordRefusal": true,
+        "loginErrorsBefore": 0,
+        "loginErrorsAfter": 1,
+        "cleanupPassed": true
+      },
+      {
+        "stage": "after",
+        "fixedSqlSha256": "fa99ca3a3f9c53b141dd1e86156b142d1a6491b6575e09c19c3c6322e028a812",
+        "trueRestrictedPrivileges": 8,
+        "storedPolicyVerified": true,
+        "genuineBrowserPasswordRefusal": true,
+        "loginErrorsBefore": 1,
+        "loginErrorsAfter": 2,
+        "cleanupPassed": true
+      }
+    ],
+    "twoCustomArchivesAndBothRestoresAndBothRollbackRestores": true,
+    "fullInventoriesAndNativeSchemaMatched": true,
+    "cleanupPassed": true,
+    "actualOffhostServiceTested": false,
+    "actualLiveDatabaseUpgradeTested": false,
+    "productionRecoveryTested": false,
+    "productionRtoQualified": false,
+    "stagingQualified": false,
+    "productionQualified": false,
+    "reportedStartedAt": "2026-11-30T19:13:19.015Z",
+    "reportedCompletedAt": "2026-11-30T19:14:45.512Z"
+  },
+  "privateConsole": {
+    "passed": true,
+    "authenticatedMasterConsole": true,
+    "realmCreationControlVisible": true,
+    "clientCreationControlVisible": true,
+    "realmCreated": false,
+    "clientCreated": false,
+    "publicAdminMasterHealthMetrics404BeforeAndAfter": true,
+    "trustedBrowserTlsValidated": true,
+    "privateRootAndNonrootBindingsAndHardeningPassed": true,
+    "ownedResourcesCleaned": true,
+    "stagingQualified": false,
+    "productionQualified": false,
+    "reportedStartedAt": "2026-11-30T19:11:02.335Z",
+    "reportedCompletedAt": "2026-11-30T19:11:52.341Z"
+  },
+  "limitations": [
+    "Verification is scoped to these exact main native artifacts; the run snapshot still had verify in progress. No whole-CI or image/publication acceptance is inferred.",
+    "Both are wholly owned isolated fixtures. Actual off-host provider, existing live database, private live browser access, production recovery and production acceptance remain unestablished.",
+    "No polling, tests, source/repository mutation, live operation or email was performed."
+  ],
+  "activeWorkIntervals": [
+    {
+      "startedAt": "2026-11-30T19:16:22Z",
+      "finishedAt": "2026-11-30T19:18:35.149066Z",
+      "unattendedWaitSeconds": 0
+    }
+  ]
+}
