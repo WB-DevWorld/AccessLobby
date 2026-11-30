@@ -1,0 +1,95 @@
+{
+  "contract": "accesslobby.current-runtime-mixed-qualification.v1",
+  "result": "PASS_WITH_SCOPE",
+  "source": "105b69c858a977190739babb57171587969ec9fc",
+  "tree": "924242630be2396b1d363d8e36cd4c43800fcf4f",
+  "run": 46424193758,
+  "job": 141866806236,
+  "artifact": 15381670305,
+  "artifactZipSha256": "c154953e792a2e3082045d66793a223e5193c358ca5915f6bddfae54b6f7953d",
+  "report": "mixed-native-passed-report-2026-11-30.json",
+  "reportSha256": "ddf576e67368b758db477b6cfc1cac9ef91f43233de48d20f067429ece2d3e45",
+  "images": {
+    "api": "ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada",
+    "iam": "ghcr.io/wb-devworld/accesslobby-iam@sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+    "consumer": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b0017c89b6ba004c90ca3eb027964a1201f6bc125429cd01a6bad3010cc21d5f",
+    "postgres": "postgres:17.11"
+  },
+  "checksPassed": 8,
+  "cleanupPassed": true,
+  "originalReportsRetained": [
+    "mixed-native-first-run-2026-11-30.json",
+    "mixed-native-profile-diagnostic-2026-11-30.json",
+    "mixed-native-five-controls-2026-11-30.json"
+  ],
+  "scope": {
+    "iamCommand": "start-dev",
+    "iamStorage": "ephemeral_development_storage",
+    "identityDatabase": "PostgreSQL17.11",
+    "iamUsesPostgresql": false,
+    "realmConfiguration": "generated_legacy_fixture",
+    "transport": "loopback_HTTP",
+    "actualHostTlsClientsSettingsTested": false
+  },
+  "sourceBindings": {
+    "api": {
+      "manifestCommit": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "path": "docs/releases/operator-round4-staging-2026-11-28.json",
+      "gitBlobSha1": "d158570adca516a6ad8f61dbc4df0e95cced6c4d",
+      "sourceSha": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada"
+    },
+    "consumer": {
+      "manifestCommit": "f437f9f6740ca6b2f22ff525bae74aa263967afd",
+      "path": "docs/releases/production-readiness-selected-2026-11-28.json",
+      "gitBlobSha1": "07d6b387a4a27bbca8daab7fb0c77928e757d3ba",
+      "sourceSha": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b0017c89b6ba004c90ca3eb027964a1201f6bc125429cd01a6bad3010cc21d5f",
+      "publicationRun": 46247771356,
+      "publicationAttempt": 2,
+      "publicationJob": 141302614163
+    }
+  },
+  "evidenceReview": {
+    "reviewer": "/root/final_application_review",
+    "result": "PASS_WITH_SCOPE",
+    "start": "2026-11-30T13:10:20.778Z",
+    "end": "2026-11-30T13:11:07.235Z"
+  },
+  "nativeExpiryObservations": {
+    "lane": "native_expiry",
+    "accessTokenLifetimeSeconds": 300,
+    "path": "/private",
+    "sameCookieBeforeAndAfter": true,
+    "protectedStatusBeforeExpiry": 200,
+    "observedBeforeReceiptExpiryMs": 5982,
+    "observedAfterReceiptExpiryMs": 1005,
+    "protectedStatusAfterExpiry": 401
+  },
+  "nativeOutageObservations": {
+    "lane": "actual_api_outage",
+    "receiptSessionPath": "/",
+    "entryRequiredResourcePath": "/private",
+    "rootSessionGraceOnly": true,
+    "protectedResourceStatusDuringGrace": 503,
+    "protectedResourceAvailabilityProved": false,
+    "refreshDurationMs": 14,
+    "graceResponseStatus": 200,
+    "graceObservedAfterRefreshMs": 35021,
+    "failClosedStatus": 503,
+    "failClosedObservedAfterLatestRefreshMs": 91006,
+    "recoveredWithoutFreshAuthentication": true,
+    "sourceExpectedCheckSeconds": 30,
+    "sourceExpectedGraceSeconds": 90,
+    "responseEnvelopeDirectlyObserved": false
+  },
+  "deploymentScope": "Only separate disposable selected consumer on matching actualAPI/IAM artifacts after successful realactivation and privateconfiguration readback; trusted liveTLS and affected journeys must then be qualified. Not live route acceptance or old-engine security approval.",
+  "liveActivationAccepted": false,
+  "liveArtifactMatchingAccepted": false,
+  "liveTlsAccepted": false,
+  "consumerRouteAccepted": false,
+  "runtimeSourceOrPinsChanged": false,
+  "liveChanges": false,
+  "productionReady": false,
+  "historicalLogoutTimeoutCauseEstablished": false
+}

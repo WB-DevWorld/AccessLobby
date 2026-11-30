@@ -28,6 +28,8 @@ Batch03 continues the current8f runtime's private operator lanes. Batch02 govern
 
 The [29 November reconciliation](../qa/production-readiness-2026-11-28/continuation-2026-11-29.json) aligns current source dependencies, task descriptions and original requirements with the completed release qualification. Prior failed/pending source snapshots remain explicitly historical. The handoff check now rejects contradictory selected-source and environment claims and binds the verdict to the shared clock. The actual GitHub required-review policy remains pending protected verification under issue2; this is separate from source review and live deployment.
 
+The optional [current8f/26.7.4/selected-consumer qualification](../qa/production-readiness-2026-11-28/mixed-native-qualification-2026-11-30.json) now passes all eight actual native controls and cleanup. This permits only the bounded matching disposable-consumer continuation in batch03 after live activation; actual host TLS, route acceptance and the broader selected-release rollout remain separate. Original failed observations stay preserved.
+
 ## Shared clock
 
 The allowance is 72 shared active project hours, counted as the union of observed authorized-worker intervals. Parallel work counts once. User waits, inactivity and unattended CI waits are excluded. Open intervals stop at their last observed boundary; no background time accrues after a checkpoint. Resume the same ledger and standing authorization in later sessions.
