@@ -1,0 +1,68 @@
+{
+  "contract": "accesslobby.monitoring-native-default-projection-followup.v1",
+  "baseCommit": "af480364bcfb01deb06fd7fb2ef033bb84e9c815",
+  "branch": "review/monitoring-native-diagnostics-20261130",
+  "originalNativeFailure": {
+    "runId": 46481985777,
+    "jobId": 142071479154,
+    "artifactId": 15407349538,
+    "reportedSource": "cde3bb75262544895a9afa5b6474e26a4b200c0f",
+    "sourceBinding": "Coordinator independently matched the synthetic merge tree to af480 before this follow-up.",
+    "baselineVersionObserved": "26.7.4",
+    "initialFreshCodePkceAndApiIdentity": true,
+    "failedPhase": "initial_native_monitoring",
+    "category": "AssertionError",
+    "cleanupPassed": true,
+    "exactOriginalAssertionRecorded": false,
+    "preservedResult": "The original native run remains failed. Its report does not identify which monitoring assertion failed."
+  },
+  "sourceConfirmedDefect": {
+    "description": "The first setEventTypes([]) wrote an empty stored selection and then deep-compared the admin GET enabledEventTypes value to []. Both supported native sources instead expand empty/null stored types to all save-by-default names. This is a definite fixture/API mismatch consistent with the original failure phase; the original report cannot prove its exact failed assertion.",
+    "legacyPrimarySource": "https://github.com/keycloak/keycloak/blob/26.7.4/services/src/main/java/org/keycloak/services/resources/admin/RealmAdminResource.java",
+    "legacySourceAccess": "Read through the public GitHub fetch connector; web raw/blob retrieval was unavailable. No repository mutation occurred.",
+    "candidatePrimarySource": "https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/services/resources/admin/RealmAdminResource.java",
+    "candidateArchiveSha256": "63e245b0327b20780a91afda9c13a79e05449a121c964b6ecb733811539be83c",
+    "candidateArchiveIndependentlyMatchedPins": true,
+    "sharedSourceBehavior": "RealmAdminResource.getRealmEventsConfig lines841-851 calls ModelToRepresentation and replaces null/empty enabledEventTypes with EventType::isSaveByDefault names."
+  },
+  "correction": [
+    "Read the exact persisted event-type values inside the same restricted READ ONLY transaction, using only the existing realm and realm_enabled_event_types column SELECT grants.",
+    "Require stored types to equal the requested set exactly. For an empty stored set, require the API default projection to contain unique bounded native event names including LOGIN_ERROR. Explicit LOGOUT/LOGIN_ERROR projections and every other event-policy field still compare exactly.",
+    "Retain fixed allowlisted stages/categories for connection, role/grants, policy/write/readback, each privilege restriction, actual fixed SQL, metrics, browser form/submission/refusal and increment/cleanup failures. No raw native body, exception message, SQL, credential, role name, subject, session or URL enters diagnostics.",
+    "Preserve the original failed stage when a later role or browser-context cleanup also fails; outer owned-resource cleanup still runs."
+  ],
+  "preserved": [
+    "Production LOGIN_SQL and its policy assessment are unchanged by this follow-up.",
+    "No column grants, read-only defaults/transactions, native role restrictions, TLS guards, token checks or deadlines were weakened.",
+    "Actual browser form/action origin/path/method, HTTP/HTML, precise password-refusal selector/text, controls and no-completion assertions remain.",
+    "Exactly one genuine browser password refusal must still increment the actual fixed monitor query; all two-store restore, identity and rollback assertions remain."
+  ],
+  "verification": {
+    "command": "node --test infra/scripts/iam-database-recovery.test.mjs",
+    "nodeVersion": "v24.22.3",
+    "tests": 10,
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0,
+    "newRegressionScope": [
+      "Source-confirmed [] stored policy with expanded native API defaults is accepted; the old [] API deep-equality is shown to reject that projection.",
+      "Nonempty stored rows for the default branch, missing/empty/duplicate LOGIN_ERROR projection, extra explicit API types and changed non-type settings are refused.",
+      "Arbitrary exception values and forged diagnostic properties cannot enter the report. Nested fixed stages retain the original category, and failed cleanup cannot replace the original fixed-SQL read failure."
+    ],
+    "syntaxAndDiffChecks": "node --check on driver/helper; git diff --check: PASS"
+  },
+  "limitations": [
+    "Docker is unavailable locally. No changed-source native Keycloak/PostgreSQL, role, browser or counter run was executed here; a fresh actual native CI report decides acceptance.",
+    "The fetched legacy source confirms upstream26.7.4 API semantics; it is not an independent byte inspection of the running baseline container.",
+    "No remote push, PR/issue mutation, live operation, credential access, setting change, deployment or email occurred. No production acceptance is claimed."
+  ],
+  "activeWorkStartedAt": "2026-11-30T18:28:36Z",
+  "unattendedWaits": [],
+  "activeWorkIntervals": [
+    {
+      "startedAt": "2026-11-30T18:28:36Z",
+      "finishedAt": "2026-11-30T18:35:51.803Z",
+      "unattendedWaitSeconds": 0
+    }
+  ]
+}

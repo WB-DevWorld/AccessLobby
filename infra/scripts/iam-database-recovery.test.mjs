@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { nativeClaims, imageIdentity, recoveryEngines, ownedIdentity, finalOutcome, commandFailure } from './iam-database-recovery.mjs';
-import { qualifyNativeLoginCounter } from './monitor-native-login.mjs';
+import { qualifyNativeLoginCounter, verifyNativeEventPolicy, nativeMonitorStep, nativeMonitorDiagnostic } from './monitor-native-login.mjs';
 
 const issuer = 'http://127.0.0.1:18081/realms/al-recovery-owned';
 const expected = { issuer, client: 'accesslobby-recovery-fixture', nonce: 'owned-nonce', now: 1000 };
@@ -88,13 +88,16 @@ function monitorFixture({ failMetrics = false, wrongPrivileges = false, ignoreEx
       return { rows: [{ json_build_object: { eventsEnabled: true,
         loginErrorsRecorded: ignoreExclusion || !enabled.length || enabled.includes('LOGIN_ERROR'), loginErrors: count } }] };
     }
+    if (sql.startsWith('SELECT t.value FROM public.realm_enabled_event_types')) return { rows: enabled.map(value => ({ value })) };
     return { rows: [] };
   }, end: async () => calls.push('reader-end') };
   return { calls, options: { fixedSql, database, environment: { CI: 'true', GITHUB_ACTIONS: 'true' },
     openOwner: async () => owner,
     openMonitor: async value => { credentials = value; assert.match(value.user, /^al_monitor_[a-f0-9]{24}$/);
       assert.match(value.password, /^[a-f0-9]{64}$/); calls.push('monitor-login'); return reader; },
-    setEventTypes: async types => { enabled = types; calls.push('event-policy'); },
+    setEventTypes: async types => { enabled = types; calls.push('event-policy'); return {
+      eventsEnabled: true, eventsExpiration: 600, enabledEventTypes: types.length ? types : ['LOGIN', 'LOGIN_ERROR', 'LOGOUT'],
+      eventsListeners: [], adminEventsEnabled: false, adminEventsDetailsEnabled: false }; },
     failLogin: async () => { calls.push('browser-refusal'); count += extraError ? 2 : 1; return true; } } };
 }
 
@@ -120,4 +123,42 @@ test('monitor probe rolls back denied reads and cannot pass with unsafe privileg
     assert.deepEqual(f.calls.slice(-4), ['reader-end', 'drop-owned', 'drop-role', 'owner-end']);
     if (['failMetrics', 'wrongPrivileges'].includes(mode)) assert(f.calls.includes('rollback'));
   }
+});
+
+test('native default event-type projection accepts exactly empty stored policy and keeps explicit policy checks exact', async () => {
+  const defaults = { eventsEnabled: true, eventsExpiration: 600, enabledEventTypes: ['LOGIN', 'LOGIN_ERROR', 'LOGOUT'],
+    eventsListeners: [], adminEventsEnabled: false, adminEventsDetailsEnabled: false };
+  // The old API deep-equality rejected this source-confirmed native projection.
+  assert.throws(() => assert.deepEqual(defaults.enabledEventTypes, []));
+  await verifyNativeEventPolicy(defaults, [], []);
+  for (const [actual, expected, stored, stage] of [
+    [defaults, [], ['LOGOUT'], 'stored_policy_match'],
+    [{ ...defaults, enabledEventTypes: ['LOGOUT'] }, [], [], 'policy_enabledEventTypes'],
+    [{ ...defaults, enabledEventTypes: [] }, [], [], 'policy_enabledEventTypes'],
+    [{ ...defaults, enabledEventTypes: ['LOGIN_ERROR', 'LOGIN_ERROR'] }, [], [], 'policy_enabledEventTypes'],
+    [defaults, ['LOGIN_ERROR'], ['LOGIN_ERROR'], 'policy_enabledEventTypes'],
+    [{ ...defaults, eventsListeners: ['unexpected'] }, [], [], 'policy_eventsListeners']
+  ]) {
+    await assert.rejects(verifyNativeEventPolicy(actual, expected, stored), error => {
+      assert.deepEqual(nativeMonitorDiagnostic(error), { stage, category: 'AssertionError' }); return true;
+    });
+  }
+  await verifyNativeEventPolicy({ ...defaults, enabledEventTypes: ['LOGOUT'] }, ['LOGOUT'], ['LOGOUT']);
+  await verifyNativeEventPolicy({ ...defaults, enabledEventTypes: ['LOGIN_ERROR'] }, ['LOGIN_ERROR'], ['LOGIN_ERROR']);
+});
+
+test('native monitor failure diagnostics retain only fixed stages/categories and preserve the original read failure through failed cleanup', async () => {
+  const f = monitorFixture({ failMetrics: true, failCleanup: true });
+  await assert.rejects(qualifyNativeLoginCounter(f.options), error => {
+    assert.deepEqual(nativeMonitorDiagnostic(error), { stage: 'fixed_metrics_read', category: 'native_operation_failed' });
+    assert(!JSON.stringify(nativeMonitorDiagnostic(error)).includes('PRIVATE-SENTINEL')); return true;
+  });
+  const raw = Object.assign(new Error('PRIVATE-SENTINEL-token-subject-url'), { stage: 'PRIVATE-SENTINEL-stage', code: '42501' });
+  assert.equal(nativeMonitorDiagnostic(raw), null);
+  await assert.rejects(nativeMonitorStep('policy_write_readback', () => nativeMonitorStep('stored_policy_read', async () => { throw raw; })), error => {
+    assert.deepEqual(nativeMonitorDiagnostic(error), { stage: 'stored_policy_read', category: 'native_privilege_refused' });
+    return true;
+  });
+  let called = false;
+  await assert.rejects(nativeMonitorStep('PRIVATE-SENTINEL-stage', async () => { called = true; })); assert.equal(called, false);
 });

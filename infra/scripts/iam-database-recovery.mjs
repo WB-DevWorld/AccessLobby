@@ -11,7 +11,7 @@ import { homedir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
-import { qualifyNativeLoginCounter } from './monitor-native-login.mjs';
+import { qualifyNativeLoginCounter, nativeMonitorStep, nativeMonitorDiagnostic } from './monitor-native-login.mjs';
 
 const repository = resolve(new URL('../..', import.meta.url).pathname);
 const execute = promisify(execFile);
@@ -239,37 +239,55 @@ export async function main() {
   }
   async function failedNativePassword() {
     const context = await browser.newContext(); contexts.push(context);
+    let original;
     try {
       const tab = await context.newPage(); tab.setDefaultTimeout(20000);
       const url = new URL(issuer + '/protocol/openid-connect/auth');
       for (const [key, value] of Object.entries({ client_id: client, response_type: 'code', redirect_uri: callbackOrigin + '/callback',
         scope: 'openid profile email', state: randomBytes(32).toString('base64url'), nonce: randomBytes(32).toString('base64url'),
         prompt: 'login', code_challenge_method: 'S256', code_challenge: shaBase64(randomBytes(32).toString('base64url')) })) url.searchParams.set(key, value);
-      await tab.goto(url.href, { waitUntil: 'domcontentloaded' });
-      const form = tab.locator('#kc-form-login'); assert.equal(await form.count(), 1); assert(await form.isVisible());
-      assert.equal((await form.getAttribute('method')).toLowerCase(), 'post');
-      const action = new URL(await form.getAttribute('action'), tab.url());
-      assert.equal(action.origin, base); assert.equal(action.pathname, '/realms/' + realm + '/login-actions/authenticate');
-      assert(!action.username && !action.password && !action.hash);
+      const form = tab.locator('#kc-form-login');
+      await nativeMonitorStep('browser_login_form', async () => {
+        await tab.goto(url.href, { waitUntil: 'domcontentloaded' });
+        assert.equal(await form.count(), 1); assert(await form.isVisible());
+        assert.equal((await form.getAttribute('method')).toLowerCase(), 'post');
+        const action = new URL(await form.getAttribute('action'), tab.url());
+        assert.equal(action.origin, base); assert.equal(action.pathname, '/realms/' + realm + '/login-actions/authenticate');
+        assert(!action.username && !action.password && !action.hash);
+      });
       const incorrect = randomBytes(48).toString('base64url'); assert.notEqual(incorrect, userPassword);
-      await tab.locator('#username').fill(username); await tab.locator('#password').fill(incorrect);
-      const [response] = await Promise.all([tab.waitForNavigation({ waitUntil: 'domcontentloaded' }), tab.locator('#kc-login').click()]);
-      assert.equal(response.status(), 200); assert.equal(response.headers()['content-type']?.split(';')[0], 'text/html');
-      for (const raw of [tab.url(), response.url()]) {
-        const target = new URL(raw); assert.equal(target.origin, base);
-        assert.equal(target.pathname, '/realms/' + realm + '/login-actions/authenticate');
-      }
-      const error = tab.locator('#input-error-username'); assert.equal(await error.count(), 1); assert(await error.isVisible());
-      assert.equal((await error.innerText()).trim(), 'The username, email or password is incorrect.');
-      for (const selector of ['#username', '#password', '#kc-login']) {
-        assert(await form.locator(selector).isVisible()); assert(await form.locator(selector).isEnabled());
-      }
-      assert.equal(await tab.getByRole('heading', { name: 'Authentication complete', exact: true }).count(), 0);
+      const response = await nativeMonitorStep('browser_password_submit', async () => {
+        await tab.locator('#username').fill(username); await tab.locator('#password').fill(incorrect);
+        const [replied] = await Promise.all([tab.waitForNavigation({ waitUntil: 'domcontentloaded' }), tab.locator('#kc-login').click()]); return replied;
+      });
+      await nativeMonitorStep('browser_refusal_document', async () => {
+        assert.equal(response.status(), 200); assert.equal(response.headers()['content-type']?.split(';')[0], 'text/html');
+        for (const raw of [tab.url(), response.url()]) {
+          const target = new URL(raw); assert.equal(target.origin, base);
+          assert.equal(target.pathname, '/realms/' + realm + '/login-actions/authenticate');
+        }
+      });
+      await nativeMonitorStep('browser_refusal_text', async () => {
+        const error = tab.locator('#input-error-username'); assert.equal(await error.count(), 1); assert(await error.isVisible());
+        assert.equal((await error.innerText()).trim(), 'The username, email or password is incorrect.');
+      });
+      await nativeMonitorStep('browser_refusal_controls', async () => {
+        for (const selector of ['#username', '#password', '#kc-login']) {
+          assert(await form.locator(selector).isVisible()); assert(await form.locator(selector).isEnabled());
+        }
+        assert.equal(await tab.getByRole('heading', { name: 'Authentication complete', exact: true }).count(), 0);
+      });
       return true;
-    } finally { await context.close(); contexts.splice(contexts.indexOf(context), 1); }
+    } catch (error) { original = error; throw error; }
+    finally {
+      try {
+        await nativeMonitorStep('browser_context_cleanup', () => context.close());
+        contexts.splice(contexts.indexOf(context), 1);
+      } catch (error) { if (!original) throw error; }
+    }
   }
   async function nativeMonitoring(stage, database, pgPort) {
-    const fixedSql = await command('python3', ['-c', "import sys;sys.path.insert(0,'infra/operations');from monitor import LOGIN_SQL;print(LOGIN_SQL)"]);
+    const fixedSql = await nativeMonitorStep('sql_load', () => command('python3', ['-c', "import sys;sys.path.insert(0,'infra/operations');from monitor import LOGIN_SQL;print(LOGIN_SQL)"]));
     const require = createRequire(join(repository, 'apps/api/package.json')), { Client } = require('pg');
     const connect = async credentials => {
       const connection = new Client({ host: '127.0.0.1', port: pgPort, database, ...credentials,
@@ -283,8 +301,7 @@ export async function main() {
         const settings = { eventsEnabled: true, eventsExpiration: 600, enabledEventTypes, eventsListeners: [],
           adminEventsEnabled: false, adminEventsDetailsEnabled: false };
         await admin('/' + realm + '/events/config', { method: 'PUT', body: JSON.stringify(settings) });
-        const actual = await (await admin('/' + realm + '/events/config')).json();
-        for (const [key, expected] of Object.entries(settings)) assert.deepEqual(actual[key], expected);
+        return (await admin('/' + realm + '/events/config')).json();
       }, failLogin: failedNativePassword });
     report.nativeMonitoring ??= [];
     report.nativeMonitoring.push({ stage, fixtureRealm: realm, fixedSqlSha256: sha(fixedSql),
@@ -427,8 +444,10 @@ export async function main() {
       checks.rollbackFreshCodePkceSamePersonClientRolesAndSigningKeys = true;
     }
   } catch (error) {
-    originalError = { phase, category: ['AssertionError', 'TimeoutError', 'AbortError'].includes(error?.name) ? error.name :
-      ['ERR_MODULE_NOT_FOUND', 'ERR_UNSUPPORTED_DIR_IMPORT', 'ERR_REQUIRE_ESM', 'ENOENT', 'EACCES'].includes(error?.code) ? error.code : 'owned_rehearsal_failure',
+    const monitoring = nativeMonitorDiagnostic(error);
+    originalError = { phase, category: monitoring?.category ?? (['AssertionError', 'TimeoutError', 'AbortError'].includes(error?.name) ? error.name :
+      ['ERR_MODULE_NOT_FOUND', 'ERR_UNSUPPORTED_DIR_IMPORT', 'ERR_REQUIRE_ESM', 'ENOENT', 'EACCES'].includes(error?.code) ? error.code : 'owned_rehearsal_failure'),
+      ...(monitoring ? { monitoring } : {}),
       ...(error?.diagnostic ? { command: error.diagnostic } : {}) };
   } finally {
     cleaning = true; const failures = [];

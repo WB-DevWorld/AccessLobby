@@ -61,6 +61,14 @@ seconds, no event listeners, and disabled administrator-event recording. The
 final explicit types are `['LOGIN_ERROR']`. These are owned fixture settings,
 not instructions to change the live realm. No mail or alert is sent.
 
+Native `GET events/config` expands an empty stored type selection into its
+save-by-default event names on both supported engines. The probe independently
+checks the exact stored rows through its existing column grants. For the empty
+branch it also requires a bounded, unique native-name projection containing
+`LOGIN_ERROR`; explicit `LOGOUT` and `LOGIN_ERROR` projections remain exact.
+Failures retain only an allowlisted monitoring stage and category, including
+the original failed stage when subsequent owned cleanup also fails.
+
 When the independently verified baseline image is supplied, the before probe
 runs on 26.7.4 and the restored probe runs on the actual candidate 26.8.2. The
 report records per-stage aggregate counts, fixed-SQL hash, restriction booleans,
