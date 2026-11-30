@@ -1,0 +1,460 @@
+/** Diagnostic only. Actual pinned 8f API + 26.7.4 IAM + selected 00f consumer.
+ * All containers, database users, client registrations and active/admission
+ * records are owned disposable fixtures. This is not DNS/review/activation,
+ * live rollout, old-engine security approval or production acceptance. */
+import assert from 'node:assert/strict';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const requireApi = createRequire(resolve(root, 'apps/api/package.json'));
+const { Pool } = requireApi('pg');
+const { createRemoteJWKSet, jwtVerify } = await import(pathToFileURL(requireApi.resolve('jose')).href);
+const source = '00f143a5683b5d70073ef3c2b0badd87951b82b1';
+const apiSource = '8f63578deb485a9457522f2b8ff0d4b89bb2c588';
+const images = {
+  api: 'ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada',
+  iam: 'ghcr.io/wb-devworld/accesslobby-iam@sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f',
+  consumer: 'ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b0017c89b6ba004c90ca3eb027964a1201f6bc125429cd01a6bad3010cc21d5f',
+  postgres: 'postgres:17.11',
+};
+const output = resolve(root, 'artifacts/mixed-consumer-native');
+mkdirSync(output, { recursive: true });
+const report = { contract: 'accesslobby.mixed-consumer-native.v1', passed: false, startedAt: new Date().toISOString(),
+  diagnosticSource: null, unchangedSource: source, apiSource, consumerSource: source, images,
+  isolatedNativeFixture: true, syntheticIssuer: false, mockApi: false, liveChanges: false,
+  seededActiveApplications: true, domainProofReviewActivationTested: false, webRuntimeTested: false,
+  priorEngineSecurityApproved: false, productionReady: false, stagingAccepted: false,
+  tokenLifetimeSeconds: 300, checks: {}, observations: [], cleanup: { passed: false } };
+let phase = 'preconditions', ownedRoot, browser, pool, callbackServer;
+const containers = [], contexts = [], pulled = [], secrets = new Set(), callbacks = new Map();
+const ownerLabel = 'accesslobby.mixed-profile.owner';
+const owner = 'ci-mixed-' + randomBytes(10).toString('hex');
+let baselineImages = [], baselineContainers = [];
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const until = async deadline => { while (Date.now() < deadline) await sleep(Math.min(1000, deadline - Date.now())); };
+function command(args, options = {}) {
+  try { return execFileSync('docker', args, { encoding: 'utf8', timeout: 120000, maxBuffer: 16 * 1024 * 1024,
+    stdio: ['pipe', 'pipe', 'pipe'], ...options }).trim(); }
+  catch { throw new Error('owned_docker_operation_failed'); }
+}
+function git(...args) { return execFileSync('git', args, { cwd: root, encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
+function envFile(name, fields) {
+  const path = join(ownedRoot, name + '.env');
+  const content = Object.entries(fields).map(([key, value]) => {
+    assert(/^[A-Z][A-Z0-9_]*$/.test(key) && !/[\r\n]/.test(String(value)));
+    return key + '=' + value;
+  }).join('\n') + '\n';
+  writeFileSync(path, content, { mode: 0o600 }); return path;
+}
+async function freePort() {
+  const server = createServer(); server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const port = server.address().port; await new Promise(resolve => server.close(resolve)); return port;
+}
+function runContainer(role, image, args, env) {
+  const name = owner + '-' + role;
+  // Record before attempting creation, so a partially successful Docker call is cleaned.
+  containers.push(name);
+  command(['run', '-d', '--name', name, '--label', ownerLabel + '=' + owner, '--network', 'host',
+    ...(env ? ['--env-file', envFile(role, env)] : []), ...args.before, image, ...args.after]);
+  return name;
+}
+async function ready(url, name, seconds = 90) {
+  const deadline = Date.now() + seconds * 1000;
+  while (Date.now() < deadline) {
+    assert.equal(command(['inspect', '--format', '{{.State.Running}}', name]), 'true');
+    try { const r = await fetch(url, { signal: AbortSignal.timeout(1500) }); if (r.ok) return r; } catch {}
+    await sleep(500);
+  }
+  throw new Error('owned_runtime_readiness_timeout');
+}
+function addSecrets(...values) { for (const value of values) if (typeof value === 'string' && value.length > 3) secrets.add(value); }
+async function nativeContext() {
+  const context = await browser.newContext({ serviceWorkers: 'block' }); contexts.push(context); return context;
+}
+async function document(context, origin, path = '/') {
+  const r = await context.request.get(origin + path, { timeout: 12000 });
+  const text = await r.text();
+  return { status: r.status(), signedIn: text.includes('You are signed into the reference app'),
+    protected: text.includes('<h1>Protected resource</h1>'),
+    localDenied: text.includes('This app has not given you access'), text };
+}
+function sessionCookie(cookies, origin) {
+  const host = new URL(origin).hostname;
+  return cookies.find(c => c.name === 'ref-session' && c.domain.replace(/^\./, '') === host)?.value;
+}
+async function loginConsumer(context, origin, username, password) {
+  const page = await context.newPage(); page.setDefaultTimeout(15000);
+  try {
+    await page.goto(origin + '/login', { waitUntil: 'domcontentloaded', timeout: 20000 });
+    if (new URL(page.url()).origin !== origin) {
+      await page.locator('input[name="username"]').fill(username);
+      await page.locator('input[name="password"]').fill(password);
+      await page.locator('#kc-login').click();
+    }
+    await page.waitForURL(url => url.origin === origin, { timeout: 20000 });
+    if (new URL(page.url()).pathname === '/account-choice') {
+      await page.getByRole('button', { name: 'Create my account for this app', exact: true }).click();
+      await page.waitForURL(origin + '/');
+    }
+    const r = await document(context, origin);
+    assert.equal(r.status, 200); assert(r.signedIn);
+    const ids = await page.locator('.identifier-row .code').allTextContents();
+    assert.equal(ids.length, 2); addSecrets(...ids);
+    const cookie = sessionCookie(await context.cookies(origin), origin); assert(cookie); addSecrets(cookie);
+    return { person: ids[0], local: ids[1], cookie };
+  } finally { await page.close(); }
+}
+async function deniedConsumer(context, origin, username, password) {
+  const page = await context.newPage(); page.setDefaultTimeout(15000);
+  const statuses = [];
+  page.on('response', r => { const u = new URL(r.url()); if (u.origin === origin && u.pathname === '/callback') statuses.push(r.status()); });
+  try {
+    await page.goto(origin + '/login', { waitUntil: 'domcontentloaded', timeout: 20000 });
+    await page.locator('input[name="username"]').fill(username);
+    await page.locator('input[name="password"]').fill(password);
+    await page.locator('#kc-login').click();
+    await page.waitForURL(url => url.origin === origin && url.pathname === '/callback');
+    await page.getByRole('heading', { name: 'The sign-in service is temporarily unavailable', exact: true }).waitFor();
+    assert.deepEqual(statuses, [502]);
+    assert.equal(sessionCookie(await context.cookies(origin), origin), undefined);
+    assert.equal(await page.getByRole('button', { name: 'Create my account for this app', exact: true }).count(), 0);
+    return { callbackStatus: 502, sessionCreated: false, accountChoiceReached: false };
+  } finally { await page.close(); }
+}
+async function postLogout(context, origin, scope) {
+  const page = await context.newPage(); page.setDefaultTimeout(15000);
+  try {
+    await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: scope === 'all' ? 'Sign out of AccessLobby and supported apps' : 'Sign out of this app', exact: true }).click();
+    if (new URL(page.url()).origin !== origin && await page.locator('#kc-logout').isVisible()) await page.locator('#kc-logout').click();
+    await page.waitForURL(origin + '/');
+    assert.equal(sessionCookie(await context.cookies(origin), origin), undefined);
+  } finally { await page.close(); }
+}
+
+try {
+  assert.equal(process.env.CI, 'true'); assert.equal(process.env.GITHUB_ACTIONS, 'true');
+  assert.equal(process.platform, 'linux');
+  assert(isAbsolute(process.env.RUNNER_TEMP ?? '') && existsSync(process.env.RUNNER_TEMP));
+  const allowed = new Set(['.github/workflows/mixed-profile-native.yml', 'infra/scripts/mixed-profile-native.mjs']);
+  assert(git('diff', '--name-only', source, 'HEAD').split('\n').every(p => allowed.has(p)));
+  report.diagnosticSource = git('rev-parse', 'HEAD');
+  assert.equal(git('rev-parse', source + '^{tree}'), 'ac7887ce27b74dcfedb0af86b768874c6a002708');
+  const release = JSON.parse(git('show', source + ':docs/releases/operator-round4-staging-2026-11-28.json'));
+  assert.equal(release.sourceSha, apiSource); assert.equal(release.promoteImages.api, images.api);
+  assert(git('show', source + ':.github/workflows/ci.yml').includes(images.iam));
+  assert(!git('status', '--porcelain', '--untracked-files=no'));
+  ownedRoot = mkdtempSync(join(resolve(process.env.RUNNER_TEMP), owner + '-')); chmodSync(ownedRoot, 0o700);
+  baselineImages = command(['image', 'ls', '--quiet', '--no-trunc']).split('\n').filter(Boolean);
+  baselineContainers = command(['ps', '-aq', '--no-trunc']).split('\n').filter(Boolean);
+  phase = 'immutable_image_pull';
+  const auth = join(ownedRoot, 'registry'); mkdirSync(auth, { mode: 0o700 });
+  try {
+    assert(process.env.MIXED_REGISTRY_TOKEN && process.env.MIXED_REGISTRY_USER);
+    command(['--config', auth, 'login', 'ghcr.io', '--username', process.env.MIXED_REGISTRY_USER, '--password-stdin'],
+      { input: process.env.MIXED_REGISTRY_TOKEN + '\n' });
+    for (const [role, image] of Object.entries(images)) {
+      command(['--config', auth, 'pull', '--platform', 'linux/amd64', image]);
+      const entry = JSON.parse(command(['image', 'inspect', image]))[0];
+      assert.equal(entry.Os, 'linux'); assert.equal(entry.Architecture, 'amd64');
+      if (role !== 'postgres') assert(entry.RepoDigests.includes(image));
+      pulled.push({ image, imageId: entry.Id });
+    }
+  } finally { rmSync(auth, { recursive: true, force: true }); delete process.env.MIXED_REGISTRY_TOKEN; }
+  report.checks.exactImmutableApplicationImagesAndRegistryCredentialRemoval = !existsSync(auth);
+  const [pgPort, iamPort, apiPort, mainPort, peerPort] = await Promise.all(Array.from({ length: 5 }, () => freePort()));
+  assert.equal(new Set([pgPort, iamPort, apiPort, mainPort, peerPort]).size, 5);
+  const apiOrigin = 'http://127.0.0.1:' + apiPort;
+  const mainOrigin = 'http://localhost:' + mainPort, peerOrigin = 'http://127.0.0.1:' + peerPort;
+  const issuer = 'http://localhost:' + iamPort + '/realms/accesslobby-first-party';
+  const iamBase = 'http://127.0.0.1:' + iamPort;
+  const password = randomBytes(28).toString('base64url'), adminPassword = randomBytes(28).toString('base64url');
+  const subject = randomUUID(), deniedSubject = randomUUID(), person = randomUUID(), deniedPerson = randomUUID();
+  const username = 'ci-mixed-' + randomBytes(5).toString('hex'), deniedUsername = 'ci-denied-' + randomBytes(5).toString('hex');
+  addSecrets(password, adminPassword, subject, deniedSubject, person, deniedPerson, username, deniedUsername);
+  const mainClient = 'ci-mixed-main', peerClient = 'ci-mixed-peer';
+  callbackServer = createServer((request, response) => {
+    const u = new URL(request.url, 'http://localhost');
+    const pending = callbacks.get(u.searchParams.get('state'));
+    if (request.method !== 'GET' || u.pathname !== '/callback' || !pending || !u.searchParams.get('code') || u.searchParams.has('error')) {
+      response.writeHead(400, { 'cache-control': 'no-store' }); return response.end('Owned callback refused');
+    }
+    pending.code = u.searchParams.get('code'); addSecrets(pending.code);
+    response.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }); response.end('<p>Owned native callback completed</p>');
+  });
+  callbackServer.listen(0, '127.0.0.1'); await once(callbackServer, 'listening');
+  const platformCallback = 'http://localhost:' + callbackServer.address().port + '/callback';
+  const realm = JSON.parse(git('show', apiSource + ':infra/keycloak/realm.template.json'));
+  realm.accessTokenLifespan = 300;
+  realm.users = [{ id: subject, username, enabled: true, credentials: [{ type: 'password', value: password, temporary: false }] },
+    { id: deniedSubject, username: deniedUsername, enabled: true, credentials: [{ type: 'password', value: password, temporary: false }] }];
+  const platform = realm.clients.find(c => c.clientId === 'accesslobby-web');
+  platform.redirectUris = [platformCallback]; platform.webOrigins = [new URL(platformCallback).origin];
+  platform.attributes['post.logout.redirect.uris'] = new URL(platformCallback).origin + '/';
+  platform.attributes['backchannel.logout.url'] = apiOrigin + '/v1/backchannel-logout';
+  function nativeClient(clientId, origin) {
+    return { clientId, enabled: true, protocol: 'openid-connect', publicClient: true, standardFlowEnabled: true,
+      implicitFlowEnabled: false, directAccessGrantsEnabled: false, serviceAccountsEnabled: false,
+      redirectUris: [origin + '/callback'], webOrigins: [origin],
+      attributes: { 'pkce.code.challenge.method': 'S256', 'post.logout.redirect.uris': origin + '/',
+        'backchannel.logout.url': origin + '/backchannel-logout', 'backchannel.logout.session.required': 'true' },
+      protocolMappers: [{ name: 'accesslobby-api-audience', protocol: 'openid-connect', protocolMapper: 'oidc-audience-mapper',
+        config: { 'included.client.audience': 'accesslobby-api', 'access.token.claim': 'true', 'id.token.claim': 'false' } }] };
+  }
+  realm.clients.push(nativeClient(mainClient, mainOrigin), nativeClient(peerClient, peerOrigin));
+  const importPath = join(ownedRoot, 'realm'); mkdirSync(importPath, { mode: 0o755 });
+  writeFileSync(join(importPath, 'accesslobby-first-party-realm.json'), JSON.stringify(realm), { mode: 0o644 });
+  const pgPassword = randomBytes(28).toString('base64url'); addSecrets(pgPassword);
+  phase = 'native_runtime_start';
+  const pg = runContainer('pg', images.postgres, { before: [], after: ['postgres', '-c', 'listen_addresses=127.0.0.1', '-c', 'port=' + pgPort] },
+    { POSTGRES_USER: 'accesslobby', POSTGRES_PASSWORD: pgPassword, POSTGRES_DB: 'mixed_fixture' });
+  for (let i = 0; i < 90; i++) {
+    try { command(['exec', pg, 'pg_isready', '-h', '127.0.0.1', '-p', String(pgPort), '-U', 'accesslobby']); break; } catch { if (i === 89) throw new Error('owned_pg_not_ready'); await sleep(500); }
+  }
+  assert.match(command(['exec', pg, 'postgres', '--version']), /^postgres \(PostgreSQL\) 17\.11(?: |$)/);
+  const db = 'postgres://accesslobby:' + pgPassword + '@127.0.0.1:' + pgPort + '/mixed_fixture';
+  const iam = runContainer('iam', images.iam, { before: ['-v', importPath + ':/opt/keycloak/data/import:ro'],
+    after: ['start-dev', '--import-realm', '--http-host=127.0.0.1', '--http-port=' + iamPort] },
+    { KC_BOOTSTRAP_ADMIN_USERNAME: 'ci-mixed-admin', KC_BOOTSTRAP_ADMIN_PASSWORD: adminPassword, KC_HOSTNAME: 'http://localhost:' + iamPort });
+  await ready(issuer + '/.well-known/openid-configuration', iam, 120);
+  let adminAccess, adminExpiry = 0;
+  async function admin(path, init = {}) {
+    if (Date.now() >= adminExpiry) {
+      const r = await fetch(iamBase + '/realms/master/protocol/openid-connect/token', { method: 'POST',
+        body: new URLSearchParams({ grant_type: 'password', client_id: 'admin-cli', username: 'ci-mixed-admin', password: adminPassword }), signal: AbortSignal.timeout(8000) });
+      assert.equal(r.status, 200); const t = await r.json(); adminAccess = t.access_token; addSecrets(adminAccess); adminExpiry = Date.now() + Math.min(30, t.expires_in - 5) * 1000;
+    }
+    const r = await fetch(iamBase + path, { ...init, headers: { authorization: 'Bearer ' + adminAccess,
+      ...(init.body ? { 'content-type': 'application/json' } : {}) }, signal: AbortSignal.timeout(8000) });
+    assert(r.ok); return r.status === 204 ? null : r.json();
+  }
+  assert.equal((await admin('/admin/serverinfo')).systemInfo.version, '26.7.4');
+  assert.equal((await admin('/admin/realms/accesslobby-first-party')).accessTokenLifespan, 300);
+  const apiEnv = { DATABASE_URL: db, OIDC_ISSUER: issuer, OIDC_API_AUDIENCE: 'accesslobby-api',
+    ALLOWED_CLIENT_IDS: 'accesslobby-web', PORT: String(apiPort), GIT_SHA: apiSource };
+  const migrationName = owner + '-migration'; containers.push(migrationName);
+  command(['run', '--rm', '--name', migrationName, '--label', ownerLabel + '=' + owner, '--network', 'host', '--env-file', envFile('migration', apiEnv),
+    '--entrypoint', 'node', images.api, 'dist/migrate.js']);
+  pool = new Pool({ connectionString: db, max: 5 });
+  const versions = (await pool.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(r => r.version);
+  assert.deepEqual(versions.map(v => v.slice(0, 3)), ['001','002','003','004','005','006','009','010','011','012','013','014','015','016','017']);
+  await pool.query("INSERT INTO persons(id,status) VALUES($1,'active'),($2,'active')", [person, deniedPerson]);
+  await pool.query('INSERT INTO iam_subject_links(issuer,subject,person_id) VALUES($1,$2,$3),($1,$4,$5)', [issuer, subject, person, deniedSubject, deniedPerson]);
+  const apps = {};
+  for (const [client, origin] of [[mainClient, mainOrigin], [peerClient, peerOrigin]]) {
+    const id = randomUUID(); apps[client] = id;
+    await pool.query(`INSERT INTO applications(id,client_id,name,owner_person_id,redirect_uri,logout_uri,backchannel_logout_uri,
+      visibility,admission,trust_class,status,activated_at,origin_challenge,origin_verified_at,origin_verified_host,review_reference)
+      VALUES($1,$2,'ISOLATED SEEDED MIXED FIXTURE',$3,$4,$5,$6,'hidden','grant_required','first_party','active',clock_timestamp(),$7,clock_timestamp(),'localhost','ISOLATED-SEEDED-NOT-ACTIVATION')`,
+    [id, client, person, origin + '/callback', origin + '/', origin + '/backchannel-logout', randomBytes(24).toString('base64url')]);
+    await pool.query("INSERT INTO application_grants(application_id,person_id,status,granted_by) VALUES($1,$2,'active',$2)", [id, person]);
+  }
+  const api = runContainer('api', images.api, { before: [], after: [] }, apiEnv);
+  assert.equal((await (await ready(apiOrigin + '/health/ready', api)).json()).version, apiSource);
+  for (const [role, clientId, origin, port, localGrant] of [['main', mainClient, mainOrigin, mainPort, person], ['peer', peerClient, peerOrigin, peerPort, '']]) {
+    const name = runContainer(role, images.consumer, { before: [], after: [] }, { PORT: String(port), CONSUMER_ORIGIN: origin,
+      OIDC_ISSUER: issuer, OIDC_CLIENT_ID: clientId, ACCESSLOBBY_API_URL: apiOrigin, APP_ENTRY_REQUIRED: 'true',
+      PUBLIC_REGISTRATION_ENABLED: 'false', GRANTED_PERSON_IDS: localGrant });
+    await ready(origin + '/health/ready', name);
+  }
+  report.checks.realBaselineEngineAndApiWithActualMigrations = true;
+  const keys = createRemoteJWKSet(new URL(issuer + '/protocol/openid-connect/certs'));
+  browser = await chromium.launch();
+  async function platformLogin(context) {
+    const verifier = randomBytes(32).toString('base64url'), state = randomBytes(24).toString('base64url'), nonce = randomBytes(24).toString('base64url');
+    addSecrets(verifier, state, nonce); const pending = {}; callbacks.set(state, pending);
+    const auth = new URL(issuer + '/protocol/openid-connect/auth');
+    auth.search = new URLSearchParams({ client_id: 'accesslobby-web', redirect_uri: platformCallback, response_type: 'code', scope: 'openid profile email',
+      state, nonce, code_challenge_method: 'S256', code_challenge: createHash('sha256').update(verifier).digest('base64url') }).toString();
+    const page = await context.newPage();
+    try {
+      await page.goto(auth.href, { waitUntil: 'domcontentloaded' });
+      if (!pending.code) {
+        await page.locator('input[name="username"]').fill(username); await page.locator('input[name="password"]').fill(password); await page.locator('#kc-login').click();
+      }
+      await page.waitForURL(url => url.origin === new URL(platformCallback).origin && url.pathname === '/callback'); assert(pending.code);
+      const r = await fetch(issuer + '/protocol/openid-connect/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code',
+        client_id: 'accesslobby-web', redirect_uri: platformCallback, code: pending.code, code_verifier: verifier }), signal: AbortSignal.timeout(8000) });
+      assert.equal(r.status, 200); const t = await r.json(); addSecrets(t.access_token, t.id_token, t.refresh_token);
+      const access = (await jwtVerify(t.access_token, keys, { issuer, audience: 'accesslobby-api', algorithms: ['RS256'] })).payload;
+      const identity = (await jwtVerify(t.id_token, keys, { issuer, audience: 'accesslobby-web', algorithms: ['RS256'] })).payload;
+      assert.equal(access.exp - access.iat, 300); assert.equal(identity.nonce, nonce);
+      assert.equal(access.sid, identity.sid); assert.equal(access.sub, identity.sub); assert.equal(access.azp, 'accesslobby-web');
+      assert.equal(typeof access.sid, 'string'); addSecrets(access.sid, access.sub);
+      return { token: t.access_token, sid: access.sid, expiresAt: access.exp };
+    } finally { callbacks.delete(state); await page.close(); }
+  }
+  async function apiCall(path, token, expected = 200, body) {
+    const r = await fetch(apiOrigin + path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token,
+      ...(body ? { 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(8000) });
+    assert.equal(r.status, expected); assert.equal(r.headers.get('cache-control'), 'no-store'); return r.json();
+  }
+  async function receiptRows(client, browserSid) {
+    return (await pool.query('SELECT console_handle,sid,person_id,created_at,expires_at FROM peer_session_receipts WHERE client_id=$1 AND person_id=$2' +
+      (browserSid ? ' AND sid=$3' : '') + ' ORDER BY created_at,console_handle', browserSid ? [client, person, browserSid] : [client, person])).rows;
+  }
+  phase = 'native_identity_receipt_and_local_policy';
+  const mainContext = await nativeContext();
+  const first = await loginConsumer(mainContext, mainOrigin, username, password); assert.equal(first.person, person);
+  const platformActor = await platformLogin(mainContext);
+  const nativeSessions = await admin('/admin/realms/accesslobby-first-party/users/' + subject + '/sessions');
+  assert(nativeSessions.some(s => s.id === platformActor.sid));
+  let mainRows = await receiptRows(mainClient, platformActor.sid); assert.equal(mainRows.length, 1); assert.equal(mainRows[0].person_id, person);
+  const peer = await loginConsumer(mainContext, peerOrigin, username, password); assert.equal(peer.person, person);
+  assert.equal((await receiptRows(peerClient, platformActor.sid)).length, 1);
+  assert.equal((await document(mainContext, mainOrigin, '/private')).status, 200);
+  const peerDenied = await document(mainContext, peerOrigin, '/private'); assert.equal(peerDenied.status, 403); assert(peerDenied.localDenied);
+  await postLogout(mainContext, mainOrigin, 'current');
+  assert.equal((await document(mainContext, peerOrigin, '/private')).status, 403);
+  const repeated = await loginConsumer(mainContext, mainOrigin, username, password);
+  assert.equal(repeated.person, first.person); assert.equal(repeated.local, first.local);
+  mainRows = await receiptRows(mainClient, platformActor.sid); assert.equal(mainRows.length, 2);
+  const controls = await nativeContext(); const control = await loginConsumer(controls, mainOrigin, username, password);
+  assert.equal(control.person, person); assert.equal(control.local, first.local);
+  const controlActor = await platformLogin(controls); assert.notEqual(controlActor.sid, platformActor.sid);
+  const expiryContext = await nativeContext(); await loginConsumer(expiryContext, mainOrigin, username, password);
+  const expiryActor = await platformLogin(expiryContext);
+  const expiryRows = await receiptRows(mainClient, expiryActor.sid); assert.equal(expiryRows.length, 1);
+  const expiryDeadline = expiryRows[0].expires_at.getTime();
+  assert(expiryDeadline <= Date.now() + 300000 && expiryDeadline > Date.now() + 285000);
+  const negotiated = await fetch(apiOrigin + '/v1/me', { headers: { authorization: 'Bearer ' + platformActor.token, 'x-accesslobby-session-receipt': '1' }, signal: AbortSignal.timeout(8000) });
+  assert.equal(negotiated.status, 200); const identityResult = await negotiated.json(); addSecrets(identityResult.peerSession?.receipt);
+  assert.equal(identityResult.person.id, person); assert.equal(identityResult.peerSession.contract, 'accesslobby.peer-session.v0.1');
+  assert.equal(identityResult.peerSession.checkAfterSeconds, 30); assert.equal(identityResult.peerSession.offlineGraceSeconds, 90);
+  assert(identityResult.peerSession.expiresAt <= platformActor.expiresAt);
+  report.checks.nativeCodePkceCentralIdentitySidReceiptAndIndependentLocalPolicy = true;
+  phase = 'selective_association_ending';
+  const groups = await apiCall('/v1/account/sessions', platformActor.token);
+  const target = groups.sessions.filter(s => s.clientId === mainClient && s.currentBrowser); assert.equal(target.length, 1);
+  assert.equal(target[0].receiptCount, 2);
+  const ending = { expectedState: target[0].expectedState };
+  const ended = await apiCall('/v1/account/sessions/' + target[0].handle + '/end', platformActor.token, 200, ending);
+  assert(ended.ended && ended.changed && ended.receiptCount === 2);
+  await sleep(31000);
+  assert.equal((await document(mainContext, mainOrigin, '/private')).status, 401);
+  assert.equal((await document(mainContext, peerOrigin, '/private')).status, 403);
+  assert.equal((await document(controls, mainOrigin, '/private')).status, 200);
+  assert(controlActor.expiresAt * 1000 - Date.now() > 150000);
+  const fresh = await loginConsumer(mainContext, mainOrigin, username, password); assert.equal(fresh.person, person); assert.equal(fresh.local, first.local);
+  const freshRows = await receiptRows(mainClient, platformActor.sid); assert.equal(freshRows.length, 1);
+  const retried = await apiCall('/v1/account/sessions/' + target[0].handle + '/end', platformActor.token, 200, ending);
+  assert(retried.ended && retried.changed === false);
+  await sleep(31000); assert.equal((await document(mainContext, mainOrigin, '/private')).status, 200);
+  const history = await apiCall('/v1/account/security-events', platformActor.token);
+  assert(history.events.some(e => e.action === 'app_session_ended' && e.clientId === mainClient && e.receiptCount === 2));
+  report.checks.selectiveEndingDueOldSessionDenialControlsFreshEntryAndRetry = true;
+  phase = 'admission_state_denials';
+  for (const mode of ['ungranted', 'revoked', 'expired']) {
+    if (mode !== 'ungranted') await pool.query(`INSERT INTO application_grants(application_id,person_id,status,granted_by,expires_at,revoked_at)
+      VALUES($1,$2,$3,$4,CASE WHEN $5 THEN clock_timestamp()-interval '1 second' ELSE NULL END,CASE WHEN $3='revoked' THEN clock_timestamp() ELSE NULL END)
+      ON CONFLICT(application_id,person_id) DO UPDATE SET status=EXCLUDED.status,expires_at=EXCLUDED.expires_at,revoked_at=EXCLUDED.revoked_at`,
+      [apps[mainClient], deniedPerson, mode === 'revoked' ? 'revoked' : 'active', person, mode === 'expired']);
+    const denial = await deniedConsumer(await nativeContext(), mainOrigin, deniedUsername, password);
+    assert.equal(Number((await pool.query('SELECT count(*) FROM peer_session_receipts WHERE person_id=$1', [deniedPerson])).rows[0].count), 0);
+    report.observations.push({ lane: 'admission', state: mode, ...denial, receiptCreated: false });
+  }
+  report.checks.ungrantedRevokedAndExpiredAdmissionDeniedWithoutSession = true;
+  phase = 'native_shared_logout';
+  // The independent browser was authenticated separately and remains valid.
+  assert(controlActor.expiresAt * 1000 - Date.now() > 120000);
+  await postLogout(mainContext, mainOrigin, 'all');
+  await sleep(31000);
+  assert.equal((await document(mainContext, peerOrigin, '/private')).status, 401);
+  assert.equal((await document(controls, mainOrigin, '/private')).status, 200);
+  const endedNativeSessions = await admin('/admin/realms/accesslobby-first-party/users/' + subject + '/sessions');
+  assert(!endedNativeSessions.some(s => s.id === platformActor.sid));
+  assert(endedNativeSessions.some(s => s.id === controlActor.sid));
+  report.checks.appOnlyAndNativeSharedLogoutPreserveIndependentBrowser = true;
+  phase = 'actual_api_outage_grace_and_recovery';
+  // A new genuine native login starts this outage proof; no old authority is repaired.
+  const outageContext = await nativeContext(); const outage = await loginConsumer(outageContext, mainOrigin, username, password);
+  const outageActor = await platformLogin(outageContext);
+  assert.equal(outage.person, person); assert.equal(outage.local, first.local);
+  await sleep(31000);
+  const beforeRefresh = Date.now(); const baseline = await document(outageContext, mainOrigin); const afterRefresh = Date.now();
+  assert.equal(baseline.status, 200); assert(baseline.signedIn);
+  command(['stop', '--time', '10', api]);
+  await until(afterRefresh + 35000);
+  const during = await document(outageContext, mainOrigin); const graceObserved = Date.now();
+  assert.equal(during.status, 200); assert(during.signedIn);
+  assert(graceObserved - beforeRefresh < 90000);
+  await until(afterRefresh + 91000);
+  const closed = await document(outageContext, mainOrigin); const closedObserved = Date.now();
+  assert.equal(closed.status, 503);
+  assert(closedObserved - afterRefresh >= 90000);
+  command(['start', api]); await ready(apiOrigin + '/health/ready', api);
+  await sleep(16000);
+  const recovered = await document(outageContext, mainOrigin); assert.equal(recovered.status, 200); assert(recovered.signedIn);
+  assert.equal(sessionCookie(await outageContext.cookies(mainOrigin), mainOrigin), outage.cookie);
+  assert(outageActor.expiresAt * 1000 > Date.now());
+  report.observations.push({ lane: 'actual_api_outage', refreshDurationMs: afterRefresh - beforeRefresh,
+    graceResponseStatus: 200, graceObservedAfterRefreshMs: graceObserved - beforeRefresh,
+    failClosedStatus: 503, failClosedObservedAfterLatestRefreshMs: closedObserved - afterRefresh,
+    recoveredWithoutFreshAuthentication: true, advertisedCheckSeconds: 30, advertisedGraceSeconds: 90 });
+  report.checks.actualAdvertisedGraceFailsClosedAndRecoversWithinOriginalToken = true;
+  phase = 'unaltered_native_expiry';
+  await until(expiryDeadline + 1000);
+  const expired = await document(expiryContext, mainOrigin, '/private'); assert.equal(expired.status, 401);
+  report.observations.push({ lane: 'native_expiry', accessTokenLifetimeSeconds: 300,
+    observedAfterReceiptExpiryMs: Date.now() - expiryDeadline, protectedStatus: 401 });
+  report.checks.actualUnshortenedThreeHundredSecondExpiry = true;
+  assert.equal((await admin('/admin/realms/accesslobby-first-party')).accessTokenLifespan, 300);
+  assert.equal(Number((await pool.query('SELECT count(*) FROM persons')).rows[0].count), 2);
+  assert.equal(Number((await pool.query('SELECT count(*) FROM applications')).rows[0].count), 2);
+  assert.equal(Object.keys(report.checks).length, 8);
+  assert(Object.values(report.checks).every(value => value === true));
+  report.passed = true;
+} catch {
+  report.failurePhase = phase; report.passed = false; process.exitCode = 1;
+} finally {
+  const cleanupErrors = [];
+  for (const context of contexts.reverse()) try { await context.close(); } catch { cleanupErrors.push('browser_context'); }
+  try { await browser?.close(); } catch { cleanupErrors.push('browser'); }
+  try { await pool?.end(); } catch { cleanupErrors.push('pool'); }
+  if (callbackServer?.listening) {
+    callbackServer.closeAllConnections();
+    try { await new Promise(resolve => callbackServer.close(resolve)); } catch { cleanupErrors.push('callback_listener'); }
+  }
+  for (const name of containers.reverse()) {
+    try {
+      const exists = command(['ps', '-aq', '--filter', 'name=^/' + name + '$']);
+      if (!exists) continue;
+      const label = command(['inspect', '--format', '{{index .Config.Labels "' + ownerLabel + '"}}', name]);
+      assert.equal(label, owner); command(['rm', '--force', '--volumes', name]);
+    } catch { cleanupErrors.push('owned_container'); }
+  }
+  try { assert.equal(command(['ps', '-aq', '--filter', 'label=' + ownerLabel + '=' + owner]), ''); }
+  catch { cleanupErrors.push('container_readback'); }
+  for (const entry of pulled.reverse()) {
+    if (baselineImages.includes(entry.imageId)) continue;
+    try { command(['image', 'rm', entry.image]); } catch { cleanupErrors.push('owned_image'); }
+  }
+  for (const id of baselineImages) try { command(['image', 'inspect', id]); } catch { cleanupErrors.push('baseline_image'); }
+  for (const id of baselineContainers) try { command(['inspect', id]); } catch { cleanupErrors.push('baseline_container'); }
+  if (ownedRoot) {
+    try {
+      assert(lstatSync(ownedRoot).isDirectory() && !lstatSync(ownedRoot).isSymbolicLink());
+      const rel = relative(resolve(process.env.RUNNER_TEMP), ownedRoot);
+      assert(rel && !rel.startsWith('..' + sep) && !isAbsolute(rel)); rmSync(ownedRoot, { recursive: true }); assert(!existsSync(ownedRoot));
+    } catch { cleanupErrors.push('owned_private_directory'); }
+  }
+  report.cleanup = { passed: cleanupErrors.length === 0, errors: [...new Set(cleanupErrors)],
+    actualOwnedContainersRemoved: cleanupErrors.every(e => !e.includes('container')), baselineResourcesPreserved: cleanupErrors.every(e => !e.startsWith('baseline_')) };
+  if (!report.cleanup.passed) { report.passed = false; process.exitCode = 1; }
+  report.finishedAt = new Date().toISOString();
+  // Typed output never includes fixture identities, provider/session values,
+  // cookies, tokens, callbacks, private paths, errors or container logs.
+  const encoded = JSON.stringify(report, null, 2) + '\n';
+  for (const secret of secrets) if (encoded.includes(secret)) throw new Error('mixed_report_private_value_refused');
+  writeFileSync(join(output, 'report.json'), encoded);
+  console.info(JSON.stringify({ contract: report.contract, passed: report.passed, failurePhase: report.failurePhase ?? null,
+    completedChecks: Object.keys(report.checks).length, cleanupPassed: report.cleanup.passed, productionReady: false, liveChanges: false }));
+}

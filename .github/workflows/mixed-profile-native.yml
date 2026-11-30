@@ -1,0 +1,58 @@
+name: Isolated mixed consumer profile
+on:
+  push:
+    branches: [diag/mixed-consumer-native-20261130]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  mixed-profile:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/diag/mixed-consumer-native-20261130'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Verify diagnostic-only source boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import subprocess
+          source = '00f143a5683b5d70073ef3c2b0badd87951b82b1'
+          tree = 'ac7887ce27b74dcfedb0af86b768874c6a002708'
+          assert subprocess.check_output(['git','rev-parse',source+'^{tree}'],text=True).strip() == tree
+          changed = set(subprocess.check_output(['git','diff','--name-only',source,'HEAD'],text=True).splitlines())
+          assert changed == {'.github/workflows/mixed-profile-native.yml','infra/scripts/mixed-profile-native.mjs'}
+          assert not subprocess.check_output(['git','status','--porcelain'],text=True).strip()
+          PY
+          python3 infra/scripts/project_active_clock.py docs/production-readiness/active-work.json report
+      - name: Install unchanged browser and inspection dependencies
+        run: |
+          npm install -g pnpm@11.19.0
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          node --check infra/scripts/mixed-profile-native.mjs
+      - name: Exercise actual immutable mixed runtime
+        timeout-minutes: 18
+        env:
+          CI: 'true'
+          MIXED_REGISTRY_TOKEN: ${{ github.token }}
+          MIXED_REGISTRY_USER: ${{ github.actor }}
+        run: node infra/scripts/mixed-profile-native.mjs
+      - name: Verify tracked source stayed unchanged
+        if: always()
+        run: git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-mixed-consumer-native
+          path: artifacts/mixed-consumer-native/report.json
+          if-no-files-found: error
+          retention-days: 7
