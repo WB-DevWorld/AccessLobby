@@ -100,19 +100,22 @@ class OfflineNetworkTests(unittest.TestCase):
     def test_package_stage_preserves_kernel_offline_and_input_contract(self):
         stage = (self.directory / "final-stages.Dockerfile").read_text()
         installer = (self.directory / "install-runtime-packages.sh").read_text()
+        verifier = (self.directory / "verify-runtime-debs.sh").read_text()
         self.assertIn("RUN --network=none ACCESSLOBBY_OWNED_RUNTIME_BUILD=1", stage)
         self.assertIn('bash "$inputs/assert-offline-network.sh"', installer)
         self.assertIn("/usr/bin/apt-get --yes --no-remove", installer)
         apt_command = next(line for line in installer.splitlines() if "/usr/bin/apt-get" in line and not line.lstrip().startswith("#"))
         self.assertNotIn("--no-download", apt_command)
         self.assertIn("--no-install-recommends", installer)
-        self.assertIn("sha256sum --strict --check", installer)
+        self.assertIn('bash "$inputs/verify-runtime-debs.sh"', installer)
+        self.assertIn("verify-runtime-debs.sh", stage)
+        self.assertIn("sha256sum --strict --check", verifier)
         self.assertIn('cmp --silent "$inputs/expected-packages.tsv"', installer)
         self.assertNotIn("--ignore-missing", installer)
         self.assertNotIn("APT::Sandbox::User", installer)
-        package_downloads = [line for line in (self.directory / "packages.Dockerfile").read_text().splitlines() if line.startswith("ADD ")]
-        self.assertEqual(len(package_downloads), 117)
-        self.assertTrue(all("--chmod=0644 --checksum=sha256:" in line for line in package_downloads))
+        package_stage = (self.directory / "packages.Dockerfile").read_text()
+        self.assertNotIn("ADD ", package_stage)
+        self.assertIn("COPY --from=source_build_inputs runtime-debs/ /debs/", package_stage)
 
 
 if __name__ == "__main__":

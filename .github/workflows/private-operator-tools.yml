@@ -1,0 +1,186 @@
+name: Private operator tools
+on:
+  pull_request:
+    paths:
+      - .github/workflows/private-operator-tools.yml
+      - infra/scripts/*reviewed-activation*
+      - infra/scripts/private-native-admin*
+      - infra/scripts/*fixture-recovery-email*
+      - infra/scripts/*private*operator*report*
+      - infra/operations/*offhost*
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/private-operator-tools.yml
+      - infra/scripts/*reviewed-activation*
+      - infra/scripts/private-native-admin*
+      - infra/scripts/*fixture-recovery-email*
+      - infra/scripts/*private*operator*report*
+      - infra/operations/*offhost*
+permissions:
+  contents: read
+  packages: read
+jobs:
+  report-boundary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: python3 -m unittest discover -s infra/scripts -p test_private_operator_report.py -v
+  native-operator:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - tool: activation
+            profile: legacy
+            api: ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada
+            iam: ghcr.io/wb-devworld/accesslobby-iam@sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f
+          - tool: activation
+            profile: selected
+            api: ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e9084725f92e87e8f4f39f870b77f35ab4d39f2c71406a29bc742c7c
+            iam: ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791
+          - tool: recovery
+            profile: legacy
+            api: ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada
+            iam: ghcr.io/wb-devworld/accesslobby-iam@sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f
+          - tool: recovery
+            profile: selected
+            api: ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e9084725f92e87e8f4f39f870b77f35ab4d39f2c71406a29bc742c7c
+            iam: ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Install exact unchanged fixture dependencies
+        run: |
+          npm install -g pnpm@11.19.0
+          pnpm install --frozen-lockfile
+      - name: Verify this tool's local refusal and boundary controls
+        env:
+          AL_TOOL: ${{ matrix.tool }}
+        run: |
+          if [ "$AL_TOOL" = activation ]; then
+            node --test infra/scripts/run-reviewed-activation.test.mjs infra/scripts/private-native-admin.test.mjs
+          else
+            node --test infra/scripts/request-fixture-recovery-email.test.mjs infra/scripts/private-native-admin.test.mjs
+          fi
+      - name: Install native browser for delivered action forms
+        if: matrix.tool == 'recovery'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Verify immutable fixture images against accepted source evidence
+        env:
+          AL_PROFILE: ${{ matrix.profile }}
+          AL_API_IMAGE: ${{ matrix.api }}
+          AL_IAM_IMAGE: ${{ matrix.iam }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin 0c3d3c4d971feba34f054f9bdc1686ab9a1e2993
+          python3 - <<'PYVERIFY'
+          import json, os, subprocess
+          ref = '0c3d3c4d971feba34f054f9bdc1686ab9a1e2993'
+          def read(path):
+              return json.loads(subprocess.check_output(['git','show',ref + ':' + path], timeout=30))
+          if os.environ['AL_PROFILE'] == 'legacy':
+              images = read('docs/qa/production-readiness-2026-11-28/mixed-native-passed-report-2026-11-30.json')['images']
+          else:
+              images = read('docs/releases/production-readiness-selected-2026-11-28.json')['published']
+          assert images['api'] == os.environ['AL_API_IMAGE']
+          assert images['iam'] == os.environ['AL_IAM_IMAGE']
+          PYVERIFY
+      - name: Pull exact fixture images and remove registry authentication
+        env:
+          AL_REGISTRY_TOKEN: ${{ github.token }}
+          AL_REGISTRY_USER: ${{ github.actor }}
+          AL_API_IMAGE: ${{ matrix.api }}
+          AL_IAM_IMAGE: ${{ matrix.iam }}
+        run: |
+          set -euo pipefail
+          al_registry_dir=$(mktemp -d "$RUNNER_TEMP/al-operator-registry-XXXXXXXX")
+          chmod 700 "$al_registry_dir"
+          trap 'rm -rf -- "$al_registry_dir"' EXIT
+          printf '%s' "$AL_REGISTRY_TOKEN" | docker --config "$al_registry_dir" login ghcr.io --username "$AL_REGISTRY_USER" --password-stdin > /dev/null
+          for al_image in "$AL_API_IMAGE" "$AL_IAM_IMAGE" postgres:17.11; do
+            docker --config "$al_registry_dir" pull --platform linux/amd64 "$al_image"
+          done
+          rm -rf -- "$al_registry_dir"
+          test ! -e "$al_registry_dir"
+          trap - EXIT
+      - name: Exercise the actual private tool and preserve scoped failure evidence
+        env:
+          AL_TOOL: ${{ matrix.tool }}
+          AL_PROFILE: ${{ matrix.profile }}
+          AL_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          al_report_dir=$(mktemp -d "$RUNNER_TEMP/al-operator-result-XXXXXXXX")
+          chmod 700 "$al_report_dir"
+          trap 'rm -rf -- "$al_report_dir"' EXIT
+          if [ "$AL_TOOL" = activation ]; then
+            al_driver=infra/scripts/run-reviewed-activation-native.mjs
+            al_contract=accesslobby.reviewed-activation-native.v1
+          else
+            al_driver=infra/scripts/request-fixture-recovery-email-native.mjs
+            al_contract=accesslobby.fixture-recovery-email-native.v1
+          fi
+          set +e
+          node "$al_driver" --profile "$AL_PROFILE" --output "$al_report_dir/report.json"
+          al_driver_exit=$?
+          set -e
+          mkdir -p artifacts/private-operator-tools
+          python3 infra/scripts/verify-private-operator-report.py "$al_report_dir/report.json" artifacts/private-operator-tools/report.json --contract "$al_contract" --source "$AL_SOURCE_SHA" --profile "$AL_PROFILE" --process-exit "$al_driver_exit"
+      - name: Verify tracked source remained unchanged
+        if: always()
+        run: git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-operator-${{ matrix.tool }}-${{ matrix.profile }}
+          path: artifacts/private-operator-tools/
+          if-no-files-found: error
+          retention-days: 7
+  offhost-inspection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Exercise actual owned TLS streaming and read-only signature fixture
+        env:
+          AL_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          al_report_dir=$(mktemp -d "$RUNNER_TEMP/al-offhost-result-XXXXXXXX")
+          chmod 700 "$al_report_dir"
+          trap 'rm -rf -- "$al_report_dir"' EXIT
+          set +e
+          python3 infra/operations/ci_offhost_inspection.py --output "$al_report_dir/report.json"
+          al_driver_exit=$?
+          set -e
+          mkdir -p artifacts/offhost-inspection
+          python3 infra/scripts/verify-private-operator-report.py "$al_report_dir/report.json" artifacts/offhost-inspection/report.json --contract accesslobby.offhost-inspection-fixture.v1 --source "$AL_SOURCE_SHA" --process-exit "$al_driver_exit"
+      - name: Verify tracked source remained unchanged
+        if: always()
+        run: git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-operator-offhost-inspection
+          path: artifacts/offhost-inspection/
+          if-no-files-found: error
+          retention-days: 7

@@ -296,25 +296,53 @@ jobs:
           path: artifacts/node-images-runtime/
           if-no-files-found: error
           retention-days: 7
-      - name: Prepare checksum-bound IAM source inputs outside the checkout
-        timeout-minutes: 5
+      - name: Prepare private IAM input workspace
+        run: mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
+      - name: Restore locked public IAM inputs
+        id: iam_input_cache
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'
+        with:
+          path: ${{ runner.temp }}/accesslobby-iam-build/cache
+          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py') }}
+      - name: Prepare checksum-bound IAM source and package inputs outside the checkout
+        timeout-minutes: 12
         run: |
           python3 infra/keycloak/source-build/emit_build_inputs.py \
-            --cache "$RUNNER_TEMP/accesslobby-iam-source-cache" \
-            --output-dir "$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --cache "$RUNNER_TEMP/accesslobby-iam-build/cache" \
+            --output-dir "$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
+      - name: Save only fully reverified public IAM inputs
+        if: success() && steps.iam_input_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          path: ${{ runner.temp }}/accesslobby-iam-build/cache
+          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py') }}
+      - name: Retain source and package acquisition evidence even before Docker
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accesslobby-iam-inputs-${{ github.job }}
+          path: ${{ runner.temp }}/accesslobby-iam-source-input-manifest.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Build the owned IAM and restricted gateway images
         timeout-minutes: 45
         run: |
           docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
           docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
       - name: Export actual source build models, dependency trees and test evidence
         timeout-minutes: 5
         run: |
           docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             -f infra/keycloak/Dockerfile --target keycloak_source_proof \
             --output "type=local,dest=$PWD/artifacts/iam-source-build" .
       - uses: actions/upload-artifact@v4
@@ -495,24 +523,52 @@ jobs:
         run: |
           npm install -g pnpm@11.19.0
           pnpm install --frozen-lockfile
-      - name: Prepare checksum-bound IAM source inputs outside the checkout
-        timeout-minutes: 5
+      - name: Prepare private IAM input workspace
+        run: mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
+      - name: Restore locked public IAM inputs
+        id: iam_input_cache
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'
+        with:
+          path: ${{ runner.temp }}/accesslobby-iam-build/cache
+          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py') }}
+      - name: Prepare checksum-bound IAM source and package inputs outside the checkout
+        timeout-minutes: 12
         run: |
           python3 infra/keycloak/source-build/emit_build_inputs.py \
-            --cache "$RUNNER_TEMP/accesslobby-iam-source-cache" \
-            --output-dir "$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --cache "$RUNNER_TEMP/accesslobby-iam-build/cache" \
+            --output-dir "$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
+      - name: Save only fully reverified public IAM inputs
+        if: success() && steps.iam_input_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          path: ${{ runner.temp }}/accesslobby-iam-build/cache
+          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py') }}
+      - name: Retain source and package acquisition evidence even before Docker
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accesslobby-iam-inputs-${{ github.job }}
+          path: ${{ runner.temp }}/accesslobby-iam-source-input-manifest.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Build branded IAM image
         timeout-minutes: 45
         run: |
           docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
       - name: Export actual source build models, dependency trees and test evidence
         timeout-minutes: 5
         run: |
           docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             -f infra/keycloak/Dockerfile --target keycloak_source_proof \
             --output "type=local,dest=$PWD/artifacts/iam-source-build" .
       - uses: actions/upload-artifact@v4
@@ -847,25 +903,53 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
           sudo apt-get install -y libnss3-tools
-      - name: Prepare checksum-bound IAM source inputs outside the checkout
-        timeout-minutes: 5
+      - name: Prepare private IAM input workspace
+        run: mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
+      - name: Restore locked public IAM inputs
+        id: iam_input_cache
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'
+        with:
+          path: ${{ runner.temp }}/accesslobby-iam-build/cache
+          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py') }}
+      - name: Prepare checksum-bound IAM source and package inputs outside the checkout
+        timeout-minutes: 12
         run: |
           python3 infra/keycloak/source-build/emit_build_inputs.py \
-            --cache "$RUNNER_TEMP/accesslobby-iam-source-cache" \
-            --output-dir "$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --cache "$RUNNER_TEMP/accesslobby-iam-build/cache" \
+            --output-dir "$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
+      - name: Save only fully reverified public IAM inputs
+        if: success() && steps.iam_input_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          path: ${{ runner.temp }}/accesslobby-iam-build/cache
+          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py') }}
+      - name: Retain source and package acquisition evidence even before Docker
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accesslobby-iam-inputs-${{ github.job }}
+          path: ${{ runner.temp }}/accesslobby-iam-source-input-manifest.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Build the exact IAM and gateway fixture images
         timeout-minutes: 45
         run: |
           docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
           docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
       - name: Export actual source build models, dependency trees and test evidence
         timeout-minutes: 5
         run: |
           docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             -f infra/keycloak/Dockerfile --target keycloak_source_proof \
             --output "type=local,dest=$PWD/artifacts/iam-source-build" .
       - uses: actions/upload-artifact@v4

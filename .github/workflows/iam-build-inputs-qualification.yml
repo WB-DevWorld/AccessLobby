@@ -1,0 +1,126 @@
+name: Qualify verified IAM package inputs
+on:
+  push:
+    branches: [diag/iam-build-inputs-20261130]
+permissions:
+  contents: read
+jobs:
+  verified-inputs:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/diag/iam-build-inputs-20261130'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify unchanged package/source/JRE pins and local guards
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+          source = '00f143a5683b5d70073ef3c2b0badd87951b82b1'
+          for path in ['infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/runtime/runtime-inputs.json',
+                       'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/BuildSource.java',
+                       'infra/keycloak/source-build/BuildSourceBoundaryChecks.java']:
+              assert Path(path).read_bytes() == subprocess.check_output(['git', 'show', source + ':' + path])
+          PY
+          python3 -m unittest discover -s infra/keycloak/source-build -p 'test_*.py'
+          python3 -m unittest discover -s infra/keycloak/runtime -p 'test_*.py'
+          python3 infra/keycloak/runtime/verify_lock.py
+      - name: Acquire original verified package inputs before Docker
+        timeout-minutes: 12
+        run: |
+          mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
+          mkdir -p artifacts/iam-build-inputs
+          python3 infra/keycloak/source-build/emit_build_inputs.py \
+            --cache "$RUNNER_TEMP/accesslobby-iam-build/cache" \
+            --output-dir "$RUNNER_TEMP/accesslobby-iam-build/inputs" \
+            > artifacts/iam-build-inputs/input-manifest.json
+      - name: Build and inspect the exact offline runtime package stage
+        timeout-minutes: 7
+        shell: bash
+        run: |
+          set -euo pipefail
+          iam_input_owner="iam-inputs-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          iam_input_tag="accesslobby-iam-inputs:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          iam_input_container_name="accesslobby-iam-inputs-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          iam_input_cleanup_observed=false
+          cleanup() {
+            iam_input_remaining=$(docker ps -aq --no-trunc --filter "name=^/${iam_input_container_name}$") || return 1
+            if [ -n "$iam_input_remaining" ]; then
+              iam_input_record=$(docker container inspect --format '{{.Id}}|{{.Name}}|{{index .Config.Labels "io.accesslobby.input-qualification"}}' "$iam_input_container_name") || return 1
+              iam_input_container_id=${iam_input_record%%|*}
+              test -n "$iam_input_container_id" || return 1
+              test "$iam_input_record" = "$iam_input_container_id|/$iam_input_container_name|$iam_input_owner" || return 1
+              docker rm -f "$iam_input_container_id" >/dev/null || return 1
+            fi
+            iam_input_remaining=$(docker image ls --quiet --no-trunc "$iam_input_tag") || return 1
+            if [ -n "$iam_input_remaining" ]; then
+              iam_input_image_owner=$(docker image inspect --format '{{index .Config.Labels "io.accesslobby.input-qualification"}}' "$iam_input_tag") || return 1
+              test "$iam_input_image_owner" = "$iam_input_owner" || return 1
+              docker image rm "$iam_input_tag" >/dev/null || return 1
+            fi
+            iam_input_remaining=$(docker ps -aq --no-trunc --filter "name=^/${iam_input_container_name}$") || return 1
+            test -z "$iam_input_remaining" || return 1
+            iam_input_remaining=$(docker image ls --quiet --no-trunc "$iam_input_tag") || return 1
+            test -z "$iam_input_remaining" || return 1
+            iam_input_cleanup_observed=true
+          }
+          cleanup_on_exit() {
+            iam_input_exit_status=$?
+            trap - EXIT
+            if ! cleanup; then
+              echo 'owned_input_cleanup_failed' >&2
+              exit 1
+            fi
+            exit "$iam_input_exit_status"
+          }
+          iam_input_remaining=$(docker image ls --quiet --no-trunc "$iam_input_tag")
+          if [ -n "$iam_input_remaining" ]; then
+            echo 'fresh_owned_input_tag_required' >&2
+            exit 1
+          fi
+          iam_input_remaining=$(docker ps -aq --no-trunc --filter "name=^/${iam_input_container_name}$")
+          if [ -n "$iam_input_remaining" ]; then
+            echo 'fresh_owned_input_container_name_required' >&2
+            exit 1
+          fi
+          trap cleanup_on_exit EXIT
+          docker build --platform linux/amd64 --label "io.accesslobby.input-qualification=$iam_input_owner" \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
+            --target runtime_operating_system -f infra/keycloak/Dockerfile -t "$iam_input_tag" .
+          docker create --name "$iam_input_container_name" --label "io.accesslobby.input-qualification=$iam_input_owner" "$iam_input_tag" >/dev/null
+          docker cp "$iam_input_container_name:/opt/accesslobby-runtime/package-inventory.tsv" artifacts/iam-build-inputs/actual-package-inventory.tsv
+          cmp infra/keycloak/runtime/expected-packages.tsv artifacts/iam-build-inputs/actual-package-inventory.tsv
+          cleanup
+          test "$iam_input_cleanup_observed" = true
+          trap - EXIT
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import subprocess
+          manifest = json.loads(Path('artifacts/iam-build-inputs/input-manifest.json').read_text())
+          assert manifest['packageAcquisition']['runtimeCount'] == 117
+          assert manifest['packageAcquisition']['builderCount'] == 1
+          assert len(manifest['packageAcquisition']['inputs']) == 118
+          assert not subprocess.check_output(['git','diff','--name-only']).strip()
+          Path('artifacts/iam-build-inputs/result.json').write_text(json.dumps({
+              'contract':'accesslobby.iam-build-input-qualification.v1',
+              'source':subprocess.check_output(['git','rev-parse','HEAD']).decode().strip(),
+              'acquiredOriginalInputs':118,'verifiedRuntimePackages':117,
+              'offlinePackageStagePassed':True,'ownedImageRemoved':True,
+              'ownedContainerRemoved':True,'cleanupObserved':True,
+              'buildCacheMayRetainVerifiedPackages':True,'fullIamBuildAccepted':False,
+              'originalTransportFailureCauseEstablished':False,'liveChanges':False,
+              'productionReady':False},indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-build-inputs
+          path: artifacts/iam-build-inputs/
+          if-no-files-found: error
+          retention-days: 7

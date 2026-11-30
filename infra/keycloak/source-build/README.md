@@ -65,18 +65,68 @@ These commands illustrate inspection in the upstream source directory:
 ## CI builder stage
 
 Generate the public BuildKit input context and complete builder-stage proposal
-outside Git. The generator verifies the original source and Maven archives;
-no vendor source pack or generated archive is committed:
+outside Git on Linux. The generator verifies the original source and Maven
+archives and all118 unchanged `.deb` inputs:117 runtime packages plus the
+compiler-only ICU package. No vendor pack, package or generated archive is
+committed. Use an owned private parent directory:
 
 ```sh
+iam_build_root=$(mktemp -d /tmp/accesslobby-iam-build-XXXXXXXX)
 python3 infra/keycloak/source-build/emit_build_inputs.py \
-  --cache /absolute/public-build-cache \
-  --output-dir /absolute/fresh-build-inputs
+  --cache "$iam_build_root/cache" \
+  --output-dir "$iam_build_root/inputs"
 ```
 
+Acquisition preserves the official timestamped URLs, expected lengths and
+SHA256 values. Three workers each permit at most five attempts, with a40second
+hard subprocess deadline per attempt and an8minute bundle deadline. Redirects,
+wrong/truncated/oversized bytes and unsafe cache entries refuse. Only a complete
+verified context is atomically published; existing output/cache data is never
+silently overwritten. A bad cache must be investigated explicitly. This changes
+transport, and does not establish the cause of earlier wrong-body responses.
+
+CI restores only the public archive/package cache using a key derived from
+the immutable source/package manifests and acquisition code. The emitter runs
+on every restore and rechecks the source/Maven hashes plus every package's size
+and hash; a cache hit never skips those checks. A successful preparation saves
+the verified inputs before later image or browser work, so another job can
+reuse them even if that later work fails. Cache availability is an optional
+optimization; it is never a source of authority. No generated realm, credential,
+operator file, build output or private configuration is included in that path.
+
+The original broad verify job46456363109 exhausted its8minute bundle budget at
+the final builder ICU input, while the same source's native/theme jobs built
+successfully. That failure remains retained. The cache follow-up must prove an
+actual restored-and-reverified input context and its final image checks; its
+implementation alone is not a new build pass. The diagnostic cold-input
+workflow remains independent and still exercises the original download path.
+
 The generated `Dockerfile.builder.proposal` uses the immutable Linux amd64
-Temurin builder pin and checks the driver hash. Build it from the repository
-context with `--build-context source_build_inputs=/absolute/fresh-build-inputs`.
+Temurin builder pin and checks ICU, driver and boundary-check hashes. Build the
+actual repository Dockerfile with the same named context:
+
+```sh
+docker build --platform linux/amd64 \
+  --build-context source_build_inputs="$iam_build_root/inputs" \
+  -f infra/keycloak/Dockerfile -t accesslobby-iam:local .
+```
+
+Source builds through local Compose explicitly add the build overlay:
+
+```sh
+export IAM_BUILD_INPUTS_DIR="$iam_build_root/inputs"
+docker compose -f infra/compose.local.yaml -f infra/compose.iam-build.yaml build iam
+```
+
+Normal pinned-image Compose operation uses only `infra/compose.local.yaml` and
+does not require or parse `IAM_BUILD_INPUTS_DIR`. The source bundle directory is
+a build input, never a live service volume. Existing images/pins are not changed
+by preparation. Actual image, scan, native and deployment acceptance remain
+separate.
+
+The actual Docker builder rechecks ICU before `dpkg`; the runtime installer
+refuses extra entries and links, rechecks every original SHA256, and performs
+the same kernel-offline installation and exact final117-package inventory.
 The coordinator combines its `keycloak_source_build` stage with the separately
 reviewed final runtime stages. `BuildSource.java` executes, in order:
 
