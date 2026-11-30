@@ -28,9 +28,9 @@ class RuntimeLockTests(unittest.TestCase):
         with self.assertRaisesRegex(LockRefused, "lock_hash"):
             verify_local(self.directory)
 
-    def test_docker_download_checksum_drift_is_refused(self):
+    def test_docker_verified_context_drift_is_refused(self):
         file = self.directory / "packages.Dockerfile"
-        file.write_text(file.read_text().replace("--checksum=sha256:", "--checksum=sha512:", 1))
+        file.write_text(file.read_text().replace("runtime-debs/", "unverified-debs/", 1))
         with self.assertRaisesRegex(LockRefused, "docker_inputs"):
             verify_local(self.directory)
 

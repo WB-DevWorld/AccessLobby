@@ -14,11 +14,7 @@ test -f /etc/os-release && grep -Eq '^VERSION_ID="?24\.04"?$' /etc/os-release
 keyring=$(sha256sum /usr/share/keyrings/ubuntu-archive-keyring.gpg)
 test "${keyring%% *}" = 80a36b0a6de2f69f49d2df75ef473ccde121e9e190b9ea01d20a4f63778d5c31
 bash "$inputs/assert-offline-network.sh"
-test -d "$debs" && test ! -L "$debs"
-cd "$debs"
-sha256sum --strict --check "$inputs/deb-files.sha256"
-count=$(find . -maxdepth 1 -type f -name '*.deb' | wc -l)
-test "$count" = 117
+bash "$inputs/verify-runtime-debs.sh" "$inputs/deb-files.sha256" "$debs"
 mapfile -t files < <(find "$debs" -maxdepth 1 -type f -name '*.deb' -print | sort)
 # APT must acquire these local files to resolve their absolute dpkg paths.
 # --no-download skips that callback, even for absolute file arguments. Kernel

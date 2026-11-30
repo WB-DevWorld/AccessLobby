@@ -296,25 +296,26 @@ jobs:
           path: artifacts/node-images-runtime/
           if-no-files-found: error
           retention-days: 7
-      - name: Prepare checksum-bound IAM source inputs outside the checkout
-        timeout-minutes: 5
+      - name: Prepare checksum-bound IAM source and package inputs outside the checkout
+        timeout-minutes: 12
         run: |
+          mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
           python3 infra/keycloak/source-build/emit_build_inputs.py \
-            --cache "$RUNNER_TEMP/accesslobby-iam-source-cache" \
-            --output-dir "$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --cache "$RUNNER_TEMP/accesslobby-iam-build/cache" \
+            --output-dir "$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
       - name: Build the owned IAM and restricted gateway images
         timeout-minutes: 45
         run: |
           docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
           docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
       - name: Export actual source build models, dependency trees and test evidence
         timeout-minutes: 5
         run: |
           docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             -f infra/keycloak/Dockerfile --target keycloak_source_proof \
             --output "type=local,dest=$PWD/artifacts/iam-source-build" .
       - uses: actions/upload-artifact@v4
@@ -495,24 +496,25 @@ jobs:
         run: |
           npm install -g pnpm@11.19.0
           pnpm install --frozen-lockfile
-      - name: Prepare checksum-bound IAM source inputs outside the checkout
-        timeout-minutes: 5
+      - name: Prepare checksum-bound IAM source and package inputs outside the checkout
+        timeout-minutes: 12
         run: |
+          mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
           python3 infra/keycloak/source-build/emit_build_inputs.py \
-            --cache "$RUNNER_TEMP/accesslobby-iam-source-cache" \
-            --output-dir "$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --cache "$RUNNER_TEMP/accesslobby-iam-build/cache" \
+            --output-dir "$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
       - name: Build branded IAM image
         timeout-minutes: 45
         run: |
           docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
       - name: Export actual source build models, dependency trees and test evidence
         timeout-minutes: 5
         run: |
           docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             -f infra/keycloak/Dockerfile --target keycloak_source_proof \
             --output "type=local,dest=$PWD/artifacts/iam-source-build" .
       - uses: actions/upload-artifact@v4
@@ -847,25 +849,26 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
           sudo apt-get install -y libnss3-tools
-      - name: Prepare checksum-bound IAM source inputs outside the checkout
-        timeout-minutes: 5
+      - name: Prepare checksum-bound IAM source and package inputs outside the checkout
+        timeout-minutes: 12
         run: |
+          mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
           python3 infra/keycloak/source-build/emit_build_inputs.py \
-            --cache "$RUNNER_TEMP/accesslobby-iam-source-cache" \
-            --output-dir "$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --cache "$RUNNER_TEMP/accesslobby-iam-build/cache" \
+            --output-dir "$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
       - name: Build the exact IAM and gateway fixture images
         timeout-minutes: 45
         run: |
           docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
           docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
       - name: Export actual source build models, dependency trees and test evidence
         timeout-minutes: 5
         run: |
           docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs" \
+            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
             -f infra/keycloak/Dockerfile --target keycloak_source_proof \
             --output "type=local,dest=$PWD/artifacts/iam-source-build" .
       - uses: actions/upload-artifact@v4

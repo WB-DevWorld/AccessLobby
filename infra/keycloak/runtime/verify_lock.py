@@ -35,12 +35,12 @@ def package_filename(package: dict) -> str:
 
 
 def generated_package_stage(lock: dict) -> str:
-    lines = ["# GPG-verified Canonical snapshot package inputs; generated from packages.lock.json.",
-             "# No download tooling is installed in this stage or copied to the final image.",
+    lines = ["# Verified Canonical snapshot inputs; generated from packages.lock.json.",
+             "# Downloaded and hash-checked before context publication; checked again before installation.",
              "FROM scratch AS runtime_os_packages"]
     for package in lock["packages"]:
-        filename = package_filename(package)
-        lines.append("ADD --chmod=0644 --checksum=sha256:" + package["debSha256"] + " " + lock["uri"] + package["debPath"] + " /debs/" + filename)
+        package_filename(package)
+    lines.append("COPY --from=source_build_inputs runtime-debs/ /debs/")
     return "\n".join(lines) + "\n"
 
 

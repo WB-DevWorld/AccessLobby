@@ -1,0 +1,7 @@
+# Explicit source-build overlay. The normal pinned-image configuration does not
+# parse this required input or acquire packages implicitly.
+services:
+  iam:
+    build:
+      additional_contexts:
+        source_build_inputs: ${IAM_BUILD_INPUTS_DIR:?prepare the verified IAM input context first}
