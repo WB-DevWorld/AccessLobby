@@ -1,0 +1,45 @@
+name: Observe fixed package default Docker route
+on:
+  push:
+    branches: [diag/ubuntu-package-add-route-00f-20261130]
+    paths:
+      - .github/workflows/ubuntu-package-add-route.yml
+      - infra/scripts/ubuntu-package-add-route.py
+permissions:
+  contents: read
+jobs:
+  observe-default-docker:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/diag/ubuntu-package-add-route-00f-20261130'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify selected source and isolated diagnostic ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import subprocess
+          source = '00f143a5683b5d70073ef3c2b0badd87951b82b1'
+          tree = 'ac7887ce27b74dcfedb0af86b768874c6a002708'
+          def git(*args):
+              return subprocess.check_output(['git', *args], timeout=20).decode().strip()
+          assert git('rev-parse', source + '^{tree}') == tree
+          allowed = {'.github/workflows/ubuntu-package-transport.yml', 'infra/scripts/ubuntu-package-transport.py',
+                     '.github/workflows/ubuntu-package-add-route.yml', 'infra/scripts/ubuntu-package-add-route.py'}
+          changed = set(git('diff', '--name-only', source, 'HEAD').splitlines())
+          assert changed and changed <= allowed
+          assert not git('status', '--porcelain', '--untracked-files=normal')
+          PY
+      - name: Observe one checksum-enforced ADD without running package code
+        run: python3 infra/scripts/ubuntu-package-add-route.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ubuntu-package-add-route-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/ubuntu-package-add-route/report.json
+          if-no-files-found: error
+          retention-days: 7
