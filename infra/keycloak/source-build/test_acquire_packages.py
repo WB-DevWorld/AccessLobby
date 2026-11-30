@@ -68,7 +68,7 @@ class PackageAcquisitionTests(unittest.TestCase):
             (b'x' * len(self.body), 200, None, 'downloaded_hash_mismatch'),
             (self.body[:-1], 200, None, 'downloaded_size_mismatch'),
             (self.body + b'x', 200, None, 'response_too_large'),
-            (self.body, 503, None, 'http_status_refused'),
+            (self.body, 503, None, 'http_503_unavailable'),
             (self.body, 200, len(self.body) + 1, 'response_length_mismatch'),
         ]
         for body, status, length, reason in cases:
@@ -82,6 +82,27 @@ class PackageAcquisitionTests(unittest.TestCase):
     def test_redirect_handler_never_follows_even_same_origin(self):
         with self.assertRaisesRegex(acquisition.AcquisitionRefused, 'redirect_refused'):
             acquisition.NoRedirect().redirect_request(None, None, 302, '', {}, self.pin['url'])
+
+    def test_http_failures_keep_only_safe_status_and_permanent_denials_do_not_retry(self):
+        import urllib.error
+        for status, reason in acquisition._HTTP_ERRORS.items():
+            class FailedOpener:
+                def open(self, request, timeout):
+                    raise urllib.error.HTTPError('https://PRIVATE-PROXY-URL', status, 'PRIVATE-BODY', {}, io.BytesIO(b'PRIVATE'))
+            with self.subTest(status=status):
+                path = self.partial()
+                with self.assertRaisesRegex(acquisition.AcquisitionRefused, '^' + reason + '$'):
+                    acquisition.download_once(self.pin, path, FailedOpener())
+                self.assertEqual(path.stat().st_size, 0)
+                self.assertEqual(acquisition._ERRORS[reason] in acquisition._RETRYABLE, status in {429, 500, 502, 503, 504})
+                path.unlink()
+        calls = []
+        def permanently_denied(index, partial, deadline, cancelled):
+            calls.append(index)
+            return acquisition._ERRORS['http_403_refused']
+        with self.assertRaisesRegex(acquisition.AcquisitionRefused, 'http_403_refused'):
+            acquisition.acquire_one(0, self.pin, self.directory, time.monotonic() + 5, threading.Event(), worker=permanently_denied)
+        self.assertEqual(calls, [0]); self.assertFalse(list(self.directory.iterdir()))
 
     def test_cache_symlink_and_wrong_existing_bytes_are_preserved_and_refused(self):
         target = self.directory / self.pin['filename']

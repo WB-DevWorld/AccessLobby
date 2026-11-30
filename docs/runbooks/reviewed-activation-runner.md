@@ -54,10 +54,16 @@ hosting directory's permissions merely to obtain a pass; use a protected path.
 
 1. `database-url`: the existing identity-database connection URI, written
    through its approved private access route. It never appears in arguments.
-2. `admin-session.json`: a fresh native `admin-cli` master-realm session acquired
+2. `admin-session.json`: a fresh full native `admin-cli` master-realm session acquired
    through the approved private authentication route. Do not paste tokens,
    passwords, refresh tokens or session files into chat, Git or evidence.
 3. `activation-config.json`: the configuration below, also protected.
+
+The signed access token must contain both `sub` and `sid`. A lightweight native
+token without these claims is refused. This tool never changes the live master
+client's token mode. The native CI driver explicitly requests full tokens in
+its owned disposable IAM, and that fixture configuration is not evidence that
+the existing live administrator has a conforming token.
 
 The session envelope has exactly these keys for a session owned by this job:
 

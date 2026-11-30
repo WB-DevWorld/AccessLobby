@@ -75,7 +75,7 @@ jobs:
           if [ "$AL_TOOL" = activation ]; then
             node --test infra/scripts/run-reviewed-activation.test.mjs infra/scripts/private-native-admin.test.mjs
           else
-            node --test infra/scripts/request-fixture-recovery-email.test.mjs
+            node --test infra/scripts/request-fixture-recovery-email.test.mjs infra/scripts/private-native-admin.test.mjs
           fi
       - name: Install native browser for delivered action forms
         if: matrix.tool == 'recovery'

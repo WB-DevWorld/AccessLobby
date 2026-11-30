@@ -10,6 +10,13 @@ Run the verified tool inside an existing protected operator environment with Nod
 
 Use the established private human IAM administrator session. Its signed master-realm access token must identify `admin-cli` or `security-admin-console`, contain a native session ID, remain current, and belong to a client with service accounts disabled. The tool also reads the actual server version and native metadata. An ordinary first-party or client-management bearer cannot substitute for this session.
 
+The token must contain signed `sub` and `sid` claims. A default lightweight admin
+token that omits them is refused. Do not change the existing live master client
+to work around that refusal automatically. Obtain a conforming full native token
+through the approved private administration arrangement; otherwise this step
+remains blocked. The native CI fixture explicitly requests full admin tokens
+only in its disposable IAM and reports that configuration, separately from live acceptance.
+
 The session is borrowed. The tool neither refreshes it nor logs it out. Its caller remains responsible for ending any fresh session the caller created. Do not end another operator's existing session merely to finish this command.
 
 Use existing protected custody to prepare the files; never paste credentials or action links into chat, Git, command arguments, screenshots or public logs. Config and session must be ordinary single-link files, owned by the executing user, mode0400 or0600. Symlinks and unsafe ancestors are refused. The existing state directory must be owned by that user and private0700. Match the one-off runner's UID rather than widening permissions. Do not weaken a shared directory such as an unsafe Dokploy ancestor to make a check pass.

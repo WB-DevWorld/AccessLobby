@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHumanMailCapture } from './iam-human-mail-capture.mjs';
 import { parsePrivateJson } from './request-fixture-recovery-email.mjs';
+import { prepareOwnedFullAdminFixture } from './private-native-admin.mjs';
 
 const args = parseArgs({ allowPositionals: false, strict: true, options: { profile: { type: 'string' }, output: { type: 'string' } } }).values;
 const profiles = {
@@ -134,6 +135,10 @@ try {
   await docker(['run', '-d', '--name', name, '--label', 'accesslobby.recovery-tool.owner=' + owner, '--network', 'host',
     '--env-file', envPath, selected.iam, 'start-dev', '--http-host=127.0.0.1', '--http-port=' + new URL(base).port, '--hostname=' + base]);
   for (let i = 0; i < 120; i++) { try { await adminSession(); break; } catch { if (i === 119) throw new Error('owned_engine_not_ready'); await sleep(500); } }
+  phase = 'owned_full_admin_token_setup';
+  report.adminTokenFixture = await prepareOwnedFullAdminFixture({ read: path => admin(path.slice('/admin/'.length)),
+    write: (path, body) => admin(path.slice('/admin/'.length), { method: 'PUT', body }) });
+  masterSession = undefined; masterUntil = 0;
   const info = await admin('serverinfo'); assert.equal(info.systemInfo.version, selected.version); report.engineVersion = info.systemInfo.version;
   mailbox = await createHumanMailCapture([recipient]);
   phase = 'owned_unverified_fixture_setup';

@@ -36,15 +36,20 @@ BUILDER_ICU = {
     "bytes": 11456466,
 }
 WORKERS = 3
-ATTEMPTS = 3
+ATTEMPTS = 5
 ATTEMPT_SECONDS = 40
 BUNDLE_SECONDS = 480
 MAX_BUNDLE_BYTES = 64 * 1024 * 1024
 _ERRORS = {"invalid_input": 2, "redirect_refused": 3, "http_status_refused": 4,
            "response_length_mismatch": 5, "response_too_large": 6,
            "downloaded_size_mismatch": 7, "downloaded_hash_mismatch": 8,
-           "transport_unavailable": 9, "partial_file_refused": 10}
-_RETRYABLE = {4, 5, 7, 8, 9}
+           "transport_unavailable": 9, "partial_file_refused": 10,
+           "http_401_refused": 11, "http_403_refused": 12, "http_404_refused": 13,
+           "http_429_unavailable": 14, "http_500_unavailable": 15,
+           "http_502_unavailable": 16, "http_503_unavailable": 17, "http_504_unavailable": 18}
+_HTTP_ERRORS = {status: 'http_' + str(status) + ('_unavailable' if status in {429, 500, 502, 503, 504} else '_refused')
+                for status in [401, 403, 404, 429, 500, 502, 503, 504]}
+_RETRYABLE = {4, 5, 7, 8, 9, 14, 15, 16, 17, 18}
 
 
 class AcquisitionRefused(ValueError):
@@ -128,7 +133,8 @@ def download_once(pin: dict, partial: Path, opener=None) -> None:
     try:
         with os.fdopen(descriptor, "wb") as output:
             with opener.open(request, timeout=ATTEMPT_SECONDS) as response:
-                require(response.status == 200 and response.geturl() == pin["url"], "http_status_refused")
+                require(response.status == 200, _HTTP_ERRORS.get(response.status, "http_status_refused"))
+                require(response.geturl() == pin["url"], "http_status_refused")
                 length = response.headers.get("Content-Length")
                 require(length is None or (length.isdecimal() and int(length) == pin["bytes"]), "response_length_mismatch")
                 require(response.headers.get("Content-Encoding", "identity").lower() == "identity", "invalid_input")
@@ -145,7 +151,7 @@ def download_once(pin: dict, partial: Path, opener=None) -> None:
             os.fsync(output.fileno())
     except urllib.error.HTTPError as error:
         error.close()
-        raise AcquisitionRefused("http_status_refused") from error
+        raise AcquisitionRefused(_HTTP_ERRORS.get(error.code, "http_status_refused")) from error
     except AcquisitionRefused:
         raise
     except (OSError, ValueError) as error:

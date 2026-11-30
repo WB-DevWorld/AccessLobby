@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, chmodSync, lstatSy
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { profiles } from './run-reviewed-activation.mjs';
-import { withNativeAdminSession } from './private-native-admin.mjs';
+import { withNativeAdminSession, prepareOwnedFullAdminFixture } from './private-native-admin.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const images = {
@@ -213,6 +213,9 @@ try {
   let initial; const deadline = Date.now() + 120000;
   while (!initial && Date.now() < deadline) { try { initial = await nativeSession(); } catch { await sleep(500); } }
   assert(initial); await endNativeSession(initial);
+  phase = 'owned_full_admin_token_setup';
+  report.observations.adminTokenFixture = await prepareOwnedFullAdminFixture({ read: path => admin(path),
+    write: (path, value) => admin(path, { method: 'PUT', body: JSON.stringify(value) }) });
   assert.equal((await admin('/admin/serverinfo')).systemInfo.version, profiles[profile].version);
   await admin('/admin/realms', { method: 'POST', body: JSON.stringify({ realm, enabled: true, sslRequired: 'none', registrationAllowed: false,
     verifyEmail: false, resetPasswordAllowed: false, duplicateEmailsAllowed: false, accessTokenLifespan: 300 }) });

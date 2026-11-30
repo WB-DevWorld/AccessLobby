@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { withNativeAdminSession } from './private-native-admin.mjs';
+import { withNativeAdminSession, prepareOwnedFullAdminFixture } from './private-native-admin.mjs';
+
+test('full-token setup is CI-only and changes only the owned native client representation', async () => {
+  const client = { id: '11111111-1111-4111-8111-111111111111', clientId: 'admin-cli', protocol: 'openid-connect',
+    enabled: true, publicClient: true, serviceAccountsEnabled: false, directAccessGrantsEnabled: true,
+    attributes: { 'use.lightweight.access.token.enabled': 'true', preserved: 'owned-fixture-setting' } };
+  let state = structuredClone(client), writes = 0;
+  const native = { read: async path => path.includes('?') ? [state] : state,
+    write: async (_path, value) => { writes++; state = value; } };
+  await assert.rejects(prepareOwnedFullAdminFixture(native, {})); assert.equal(writes, 0);
+  const result = await prepareOwnedFullAdminFixture(native, { CI: 'true', GITHUB_ACTIONS: 'true' });
+  assert.equal(writes, 1); assert.equal(result.ownedFixtureOnly, true); assert.equal(result.liveConfigurationChanged, false);
+  assert.deepEqual(state, { ...client, attributes: { ...client.attributes, 'use.lightweight.access.token.enabled': 'false' } });
+  await assert.rejects(prepareOwnedFullAdminFixture({ ...native, read: async () => [{ ...client, serviceAccountsEnabled: true }] },
+    { CI: 'true', GITHUB_ACTIONS: 'true' })); assert.equal(writes, 1);
+});
 
 test('native creation and deletion responses have no JSON body and still end their session', async () => {
   for (const status of [201, 204]) {
