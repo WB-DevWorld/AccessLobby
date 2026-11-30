@@ -5,7 +5,7 @@ import { withNativeAdminSession, prepareOwnedFullAdminFixture } from './private-
 test('full-token setup is CI-only and changes only the owned native client representation', async () => {
   const client = { id: '11111111-1111-4111-8111-111111111111', clientId: 'admin-cli', protocol: 'openid-connect',
     enabled: true, publicClient: true, serviceAccountsEnabled: false, directAccessGrantsEnabled: true,
-    attributes: { 'use.lightweight.access.token.enabled': 'true', preserved: 'owned-fixture-setting' } };
+    attributes: { 'client.use.lightweight.access.token.enabled': 'true', preserved: 'owned-fixture-setting' } };
   let state = structuredClone(client), writes = 0;
   const native = { read: async path => path.endsWith('/client-scopes') ? [
     { id: '22222222-2222-4222-8222-222222222222', name: 'basic', protocol: 'openid-connect' }
@@ -15,8 +15,11 @@ test('full-token setup is CI-only and changes only the owned native client repre
   const result = await prepareOwnedFullAdminFixture(native, { CI: 'true', GITHUB_ACTIONS: 'true' });
   assert.equal(writes, 2); assert.equal(result.ownedFixtureOnly, true); assert.equal(result.liveConfigurationChanged, false);
   assert.equal(result.standardBasicSubjectMapperAttached, true);
-  assert.deepEqual(state, { ...client, attributes: { ...client.attributes, 'use.lightweight.access.token.enabled': 'false' } });
+  assert.deepEqual(state, { ...client, attributes: { ...client.attributes, 'client.use.lightweight.access.token.enabled': 'false' } });
   await assert.rejects(prepareOwnedFullAdminFixture({ ...native, read: async () => [{ ...client, serviceAccountsEnabled: true }] },
+    { CI: 'true', GITHUB_ACTIONS: 'true' })); assert.equal(writes, 2);
+  await assert.rejects(prepareOwnedFullAdminFixture({ ...native, read: async () => [{ ...client,
+    attributes: { 'use.lightweight.access.token.enabled': 'false' } }] },
     { CI: 'true', GITHUB_ACTIONS: 'true' })); assert.equal(writes, 2);
 });
 

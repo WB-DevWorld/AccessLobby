@@ -56,6 +56,12 @@ standard `basic` scope and reports that preparation. Production subject/session
 checks are unchanged. A cryptographically signed missing-subject/missing-session
 regression confirms recovery refuses before protected metadata or mail.
 
+Run46455830952 retained the diagnostic that the native subject was still absent.
+The fixture used an incorrect attribute name. Pinned upstream `Constants.java`
+defines `client.use.lightweight.access.token.enabled`; the fixture now requires
+that actual existing property before writing it. The earlier unprefixed
+attribute is refused by the focused regression. No deployed setting was touched.
+
 ## Latest live qualification
 
 Cursor evidence [`a0f7ff1`](https://github.com/WB-DevWorld/AccessLobby/commit/a0f7ff1d3e47bde7011284af2adbbba6ce15101d) records the existing activation job succeeded once and its temporary client was removed. The separate b001 consumer is deployed at its own HTTPS route, but its signed-in callback returned502 and established no local account/session. Check the exact fixture's owner-managed entry grant before diagnosing the callback. Activation grants no person entry automatically.

@@ -12,10 +12,11 @@ export async function prepareOwnedFullAdminFixture({ read, write }, environment 
   assert.equal(client.enabled, true); assert.equal(client.publicClient, true);
   assert.equal(client.serviceAccountsEnabled, false); assert.equal(client.directAccessGrantsEnabled, true);
   assert.match(client.id, /^[a-f0-9-]{36}$/i);
+  assert(['true', 'false'].includes(client.attributes?.['client.use.lightweight.access.token.enabled']));
   await write('/admin/realms/master/clients/' + client.id, { ...client,
-    attributes: { ...client.attributes, 'use.lightweight.access.token.enabled': 'false' } });
+    attributes: { ...client.attributes, 'client.use.lightweight.access.token.enabled': 'false' } });
   const after = await read('/admin/realms/master/clients/' + client.id);
-  assert.equal(after.attributes['use.lightweight.access.token.enabled'], 'false');
+  assert.equal(after.attributes['client.use.lightweight.access.token.enabled'], 'false');
   assert.equal(after.clientId, client.clientId); assert.equal(after.serviceAccountsEnabled, false);
   // Native admin-cli is created directly, without ordinary default scopes.
   // Its standard basic mapper supplies the signed subject required by tools.
