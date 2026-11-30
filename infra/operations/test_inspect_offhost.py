@@ -95,6 +95,8 @@ class InspectionHandler(StorageHandler):
                        '</ListBucketResult>')
             if self.server.doctype:
                 content = '<!DOCTYPE injected []>' + content
+            if self.server.listing_xml is not None:
+                content = self.server.listing_xml
             return self.reply(200, content.encode())
         return self.read_object(recorded=(target, query, key))
 
@@ -102,9 +104,12 @@ class InspectionHandler(StorageHandler):
         _, query, key = recorded or self.record()
         authenticated = self.authorize(b'')
         if not authenticated:
-            if self.server.anonymous_status in {200, 206}:
-                return self.reply(self.server.anonymous_status, b'X')
-            return self.reply(self.server.anonymous_status, b'do not retain or print this response')
+            status = self.server.anonymous_status
+            if 'versionId' not in query and self.server.anonymous_current_status is not None:
+                status = self.server.anonymous_current_status
+            if status in {200, 206}:
+                return self.reply(status, b'X')
+            return self.reply(status, b'do not retain or print this response')
         version = query.get('versionId', ['version-one'])[0]
         data = self.server.versions.get((key, version), self.server.objects.get(key))
         if data is None:
@@ -165,6 +170,8 @@ class OffhostInspectionTests(unittest.TestCase):
         self.server.versions, self.server.requests, self.server.head_counts = {}, [], {}
         self.server.version_header = True
         self.server.anonymous_status = 403
+        self.server.anonymous_current_status = None
+        self.server.listing_xml = None
         self.server.page_size = None
         for name in ['redirect', 'outside_scope', 'force_truncated', 'doctype', 'version_changed', 'precondition',
                      'truncated', 'slow', 'final_head_mutation']:
@@ -287,6 +294,101 @@ class OffhostInspectionTests(unittest.TestCase):
                 self.assertIn(code, result['errors'])
                 self.assertEqual(result['roles'][0]['anonymousGetStatus'], status)
                 self.assertFalse(list(Path(self.config['output_dir']).glob('*.object')))
+
+    def test_public_current_key_is_not_hidden_by_denied_version_read(self):
+        self.one_role()
+        for status in [200, 206]:
+            with self.subTest(status=status):
+                self.config['output_dir'] = str(self.case / ('current-public-' + str(status)))
+                self.server.anonymous_status = 403
+                self.server.anonymous_current_status = status
+                result = self.run_inspection(mode='inspect', download=True)
+                self.assertFalse(result['passed'], result)
+                self.assertIn('anonymous_object_read_allowed', result['errors'])
+                row = result['roles'][0]
+                self.assertEqual(row['anonymousGetStatus'], 403)
+                self.assertEqual(row['anonymousCurrentKeyGetStatus'], status)
+                self.assertFalse(row['anonymousAccessDeniedObserved'])
+                current = [request for request in self.server.requests
+                           if not request['authenticated'] and 'versionId' not in request['query']]
+                self.assertTrue(current)
+                self.assertTrue(all(request['if_match'] is None for request in current))
+                self.assertFalse(list(Path(self.config['output_dir']).glob('*.object')))
+                self.assertFalse(list(Path(self.config['output_dir']).glob('.pending-*')))
+
+    def test_duplicate_listing_scalar_fields_are_refused(self):
+        self.one_role()
+        key = self.keys['iam']
+        values = {'Prefix': 'legacy-iam/', 'IsTruncated': 'false', 'Key': escape(key),
+                  'LastModified': STAMP, 'ETag': escape(InspectionHandler.etag(self.server.objects[key])),
+                  'Size': str(len(self.server.objects[key]))}
+        conflicting = {'Prefix': 'foreign/', 'IsTruncated': 'true', 'Key': 'foreign/key',
+                       'LastModified': '2026-12-01T12:00:00Z', 'ETag': '&quot;different&quot;', 'Size': '999'}
+        for duplicate in values:
+            with self.subTest(field=duplicate):
+                self.config['output_dir'] = str(self.case / ('duplicate-' + duplicate))
+                def element(name):
+                    result = '<' + name + '>' + values[name] + '</' + name + '>'
+                    if name == duplicate:
+                        result += '<' + name + '>' + conflicting[name] + '</' + name + '>'
+                    return result
+                self.server.listing_xml = ('<ListBucketResult>' + element('Prefix') + element('IsTruncated') +
+                                           '<Contents>' + ''.join(element(name) for name in ['Key', 'LastModified', 'ETag', 'Size']) +
+                                           '</Contents></ListBucketResult>')
+                result = self.run_inspection(mode='list')
+                self.assertFalse(result['passed'], result)
+                self.assertIn('invalid_storage_response', result['errors'])
+                self.assertFalse(result['roles'][0]['listingComplete'])
+
+    def test_unknown_current_key_status_fails_after_version_denial(self):
+        self.one_role()
+        for status in [404, 412, 500]:
+            with self.subTest(status=status):
+                self.config['output_dir'] = str(self.case / ('current-unknown-' + str(status)))
+                self.server.anonymous_current_status = status
+                result = self.run_inspection(mode='inspect', download=True)
+                self.assertFalse(result['passed'])
+                self.assertIn('anonymous_access_unconfirmed', result['errors'])
+                self.assertEqual(result['roles'][0]['anonymousGetStatus'], 403)
+                self.assertEqual(result['roles'][0]['anonymousCurrentKeyGetStatus'], status)
+                self.assertFalse(result['roles'][0]['anonymousAccessDeniedObserved'])
+                self.assertFalse(list(Path(self.config['output_dir']).glob('*.object')))
+                self.assertFalse(list(Path(self.config['output_dir']).glob('.pending-*')))
+
+    def test_unversioned_probe_is_unconditional_and_not_duplicated(self):
+        self.one_role()
+        self.server.version_header = False
+        self.config['roles'][0]['selection'].pop('version_id')
+        result = self.run_inspection(mode='inspect')
+        self.assertTrue(result['passed'], result)
+        anonymous = [request for request in self.server.requests if not request['authenticated']]
+        self.assertEqual(len(anonymous), 1)
+        self.assertEqual(anonymous[0]['query'], {})
+        self.assertEqual(anonymous[0]['range'], 'bytes=0-0')
+        self.assertIsNone(anonymous[0]['if_match'])
+        self.assertTrue(result['roles'][0]['anonymousAccessDeniedObserved'])
+        self.assertTrue(result['roles'][0]['anonymousCurrentKeyAccessDeniedObserved'])
+
+    def test_nested_or_duplicate_pagination_metadata_is_refused(self):
+        self.one_role()
+        key = self.keys['iam']
+        data = self.server.objects[key]
+        object_row = ('<Contents><Key>' + escape(key) + '</Key><LastModified>' + STAMP + '</LastModified>' +
+                      '<ETag>' + escape(InspectionHandler.etag(data)) + '</ETag><Size>' + str(len(data)) + '</Size></Contents>')
+        controls = [
+            '<IsTruncated>false</IsTruncated><NextContinuationToken>one</NextContinuationToken>' +
+            '<NextContinuationToken>two</NextContinuationToken>',
+            '<IsTruncated>false<IsTruncated>true</IsTruncated></IsTruncated>',
+        ]
+        for index, control in enumerate(controls):
+            with self.subTest(control=index):
+                self.config['output_dir'] = str(self.case / ('pagination-metadata-' + str(index)))
+                self.server.listing_xml = ('<ListBucketResult><Prefix>legacy-iam/</Prefix>' + control + object_row + '</ListBucketResult>')
+                result = self.run_inspection(mode='inspect')
+                self.assertFalse(result['passed'])
+                self.assertIn('invalid_storage_response', result['errors'])
+                self.assertFalse(result['roles'][0]['listingComplete'])
+        self.assertFalse(any(request['method'] == 'HEAD' for request in self.server.requests))
 
     def test_changed_precondition_and_version_fail_closed(self):
         self.one_role()

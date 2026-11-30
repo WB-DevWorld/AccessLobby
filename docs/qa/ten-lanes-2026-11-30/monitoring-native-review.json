@@ -1,0 +1,115 @@
+{
+  "contract": "accesslobby.monitoring-native-review.v1",
+  "reviewDate": "2026-11-30",
+  "baseCommit": "b063ce9d0040cb75deb6dd4aea942b7485e302e7",
+  "branch": "review/activation-ten-lanes-20261130",
+  "finding": {
+    "category": "enabled_native_events_can_explicitly_exclude_login_error",
+    "before": "LOGIN_SQL checked only realm.events_enabled and recent LOGIN_ERROR rows. A native realm with events enabled and an explicit selection excluding LOGIN_ERROR could report a healthy quiet zero even though future failed logins would not be recorded.",
+    "sourceConfirmed": true,
+    "localNativeReproduction": false,
+    "componentReproduction": {
+      "method": "Loaded the pre-fix monitor module from baseCommit, then compared execute() using controlled quiet metrics for the source-confirmed explicit exclusion; probes/backups/API counts were controlled, SMTP was disabled and the private temporary state was removed.",
+      "nativeRuntimeExecuted": false,
+      "before": {
+        "status": "pass",
+        "failures": []
+      },
+      "after": {
+        "status": "fail",
+        "error": "iam_login_events_disabled_or_missing"
+      }
+    },
+    "fix": "The fixed SQL now aggregates loginErrorsRecorded from events_enabled and realm_enabled_event_types. An empty type selection retains LOGIN_ERROR save-by-default behavior; a nonempty selection must include LOGIN_ERROR. The monitor requires both policy booleans to be exactly true before assessing the count.",
+    "existingStorageFixture": "Its synthetic IAM tables and expected aggregate shape were updated, including empty/excluded/included type controls. It remains explicitly non-native storage/query component evidence."
+  },
+  "pinnedPrimarySourceInspection": {
+    "version": "26.8.2",
+    "commit": "e514445f9dcdabc5bdcf67cab56c1e49655de067",
+    "archiveSha256": "63e245b0327b20780a91afda9c13a79e05449a121c964b6ecb733811539be83c",
+    "archiveHashIndependentlyMatchedPins": true,
+    "observations": [
+      "RealmEntity.java:169-182 maps EVENTS_ENABLED boolean and REALM_ENABLED_EVENT_TYPES with REALM_ID and VALUE.",
+      "EventEntity.java:31-45 maps EVENT_ENTITY, EVENT_TIME as long, TYPE and REALM_ID.",
+      "JpaEventStoreProvider.java:148-153 persists the native millisecond time, event type name and realm ID.",
+      "EventBuilder.java:271-287 uses defaults only when enabled event types are empty, otherwise requires an explicit matching type.",
+      "EventType.java:29-30 marks LOGIN_ERROR save-by-default."
+    ],
+    "nativeColumnCompatibility": "Confirmed by pinned 26.8.2 Java mappings; actual PostgreSQL/engine execution of this change remains pending. No schema defect was found in the original realm/event_entity column names."
+  },
+  "nativeDriverExtension": {
+    "driver": "infra/scripts/iam-database-recovery.mjs",
+    "helper": "infra/scripts/monitor-native-login.mjs",
+    "existingOwnedEnvironmentOnly": true,
+    "fixtureRealm": "accesslobby-first-party",
+    "policy": {
+      "eventsEnabled": true,
+      "eventsExpiration": 600,
+      "testedEnabledEventTypes": [
+        [],
+        [
+          "LOGOUT"
+        ],
+        [
+          "LOGIN_ERROR"
+        ]
+      ],
+      "finalEnabledEventTypes": [
+        "LOGIN_ERROR"
+      ],
+      "eventsListeners": [],
+      "adminEventsEnabled": false,
+      "adminEventsDetailsEnabled": false
+    },
+    "assertions": [
+      "Imports exact LOGIN_SQL from monitor.py without rewriting it or creating synthetic native tables; retains its hash in the report.",
+      "Uses a genuine separate generated PostgreSQL LOGIN role with only CONNECT, schema USAGE and necessary column SELECT grants on realm, realm_enabled_event_types and event_entity.",
+      "Checks the actual login/session identity, read-only default and transaction, no administrative powers/membership, no whole-table reads, no sensitive native table reads and no native table write privileges.",
+      "The actual fixed query accepts default-empty native event types and explicit LOGIN_ERROR, and refuses explicit LOGOUT-only policy.",
+      "A fresh browser context submits one generated wrong password for the existing owned user through the actual Code+PKCE native form, verifies its precise visible native password refusal and requires exactly one new recent LOGIN_ERROR.",
+      "Closes the reader, drops only its generated role/grants and independently confirms role absence before accepting the probe.",
+      "Runs before backup and after candidate restore. Existing native identity, restore, key/client/role preservation and pre-upgrade rollback assertions remain in place."
+    ],
+    "expectedRuntimeProfiles": "With the existing independently verified baseline supplied, before is native26.7.4 and after is actual candidate26.8.2; single-engine mode probes26.8.2 twice.",
+    "workflowChangeRequired": false,
+    "actualNativeResultAtThisSource": "NOT RUN: Docker is unavailable locally; root will obtain exact-source native CI reports."
+  },
+  "verification": [
+    {
+      "command": "node --test infra/scripts/iam-database-recovery.test.mjs",
+      "nodeVersion": "v24.22.3",
+      "exitCode": 0,
+      "tests": 8,
+      "passed": 8,
+      "skipped": 0,
+      "scope": "Existing recovery guards plus new helper orchestration/privilege-policy refusal/cleanup component tests; controlled I/O is not native runtime proof."
+    },
+    {
+      "command": "PYTHONPATH=infra/operations python3 -m unittest test_operations.OperationsTests.test_monitor_failure_logic_emits_actionable_safe_outbox_and_nonpassing_status test_operations.OperationsTests.test_backup_monitor_refuses_stale_latest_failed_or_unverified_receipts test_operations.OperationsTests.test_log_sampler_captures_error_stderr_but_retains_only_fixed_counters test_operations.OperationsTests.test_external_monitor_checks_real_tls_without_inventing_local_backup_login_or_worker_results",
+      "exitCode": 0,
+      "tests": 4,
+      "passed": 4,
+      "scope": "Monitor policy assessment, backups, safe log counters and external-only boundary; only local outbox, no SMTP delivery."
+    },
+    {
+      "command": "python3 -m py_compile infra/operations/monitor.py infra/operations/ci_postgres_backup.py infra/operations/test_operations.py; node --check infra/scripts/iam-database-recovery.mjs; node --check infra/scripts/monitor-native-login.mjs; git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "limitations": [
+    "Changed-source native Keycloak/PostgreSQL, actual role grants, browser refusal and count increments have not executed locally. Their new assertions require real native CI before acceptance.",
+    "The native helper uses the exact fixed SQL through a native PostgreSQL client and explicit read-only transaction; it does not claim complete production psql service/passfile transport qualification.",
+    "The native schema source inspection is pinned26.8.2; legacy26.7.4 compatibility remains an actual before-engine CI assertion.",
+    "No live environment, native event policy, credential, IAM/SMTP/WordPress setting, deployment, GitHub push/PR/issue, alert destination or release selection was accessed or changed. No email was sent.",
+    "No live monitoring, scheduling, inbox delivery, incident-response or production acceptance is claimed."
+  ],
+  "activeWorkStartedAt": "2026-11-30T17:39:21Z",
+  "unattendedWaits": [],
+  "activeWorkIntervals": [
+    {
+      "startedAt": "2026-11-30T17:39:21Z",
+      "finishedAt": "2026-11-30T17:50:20.704Z",
+      "unattendedWaitSeconds": 0
+    }
+  ]
+}

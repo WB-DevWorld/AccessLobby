@@ -118,6 +118,43 @@ class PackageAcquisitionTests(unittest.TestCase):
             acquisition.acquire_one(0, self.pin, self.directory, time.monotonic() + 5, threading.Event())
         self.assertTrue(target.is_symlink())
 
+    def test_expired_or_cancelled_bundle_does_not_accept_cache_hits(self):
+        target = self.directory / self.pin['filename']
+        target.write_bytes(self.body)
+        cancelled = threading.Event()
+        cancelled.set()
+        for deadline, event, reason in [(time.monotonic() - 1, threading.Event(), 'package_bundle_deadline'),
+                                        (time.monotonic() + 5, cancelled, 'package_bundle_cancelled')]:
+            with self.subTest(reason=reason), patch.object(acquisition, 'verify_file') as verify:
+                with self.assertRaisesRegex(acquisition.AcquisitionRefused, '^' + reason + '$'):
+                    acquisition.acquire_one(0, self.pin, self.directory, deadline, event)
+                verify.assert_not_called()
+        self.assertEqual(target.read_bytes(), self.body)
+
+    def test_success_received_after_bundle_deadline_does_not_publish(self):
+        def worker(index, partial, deadline, cancelled):
+            partial.write_bytes(self.body)
+            time.sleep(0.03)
+            return 0
+        with self.assertRaisesRegex(acquisition.AcquisitionRefused, '^package_bundle_deadline$'):
+            acquisition.acquire_one(0, self.pin, self.directory, time.monotonic() + 0.01,
+                                    threading.Event(), worker=worker)
+        self.assertFalse(list(self.directory.iterdir()))
+
+    def test_cache_verification_finishing_after_deadline_is_refused(self):
+        target = self.directory / self.pin['filename']
+        target.write_bytes(self.body)
+        clock = [100.0]
+        digest = acquisition.hashlib.sha256
+        def slow_digest():
+            clock[0] = 102.0
+            return digest()
+        with patch.object(acquisition.time, 'monotonic', side_effect=lambda: clock[0]), \
+             patch.object(acquisition.hashlib, 'sha256', side_effect=slow_digest):
+            with self.assertRaisesRegex(acquisition.AcquisitionRefused, '^package_bundle_deadline$'):
+                acquisition.acquire_one(0, self.pin, self.directory, 101.0, threading.Event())
+        self.assertEqual(target.read_bytes(), self.body)
+
     def test_parent_rehash_refuses_worker_success_with_wrong_bytes(self):
         def bad_worker(index, partial, deadline, cancelled):
             partial.write_bytes(b'x' * len(self.body))

@@ -1,0 +1,24 @@
+{
+  "contract": "accesslobby.shared-storage-xml-review.v1",
+  "baselineSource": "b1ad6c412e5cccdc0f00e9143a063f094ca09b65",
+  "defect": "raw byte declaration check accepted UTF16 DOCTYPE and expanded internal listing entities",
+  "regressionBefore": {
+    "tests": 5,
+    "failedSubcases": 4,
+    "passedTestMethods": 3
+  },
+  "correction": "encoding-independent parser doctype refusal before internal entities; original raw guard and typed invalid_storage_response retained",
+  "regressionAfter": {
+    "tests": 6,
+    "passed": 6,
+    "failed": 0,
+    "validUtf16AndUtf8Preserved": true
+  },
+  "guardScope": "shared S3 inspection, ACL and retention XML parser; no actual provider call",
+  "liveChanges": false,
+  "productionReady": false,
+  "independentReview": {
+    "encodedDtdAndValidUtf16Utf8": "PASS",
+    "preExistingUnsupportedEncodingEscape": "reproduced LookupError and ValueError; now mapped to the same fixed safe refusal"
+  }
+}

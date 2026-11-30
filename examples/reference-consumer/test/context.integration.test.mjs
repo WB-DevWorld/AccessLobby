@@ -24,7 +24,7 @@ const responseJson = (response, body, status = 200) => {
 test('peer selection checks live membership while resource access still needs its own grant', async () => {
   const { privateKey, publicKey } = await generateKeyPair('RS256', { extractable: true });
   const jwk = { ...await exportJWK(publicKey), kid: 'test-key', alg: 'RS256', use: 'sig' };
-  let upstreamOrigin, nonce, membership = true, available = true, entry = 'denied';
+  let upstreamOrigin, nonce, membership = true, available = true, entry = 'denied', pauseMembership;
   const upstream = createServer(async (request, response) => {
     try { await routeUpstream(request, response); }
     catch { if (!response.headersSent) responseJson(response, { error: 'fixture_failure' }, 500); else response.destroy(); }
@@ -51,10 +51,13 @@ test('peer selection checks live membership while resource access still needs it
     if (path === '/v1/application-entry') return entry === 'allowed'
       ? responseJson(response, { contract: 'accesslobby.app-entry.v0.1', applicationId: appId, clientId: 'reference-consumer', admitted: true })
       : responseJson(response, { error: 'application_entry_denied' }, entry === 'denied' ? 403 : 503);
-    if (path === '/v1/my-organizations') return available
-      ? responseJson(response, { contract: 'accesslobby.memberships.v0.1', person: { id: personId },
-        organizations: membership ? [{ id: orgId, name: '<Example team>', role: 'member' }] : [] })
-      : responseJson(response, { error: 'unavailable' }, 503);
+    if (path === '/v1/my-organizations') {
+      if (pauseMembership) await pauseMembership();
+      return available
+        ? responseJson(response, { contract: 'accesslobby.memberships.v0.1', person: { id: personId },
+          organizations: membership ? [{ id: orgId, name: '<Example team>', role: 'member' }] : [] })
+        : responseJson(response, { error: 'unavailable' }, 503);
+    }
     return responseJson(response, {}, 404);
   };
   upstreamOrigin = `http://127.0.0.1:${await listen(upstream)}`;
@@ -116,7 +119,18 @@ test('peer selection checks live membership while resource access still needs it
     assert.equal((await choose('00000000-0000-0000-0000-000000000000')).status, 403);
     assert.equal((await choose(orgId)).status, 303);
     assert.equal((await get('/private')).status, 200);
+    let releaseMembership, membershipStarted;
+    const started = new Promise(resolve => { membershipStarted = resolve; });
+    const released = new Promise(resolve => { releaseMembership = resolve; });
+    pauseMembership = async () => { membershipStarted(); await released; };
+    const pendingAccess = get('/private');
+    await started;
     entry = 'denied';
+    pauseMembership = null;
+    releaseMembership();
+    const refusedAfterMembership = await pendingAccess;
+    assert.equal(refusedAfterMembership.status, 403, 'Admission must be current after awaiting the selected membership');
+    assert.doesNotMatch(await refusedAfterMembership.text(), /<h1>Protected resource<\/h1>/);
     assert.equal((await get('/private')).status, 403); // Local grant alone cannot admit the person.
     entry = 'unavailable';
     assert.equal((await get('/private')).status, 503);

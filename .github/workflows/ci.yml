@@ -297,7 +297,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Prepare private IAM input workspace
-        run: mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
+        id: iam_input_workspace
+        run: |
+          mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
+          python3 infra/keycloak/source-build/migrate_public_input_cache.py baseline >> "$GITHUB_OUTPUT"
       - name: Restore locked public IAM inputs
         id: iam_input_cache
         uses: actions/cache/restore@v4
@@ -307,7 +310,15 @@ jobs:
           SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'
         with:
           path: ${{ runner.temp }}/accesslobby-iam-build/cache
-          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py') }}
+          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
+          restore-keys: ${{ steps.iam_input_workspace.outputs.baseline_cache_compatible == 'true' && 'iam-public-inputs-v1-Linux-X64-e06d5f8dec778cd3e27e2a4803a245d33f12125a2bffa21d2972089b852b3ab7' || '' }}
+      - name: Validate restored public-input cache metadata
+        env:
+          AL_IAM_CACHE_OUTCOME: ${{ steps.iam_input_cache.outcome }}
+          AL_IAM_CACHE_MATCHED_KEY: ${{ steps.iam_input_cache.outputs.cache-matched-key }}
+          AL_IAM_CACHE_PRIMARY_KEY: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
+        run: |
+          python3 infra/keycloak/source-build/migrate_public_input_cache.py restore > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
       - name: Prepare checksum-bound IAM source and package inputs outside the checkout
         timeout-minutes: 12
         run: |
@@ -322,7 +333,7 @@ jobs:
         timeout-minutes: 3
         with:
           path: ${{ runner.temp }}/accesslobby-iam-build/cache
-          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py') }}
+          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
       - name: Retain source and package acquisition evidence even before Docker
         if: always()
         uses: actions/upload-artifact@v4
@@ -524,7 +535,10 @@ jobs:
           npm install -g pnpm@11.19.0
           pnpm install --frozen-lockfile
       - name: Prepare private IAM input workspace
-        run: mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
+        id: iam_input_workspace
+        run: |
+          mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
+          python3 infra/keycloak/source-build/migrate_public_input_cache.py baseline >> "$GITHUB_OUTPUT"
       - name: Restore locked public IAM inputs
         id: iam_input_cache
         uses: actions/cache/restore@v4
@@ -534,7 +548,15 @@ jobs:
           SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'
         with:
           path: ${{ runner.temp }}/accesslobby-iam-build/cache
-          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py') }}
+          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
+          restore-keys: ${{ steps.iam_input_workspace.outputs.baseline_cache_compatible == 'true' && 'iam-public-inputs-v1-Linux-X64-e06d5f8dec778cd3e27e2a4803a245d33f12125a2bffa21d2972089b852b3ab7' || '' }}
+      - name: Validate restored public-input cache metadata
+        env:
+          AL_IAM_CACHE_OUTCOME: ${{ steps.iam_input_cache.outcome }}
+          AL_IAM_CACHE_MATCHED_KEY: ${{ steps.iam_input_cache.outputs.cache-matched-key }}
+          AL_IAM_CACHE_PRIMARY_KEY: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
+        run: |
+          python3 infra/keycloak/source-build/migrate_public_input_cache.py restore > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
       - name: Prepare checksum-bound IAM source and package inputs outside the checkout
         timeout-minutes: 12
         run: |
@@ -549,7 +571,7 @@ jobs:
         timeout-minutes: 3
         with:
           path: ${{ runner.temp }}/accesslobby-iam-build/cache
-          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py') }}
+          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
       - name: Retain source and package acquisition evidence even before Docker
         if: always()
         uses: actions/upload-artifact@v4
@@ -904,7 +926,10 @@ jobs:
           pnpm exec playwright install --with-deps chromium
           sudo apt-get install -y libnss3-tools
       - name: Prepare private IAM input workspace
-        run: mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
+        id: iam_input_workspace
+        run: |
+          mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
+          python3 infra/keycloak/source-build/migrate_public_input_cache.py baseline >> "$GITHUB_OUTPUT"
       - name: Restore locked public IAM inputs
         id: iam_input_cache
         uses: actions/cache/restore@v4
@@ -914,7 +939,15 @@ jobs:
           SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'
         with:
           path: ${{ runner.temp }}/accesslobby-iam-build/cache
-          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py') }}
+          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
+          restore-keys: ${{ steps.iam_input_workspace.outputs.baseline_cache_compatible == 'true' && 'iam-public-inputs-v1-Linux-X64-e06d5f8dec778cd3e27e2a4803a245d33f12125a2bffa21d2972089b852b3ab7' || '' }}
+      - name: Validate restored public-input cache metadata
+        env:
+          AL_IAM_CACHE_OUTCOME: ${{ steps.iam_input_cache.outcome }}
+          AL_IAM_CACHE_MATCHED_KEY: ${{ steps.iam_input_cache.outputs.cache-matched-key }}
+          AL_IAM_CACHE_PRIMARY_KEY: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
+        run: |
+          python3 infra/keycloak/source-build/migrate_public_input_cache.py restore > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
       - name: Prepare checksum-bound IAM source and package inputs outside the checkout
         timeout-minutes: 12
         run: |
@@ -929,7 +962,7 @@ jobs:
         timeout-minutes: 3
         with:
           path: ${{ runner.temp }}/accesslobby-iam-build/cache
-          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py') }}
+          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
       - name: Retain source and package acquisition evidence even before Docker
         if: always()
         uses: actions/upload-artifact@v4

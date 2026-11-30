@@ -1,3 +1,46 @@
+## Retained cold-input failures and bounded cache migration
+
+Exact71068 all6native operator and10WordPress jobs pass; whole CI/theme failed
+closed on unchanged snapshot-package HTTP503 responses. All4original failed input
+manifests were independently downloaded/hash-verified and retained. The cause
+behind the HTTP503 responses is not established; no input, source, TLS, retry,
+severity or deadline guard was waived.
+
+The follow-up offers only the one existing main public-input cache while exact
+lock/pins matchb1ad, checks the action matched key/outcome and safe partial-cache
+cleanup, then runs the full new emitter. Only successful revalidation saves under
+the new6-policy-file primary key. All5sequences/15key expressions and74source tests
+(with1localDocker skip) pass locally. Actual GitHub restore and whole successor
+qualification remain pending. [Transport evidence](docs/qa/ten-lanes-2026-11-30/retained-71068-input-failures.json).
+
+## Parallel readiness continuation — 30 November
+
+Owner requested at least10 concrete items and authorized agents. Exactb1ad main
+CI/native/WordPress/theme and both publication workflows all pass. Root separately
+downloaded/hash-verified the IAM publication, source proof, warm inputs and
+five-image published audit, matched16 source input files and the separate IAM
+publisher metadata, and preserved the five immutable image/runtime identities.
+This qualified publication baseline is not a changed selected/live release.
+
+The current corrective branch integrates independent reviews of activation,
+recovery, backup inspection, consumer admission/session/logout, audit/session
+authority and input/fence custody. Root reproduced an encoded-DTD bypass in the
+shared S3 parser (four failing subcases) and now refuses decoded DOCTYPE before
+entity expansion; all five focused tests pass while valid UTF16/UTF8 remain.
+All10 workflow cache keys now include both archive preparation/emission policy
+files. The integrated local API231/231 on actual PostgreSQL17.11, consumer57/57,
+operator59/59, operations50/50, source59with1Docker skip, runtime36/36 and
+recovery-helper8/8 all pass; workspace typecheck and all5cache sequences pass.
+Finite sibling reviews cover consumer, account/session, archive/fence/sharedXML
+and native-monitoring source. Changed-source full CI/native/image qualification
+remains a separate gate. [Sixteen-item record](docs/qa/ten-lanes-2026-11-30/README.md).
+
+The owner approved a monitoring test recipient in the current conversation.
+Its value is retained only in private operator custody, never public repository
+files. Actual sending/delivery/response still requires the existing protected
+route. Cursor alone owns live IAM/SMTP/WordPress/deployment writes. Selected00f,
+reported live8f/IAM26.7.4 and production NO-GO remain unchanged.
+
 # Current AccessLobby work — 30 November 2026
 
 ## Runtime and authority

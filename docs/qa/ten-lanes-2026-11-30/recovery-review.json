@@ -1,0 +1,76 @@
+{
+  "contract": "accesslobby.ten-lanes.recovery-review.v1",
+  "date": "2026-11-30",
+  "baseSha": "b1ad6c412e5cccdc0f00e9143a063f094ca09b65",
+  "branch": "review/recovery-ten-lanes-20261130",
+  "issueDisposition": "Relates to #90; bounded readiness item 7 source hardening. Real recovery and live acceptance remain open.",
+  "result": "concrete_defect_reproduced_and_fixed",
+  "finding": {
+    "title": "UPDATE_PASSWORD action policy was stale across the native send",
+    "before": "Initial action metadata was reused in both the pre-request and post-request assessments. Disabling the action or making it globally default after preflight still allowed the PUT, and either change after an accepted PUT still reported observedPolicyFieldsUnchanged=true.",
+    "reproduction": {
+      "method": "Owned signed-token component fixture; mutate independently served action metadata between preflight and the fresh user read, or during the post-send user read.",
+      "command": "AL_RECOVERY_API_PACKAGE_ROOT=/workspace/scratch/75481bf9e797/accesslobby/apps/api node --test --test-name-pattern='password action becoming' infra/scripts/request-fixture-recovery-email.test.mjs",
+      "implementation": "Unmodified b1ad6c4 tool with four new regressions",
+      "exitCode": 1,
+      "tests": 4,
+      "failed": 4,
+      "observations": [
+        "Both pre-request drift cases made one PUT where zero was required.",
+        "Both post-acceptance drift cases reported unchanged policy where false was required."
+      ]
+    },
+    "fix": "Refetch and assess the current UPDATE_PASSWORD action together with the user and realm immediately before the PUT and after HTTP204. Pre-send mismatch refuses before an operation marker or PUT. Post-send mismatch retains requestAccepted=true, records accepted_metadata_uncertain, and never grants a safe retry.",
+    "newRegressions": 4
+  },
+  "reviewedBoundaries": [
+    { "area": "Signed authority", "result": "Existing RS256 master issuer, subject, session, human-client, bearer-type and bounded-time checks preserved; component tests pass." },
+    { "area": "Peer and service refusal", "result": "Signed peer bearer, service-client shape, missing subject/session and signature substitution remain refused before privileged metadata or mail." },
+    { "area": "Exact target", "result": "Existing fixed fixture username, configured UUID and exact current contact guards preserved; no email-based linking or contact mutation." },
+    { "area": "Current policy", "result": "Fresh realm and action assessments now surround the native request; four drift regressions pass." },
+    { "area": "Preflight", "result": "Default remains GET-only, with no lock, operation marker, mail request or borrowed-session logout." },
+    { "area": "Send", "result": "Exactly one UPDATE_PASSWORD PUT to the selected user; no retry or redirect following." },
+    { "area": "Ambiguous write", "result": "Existing lost-response test retains requestMayHaveCommitted and request_outcome_unknown and blocks the same operation ID." },
+    { "area": "Accepted uncertainty", "result": "Post-send metadata failure or action drift remains accepted_metadata_uncertain. New tests restore policy and still observe recovery_operation_already_recorded with no second PUT." },
+    { "area": "Lock custody", "result": "Existing foreign-lock preservation and changed-lock cleanup tests pass; cleanup failure preserves the original post-send failure." },
+    { "area": "Session custody", "result": "Caller continues to own the borrowed session. The tool never refreshes, rotates or logs it out." },
+    { "area": "Private input and reports", "result": "Existing protected-file, strict-JSON, safe-path and secret-free error/report checks pass." },
+    { "area": "Native evidence", "result": "Read the retained exact-97c9d4d selected and legacy reports separately from this changed source; their loopback email/form qualification is preserved without relabeling it as live recovery." }
+  ],
+  "verification": {
+    "runtime": "Node v24.22.3",
+    "command": "AL_RECOVERY_API_PACKAGE_ROOT=/workspace/scratch/75481bf9e797/accesslobby/apps/api node --test infra/scripts/request-fixture-recovery-email.test.mjs infra/scripts/private-native-admin.test.mjs",
+    "exitCode": 0,
+    "tests": 40,
+    "passed": 40,
+    "failed": 0,
+    "skipped": 0,
+    "recoveryTests": 36,
+    "nativeAdminHelperTests": 4,
+    "diffCheckPassed": true,
+    "networkUsedByTests": false,
+    "realEmailsSent": false
+  },
+  "priorNativeEvidence": {
+    "sourceSha": "97c9d4d7a293e080f4a0fe8947411d591b733a50",
+    "reports": [
+      "docs/qa/readiness-operator-tools-2026-11-30/native-recovery-selected-97c9d4d.json",
+      "docs/qa/readiness-operator-tools-2026-11-30/native-recovery-legacy-97c9d4d.json"
+    ],
+    "engineVersions": ["26.8.2", "26.7.4"],
+    "scope": "owned_native_iam_loopback_smtp",
+    "newSourceNativeExecutionAccepted": false
+  },
+  "limits": [
+    "Docker is unavailable here; no native run of the changed source was performed. Both native profiles require exact-source rerun before claiming that qualification.",
+    "Separate metadata reads remain non-atomic with native delivery. The existing controlled-fixture quiescence precondition and contactBindingAtomic=false remain necessary.",
+    "No host-crash or reboot journal-durability qualification was performed. The operation journal and lock retain their existing single-private-state-directory scope.",
+    "No deployed Forward Email delivery, password submission, old-password denial, consumed-link or expiry test, central-person continuity or WordPress continuity was established."
+  ],
+  "liveChanges": false,
+  "smtpOrTokenPolicyChanged": false,
+  "livePrivilegedCredentialsUsed": false,
+  "deploymentPerformed": false,
+  "passwordRecoveryComplete": false,
+  "productionReady": false
+}

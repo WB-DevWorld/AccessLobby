@@ -12,8 +12,12 @@ supplies UTF-8 without a generated locale package.
 
 Canonical snapshot 20261128T000000Z supplies all 117 final packages, including
 current versions of the original 92 base packages. Each .deb checksum and size is
-bound to GPG-verified Canonical metadata. The package stage uses HTTPS Docker ADD
-with its exact checksum and public read permissions. The OS stage installs local
+bound to GPG-verified Canonical metadata. The package stage copies the complete
+verified117-file runtime bundle from the separately emitted public build context.
+Before APT, the runtime fence requires117 unique safe checksum basenames,
+exact regular-file directory counts and matching hashes. A duplicate checksum
+row cannot stand in for an unchecked package; refusal output omits file content
+and untrusted paths. The OS stage installs local
 packages with normal APT acquisition inside a kernel-isolated network namespace
 (RUN --network=none), and refuses any observed non-loopback interface. It
 retains the real dpkg database and compares the entire resulting inventory.

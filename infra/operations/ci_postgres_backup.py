@@ -78,7 +78,7 @@ def main(argv=None):
         sql(names['identity'], f"INSERT INTO persons(id,status) VALUES('{person}','active'); INSERT INTO iam_subject_links(issuer,subject,person_id) VALUES('https://fixture.invalid','private-ci-subject','{person}')")
         # IAM storage fixture proves a second independent custom-format archive;
         # it does not claim a Keycloak restore/login or match an actual IAM schema.
-        sql(names['iam'], "CREATE TABLE realm(id text PRIMARY KEY,name text,events_enabled boolean); INSERT INTO realm VALUES('owned-fixture-realm','accesslobby-first-party',true); CREATE TABLE event_entity(realm_id text,type text,event_time bigint); INSERT INTO event_entity VALUES('owned-fixture-realm','LOGIN_ERROR',(extract(epoch FROM clock_timestamp())*1000)::bigint)")
+        sql(names['iam'], "CREATE TABLE realm(id text PRIMARY KEY,name text,events_enabled boolean); INSERT INTO realm VALUES('owned-fixture-realm','accesslobby-first-party',true); CREATE TABLE realm_enabled_event_types(realm_id text,value text); CREATE TABLE event_entity(realm_id text,type text,event_time bigint); INSERT INTO event_entity VALUES('owned-fixture-realm','LOGIN_ERROR',(extract(epoch FROM clock_timestamp())*1000)::bigint)")
         OperationsTests.setUpClass()
         fixture = OperationsTests('test_missing_postgresql_clients_fail_explicitly_without_fabricating_dump_success')
         fixture.setUp()
@@ -139,8 +139,14 @@ def main(argv=None):
                 raise OpsError('restored_database_inventory_mismatch')
             if monitor.postgres_metrics(config, 'identity', monitor.WORKER_SQL) != {'failed': 0, 'staleQueued': 0, 'expiredRunning': 0}:
                 raise OpsError('actual_queue_metrics_failed')
-            if monitor.postgres_metrics(config, 'iam', monitor.LOGIN_SQL) != {'eventsEnabled': True, 'loginErrors': 1}:
+            if monitor.postgres_metrics(config, 'iam', monitor.LOGIN_SQL) != {'eventsEnabled': True, 'loginErrorsRecorded': True, 'loginErrors': 1}:
                 raise OpsError('actual_login_metrics_fixture_failed')
+            sql(names['iam'], "INSERT INTO realm_enabled_event_types VALUES('owned-fixture-realm','LOGOUT')")
+            if monitor.postgres_metrics(config, 'iam', monitor.LOGIN_SQL) != {'eventsEnabled': True, 'loginErrorsRecorded': False, 'loginErrors': 1}:
+                raise OpsError('excluded_login_error_policy_fixture_failed')
+            sql(names['iam'], "INSERT INTO realm_enabled_event_types VALUES('owned-fixture-realm','LOGIN_ERROR')")
+            if monitor.postgres_metrics(config, 'iam', monitor.LOGIN_SQL) != {'eventsEnabled': True, 'loginErrorsRecorded': True, 'loginErrors': 1}:
+                raise OpsError('included_login_error_policy_fixture_failed')
         if calls.count('pg_dump') != 2 or calls.count('pg_restore') != 2:
             raise OpsError('actual_client_invocation_missing')
         outcome = {'contract': 'accesslobby.operations-ci.v1', 'status': 'pass', 'serverVersionNum': 170011,

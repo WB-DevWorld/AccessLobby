@@ -104,6 +104,35 @@ test('every audit read/export checks current person and roles; bounded exports n
   } finally { await f.close(); }
 });
 
+test('audit reads and CSV bind current authority to the verified person, provider and first-party browser authentication', live, async () => {
+  const f = await fixture();
+  try {
+    const auth = { issuer: 'https://audit-auth.fixture.invalid', subject: randomUUID(), sid: randomUUID(),
+      client: 'accesslobby-web', issuedAt: Math.floor(Date.now() / 1000), expiresAt: Math.floor(Date.now() / 1000) + 300 };
+    await f.pool.query('INSERT INTO iam_subject_links(issuer,subject,person_id) VALUES($1,$2,$3)', [auth.issuer, auth.subject, f.reader]);
+    for (const operation of ['list', 'export'] as const) {
+      await f.store[operation](f.reader, {}, auth);
+      for (const rejected of [{ ...auth, issuer: 'https://foreign.fixture.invalid' }, { ...auth, subject: randomUUID() },
+        { ...auth, client: 'peer-client' }, { ...auth, sid: undefined }, { ...auth, expiresAt: 0 }]) {
+        await assert.rejects(f.store[operation](f.reader, {}, rejected), denied('session_ended'));
+      }
+      // Supplying a reader's durable person ID cannot authorize another human.
+      await assert.rejects(f.store[operation](f.outsider, {}, auth), denied('operator_access_denied'));
+    }
+    await f.pool.query('UPDATE persons SET session_not_before=$2 WHERE id=$1', [f.reader, auth.issuedAt + 1]);
+    for (const operation of ['list', 'export'] as const) {
+      await assert.rejects(f.store[operation](f.reader, {}, auth), denied('session_ended'));
+      await assert.rejects(f.store[operation](f.reader, {}, { ...auth, issuedAt: undefined }), denied('session_ended'));
+    }
+    await f.pool.query('UPDATE persons SET session_not_before=0 WHERE id=$1', [f.reader]);
+    await f.pool.query(`INSERT INTO revoked_oidc_sessions(issuer,sid,expires_at)
+      VALUES($1,$2,clock_timestamp()+interval '5 minutes')`, [auth.issuer, auth.sid]);
+    for (const operation of ['list', 'export'] as const) {
+      await assert.rejects(f.store[operation](f.reader, {}, auth), denied('session_ended'));
+    }
+  } finally { await f.close(); }
+});
+
 test('export rechecks locked authority after its initial check, closing a concurrent revocation window', live, async () => {
   const f = await fixture();
   let checked = false;

@@ -315,6 +315,11 @@ export async function executePrepared({ config, jobId, observedAttempt, serializ
     }
   } catch (error) { originalError = error; }
   finally {
+    // Early observations cannot establish the outcome of the awaited worker.
+    // Keep these unknown if the final database read fails; once it succeeds,
+    // retain its commit facts even if independent native verification fails.
+    report.jobState = null; report.activationCommitted = null; report.applicationActive = null;
+    report.nativeClientReadbackVerified = false;
     try {
       const current = await readSnapshot();
       report.jobState = current.job_status; report.activationCommitted = committed(current);

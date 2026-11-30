@@ -102,7 +102,12 @@ def safe_directory(path: Path) -> Path:
     return path
 
 
-def verify_file(path: Path, pin: dict) -> None:
+def check_budget(deadline: float, cancelled: threading.Event) -> None:
+    require(not cancelled.is_set(), "package_bundle_cancelled")
+    require(time.monotonic() < deadline, "package_bundle_deadline")
+
+
+def verify_file(path: Path, pin: dict, deadline=None, cancelled=None) -> None:
     try:
         descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_NOCTTY)
     except OSError as error:
@@ -110,7 +115,17 @@ def verify_file(path: Path, pin: dict) -> None:
     with os.fdopen(descriptor, "rb") as source:
         info = os.fstat(source.fileno())
         require(stat.S_ISREG(info.st_mode) and info.st_size == pin["bytes"], "cached_input_size_mismatch")
-        require(hashlib.file_digest(source, "sha256").hexdigest() == pin["sha256"], "cached_input_hash_mismatch")
+        digest, size = hashlib.sha256(), 0
+        while chunk := source.read(min(65536, pin["bytes"] + 1 - size)):
+            if deadline is not None:
+                check_budget(deadline, cancelled)
+            size += len(chunk)
+            require(size <= pin["bytes"], "cached_input_size_mismatch")
+            digest.update(chunk)
+        require(size == pin["bytes"], "cached_input_size_mismatch")
+        require(digest.hexdigest() == pin["sha256"], "cached_input_hash_mismatch")
+        if deadline is not None:
+            check_budget(deadline, cancelled)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -176,10 +191,13 @@ def _stop(process):
 
 def run_worker(index: int, partial: Path, deadline: float, cancelled: threading.Event,
                command=None) -> int:
+    require(not cancelled.is_set(), "package_bundle_cancelled")
+    if time.monotonic() >= deadline:
+        return 124
     command = command or [sys.executable, str(Path(__file__).resolve()), "--worker", str(index), "--partial", str(partial)]
+    attempt_deadline = min(deadline, time.monotonic() + ATTEMPT_SECONDS)
     process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                stderr=subprocess.DEVNULL, start_new_session=True)
-    attempt_deadline = min(deadline, time.monotonic() + ATTEMPT_SECONDS)
     try:
         while process.poll() is None:
             if cancelled.is_set():
@@ -191,33 +209,36 @@ def run_worker(index: int, partial: Path, deadline: float, cancelled: threading.
                 process.wait(timeout=min(0.25, remaining))
             except subprocess.TimeoutExpired:
                 pass
-        return process.returncode
+        require(not cancelled.is_set(), "package_bundle_cancelled")
+        return 124 if time.monotonic() >= attempt_deadline else process.returncode
     finally:
         _stop(process)
 
 
 def acquire_one(index: int, pin: dict, cache: Path, deadline: float, cancelled: threading.Event,
                 worker=run_worker) -> dict:
+    check_budget(deadline, cancelled)
     target = cache / pin["filename"]
     if target.exists() or target.is_symlink():
-        verify_file(target, pin)
+        verify_file(target, pin, deadline, cancelled)
         return {**pin, "cacheHit": True, "attempts": 0}
     for attempt in range(1, ATTEMPTS + 1):
-        require(not cancelled.is_set() and time.monotonic() < deadline, "package_bundle_deadline")
+        check_budget(deadline, cancelled)
         descriptor, name = tempfile.mkstemp(prefix="." + pin["filename"] + ".", suffix=".partial", dir=cache)
         partial = Path(name)
         os.close(descriptor)
         try:
             code = worker(index, partial, deadline, cancelled)
+            check_budget(deadline, cancelled)
             if code == 0:
-                verify_file(partial, pin)
+                verify_file(partial, pin, deadline, cancelled)
                 # Atomic no-replace publication; an unrelated/bad existing cache
                 # entry is preserved and refused instead of overwritten.
                 try:
                     os.link(partial, target, follow_symlinks=False)
                 except FileExistsError:
-                    verify_file(target, pin)
-                verify_file(target, pin)
+                    verify_file(target, pin, deadline, cancelled)
+                verify_file(target, pin, deadline, cancelled)
                 return {**pin, "cacheHit": False, "attempts": attempt}
             reason = next((name for name, value in _ERRORS.items() if value == code),
                           "package_attempt_deadline" if code == 124 else "package_worker_failed")
@@ -254,10 +275,12 @@ def acquire_all(cache: Path, artifacts=None) -> list[dict]:
 def copy_verified(source: Path, destination: Path, pin: dict) -> None:
     descriptor = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_NOCTTY)
     with os.fdopen(descriptor, "rb") as incoming:
-        require(stat.S_ISREG(os.fstat(incoming.fileno()).st_mode), "cached_input_refused")
+        info = os.fstat(incoming.fileno())
+        require(stat.S_ISREG(info.st_mode), "cached_input_refused")
+        require(info.st_size == pin["bytes"], "cached_input_size_mismatch")
         digest, size = hashlib.sha256(), 0
         with destination.open("xb") as output:
-            while chunk := incoming.read(65536):
+            while chunk := incoming.read(min(65536, pin["bytes"] + 1 - size)):
                 size += len(chunk)
                 require(size <= pin["bytes"], "cached_input_size_mismatch")
                 digest.update(chunk)

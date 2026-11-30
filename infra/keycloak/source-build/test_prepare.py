@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import tarfile
 import tempfile
@@ -94,6 +95,73 @@ class PreparationBoundaryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "cached_artifact_hash_mismatch"):
                 prepare.fetch_verified({"filename": target.name, "sha256": "0" * 64}, cache)
             self.assertEqual(target.read_bytes(), b"tampered")
+
+    def test_cached_archive_links_and_fifo_are_preserved_and_refused_without_reading(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory)
+            body = b"owned archive fixture"
+            outside = cache / "outside"
+            outside.write_bytes(body)
+            target = cache / "archive"
+            pin = {"filename": target.name, "sha256": hashlib.sha256(body).hexdigest()}
+            for kind in ['link', 'dangling_link', 'fifo']:
+                with self.subTest(kind=kind):
+                    if kind == 'fifo':
+                        os.mkfifo(target)
+                    else:
+                        target.symlink_to(outside if kind == 'link' else cache / 'absent')
+                    with patch.object(prepare.urllib.request, "urlopen") as fetch:
+                        with self.assertRaisesRegex(ValueError, '^artifact_file_refused$'):
+                            prepare.fetch_verified(pin, cache)
+                        fetch.assert_not_called()
+                    self.assertTrue(target.exists() or target.is_symlink())
+                    target.unlink()
+
+    def test_archive_read_budget_applies_to_download_and_restored_files(self):
+        body = b'archive exceeds fixture budget'
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory)
+            pin = {'filename': 'archive', 'sha256': hashlib.sha256(body).hexdigest(),
+                   'url': 'https://example.invalid/source'}
+            with patch.object(prepare, 'MAX_ARCHIVE_BYTES', len(body) - 1), \
+                 patch.object(prepare.urllib.request, 'urlopen', return_value=io.BytesIO(body)):
+                with self.assertRaisesRegex(ValueError, '^artifact_size_refused$'):
+                    prepare.fetch_verified(pin, cache)
+                self.assertFalse(list(cache.iterdir()))
+                target = cache / pin['filename']
+                target.write_bytes(body)
+                with self.assertRaisesRegex(ValueError, '^artifact_size_refused$'):
+                    prepare.fetch_verified(pin, cache)
+                self.assertEqual(target.read_bytes(), body)
+
+    def test_archive_download_does_not_overwrite_an_entry_created_during_fetch(self):
+        body = b'owned valid archive fixture'
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory)
+            target = cache / 'archive'
+            pin = {'filename': target.name, 'sha256': hashlib.sha256(body).hexdigest(),
+                   'url': 'https://example.invalid/source'}
+            def concurrent(*args, **kwargs):
+                target.write_bytes(b'preserve unrelated entry')
+                return io.BytesIO(body)
+            with patch.object(prepare.urllib.request, 'urlopen', side_effect=concurrent):
+                with self.assertRaisesRegex(ValueError, '^cached_artifact_hash_mismatch$'):
+                    prepare.fetch_verified(pin, cache)
+            self.assertEqual(target.read_bytes(), b'preserve unrelated entry')
+            self.assertEqual(list(cache.iterdir()), [target])
+
+    def test_unrelated_partial_is_never_deleted_or_reused(self):
+        body = b'owned valid archive fixture'
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory)
+            unrelated = cache / 'archive.partial'
+            unrelated.write_bytes(b'preserve partial')
+            pin = {'filename': 'archive', 'sha256': hashlib.sha256(body).hexdigest(),
+                   'url': 'https://example.invalid/source'}
+            with patch.object(prepare.urllib.request, 'urlopen', return_value=io.BytesIO(body)):
+                self.assertEqual(prepare.fetch_verified(pin, cache).read_bytes(), body)
+            self.assertEqual(unrelated.read_bytes(), b'preserve partial')
+            self.assertEqual({path.name for path in cache.iterdir()}, {'archive', 'archive.partial'})
 
     def test_download_requires_https(self):
         with tempfile.TemporaryDirectory() as directory:

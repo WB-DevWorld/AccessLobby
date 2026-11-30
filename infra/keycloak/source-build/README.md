@@ -77,13 +77,23 @@ python3 infra/keycloak/source-build/emit_build_inputs.py \
   --output-dir "$iam_build_root/inputs"
 ```
 
-Acquisition preserves the official timestamped URLs, expected lengths and
+Package acquisition preserves the official timestamped URLs, expected lengths and
 SHA256 values. Three workers each permit at most five attempts, with a40second
 hard subprocess deadline per attempt and an8minute bundle deadline. Redirects,
 wrong/truncated/oversized bytes and unsafe cache entries refuse. Only a complete
 verified context is atomically published; existing output/cache data is never
 silently overwritten. A bad cache must be investigated explicitly. This changes
 transport, and does not establish the cause of earlier wrong-body responses.
+The bundle deadline also applies to restored-file hashing and successful worker
+completion; a late success cannot become an accepted input receipt.
+
+Source/Maven archives refuse cached links and nonregular files, cap each archive
+at128MiB and use fresh owned partial files with no-replace cache publication.
+They retain the60second HTTPS socket timeout and the workflow's12minute outer
+step bound; the package subprocess deadlines do not apply to archive transport.
+The emitter independently rehashes both archives while copying them into its
+private context before parsing source metadata. Later cache replacement cannot
+alter those verified snapshots or enter the published context.
 
 CI restores only the public archive/package cache using a key derived from
 the immutable source/package manifests and acquisition code. The emitter runs
@@ -125,8 +135,11 @@ by preparation. Actual image, scan, native and deployment acceptance remain
 separate.
 
 The actual Docker builder rechecks ICU before `dpkg`; the runtime installer
-refuses extra entries and links, rechecks every original SHA256, and performs
+requires117 unique safe checksum basenames, refuses extra entries and links,
+rechecks every original SHA256 with bounded safe refusal output, and performs
 the same kernel-offline installation and exact final117-package inventory.
+The independent [30November input review](../../../docs/qa/ten-lanes-2026-11-30/input-review.json)
+records reproduced failure cases, component tests and unchanged-cache replay.
 The coordinator combines its `keycloak_source_build` stage with the separately
 reviewed final runtime stages. `BuildSource.java` executes, in order:
 
