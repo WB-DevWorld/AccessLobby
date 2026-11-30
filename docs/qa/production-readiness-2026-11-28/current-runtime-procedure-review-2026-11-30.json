@@ -26,5 +26,7 @@
   "liveChanges": false,
   "noOriginalUnknownPasswordDenialClaim": true,
   "noLegacyCmsFormatEquivalenceClaim": true,
-  "noMixedConsumerRuntimePassClaim": true
+  "noMixedConsumerRuntimePassClaim": true,
+  "laterDependencyDeltaReview": "batch03-dependency-review-2026-11-30.json",
+  "reviewedBytesPreservedAtCommit": "4f90b4fde02b13758ee482cc3770d54fd9073a10"
 }

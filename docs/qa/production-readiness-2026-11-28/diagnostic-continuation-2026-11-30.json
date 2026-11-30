@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.diagnostic-continuation.v1",
-  "asOf": "2026-11-30T12:49:10Z",
+  "asOf": "2026-11-30T13:15:53Z",
   "sourceAndPinsChanged": false,
   "liveChanges": false,
   "productionReady": false,
@@ -12,7 +12,20 @@
     "result": "PASS",
     "toolFiles": 45,
     "taskDefinitions": 60,
-    "contradictoryCasesRefused": 16
+    "contradictoryCasesRefused": 16,
+    "mergedIntoEvidenceAs": "4f90b4fde02b13758ee482cc3770d54fd9073a10",
+    "mergedHeadCheck": {
+      "head": "01cbe648b21980583598ecdd949dbd52600bab95",
+      "run": 46422416943,
+      "job": 141860689261,
+      "result": "PASS"
+    },
+    "postMergeCheck": {
+      "run": 46422610264,
+      "job": 141861344485,
+      "result": "PASS",
+      "runtimeMainChanged": false
+    }
   },
   "mixedNative": {
     "pr": 99,
@@ -58,6 +71,49 @@
       "tree": "32169de3d56bfe7ee7b61c5e0ed09952e4ae9ec7",
       "driverBlob": "94833d64feea6dd8ed658646585ee6d33359a536",
       "scope": "Complete normal disposable names/distinct reserved-invalid email fields; emailVerified=false, native profile checks and133 assertions/pins unchanged. Root reviewed the exact one-file delta. Corrected execution started, not yet accepted."
+    },
+    "profileCorrectedRun": {
+      "source": "e83fd95ed1dbc261bd161fdf60d72e09d38b627a",
+      "run": 46421970181,
+      "job": 141859147744,
+      "artifact": 15378912804,
+      "zipSha256": "8ae82e55387061a5dcb4467a8d6b7c9c0ff935b3d01f56ccaee3214323c0a5b6",
+      "reportSha256": "3532bebb99411b7a7b9f42dc00694af9eaf79a02f51b6712ed5b3289259c5476",
+      "reportFile": "mixed-native-five-controls-2026-11-30.json",
+      "completedChecks": 5,
+      "passedControls": [
+        "Immutable images and registry credential removal",
+        "Native26.7.4/API8f startup and actual migrations",
+        "Genuine Code+PKCE/person/SID/receipts and local policy",
+        "Selective ending, independent controls, fresh entry, stale retry and history",
+        "Ungrant/revoke/expiry admission refusal without local account/session/receipt"
+      ],
+      "result": "FAIL",
+      "failurePhase": "native_shared_logout",
+      "failureCategory": "browser_timeout",
+      "timeoutCauseEstablished": false,
+      "cleanupPassed": true
+    },
+    "logoutSynchronization": {
+      "source": "105b69c858a977190739babb57171587969ec9fc",
+      "tree": "924242630be2396b1d363d8e36cd4c43800fcf4f",
+      "driverBlob": "3f61f15a34e8dd73d5ea4c6ce1b9fd632bd0ddc4",
+      "scope": "Root reviewed fixed safe logout metadata plus bounded native-confirmation-or-app-return waiting; actual native confirm click and SID/control assertions retained. All133 assertion calls and image pins unchanged.",
+      "runtimeResult": "PASS_WITH_SCOPE",
+      "renderRaceCauseEstablished": false
+    },
+    "latestAccepted": {
+      "source": "105b69c858a977190739babb57171587969ec9fc",
+      "run": 46424193758,
+      "job": 141866806236,
+      "result": "PASS_WITH_SCOPE",
+      "checksPassed": 8,
+      "cleanupPassed": true,
+      "qualification": "mixed-native-qualification-2026-11-30.json",
+      "reportSha256": "ddf576e67368b758db477b6cfc1cac9ef91f43233de48d20f067429ece2d3e45",
+      "actualHostArtifactMatchingAccepted": false,
+      "actualLiveActivationAccepted": false,
+      "actualRouteAccepted": false
     }
   },
   "rebuildFailures": {
@@ -97,14 +153,25 @@
       "tree": "5e5a48f5e85fdf35e68830e01a4331bd76ac70c6",
       "sourceReview": "PASS_SOURCE_ONLY",
       "started": true,
-      "runtimeResult": "PENDING",
-      "scope": "One120-second FROMscratch ADD, existing official ICU URL and checksum, same default Docker acquisition route as failed builds. No RUN/unpack/full build, metadata only, owned-image cleanup; build cache retention is explicitly disclosed. No claim about actual proxy use or underlying HTTP/body cause."
+      "runtimeResult": "PASS_SINGLE_FIXED_INPUT_ONLY",
+      "scope": "One120-second FROMscratch ADD, existing official ICU URL and checksum, same default Docker acquisition route as failed builds. No RUN/unpack/full build, metadata only, owned-image cleanup; build cache retention is explicitly disclosed. No claim about actual proxy use or underlying HTTP/body cause.",
+      "run": 46422016560,
+      "job": 141859310247,
+      "artifact": 15378683002,
+      "zipSha256": "efd7aa88aff4bd738e7dda7cb0088542dc9e4e19da3113e201055ad5a8e651ec",
+      "reportSha256": "ec1777ba83b9778618d3a6df7a5b9061d26f2c6a111f9d43c89870b48463d41b",
+      "reportFile": "package-docker-add-route-2026-11-30.json",
+      "checksummedAddSucceeded": true,
+      "ownedImageCleanupVerified": true,
+      "priorBodyCauseEstablished": false,
+      "fullBuildQualified": false,
+      "buildCacheMayRetainVerifiedPackage": true
     }
   },
   "clock": {
-    "asOf": "2026-11-30T12:49:10Z",
-    "activeSeconds": 45888,
-    "remainingSeconds": 213312,
+    "asOf": "2026-11-30T13:15:53Z",
+    "activeSeconds": 47461,
+    "remainingSeconds": 211739,
     "allRowsClosed": true
   }
 }

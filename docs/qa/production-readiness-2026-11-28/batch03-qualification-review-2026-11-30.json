@@ -1,0 +1,15 @@
+{
+  "contract": "accesslobby.current-runtime-procedure-qualification-review.v1",
+  "batch": "docs/production-readiness/cursor-batch-03.md",
+  "batchSha256": "55ce3cabfbdf60b4e873e0773227b7cfbdf2d73d9e47245f2d22f4ba788d00be",
+  "priorDependencyReview": "batch03-dependency-review-2026-11-30.json",
+  "priorDependencySha256": "7ac24e43b7e5533e40b4fe0a3f0e0747a4bd1d1613ad937332157d46691a9cdf",
+  "scope": "Only replace prior unqualified-mixed-profile hold with accepted exact8/8 native evidence, require actual artifact matching and successful activation, then separate controlled disposable deployment and realTLS/journey acceptance. Other sections unchanged.",
+  "reviewer": "/root/final_operations_review",
+  "result": "PASS_SOURCE_ONLY",
+  "start": "2026-11-30T13:12:44.053Z",
+  "end": "2026-11-30T13:13:05.646Z",
+  "liveChanges": false,
+  "runtimeQualifiedReference": "mixed-native-qualification-2026-11-30.json",
+  "hostAcceptanceClaimed": false
+}

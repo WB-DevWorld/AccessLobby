@@ -458,7 +458,10 @@
         "source18-receipt-mfa-paired-author",
         "root-pr95-actual-regressions-merge",
         "nov30-mixed-native-review-fixes",
-        "nov30-mixed-native-protocol-closure"
+        "nov30-mixed-native-protocol-closure",
+        "nov30-batch03-independent-lanes-review",
+        "nov30-mixed-native-actual-evidence-review",
+        "root-20261130-pre-unattended-check"
       ],
       "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -468,7 +471,8 @@
         "RECEIPT_CONTROLS"
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
-      "qualified_release_evidence": "#/selected_source_evidence"
+      "qualified_release_evidence": "#/selected_source_evidence",
+      "mixed_profile_qualification": "docs/qa/production-readiness-2026-11-28/mixed-native-qualification-2026-11-30.json"
     },
     {
       "id": "R2.07",
@@ -487,7 +491,9 @@
       "observation": "Retained own ending history; private current-response checks added without new retention or global-device claims.",
       "remaining_defect": null,
       "next_action": "Open actual ending history, match action/client/time/count, exercise native own-person paging and current-auth denial without inventing a device or full login inventory.",
-      "active_worker_interval_ids": [],
+      "active_worker_interval_ids": [
+        "nov30-batch03-independent-lanes-review"
+      ],
       "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
@@ -682,7 +688,10 @@
         "nov30-versioned-activation-route-review",
         "root-20261130-runtime-handoff-reconciliation",
         "nov30-batch03-activation-procedure-review",
-        "root-20261130-actual-diagnostic-continuation"
+        "root-20261130-actual-diagnostic-continuation",
+        "nov30-batch03-independent-lanes-review",
+        "nov30-batch03-matching-deployment-review",
+        "root-20261130-pre-unattended-check"
       ],
       "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -712,7 +721,7 @@
       "environment_result": "NOT RUN",
       "observation": "Proof-verified requested disposable app retained from20595397; independent review/activation/separate route not yet performed.",
       "remaining_defect": null,
-      "next_action": "Deploy newly selected digest to the separate existing DNS route with admission required; real Code+PKCE/durable mapping/admission/resource denial, exact callbacks and unchanged existing Enben/reference services.",
+      "next_action": "Cursor: after real queued activation succeeds, compare actual API/IAM artifacts to passed mixed profile. Deploy exactb001 as separate disposable consumer only on matching artifacts, then verify live trustedTLS/auth/admission/resource/receipt/logout; preserve current services and allAPI/web/IAMpins.",
       "active_worker_interval_ids": [
         "nov30-mixed-profile-compatibility-review",
         "nov30-mixed-native-cleanup-provenance-review",
@@ -727,7 +736,12 @@
         "nov30-mixed-native-instrumentation-author",
         "nov30-mixed-native-instrumentation-review",
         "nov30-mixed-native-profile-fixture-fix",
-        "root-20261130-actual-diagnostic-continuation"
+        "root-20261130-actual-diagnostic-continuation",
+        "nov30-mixed-native-logout-wait-fix",
+        "nov30-mixed-native-actual-evidence-review",
+        "nov30-batch03-matching-deployment-review",
+        "root-20261130-pre-unattended-check",
+        "root-20261130-passed-qualification-close"
       ],
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
@@ -737,7 +751,8 @@
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
       "qualified_release_evidence": "#/selected_source_evidence",
-      "delivery_state": "SOURCE_AND_ARTIFACT_QUALIFIED_HOST_PENDING"
+      "delivery_state": "SOURCE_AND_ARTIFACT_QUALIFIED_HOST_PENDING",
+      "mixed_profile_qualification": "docs/qa/production-readiness-2026-11-28/mixed-native-qualification-2026-11-30.json"
     },
     {
       "id": "R3.05",
@@ -867,7 +882,7 @@
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Historical real 90.131-second outage/control/cold-restart result is retained; selected-source required outage fixture passed in CI. Actual newly participating host portal/reference sessions remain unaccepted.",
       "remaining_defect": null,
-      "next_action": "Retain accepted WordPress signed logout/isolation and selected-source real outage/deadline fixture proof; qualify newly participating host portal/reference paths with valid independent controls. Do not repeat accepted CI without an observed defect or changed source.",
+      "next_action": "Retain actual8check native proof, existing estateSSO and genuine independent controls. Qualify only affected new HTTPS/session-control journeys on matching host artifacts; no token-lifetime increase or accepted full-estate replay.",
       "active_worker_interval_ids": [
         "nov30-mixed-profile-compatibility-review",
         "nov30-mixed-native-harness-author",
@@ -875,7 +890,11 @@
         "nov30-mixed-native-review-fixes",
         "nov30-mixed-native-protocol-closure",
         "nov30-mixed-native-instrumentation-author",
-        "nov30-mixed-native-instrumentation-review"
+        "nov30-mixed-native-instrumentation-review",
+        "nov30-mixed-native-logout-wait-fix",
+        "nov30-mixed-native-actual-evidence-review",
+        "root-20261130-pre-unattended-check",
+        "root-20261130-passed-qualification-close"
       ],
       "work_state": "source_qualified_host_pending",
       "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
@@ -886,7 +905,8 @@
         "RECEIPT_CONTROLS"
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
-      "qualified_release_evidence": "#/selected_source_evidence"
+      "qualified_release_evidence": "#/selected_source_evidence",
+      "mixed_profile_qualification": "docs/qa/production-readiness-2026-11-28/mixed-native-qualification-2026-11-30.json"
     },
     {
       "id": "R3.10",
@@ -1374,7 +1394,8 @@
         "nov30-package-probe-source-review",
         "nov30-docker-package-route-author",
         "nov30-docker-package-route-review",
-        "root-20261130-actual-diagnostic-continuation"
+        "root-20261130-actual-diagnostic-continuation",
+        "root-20261130-pre-unattended-check"
       ],
       "delivery_state": "SOURCE_AND_ARTIFACT_QUALIFIED_HOST_PENDING",
       "state_scope": "PASS for selected-source dependency/build/security qualification and actual immutable-image audit. No claim of protected-host deployment, live MFA, operations readiness or production acceptance.",
@@ -2176,7 +2197,11 @@
         "nov30-mixed-native-profile-fixture-fix",
         "nov30-docker-package-route-author",
         "nov30-docker-package-route-review",
-        "root-20261130-actual-diagnostic-continuation"
+        "root-20261130-actual-diagnostic-continuation",
+        "nov30-mixed-native-logout-wait-fix",
+        "nov30-mixed-native-actual-evidence-review",
+        "root-20261130-pre-unattended-check",
+        "root-20261130-passed-qualification-close"
       ],
       "delivery_state": "SOURCE_CORRECTIONS_QUALIFIED_HOST_VALIDATION_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2185,7 +2210,8 @@
         "FINAL_EVIDENCE"
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
-      "qualified_release_evidence": "#/selected_source_evidence"
+      "qualified_release_evidence": "#/selected_source_evidence",
+      "mixed_profile_qualification": "docs/qa/production-readiness-2026-11-28/mixed-native-qualification-2026-11-30.json"
     },
     {
       "id": "R6.08",
@@ -2279,7 +2305,11 @@
         "nov30-batch03-activation-procedure-review",
         "nov30-batch03-recovery-backup-procedure-review",
         "root-20261130-continuation-publication",
-        "root-20261130-actual-diagnostic-continuation"
+        "root-20261130-actual-diagnostic-continuation",
+        "nov30-batch03-independent-lanes-review",
+        "nov30-batch03-matching-deployment-review",
+        "root-20261130-pre-unattended-check",
+        "root-20261130-passed-qualification-close"
       ],
       "delivery_state": "SOURCE_AND_HANDOFF_RECONCILED_ENVIRONMENT_GATES_OPEN",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2417,7 +2447,9 @@
         "/root-continuation-publication-20261129T190446Z",
         "root-20261130-runtime-handoff-reconciliation",
         "root-20261130-continuation-publication",
-        "root-20261130-actual-diagnostic-continuation"
+        "root-20261130-actual-diagnostic-continuation",
+        "root-20261130-pre-unattended-check",
+        "root-20261130-passed-qualification-close"
       ],
       "delivery_state": "QUALIFIED_SOURCE_HANDOFF_COMPLETE_ACTUAL_OPERATIONS_GATES_OPEN",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2429,7 +2461,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-30T12:49:10Z",
+  "as_of": "2026-11-30T13:15:53Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -2786,12 +2818,14 @@
       "scope": "Existing al-fixture-status-20261128 is active; complete ownership tests before its supported status cycle."
     },
     "MIXED_CURRENT_CONSUMER": {
-      "result": "FAIL",
-      "scope": "First actual run46419033895 failed; followup46421094422 demonstrated missing disposable profile fields blocking native required-action form before callback. Normal fixture names/distinct.invalid emails corrected in e83fd95, emailVerified=false and all133 assertions/pins preserved. Corrected execution started, result pending; consumer deployment remains locked."
+      "result": "PASS",
+      "scope": "Actual105b69c8 workflow46424193758/job141866806236 passed8/8 plus cleanup for exact8fAPI0b9/IAM26.7.4e0/selectedconsumerb001. Independent actual-evidence closurePASS_WITH_SCOPE. Development IAM storage/generated realm/loopbackHTTP/seeded apps only; require actual artifact matching and successful liveactivation before separate consumer rollout; realTLS/journeys remain pending. Old-engine security approval and production durability are excluded.",
+      "evidence_source": "105b69c858a977190739babb57171587969ec9fc",
+      "evidence_ref": "docs/qa/production-readiness-2026-11-28/mixed-native-qualification-2026-11-30.json"
     },
     "PACKAGE_TRANSPORT": {
       "result": "BLOCKED",
-      "scope": "New unchanged-runtime rebuilds rejected wrong Ubuntu snapshot bytes. First fixed-URL forced-direct probe46419647706 reached deadlines and did not establish wrong-byte cause. Original expected checksums and selected published images remain unchanged; no blind build rerun."
+      "scope": "New broader unchanged-runtime rebuilds rejected wrong Ubuntu bytes; forced-direct probes timed out. One default-Docker checksum-enforced ICU acquisition46422016560 succeeded and cleaned its owned image. Historical wrong-body cause and complete broader build availability remain unestablished; no checksum changed or blind full-build retry."
     }
   },
   "selected_source_evidence": {
@@ -3296,6 +3330,11 @@
       "as_of": "2026-11-30T12:49:10Z",
       "evidence": "docs/qa/production-readiness-2026-11-28/diagnostic-continuation-2026-11-30.json",
       "scope": "Read/hash-verify original failed native and direct-package artifacts. Followup proves native incomplete-profile fixture block; minimal fixture correction leaves verification false and all assertions/pins intact. One separately reviewed default-Docker checksum probe started. No live change or release promotion."
+    },
+    {
+      "as_of": "2026-11-30T13:15:53Z",
+      "evidence": "docs/qa/production-readiness-2026-11-28/mixed-native-qualification-2026-11-30.json",
+      "scope": "Actual exact mixed-profile8/8 and cleanup passed, raw artifact/report hashes and independent finite closure verified. Original failures retained. Independent existingWordPress/audit cases released from unnecessary app dependency; bounded newconsumer deployment still requires actual activation/artifact matching and realhost acceptance."
     }
   ]
 }

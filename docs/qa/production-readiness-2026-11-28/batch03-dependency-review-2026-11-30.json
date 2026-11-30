@@ -1,0 +1,15 @@
+{
+  "contract": "accesslobby.current-runtime-procedure-dependency-review.v1",
+  "originalBatchSha256": "9258ecf01e889f757714e5c470bf1ce21b3f0c50e271bed0f9c3356a71542b83",
+  "batch": "docs/production-readiness/cursor-batch-03.md",
+  "batchSha256": "7ac24e43b7e5533e40b4fe0a3f0e0747a4bd1d1613ad937332157d46691a9cdf",
+  "operatorEvidenceSha256": "94a73c997acb73f3dee6149c2e0cdd2f3eba3a860d1b409f76025907e9fd9ac6",
+  "scope": "Only section5 dependency ordering: current8f audit and existingWordPress receipt controls run independently of newapp activation; guard generation-bound authority fixtures before status cycles. Other original reviewed sections unchanged.",
+  "reviewer": "/root/final_operations_review",
+  "result": "PASS_SOURCE_ONLY",
+  "start": "2026-11-30T12:54:50.769Z",
+  "end": "2026-11-30T12:55:40.602Z",
+  "procedureExecutedByCoordinator": false,
+  "liveChanges": false,
+  "originalBatchBytesPreservedAtCommit": "4f90b4fde02b13758ee482cc3770d54fd9073a10"
+}
