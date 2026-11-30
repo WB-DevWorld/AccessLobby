@@ -1,0 +1,23 @@
+{
+  "contract": "accesslobby.actual-public-input-migration.v1",
+  "source": "af480364bcfb01deb06fd7fb2ef033bb84e9c815",
+  "run": 46481986337,
+  "job": 142071482059,
+  "artifactId": 15407831209,
+  "artifactZipSha256": "be403dc4cc588733d9a3b6ccd053cc8bae868fade67fed60d772c3fd321be494",
+  "manifestSha256": "a38576d27e56d8ccf142b52a24db6e77bee9ab2bb4f177fd71a6ea2014eba1ba",
+  "verifiedOriginalPackageHits": 118,
+  "networkAcquisitionAttempts": 0,
+  "verifiedContextFiles": 125,
+  "manifestEqualsOriginalVerifiedContext": true,
+  "actualBuildAccepted": false,
+  "wholeCiAccepted": false,
+  "liveChanges": false,
+  "newPolicyCache": {
+    "id": 11332390782,
+    "key": "iam-public-inputs-v1-Linux-X64-fae68a8775fa9144b3d3455384b2a403480b10dc73f9f22c87e7da62c96540fc",
+    "ref": "refs/pull/102/merge",
+    "sizeBytes": 106366597,
+    "createdAt": "2026-11-30T18:14:03.758061Z"
+  }
+}

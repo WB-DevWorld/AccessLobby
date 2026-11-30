@@ -1,0 +1,18 @@
+{
+  "contract": "accesslobby.finite-corrective-source-review.v1",
+  "originalSource": "af480364bcfb01deb06fd7fb2ef033bb84e9c815",
+  "originalFailureRetained": true,
+  "correctiveSource": "03af9162f61b8486539439633a46d946bf744d53",
+  "correctiveTree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+  "independentReviewer": "consumer_review",
+  "noBlockingFinding": true,
+  "reviewOnly": true,
+  "duplicateTestsRun": false,
+  "rootFocusedTests": {
+    "pass": 10,
+    "fail": 0,
+    "skip": 0
+  },
+  "freshNativeResult": "PENDING",
+  "wholeSourceAccepted": false
+}

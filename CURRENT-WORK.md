@@ -1,3 +1,63 @@
+## Native event-policy projection corrected — exact03af916 successor
+
+PR102 head `03af9162f61b8486539439633a46d946bf744d53`, tree
+`71af1dfb7f6a660c9d2e02505ff10909db18cb1b`, corrects the fixture assumption that
+empty stored event types return an empty API list. Both pinned native sources
+expand defaults. The fixture now independently verifies exact stored rows under
+existing read-only column grants, validates the native default projection and
+keeps explicit selections, privilege proofs, exact browser refusal and counter+1
+requirements. Fixed diagnostic stages preserve original failures through cleanup.
+Root10 focused tests passed; independent review found no blocking issue.
+
+At af480 all19 other Actions jobs passed, including the independently hash-read
+five-image audit and private console. The original native-monitoring assertion
+failure and cleanup result are retained; a fresh whole-source/native run is now
+required. No live rollout or new release selection is inferred.
+
+## Corrective successor af480 — native/operator/WP/theme checks and cache readback
+
+PR102 head `af480364bcfb01deb06fd7fb2ef033bb84e9c815`, tree
+`377d771e7594b243a2d874a431a38107f7e0dc4a`, includes the bounded unchanged-pin
+cache migration and the 16-item corrective source. All six native operator jobs
+(run46481985434), ten WordPress jobs (46481985424) and theme job (46481986337)
+passed. Full CI46481985777, actual new native monitoring and successor image
+audit remain pending. The reviewed public login-form scanner false positive is
+skipped, not a secret-scan pass. The original 71068 HTTP503 evidence is retained.
+
+The actual new theme preparation restored 118 packages without network attempts,
+reverified all 125 original context identities, and saved the new policy cache.
+The downloaded manifest hash matches the original verified context. No input,
+TLS, checksum, time, audit severity or coverage rule was weakened.
+
+Both the historical selected00f and qualified b1ad baseline are held pending a
+separately qualified corrective successor. The private test handoff is saved;
+no real email was sent and no coordinator live image or policy was changed.
+Current batch05 preserves the owner's private recipient approval and existing
+runtime boundaries. The final closed checkpoint must run the strengthened
+handoff guard, including its 31 contradictory-status refusals.
+
+## Six-agent, sixteen-item corrective continuation — 30 November
+
+Exactb1ad main/publication is now independently hash-read:20main jobs, both
+publishers, seven archives, five published/runtime/config identities and16source
+inputs; full coverage and zero HIGH/CRITICAL, lower findings retained. Its
+qualified baseline is held for subsequently reproduced defects, alongside the
+older00f selection. No live images or policy changed.
+
+PR102 source71068 integrates16 bounded items and finite sibling reviews. Local
+API231/231 on actual17.11, consumer57/57, operators59/59, operations50/50,
+source59with1localDocker skip, runtime36/36, recovery-helper8/8/typecheck pass.
+All6native tools and10WordPress jobs pass at71068. Whole CI/theme is not green:
+actual unchanged-package HTTP503 input failures were downloaded/hash-verified
+and retained. Bounded exact original-cache migration still runs the full NEW
+emitter; its actual successor result remains pending.
+
+The owner approved the monitoring recipient privately; no address is in Git and
+no real alert was sent. [Current batch05](docs/production-readiness/cursor-batch-05.md)
+continues independent current-runtime lanes and the approved private alert test.
+The saved private handoff contains that contact and concrete protected execution.
+Cursor alone owns live writes; current source/clock/production boundaries remain.
+
 ## Handoff boundary corrected — reported transport is distinct from admission
 
 The final checkpoint caught its stale CONSUMER_ROUTE=NOT RUN assertion after
@@ -298,7 +358,7 @@ A separate normal WordPress Join then registered a new IAM account created179564
 
 Retrieved Cursor evidence ee3dee9f65c3876f04197e97bb7d9f29e3e888f9 and issue59comment7174247008 records both collision and new registration BLOCKED before fixture creation: training40users/twoactive mappings/hybrid/JIToff;45/47/order50402/guest unchanged. Existing unused Jane/partners/suppliers/support mailboxes were reported, but dashboard webmail retained official and Jane sign-in stalled; the cause was not established. No alias/password/DNS/mail/realm/site change occurred in that report.
 
-The owner subsequently confirms only jane@cetechbpa.com is available and open in Cursor’s qualification Edge profile, and directs making the tests work with it. [Updated Cursor handoff](docs/runbooks/wordpress-collision-and-registration-cursor-handoff.md) supersedes the two-address plan: collision first with one genuinely verified disposable IAM fixture and one empty unlinked WordPress fixture; then exact supported cleanup of only those newly created fixtures (preserving durable AccessLobby/audit history); then truly new normal WordPress-originated registration with Jane.40→41→40→41users and2→2→2→3active mappings are expected test transitions, not observed results. Existing accepted45/47/shared qualification identity and mailbox credentials remain protected. Source review confirms unlink alone retains a mapping and would hit an earlier refusal, so it is not a valid email-collision substitute. No plus-addressing or additional inbox is assumed. These instructions are not evidence the pending tests passed;59staysopen while independent operator CI continues.
+The owner subsequently confirms only [private approved contact] is available and open in Cursor’s qualification Edge profile, and directs making the tests work with it. [Updated Cursor handoff](docs/runbooks/wordpress-collision-and-registration-cursor-handoff.md) supersedes the two-address plan: collision first with one genuinely verified disposable IAM fixture and one empty unlinked WordPress fixture; then exact supported cleanup of only those newly created fixtures (preserving durable AccessLobby/audit history); then truly new normal WordPress-originated registration with Jane.40→41→40→41users and2→2→2→3active mappings are expected test transitions, not observed results. Existing accepted45/47/shared qualification identity and mailbox credentials remain protected. Source review confirms unlink alone retains a mapping and would hit an earlier refusal, so it is not a valid email-collision substitute. No plus-addressing or additional inbox is assumed. These instructions are not evidence the pending tests passed;59staysopen while independent operator CI continues.
 
 
 ## Owner-accelerated operator round 3 — four assigned lanes, 2026-11-25 UTC

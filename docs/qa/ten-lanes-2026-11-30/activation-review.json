@@ -1,0 +1,87 @@
+{
+  "contract": "accesslobby.activation-runner-review.v1",
+  "reviewDate": "2026-11-30",
+  "baseCommit": "b1ad6c412e5cccdc0f00e9143a063f094ca09b65",
+  "branch": "review/activation-ten-lanes-20261130",
+  "scope": [
+    "infra/scripts/run-reviewed-activation.mjs",
+    "infra/scripts/run-reviewed-activation.test.mjs",
+    "docs/runbooks/reviewed-activation-runner.md"
+  ],
+  "inspectedWithoutChanges": [
+    "infra/scripts/run-reviewed-activation-native.mjs",
+    "infra/scripts/private-native-admin.mjs",
+    "infra/scripts/private-native-admin.test.mjs"
+  ],
+  "finding": {
+    "category": "stale_pre_execution_snapshot_after_lost_final_readback",
+    "before": "run() populated activationCommitted=false from the queued snapshot. If the worker then succeeded and final readSnapshot() threw, executePrepared() retained that stale false, alongside readbackUnavailable=true. It also retained the early jobState and applicationActive observations.",
+    "reproductionCommand": "node --test --test-name-pattern='lost final database|known database commit' infra/scripts/run-reviewed-activation.test.mjs",
+    "preFixResult": {
+      "exitCode": 1,
+      "tests": 2,
+      "passed": 1,
+      "failed": 1,
+      "assertion": "activationCommitted actual false; expected null"
+    },
+    "fix": "Clear final jobState, activationCommitted and applicationActive to null, and nativeClientReadbackVerified to false, immediately before final database readback. A successful database read then restores its known facts before independent native verification. A native verification failure therefore retains known activationCommitted=true.",
+    "regressions": [
+      "Queued and previously committed initial snapshots both become unknown when final database readback fails; client verification is skipped, both owned cleanup layers still run, and the worker is never automatically replayed.",
+      "A known database commit remains true if only native client verification fails; the run rejects, both cleanup layers still run, and arbitrary upstream error text is absent from the report."
+    ],
+    "operatorMeaning": "A lost readback is an unknown outcome, not proof of no commit. Neither readback failure authorizes automatic activation replay; inspect the selected job through the approved private route."
+  },
+  "inspectedInvariants": [
+    "One explicit UUID is selected; no next, batch, implicit retry, enqueue or force operation exists.",
+    "Execute requires observed attempt and serialized-window acknowledgement before I/O; read_only_snapshot and atomicAttemptFence=false remain explicit. Actual exclusion is still the operator's precondition.",
+    "Protected inputs require effective-UID ownership, private file modes, one link and safe ancestry; symlinks, public modes and nonblocking-open FIFOs are refused.",
+    "Profile-specific helper/source and compiled worker/provisioner SHA256 pins are unchanged; hashes are rechecked before imports.",
+    "Actual native server version must match the selected profile before execute.",
+    "HTTPS issuer and exact realm checks remain; the HTTP localhost exception still requires the isolated CI fixture configuration.",
+    "Admin access tokens still require cryptographically verified RS256 issuer, subject, session, issue and expiry claims. Signed sub/sid checks are unchanged.",
+    "Owned refresh still validates through the native endpoint and verifies the returned access JWT with the original signed sub/sid. Unsigned refresh claims remain only a rejection prefilter; refresh count is bounded.",
+    "Borrowed sessions are neither refreshed nor logged out; execution still requires at least 480 seconds of remaining access-token lifetime.",
+    "The scoped credential retains its independently signed 90-second lifespan and no refresh. Temporary IAM powers remain broader than one-client authority, as the runbook states.",
+    "Job snapshots still use BEGIN READ ONLY and release the database connection; failed/running/changed-attempt jobs are not repaired or retried by the tool.",
+    "Previously committed activation skips temporary credential creation and worker execution; both final readback failure cases still reject and attempt owned cleanup.",
+    "Known committed activation is preserved when helper cleanup, temporary cleanup or native verification fails; no false passing completion follows.",
+    "Only exact owned temporary clients and the established signed owned session are cleaned up; borrowed sessions remain outside cleanup custody.",
+    "Native response helper awaits JSON consumption before asynchronous logout, accepts empty 201/204 responses and closes the session in finally even on parse/HTTP refusal.",
+    "CLI output uses fixed errors and typed observations; no raw tokens, subject/session identifiers, database URLs or arbitrary exception text were added."
+  ],
+  "verification": [
+    {
+      "command": "node --test infra/scripts/run-reviewed-activation.test.mjs infra/scripts/private-native-admin.test.mjs",
+      "nodeVersion": "v24.22.3",
+      "exitCode": 0,
+      "tests": 23,
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --check infra/scripts/run-reviewed-activation.mjs && node --check infra/scripts/run-reviewed-activation-native.mjs && node --check infra/scripts/private-native-admin.mjs && git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "priorQualificationRead": {
+    "sourceCommit": "97c9d4d7a293e080f4a0fe8947411d591b733a50",
+    "evidenceDirectory": "docs/qa/readiness-operator-tools-2026-11-30",
+    "legacyAndSelectedNativeReports": "Both retained reports passed their nine actual-image checks with cleanup at their exact source. These are prior evidence, not qualification of this change."
+  },
+  "limitations": [
+    "Docker is unavailable locally. No new actual-image/native IAM, DNS, worker or cryptographic runtime qualification was run for this changed source.",
+    "The new regressions exercise orchestration with controlled I/O. Existing component and helper tests were run; broad accepted qualification was not repeated for task counts.",
+    "No atomic cross-process attempt fence is introduced. The exclusive operator window remains necessary.",
+    "No live mutations, deployment, release selection, credential access, IAM/SMTP/WordPress setting change, GitHub push, PR or issue mutation occurred. Production readiness remains unestablished."
+  ],
+  "activeWorkStartedAt": "2026-11-30T17:34:58Z",
+  "unattendedWaits": [],
+  "activeWorkIntervals": [
+    {
+      "startedAt": "2026-11-30T17:34:58Z",
+      "finishedAt": "2026-11-30T17:38:13.375Z",
+      "unattendedWaitSeconds": 0
+    }
+  ]
+}

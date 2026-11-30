@@ -1,0 +1,80 @@
+{
+  "contract": "accesslobby.native-tool-report-verification.v1",
+  "source": "af480364bcfb01deb06fd7fb2ef033bb84e9c815",
+  "run": 46481985434,
+  "allFiveArchivesHashRead": true,
+  "reports": [
+    {
+      "artifactId": 15409600024,
+      "artifactName": "private-operator-recovery-legacy",
+      "artifactSha256": "sha256:f1c787527a7a397c7ef90c306a88686304ce0461969d4ba218bf51d1fe6a5334",
+      "report": "af480-private-operator-recovery-legacy.json",
+      "reportSha256": "0934844e2271a360bf05fa1d1910f25d443e72d6e6f0dd806c9fcc915faec26d",
+      "checks": 10,
+      "sidecarVerified": true,
+      "passed": true,
+      "cleanupPassed": true,
+      "engineVersionReported": "26.7.4",
+      "profileImageMatched": true,
+      "scope": "owned_native_iam_loopback_smtp"
+    },
+    {
+      "artifactId": 15408896151,
+      "artifactName": "private-operator-activation-selected",
+      "artifactSha256": "sha256:fd756f4af4e925c4db72dd61a680057a21470232c2dad0328638b31ec526b03a",
+      "report": "af480-private-operator-activation-selected.json",
+      "reportSha256": "eed02af37a7ddcaa575229ed675a683cdb36bc2e1986c4484a1a02224081e7f3",
+      "checks": 9,
+      "sidecarVerified": true,
+      "passed": true,
+      "cleanupPassed": true,
+      "engineVersionReported": null,
+      "profileImageMatched": true,
+      "scope": null
+    },
+    {
+      "artifactId": 15408077585,
+      "artifactName": "private-operator-recovery-selected",
+      "artifactSha256": "sha256:a7b2e06a822c335445660a65bf90b8f85bcf5c123a8c892acdf3278753dc6581",
+      "report": "af480-private-operator-recovery-selected.json",
+      "reportSha256": "9eeb036ce3c49e5d396450216c0c952af54ad652a618afc680f5d2b85aa9f766",
+      "checks": 10,
+      "sidecarVerified": true,
+      "passed": true,
+      "cleanupPassed": true,
+      "engineVersionReported": "26.8.2",
+      "profileImageMatched": true,
+      "scope": "owned_native_iam_loopback_smtp"
+    },
+    {
+      "artifactId": 15407951922,
+      "artifactName": "private-operator-offhost-inspection",
+      "artifactSha256": "sha256:8e139fa8f4535671d1f737a976e1c8e28c4c0b7f76894f10f1d935e2324b112a",
+      "report": "af480-private-operator-offhost-inspection.json",
+      "reportSha256": "1ee36add52f80e101637e631ebe4ef689f08ab2a387f067f9abf35df8f2e1289",
+      "checks": 24,
+      "sidecarVerified": true,
+      "passed": true,
+      "cleanupPassed": true,
+      "engineVersionReported": null,
+      "profileImageMatched": false,
+      "scope": "owned_local_real_TLS_streaming_SigV4_protocol"
+    },
+    {
+      "artifactId": 15407867796,
+      "artifactName": "private-operator-activation-legacy",
+      "artifactSha256": "sha256:508df2672f0c0f27379822c04b9899be2c2d34c9a8ae9fecf9baee53e26bd806",
+      "report": "af480-private-operator-activation-legacy.json",
+      "reportSha256": "f8d01473d4b6181ad65d8a0dafcf9cff391768f7d6b0811c1fa05e68bdedb999",
+      "checks": 9,
+      "sidecarVerified": true,
+      "passed": true,
+      "cleanupPassed": true,
+      "engineVersionReported": null,
+      "profileImageMatched": true,
+      "scope": null
+    }
+  ],
+  "liveAccepted": false,
+  "wholeSourceAccepted": false
+}

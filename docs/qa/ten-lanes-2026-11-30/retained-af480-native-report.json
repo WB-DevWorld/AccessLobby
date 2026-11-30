@@ -1,0 +1,60 @@
+{
+  "contract": "accesslobby.native-database-recovery.v1",
+  "scope": "isolated_native_iam_upgrade_and_preupgrade_two_store_rollback",
+  "disposable": true,
+  "actualOffhostServiceTested": false,
+  "productionRecoveryTested": false,
+  "stagingQualified": false,
+  "productionQualified": false,
+  "actualLiveDatabaseUpgradeTested": false,
+  "startedAt": "2026-11-30T18:26:23.262Z",
+  "checks": {
+    "finalPostgresTcpReadiness": true,
+    "newSourceDatabasesCreated": true,
+    "actualIdentityMigrationsApplied": true,
+    "initialFreshCodePkceAndApiIdentity": true
+  },
+  "engineReadbacks": [
+    {
+      "stage": "before",
+      "imageId": "sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+      "expectedVersion": "26.7.4",
+      "observedVersion": "26.7.4"
+    }
+  ],
+  "passed": false,
+  "source": "cde3bb75262544895a9afa5b6474e26a4b200c0f",
+  "dirtyWorktree": false,
+  "iamImageId": "sha256:4f96e7df32561d32f1d18a2ead1169bee1506684e898707686a0fe7cf6868239",
+  "engines": {
+    "before": {
+      "image": "sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+      "version": "26.7.4"
+    },
+    "after": {
+      "image": "sha256:4f96e7df32561d32f1d18a2ead1169bee1506684e898707686a0fe7cf6868239",
+      "version": "26.8.2"
+    },
+    "upgrade": true
+  },
+  "upgradeRequested": true,
+  "baselineImageId": "sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+  "postgresImageId": "sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f",
+  "serverVersionNum": 170011,
+  "identityMigrations": {
+    "expected": 15,
+    "applied": 15,
+    "manifestSha256": "22319a9de0b5ff6fea991523263dd3f033270ce730f5c3a5a9f6de6ee60cbfd1",
+    "currentVersion": "017"
+  },
+  "apiMainSha256": "979368d42290247b534930da2d6e7d40b86ceccff8ec788d1bf619f70b7ee82a",
+  "cleanup": {
+    "passed": true,
+    "failedSteps": []
+  },
+  "failure": {
+    "phase": "initial_native_monitoring",
+    "category": "AssertionError"
+  },
+  "completedAt": "2026-11-30T18:27:03.705Z"
+}

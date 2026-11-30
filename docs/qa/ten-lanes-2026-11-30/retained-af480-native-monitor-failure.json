@@ -1,0 +1,22 @@
+{
+  "contract": "accesslobby.retained-native-monitor-failure.v1",
+  "source": "af480364bcfb01deb06fd7fb2ef033bb84e9c815",
+  "testedSyntheticMerge": "cde3bb75262544895a9afa5b6474e26a4b200c0f",
+  "sameTreeVerified": "377d771e7594b243a2d874a431a38107f7e0dc4a",
+  "run": 46481985777,
+  "job": 142071479154,
+  "artifact": 15407349538,
+  "archiveSha256": "e6c260d6b3c1a51a38069988e0541dd8d4392b2a134876ba200e296794101482",
+  "reportSha256": "53b33be7375c0a7602983e4fa0f9983482311b1fa7f3639a8e99e1105497e73c",
+  "result": "FAIL",
+  "failurePhase": "initial_native_monitoring",
+  "failureCategory": "AssertionError",
+  "initialAuthenticationPassed": true,
+  "baselineVersionReadback": "26.7.4",
+  "cleanupPassed": true,
+  "underlyingAssertionIdentified": false,
+  "nativeMonitoringAccepted": false,
+  "originalFailurePreserved": true,
+  "mergeBlocked": true,
+  "liveChanged": false
+}

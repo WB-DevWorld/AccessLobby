@@ -1,0 +1,56 @@
+{
+  "contract": "accesslobby.retained-71068-public-input-failure.v1",
+  "source": "71068abeeed2915cd671dd84b180cbda9f9bf85c",
+  "ciRun": 46478837581,
+  "themeRun": 46478837816,
+  "artifacts": [
+    {
+      "artifactId": 15406343207,
+      "artifactName": "accesslobby-iam-inputs-iam-smoke",
+      "archiveSha256": "1f763552fb25c25c7c95b8697e0d1aaed3afaa138705448abc378376aebf17d2",
+      "manifest": "retained-71068-accesslobby-iam-inputs-iam-smoke.json",
+      "manifestSha256": "840feea337b7d051ce68287d50f38e31ae862f82074af18c159e89c28229d5cd",
+      "failure": {
+        "category": "http_503_unavailable",
+        "filename": "libbrotli1_1.1.0-2ubuntu0.1_amd64.deb"
+      }
+    },
+    {
+      "artifactId": 15406183751,
+      "artifactName": "accesslobby-iam-inputs-private-iam-console",
+      "archiveSha256": "3abd884f0f4ccba736bda143c94608544f1b14613924f5f5986336eea38a8d73",
+      "manifest": "retained-71068-accesslobby-iam-inputs-private-iam-console.json",
+      "manifestSha256": "cdda0f2fdc271019c7e14b31fb064291d4f237ed290cbebd5ed1117763376a62",
+      "failure": {
+        "category": "http_503_unavailable",
+        "filename": "dpkg_1.22.6ubuntu6.6_amd64.deb"
+      }
+    },
+    {
+      "artifactId": 15407615096,
+      "artifactName": "accesslobby-iam-inputs-iam-theme",
+      "archiveSha256": "99c3e2c85c8488da04db53cef4f18e2b3da40b460201874f243f88029a211572",
+      "manifest": "retained-71068-accesslobby-iam-inputs-iam-theme.json",
+      "manifestSha256": "aefbfb508e21c5ed003d5c62d222420121fe398ddb2b86120889fc201b40d714",
+      "failure": {
+        "category": "http_503_unavailable",
+        "filename": "init-system-helpers_1.66ubuntu1_all.deb"
+      }
+    },
+    {
+      "artifactId": 15406569287,
+      "artifactName": "accesslobby-iam-inputs-verify",
+      "archiveSha256": "1930664b5bbc4a6bb23b24b26c7c4de1f2aff7f31c819da3a0cd655a060b344b",
+      "manifest": "retained-71068-accesslobby-iam-inputs-verify.json",
+      "manifestSha256": "539a70d6c320a5efe82047cac95d90e411d4f14952e31acfa7f8221cae83a898",
+      "failure": {
+        "category": "http_503_unavailable",
+        "filename": "gzip_1.12-1ubuntu3.2_amd64.deb"
+      }
+    }
+  ],
+  "underlyingCauseEstablished": false,
+  "observedBoundary": "HTTP503 responses on unchanged cryptographically locked public package inputs; safe refusal before Docker",
+  "selectedOrLivePinsChanged": false,
+  "productionReady": false
+}

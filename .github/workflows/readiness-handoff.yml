@@ -147,6 +147,17 @@ jobs:
                    and successor["hostAcceptance"] == "NOT RUN"
                    and decision["verdict"] == "NO_GO_FOR_PRODUCTION_ACCEPTANCE")
               need(all(decision["notYetAccepted"][key] is True for key in pending_host_gates))
+              # Preserve the historical selected-source proof while holding its
+              # rollout for the separately qualifying corrective successor.
+              need(selection["rolloutHoldForCorrectiveSuccessor"]["held"] is True
+                   and current["rollout_hold_for_corrective_successor"] is True
+                   and decision["rolloutHoldForCorrectiveSuccessor"] is True
+                   and current["current_execution_batch"] == "docs/production-readiness/cursor-batch-05.md"
+                   and decision["currentExecutionBatch"] == "docs/production-readiness/cursor-batch-05.md"
+                   and current["alert_destination_approval"]["result"] == "APPROVED_EXISTING_INBOX"
+                   and current["alert_destination_approval"]["destinationRetainedPrivately"] is True
+                   and current["alert_destination_approval"]["destinationPublished"] is False
+                   and decision["monitoringDestinationApprovedPrivately"] is True)
               # R1 PASS is explicitly source-scoped; its live dependencies may remain
               # NOT RUN. Do not turn this into an all-task dependency completion gate.
               # The reported HTTPS deployment passed; genuine callback/admission did not.
@@ -189,6 +200,13 @@ jobs:
               (1, ("execution_dependency_catalog", "IMAGE_AUDIT", "evidence_source"), "0" * 40),
               (1, ("current_disposition", "current_successor", "source"), "0" * 40),
               (1, ("current_disposition", "operations_ready"), True),
+              (0, ("rolloutHoldForCorrectiveSuccessor", "held"), False),
+              (1, ("current_disposition", "rollout_hold_for_corrective_successor"), False),
+              (2, ("rolloutHoldForCorrectiveSuccessor",), False),
+              (1, ("current_disposition", "current_execution_batch"), "docs/production-readiness/cursor-batch-04.md"),
+              (1, ("current_disposition", "alert_destination_approval", "result"), "PENDING_OWNER_REPLY"),
+              (1, ("current_disposition", "alert_destination_approval", "destinationPublished"), True),
+              (2, ("monitoringDestinationApprovedPrivately",), False),
               (1, ("execution_dependency_catalog", "CONSUMER_ROUTE", "result"), "NOT RUN"),
               (1, ("execution_dependency_catalog", "CONSUMER_ROUTE", "evidence_source"), "0" * 40),
               (1, ("execution_dependency_catalog", "ACTIVE_FIXTURE_APP", "result"), "NOT RUN"),
@@ -244,6 +262,7 @@ jobs:
               "operatorToolFilesVerified":45,"taskDefinitionsPreserved":60,"allClockRowsClosed":True,
               "sourceDependencyGatesConsistent":5,"sourceTaskStatesConsistent":3,
               "reportedLiveSourceVerified":LIVE_REPORT,"routeAdmissionBoundaryConsistent":True,
+              "correctiveRolloutHoldPreserved":True,"approvedRecipientKeptPrivate":True,
               "contradictoryStatusCasesRefused":len(negative_cases) + 1,
               "hostAcceptanceNotInferred":True,"verdictClockConsistent":True,
               "projectActiveSeconds":calculated["project_active_seconds"],

@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.readiness-verdict.v1",
-  "asOf": "2026-11-30T12:11:31Z",
+  "asOf": "2026-11-30T18:40:28Z",
   "verdict": "NO_GO_FOR_PRODUCTION_ACCEPTANCE",
   "sourceArtifactsQualified": true,
   "selectedReleaseSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
@@ -75,9 +75,9 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-11-30T16:54:40Z",
-    "activeSeconds": 52110,
-    "remainingSeconds": 207090,
+    "asOf": "2026-11-30T18:40:28Z",
+    "activeSeconds": 55966,
+    "remainingSeconds": 203234,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true
@@ -90,7 +90,7 @@
     "saved": false,
     "remainingGate": "GitHub protected account verification followed by ruleset readback; issue2 remains open"
   },
-  "currentExecutionBatch": "docs/production-readiness/cursor-batch-03.md",
+  "currentExecutionBatch": "docs/production-readiness/cursor-batch-05.md",
   "operatorContinuationEvidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json",
   "currentRebuildObservation": {
     "diagnosticEvidence": "docs/qa/production-readiness-2026-11-28/diagnostic-continuation-2026-11-30.json",
@@ -107,5 +107,22 @@
     "hostAccepted": false,
     "productionReady": false
   },
-  "continuationQualification": "docs/qa/readiness-operator-tools-2026-11-30/successor-ci-qualification.json"
+  "continuationQualification": "docs/qa/ten-lanes-2026-11-30/README.md",
+  "rolloutHoldForCorrectiveSuccessor": true,
+  "monitoringDestinationApprovedPrivately": true,
+  "currentCorrectiveSource": {
+    "source": "03af9162f61b8486539439633a46d946bf744d53",
+    "tree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+    "pr": 102,
+    "nativeOperator": "PENDING_CURRENT_HEAD",
+    "wordpress": "PENDING_CURRENT_HEAD",
+    "theme": "PENDING_CURRENT_HEAD",
+    "wholeSourceCI": "PENDING_CURRENT_HEAD",
+    "nativeMonitoring": "PENDING_CURRENT_HEAD",
+    "imageAudit": "PENDING_CURRENT_HEAD",
+    "releaseSelected": false,
+    "liveRollout": false,
+    "mergeBlocked": true,
+    "priorFailureEvidence": "docs/qa/ten-lanes-2026-11-30/retained-af480-native-monitor-failure.json"
+  }
 }

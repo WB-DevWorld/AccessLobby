@@ -2,7 +2,8 @@
 
 Continue the existing deployment under the owner's standing authorization. The scope is to finalize the available AccessLobby setup. A separate production target is deferred.
 
-- [Current post-activation Cursor continuation](cursor-batch-04.md)
+- [Current corrective/runtime and approved monitoring continuation](cursor-batch-05.md)
+- [Prior post-activation Cursor continuation](cursor-batch-04.md)
 - [Native operator tooling qualification](../qa/readiness-operator-tools-2026-11-30/README.md)
 - [Prior current-runtime Cursor batch](cursor-batch-03.md)
 - [Selected-release coordinated rollout batch](cursor-batch-02.md)
@@ -17,6 +18,12 @@ Continue the existing deployment under the owner's standing authorization. The s
 - [Backup and monitoring](../runbooks/production-operations.md)
 
 ## Current disposition
+
+A corrective rollout hold now applies to older00f selection andb1ad baseline
+while PR102 qualifies subsequently reproduced defects. The original finite
+qualification remains retained; it does not select the corrective successor.
+The monitoring recipient was approved privately; actual send/delivery/response
+remain unrun. Batch05 supersedes prior pending-recipient guidance.
 
 Exact source, image digests, qualification runs and limitations come from the selection manifest and evidence index. Neither moving main nor an older published tag is a deployment selection. Cursor alone serializes protected live changes; the coordinator has made no live changes.
 

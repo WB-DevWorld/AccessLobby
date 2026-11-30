@@ -1,0 +1,77 @@
+{
+  "contract": "accesslobby.qualified-continuation-artifacts.v1",
+  "source": "b1ad6c412e5cccdc0f00e9143a063f094ca09b65",
+  "tree": "27c27eac56b749150e4ef6391212255538c2627f",
+  "images": [
+    {
+      "role": "api",
+      "reference": "ghcr.io/wb-devworld/accesslobby-api@sha256:f4b027d8ff06d3b9f79df155f0f087fe113f1bb91a6c3723de22573a03daece4",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:fdec279bd7fb95dd77eda10dc5bede89cb7fda29116b7642eb8181c0d2e40cbf",
+      "imageId": "sha256:fdec279bd7fb95dd77eda10dc5bede89cb7fda29116b7642eb8181c0d2e40cbf",
+      "imageIdModel": "containerd-manifest-digest",
+      "configDigest": "sha256:e42c06c71f89a800d3d361d6d97827e63dfbceb5af3c10d28713ba8b4fe14242",
+      "platform": "linux/amd64",
+      "highCriticalCount": 0,
+      "unknownVersions": 0,
+      "coverageComplete": true
+    },
+    {
+      "role": "web",
+      "reference": "ghcr.io/wb-devworld/accesslobby-web@sha256:1c524d74b3bb29e50837f231ba3061edc62a00026c6098a4bc09ea090e30341f",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:9e31d90027a2eb2054043c016c401c948193fcd5e89e7bf455aad4629e3a2621",
+      "imageId": "sha256:9e31d90027a2eb2054043c016c401c948193fcd5e89e7bf455aad4629e3a2621",
+      "imageIdModel": "containerd-manifest-digest",
+      "configDigest": "sha256:f91d93d5cc3323637cdc9a35c0094165c93b24d5943a55b390b224a1096e57bb",
+      "platform": "linux/amd64",
+      "highCriticalCount": 0,
+      "unknownVersions": 0,
+      "coverageComplete": true
+    },
+    {
+      "role": "iam",
+      "reference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:8f7f816b699656e3c1505a8fd24469571d16567b467fe178f5ea88254c27e757",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:862c7d033d18b5f1a5647a39b987fee29d1c2ed62fe2bef214dae408cbbaa9b4",
+      "imageId": "sha256:862c7d033d18b5f1a5647a39b987fee29d1c2ed62fe2bef214dae408cbbaa9b4",
+      "imageIdModel": "containerd-manifest-digest",
+      "configDigest": "sha256:22b1c729129134d1685875e4855964301a24b39792fd344744b2c3de234c74d1",
+      "platform": "linux/amd64",
+      "highCriticalCount": 0,
+      "unknownVersions": 0,
+      "coverageComplete": true
+    },
+    {
+      "role": "iam-gateway",
+      "reference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:a8e900b31d6966808d8a1acba0dd1721d0879334a9f088af87956bd8de91e13c",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:a139468a4b681cd6a7754fc7c96ec9c001a6dc02385e45382b6cdccfac819884",
+      "imageId": "sha256:a139468a4b681cd6a7754fc7c96ec9c001a6dc02385e45382b6cdccfac819884",
+      "imageIdModel": "containerd-manifest-digest",
+      "configDigest": "sha256:ff2163dd6b6df6f4b79aa04db6a1ebfc3108773020df5e70db72f0db872de139",
+      "platform": "linux/amd64",
+      "highCriticalCount": 0,
+      "unknownVersions": 0,
+      "coverageComplete": true
+    },
+    {
+      "role": "reference-consumer",
+      "reference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:82333fd9e212c3f63483d3cc186f4b56273de13f1900a08849b6d2abc56cfc20",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:e490760a17cd6aed0201ec8600474462acbf1429cfa304f41488853be4e71dfc",
+      "imageId": "sha256:e490760a17cd6aed0201ec8600474462acbf1429cfa304f41488853be4e71dfc",
+      "imageIdModel": "containerd-manifest-digest",
+      "configDigest": "sha256:d6d9aeb0b8c0bb80a64db2d8f90649090cd8083a835cdb9d91fb1d09f3f740fb",
+      "platform": "linux/amd64",
+      "highCriticalCount": 0,
+      "unknownVersions": 0,
+      "coverageComplete": true
+    }
+  ],
+  "evidence": "docs/qa/ten-lanes-2026-11-30/b1ad-publication-verification.json",
+  "selectionStatus": "QUALIFIED_BASELINE_WITH_SUBSEQUENT_DEFECTS_REQUIRING_SUCCESSOR",
+  "existingSelectedSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "reportedLiveApplicationSource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+  "reportedLiveIamVersion": "26.7.4",
+  "liveChanges": false,
+  "productionReady": false,
+  "correctionCandidateIsSeparate": true,
+  "doNotRolloutFromThisBaseline": true,
+  "correctiveEvidence": "docs/qa/ten-lanes-2026-11-30/README.md"
+}

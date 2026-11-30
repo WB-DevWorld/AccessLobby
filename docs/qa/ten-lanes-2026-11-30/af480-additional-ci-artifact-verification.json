@@ -1,0 +1,26 @@
+{
+  "contract": "accesslobby.additional-ci-artifact-verification.v1",
+  "source": "af480364bcfb01deb06fd7fb2ef033bb84e9c815",
+  "testedMergeSource": "cde3bb75262544895a9afa5b6474e26a4b200c0f",
+  "sameTree": "377d771e7594b243a2d874a431a38107f7e0dc4a",
+  "records": [
+    {
+      "artifact": 15409387906,
+      "name": "accesslobby-container-image-audit",
+      "archiveSha256": "fcbc90a0e69afe8c41034aa1c058e744e70c542d802d7541939201fa8f89e5d4",
+      "report": "af480-local-image-audit.json",
+      "reportSha256": "569806e3dc51f3547764bbdfc8f90a5cdc39cb0bdc3ba7763fe23ea31bb497c5",
+      "passed": true
+    },
+    {
+      "artifact": 15408373107,
+      "name": "accesslobby-private-iam-console",
+      "archiveSha256": "930018e93614d1a31802b32e7b4cf66d43c297b4132c2a891968127e4ee9982f",
+      "report": "af480-private-console.json",
+      "reportSha256": "f341dc05e21641ebf95a5d90d888e3f6432bf891013a60fb3bd859413c8f6f73",
+      "passed": true
+    }
+  ],
+  "wholeCiPassed": false,
+  "liveQualified": false
+}

@@ -1,0 +1,27 @@
+{
+  "contract": "accesslobby.iam-publication.v1",
+  "dockerfileSha256": "ad4fd1a15cc12190ee22de4234ffc491baea2f6f8ba1b1cdd71a829f41ba02eb",
+  "image": {
+    "digest": "sha256:8f7f816b699656e3c1505a8fd24469571d16567b467fe178f5ea88254c27e757",
+    "repository": "ghcr.io/wb-devworld/accesslobby-iam",
+    "role": "iam"
+  },
+  "liveIamSelected": false,
+  "publisher": {
+    "attempt": 1,
+    "job": "iam-image",
+    "runId": 46468340376,
+    "workflowPath": ".github/workflows/publish-iam.yml"
+  },
+  "publisherWorkflowSha256": "10daeaced8318ae6ef238b2b8054d8b11a7ac6c402a0bfdb045070437e66d5a4",
+  "repository": "WB-DevWorld/AccessLobby",
+  "sourceSha": "b1ad6c412e5cccdc0f00e9143a063f094ca09b65",
+  "sourceTree": "27c27eac56b749150e4ef6391212255538c2627f",
+  "upstream": {
+    "attempt": 1,
+    "branch": "main",
+    "event": "push",
+    "runId": 46466293492,
+    "workflow": "Keycloak theme"
+  }
+}

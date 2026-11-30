@@ -1,0 +1,1 @@
+{"actualBuildAccepted": false, "contract": "accesslobby.keycloak-builder-inputs.v2", "failure": {"category": "http_503_unavailable", "filename": "dpkg_1.22.6ubuntu6.6_amd64.deb"}, "liveChanges": false, "status": "failed"}
