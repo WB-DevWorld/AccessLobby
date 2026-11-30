@@ -289,6 +289,10 @@ async function handle(request, response) {
       { issuer, audience: 'accesslobby-api', algorithms: ['RS256'], clockTolerance: 5 });
     if (access.azp !== clientId || access.sub !== identity.sub || !Number.isSafeInteger(access.exp) || access.exp * 1000 <= Date.now() ||
         (access.sid !== undefined && access.sid !== identity.sid)) throw new Error('Access token client/subject/session rejected');
+    // Receipt issuance also enforces admission. Check it explicitly first so
+    // an authenticated person without entry sees the access-needed response.
+    // Keep the check below too: entry may end while identity/receipt work runs.
+    if (!await checkAppEntry(response, { accessToken: tokens.access_token })) return;
     const requestedAt = Date.now();
     const personResponse = await fetch(`${api}/v1/me`, {
       headers: { authorization: `Bearer ${tokens.access_token}`, 'x-accesslobby-session-receipt': '1' }, signal: AbortSignal.timeout(5000),

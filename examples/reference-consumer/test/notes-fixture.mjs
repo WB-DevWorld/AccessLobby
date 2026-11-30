@@ -20,6 +20,7 @@ export async function notesFixture(options = {}) {
   const codes = new Map();
   const receipts = new Map(), privateValues = new Set(), statusByUser = new Map();
   let receiptVariant = options.receiptVariant || 'absent', statusMode = 'active', negotiations = 0, statusChecks = 0;
+  let identityRequests = 0, receiptlessRequests = 0, entryChecks = 0, entryAfterCheck, entryAfterReceipt;
   const checkAfterSeconds = options.checkAfterSeconds ?? 1, offlineGraceSeconds = options.offlineGraceSeconds ?? 2;
   let origin, upstreamOrigin, issuer, entry = 'allowed', browserUser = 'alice';
   const jwt = async (claims, audience, user, lifetime = options.tokenSeconds ?? 600) => {
@@ -73,7 +74,14 @@ export async function notesFixture(options = {}) {
       const { payload } = await jwtVerify((request.headers.authorization || '').replace(/^Bearer /, ''), publicKey, { issuer, audience: 'accesslobby-api' });
       if (!people[payload.sub]) return json(response, {}, 401);
       if (path.pathname === '/v1/me') {
-        if (request.headers['x-accesslobby-session-receipt'] === '1') negotiations++;
+        identityRequests++;
+        const requestedReceipt = request.headers['x-accesslobby-session-receipt'] === '1';
+        if (requestedReceipt) negotiations++;
+        else receiptlessRequests++;
+        // Mirror the API's independent entry requirement for issuing a receipt.
+        if (requestedReceipt && (receiptVariant === 'refused' || options.enforceReceiptAdmission && entry !== 'allowed')) {
+          return json(response, { error: 'invalid_peer_session' }, 401);
+        }
         let extra = {};
         if (receiptVariant !== 'absent') {
           const receipt = randomBytes(32).toString('base64url'); privateValues.add(receipt);
@@ -82,11 +90,17 @@ export async function notesFixture(options = {}) {
           receipts.set(receipt, { ...peerSession, user: payload.sub });
           extra = { peerSession: receiptVariant === 'null' ? null : receiptVariant === 'malformed' ? { contract: 'unknown' } : peerSession };
         }
+        if (entryAfterReceipt) { entry = entryAfterReceipt; entryAfterReceipt = undefined; }
         return json(response, { contract: 'accesslobby.identity.v0.1', person: { id: people[payload.sub], status: 'active' }, ...extra });
       }
-      if (path.pathname === '/v1/application-entry') return entry === 'allowed'
-        ? json(response, { contract: 'accesslobby.app-entry.v0.1', applicationId: '8b233ee8-3333-4444-8888-e53089a74eca', clientId, admitted: true })
-        : json(response, { error: 'application_entry_denied' }, entry === 'denied' ? 403 : 503);
+      if (path.pathname === '/v1/application-entry') {
+        entryChecks++;
+        const observed = entry;
+        if (entryAfterCheck) { entry = entryAfterCheck; entryAfterCheck = undefined; }
+        return observed === 'allowed'
+          ? json(response, { contract: 'accesslobby.app-entry.v0.1', applicationId: '8b233ee8-3333-4444-8888-e53089a74eca', clientId, admitted: true })
+          : json(response, { error: 'application_entry_denied' }, observed === 'unavailable' ? 503 : 403);
+      }
       return json(response, {}, 404);
     } catch { return json(response, {}, 401); }
   });
@@ -97,7 +111,8 @@ export async function notesFixture(options = {}) {
     origin = `http://127.0.0.1:${port}`;
     const spawned = spawn(process.execPath, ['server.mjs'], { cwd: fileURLToPath(new URL('..', import.meta.url)),
       env: { ...process.env, PORT: String(port), CONSUMER_ORIGIN: origin, OIDC_ISSUER: issuer, OIDC_CLIENT_ID: clientId,
-        ACCESSLOBBY_API_URL: upstreamOrigin, NOTES_ENABLED: 'true', APP_ENTRY_REQUIRED: 'true', PUBLIC_REGISTRATION_ENABLED: 'false', GRANTED_PERSON_IDS: '' },
+        ACCESSLOBBY_API_URL: upstreamOrigin, NOTES_ENABLED: options.notesEnabled === false ? 'false' : 'true',
+        APP_ENTRY_REQUIRED: 'true', PUBLIC_REGISTRATION_ENABLED: 'false', GRANTED_PERSON_IDS: '' },
       stdio: ['ignore', 'pipe', 'pipe'] });
     spawned.stderr.on('data', chunk => { childStderr = (childStderr + chunk).slice(-4000); });
     spawned.stdout.on('data', chunk => { childLogs += chunk; });
@@ -119,6 +134,8 @@ export async function notesFixture(options = {}) {
   } catch (error) { await close(); throw error; }
   return { origin, issuer, clientId, close,
     get negotiations() { return negotiations; }, get statusChecks() { return statusChecks; },
+    get identityRequests() { return identityRequests; }, get receiptlessRequests() { return receiptlessRequests; },
+    get entryChecks() { return entryChecks; },
     setReceiptVariant: value => { receiptVariant = value; },
     setStatus(value, user) { if (user) statusByUser.set(user, value); else statusMode = value; },
     assertPrivate(...outputs) {
@@ -126,6 +143,8 @@ export async function notesFixture(options = {}) {
       for (const value of privateValues) assert.ok(!combined.includes(value), 'Tokens, provider sessions and receipt capabilities must stay private');
     },
     setEntry: value => { entry = value; }, setBrowserUser: user => { browserUser = user; },
+    setEntryAfterCheck: value => { entryAfterCheck = value; },
+    setEntryAfterReceipt: value => { entryAfterReceipt = value; },
     logoutToken: user => jwt({ sid: `fixture-${user}`, jti: randomUUID(), events: { [BACKCHANNEL_EVENT]: {} } }, clientId, user),
     async callback(user) {
       const start = await fetch(`${origin}/login`, { redirect: 'manual' });

@@ -9,12 +9,13 @@
 
 ## Current implementation candidate
 
-This branch adds four bounded operational capabilities:
+This branch adds five bounded capabilities:
 
 1. Acquire all 118 original locked IAM package inputs with bounded retries and verify their original size/hash before Docker; independently verify the 117 runtime packages before offline installation.
 2. Run an existing independently reviewed activation job through the actual version-matched worker, with protected credentials and owned cleanup. Execution requires an exclusive operator window; its observed-attempt check is not an atomic concurrency fence.
 3. Request a targeted native recovery email for the approved synthetic fixture, preserving policy and contact guards. A successful request is not delivered recovery acceptance.
 4. Inspect the existing approved off-host prefixes using bounded read-only authenticated object access, coherent streaming readback and private-access checks. Local fixture results do not establish real-provider backup or restore success.
+5. Show a clear application-entry refusal before receipt negotiation in the reference consumer, after token validation. Recheck entry after receipt work; local resource permissions remain independent. All52 consumer tests pass, including affected denial/race cases; the deployed b001 consumer is unchanged.
 
 The native CI workflow exercises the two actual IAM/API profiles and retains source-bound success or failure reports. Source reviews and local tests passed with documented limits. Native workflow results and original-input Docker-stage qualification must be recorded from their actual runs; none is inferred here.
 
