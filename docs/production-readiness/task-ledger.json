@@ -684,11 +684,11 @@
       "dependency": [],
       "state": "PASS",
       "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
-      "code_result": "PASS (local scope): Retained private worker rechecks plus verified actor fences on queue/retry; actual host worker remains unrun.",
+      "code_result": "PASS source/native scope: private worker role/authority/readback and cleanup checks retained; actual current-runtime activation is separately PASS_REPORTED in a0f7ff1.",
       "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "PASS_REPORTED: Cursor a0f7ff1 records job9057fab6 succeeded once at2026-11-30T14:36:49Z, attempt1, lease cleared, active first-party registry/client readback and no temporary provisioning client. No SQL status bypass.",
-      "observation": "Retained private worker rechecks plus verified actor fences on queue/retry; actual host worker remains unrun.",
+      "observation": "Existing private job completed once at14:36:49UTC with native client/registry readback, cleared lease and no temporary client; no SQL status update.",
       "remaining_defect": null,
       "next_action": "Do not rerun the completed activation. Continue actual consumer admission/session/local-authorization acceptance; preserve current registered app and DNS proof.",
       "active_worker_interval_ids": [
@@ -702,7 +702,7 @@
         "nov30-batch03-matching-deployment-review",
         "root-20261130-pre-unattended-check"
       ],
-      "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
+      "delivery_state": "SOURCE_CI_AND_CURRENT_RUNTIME_ACTIVATION_REPORTED_PASS",
       "state_scope": "existing private activation and native worker/cleanup qualification; broader production operations remain separate",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
@@ -712,7 +712,7 @@
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
       "qualified_release_evidence": "#/selected_source_evidence",
-      "latest_environment_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json",
+      "latest_environment_evidence": "docs/qa/readiness-operator-tools-2026-11-30/live-acceptance-boundary.json",
       "continuation_evidence": [
         {
           "date": "2026-11-30",
@@ -720,7 +720,8 @@
           "record": "docs/qa/readiness-operator-tools-2026-11-30/README.md",
           "scope": "PR101 source/native fixture continuation; exact live accepted selection remains00f143a and reported application runtime8f63578. No promotion or real-provider recovery inferred."
         }
-      ]
+      ],
+      "prior_source_observation": "Retained private worker rechecks plus verified actor fences on queue/retry; actual host worker remains unrun."
     },
     {
       "id": "R3.04",
@@ -736,7 +737,7 @@
       "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/releases/production-readiness-selected-2026-11-28.json",
       "environment_result": "DEPLOYMENT_PASS_FLOW_FAIL_REPORTED: a0f7ff1 records separate trusted HTTPS b001 consumer, anonymous private denial, genuine callback502 in302ms and no local session/account.",
-      "observation": "Proof-verified requested disposable app retained from20595397; independent review/activation/separate route not yet performed.",
+      "observation": "Separate trusted HTTPS b001 route deployed and anonymous denials pass; genuine callback502 in302ms, with no local account/session and no completed admission/link/resource-denial acceptance.",
       "remaining_defect": "Admission not yet granted/proven for the exact fixture. Deployed consumer reports a generic502 before its friendly entry check; PR101 fixes the ordering but is not deployed.",
       "next_action": "Cursor: inspect the exact fixture person and existing owner-managed grant in native product controls, complete authorized entry if applicable, and then genuine callback, explicit linking, peer-local denial and receipt/logout tests. Do not reactivate/redeploy the existing app merely to repeat preparation.",
       "active_worker_interval_ids": [
@@ -778,7 +779,9 @@
           "record": "docs/qa/readiness-operator-tools-2026-11-30/README.md",
           "scope": "PR101 source/native fixture continuation; exact live accepted selection remains00f143a and reported application runtime8f63578. No promotion or real-provider recovery inferred."
         }
-      ]
+      ],
+      "prior_source_observation": "Proof-verified requested disposable app retained from20595397; independent review/activation/separate route not yet performed.",
+      "latest_environment_evidence": "docs/qa/readiness-operator-tools-2026-11-30/live-acceptance-boundary.json"
     },
     {
       "id": "R3.05",
@@ -1444,7 +1447,7 @@
           "date": "2026-11-30",
           "source_ref": "97c9d4d7a293e080f4a0fe8947411d591b733a50",
           "record": "docs/qa/readiness-operator-tools-2026-11-30/README.md",
-          "scope": "Fix actual late cold-input bundle deadline using only reverified public inputs shared across jobs; exact successor checks and cache-hit evidence pending. Source/runtime pins unchanged."
+          "scope": "PASS all20 head GitHub Actions checks including full5localimage audit, all native tools/IAM restore/MFA, WordPress and actual warm118-package/125-context-file revalidation. Normal merge b1ad6c4 has exact same tree. Original480second failure retained. No new publication/live selection or production acceptance."
         }
       ]
     },
@@ -2158,8 +2161,8 @@
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
       "observation": "Implemented and revalidated genuine authority/expiry/query-isolation/toolchain/retention/no-JS/rendering defects; no guard weakened.",
-      "remaining_defect": "Prior3aeb broad verify exceeded original-input bundle deadline.97c shared-cache follow-up is implemented; actual restored-input/full-build acceptance remains pending. Live admission/host gates remain open.",
-      "next_action": "Consume actual97c restored-input manifests and whole-head CI. Preserve3aeb native passes and the original failed deadline; no guard or image pin waiver.",
+      "remaining_defect": "Original3aeb cold bundle deadline failure retained;97c bounded public-input cache and entire head CI PASS, merged b1ad6c4. New-source publication and protected live consumer/host/human/operations gates remain open.",
+      "next_action": "Consume exact-main publication/audit before selecting any new consumer artifact; Cursor continues batch04 actual admission, native audit/session, delivered recovery, current provider restore and private browser acceptance. Preserve existing selected/live pins until separately authorized rollout.",
       "active_worker_interval_ids": [
         "scanner-unversioned-inventory-source8",
         "api-production-packaging-1",
@@ -2271,7 +2274,7 @@
           "date": "2026-11-30",
           "source_ref": "97c9d4d7a293e080f4a0fe8947411d591b733a50",
           "record": "docs/qa/readiness-operator-tools-2026-11-30/README.md",
-          "scope": "Fix actual late cold-input bundle deadline using only reverified public inputs shared across jobs; exact successor checks and cache-hit evidence pending. Source/runtime pins unchanged."
+          "scope": "PASS all20 head GitHub Actions checks including full5localimage audit, all native tools/IAM restore/MFA, WordPress and actual warm118-package/125-context-file revalidation. Normal merge b1ad6c4 has exact same tree. Original480second failure retained. No new publication/live selection or production acceptance."
         }
       ]
     },
@@ -2533,7 +2536,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-30T16:25:26Z",
+  "as_of": "2026-11-30T16:51:20Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -2754,7 +2757,7 @@
       "reason": "GitHub account verification required before saving; API readback still0",
       "evidence": "docs/qa/production-readiness-2026-11-28/repository-review-policy-2026-11-29.json"
     },
-    "current_execution_batch": "docs/production-readiness/cursor-batch-03.md",
+    "current_execution_batch": "docs/production-readiness/cursor-batch-04.md",
     "selected_release_batch": "docs/production-readiness/cursor-batch-02.md",
     "current_runtime_continuation_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json",
     "current_runtime_scope": "Preserve8f while completing version-matched current private-worker/browser/recovery/backup lanes; no selected00f rollout inferred.",
@@ -2770,15 +2773,20 @@
       "whole_candidate_selected": false,
       "new_live_images_selected": false,
       "cursor_batch": "cursor-batch-04.md",
-      "native_operator_result": "RUNNING successor; prior3aeb four native profiles and all six jobs pass with the same tool code.",
-      "theme_result": "RUNNING successor46461339860; prior3aeb PASS",
-      "wordpress_result": "RUNNING successor46461339878; prior3aeb PASS",
-      "broad_ci_result": "RUNNING successor46461339970",
-      "scanner_result": "Reviewed false positive through supported check action; GitGuardian check141980362375 is skipped, not an unqualified scan pass",
-      "checkpoint_at": "2026-11-30T16:25:26Z",
+      "native_operator_result": "PASS all6 jobs at exact97c run46461339810; independently retained5 native reports and cleanup.",
+      "theme_result": "PASS46461339860 at97c",
+      "wordpress_result": "PASS all10 jobs46461339878 at97c",
+      "broad_ci_result": "PASS all3 jobs46461339970 at97c; audited synthetic merge has the exact same tree.",
+      "scanner_result": "Reviewed generated-fixture false positive through supported action; current GitGuardian141998130339 is skipped, not an unqualified scan pass.",
+      "checkpoint_at": "2026-11-30T16:51:20Z",
       "prior_native_qualification_source": "3aeb1e54aaa44499745f36275f31b7a35836dc44",
       "prior_broad_ci_result": "FAIL verify input bundle deadline at final builder ICU; other IAM/private jobs pass. Original retained.",
-      "cache_qualification": "PENDING actual shared cache restore plus unconditional independent rehash and complete build"
+      "cache_qualification": "PASS actual118 warm package hits, zero acquisition attempts,125 original context file identities and2second full preparation.",
+      "merged_as": "b1ad6c412e5cccdc0f00e9143a063f094ca09b65",
+      "merged_tree": "27c27eac56b749150e4ef6391212255538c2627f",
+      "image_audit": "PASS five actual locally built images, complete coverage, zero HIGH/CRITICAL and all lower findings retained.",
+      "main_followup": "RUNNING/QUEUED after normal merge: CI46466293494/theme46466293492/WP46466293486/native46466293651; publication not accepted.",
+      "evidence": "docs/qa/readiness-operator-tools-2026-11-30/successor-ci-qualification.json"
     }
   },
   "execution_dependency_catalog": {

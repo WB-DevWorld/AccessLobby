@@ -1,0 +1,311 @@
+{
+  "contract": "accesslobby.operator-continuation-ci.v1",
+  "sourceSha": "97c9d4d7a293e080f4a0fe8947411d591b733a50",
+  "sourceTree": "27c27eac56b749150e4ef6391212255538c2627f",
+  "ciRun": 46461339970,
+  "verifyJob": 141998096523,
+  "cache": {
+    "id": 11326879286,
+    "ref": "refs/pull/101/merge",
+    "sizeBytes": 106368892,
+    "createdAt": "2026-11-30T16:29:48.908008Z",
+    "restoreStarted": "2026-11-30T16:34:24Z",
+    "restoreCompleted": "2026-11-30T16:34:26Z",
+    "preparationStarted": "2026-11-30T16:34:26Z",
+    "preparationCompleted": "2026-11-30T16:34:28Z",
+    "runtimePackages": 117,
+    "builderPackages": 1,
+    "cacheHits": 118,
+    "networkAttempts": 0,
+    "packageBytes": 45099874,
+    "contextFilesMatchedOriginal": 125,
+    "originalPinsUnchanged": true,
+    "emitterSkipped": false,
+    "containsOnlyPublicInputs": true,
+    "artifactId": 15398862771,
+    "artifactZipSha256": "cbc4f1e76b655d5285cd2acd379c5996a34262e3424b178a33668c5e9f60142f",
+    "manifest": "ci-warm-input-manifest.json",
+    "manifestSha256": "a38576d27e56d8ccf142b52a24db6e77bee9ab2bb4f177fd71a6ea2014eba1ba",
+    "manifestIsDockerAcceptance": false
+  },
+  "nativeToolRun": 46461339810,
+  "nativeToolReports": [
+    {
+      "artifactId": 15399996774,
+      "artifactSha256": "3e342750deda4551c77cfaa3b6340fea709e0fa17017d5e2b81fcc7f840e68f9",
+      "report": "native-recovery-selected-97c9d4d.json",
+      "reportSha256": "1c3c7ac88d5c1286e1d5bef1cdf13a7de4246a6dd8cfa4e0e27e68ed7b15bac6",
+      "checks": 10,
+      "passed": true,
+      "cleanupPassed": true
+    },
+    {
+      "artifactId": 15399895539,
+      "artifactSha256": "8165da70c08b28d1d56966821337e3065e88ac8a417badb3ad85b9958591858a",
+      "report": "native-activation-legacy-97c9d4d.json",
+      "reportSha256": "5dba09dd36f18fb248df444bac45606a15a3f7cf00f975678a12587a2af0459f",
+      "checks": 9,
+      "passed": true,
+      "cleanupPassed": true
+    },
+    {
+      "artifactId": 15398962351,
+      "artifactSha256": "1427676b2def5a26f0dbe240a92245b7a2cc5f8abf371ce2233331b5c65d3406",
+      "report": "native-recovery-legacy-97c9d4d.json",
+      "reportSha256": "78ed603051a5f5fd6a8bc922b5d35299a3d384c13d322924f29632b5fee944c3",
+      "checks": 10,
+      "passed": true,
+      "cleanupPassed": true
+    },
+    {
+      "artifactId": 15398801747,
+      "artifactSha256": "07cc52545fa16842238b47e58b5a3e55de8ae04c287ed1891012622ef3f9e5e6",
+      "report": "native-offhost-inspection-97c9d4d.json",
+      "reportSha256": "0bbda3d3bc7c298f0188c3161e85b3adedbb82f9aa1e804aa5021802d414fe63",
+      "checks": 19,
+      "passed": true,
+      "cleanupPassed": true
+    },
+    {
+      "artifactId": 15397643908,
+      "artifactSha256": "a4771a337779836577fbde2577d4b9150e8b2cf7ca49392e0e8f176097eccc49",
+      "report": "native-activation-selected-97c9d4d.json",
+      "reportSha256": "747d0313832e3d3c2ba2247f79fff8b6514cf3ab0b7a4244f0cba6efb584c0bf",
+      "checks": 9,
+      "passed": true,
+      "cleanupPassed": true
+    }
+  ],
+  "exactHeadChecksPending": false,
+  "wholeCiPassed": true,
+  "merged": true,
+  "selectedOrLiveReleaseChanged": false,
+  "liveChanges": false,
+  "productionReady": false,
+  "githubActionsPassed": 20,
+  "checkRuns": [
+    {
+      "id": 141998130339,
+      "name": "GitGuardian Security Checks",
+      "app": "gitguardian",
+      "status": "completed",
+      "conclusion": "skipped",
+      "detailsUrl": "https://dashboard.gitguardian.com"
+    },
+    {
+      "id": 141998096523,
+      "name": "verify",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339970/job/141998096523"
+    },
+    {
+      "id": 141998096416,
+      "name": "iam-smoke",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339970/job/141998096416"
+    },
+    {
+      "id": 141998095982,
+      "name": "native-operator (activation, selected, ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e908472...",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339810/job/141998095982"
+    },
+    {
+      "id": 141998095979,
+      "name": "native-operator (recovery, selected, ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e9084725f...",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339810/job/141998095979"
+    },
+    {
+      "id": 141998095700,
+      "name": "native-operator (recovery, legacy, ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f...",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339810/job/141998095700"
+    },
+    {
+      "id": 141998095674,
+      "name": "report-boundary",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339810/job/141998095674"
+    },
+    {
+      "id": 141998095629,
+      "name": "private-iam-console",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339970/job/141998095629"
+    },
+    {
+      "id": 141998095524,
+      "name": "native-operator (activation, legacy, ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe269830...",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339810/job/141998095524"
+    },
+    {
+      "id": 141998095479,
+      "name": "WP 6.9.12 PHP 8.3 Woo none default SSO",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339878/job/141998095479"
+    },
+    {
+      "id": 141998095392,
+      "name": "WP 7.1.5 PHP 8.4 Woo 11.3.1 default SSO",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339878/job/141998095392"
+    },
+    {
+      "id": 141998095388,
+      "name": "WP 7.1.5 PHP 8.3 Woo 11.3.1 default SSO",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339878/job/141998095388"
+    },
+    {
+      "id": 141998095376,
+      "name": "PHP 8.3 protocol and package",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339878/job/141998095376"
+    },
+    {
+      "id": 141998095341,
+      "name": "WP 7.1.1 PHP 8.4 Woo 11.1.1 kadence SSO",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339878/job/141998095341"
+    },
+    {
+      "id": 141998095247,
+      "name": "PHP 8.4 protocol and package",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339878/job/141998095247"
+    },
+    {
+      "id": 141998095223,
+      "name": "WP 7.1.4 PHP 8.4 Woo 11.2.1 default SSO",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339878/job/141998095223"
+    },
+    {
+      "id": 141998095209,
+      "name": "Representative HTTPS fixture",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339878/job/141998095209"
+    },
+    {
+      "id": 141998095113,
+      "name": "PHP 8.5 protocol and package",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339878/job/141998095113"
+    },
+    {
+      "id": 141998095002,
+      "name": "offhost-inspection",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339810/job/141998095002"
+    },
+    {
+      "id": 141998094924,
+      "name": "iam-theme",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339860/job/141998094924"
+    },
+    {
+      "id": 141998094585,
+      "name": "Windows installable ZIP",
+      "app": "github-actions",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46461339878/job/141998094585"
+    }
+  ],
+  "asOf": "2026-11-30T16:51:20Z",
+  "imageAudit": {
+    "artifactId": 15399704046,
+    "artifactZipSha256": "ca43a2b961fc441982296d54111c74837015c3c91738060a6cf68679afa335da",
+    "report": "image-audit-97c9d4d.json",
+    "reportSha256": "ae6d67bfab4ad984303198e47468e79ef13550e768c676c03e2b9a44c13217d5",
+    "imageCount": 5,
+    "highCriticalCount": 0,
+    "coverageComplete": true,
+    "databaseTimesRetained": true,
+    "allFindingsRetainedIncludingMediumAndLow": true,
+    "publicationAccepted": false,
+    "actualCheckoutCommit": "4960b4b7247ec82620c7b21fe4f1277accf078b2",
+    "actualCheckoutTree": "27c27eac56b749150e4ef6391212255538c2627f",
+    "equalToQualifiedHeadTree": true,
+    "syntheticMergeParents": [
+      "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "97c9d4d7a293e080f4a0fe8947411d591b733a50"
+    ]
+  },
+  "mergeCommit": "b1ad6c412e5cccdc0f00e9143a063f094ca09b65",
+  "mergeTree": "27c27eac56b749150e4ef6391212255538c2627f",
+  "mergeTreeEqualsQualifiedTree": true,
+  "mergedAt": "2026-11-30T16:49:20Z",
+  "postMergeIssueReconciliation": {
+    "issues": [
+      90,
+      85,
+      74,
+      76,
+      10
+    ],
+    "allReadAfterMerge": true,
+    "allRemainOpen": true,
+    "evidenceAndNextLiveGatesUpdated": true
+  },
+  "mainFollowup": {
+    "ciRun": 46466293494,
+    "themeRun": 46466293492,
+    "wordpressRun": 46466293486,
+    "nativeToolsRun": 46466293651,
+    "observed": "running or queued after source merge",
+    "exactMainOrPublicationPassed": false
+  },
+  "handoffBoundaryCorrection": {
+    "originalFailure": "stale CONSUMER_ROUTE NOT RUN predicate refused newly reported route PASS",
+    "sourceReport": "a0f7ff1d3e47bde7011284af2adbbba6ce15101d",
+    "record": "live-acceptance-boundary.json",
+    "requiresActivationAndRoutePass": true,
+    "requiresConsumerFlowFail": true,
+    "requiresFixtureAdmissionNotRun": true,
+    "requiresPrivateConsoleBlocked": true,
+    "contradictoryStatusCases": 24,
+    "noProductionGateClosed": true
+  }
+}

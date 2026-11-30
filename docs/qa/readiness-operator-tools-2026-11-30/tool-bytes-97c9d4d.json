@@ -1,0 +1,55 @@
+{
+  "contract": "accesslobby.operator-continuation-tool-bytes.v1",
+  "sourceSha": "97c9d4d7a293e080f4a0fe8947411d591b733a50",
+  "nativeQualificationRun": 46461339810,
+  "files": [
+    {
+      "path": "infra/scripts/run-reviewed-activation.mjs",
+      "bytes": 28786,
+      "sha256": "e2e76ae64c0de879e72e044c3c98a04343ffcd7b534fd722dbc3089b87d0d2f3"
+    },
+    {
+      "path": "infra/scripts/request-fixture-recovery-email.mjs",
+      "bytes": 26124,
+      "sha256": "44e0b303fb0a8b1af7965645a70dfcd3ef7a4150eb1414bbddebae3ee4a3af1f"
+    },
+    {
+      "path": "infra/operations/inspect_offhost.py",
+      "bytes": 24241,
+      "sha256": "a0d8058f3a6e4829fa9c9f30701be31e96ab46cb19b62f161601ec35993ad8b0"
+    },
+    {
+      "path": "infra/operations/ops_core.py",
+      "bytes": 9491,
+      "sha256": "28ac9a2d7e17bbe372b9a81a9697bdd9b0806221a8bdc0a676d8758471e49773"
+    },
+    {
+      "path": "infra/operations/s3_store.py",
+      "bytes": 10477,
+      "sha256": "60555fa54d1d7fbdf5128b68a92f90fdd2d99b287150849aa9689909f7a96a1a"
+    },
+    {
+      "path": "docs/runbooks/reviewed-activation-runner.md",
+      "bytes": 13531,
+      "sha256": "15aa18e668d67db3769d7ae7e183bea40a0db0908ebadd7867d68c8e2284edb1"
+    },
+    {
+      "path": "docs/runbooks/targeted-recovery-email.md",
+      "bytes": 9229,
+      "sha256": "43260992934a7fa8749f45f654ddb58897bf94d876817fb587c6a97c37207a0c"
+    },
+    {
+      "path": "docs/runbooks/offhost-object-inspection.md",
+      "bytes": 7598,
+      "sha256": "8beae71dfcd2446c3217a110dbf0b46a4a94e96b222abf6df241ab6df297c36e"
+    }
+  ],
+  "activationHelperSources": {
+    "legacy": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+    "selected": "00f143a5683b5d70073ef3c2b0badd87951b82b1"
+  },
+  "helperHashesAndCompiledCodeHashes": "docs/runbooks/reviewed-activation-runner.md",
+  "runtimeLibraryCustody": "Existing immutable API artifact supplies its installed jose/pg. Python inspection files stay together. No moving-main dependencies.",
+  "liveExecutionAccepted": false,
+  "productionReady": false
+}

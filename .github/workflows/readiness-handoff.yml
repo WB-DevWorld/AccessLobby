@@ -95,6 +95,23 @@ jobs:
           need(all({key:before[key_id][key] for key in fields} ==
                    {key:after[key_id][key] for key in fields} for key_id in before))
           verdict = read("docs/production-readiness/readiness-verdict.json")
+          live_boundary = read("docs/qa/readiness-operator-tools-2026-11-30/live-acceptance-boundary.json")
+          LIVE_REPORT = "a0f7ff1d3e47bde7011284af2adbbba6ce15101d"
+          live_report_raw = subprocess.check_output(["git", "show", LIVE_REPORT + ":CURRENT-WORK.md"], timeout=30)
+          need(live_boundary["sourceCommit"] == LIVE_REPORT
+               and live_boundary["sourcePath"] == "CURRENT-WORK.md"
+               and live_boundary["sourceFileSha256"] == hashlib.sha256(live_report_raw).hexdigest()
+               and live_boundary["activation"]["passed"] is True
+               and live_boundary["activation"]["attempt"] == 1
+               and live_boundary["activation"]["leaseCleared"] is True
+               and live_boundary["activation"]["temporaryClientAbsent"] is True
+               and live_boundary["activation"]["sqlStatusBypass"] is False
+               and live_boundary["consumer"]["httpsRoutePassed"] is True
+               and live_boundary["consumer"]["callbackStatus"] == 502
+               and live_boundary["consumer"]["localSessionEstablished"] is False
+               and live_boundary["consumer"]["admissionAccepted"] is False
+               and live_boundary["liveChangesByCoordinator"] is False
+               and live_boundary["productionReady"] is False)
           source_gates = ("RELEASE_SELECTED", "NATIVE_CI", "IMAGE_PUBLICATION", "IMAGE_AUDIT", "FINAL_REVIEW")
           source_tasks = ("R4.10", "R6.02", "R6.03")
           pending_host_gates = ("selectedHostRollout", "affectedSignedInHostJourneys",
@@ -132,8 +149,16 @@ jobs:
               need(all(decision["notYetAccepted"][key] is True for key in pending_host_gates))
               # R1 PASS is explicitly source-scoped; its live dependencies may remain
               # NOT RUN. Do not turn this into an all-task dependency completion gate.
-              need(ledger["execution_dependency_catalog"]["CONSUMER_ROUTE"]["result"] == "NOT RUN"
-                   and ledger["execution_dependency_catalog"]["PRIVATE_IAM"]["result"] == "BLOCKED")
+              # The reported HTTPS deployment passed; genuine callback/admission did not.
+              # Preserve that partial progress without accepting a signed-in journey.
+              catalog = ledger["execution_dependency_catalog"]
+              need(all(catalog[key]["result"] == "PASS"
+                   and catalog[key]["evidence_source"] == LIVE_REPORT
+                   for key in ("CONSUMER_ROUTE", "ACTIVE_FIXTURE_APP"))
+                   and catalog["FIXTURE_ADMISSION"]["result"] == "NOT RUN"
+                   and catalog["PRIVATE_IAM"]["result"] == "BLOCKED"
+                   and rows["R3.03"]["state"] == "PASS"
+                   and rows["R3.04"]["state"] == "FAIL")
               need(all(decision["liveObservation"][key]["reportedVersion"] == current["live"]["source"]
                    for key in ("live", "ready")))
               need(current["live"]["source"] == selection["reportedLive"]["source"])
@@ -164,6 +189,14 @@ jobs:
               (1, ("execution_dependency_catalog", "IMAGE_AUDIT", "evidence_source"), "0" * 40),
               (1, ("current_disposition", "current_successor", "source"), "0" * 40),
               (1, ("current_disposition", "operations_ready"), True),
+              (1, ("execution_dependency_catalog", "CONSUMER_ROUTE", "result"), "NOT RUN"),
+              (1, ("execution_dependency_catalog", "CONSUMER_ROUTE", "evidence_source"), "0" * 40),
+              (1, ("execution_dependency_catalog", "ACTIVE_FIXTURE_APP", "result"), "NOT RUN"),
+              (1, ("execution_dependency_catalog", "ACTIVE_FIXTURE_APP", "evidence_source"), "0" * 40),
+              (1, ("execution_dependency_catalog", "FIXTURE_ADMISSION", "result"), "PASS"),
+              (1, ("execution_dependency_catalog", "PRIVATE_IAM", "result"), "PASS"),
+              (1, ("tasks", next(i for i, item in enumerate(tasks["tasks"]) if item["id"] == "R3.03"), "state"), "NOT RUN"),
+              (1, ("tasks", next(i for i, item in enumerate(tasks["tasks"]) if item["id"] == "R3.04"), "state"), "PASS"),
               (2, ("stagingAccepted",), True),
               (2, ("notYetAccepted", "humanMfaAndIndependentRecovery"), False),
               (2, ("nativeRecoveryMeasurement", "productionRtoQualified"), True),
@@ -210,6 +243,7 @@ jobs:
               "passed":True,"source":SOURCE,"sourceTree":TREE,"runtimeSourceUnchanged":True,
               "operatorToolFilesVerified":45,"taskDefinitionsPreserved":60,"allClockRowsClosed":True,
               "sourceDependencyGatesConsistent":5,"sourceTaskStatesConsistent":3,
+              "reportedLiveSourceVerified":LIVE_REPORT,"routeAdmissionBoundaryConsistent":True,
               "contradictoryStatusCasesRefused":len(negative_cases) + 1,
               "hostAcceptanceNotInferred":True,"verdictClockConsistent":True,
               "projectActiveSeconds":calculated["project_active_seconds"],

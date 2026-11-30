@@ -1,0 +1,4277 @@
+{
+  "completedAt": "2026-11-30T16:47:07.399196+00:00",
+  "contract": "accesslobby.container-image-audit.v1",
+  "databases": {
+    "JavaDB": {
+      "downloadedAt": "2026-11-30T16:46:20.586919+00:00",
+      "nextUpdate": "2026-12-03T00:59:23.451295+00:00",
+      "schema": 1,
+      "sha256": "4def7d68fba1f3d1d37c308f926e184bedce6da93465d01bc9438e1019245709",
+      "updatedAt": "2026-11-30T00:59:23.451296+00:00"
+    },
+    "VulnerabilityDB": {
+      "downloadedAt": "2026-11-30T16:46:04.654706+00:00",
+      "nextUpdate": "2026-12-01T13:07:49.908136+00:00",
+      "schema": 2,
+      "sha256": "0b0ccf1e6b383f1714e95a0d707fe6629acc17ede1e5fd7900cfdf65f9823395",
+      "updatedAt": "2026-11-30T13:07:49.908137+00:00"
+    }
+  },
+  "failures": [],
+  "images": [
+    {
+      "createdAt": "2026-11-30T16:46:26.113976+00:00",
+      "databases": {
+        "JavaDB": {
+          "downloadedAt": "2026-11-30T16:46:20.586919+00:00",
+          "nextUpdate": "2026-12-03T00:59:23.451295+00:00",
+          "schema": 1,
+          "sha256": "4def7d68fba1f3d1d37c308f926e184bedce6da93465d01bc9438e1019245709",
+          "updatedAt": "2026-11-30T00:59:23.451296+00:00"
+        },
+        "VulnerabilityDB": {
+          "downloadedAt": "2026-11-30T16:46:04.654706+00:00",
+          "nextUpdate": "2026-12-01T13:07:49.908136+00:00",
+          "schema": 2,
+          "sha256": "0b0ccf1e6b383f1714e95a0d707fe6629acc17ede1e5fd7900cfdf65f9823395",
+          "updatedAt": "2026-11-30T13:07:49.908137+00:00"
+        }
+      },
+      "highCriticalCount": 0,
+      "imageId": "sha256:69ed1ab1ee01348dfea2d4ddbbf08b64838233fcc907e1a2445b1100737d97b5",
+      "languagePackageCount": 114,
+      "os": {
+        "family": "alpine",
+        "version": "3.24.4"
+      },
+      "osPackageCount": 19,
+      "results": [
+        {
+          "class": "os-pkgs",
+          "packages": [
+            {
+              "name": "alpine-baselayout",
+              "version": "3.7.2-r1"
+            },
+            {
+              "name": "alpine-baselayout-data",
+              "version": "3.7.2-r1"
+            },
+            {
+              "name": "alpine-keys",
+              "version": "2.6-r0"
+            },
+            {
+              "name": "alpine-release",
+              "version": "3.24.4-r0"
+            },
+            {
+              "name": "apk-tools",
+              "version": "3.0.9-r0"
+            },
+            {
+              "name": "busybox",
+              "version": "1.37.0-r31"
+            },
+            {
+              "name": "busybox-binsh",
+              "version": "1.37.0-r31"
+            },
+            {
+              "name": "ca-certificates-bundle",
+              "version": "20261020-r0"
+            },
+            {
+              "name": "libapk",
+              "version": "3.0.9-r0"
+            },
+            {
+              "name": "libatomic",
+              "version": "15.2.0-r5"
+            },
+            {
+              "name": "libcrypto3",
+              "version": "3.5.9-r0"
+            },
+            {
+              "name": "libgcc",
+              "version": "15.2.0-r5"
+            },
+            {
+              "name": "libssl3",
+              "version": "3.5.9-r0"
+            },
+            {
+              "name": "libstdc++",
+              "version": "15.2.0-r5"
+            },
+            {
+              "name": "musl",
+              "version": "1.2.6-r3"
+            },
+            {
+              "name": "musl-utils",
+              "version": "1.2.6-r3"
+            },
+            {
+              "name": "scanelf",
+              "version": "1.3.9-r1"
+            },
+            {
+              "name": "ssl_client",
+              "version": "1.37.0-r31"
+            },
+            {
+              "name": "zlib",
+              "version": "1.3.2-r1"
+            }
+          ],
+          "type": "alpine",
+          "unknownVersionPackageCount": 0,
+          "vulnerabilities": [
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-107496",
+              "installedVersion": "3.5.9-r0",
+              "package": "libcrypto3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-107496",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-95691",
+              "installedVersion": "3.5.9-r0",
+              "package": "libcrypto3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95691",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-95692",
+              "installedVersion": "3.5.9-r0",
+              "package": "libcrypto3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95692",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-88822",
+              "installedVersion": "3.5.9-r0",
+              "package": "libcrypto3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88822",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-88823",
+              "installedVersion": "3.5.9-r0",
+              "package": "libcrypto3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88823",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-107496",
+              "installedVersion": "3.5.9-r0",
+              "package": "libssl3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-107496",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-95691",
+              "installedVersion": "3.5.9-r0",
+              "package": "libssl3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95691",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-95692",
+              "installedVersion": "3.5.9-r0",
+              "package": "libssl3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95692",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-88822",
+              "installedVersion": "3.5.9-r0",
+              "package": "libssl3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88822",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-88823",
+              "installedVersion": "3.5.9-r0",
+              "package": "libssl3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88823",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "1.4-r0",
+              "id": "CVE-2026-4738",
+              "installedVersion": "1.3.2-r1",
+              "package": "zlib",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-4738",
+              "severity": "MEDIUM"
+            }
+          ]
+        },
+        {
+          "class": "lang-pkgs",
+          "packages": [
+            {
+              "name": "@accesslobby/api",
+              "version": "0.1.0"
+            },
+            {
+              "name": "@borewit/text-codec",
+              "version": "0.2.2"
+            },
+            {
+              "name": "@borewit/text-codec",
+              "version": "0.2.3"
+            },
+            {
+              "name": "@lukeed/csprng",
+              "version": "1.1.0"
+            },
+            {
+              "name": "@nestjs/common",
+              "version": "12.6.0"
+            },
+            {
+              "name": "@nestjs/core",
+              "version": "12.6.0"
+            },
+            {
+              "name": "@nestjs/platform-express",
+              "version": "12.6.0"
+            },
+            {
+              "name": "@standard-schema/spec",
+              "version": "1.1.0"
+            },
+            {
+              "name": "@tokenizer/inflate",
+              "version": "0.6.1"
+            },
+            {
+              "name": "@tokenizer/token",
+              "version": "0.3.0"
+            },
+            {
+              "name": "accepts",
+              "version": "2.0.0"
+            },
+            {
+              "name": "append-field",
+              "version": "1.0.0"
+            },
+            {
+              "name": "body-parser",
+              "version": "2.4.0"
+            },
+            {
+              "name": "busboy",
+              "version": "1.6.0"
+            },
+            {
+              "name": "bytes",
+              "version": "3.1.2"
+            },
+            {
+              "name": "call-bind-apply-helpers",
+              "version": "1.0.2"
+            },
+            {
+              "name": "call-bound",
+              "version": "1.0.4"
+            },
+            {
+              "name": "content-disposition",
+              "version": "2.0.1"
+            },
+            {
+              "name": "content-type",
+              "version": "2.1.0"
+            },
+            {
+              "name": "cookie",
+              "version": "0.7.2"
+            },
+            {
+              "name": "cookie-signature",
+              "version": "1.2.2"
+            },
+            {
+              "name": "cors",
+              "version": "2.8.6"
+            },
+            {
+              "name": "debug",
+              "version": "4.4.3"
+            },
+            {
+              "name": "depd",
+              "version": "2.0.0"
+            },
+            {
+              "name": "dunder-proto",
+              "version": "1.0.1"
+            },
+            {
+              "name": "ee-first",
+              "version": "1.1.1"
+            },
+            {
+              "name": "encodeurl",
+              "version": "2.0.0"
+            },
+            {
+              "name": "es-define-property",
+              "version": "1.0.1"
+            },
+            {
+              "name": "es-errors",
+              "version": "1.3.0"
+            },
+            {
+              "name": "es-object-atoms",
+              "version": "1.1.2"
+            },
+            {
+              "name": "escape-html",
+              "version": "1.0.3"
+            },
+            {
+              "name": "etag",
+              "version": "1.8.1"
+            },
+            {
+              "name": "express",
+              "version": "5.3.0"
+            },
+            {
+              "name": "fast-safe-stringify",
+              "version": "2.1.1"
+            },
+            {
+              "name": "file-type",
+              "version": "22.3.0"
+            },
+            {
+              "name": "finalhandler",
+              "version": "2.1.1"
+            },
+            {
+              "name": "forwarded",
+              "version": "0.2.0"
+            },
+            {
+              "name": "fresh",
+              "version": "2.0.0"
+            },
+            {
+              "name": "function-bind",
+              "version": "1.1.2"
+            },
+            {
+              "name": "get-intrinsic",
+              "version": "1.3.0"
+            },
+            {
+              "name": "get-proto",
+              "version": "1.0.1"
+            },
+            {
+              "name": "gopd",
+              "version": "1.2.0"
+            },
+            {
+              "name": "has-symbols",
+              "version": "1.1.0"
+            },
+            {
+              "name": "hasown",
+              "version": "2.0.4"
+            },
+            {
+              "name": "http-errors",
+              "version": "2.0.1"
+            },
+            {
+              "name": "iconv-lite",
+              "version": "0.7.3"
+            },
+            {
+              "name": "ieee754",
+              "version": "1.2.1"
+            },
+            {
+              "name": "inherits",
+              "version": "2.0.4"
+            },
+            {
+              "name": "ipaddr.js",
+              "version": "1.9.1"
+            },
+            {
+              "name": "is-promise",
+              "version": "4.0.0"
+            },
+            {
+              "name": "iterare",
+              "version": "1.2.1"
+            },
+            {
+              "name": "jose",
+              "version": "6.2.12"
+            },
+            {
+              "name": "load-esm",
+              "version": "1.0.3"
+            },
+            {
+              "name": "math-intrinsics",
+              "version": "1.1.0"
+            },
+            {
+              "name": "media-typer",
+              "version": "0.3.0"
+            },
+            {
+              "name": "media-typer",
+              "version": "1.1.1"
+            },
+            {
+              "name": "merge-descriptors",
+              "version": "2.0.0"
+            },
+            {
+              "name": "mime-db",
+              "version": "1.52.0"
+            },
+            {
+              "name": "mime-db",
+              "version": "1.54.0"
+            },
+            {
+              "name": "mime-types",
+              "version": "2.1.35"
+            },
+            {
+              "name": "mime-types",
+              "version": "3.0.2"
+            },
+            {
+              "name": "ms",
+              "version": "2.1.3"
+            },
+            {
+              "name": "multer",
+              "version": "2.5.0"
+            },
+            {
+              "name": "negotiator",
+              "version": "1.1.0"
+            },
+            {
+              "name": "object-assign",
+              "version": "4.1.1"
+            },
+            {
+              "name": "object-inspect",
+              "version": "1.13.4"
+            },
+            {
+              "name": "on-finished",
+              "version": "2.4.1"
+            },
+            {
+              "name": "once",
+              "version": "1.4.0"
+            },
+            {
+              "name": "parseurl",
+              "version": "1.3.3"
+            },
+            {
+              "name": "path-to-regexp",
+              "version": "8.4.2"
+            },
+            {
+              "name": "pg",
+              "version": "8.16.3"
+            },
+            {
+              "name": "pg-cloudflare",
+              "version": "1.4.0"
+            },
+            {
+              "name": "pg-connection-string",
+              "version": "2.14.0"
+            },
+            {
+              "name": "pg-int8",
+              "version": "1.0.1"
+            },
+            {
+              "name": "pg-pool",
+              "version": "3.14.0"
+            },
+            {
+              "name": "pg-protocol",
+              "version": "1.16.0"
+            },
+            {
+              "name": "pg-types",
+              "version": "2.2.0"
+            },
+            {
+              "name": "pgpass",
+              "version": "1.0.5"
+            },
+            {
+              "name": "postgres-array",
+              "version": "2.0.0"
+            },
+            {
+              "name": "postgres-bytea",
+              "version": "1.0.1"
+            },
+            {
+              "name": "postgres-date",
+              "version": "1.0.7"
+            },
+            {
+              "name": "postgres-interval",
+              "version": "1.2.0"
+            },
+            {
+              "name": "proxy-addr",
+              "version": "2.0.8"
+            },
+            {
+              "name": "qs",
+              "version": "6.17.1"
+            },
+            {
+              "name": "range-parser",
+              "version": "1.3.0"
+            },
+            {
+              "name": "raw-body",
+              "version": "3.0.2"
+            },
+            {
+              "name": "reflect-metadata",
+              "version": "0.2.2"
+            },
+            {
+              "name": "router",
+              "version": "2.2.0"
+            },
+            {
+              "name": "rxjs",
+              "version": "7.8.2"
+            },
+            {
+              "name": "safer-buffer",
+              "version": "2.1.2"
+            },
+            {
+              "name": "send",
+              "version": "1.2.1"
+            },
+            {
+              "name": "serve-static",
+              "version": "2.2.1"
+            },
+            {
+              "name": "setprototypeof",
+              "version": "1.2.0"
+            },
+            {
+              "name": "side-channel",
+              "version": "1.1.1"
+            },
+            {
+              "name": "side-channel-list",
+              "version": "1.0.1"
+            },
+            {
+              "name": "side-channel-map",
+              "version": "1.0.1"
+            },
+            {
+              "name": "side-channel-weakmap",
+              "version": "1.0.2"
+            },
+            {
+              "name": "split2",
+              "version": "4.2.0"
+            },
+            {
+              "name": "statuses",
+              "version": "2.0.2"
+            },
+            {
+              "name": "streamsearch",
+              "version": "1.1.0"
+            },
+            {
+              "name": "strtok3",
+              "version": "10.8.0"
+            },
+            {
+              "name": "toidentifier",
+              "version": "1.0.1"
+            },
+            {
+              "name": "token-types",
+              "version": "6.1.2"
+            },
+            {
+              "name": "token-types",
+              "version": "6.2.0"
+            },
+            {
+              "name": "tslib",
+              "version": "2.8.1"
+            },
+            {
+              "name": "tslib",
+              "version": "2.9.1"
+            },
+            {
+              "name": "type-is",
+              "version": "1.6.18"
+            },
+            {
+              "name": "type-is",
+              "version": "2.1.0"
+            },
+            {
+              "name": "uid",
+              "version": "2.0.2"
+            },
+            {
+              "name": "uint8array-extras",
+              "version": "1.6.0"
+            },
+            {
+              "name": "unpipe",
+              "version": "1.0.0"
+            },
+            {
+              "name": "vary",
+              "version": "1.1.2"
+            },
+            {
+              "name": "wrappy",
+              "version": "1.0.2"
+            },
+            {
+              "name": "xtend",
+              "version": "4.0.2"
+            }
+          ],
+          "type": "node-pkg",
+          "unknownVersionPackageCount": 0,
+          "vulnerabilities": []
+        }
+      ],
+      "role": "api",
+      "runtime": {
+        "imageId": "sha256:69ed1ab1ee01348dfea2d4ddbbf08b64838233fcc907e1a2445b1100737d97b5",
+        "name": "node",
+        "network": "none",
+        "readOnly": true,
+        "version": "24.22.3"
+      },
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true
+    },
+    {
+      "createdAt": "2026-11-30T16:46:33.502746+00:00",
+      "databases": {
+        "JavaDB": {
+          "downloadedAt": "2026-11-30T16:46:20.586919+00:00",
+          "nextUpdate": "2026-12-03T00:59:23.451295+00:00",
+          "schema": 1,
+          "sha256": "4def7d68fba1f3d1d37c308f926e184bedce6da93465d01bc9438e1019245709",
+          "updatedAt": "2026-11-30T00:59:23.451296+00:00"
+        },
+        "VulnerabilityDB": {
+          "downloadedAt": "2026-11-30T16:46:04.654706+00:00",
+          "nextUpdate": "2026-12-01T13:07:49.908136+00:00",
+          "schema": 2,
+          "sha256": "0b0ccf1e6b383f1714e95a0d707fe6629acc17ede1e5fd7900cfdf65f9823395",
+          "updatedAt": "2026-11-30T13:07:49.908137+00:00"
+        }
+      },
+      "highCriticalCount": 0,
+      "imageId": "sha256:4c46a29741e636863dc4afffb27cd4976062bf72b61db5fb9f56157b3a36ee1c",
+      "languagePackageCount": 19,
+      "os": {
+        "family": "alpine",
+        "version": "3.24.4"
+      },
+      "osPackageCount": 19,
+      "results": [
+        {
+          "class": "os-pkgs",
+          "packages": [
+            {
+              "name": "alpine-baselayout",
+              "version": "3.7.2-r1"
+            },
+            {
+              "name": "alpine-baselayout-data",
+              "version": "3.7.2-r1"
+            },
+            {
+              "name": "alpine-keys",
+              "version": "2.6-r0"
+            },
+            {
+              "name": "alpine-release",
+              "version": "3.24.4-r0"
+            },
+            {
+              "name": "apk-tools",
+              "version": "3.0.9-r0"
+            },
+            {
+              "name": "busybox",
+              "version": "1.37.0-r31"
+            },
+            {
+              "name": "busybox-binsh",
+              "version": "1.37.0-r31"
+            },
+            {
+              "name": "ca-certificates-bundle",
+              "version": "20261020-r0"
+            },
+            {
+              "name": "libapk",
+              "version": "3.0.9-r0"
+            },
+            {
+              "name": "libatomic",
+              "version": "15.2.0-r5"
+            },
+            {
+              "name": "libcrypto3",
+              "version": "3.5.9-r0"
+            },
+            {
+              "name": "libgcc",
+              "version": "15.2.0-r5"
+            },
+            {
+              "name": "libssl3",
+              "version": "3.5.9-r0"
+            },
+            {
+              "name": "libstdc++",
+              "version": "15.2.0-r5"
+            },
+            {
+              "name": "musl",
+              "version": "1.2.6-r3"
+            },
+            {
+              "name": "musl-utils",
+              "version": "1.2.6-r3"
+            },
+            {
+              "name": "scanelf",
+              "version": "1.3.9-r1"
+            },
+            {
+              "name": "ssl_client",
+              "version": "1.37.0-r31"
+            },
+            {
+              "name": "zlib",
+              "version": "1.3.2-r1"
+            }
+          ],
+          "type": "alpine",
+          "unknownVersionPackageCount": 0,
+          "vulnerabilities": [
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-107496",
+              "installedVersion": "3.5.9-r0",
+              "package": "libcrypto3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-107496",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-95691",
+              "installedVersion": "3.5.9-r0",
+              "package": "libcrypto3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95691",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-95692",
+              "installedVersion": "3.5.9-r0",
+              "package": "libcrypto3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95692",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-88822",
+              "installedVersion": "3.5.9-r0",
+              "package": "libcrypto3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88822",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-88823",
+              "installedVersion": "3.5.9-r0",
+              "package": "libcrypto3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88823",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-107496",
+              "installedVersion": "3.5.9-r0",
+              "package": "libssl3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-107496",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-95691",
+              "installedVersion": "3.5.9-r0",
+              "package": "libssl3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95691",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-95692",
+              "installedVersion": "3.5.9-r0",
+              "package": "libssl3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95692",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-88822",
+              "installedVersion": "3.5.9-r0",
+              "package": "libssl3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88822",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-88823",
+              "installedVersion": "3.5.9-r0",
+              "package": "libssl3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88823",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "1.4-r0",
+              "id": "CVE-2026-4738",
+              "installedVersion": "1.3.2-r1",
+              "package": "zlib",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-4738",
+              "severity": "MEDIUM"
+            }
+          ]
+        },
+        {
+          "class": "lang-pkgs",
+          "packages": [
+            {
+              "name": "@accesslobby/web",
+              "version": "0.1.0"
+            },
+            {
+              "name": "@edge-runtime/cookies",
+              "version": "6.0.0"
+            },
+            {
+              "name": "@edge-runtime/ponyfill",
+              "version": "4.0.0"
+            },
+            {
+              "name": "@edge-runtime/primitives",
+              "version": "6.0.0"
+            },
+            {
+              "name": "@img/colour",
+              "version": "1.1.0"
+            },
+            {
+              "name": "@img/sharp-libvips-linuxmusl-x64",
+              "version": "1.3.4"
+            },
+            {
+              "name": "@img/sharp-linuxmusl-x64",
+              "version": "0.35.5"
+            },
+            {
+              "name": "@next/env",
+              "version": "16.4.6"
+            },
+            {
+              "name": "@swc/helpers",
+              "version": "0.5.23"
+            },
+            {
+              "name": "client-only",
+              "version": "0.0.1"
+            },
+            {
+              "name": "detect-libc",
+              "version": "2.1.2"
+            },
+            {
+              "name": "next",
+              "version": "16.4.6"
+            },
+            {
+              "name": "react",
+              "version": "19.2.0"
+            },
+            {
+              "name": "react-dom",
+              "version": "19.2.0"
+            },
+            {
+              "name": "react-is",
+              "version": "19.3.0-canary-278794d7-20261002"
+            },
+            {
+              "name": "regenerator-runtime",
+              "version": "0.13.4"
+            },
+            {
+              "name": "semver",
+              "version": "7.8.5"
+            },
+            {
+              "name": "sharp",
+              "version": "0.35.5"
+            },
+            {
+              "name": "styled-jsx",
+              "version": "5.1.6"
+            }
+          ],
+          "type": "node-pkg",
+          "unknownVersionPackageCount": 0,
+          "vulnerabilities": []
+        }
+      ],
+      "role": "web",
+      "runtime": {
+        "imageId": "sha256:4c46a29741e636863dc4afffb27cd4976062bf72b61db5fb9f56157b3a36ee1c",
+        "name": "node",
+        "network": "none",
+        "readOnly": true,
+        "version": "24.22.3"
+      },
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true
+    },
+    {
+      "createdAt": "2026-11-30T16:46:52.649082+00:00",
+      "databases": {
+        "JavaDB": {
+          "downloadedAt": "2026-11-30T16:46:20.586919+00:00",
+          "nextUpdate": "2026-12-03T00:59:23.451295+00:00",
+          "schema": 1,
+          "sha256": "4def7d68fba1f3d1d37c308f926e184bedce6da93465d01bc9438e1019245709",
+          "updatedAt": "2026-11-30T00:59:23.451296+00:00"
+        },
+        "VulnerabilityDB": {
+          "downloadedAt": "2026-11-30T16:46:04.654706+00:00",
+          "nextUpdate": "2026-12-01T13:07:49.908136+00:00",
+          "schema": 2,
+          "sha256": "0b0ccf1e6b383f1714e95a0d707fe6629acc17ede1e5fd7900cfdf65f9823395",
+          "updatedAt": "2026-11-30T13:07:49.908137+00:00"
+        }
+      },
+      "highCriticalCount": 0,
+      "imageId": "sha256:7050e9feb5802051132a3f6210308a2e5b0c90185bbc808d25c8aff6375a6d79",
+      "languagePackageCount": 515,
+      "os": {
+        "family": "ubuntu",
+        "version": "24.04"
+      },
+      "osPackageCount": 117,
+      "results": [
+        {
+          "class": "os-pkgs",
+          "packages": [
+            {
+              "name": "apt",
+              "version": "2.8.4ubuntu0.1"
+            },
+            {
+              "name": "base-files",
+              "version": "13ubuntu10.5"
+            },
+            {
+              "name": "base-passwd",
+              "version": "3.6.3build1"
+            },
+            {
+              "name": "bash",
+              "version": "5.2.21"
+            },
+            {
+              "name": "bsdutils",
+              "version": "2.39.3"
+            },
+            {
+              "name": "ca-certificates",
+              "version": "20260816ubuntu0.24.04.2"
+            },
+            {
+              "name": "coreutils",
+              "version": "9.4"
+            },
+            {
+              "name": "dash",
+              "version": "0.5.12"
+            },
+            {
+              "name": "debconf",
+              "version": "1.5.86ubuntu1"
+            },
+            {
+              "name": "debianutils",
+              "version": "5.17build1"
+            },
+            {
+              "name": "diffutils",
+              "version": "3.10"
+            },
+            {
+              "name": "dpkg",
+              "version": "1.22.6ubuntu6.6"
+            },
+            {
+              "name": "e2fsprogs",
+              "version": "1.47.0"
+            },
+            {
+              "name": "findutils",
+              "version": "4.9.0"
+            },
+            {
+              "name": "fontconfig",
+              "version": "2.15.0"
+            },
+            {
+              "name": "fontconfig-config",
+              "version": "2.15.0"
+            },
+            {
+              "name": "fonts-dejavu-core",
+              "version": "2.37"
+            },
+            {
+              "name": "fonts-dejavu-mono",
+              "version": "2.37"
+            },
+            {
+              "name": "gcc-14-base",
+              "version": "14.2.0"
+            },
+            {
+              "name": "gpgv",
+              "version": "2.4.4"
+            },
+            {
+              "name": "grep",
+              "version": "3.11"
+            },
+            {
+              "name": "gzip",
+              "version": "1.12"
+            },
+            {
+              "name": "hostname",
+              "version": "3.23+nmu2ubuntu2"
+            },
+            {
+              "name": "init-system-helpers",
+              "version": "1.66ubuntu1"
+            },
+            {
+              "name": "libacl1",
+              "version": "2.3.2"
+            },
+            {
+              "name": "libapt-pkg6.0t64",
+              "version": "2.8.4ubuntu0.1"
+            },
+            {
+              "name": "libasound2-data",
+              "version": "1.2.11"
+            },
+            {
+              "name": "libasound2t64",
+              "version": "1.2.11"
+            },
+            {
+              "name": "libassuan0",
+              "version": "2.5.6"
+            },
+            {
+              "name": "libattr1",
+              "version": "2.5.2"
+            },
+            {
+              "name": "libaudit-common",
+              "version": "3.1.2"
+            },
+            {
+              "name": "libaudit1",
+              "version": "3.1.2"
+            },
+            {
+              "name": "libblkid1",
+              "version": "2.39.3"
+            },
+            {
+              "name": "libbrotli1",
+              "version": "1.1.0"
+            },
+            {
+              "name": "libbsd0",
+              "version": "0.12.1"
+            },
+            {
+              "name": "libbz2-1.0",
+              "version": "1.0.8"
+            },
+            {
+              "name": "libc-bin",
+              "version": "2.39"
+            },
+            {
+              "name": "libc6",
+              "version": "2.39"
+            },
+            {
+              "name": "libcap-ng0",
+              "version": "0.8.4"
+            },
+            {
+              "name": "libcap2",
+              "version": "2.66"
+            },
+            {
+              "name": "libcom-err2",
+              "version": "1.47.0"
+            },
+            {
+              "name": "libcrypt1",
+              "version": "4.4.36"
+            },
+            {
+              "name": "libdb5.3t64",
+              "version": "5.3.28+dfsg2"
+            },
+            {
+              "name": "libdebconfclient0",
+              "version": "0.271ubuntu3"
+            },
+            {
+              "name": "libexpat1",
+              "version": "2.6.1"
+            },
+            {
+              "name": "libext2fs2t64",
+              "version": "1.47.0"
+            },
+            {
+              "name": "libffi8",
+              "version": "3.4.6"
+            },
+            {
+              "name": "libfontconfig1",
+              "version": "2.15.0"
+            },
+            {
+              "name": "libfreetype6",
+              "version": "2.13.2+dfsg"
+            },
+            {
+              "name": "libgcc-s1",
+              "version": "14.2.0"
+            },
+            {
+              "name": "libgcrypt20",
+              "version": "1.10.3"
+            },
+            {
+              "name": "libgmp10",
+              "version": "6.3.0+dfsg"
+            },
+            {
+              "name": "libgnutls30t64",
+              "version": "3.8.3"
+            },
+            {
+              "name": "libgpg-error0",
+              "version": "1.47"
+            },
+            {
+              "name": "libhogweed6t64",
+              "version": "3.9.1"
+            },
+            {
+              "name": "libidn2-0",
+              "version": "2.3.7"
+            },
+            {
+              "name": "liblz4-1",
+              "version": "1.9.4"
+            },
+            {
+              "name": "liblzma5",
+              "version": "5.6.1+really5.4.5"
+            },
+            {
+              "name": "libmd0",
+              "version": "1.1.0"
+            },
+            {
+              "name": "libmount1",
+              "version": "2.39.3"
+            },
+            {
+              "name": "libncursesw6",
+              "version": "6.4+20240113"
+            },
+            {
+              "name": "libnettle8t64",
+              "version": "3.9.1"
+            },
+            {
+              "name": "libnpth0t64",
+              "version": "1.6"
+            },
+            {
+              "name": "libp11-kit0",
+              "version": "0.25.3"
+            },
+            {
+              "name": "libpam-modules",
+              "version": "1.5.3"
+            },
+            {
+              "name": "libpam-modules-bin",
+              "version": "1.5.3"
+            },
+            {
+              "name": "libpam-runtime",
+              "version": "1.5.3"
+            },
+            {
+              "name": "libpam0g",
+              "version": "1.5.3"
+            },
+            {
+              "name": "libpcre2-8-0",
+              "version": "10.42"
+            },
+            {
+              "name": "libpng16-16t64",
+              "version": "1.6.43"
+            },
+            {
+              "name": "libproc2-0",
+              "version": "4.0.4"
+            },
+            {
+              "name": "libseccomp2",
+              "version": "2.5.5"
+            },
+            {
+              "name": "libselinux1",
+              "version": "3.5"
+            },
+            {
+              "name": "libsemanage-common",
+              "version": "3.5"
+            },
+            {
+              "name": "libsemanage2",
+              "version": "3.5"
+            },
+            {
+              "name": "libsepol2",
+              "version": "3.5"
+            },
+            {
+              "name": "libsmartcols1",
+              "version": "2.39.3"
+            },
+            {
+              "name": "libss2",
+              "version": "1.47.0"
+            },
+            {
+              "name": "libssl3t64",
+              "version": "3.0.13"
+            },
+            {
+              "name": "libstdc++6",
+              "version": "14.2.0"
+            },
+            {
+              "name": "libsystemd0",
+              "version": "255.4"
+            },
+            {
+              "name": "libtasn1-6",
+              "version": "4.19.0"
+            },
+            {
+              "name": "libtinfo6",
+              "version": "6.4+20240113"
+            },
+            {
+              "name": "libudev1",
+              "version": "255.4"
+            },
+            {
+              "name": "libunistring5",
+              "version": "1.1"
+            },
+            {
+              "name": "libuuid1",
+              "version": "2.39.3"
+            },
+            {
+              "name": "libx11-6",
+              "version": "1.8.7"
+            },
+            {
+              "name": "libx11-data",
+              "version": "1.8.7"
+            },
+            {
+              "name": "libxau6",
+              "version": "1.0.9"
+            },
+            {
+              "name": "libxcb1",
+              "version": "1.15"
+            },
+            {
+              "name": "libxdmcp6",
+              "version": "1.1.3"
+            },
+            {
+              "name": "libxext6",
+              "version": "1.3.4"
+            },
+            {
+              "name": "libxi6",
+              "version": "1.8.1"
+            },
+            {
+              "name": "libxrender1",
+              "version": "0.9.10"
+            },
+            {
+              "name": "libxtst6",
+              "version": "1.2.3"
+            },
+            {
+              "name": "libxxhash0",
+              "version": "0.8.2"
+            },
+            {
+              "name": "libzstd1",
+              "version": "1.5.5+dfsg2"
+            },
+            {
+              "name": "login",
+              "version": "4.13+dfsg1"
+            },
+            {
+              "name": "logsave",
+              "version": "1.47.0"
+            },
+            {
+              "name": "mawk",
+              "version": "1.3.4.20240123"
+            },
+            {
+              "name": "mount",
+              "version": "2.39.3"
+            },
+            {
+              "name": "ncurses-base",
+              "version": "6.4+20240113"
+            },
+            {
+              "name": "ncurses-bin",
+              "version": "6.4+20240113"
+            },
+            {
+              "name": "openssl",
+              "version": "3.0.13"
+            },
+            {
+              "name": "passwd",
+              "version": "4.13+dfsg1"
+            },
+            {
+              "name": "perl-base",
+              "version": "5.38.2"
+            },
+            {
+              "name": "procps",
+              "version": "4.0.4"
+            },
+            {
+              "name": "sed",
+              "version": "4.9"
+            },
+            {
+              "name": "sensible-utils",
+              "version": "0.0.22"
+            },
+            {
+              "name": "sysvinit-utils",
+              "version": "3.08"
+            },
+            {
+              "name": "tar",
+              "version": "1.35+dfsg"
+            },
+            {
+              "name": "tzdata",
+              "version": "2026f"
+            },
+            {
+              "name": "ubuntu-keyring",
+              "version": "2023.11.28.1"
+            },
+            {
+              "name": "unminimize",
+              "version": "0.2.1"
+            },
+            {
+              "name": "util-linux",
+              "version": "2.39.3"
+            },
+            {
+              "name": "x11-common",
+              "version": "7.7+23ubuntu3"
+            },
+            {
+              "name": "zlib1g",
+              "version": "1.3.dfsg"
+            }
+          ],
+          "type": "ubuntu",
+          "unknownVersionPackageCount": 0,
+          "vulnerabilities": [
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-76642",
+              "installedVersion": "1:2.39.3-9ubuntu6.6",
+              "package": "bsdutils",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-76642",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-102473",
+              "installedVersion": "0.5.12-6ubuntu5",
+              "package": "dash",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-102473",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-102474",
+              "installedVersion": "0.5.12-6ubuntu5",
+              "package": "dash",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-102474",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-105712",
+              "installedVersion": "2.4.4-2ubuntu17.6",
+              "package": "gpgv",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-105712",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-76642",
+              "installedVersion": "2.39.3-9ubuntu6.6",
+              "package": "libblkid1",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-76642",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2025-66382",
+              "installedVersion": "2.6.1-2ubuntu0.7",
+              "package": "libexpat1",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2025-66382",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-67693",
+              "installedVersion": "3.8.3-1.1ubuntu3.6",
+              "package": "libgnutls30t64",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-67693",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-88647",
+              "installedVersion": "3.8.3-1.1ubuntu3.6",
+              "package": "libgnutls30t64",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88647",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-88648",
+              "installedVersion": "3.8.3-1.1ubuntu3.6",
+              "package": "libgnutls30t64",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88648",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-95184",
+              "installedVersion": "3.8.3-1.1ubuntu3.6",
+              "package": "libgnutls30t64",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95184",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-95210",
+              "installedVersion": "3.8.3-1.1ubuntu3.6",
+              "package": "libgnutls30t64",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95210",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-76642",
+              "installedVersion": "2.39.3-9ubuntu6.6",
+              "package": "libmount1",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-76642",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-76642",
+              "installedVersion": "2.39.3-9ubuntu6.6",
+              "package": "libsmartcols1",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-76642",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-121876",
+              "installedVersion": "255.4-1ubuntu8.19",
+              "package": "libsystemd0",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-121876",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-40228",
+              "installedVersion": "255.4-1ubuntu8.19",
+              "package": "libsystemd0",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-40228",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-121876",
+              "installedVersion": "255.4-1ubuntu8.19",
+              "package": "libudev1",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-121876",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-40228",
+              "installedVersion": "255.4-1ubuntu8.19",
+              "package": "libudev1",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-40228",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-76642",
+              "installedVersion": "2.39.3-9ubuntu6.6",
+              "package": "libuuid1",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-76642",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-93541",
+              "installedVersion": "2:1.8.1-1ubuntu0.1",
+              "package": "libxi6",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-93541",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-93544",
+              "installedVersion": "2:1.8.1-1ubuntu0.1",
+              "package": "libxi6",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-93544",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-93545",
+              "installedVersion": "2:1.8.1-1ubuntu0.1",
+              "package": "libxi6",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-93545",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-94281",
+              "installedVersion": "2:1.8.1-1ubuntu0.1",
+              "package": "libxi6",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-94281",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-94282",
+              "installedVersion": "2:1.8.1-1ubuntu0.1",
+              "package": "libxi6",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-94282",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-109088",
+              "installedVersion": "2:1.2.3-1.1ubuntu0.1",
+              "package": "libxtst6",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-109088",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2024-56433",
+              "installedVersion": "1:4.13+dfsg1-4ubuntu3.2",
+              "package": "login",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2024-56433",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-76642",
+              "installedVersion": "2.39.3-9ubuntu6.6",
+              "package": "mount",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-76642",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2024-56433",
+              "installedVersion": "1:4.13+dfsg1-4ubuntu3.2",
+              "package": "passwd",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2024-56433",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-18477",
+              "installedVersion": "1.35+dfsg-3ubuntu0.4",
+              "package": "tar",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-18477",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-18508",
+              "installedVersion": "1.35+dfsg-3ubuntu0.4",
+              "package": "tar",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-18508",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "",
+              "id": "CVE-2026-76642",
+              "installedVersion": "2.39.3-9ubuntu6.6",
+              "package": "util-linux",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-76642",
+              "severity": "MEDIUM"
+            }
+          ]
+        },
+        {
+          "class": "lang-pkgs",
+          "packages": [
+            {
+              "name": "com.apicatalog:titanium-json-ld",
+              "version": "1.3.3"
+            },
+            {
+              "name": "com.fasterxml.jackson.core:jackson-annotations",
+              "version": "2.21"
+            },
+            {
+              "name": "com.fasterxml.jackson.core:jackson-core",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml.jackson.core:jackson-core",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml.jackson.core:jackson-databind",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml.jackson.core:jackson-databind",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml.jackson.dataformat:jackson-dataformat-cbor",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml.jackson.dataformat:jackson-dataformat-cbor",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml.jackson.dataformat:jackson-dataformat-yaml",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml.jackson.dataformat:jackson-dataformat-yaml",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml.jackson.datatype:jackson-datatype-jdk8",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml.jackson.datatype:jackson-datatype-jdk8",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml.jackson.datatype:jackson-datatype-jsr310",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml.jackson.datatype:jackson-datatype-jsr310",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml.jackson.jakarta.rs:jackson-jakarta-rs-base",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml.jackson.jakarta.rs:jackson-jakarta-rs-yaml-provider",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml.jackson.module:jackson-module-jakarta-xmlbind-annotations",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml.jackson.module:jackson-module-parameter-names",
+              "version": "2.21.7"
+            },
+            {
+              "name": "com.fasterxml:classmate",
+              "version": "1.7.1"
+            },
+            {
+              "name": "com.github.ben-manes.caffeine:caffeine",
+              "version": "3.2.4"
+            },
+            {
+              "name": "com.github.ben-manes.caffeine:jcache",
+              "version": "3.2.4"
+            },
+            {
+              "name": "com.github.hypfvieh:dbus-java-core",
+              "version": "5.2.0"
+            },
+            {
+              "name": "com.github.hypfvieh:dbus-java-core",
+              "version": "5.2.0"
+            },
+            {
+              "name": "com.github.hypfvieh:dbus-java-transport-native-unixsocket",
+              "version": "5.2.0"
+            },
+            {
+              "name": "com.github.hypfvieh:dbus-java-transport-native-unixsocket",
+              "version": "5.2.0"
+            },
+            {
+              "name": "com.github.ua-parser:uap-java",
+              "version": "1.6.1"
+            },
+            {
+              "name": "com.google.api.grpc:proto-google-common-protos",
+              "version": "2.71.0"
+            },
+            {
+              "name": "com.google.code.gson:gson",
+              "version": "2.14.0"
+            },
+            {
+              "name": "com.google.errorprone:error_prone_annotations",
+              "version": "2.49.0"
+            },
+            {
+              "name": "com.google.guava:guava",
+              "version": "33.7.2-jre"
+            },
+            {
+              "name": "com.google.protobuf:protobuf-java",
+              "version": "4.35.0"
+            },
+            {
+              "name": "com.google.zxing:core",
+              "version": "3.4.0"
+            },
+            {
+              "name": "com.google.zxing:javase",
+              "version": "3.4.0"
+            },
+            {
+              "name": "com.googlecode.owasp-java-html-sanitizer:java10-shim",
+              "version": "20260101.1"
+            },
+            {
+              "name": "com.googlecode.owasp-java-html-sanitizer:java8-shim",
+              "version": "20260101.1"
+            },
+            {
+              "name": "com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer",
+              "version": "20260101.1"
+            },
+            {
+              "name": "com.microsoft.sqlserver:mssql-jdbc",
+              "version": "13.4.0"
+            },
+            {
+              "name": "com.microsoft.sqlserver:mssql-jdbc",
+              "version": "13.4.0.jre11"
+            },
+            {
+              "name": "com.mysql:mysql-connector-j",
+              "version": "9.7.0"
+            },
+            {
+              "name": "com.opencsv:opencsv",
+              "version": "5.11.2"
+            },
+            {
+              "name": "com.sun.istack:istack-commons-runtime",
+              "version": "3.0.10"
+            },
+            {
+              "name": "com.sun.xml.messaging.saaj:saaj-impl",
+              "version": "2.0.1"
+            },
+            {
+              "name": "com.typesafe:config",
+              "version": "1.4.7"
+            },
+            {
+              "name": "com.webauthn4j:webauthn4j-core",
+              "version": "0.30.3.RELEASE"
+            },
+            {
+              "name": "com.webauthn4j:webauthn4j-util",
+              "version": "0.30.3.RELEASE"
+            },
+            {
+              "name": "commons-codec:commons-codec",
+              "version": "1.22.1"
+            },
+            {
+              "name": "commons-codec:commons-codec",
+              "version": "1.22.1"
+            },
+            {
+              "name": "commons-io:commons-io",
+              "version": "2.22.0"
+            },
+            {
+              "name": "info.picocli:picocli",
+              "version": "4.7.7"
+            },
+            {
+              "name": "io.agroal:agroal-api",
+              "version": "3.2.1"
+            },
+            {
+              "name": "io.agroal:agroal-narayana",
+              "version": "3.2.1"
+            },
+            {
+              "name": "io.agroal:agroal-pool",
+              "version": "3.2.1"
+            },
+            {
+              "name": "io.grpc:grpc-api",
+              "version": "1.81.0"
+            },
+            {
+              "name": "io.grpc:grpc-context",
+              "version": "1.81.0"
+            },
+            {
+              "name": "io.grpc:grpc-core",
+              "version": "1.81.0"
+            },
+            {
+              "name": "io.grpc:grpc-netty",
+              "version": "1.81.0"
+            },
+            {
+              "name": "io.grpc:grpc-protobuf",
+              "version": "1.81.0"
+            },
+            {
+              "name": "io.grpc:grpc-protobuf-lite",
+              "version": "1.81.0"
+            },
+            {
+              "name": "io.grpc:grpc-stub",
+              "version": "1.81.0"
+            },
+            {
+              "name": "io.grpc:grpc-util",
+              "version": "1.81.0"
+            },
+            {
+              "name": "io.micrometer:micrometer-commons",
+              "version": "1.17.1"
+            },
+            {
+              "name": "io.micrometer:micrometer-core",
+              "version": "1.17.1"
+            },
+            {
+              "name": "io.micrometer:micrometer-observation",
+              "version": "1.17.1"
+            },
+            {
+              "name": "io.micrometer:micrometer-registry-prometheus-simpleclient",
+              "version": "1.17.1"
+            },
+            {
+              "name": "io.netty:netty-buffer",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-codec",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-codec-dns",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-codec-haproxy",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-codec-http",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-codec-http2",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-codec-socks",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-common",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-handler",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-handler-proxy",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-resolver",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-resolver-dns",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-tcnative-classes",
+              "version": "2.0.84.Final"
+            },
+            {
+              "name": "io.netty:netty-transport",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-transport-classes-epoll",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-transport-native-epoll",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-transport-native-epoll",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.netty:netty-transport-native-unix-common",
+              "version": "4.1.139.Final"
+            },
+            {
+              "name": "io.opentelemetry.instrumentation:opentelemetry-apache-httpclient-4.3",
+              "version": "2.28.1-alpha"
+            },
+            {
+              "name": "io.opentelemetry.instrumentation:opentelemetry-instrumentation-annotations",
+              "version": "2.28.1"
+            },
+            {
+              "name": "io.opentelemetry.instrumentation:opentelemetry-instrumentation-annotations-support",
+              "version": "2.28.1-alpha"
+            },
+            {
+              "name": "io.opentelemetry.instrumentation:opentelemetry-instrumentation-api",
+              "version": "2.28.1"
+            },
+            {
+              "name": "io.opentelemetry.instrumentation:opentelemetry-instrumentation-api-incubator",
+              "version": "2.28.1-alpha"
+            },
+            {
+              "name": "io.opentelemetry.instrumentation:opentelemetry-jdbc",
+              "version": "2.28.1-alpha"
+            },
+            {
+              "name": "io.opentelemetry.instrumentation:opentelemetry-micrometer-1.5",
+              "version": "2.28.1-alpha"
+            },
+            {
+              "name": "io.opentelemetry.instrumentation:opentelemetry-runtime-telemetry",
+              "version": "2.28.1-alpha"
+            },
+            {
+              "name": "io.opentelemetry.semconv:opentelemetry-semconv",
+              "version": "1.41.1"
+            },
+            {
+              "name": "io.opentelemetry.semconv:opentelemetry-semconv-incubating",
+              "version": "1.40.0-alpha"
+            },
+            {
+              "name": "io.opentelemetry:opentelemetry-api",
+              "version": "1.62.0"
+            },
+            {
+              "name": "io.opentelemetry:opentelemetry-api-incubator",
+              "version": "1.62.0-alpha"
+            },
+            {
+              "name": "io.opentelemetry:opentelemetry-common",
+              "version": "1.62.0"
+            },
+            {
+              "name": "io.opentelemetry:opentelemetry-context",
+              "version": "1.62.0"
+            },
+            {
+              "name": "io.opentelemetry:opentelemetry-exporter-common",
+              "version": "1.62.0"
+            },
+            {
+              "name": "io.opentelemetry:opentelemetry-exporter-otlp",
+              "version": "1.62.0"
+            },
+            {
+              "name": "io.opentelemetry:opentelemetry-exporter-otlp-common",
+              "version": "1.62.0"
+            },
+            {
+              "name": "io.opentelemetry:opentelemetry-sdk",
+              "version": "1.62.0"
+            },
+            {
+              "name": "io.opentelemetry:opentelemetry-sdk-common",
+              "version": "1.62.0"
+            },
+            {
+              "name": "io.opentelemetry:opentelemetry-sdk-extension-autoconfigure",
+              "version": "1.62.0"
+            },
+            {
+              "name": "io.opentelemetry:opentelemetry-sdk-extension-autoconfigure-spi",
+              "version": "1.62.0"
+            },
+            {
+              "name": "io.opentelemetry:opentelemetry-sdk-logs",
+              "version": "1.62.0"
+            },
+            {
+              "name": "io.opentelemetry:opentelemetry-sdk-metrics",
+              "version": "1.62.0"
+            },
+            {
+              "name": "io.opentelemetry:opentelemetry-sdk-trace",
+              "version": "1.62.0"
+            },
+            {
+              "name": "io.perfmark:perfmark-api",
+              "version": "0.27.0"
+            },
+            {
+              "name": "io.prometheus:simpleclient",
+              "version": "0.16.0"
+            },
+            {
+              "name": "io.prometheus:simpleclient_common",
+              "version": "0.16.0"
+            },
+            {
+              "name": "io.prometheus:simpleclient_tracer_common",
+              "version": "0.16.0"
+            },
+            {
+              "name": "io.prometheus:simpleclient_tracer_otel",
+              "version": "0.16.0"
+            },
+            {
+              "name": "io.prometheus:simpleclient_tracer_otel_agent",
+              "version": "0.16.0"
+            },
+            {
+              "name": "io.quarkus.arc:arc",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus.arc:arc-processor",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus.gizmo:gizmo",
+              "version": "1.10.1"
+            },
+            {
+              "name": "io.quarkus.gizmo:gizmo2",
+              "version": "2.1.1"
+            },
+            {
+              "name": "io.quarkus.http:quarkus-http-core",
+              "version": "5.5.0"
+            },
+            {
+              "name": "io.quarkus.http:quarkus-http-http-core",
+              "version": "5.5.0"
+            },
+            {
+              "name": "io.quarkus.http:quarkus-http-servlet",
+              "version": "5.5.0"
+            },
+            {
+              "name": "io.quarkus.resteasy.reactive:resteasy-reactive",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus.resteasy.reactive:resteasy-reactive-common",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus.resteasy.reactive:resteasy-reactive-common-processor",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus.resteasy.reactive:resteasy-reactive-common-types",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus.resteasy.reactive:resteasy-reactive-jackson",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus.resteasy.reactive:resteasy-reactive-processor",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus.resteasy.reactive:resteasy-reactive-vertx",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus.security:quarkus-security",
+              "version": "2.3.2"
+            },
+            {
+              "name": "io.quarkus.vertx.utils:quarkus-vertx-utils",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-agroal",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-agroal-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-agroal-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-arc",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-arc-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-arc-test-supplement",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-arc-test-supplement-decorator",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-assistant-deployment-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-assistant-dev",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-avro-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-bootstrap-app-model",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-bootstrap-core",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-bootstrap-json",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-bootstrap-runner",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-builder",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-caffeine",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-caffeine-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-class-change-agent",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-classloader-commons",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-core",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-core-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-credentials",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-credentials-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-datasource",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-datasource-common",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-datasource-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-datasource-deployment-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-development-mode-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-devservices",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-devui-deployment-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-fs-util",
+              "version": "1.4.2"
+            },
+            {
+              "name": "io.quarkus:quarkus-grpc-common",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-grpc-common-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-hibernate-orm",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-hibernate-orm-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-hibernate-orm-deployment-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-hibernate-validator",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-hibernate-validator-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-hibernate-validator-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jackson",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jackson-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jackson-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jaxrs-spi-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jdbc-h2",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jdbc-h2-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jdbc-mariadb",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jdbc-mariadb-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jdbc-mssql",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jdbc-mssql-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jdbc-mysql",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jdbc-mysql-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jdbc-oracle",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jdbc-oracle-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jdbc-postgresql",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jdbc-postgresql-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jsonp",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-jsonp-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-kubernetes-service-binding-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-kubernetes-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-logging-json",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-logging-json-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-micrometer",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-micrometer-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-micrometer-opentelemetry",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-micrometer-opentelemetry-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-micrometer-registry-prometheus",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-micrometer-registry-prometheus-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-mutiny",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-mutiny-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-narayana-jta",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-narayana-jta-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-netty",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-netty-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-opentelemetry",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-opentelemetry-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-panache-common",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-panache-common-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-panache-hibernate-common",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-panache-hibernate-common-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-reactive-datasource-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-rest",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-rest-common",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-rest-common-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-rest-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-rest-jackson",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-rest-jackson-common",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-rest-jackson-common-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-rest-jackson-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-rest-server-spi-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-rest-spi-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-resteasy-common-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-resteasy-server-common-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-security-runtime-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-security-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-smallrye-context-propagation",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-smallrye-context-propagation-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-smallrye-context-propagation-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-smallrye-health",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-smallrye-health-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-smallrye-health-dev",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-smallrye-health-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-smallrye-openapi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-smallrye-openapi-common-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-smallrye-openapi-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-smallrye-openapi-dev",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-smallrye-openapi-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-swagger-ui",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-swagger-ui-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-tls-registry",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-tls-registry-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-tls-registry-deployment-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-tls-registry-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-transaction-annotations",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-undertow-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-value-registry",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-vertx",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-vertx-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-vertx-deployment-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-vertx-http",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-vertx-http-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-vertx-http-deployment-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-vertx-latebound-mdc-provider",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-virtual-threads",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-virtual-threads-deployment",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.quarkus:quarkus-websockets-next-spi",
+              "version": "3.40.1.1"
+            },
+            {
+              "name": "io.reactivex.rxjava3:rxjava",
+              "version": "3.1.12"
+            },
+            {
+              "name": "io.setl:rdf-urdna",
+              "version": "1.1"
+            },
+            {
+              "name": "io.smallrye.certs:smallrye-private-key-pem-parser",
+              "version": "0.9.4"
+            },
+            {
+              "name": "io.smallrye.classfile:jdk-classfile-backport",
+              "version": "26"
+            },
+            {
+              "name": "io.smallrye.common:smallrye-common-annotation",
+              "version": "2.19.0"
+            },
+            {
+              "name": "io.smallrye.common:smallrye-common-classloader",
+              "version": "2.19.0"
+            },
+            {
+              "name": "io.smallrye.common:smallrye-common-classloader",
+              "version": "2.19.0"
+            },
+            {
+              "name": "io.smallrye.common:smallrye-common-constraint",
+              "version": "2.19.0"
+            },
+            {
+              "name": "io.smallrye.common:smallrye-common-cpu",
+              "version": "2.19.0"
+            },
+            {
+              "name": "io.smallrye.common:smallrye-common-expression",
+              "version": "2.19.0"
+            },
+            {
+              "name": "io.smallrye.common:smallrye-common-function",
+              "version": "2.19.0"
+            },
+            {
+              "name": "io.smallrye.common:smallrye-common-io",
+              "version": "2.19.0"
+            },
+            {
+              "name": "io.smallrye.common:smallrye-common-net",
+              "version": "2.19.0"
+            },
+            {
+              "name": "io.smallrye.common:smallrye-common-os",
+              "version": "2.19.0"
+            },
+            {
+              "name": "io.smallrye.common:smallrye-common-process",
+              "version": "2.19.0"
+            },
+            {
+              "name": "io.smallrye.common:smallrye-common-ref",
+              "version": "2.19.0"
+            },
+            {
+              "name": "io.smallrye.common:smallrye-common-resource",
+              "version": "2.19.0"
+            },
+            {
+              "name": "io.smallrye.common:smallrye-common-search",
+              "version": "2.19.0"
+            },
+            {
+              "name": "io.smallrye.common:smallrye-common-vertx-context",
+              "version": "2.19.0"
+            },
+            {
+              "name": "io.smallrye.config:smallrye-config",
+              "version": "3.17.2"
+            },
+            {
+              "name": "io.smallrye.config:smallrye-config-common",
+              "version": "3.17.2"
+            },
+            {
+              "name": "io.smallrye.config:smallrye-config-core",
+              "version": "3.17.2"
+            },
+            {
+              "name": "io.smallrye.config:smallrye-config-source-keystore",
+              "version": "3.17.2"
+            },
+            {
+              "name": "io.smallrye.config:smallrye-config-validator",
+              "version": "3.17.2"
+            },
+            {
+              "name": "io.smallrye.reactive:mutiny",
+              "version": "3.3.0"
+            },
+            {
+              "name": "io.smallrye.reactive:mutiny-smallrye-context-propagation",
+              "version": "3.3.0"
+            },
+            {
+              "name": "io.smallrye.reactive:mutiny-zero-flow-adapters",
+              "version": "1.2.1"
+            },
+            {
+              "name": "io.smallrye.reactive:smallrye-mutiny-vertx-auth-common",
+              "version": "3.23.1"
+            },
+            {
+              "name": "io.smallrye.reactive:smallrye-mutiny-vertx-bridge-common",
+              "version": "3.23.1"
+            },
+            {
+              "name": "io.smallrye.reactive:smallrye-mutiny-vertx-core",
+              "version": "3.23.1"
+            },
+            {
+              "name": "io.smallrye.reactive:smallrye-mutiny-vertx-runtime",
+              "version": "3.23.1"
+            },
+            {
+              "name": "io.smallrye.reactive:smallrye-mutiny-vertx-uri-template",
+              "version": "3.23.1"
+            },
+            {
+              "name": "io.smallrye.reactive:smallrye-mutiny-vertx-web",
+              "version": "3.23.1"
+            },
+            {
+              "name": "io.smallrye.reactive:smallrye-mutiny-vertx-web-common",
+              "version": "3.23.1"
+            },
+            {
+              "name": "io.smallrye.reactive:smallrye-reactive-converter-api",
+              "version": "3.0.3"
+            },
+            {
+              "name": "io.smallrye.reactive:smallrye-reactive-converter-mutiny",
+              "version": "3.0.3"
+            },
+            {
+              "name": "io.smallrye:jandex",
+              "version": "3.6.0"
+            },
+            {
+              "name": "io.smallrye:jandex",
+              "version": "3.6.0"
+            },
+            {
+              "name": "io.smallrye:jandex-gizmo2",
+              "version": "3.6.0"
+            },
+            {
+              "name": "io.smallrye:smallrye-context-propagation",
+              "version": "2.3.0"
+            },
+            {
+              "name": "io.smallrye:smallrye-context-propagation-api",
+              "version": "2.3.0"
+            },
+            {
+              "name": "io.smallrye:smallrye-context-propagation-jta",
+              "version": "2.3.0"
+            },
+            {
+              "name": "io.smallrye:smallrye-context-propagation-storage",
+              "version": "2.3.0"
+            },
+            {
+              "name": "io.smallrye:smallrye-fault-tolerance-vertx",
+              "version": "6.11.4"
+            },
+            {
+              "name": "io.smallrye:smallrye-health",
+              "version": "4.3.0"
+            },
+            {
+              "name": "io.smallrye:smallrye-health-api",
+              "version": "4.3.0"
+            },
+            {
+              "name": "io.smallrye:smallrye-health-provided-checks",
+              "version": "4.3.0"
+            },
+            {
+              "name": "io.smallrye:smallrye-health-ui",
+              "version": "4.3.0"
+            },
+            {
+              "name": "io.smallrye:smallrye-open-api-core",
+              "version": "4.3.5"
+            },
+            {
+              "name": "io.smallrye:smallrye-open-api-core",
+              "version": "4.3.5"
+            },
+            {
+              "name": "io.smallrye:smallrye-open-api-jaxrs",
+              "version": "4.3.5"
+            },
+            {
+              "name": "io.smallrye:smallrye-open-api-model",
+              "version": "4.3.5"
+            },
+            {
+              "name": "io.smallrye:smallrye-open-api-model",
+              "version": "4.3.5"
+            },
+            {
+              "name": "io.smallrye:smallrye-open-api-spring",
+              "version": "4.3.5"
+            },
+            {
+              "name": "io.smallrye:smallrye-open-api-ui",
+              "version": "4.3.5"
+            },
+            {
+              "name": "io.smallrye:smallrye-open-api-vertx",
+              "version": "4.3.5"
+            },
+            {
+              "name": "io.vertx:vertx-auth-common",
+              "version": "4.5.35"
+            },
+            {
+              "name": "io.vertx:vertx-bridge-common",
+              "version": "4.5.35"
+            },
+            {
+              "name": "io.vertx:vertx-codegen",
+              "version": "4.5.35"
+            },
+            {
+              "name": "io.vertx:vertx-core",
+              "version": "4.5.35"
+            },
+            {
+              "name": "io.vertx:vertx-grpc",
+              "version": "4.5.35"
+            },
+            {
+              "name": "io.vertx:vertx-grpc-client",
+              "version": "4.5.35"
+            },
+            {
+              "name": "io.vertx:vertx-grpc-common",
+              "version": "4.5.35"
+            },
+            {
+              "name": "io.vertx:vertx-grpc-server",
+              "version": "4.5.35"
+            },
+            {
+              "name": "io.vertx:vertx-uri-template",
+              "version": "4.5.35"
+            },
+            {
+              "name": "io.vertx:vertx-web",
+              "version": "4.5.35"
+            },
+            {
+              "name": "io.vertx:vertx-web-client",
+              "version": "4.5.35"
+            },
+            {
+              "name": "io.vertx:vertx-web-common",
+              "version": "4.5.35"
+            },
+            {
+              "name": "jakarta.activation:jakarta.activation-api",
+              "version": "2.1.4"
+            },
+            {
+              "name": "jakarta.activation:jakarta.activation-api",
+              "version": "2.1.4"
+            },
+            {
+              "name": "jakarta.annotation:jakarta.annotation-api",
+              "version": "3.0.0"
+            },
+            {
+              "name": "jakarta.el:jakarta.el-api",
+              "version": "6.0.1"
+            },
+            {
+              "name": "jakarta.enterprise:jakarta.enterprise.cdi-api",
+              "version": "4.1.0"
+            },
+            {
+              "name": "jakarta.enterprise:jakarta.enterprise.lang-model",
+              "version": "4.1.0"
+            },
+            {
+              "name": "jakarta.inject:jakarta.inject-api",
+              "version": "2.0.1"
+            },
+            {
+              "name": "jakarta.interceptor:jakarta.interceptor-api",
+              "version": "2.2.0"
+            },
+            {
+              "name": "jakarta.json:jakarta.json-api",
+              "version": "2.1.3"
+            },
+            {
+              "name": "jakarta.mail:jakarta.mail-api",
+              "version": "2.1.1"
+            },
+            {
+              "name": "jakarta.persistence:jakarta.persistence-api",
+              "version": "3.2.0"
+            },
+            {
+              "name": "jakarta.resource:jakarta.resource-api",
+              "version": "2.1.0"
+            },
+            {
+              "name": "jakarta.servlet:jakarta.servlet-api",
+              "version": "6.0.0"
+            },
+            {
+              "name": "jakarta.transaction:jakarta.transaction-api",
+              "version": "2.0.1"
+            },
+            {
+              "name": "jakarta.validation:jakarta.validation-api",
+              "version": "3.1.1"
+            },
+            {
+              "name": "jakarta.ws.rs:jakarta.ws.rs-api",
+              "version": "3.1.0"
+            },
+            {
+              "name": "jakarta.xml.bind:jakarta.xml.bind-api",
+              "version": "4.0.5"
+            },
+            {
+              "name": "jakarta.xml.soap:jakarta.xml.soap-api",
+              "version": "3.0.0"
+            },
+            {
+              "name": "javax.cache:cache-api",
+              "version": "1.1.1"
+            },
+            {
+              "name": "net.bytebuddy:byte-buddy",
+              "version": "1.18.8"
+            },
+            {
+              "name": "net.bytebuddy:byte-buddy-agent",
+              "version": "1.18.8"
+            },
+            {
+              "name": "net.java.dev.jna:jna",
+              "version": "5.8.0"
+            },
+            {
+              "name": "org.aesh:aesh",
+              "version": "3.18.2"
+            },
+            {
+              "name": "org.aesh:readline",
+              "version": "3.18.1"
+            },
+            {
+              "name": "org.aesh:readline-api",
+              "version": "3.18.1"
+            },
+            {
+              "name": "org.aesh:terminal-api",
+              "version": "3.18.1"
+            },
+            {
+              "name": "org.aesh:terminal-detect",
+              "version": "3.18.1"
+            },
+            {
+              "name": "org.aesh:terminal-tty",
+              "version": "3.18.1"
+            },
+            {
+              "name": "org.antlr:antlr4-runtime",
+              "version": "4.13.2"
+            },
+            {
+              "name": "org.apache.commons:commons-collections4",
+              "version": "4.5.0"
+            },
+            {
+              "name": "org.apache.commons:commons-compress",
+              "version": "1.28.0"
+            },
+            {
+              "name": "org.apache.commons:commons-lang3",
+              "version": "3.20.0"
+            },
+            {
+              "name": "org.apache.httpcomponents:httpclient",
+              "version": "4.5.14"
+            },
+            {
+              "name": "org.apache.httpcomponents:httpclient",
+              "version": "4.5.14"
+            },
+            {
+              "name": "org.apache.httpcomponents:httpcore",
+              "version": "4.4.16"
+            },
+            {
+              "name": "org.apache.httpcomponents:httpcore",
+              "version": "4.4.16"
+            },
+            {
+              "name": "org.apache.santuario:xmlsec",
+              "version": "3.0.6"
+            },
+            {
+              "name": "org.bouncycastle:bcpkix-jdk18on",
+              "version": "1.86"
+            },
+            {
+              "name": "org.bouncycastle:bcprov-jdk18on",
+              "version": "1.86"
+            },
+            {
+              "name": "org.bouncycastle:bcprov-jdk18on",
+              "version": "1.86"
+            },
+            {
+              "name": "org.bouncycastle:bcutil-jdk18on",
+              "version": "1.86"
+            },
+            {
+              "name": "org.crac:crac",
+              "version": "1.5.0"
+            },
+            {
+              "name": "org.eclipse.angus:angus-activation",
+              "version": "2.0.3"
+            },
+            {
+              "name": "org.eclipse.angus:angus-core",
+              "version": "2.0.5"
+            },
+            {
+              "name": "org.eclipse.angus:angus-mail",
+              "version": "2.0.5"
+            },
+            {
+              "name": "org.eclipse.angus:imap",
+              "version": "2.0.5"
+            },
+            {
+              "name": "org.eclipse.angus:logging-mailhandler",
+              "version": "2.0.5"
+            },
+            {
+              "name": "org.eclipse.angus:pop3",
+              "version": "2.0.5"
+            },
+            {
+              "name": "org.eclipse.angus:smtp",
+              "version": "2.0.5"
+            },
+            {
+              "name": "org.eclipse.microprofile.config:microprofile-config-api",
+              "version": "3.1.1"
+            },
+            {
+              "name": "org.eclipse.microprofile.config:microprofile-config-api",
+              "version": "3.1.1"
+            },
+            {
+              "name": "org.eclipse.microprofile.context-propagation:microprofile-context-propagation-api",
+              "version": "1.3"
+            },
+            {
+              "name": "org.eclipse.microprofile.health:microprofile-health-api",
+              "version": "4.0.1"
+            },
+            {
+              "name": "org.eclipse.microprofile.openapi:microprofile-openapi-api",
+              "version": "4.1.1"
+            },
+            {
+              "name": "org.eclipse.microprofile.openapi:microprofile-openapi-api",
+              "version": "4.1.1"
+            },
+            {
+              "name": "org.eclipse.parsson:parsson",
+              "version": "1.1.9"
+            },
+            {
+              "name": "org.freemarker:freemarker",
+              "version": "2.3.35"
+            },
+            {
+              "name": "org.glassfish.expressly:expressly",
+              "version": "6.0.0"
+            },
+            {
+              "name": "org.glassfish.jaxb:jaxb-core",
+              "version": "4.0.9"
+            },
+            {
+              "name": "org.glassfish.jaxb:jaxb-runtime",
+              "version": "4.0.9"
+            },
+            {
+              "name": "org.glassfish.jaxb:txw2",
+              "version": "4.0.9"
+            },
+            {
+              "name": "org.graalvm.sdk:nativeimage",
+              "version": "25.0.4.1"
+            },
+            {
+              "name": "org.graalvm.sdk:word",
+              "version": "25.0.4.1"
+            },
+            {
+              "name": "org.hdrhistogram:HdrHistogram",
+              "version": "2.2.2"
+            },
+            {
+              "name": "org.hibernate.models:hibernate-models",
+              "version": "1.1.2"
+            },
+            {
+              "name": "org.hibernate.orm:hibernate-community-dialects",
+              "version": "7.4.9.Final"
+            },
+            {
+              "name": "org.hibernate.validator:hibernate-validator",
+              "version": "9.1.5.Final"
+            },
+            {
+              "name": "org.hibernate:hibernate-core",
+              "version": "7.4.9.Final"
+            },
+            {
+              "name": "org.hibernate:hibernate-graalvm",
+              "version": "7.4.9.Final"
+            },
+            {
+              "name": "org.hibernate:hibernate-jcache",
+              "version": "7.4.9.Final"
+            },
+            {
+              "name": "org.infinispan.protostream:protostream",
+              "version": "6.0.7"
+            },
+            {
+              "name": "org.infinispan.protostream:protostream-types",
+              "version": "6.0.7"
+            },
+            {
+              "name": "org.infinispan:infinispan-api",
+              "version": "16.0.15"
+            },
+            {
+              "name": "org.infinispan:infinispan-cachestore-remote",
+              "version": "16.0.15"
+            },
+            {
+              "name": "org.infinispan:infinispan-client-hotrod",
+              "version": "16.0.15"
+            },
+            {
+              "name": "org.infinispan:infinispan-commons",
+              "version": "16.0.15"
+            },
+            {
+              "name": "org.infinispan:infinispan-core",
+              "version": "16.0.15"
+            },
+            {
+              "name": "org.infinispan:infinispan-counter-api",
+              "version": "16.0.15"
+            },
+            {
+              "name": "org.infinispan:infinispan-multimap",
+              "version": "16.0.15"
+            },
+            {
+              "name": "org.jboss.logging:commons-logging-jboss-logging",
+              "version": "2.0.0.Final"
+            },
+            {
+              "name": "org.jboss.logging:commons-logging-jboss-logging",
+              "version": "2.0.0.Final"
+            },
+            {
+              "name": "org.jboss.logging:jboss-logging",
+              "version": "3.6.3.Final"
+            },
+            {
+              "name": "org.jboss.logging:jboss-logging",
+              "version": "3.6.3.Final"
+            },
+            {
+              "name": "org.jboss.logmanager:jboss-logmanager",
+              "version": "3.2.2.Final"
+            },
+            {
+              "name": "org.jboss.narayana.arjunacore:arjuna",
+              "version": "7.3.4.Final"
+            },
+            {
+              "name": "org.jboss.narayana.arjunacore:txoj",
+              "version": "7.3.4.Final"
+            },
+            {
+              "name": "org.jboss.narayana.jta:cdi",
+              "version": "7.3.4.Final"
+            },
+            {
+              "name": "org.jboss.narayana.jta:jdbc",
+              "version": "7.3.4.Final"
+            },
+            {
+              "name": "org.jboss.narayana.jta:jms",
+              "version": "7.3.4.Final"
+            },
+            {
+              "name": "org.jboss.narayana.jta:jta",
+              "version": "7.3.4.Final"
+            },
+            {
+              "name": "org.jboss.narayana.jta:narayana-jta",
+              "version": "7.3.4.Final"
+            },
+            {
+              "name": "org.jboss.narayana.jts:narayana-jts-integration",
+              "version": "7.3.4.Final"
+            },
+            {
+              "name": "org.jboss.narayana:common",
+              "version": "7.3.4.Final"
+            },
+            {
+              "name": "org.jboss.slf4j:slf4j-jboss-logmanager",
+              "version": "2.0.2.Final"
+            },
+            {
+              "name": "org.jboss.threads:jboss-threads",
+              "version": "3.9.2"
+            },
+            {
+              "name": "org.jboss:jboss-transaction-spi",
+              "version": "8.0.0.Final"
+            },
+            {
+              "name": "org.jctools:jctools-core",
+              "version": "4.0.5"
+            },
+            {
+              "name": "org.jctools:jctools-core",
+              "version": "4.0.5"
+            },
+            {
+              "name": "org.jgroups:jgroups",
+              "version": "5.5.5.Final"
+            },
+            {
+              "name": "org.jspecify:jspecify",
+              "version": "1.0.0"
+            },
+            {
+              "name": "org.jvnet.staxex:stax-ex",
+              "version": "2.0.1"
+            },
+            {
+              "name": "org.keycloak:keycloak-account-ui",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-admin-cli",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-admin-ui",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-admin-v2-api",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-admin-v2-services",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-authz-policy-common",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-authzen-services",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-common",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-config-api",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-core",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-crypto-default",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-crypto-default",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-crypto-fips1402",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-crypto-fips1402",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-ipatuura-federation",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-kerberos-federation",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-ldap-federation",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-model-infinispan",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-model-jpa",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-model-storage",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-model-storage-private",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-model-storage-services",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-quarkus-server",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-quarkus-server-app",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-quarkus-server-deployment",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-rest-admin-ui-ext",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-saml-core",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-saml-core-public",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-scim-core",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-scim-model",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-scim-services",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-server-spi",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-server-spi-private",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-services",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-ssf-core",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-ssf-services",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-ssf-transmitter",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-sssd-federation",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-themes",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.keycloak:keycloak-themes-vendor",
+              "version": "26.8.2"
+            },
+            {
+              "name": "org.latencyutils:LatencyUtils",
+              "version": "2.0.3"
+            },
+            {
+              "name": "org.liquibase:liquibase-core",
+              "version": "4.33.0"
+            },
+            {
+              "name": "org.locationtech.jts:jts-core",
+              "version": "1.19.0"
+            },
+            {
+              "name": "org.mariadb.jdbc:mariadb-java-client",
+              "version": "3.5.10"
+            },
+            {
+              "name": "org.openjdk.nashorn:nashorn-core",
+              "version": "15.4"
+            },
+            {
+              "name": "org.osgi:org.osgi.namespace.extender",
+              "version": "1.0.1"
+            },
+            {
+              "name": "org.osgi:org.osgi.service.component.annotations",
+              "version": "1.5.1"
+            },
+            {
+              "name": "org.osgi:org.osgi.util.function",
+              "version": "1.0.0"
+            },
+            {
+              "name": "org.osgi:org.osgi.util.promise",
+              "version": "1.0.0"
+            },
+            {
+              "name": "org.osgi:osgi.annotation",
+              "version": "8.1.0"
+            },
+            {
+              "name": "org.ow2.asm:asm",
+              "version": "9.10.1"
+            },
+            {
+              "name": "org.ow2.asm:asm-analysis",
+              "version": "9.10.1"
+            },
+            {
+              "name": "org.ow2.asm:asm-commons",
+              "version": "9.10.1"
+            },
+            {
+              "name": "org.ow2.asm:asm-tree",
+              "version": "9.10.1"
+            },
+            {
+              "name": "org.ow2.asm:asm-util",
+              "version": "9.10.1"
+            },
+            {
+              "name": "org.postgresql:postgresql",
+              "version": "42.7.13"
+            },
+            {
+              "name": "org.reactivestreams:reactive-streams",
+              "version": "1.0.4"
+            },
+            {
+              "name": "org.slf4j:slf4j-api",
+              "version": "2.0.18"
+            },
+            {
+              "name": "org.slf4j:slf4j-api",
+              "version": "2.0.18"
+            },
+            {
+              "name": "org.snakeyaml:snakeyaml-engine",
+              "version": "2.6"
+            },
+            {
+              "name": "org.twitter4j:twitter4j-core",
+              "version": "4.1.2"
+            },
+            {
+              "name": "org.wildfly.common:wildfly-common",
+              "version": "1.5.4.Final-format-001"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-asn1",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-auth",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-auth-server",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-base",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-credential",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-http",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-keystore",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-mechanism",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-mechanism-digest",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-mechanism-gssapi",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-mechanism-oauth2",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-mechanism-scram",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-password-impl",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-permission",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-provider-util",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-sasl",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-sasl-digest",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-sasl-external",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-sasl-gs2",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-sasl-gssapi",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-sasl-oauth2",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-sasl-plain",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-sasl-scram",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-security-manager-action",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-ssl",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-util",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-x500",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-x500-cert",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.wildfly.security:wildfly-elytron-x500-cert-util",
+              "version": "2.9.2.SP1"
+            },
+            {
+              "name": "org.yaml:snakeyaml",
+              "version": "2.0"
+            },
+            {
+              "name": "org.yaml:snakeyaml",
+              "version": "2.0"
+            }
+          ],
+          "type": "jar",
+          "unknownVersionPackageCount": 0,
+          "vulnerabilities": [
+            {
+              "fixedVersion": "1.67.0",
+              "id": "CVE-2026-118259",
+              "installedVersion": "1.62.0",
+              "package": "io.opentelemetry:opentelemetry-api",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-118259",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.3.7, 3.4.5, 3.5.11",
+              "id": "CVE-2026-119210",
+              "installedVersion": "3.5.10",
+              "package": "org.mariadb.jdbc:mariadb-java-client",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-119210",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.3.7, 3.4.5, 3.5.11",
+              "id": "CVE-2026-119276",
+              "installedVersion": "3.5.10",
+              "package": "org.mariadb.jdbc:mariadb-java-client",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-119276",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.3.7, 3.4.5, 3.5.11",
+              "id": "CVE-2026-119281",
+              "installedVersion": "3.5.10",
+              "package": "org.mariadb.jdbc:mariadb-java-client",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-119281",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.3.7, 3.4.5, 3.5.11",
+              "id": "CVE-2026-119280",
+              "installedVersion": "3.5.10",
+              "package": "org.mariadb.jdbc:mariadb-java-client",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-119280",
+              "severity": "LOW"
+            }
+          ]
+        }
+      ],
+      "role": "iam",
+      "runtime": {
+        "archiveRuntimeProof": {
+          "charset": "UTF-8",
+          "contract": "accesslobby.owned-jre-core.v1",
+          "defaultCaCount": 117,
+          "defaultCaSha256": "868c92b50f99bcb97b1b84b87850a69623264972b3e18e868646a894535980a5",
+          "distrustedRootsAbsent": true,
+          "passed": true,
+          "rsaAesHmacRoundTrip": true,
+          "runtime": "21.0.13.1+2-LTS",
+          "scope": "separate local component JVM; no server TLS, SMTP or running Keycloak acceptance",
+          "tls12And13Available": true,
+          "vendor": "Eclipse Adoptium"
+        },
+        "imageId": "sha256:7050e9feb5802051132a3f6210308a2e5b0c90185bbc808d25c8aff6375a6d79",
+        "name": "java",
+        "network": "none",
+        "readOnly": true,
+        "scope": "actual immutable-image separate JVM; engine/native/TLS/SMTP gates remain required",
+        "vendor": "Eclipse Adoptium",
+        "version": "21.0.13.1+2-LTS"
+      },
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true
+    },
+    {
+      "createdAt": "2026-11-30T16:46:58.780657+00:00",
+      "databases": {
+        "JavaDB": {
+          "downloadedAt": "2026-11-30T16:46:20.586919+00:00",
+          "nextUpdate": "2026-12-03T00:59:23.451295+00:00",
+          "schema": 1,
+          "sha256": "4def7d68fba1f3d1d37c308f926e184bedce6da93465d01bc9438e1019245709",
+          "updatedAt": "2026-11-30T00:59:23.451296+00:00"
+        },
+        "VulnerabilityDB": {
+          "downloadedAt": "2026-11-30T16:46:04.654706+00:00",
+          "nextUpdate": "2026-12-01T13:07:49.908136+00:00",
+          "schema": 2,
+          "sha256": "0b0ccf1e6b383f1714e95a0d707fe6629acc17ede1e5fd7900cfdf65f9823395",
+          "updatedAt": "2026-11-30T13:07:49.908137+00:00"
+        }
+      },
+      "highCriticalCount": 0,
+      "imageId": "sha256:7ea4708afbf758de12eee3d3ee470058781ab034bc5bd4148b6118b7cbb7b1c2",
+      "languagePackageCount": 0,
+      "os": {
+        "family": "alpine",
+        "version": "3.24.4"
+      },
+      "osPackageCount": 21,
+      "results": [
+        {
+          "class": "os-pkgs",
+          "packages": [
+            {
+              "name": "alpine-baselayout",
+              "version": "3.7.2-r1"
+            },
+            {
+              "name": "alpine-baselayout-data",
+              "version": "3.7.2-r1"
+            },
+            {
+              "name": "alpine-keys",
+              "version": "2.6-r0"
+            },
+            {
+              "name": "alpine-release",
+              "version": "3.24.4-r0"
+            },
+            {
+              "name": "apk-tools",
+              "version": "3.0.9-r0"
+            },
+            {
+              "name": "busybox",
+              "version": "1.37.0-r31"
+            },
+            {
+              "name": "busybox-binsh",
+              "version": "1.37.0-r31"
+            },
+            {
+              "name": "ca-certificates-bundle",
+              "version": "20261020-r0"
+            },
+            {
+              "name": "gettext-envsubst",
+              "version": "1.0-r0"
+            },
+            {
+              "name": "libapk",
+              "version": "3.0.9-r0"
+            },
+            {
+              "name": "libcrypto3",
+              "version": "3.5.9-r1"
+            },
+            {
+              "name": "libintl",
+              "version": "1.0-r0"
+            },
+            {
+              "name": "libssl3",
+              "version": "3.5.9-r1"
+            },
+            {
+              "name": "musl",
+              "version": "1.2.6-r3"
+            },
+            {
+              "name": "musl-utils",
+              "version": "1.2.6-r3"
+            },
+            {
+              "name": "nginx",
+              "version": "1.31.10-r1"
+            },
+            {
+              "name": "pcre2",
+              "version": "10.49-r0"
+            },
+            {
+              "name": "scanelf",
+              "version": "1.3.9-r1"
+            },
+            {
+              "name": "ssl_client",
+              "version": "1.37.0-r31"
+            },
+            {
+              "name": "tzdata",
+              "version": "2026f-r0"
+            },
+            {
+              "name": "zlib",
+              "version": "1.3.2-r1"
+            }
+          ],
+          "type": "alpine",
+          "unknownVersionPackageCount": 0,
+          "vulnerabilities": [
+            {
+              "fixedVersion": "1.4-r0",
+              "id": "CVE-2026-4738",
+              "installedVersion": "1.3.2-r1",
+              "package": "zlib",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-4738",
+              "severity": "MEDIUM"
+            }
+          ]
+        }
+      ],
+      "role": "iam-gateway",
+      "runtime": {
+        "imageId": "sha256:7ea4708afbf758de12eee3d3ee470058781ab034bc5bd4148b6118b7cbb7b1c2",
+        "name": "nginx",
+        "network": "none",
+        "readOnly": true,
+        "version": "1.31.10"
+      },
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true
+    },
+    {
+      "createdAt": "2026-11-30T16:47:03.352322+00:00",
+      "databases": {
+        "JavaDB": {
+          "downloadedAt": "2026-11-30T16:46:20.586919+00:00",
+          "nextUpdate": "2026-12-03T00:59:23.451295+00:00",
+          "schema": 1,
+          "sha256": "4def7d68fba1f3d1d37c308f926e184bedce6da93465d01bc9438e1019245709",
+          "updatedAt": "2026-11-30T00:59:23.451296+00:00"
+        },
+        "VulnerabilityDB": {
+          "downloadedAt": "2026-11-30T16:46:04.654706+00:00",
+          "nextUpdate": "2026-12-01T13:07:49.908136+00:00",
+          "schema": 2,
+          "sha256": "0b0ccf1e6b383f1714e95a0d707fe6629acc17ede1e5fd7900cfdf65f9823395",
+          "updatedAt": "2026-11-30T13:07:49.908137+00:00"
+        }
+      },
+      "highCriticalCount": 0,
+      "imageId": "sha256:eb31a99ca285059d572225c10a663b8b947c299d42c6bb5b7940b9e8590702f9",
+      "languagePackageCount": 2,
+      "os": {
+        "family": "alpine",
+        "version": "3.24.4"
+      },
+      "osPackageCount": 19,
+      "results": [
+        {
+          "class": "os-pkgs",
+          "packages": [
+            {
+              "name": "alpine-baselayout",
+              "version": "3.7.2-r1"
+            },
+            {
+              "name": "alpine-baselayout-data",
+              "version": "3.7.2-r1"
+            },
+            {
+              "name": "alpine-keys",
+              "version": "2.6-r0"
+            },
+            {
+              "name": "alpine-release",
+              "version": "3.24.4-r0"
+            },
+            {
+              "name": "apk-tools",
+              "version": "3.0.9-r0"
+            },
+            {
+              "name": "busybox",
+              "version": "1.37.0-r31"
+            },
+            {
+              "name": "busybox-binsh",
+              "version": "1.37.0-r31"
+            },
+            {
+              "name": "ca-certificates-bundle",
+              "version": "20261020-r0"
+            },
+            {
+              "name": "libapk",
+              "version": "3.0.9-r0"
+            },
+            {
+              "name": "libatomic",
+              "version": "15.2.0-r5"
+            },
+            {
+              "name": "libcrypto3",
+              "version": "3.5.9-r0"
+            },
+            {
+              "name": "libgcc",
+              "version": "15.2.0-r5"
+            },
+            {
+              "name": "libssl3",
+              "version": "3.5.9-r0"
+            },
+            {
+              "name": "libstdc++",
+              "version": "15.2.0-r5"
+            },
+            {
+              "name": "musl",
+              "version": "1.2.6-r3"
+            },
+            {
+              "name": "musl-utils",
+              "version": "1.2.6-r3"
+            },
+            {
+              "name": "scanelf",
+              "version": "1.3.9-r1"
+            },
+            {
+              "name": "ssl_client",
+              "version": "1.37.0-r31"
+            },
+            {
+              "name": "zlib",
+              "version": "1.3.2-r1"
+            }
+          ],
+          "type": "alpine",
+          "unknownVersionPackageCount": 0,
+          "vulnerabilities": [
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-107496",
+              "installedVersion": "3.5.9-r0",
+              "package": "libcrypto3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-107496",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-95691",
+              "installedVersion": "3.5.9-r0",
+              "package": "libcrypto3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95691",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-95692",
+              "installedVersion": "3.5.9-r0",
+              "package": "libcrypto3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95692",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-88822",
+              "installedVersion": "3.5.9-r0",
+              "package": "libcrypto3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88822",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-88823",
+              "installedVersion": "3.5.9-r0",
+              "package": "libcrypto3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88823",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-107496",
+              "installedVersion": "3.5.9-r0",
+              "package": "libssl3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-107496",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-95691",
+              "installedVersion": "3.5.9-r0",
+              "package": "libssl3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95691",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-95692",
+              "installedVersion": "3.5.9-r0",
+              "package": "libssl3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95692",
+              "severity": "MEDIUM"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-88822",
+              "installedVersion": "3.5.9-r0",
+              "package": "libssl3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88822",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "3.5.9-r1",
+              "id": "CVE-2026-88823",
+              "installedVersion": "3.5.9-r0",
+              "package": "libssl3",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88823",
+              "severity": "LOW"
+            },
+            {
+              "fixedVersion": "1.4-r0",
+              "id": "CVE-2026-4738",
+              "installedVersion": "1.3.2-r1",
+              "package": "zlib",
+              "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-4738",
+              "severity": "MEDIUM"
+            }
+          ]
+        },
+        {
+          "class": "lang-pkgs",
+          "packages": [
+            {
+              "name": "@accesslobby/reference-consumer",
+              "version": "0.1.0"
+            },
+            {
+              "name": "jose",
+              "version": "6.2.12"
+            }
+          ],
+          "type": "node-pkg",
+          "unknownVersionPackageCount": 0,
+          "vulnerabilities": []
+        }
+      ],
+      "role": "reference-consumer",
+      "runtime": {
+        "imageId": "sha256:eb31a99ca285059d572225c10a663b8b947c299d42c6bb5b7940b9e8590702f9",
+        "name": "node",
+        "network": "none",
+        "readOnly": true,
+        "version": "24.22.3"
+      },
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true
+    }
+  ],
+  "inputSha256": {
+    "apps/api/Dockerfile": "598e5638271579cf74021868f2809a9d08cb27b47f1ad14b629b13b275840d60",
+    "apps/api/package.json": "70da478623354d644dde7e0ae8027918153a6685811ab9a418f56511d2ca83c2",
+    "apps/web/Dockerfile": "3b96facaee204f9c6e908300633595cdc19eebf00b4ac907f03124d69fc6b47b",
+    "apps/web/package.json": "4f62ae39bfd1bcdb1baac332626e819eaf11d2059778fe15a7dbd55d5b72f640",
+    "examples/reference-consumer/Dockerfile": "891dc7302160efa823afa9002e453827d348c46d6fbd57f7aa3371db7b317571",
+    "examples/reference-consumer/package.json": "79cc8cd52d754e74d7cd28c285914882778a05049bcabc9b9a6200f6bbff8e44",
+    "infra/iam-gateway/Dockerfile": "22aa39a9b8fe0d201fe49ef359d2dfcd230fa393defa4a48415e2fdc217371aa",
+    "infra/keycloak/Dockerfile": "ad4fd1a15cc12190ee22de4234ffc491baea2f6f8ba1b1cdd71a829f41ba02eb",
+    "infra/keycloak/runtime/RuntimeFence.java": "7102c8c5b8c30a3a1d09ee3e4bd933d11ff61e2dccac299b026d7f96abad87c0",
+    "infra/keycloak/runtime/packages.lock.json": "4031833ac5a9d6ca00f0a0fead9821ea211e297774169a3165403ece9c1914ec",
+    "infra/keycloak/runtime/runtime-inputs.json": "2a29ca8bae68c820f626c9ed834aa1cd46a1a3eab2b33b64067007f84120ceaf",
+    "infra/keycloak/source-build/BuildSource.java": "864d1d2158b207a64d439c1732825ac8f371dbbcff5a3a19148e300e796f1af4",
+    "infra/keycloak/source-build/pins.json": "0ef1deadda4fcb6bdf08de26442dc6e2005f3934fe213a2a10ffd73555dc9262",
+    "infra/scripts/container_image_audit.py": "c1eba6ce00a439976bc6a711848413c3a4c5232ad6ffd954e9aeba1c77b1242c",
+    "infra/scripts/iam_archive_runtime.py": "cfc3cc6eb7c99c37b523949fb81480f4da46f14bc65918bb8c865ca29a79c212",
+    "pnpm-lock.yaml": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff"
+  },
+  "passed": true,
+  "rawTemporaryDataRemoved": true,
+  "scanner": {
+    "arch": "amd64",
+    "binarySha256": "3a19c3ecc8ec6cadd510256024437419c0c886474515331f38c2fcf039a612e8",
+    "goModSha256": "fd931d9b670a0173e962fef43268ac8ff8b6bbf22bd600d9617e61abae8f1897",
+    "goVersion": "go1.27.4",
+    "os": "linux",
+    "sourceCommit": "3f6334d223b52188324af3b9923b4249cd206652",
+    "sourceModified": false,
+    "version": "0.76.2"
+  },
+  "scope": "five locally built CI images; no deployed-image approval",
+  "sourceCommit": "4960b4b7247ec82620c7b21fe4f1277accf078b2",
+  "startedAt": "2026-11-30T16:45:59.544173+00:00",
+  "vulnerabilityCoverageComplete": true
+}

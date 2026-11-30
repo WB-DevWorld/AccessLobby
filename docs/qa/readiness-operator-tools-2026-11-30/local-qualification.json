@@ -65,10 +65,14 @@
     "reason": "Original fixture expression combines a static prefix with 24 CSPRNG bytes; no stored credential. Current source starts with generated random data.",
     "providerIncidentClosedClaimed": false,
     "globalScannerSettingsChanged": false,
-    "historyRewritten": false
+    "historyRewritten": false,
+    "successorCheckRun": 141998130339,
+    "successorSource": "97c9d4d7a293e080f4a0fe8947411d591b733a50",
+    "successorObservedConclusion": "skipped",
+    "successorNativeUiConfirmation": "You tagged this GitGuardian alert as a false positive"
   },
   "issueReconciliation": {
-    "asOf": "2026-11-30T16:18:51Z",
+    "asOf": "2026-11-30T16:51:20Z",
     "issues": [
       90,
       85,
@@ -79,7 +83,10 @@
     "allRemainOpen": true,
     "actualActivationAcceptedSeparately": true,
     "liveConsumerCallbackFailureRetained": true,
-    "sourceMergeOrProductionInferred": false
+    "sourceMergeOrProductionInferred": false,
+    "allReadAfterMerge": true,
+    "sourceMergeAccepted": true,
+    "productionAcceptanceInferred": false
   },
   "cacheFollowup": {
     "sourceSha": "97c9d4d7a293e080f4a0fe8947411d591b733a50",
@@ -89,7 +96,12 @@
     "cacheContainsOnlyPublicInputs": true,
     "credentialsOrGeneratedRealmCached": false,
     "acquisitionAndToolCodeUnchangedFromQualified3aeb": true,
-    "realCacheHitObserved": false,
-    "successorWholeCiPassed": false
+    "realCacheHitObserved": true,
+    "successorWholeCiPassed": true,
+    "cacheHitsRevalidated": 118,
+    "contextFilesMatchedOriginal": 125,
+    "preparationSeconds": 2,
+    "record": "successor-ci-qualification.json",
+    "mergedAs": "b1ad6c412e5cccdc0f00e9143a063f094ca09b65"
   }
 }

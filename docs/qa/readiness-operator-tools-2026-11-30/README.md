@@ -1,8 +1,11 @@
 # Native operator tooling and IAM input continuation — 30 November 2026
 
-Candidate: PR101, exact source `3aeb1e54aaa44499745f36275f31b7a35836dc44`,
-tree `eb6cb7f9b92ca5ff677d12fb430d15188bbda7d2`. The candidate is not a new
-selected or deployed release. Current selected coordinated source remains00f143a;
+PR101 is merged as `b1ad6c412e5cccdc0f00e9143a063f094ca09b65`, with the same
+tree `27c27eac56b749150e4ef6391212255538c2627f` as qualified head
+`97c9d4d7a293e080f4a0fe8947411d591b733a50`. All20 head GitHub Actions checks
+pass; the reviewed GitGuardian fixture false positive is skipped. The retained
+original3aeb reports and failures remain separate. This is not a new selected or
+deployed release. Current selected coordinated source remains00f143a;
 Cursor's last reported API/web runtime remains8f63578 with IAM26.7.4.
 
 ## Completed source and qualification work
@@ -37,9 +40,31 @@ cache wiring and matching documentation. The emitter is unconditional after
 restore; source/archive/package verification is never skipped. Cache entries
 contain no credentials, operator inputs, generated realms or build outputs and
 are saved only after the full context was independently checked. Restore/save
-availability is optional. Actual warm restore and rehash, final images and all
-successor head checks remain pending in CI46461339970, theme46461339860,
-WordPress46461339878 and native tools46461339810. Selected/live pins are unchanged.
+availability is optional. Actual warm restore and full rehash pass in verify job141998096523: all118
+package cache hits require zero network attempts; all125 context file identities
+match the independently verified original context. Restore took two seconds and
+full preparation took another two seconds. The input manifest correctly keeps
+actualBuildAccepted=false: preparation is not image acceptance.
+
+[Successor qualification](successor-ci-qualification.json) binds the actual cache,
+retained ZIP and source. All six native-tool jobs46461339810, all WordPress
+jobs46461339878, theme46461339860 and private-console job141998095629 pass at
+exact97c. Each of the five successor native reports was independently ZIP-hash
+verified and source/schema/privacy/cleanup validated; the prior3aeb reports are
+preserved separately. Broad CI46461339970 and IAM-smoke both PASS. The five actual local image
+audits have complete coverage, no unknown package versions and zero HIGH or
+CRITICAL findings; all lower findings remain in the [full report](image-audit-97c9d4d.json).
+The audited PR test-merge4960b4b, qualified head97c9d4d and normal main mergeb1ad6c4
+all have exactly the same Git tree. This is local-CI image evidence, not published
+or deployed-image acceptance.
+
+The normal merge is confirmed in GitHub and fetched Git objects. All five linked
+issues90/85/74/76/10 were read and updated after merge and remain open for their
+actual live/human/operations gates. Main followupCI46466293494, theme46466293492,
+WordPress46466293486 and native tools46466293651 were running or queued at
+checkpoint. Publication follows successful producer workflows and has not been
+accepted here. Selected/live pins are unchanged. The [eight tool/runbook
+hashes](tool-bytes-97c9d4d.json) independently match the exact Git objects.
 
 ## Preserved failures and correction limits
 
@@ -63,10 +88,14 @@ starts with generated random data. GitGuardian check141980362375 was explicitly
 classified through its supported `Skip: false positive` action; native UI
 confirmed that classification and the check conclusion is `skipped`. Global
 scanner configuration and branch history are unchanged. The external incident
-directory still displaying Triggered is not relabeled as closed.
+directory still displaying Triggered is not relabeled as closed. The same
+reviewed original finding on successor check141998130339 was classified through
+the supported false-positive action, and the UI and check API both confirm
+skipped. This is a reviewed false-positive result, not a passed secret scan.
 
 Superseded CI/theme runs were cancelled after preserving their relevant failure
-evidence. The current3aeb runs were preserved. No artifact was deleted, protection
+evidence. The actual3aeb failure and successful scoped results were preserved. The97c
+runs completed successfully and were not cancelled. No artifact was deleted, protection
 removed, or published/live image changed.
 
 ## Live acceptance and restart point
@@ -85,7 +114,7 @@ Preserve the earlier batches and accepted evidence. The batch has been prepared;
 it has not been sent to or executed by Cursor through this session.
 
 Actual provider objects/scheduled execution, matching-format isolated restore,
-monitoring delivery/response, live human recovery, final current-candidate
-build/release selection and affected live flows remain unaccepted. Production
+monitoring delivery/response, live human recovery, new-source publication/release selection and affected
+live flows remain unaccepted. Production
 remains **NO-GO**. Native loopback email/form evidence is not a completed real
 password recovery, and a downloaded object hash is not proof of backup capture.

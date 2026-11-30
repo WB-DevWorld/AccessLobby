@@ -1,0 +1,40 @@
+{
+  "contract": "accesslobby.reported-live-acceptance-boundary.v1",
+  "sourceCommit": "a0f7ff1d3e47bde7011284af2adbbba6ce15101d",
+  "sourcePath": "CURRENT-WORK.md",
+  "sourceFileSha256": "e2d4d911d9e2b68d92d3b5f07ad0ca6e97a469d341a98fe1038343282b9dad86",
+  "reportedActiveInterval": {
+    "start": "2026-11-30T14:29:00Z",
+    "end": "2026-11-30T14:46:26Z"
+  },
+  "reportedApplicationSource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+  "reportedIamVersion": "26.7.4",
+  "activation": {
+    "passed": true,
+    "jobId": "9057fab6-36be-4ece-a58b-85fd8666f72b",
+    "succeededAt": "2026-11-30T14:36:49Z",
+    "attempt": 1,
+    "leaseCleared": true,
+    "nativeClientAndRegistryReadBack": true,
+    "temporaryClientAbsent": true,
+    "sqlStatusBypass": false
+  },
+  "consumer": {
+    "httpsRoutePassed": true,
+    "anonymousPrivateStatus": 401,
+    "image": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b0017c89b6ba004c90ca3eb027964a1201f6bc125429cd01a6bad3010cc21d5f",
+    "callbackStatus": 502,
+    "callbackDurationMs": 302,
+    "localSessionEstablished": false,
+    "admissionAccepted": false,
+    "explicitLocalLinkingAccepted": false,
+    "peerLocalDenialAccepted": false
+  },
+  "privateConsoleBrowserAccepted": false,
+  "auditCsvBrowserDownloadAccepted": false,
+  "deliveredRecoveryAccepted": false,
+  "existingProviderBackupAccepted": false,
+  "scope": "reported committed Cursor observations; coordinator did not repeat live operations",
+  "liveChangesByCoordinator": false,
+  "productionReady": false
+}

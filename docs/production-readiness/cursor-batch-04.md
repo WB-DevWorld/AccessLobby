@@ -10,7 +10,7 @@ API/web/IAM/gateway/consumer image. Preserve newer legitimate state and activity
 - Existing private activation succeeded once. Do not resubmit the app, rotate its challenge, queue another activation, recreate its IAM client, or repeat its accepted deployment preparation.
 - The separate HTTPS b001 consumer is deployed. Its genuine callback returned502 and created no local account/session; authenticated admission and peer-local resource refusal are unfinished.
 - Reported live application source is8f63578; IAM remains26.7.4. Previously selected coordinated release00f143a and its five-image manifest are unchanged.
-- New operator tooling candidate: PR101 source `3aeb1e54aaa44499745f36275f31b7a35836dc44`. All native tool profiles passed separately in run46456363142. Use the exact qualified tool source; final whole-candidate CI/publication is not inferred.
+- New operator tooling candidate: PR101 source `97c9d4d7a293e080f4a0fe8947411d591b733a50`. All six native-tool jobs passed in run46461339810; each retained report was independently downloaded/hash checked. Use the [exact tool byte manifest](../qa/readiness-operator-tools-2026-11-30/tool-bytes-97c9d4d.json) and matching profile helper. Keep the three Python inspection files together. Final whole-candidate CI/publication is not inferred.
 - The tooling requires native signed subject/session claims. Its CI-only fixture changes are not instructions to change live master-client scopes or token mode.
 
 ## 1. Resolve the existing consumer's actual entry state

@@ -1,10 +1,43 @@
+## Handoff boundary corrected — reported transport is distinct from admission
+
+The final checkpoint caught its stale CONSUMER_ROUTE=NOT RUN assertion after
+Cursor's committed deployment. The guard now hashes the exacta0f7ff1 source report,
+requires completed activation and route PASS, preserves callback502/R3.04 FAIL,
+and requires fixture admission unrun/private browser blocked. It rejects24
+contradictory status variants while retaining all60 definitions, selected00f
+source/tool bytes and production NO-GO. Prior task observations are retained as
+history; current observation and evidence pointers match the actual report.
+
+## PR101 merged — exact qualified continuation, 30 November
+
+All20 head GitHub Actions checks pass at97c9d4d; merged normally as
+`b1ad6c412e5cccdc0f00e9143a063f094ca09b65`. Fetched main, exact head and audited
+PR checkout have the same27c27eac tree. Native activation/recovery on both engines,
+read-only object inspection, WordPress, branded IAM, private console, native MFA,
+isolated restore/authentication, full build/PWA/consumer and five-image audit pass.
+All118 warm input hits and125 context files were independently reverified;
+zero HIGH/CRITICAL image findings with full coverage, lower findings retained.
+GitGuardian's reviewed generated-fixture false positive is skipped, not a scan PASS.
+
+[Exact successor evidence](docs/qa/readiness-operator-tools-2026-11-30/successor-ci-qualification.json)
+retains original failures, artifact/report hashes, scope and the normal merge.
+The five linked partial issues were inspected and updated after merge; all remain
+open. Main followup/publication is separate and not yet accepted. Selected00f,
+reported live8f/IAM26.7.4 and production NO-GO are unchanged. [Cursor batch04](docs/production-readiness/cursor-batch-04.md)
+pins exact tool source/hashes for the six remaining protected lanes and has not
+been sent/executed through this session.
+
 ## Public-input cache follow-up — 30 November, source97c
 
 PR101 successor `97c9d4d7a293e080f4a0fe8947411d591b733a50` fixes the actual late
 cold-input failure by sharing only public immutable archives/packages across CI
 and publication. Every restore runs the full emitter and all size/hash checks;
 cache availability is optional. Local source guards and workflow ordering pass.
-Actual cache-hit/rehash and whole successor checks remain pending.
+Actual warm restore and rehash now PASS:118 cache hits, no acquisition attempts,
+all125 context files equal the independent original context; preparation2seconds.
+All native tools, WordPress, theme, private-console, broad image/audit and
+IAM-smoke checks now pass at97c, and the exact tree merged normally asb1ad6c4.
+This paragraph supersedes the earlier pending gate, not the retained failure.
 
 Prior3aeb native tools, WordPress, theme and IAM/private-console passes remain
 accepted within their exact scope. Broad3aeb verify failed the480second bundle
