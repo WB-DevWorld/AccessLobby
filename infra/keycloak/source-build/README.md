@@ -78,12 +78,28 @@ python3 infra/keycloak/source-build/emit_build_inputs.py \
 ```
 
 Acquisition preserves the official timestamped URLs, expected lengths and
-SHA256 values. Three workers each permit at most three attempts, with a40second
+SHA256 values. Three workers each permit at most five attempts, with a40second
 hard subprocess deadline per attempt and an8minute bundle deadline. Redirects,
 wrong/truncated/oversized bytes and unsafe cache entries refuse. Only a complete
 verified context is atomically published; existing output/cache data is never
 silently overwritten. A bad cache must be investigated explicitly. This changes
 transport, and does not establish the cause of earlier wrong-body responses.
+
+CI restores only the public archive/package cache using a key derived from
+the immutable source/package manifests and acquisition code. The emitter runs
+on every restore and rechecks the source/Maven hashes plus every package's size
+and hash; a cache hit never skips those checks. A successful preparation saves
+the verified inputs before later image or browser work, so another job can
+reuse them even if that later work fails. Cache availability is an optional
+optimization; it is never a source of authority. No generated realm, credential,
+operator file, build output or private configuration is included in that path.
+
+The original broad verify job46456363109 exhausted its8minute bundle budget at
+the final builder ICU input, while the same source's native/theme jobs built
+successfully. That failure remains retained. The cache follow-up must prove an
+actual restored-and-reverified input context and its final image checks; its
+implementation alone is not a new build pass. The diagnostic cold-input
+workflow remains independent and still exercises the original download path.
 
 The generated `Dockerfile.builder.proposal` uses the immutable Linux amd64
 Temurin builder pin and checks ICU, driver and boundary-check hashes. Build the

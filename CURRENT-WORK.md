@@ -7,6 +7,20 @@
 - Cursor owns serialized protected live operations. Preserve IAM, gateway, SMTP, operator grants, legitimate WordPress activity and existing mappings; hybrid stays on, JIT and enforced mode stay off.
 - Canonical task and shared active-time ledgers are on [`evidence/production-readiness-20261129`](https://github.com/WB-DevWorld/AccessLobby/tree/evidence/production-readiness-20261129/docs/production-readiness). Do not substitute this source branch's historical ledger for that clock.
 
+## Latest build reliability follow-up
+
+Source3aeb passes all six actual operator-tool jobs, WordPress, theme and both
+native IAM/private-console jobs. Its broad verify job exhausted the480second
+original-input bundle deadline at the final builder ICU package; the safe failed
+manifest is retained. Whole-candidate CI did not pass and this source is not merged.
+
+The follow-up adds a shared cache containing only public immutable archives and
+packages. Every restore still runs the complete emitter/hash/size checks. Inputs
+are saved immediately after successful preparation, before later build/tests;
+cache availability is optional, and no secret/configuration/generated realm is
+cached. All48 source-build guards pass with one local Docker-only skip. Final
+cache-hit readback, images and current-head qualification remain pending.
+
 ## Current implementation candidate
 
 This branch adds five bounded capabilities:
