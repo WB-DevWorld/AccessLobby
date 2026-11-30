@@ -33,6 +33,9 @@ const report = { contract: 'accesslobby.mixed-consumer-native.v1', passed: false
   isolatedNativeFixture: true, syntheticIssuer: false, mockApi: false, liveChanges: false,
   seededActiveApplications: true, domainProofReviewActivationTested: false, webRuntimeTested: false,
   priorEngineSecurityApproved: false, productionReady: false, stagingAccepted: false,
+  logoutInvestigation: { priorSource: 'e83fd95ed1dbc261bd161fdf60d72e09d38b627a', priorRun: 46421970181,
+    priorJob: 141859147744, priorReportSha256: '3532bebb99411b7a7b9f42dc00694af9eaf79a02f51b6712ed5b3289259c5476',
+    priorResult: 'FAIL', priorCompletedChecks: 5, failureCategory: 'browser_timeout', timeoutCauseEstablished: false },
   priorFailure: { source: '94ed9eec8f4e62e35d861c3e7c6442a3d3519baf', run: 46419033895, job: 141849094134,
     reportSha256: '82d6a29c839a6cd42881debf30713bc058586c3cd29bdf713d7b7f1e60a280e1',
     result: 'FAIL', phase: 'native_identity_receipt_and_local_policy', causeEstablished: false,
@@ -109,6 +112,7 @@ async function ready(url, name, seconds = 90) {
 }
 function addSecrets(...values) { for (const value of values) if (typeof value === 'string' && value.length > 3) secrets.add(value); }
 function failureCategory(error) {
+  if (error?.code === 'MIXED_LOGOUT_WAIT_TIMEOUT') return 'logout_wait_timeout';
   const codes = new Set(['ERR_JWT_CLAIM_VALIDATION_FAILED', 'ERR_JWT_EXPIRED', 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED',
     'ERR_JWKS_NO_MATCHING_KEY', 'ERR_JOSE_ALG_NOT_ALLOWED', 'ERR_JWS_INVALID']);
   if (codes.has(error?.code)) return error.code;
@@ -223,12 +227,68 @@ async function deniedConsumer(context, origin, username, password) {
 }
 async function postLogout(context, origin, scope) {
   const page = await context.newPage(); page.setDefaultTimeout(15000);
+  let documentStatus = null;
+  page.on('response', response => { if (response.request().isNavigationRequest() && response.request().frame() === page.mainFrame()) documentStatus = response.status(); });
+  async function logoutFacts(stage, retain = true) {
+    const visible = async locator => { try { return await locator.isVisible(); } catch { return false; } };
+    let pageCategory = 'unavailable', sharedLogoutUnavailable = false;
+    try {
+      const current = new URL(page.url());
+      if (current.origin === origin) {
+        sharedLogoutUnavailable = current.searchParams.get('error') === 'shared_logout_unavailable';
+        pageCategory = current.pathname === '/' ? (sharedLogoutUnavailable ? 'owned_logout_error' : 'owned_root') : 'owned_other';
+      } else if (current.origin === diagnosticIssuerOrigin) {
+        pageCategory = current.pathname.endsWith('/protocol/openid-connect/logout') ? 'native_logout' : 'native_other';
+      } else pageCategory = 'other';
+    } catch {}
+    const nativeErrorVisible = await visible(page.locator('#kc-error-message'));
+    if (nativeErrorVisible && ['native_logout', 'native_other'].includes(pageCategory)) pageCategory = 'native_error';
+    let confirmationCount = 0;
+    try { confirmationCount = Math.min(await page.locator('#kc-logout').count(), 100); } catch {}
+    const facts = { operation: 'consumer_logout', scope, stage, pageCategory,
+      documentStatus: Number.isSafeInteger(documentStatus) && documentStatus >= 100 && documentStatus <= 599 ? documentStatus : null,
+      confirmationCount, confirmationVisible: await visible(page.locator('#kc-logout')),
+      signedOutHeadingVisible: await visible(page.getByRole('heading', { name: 'Sign in to the reference app', exact: true })),
+      nativeErrorVisible, sharedLogoutUnavailable };
+    if (retain) noteDiagnostic(facts); return facts;
+  }
+  async function waitLogoutBoundary(allowConfirmation) {
+    const deadline = Date.now() + 15000;
+    while (Date.now() < deadline) {
+      const facts = await logoutFacts('boundary_poll', false);
+      if (facts.sharedLogoutUnavailable || facts.nativeErrorVisible) {
+        await logoutFacts('error_boundary'); throw new Error('owned_logout_error_boundary');
+      }
+      if (facts.pageCategory === 'owned_root' && facts.signedOutHeadingVisible) {
+        await logoutFacts('genuine_app_root_return'); return 'app_root';
+      }
+      if (allowConfirmation && facts.pageCategory === 'native_logout' && facts.confirmationCount === 1 && facts.confirmationVisible) {
+        await logoutFacts('native_confirmation_ready'); return 'native_confirmation';
+      }
+      await sleep(100);
+    }
+    await logoutFacts('boundary_timeout');
+    const error = new Error('bounded_logout_boundary_timeout'); error.code = 'MIXED_LOGOUT_WAIT_TIMEOUT'; throw error;
+  }
   try {
+    subphase = 'logout_open_authenticated_home';
     await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+    subphase = 'logout_submit_selected_scope';
     await page.getByRole('button', { name: scope === 'all' ? 'Sign out of AccessLobby and supported apps' : 'Sign out of this app', exact: true }).click();
-    if (new URL(page.url()).origin !== origin && await page.locator('#kc-logout').isVisible()) await page.locator('#kc-logout').click();
-    await page.waitForURL(origin + '/');
+    await logoutFacts('after_local_submit');
+    subphase = 'logout_wait_native_confirmation_or_app_return';
+    const boundary = await waitLogoutBoundary(scope === 'all');
+    if (boundary === 'native_confirmation') {
+      subphase = 'logout_submit_genuine_native_confirmation';
+      await page.locator('#kc-logout').click();
+      await logoutFacts('after_native_confirmation_submit');
+      subphase = 'logout_wait_final_app_return';
+      await waitLogoutBoundary(false);
+    }
+    subphase = 'logout_session_cookie_cleared';
     assert.equal(sessionCookie(await context.cookies(origin), origin), undefined);
+  } catch (error) {
+    await logoutFacts('failure'); throw error;
   } finally { await page.close(); }
 }
 
