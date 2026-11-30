@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-11-29T19:11:34Z",
-  "project_active_seconds": 40509,
-  "remaining_seconds": 218691,
+  "as_of": "2026-11-30T12:49:10Z",
+  "project_active_seconds": 45888,
+  "remaining_seconds": 213312,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -5521,6 +5521,406 @@
       "last_observed_at": "2026-11-29T19:11:34Z",
       "state": "paused",
       "provenance": "Observed post-checkpoint repository publication, byte-equivalent GitHub tree, PR97 and accepted scoped PR/merge handoff checks; no unattended idle interval occurred."
+    },
+    {
+      "interval_id": "cursor-20261130-private-iam-recovery-backup",
+      "worker": "Cursor",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R2.09",
+        "R2.02",
+        "R5.04",
+        "R5.08"
+      ],
+      "start": "2026-11-30T10:35:00Z",
+      "end": "2026-11-30T10:49:06Z",
+      "last_observed_at": "2026-11-30T10:49:06Z",
+      "state": "paused",
+      "provenance": "Committed6f857864 explicitly reports this active interval with no unattended wait. Partial host private-IAM acceptance and recovery/backup inspection only."
+    },
+    {
+      "interval_id": "cursor-20261130-independent-review-and-queue",
+      "worker": "Cursor",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R1.03",
+        "R3.02",
+        "R3.03"
+      ],
+      "start": "2026-11-30T11:26:00Z",
+      "end": "2026-11-30T11:31:54Z",
+      "last_observed_at": "2026-11-30T11:31:54Z",
+      "state": "paused",
+      "provenance": "Committed6f857864 explicitly reports active interval. Genuine independent approval and queue; no activation token or worker claim; attempt0 retained."
+    },
+    {
+      "interval_id": "nov30-versioned-activation-route-review",
+      "worker": "/root/published_identity_insertion_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R3.02",
+        "R3.03",
+        "R6.09"
+      ],
+      "start": "2026-11-30T11:37:29Z",
+      "end": "2026-11-30T11:40:35Z",
+      "last_observed_at": "2026-11-30T11:40:35Z",
+      "state": "paused",
+      "provenance": "Observed11:37:28.877-11:40:35.545 inward186seconds. Read-only8f/00f helper/worker/native-example inspection; no tests/live changes."
+    },
+    {
+      "interval_id": "nov30-private-recovery-backup-route-review",
+      "worker": "/root/final_operations_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R2.02",
+        "R2.09",
+        "R5.04",
+        "R5.05",
+        "R6.09"
+      ],
+      "start": "2026-11-30T11:37:48Z",
+      "end": "2026-11-30T11:39:53Z",
+      "last_observed_at": "2026-11-30T11:39:53Z",
+      "state": "paused",
+      "provenance": "Observed11:37:47.785-11:39:53.829 inward125seconds. Read-only protected browser, two delivered reset cycles and legacy backup format/custody review; no execution."
+    },
+    {
+      "interval_id": "nov30-mixed-profile-compatibility-review",
+      "worker": "/root/final_application_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R3.04",
+        "R3.09",
+        "R6.09"
+      ],
+      "start": "2026-11-30T11:46:15Z",
+      "end": "2026-11-30T11:48:55Z",
+      "last_observed_at": "2026-11-30T11:48:55Z",
+      "state": "paused",
+      "provenance": "Observed11:46:14.113-11:48:55.537 inward160seconds. Source-compatible by inspection; exact mixed8f/26.7.4/new-consumer runtime remains unqualified."
+    },
+    {
+      "interval_id": "nov30-queued-authority-and-helper-layout-review",
+      "worker": "/root/published_identity_insertion_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R3.02",
+        "R3.03",
+        "R6.09"
+      ],
+      "start": "2026-11-30T11:47:36Z",
+      "end": "2026-11-30T11:49:10Z",
+      "last_observed_at": "2026-11-30T11:49:10Z",
+      "state": "paused",
+      "provenance": "Observed11:47:35.225-11:49:10.702 inward94seconds. Queue age/browser expiry does not stale stored generations; matching helper mount/dependency and real retry semantics checked; no execution."
+    },
+    {
+      "interval_id": "root-20261130-runtime-handoff-reconciliation",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R2.02",
+        "R2.09",
+        "R3.02",
+        "R3.03",
+        "R5.04",
+        "R5.08",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-30T11:34:18Z",
+      "end": "2026-11-30T12:11:31Z",
+      "last_observed_at": "2026-11-30T12:11:31Z",
+      "state": "paused",
+      "provenance": "Observed new-session work; current canonicalf437f9f/PR97 reconciled before edits, original checkout preserved, next bounded current-runtime procedure and evidence prepared. Overnight inactivity excluded. Closed for current-runtime handoff publication; later CI and native waits excluded."
+    },
+    {
+      "interval_id": "nov30-batch03-activation-procedure-review",
+      "worker": "/root/published_identity_insertion_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R3.03",
+        "R6.09"
+      ],
+      "start": "2026-11-30T12:02:04Z",
+      "end": "2026-11-30T12:02:38Z",
+      "last_observed_at": "2026-11-30T12:02:38Z",
+      "state": "paused",
+      "provenance": "Observed12:02:03.905-12:02:38.764 inward34seconds; exact8f job/helper/privateprocedure source-only reviewPASS, file9258ecf freeze; no live/tests."
+    },
+    {
+      "interval_id": "nov30-batch03-recovery-backup-procedure-review",
+      "worker": "/root/final_operations_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R2.02",
+        "R2.09",
+        "R5.04",
+        "R5.05",
+        "R6.09"
+      ],
+      "start": "2026-11-30T12:02:14Z",
+      "end": "2026-11-30T12:03:21Z",
+      "last_observed_at": "2026-11-30T12:03:21Z",
+      "state": "paused",
+      "provenance": "Observed12:02:13.588-12:03:21.917 inward67seconds; scoped recovery/privatebrowser/legacybackup/alert-hold reviewPASS; no live/tests."
+    },
+    {
+      "interval_id": "nov30-mixed-native-harness-author",
+      "worker": "/root/builder_icu_compatibility",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R3.04",
+        "R3.09",
+        "R6.07"
+      ],
+      "start": "2026-11-30T11:53:01Z",
+      "end": "2026-11-30T12:04:12Z",
+      "last_observed_at": "2026-11-30T12:04:12Z",
+      "state": "paused",
+      "provenance": "Observed11:53:00.931-12:04:12.231 inward671seconds; frozen diagnosticff59545, Node/YAML/Python syntaxPASS; actualDocker/nativeNOTRUN."
+    },
+    {
+      "interval_id": "nov30-mixed-native-protocol-review",
+      "worker": "/root/final_application_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R3.04",
+        "R3.09",
+        "R6.02",
+        "R6.07"
+      ],
+      "start": "2026-11-30T12:05:50Z",
+      "end": "2026-11-30T12:08:34Z",
+      "last_observed_at": "2026-11-30T12:08:34Z",
+      "state": "paused",
+      "provenance": "Observed12:05:49.077-12:08:34.926 inward164seconds. Found unsupported portal receipt probe, missing live expiry control and scope clarifications; actualnativeNOTRUN."
+    },
+    {
+      "interval_id": "nov30-mixed-native-cleanup-provenance-review",
+      "worker": "/root/published_identity_insertion_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R3.04",
+        "R6.02",
+        "R6.07"
+      ],
+      "start": "2026-11-30T12:05:55Z",
+      "end": "2026-11-30T12:08:08Z",
+      "last_observed_at": "2026-11-30T12:08:08Z",
+      "state": "paused",
+      "provenance": "Observed12:05:54.663-12:08:08.616 inward133seconds; required owned-reference cleanup correction and source-metadata claim clarification; no execution."
+    },
+    {
+      "interval_id": "nov30-mixed-native-review-fixes",
+      "worker": "/root/builder_icu_compatibility",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R2.06",
+        "R3.04",
+        "R3.09",
+        "R5.07"
+      ],
+      "start": "2026-11-30T12:16:44Z",
+      "end": "2026-11-30T12:23:08Z",
+      "last_observed_at": "2026-11-30T12:23:08Z",
+      "state": "paused",
+      "provenance": "Author-reported conservative inward whole-second interval; scoped mixed-native protocol/provenance/cleanup corrections, no execution."
+    },
+    {
+      "interval_id": "nov30-mixed-native-protocol-closure",
+      "worker": "/root/final_application_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R2.06",
+        "R3.04",
+        "R3.09"
+      ],
+      "start": "2026-11-30T12:23:56Z",
+      "end": "2026-11-30T12:24:58Z",
+      "last_observed_at": "2026-11-30T12:24:58Z",
+      "state": "paused",
+      "provenance": "Independent finite protocol source closure, not runtime execution."
+    },
+    {
+      "interval_id": "nov30-mixed-native-reference-closure",
+      "worker": "/root/published_identity_insertion_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R3.04",
+        "R5.07"
+      ],
+      "start": "2026-11-30T12:24:08Z",
+      "end": "2026-11-30T12:26:14Z",
+      "last_observed_at": "2026-11-30T12:26:14Z",
+      "state": "paused",
+      "provenance": "Independent finite reference/provenance review; identified direct archive partial-removal cleanup defect."
+    },
+    {
+      "interval_id": "nov30-mixed-native-archive-fix",
+      "worker": "/root/builder_icu_compatibility",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R3.04",
+        "R5.07"
+      ],
+      "start": "2026-11-30T12:26:09Z",
+      "end": "2026-11-30T12:27:14Z",
+      "last_observed_at": "2026-11-30T12:27:14Z",
+      "state": "paused",
+      "provenance": "Author-reported conservative inward interval for exact archive-finally correction; actual execution not run."
+    },
+    {
+      "interval_id": "nov30-mixed-native-archive-closure",
+      "worker": "/root/published_identity_insertion_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R3.04",
+        "R5.07"
+      ],
+      "start": "2026-11-30T12:27:29Z",
+      "end": "2026-11-30T12:28:07Z",
+      "last_observed_at": "2026-11-30T12:28:07Z",
+      "state": "paused",
+      "provenance": "Independent finite source closure of partial-removal restoration and retained-archive failure path."
+    },
+    {
+      "interval_id": "nov30-package-acquisition-diagnostic-author",
+      "worker": "/root/final_operations_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-30T12:21:57Z",
+      "end": "2026-11-30T12:29:10Z",
+      "last_observed_at": "2026-11-30T12:29:10Z",
+      "state": "paused",
+      "provenance": "Author observed interval, rounded inward; reviewed real failed build logs and prepared isolated fixed-URL probe. No package-download execution or image rebuild."
+    },
+    {
+      "interval_id": "root-20261130-continuation-publication",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R3.02",
+        "R3.04",
+        "R4.10",
+        "R6.07",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-30T12:17:04Z",
+      "end": "2026-11-30T12:31:21Z",
+      "last_observed_at": "2026-11-30T12:31:21Z",
+      "state": "paused",
+      "provenance": "Observed active reconciliation, publication, source review and orchestration from first post-continuation timestamp. Earlier unmeasured root gap is not charged; no unattended wait included."
+    },
+    {
+      "interval_id": "nov30-package-probe-source-review",
+      "worker": "/root/final_application_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-30T12:30:26Z",
+      "end": "2026-11-30T12:31:23Z",
+      "last_observed_at": "2026-11-30T12:31:23Z",
+      "state": "paused",
+      "provenance": "Finite independent first package-probe source review, no execution."
+    },
+    {
+      "interval_id": "nov30-mixed-native-instrumentation-author",
+      "worker": "/root/builder_icu_compatibility",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R3.04",
+        "R3.09",
+        "R6.07"
+      ],
+      "start": "2026-11-30T12:34:02Z",
+      "end": "2026-11-30T12:39:21Z",
+      "last_observed_at": "2026-11-30T12:39:21Z",
+      "state": "paused",
+      "provenance": "Minimal bounded diagnostic instrumentation after actual first native failure; no weakening or blind rerun."
+    },
+    {
+      "interval_id": "nov30-mixed-native-instrumentation-review",
+      "worker": "/root/published_identity_insertion_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R3.04",
+        "R3.09",
+        "R6.07"
+      ],
+      "start": "2026-11-30T12:39:41Z",
+      "end": "2026-11-30T12:41:00Z",
+      "last_observed_at": "2026-11-30T12:41:00Z",
+      "state": "paused",
+      "provenance": "Finite independent privacy/bounds/unchanged-assertion source closure."
+    },
+    {
+      "interval_id": "nov30-mixed-native-profile-fixture-fix",
+      "worker": "/root/builder_icu_compatibility",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R3.04",
+        "R6.07"
+      ],
+      "start": "2026-11-30T12:45:19Z",
+      "end": "2026-11-30T12:46:31Z",
+      "last_observed_at": "2026-11-30T12:46:31Z",
+      "state": "paused",
+      "provenance": "Complete only disposable fixture profile after actual required-action page evidence; emailVerified remains false."
+    },
+    {
+      "interval_id": "nov30-docker-package-route-author",
+      "worker": "/root/final_operations_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-30T12:37:21Z",
+      "end": "2026-11-30T12:45:07Z",
+      "last_observed_at": "2026-11-30T12:45:07Z",
+      "state": "paused",
+      "provenance": "One route-specific checksum-enforced ADD diagnostic; no full build retry or package execution."
+    },
+    {
+      "interval_id": "nov30-docker-package-route-review",
+      "worker": "/root/final_application_review",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.10",
+        "R6.07"
+      ],
+      "start": "2026-11-30T12:45:59Z",
+      "end": "2026-11-30T12:46:53Z",
+      "last_observed_at": "2026-11-30T12:46:53Z",
+      "state": "paused",
+      "provenance": "Finite independent default-Docker probe safety/provenance/ownership review."
+    },
+    {
+      "interval_id": "root-20261130-actual-diagnostic-continuation",
+      "worker": "/root",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R3.02",
+        "R3.03",
+        "R3.04",
+        "R4.10",
+        "R6.07",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-11-30T12:31:21Z",
+      "end": "2026-11-30T12:49:10Z",
+      "last_observed_at": "2026-11-30T12:49:10Z",
+      "state": "paused",
+      "provenance": "Observed active artifact retrieval/hash checks, genuine failure diagnosis, exact fixture-change review, source/probe publication and canonical evidence reconciliation. CI waits alone are excluded after this closed boundary."
     }
   ],
   "checkpoints": [
@@ -7409,6 +7809,144 @@
       "worker": "/root",
       "operation": "pause",
       "note": "PR97 merged to canonical evidence only; actual PR handoff46299149839 and merged handoff46299284515 pass. Ready for protected GitHub account verification and independent Cursor host work; no background time accrues."
+    },
+    {
+      "as_of": "2026-11-30T12:11:31Z",
+      "project_active_seconds": 43942,
+      "remaining_seconds": 215258,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 41127,
+        "/root/api_production_packaging": 659,
+        "/root/builder_icu_compatibility": 1866,
+        "/root/final_application_review": 843,
+        "/root/final_authority_review": 252,
+        "/root/final_operations_review": 1172,
+        "/root/final_receipt_review": 645,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 3643,
+        "/root/handoff_consistency_review": 157,
+        "/root/iam_os_triage_resume": 4201,
+        "/root/iam_patch_compatibility_review": 1077,
+        "/root/iam_vulnerability_patch": 2808,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_api_triage": 1395,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 453,
+        "/root/node_runtime_remediation": 725,
+        "/root/owned_iam_runtime_review": 1557,
+        "/root/postgres_recovery_clients": 285,
+        "/root/published_identity_insertion_review": 2491,
+        "/root/release_evidence_handoff": 1087,
+        "/root/repo_readiness_triage": 245,
+        "/root/requirements_reconciliation": 194,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640,
+        "Cursor": 1200
+      },
+      "worker": "/root",
+      "operation": "pause",
+      "note": "Nov30 current-runtime evidence and exact old-helper job procedure reconciled; accepted prior PR97 canonical continuation preserved. New mixed harness is unexecuted and under correction; no native pass or live mutation inferred."
+    },
+    {
+      "as_of": "2026-11-30T12:31:21Z",
+      "project_active_seconds": 44819,
+      "remaining_seconds": 214381,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 41984,
+        "/root/api_production_packaging": 659,
+        "/root/builder_icu_compatibility": 2315,
+        "/root/final_application_review": 905,
+        "/root/final_authority_review": 252,
+        "/root/final_operations_review": 1605,
+        "/root/final_receipt_review": 645,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 3643,
+        "/root/handoff_consistency_review": 157,
+        "/root/iam_os_triage_resume": 4201,
+        "/root/iam_patch_compatibility_review": 1077,
+        "/root/iam_vulnerability_patch": 2808,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_api_triage": 1395,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 453,
+        "/root/node_runtime_remediation": 725,
+        "/root/owned_iam_runtime_review": 1557,
+        "/root/postgres_recovery_clients": 285,
+        "/root/published_identity_insertion_review": 2655,
+        "/root/release_evidence_handoff": 1087,
+        "/root/repo_readiness_triage": 245,
+        "/root/requirements_reconciliation": 194,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640,
+        "Cursor": 1200
+      },
+      "worker": "coordinator /root",
+      "operation": "pause",
+      "note": "Closed exact observed continuation and independent review/author intervals. Parallel work counts once; unattended native/probe execution is not charged."
+    },
+    {
+      "as_of": "2026-11-30T12:49:10Z",
+      "project_active_seconds": 45888,
+      "remaining_seconds": 213312,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 43053,
+        "/root/api_production_packaging": 659,
+        "/root/builder_icu_compatibility": 2706,
+        "/root/final_application_review": 1016,
+        "/root/final_authority_review": 252,
+        "/root/final_operations_review": 2071,
+        "/root/final_receipt_review": 645,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 3643,
+        "/root/handoff_consistency_review": 157,
+        "/root/iam_os_triage_resume": 4201,
+        "/root/iam_patch_compatibility_review": 1077,
+        "/root/iam_vulnerability_patch": 2808,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_api_triage": 1395,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 453,
+        "/root/node_runtime_remediation": 725,
+        "/root/owned_iam_runtime_review": 1557,
+        "/root/postgres_recovery_clients": 285,
+        "/root/published_identity_insertion_review": 2734,
+        "/root/release_evidence_handoff": 1087,
+        "/root/repo_readiness_triage": 245,
+        "/root/requirements_reconciliation": 194,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640,
+        "Cursor": 1200
+      },
+      "worker": "coordinator /root",
+      "operation": "pause",
+      "note": "Close observed diagnosis/review/source intervals before unattended corrected-native and default-Docker acquisition outcomes. No future time accrues."
     }
   ],
   "accounting_corrections": [
@@ -7441,12 +7979,12 @@
   ],
   "allowance_exceeded": false,
   "worker_active_seconds": {
-    "/root": 38894,
+    "/root": 43053,
     "/root/api_production_packaging": 659,
-    "/root/builder_icu_compatibility": 1195,
-    "/root/final_application_review": 519,
+    "/root/builder_icu_compatibility": 2706,
+    "/root/final_application_review": 1016,
     "/root/final_authority_review": 252,
-    "/root/final_operations_review": 980,
+    "/root/final_operations_review": 2071,
     "/root/final_receipt_review": 645,
     "/root/fixture_scanner_triage": 47,
     "/root/guava_remediation_path": 3643,
@@ -7464,7 +8002,7 @@
     "/root/node_runtime_remediation": 725,
     "/root/owned_iam_runtime_review": 1557,
     "/root/postgres_recovery_clients": 285,
-    "/root/published_identity_insertion_review": 2044,
+    "/root/published_identity_insertion_review": 2734,
     "/root/release_evidence_handoff": 1087,
     "/root/repo_readiness_triage": 245,
     "/root/requirements_reconciliation": 194,
@@ -7474,6 +8012,7 @@
     "/root/round5_reference_receipts": 6743.831,
     "/root/round5_self_service": 1760,
     "/root/round5_web_receipts": 4979,
-    "/root/scanner_report_schema": 640
+    "/root/scanner_report_schema": 640,
+    "Cursor": 1200
   }
 }

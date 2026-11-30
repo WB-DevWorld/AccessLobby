@@ -1,6 +1,22 @@
+## 30 November — retained failures and fixture correction
+
+Actual mixed-runtime followup46421094422 reached the native profile-required page before any consumer callback: both disposable users lacked names/email. Only those isolated profile fields were completed in e83fd95, with emailVerified=false and all133 assertions/pins preserved. Corrected execution is pending. Original reports from46419033895/46421094422 and forced-direct package probe46419647706 were downloaded, hash-verified and preserved. The package probe timed out rather than capturing original wrong bytes; one reviewed default-Docker checksum probe is running. No cause is fabricated and no consumer deployment or source/pin change is authorized by these partial results. [Exact records](docs/qa/production-readiness-2026-11-28/diagnostic-continuation-2026-11-30.json).
+
+## 30 November continuation — actual diagnostic boundaries
+
+PR98 actual handoff check46417448560/job141843655710 PASS binds unchanged selected source,45tool files,60definitions,16contradiction refusals and closed clock. Accepted current8f review6f857864 is reflected as APP_REVIEW PASS; activation remains queued. DraftPR99 preserves diagnostic94ed9eec with independent protocol/provenance/cleanup closure; actual mixed-native46419033895 started and is not yet accepted. Automatically triggered broaderCI46417448615/theme46417448480 rejected wrong Ubuntu snapshot bytes against unchanged SHA256; no HTTP/body cause is established. Isolated package probee9691672 awaits independent review/execution. No blind rebuild, checksum change, runtime promotion or root live change. [Exact checkpoint](docs/qa/production-readiness-2026-11-28/diagnostic-continuation-2026-11-30.json).
+
 # Current AccessLobby readiness checkpoint
 
 Source and artifact selection is complete for `00f143a5683b5d70073ef3c2b0badd87951b82b1`, tree `ac7887ce27b74dcfedb0af86b768874c6a002708`. The selected release is prepared for a controlled rollout to the existing setup. **It has not been deployed or accepted by the coordinator; production readiness is NO-GO.** This section supersedes older current-status entries in the chronological archive below.
+
+## 30 November: current-runtime private-worker handoff
+
+[Committed Cursor evidence6f857864](https://github.com/WB-DevWorld/AccessLobby/commit/6f857864360f679a3d0207fcbe6a3999bb8ce60d) accepts the current manager diagnostic, protected certificate pair, renderer, loopback companion/TLS and preserved public denials within recorded scope. Genuine master-browser/SSH-CONNECT acceptance remains unrun. The independent review is approved and job9057fab6-36be-4ece-a58b-85fd8666f72b is queued atattempt0; the app remainsrequested. Direct provision-app stopped before mutation for missing token and does not consume that job.
+
+Use [current batch03](docs/production-readiness/cursor-batch-03.md) to finish the existing8f runtime with its matching26.7.4 helper and supported per-job worker composition. Do not persist an IAM admin token in public services or substitute the new26.8 helper. Browser-token expiry alone does not stale the queued job. Two genuine delivered recovery cycles can establish the missing known password baseline. Inspect and use the configured off-host destination through its actual Dokploy backup format; legacy encryption is not the new CMS format. Operational alert destination is pending an explicit owner reply.
+
+[Reconciled current evidence](docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json) and the canonical shared clock preserve both reported active intervals and the later PR97 continuation, without charging overnight inactivity. API/web/IAM and accepted site data remain unchanged by the coordinator. The selected00f source/artifacts and [batch02 coordinated rollout](docs/production-readiness/cursor-batch-02.md) remain intact. Exact8f/new-consumer mixed-runtime acceptance is open; do not deploy it from source inference. All full host/human/operations/production gates remain separate.
 
 ## 29 November continuation: current evidence reconciled
 

@@ -1,0 +1,30 @@
+{
+  "contract": "accesslobby.current-runtime-procedure-review.v1",
+  "asOf": "2026-11-30T12:11:31Z",
+  "batch": "docs/production-readiness/cursor-batch-03.md",
+  "batchSha256": "9258ecf01e889f757714e5c470bf1ce21b3f0c50e271bed0f9c3356a71542b83",
+  "operatorEvidenceSha256": "94a73c997acb73f3dee6149c2e0cdd2f3eba3a860d1b409f76025907e9fd9ac6",
+  "reviewedAgainstLiveSource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+  "qualifiedSuccessorUnchanged": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "reviews": [
+    {
+      "reviewer": "/root/published_identity_insertion_review",
+      "result": "PASS_SOURCE_ONLY",
+      "scope": "Activation/private credential/queue age/helper layout/cleanup/current-engine version boundaries only",
+      "start": "2026-11-30T12:02:03.905Z",
+      "end": "2026-11-30T12:02:38.764Z"
+    },
+    {
+      "reviewer": "/root/final_operations_review",
+      "result": "PASS_SOURCE_ONLY",
+      "scope": "Private browser/delivered P0-P1 recovery/legacy backups/alert hold/evidence scope; activation helper implementation excluded",
+      "start": "2026-11-30T12:02:13.588Z",
+      "end": "2026-11-30T12:03:21.917Z"
+    }
+  ],
+  "newProcedureExecuted": false,
+  "liveChanges": false,
+  "noOriginalUnknownPasswordDenialClaim": true,
+  "noLegacyCmsFormatEquivalenceClaim": true,
+  "noMixedConsumerRuntimePassClaim": true
+}

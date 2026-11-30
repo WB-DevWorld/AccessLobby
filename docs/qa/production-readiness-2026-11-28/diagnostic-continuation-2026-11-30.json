@@ -1,0 +1,110 @@
+{
+  "contract": "accesslobby.diagnostic-continuation.v1",
+  "asOf": "2026-11-30T12:49:10Z",
+  "sourceAndPinsChanged": false,
+  "liveChanges": false,
+  "productionReady": false,
+  "handoff": {
+    "pr": 98,
+    "head": "7a007ac5d8d38685b75c336c183a29b605e2e637",
+    "run": 46417448560,
+    "job": 141843655710,
+    "result": "PASS",
+    "toolFiles": 45,
+    "taskDefinitions": 60,
+    "contradictoryCasesRefused": 16
+  },
+  "mixedNative": {
+    "pr": 99,
+    "source": "94ed9eec8f4e62e35d861c3e7c6442a3d3519baf",
+    "tree": "73f3a518b11807f99cd6e879e2f6886fbad55bf0",
+    "driverBlob": "6b80676400035b57bbccaadd9d2be754ef99153d",
+    "workflowBlob": "d6ad786bdff66fe701ae1237af07027044141a5f",
+    "protocolSourceReview": "PASS_SOURCE_ONLY at1e9d3e; protocol bytes unchanged in94ed9e",
+    "provenanceCleanupReview": "PASS_SOURCE_ONLY at94ed9e",
+    "correctedFindings": [
+      "Unsupported core-web receipt probe removed; genuine registered-consumer receipt/SID/status proof retained.",
+      "Same-cookie positive protected response immediately before actual300s expiry, then denial.",
+      "Account-session outage grace distinguished from protected-resource503; fixture storage/transport limits explicit.",
+      "All intended refs tracked before pull; new refs cleaned separately from baselineIDs; partial-removal restoration runs in finally, failure retains protected sole archive."
+    ],
+    "run": 46419033895,
+    "job": 141849094134,
+    "runtimeResult": "FAIL",
+    "deploymentUnlocked": false,
+    "profile": "Owned disposable actual immutable8f API/26.7.4 IAM/selected00f consumer; development IAM store, API PG17.11, generated realm, loopback HTTP; no live activation/DNS/TLS or production durability claim",
+    "failurePhase": "native_identity_receipt_and_local_policy",
+    "completedChecks": 2,
+    "cleanupPassed": true,
+    "causeEstablished": false,
+    "archiveArtifact": 15377908743,
+    "zipSha256": "faa3c4b8b5e88ff70f84ed54c77deb183119065216a98ed06d2b09314a0bb71d",
+    "reportFile": "mixed-native-first-run-2026-11-30.json",
+    "reportSha256": "82d6a29c839a6cd42881debf30713bc058586c3cd29bdf713d7b7f1e60a280e1",
+    "failureInterpretation": "Startup/images/migrations and cleanup passed. The original phase does not identify which login/local-policy assertion failed; instrumentation is being prepared. No runtime incompatibility cause is inferred.",
+    "profileFollowup": {
+      "source": "4978cc4d2d2f55bcac52f6451789c9d014e0e0b1",
+      "run": 46421094422,
+      "job": 141856157573,
+      "artifact": 15378792074,
+      "zipSha256": "5bbafd929b774ff104b51a70c9d34cae4c6041fbbbb2b01e182a3bb25c0899c0",
+      "reportSha256": "4980daaa525147fada05829297f14bd52caa2aa2834ec1727e406eb9f8481eac",
+      "reportFile": "mixed-native-profile-diagnostic-2026-11-30.json",
+      "result": "FAIL",
+      "observedBlock": "Native required-action/profile form before any consumer callback; both imported users lacked email and first/last names. Stored required-actions remained empty. Broader consumer interoperability was not reached."
+    },
+    "fixtureCorrection": {
+      "source": "e83fd95ed1dbc261bd161fdf60d72e09d38b627a",
+      "tree": "32169de3d56bfe7ee7b61c5e0ed09952e4ae9ec7",
+      "driverBlob": "94833d64feea6dd8ed658646585ee6d33359a536",
+      "scope": "Complete normal disposable names/distinct reserved-invalid email fields; emailVerified=false, native profile checks and133 assertions/pins unchanged. Root reviewed the exact one-file delta. Corrected execution started, not yet accepted."
+    }
+  },
+  "rebuildFailures": {
+    "head": "7a007ac5d8d38685b75c336c183a29b605e2e637",
+    "ciRun": 46417448615,
+    "failedIamJob": 141843659999,
+    "failedPrivateJob": 141843660007,
+    "themeRun": 46417448480,
+    "failedThemeJob": 141843656527,
+    "failure": "Remote Ubuntu snapshot bytes failed original pinned SHA256 at Docker ADD. Several unrelated inputs returned identical wrong digests.",
+    "knownReceivedSha256": [
+      "212a2d2e355cec068c4c4f041281aa42b663d3defcb647b11974f362712159fc",
+      "77ecadb27cdb16b44d02ef8fbdfc0630c37ecae0b95a750418aa5e25f534b662",
+      "d3af065b1a979140769859a3464a3dc0f167dee16085068f13a63e12b1e6ab0d"
+    ],
+    "httpOrBodyCauseEstablished": false,
+    "checksumPolicyWeakened": false,
+    "blindBuildRerun": false,
+    "selectedPublishedArtifactsRetained": true
+  },
+  "packageProbe": {
+    "preparedSource": "e9691672b980433d351e396881b7a7e727e319a6",
+    "tree": "9ddd27d73baf87bcf1001c359ed3012e0fec5c7b",
+    "result": "FAIL_CLOSED_REQUEST_TIMEOUTS",
+    "independentReview": "PASS_SOURCE_ONLY",
+    "scope": "Four fixed official source-bound URLs, ordinary/no-cache GETs; bounded metadata/hash/typed response classification; no response-body file/use/unpack, no changed checksums or runtime build.",
+    "run": 46419647706,
+    "job": 141851187395,
+    "artifact": 15377573978,
+    "zipSha256": "e2f221a00b656fa67fa4a83218e2392fb43130d09d44c54b17c3dc344170c05b",
+    "reportSha256": "9a98a92a3b85c1c071316c3fc3f000086913872998b204e07709aa570974af3c",
+    "reportFile": "package-transport-first-run-2026-11-30.json",
+    "observation": "All eight forced-direct requests reached their deadlines; ICU no-cache received HTTP200 headers with declared11456466 bytes but did not complete. No original wrong-body hash or cause was captured. A route-specific bounded diagnostic remains separate from a build retry.",
+    "responseCompleteMeaning": "EOF only, not independent equality with declared Content-Length.",
+    "dockerRouteFollowup": {
+      "source": "d2087013c057f8d02c75ec7c623f3a08afdbfb66",
+      "tree": "5e5a48f5e85fdf35e68830e01a4331bd76ac70c6",
+      "sourceReview": "PASS_SOURCE_ONLY",
+      "started": true,
+      "runtimeResult": "PENDING",
+      "scope": "One120-second FROMscratch ADD, existing official ICU URL and checksum, same default Docker acquisition route as failed builds. No RUN/unpack/full build, metadata only, owned-image cleanup; build cache retention is explicitly disclosed. No claim about actual proxy use or underlying HTTP/body cause."
+    }
+  },
+  "clock": {
+    "asOf": "2026-11-30T12:49:10Z",
+    "activeSeconds": 45888,
+    "remainingSeconds": 213312,
+    "allRowsClosed": true
+  }
+}
