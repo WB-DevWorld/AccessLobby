@@ -4,20 +4,27 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import tarfile
+import tempfile
 
-from prepare import MANIFEST, OVERRIDE, cold_build_extensions, fetch_verified, require_outside_repo
+from prepare import ROOT, MANIFEST, OVERRIDE, cold_build_extensions, fetch_verified, require_outside_repo
+from acquire_packages import (BUILDER_ICU, PackageAcquisitionFailure, acquire_all,
+                              copy_verified, publish_directory, safe_directory)
 
 
 def emit(cache: Path, output: Path) -> dict:
-    cache = require_outside_repo(cache)
-    output = require_outside_repo(output)
-    if output.exists():
+    cache = safe_directory(cache)
+    requested = output.absolute()
+    if any(path.is_symlink() for path in (requested, *requested.parents)):
+        raise ValueError("input_directory_symlink_refused")
+    output = require_outside_repo(requested)
+    safe_directory(output.parent)
+    if output.exists() or output.is_symlink():
         raise ValueError("fresh_output_directory_required")
-    cache.mkdir(parents=True, exist_ok=True)
     pins = json.loads(MANIFEST.read_text())
     source = fetch_verified(pins["source"], cache)
     maven = fetch_verified(pins["mavenArchive"], cache)
@@ -58,22 +65,32 @@ def emit(cache: Path, output: Path) -> dict:
     if not re.fullmatch(r"docker\.io/library/eclipse-temurin@sha256:[a-f0-9]{64}", builder):
         raise ValueError("immutable_builder_required")
     driver_sha256 = hashlib.sha256(Path(__file__).with_name("BuildSource.java").read_bytes()).hexdigest()
-    output.mkdir(parents=True)
-    (output / "build-inputs.properties").write_text("".join(key + "=" + value + "\n" for key, value in sorted(properties.items())))
-    (output / "dependency-management.xml").write_text(OVERRIDE)
-    (output / "extensions.cold.xml").write_bytes(cold)
-    (output / "extensions.upstream.xml").write_bytes(original)
-    for path in [source, maven]:
-        shutil.copyfile(path, output / path.name)
+    boundary_sha256 = hashlib.sha256(Path(__file__).with_name("BuildSourceBoundaryChecks.java").read_bytes()).hexdigest()
+    packages = acquire_all(cache / "packages")
+    if (len(packages) != 118 or sum(p["role"] == "runtime" for p in packages) != 117
+            or sum(p["role"] == "builder" for p in packages) != 1):
+        raise ValueError("complete_package_bundle_required")
     dockerfile = f'''# Generated proposal. Root integrates final runtime stages separately.
 # Build with --platform linux/amd64 --build-context source_build_inputs=ABSOLUTE_INPUT_DIRECTORY
 FROM {builder} AS keycloak_source_build
+COPY --from=source_build_inputs builder-debs/{BUILDER_ICU['filename']} /tmp/accesslobby-builder-libicu78.deb
+RUN test -f /tmp/accesslobby-builder-libicu78.deb && test ! -L /tmp/accesslobby-builder-libicu78.deb \\
+    && test "$(wc -c < /tmp/accesslobby-builder-libicu78.deb)" = {BUILDER_ICU['bytes']} \\
+    && printf '%s  %s\\n' '{BUILDER_ICU['sha256']}' /tmp/accesslobby-builder-libicu78.deb | sha256sum --strict --check - \\
+    && dpkg -i /tmp/accesslobby-builder-libicu78.deb \\
+    && test "$(dpkg-query -W -f='${{Version}}' libicu78)" = '78.2-2ubuntu1' \\
+    && test "$(dpkg-query -W -f='${{Architecture}}' libicu78)" = 'amd64' \\
+    && test "$(dpkg-query -W -f='${{Status}}' libicu78)" = 'install ok installed' \\
+    && rm /tmp/accesslobby-builder-libicu78.deb
 WORKDIR /build
-COPY infra/keycloak/source-build/BuildSource.java /build/BuildSource.java
+COPY infra/keycloak/source-build/BuildSource.java infra/keycloak/source-build/BuildSourceBoundaryChecks.java /build/
 COPY --from=source_build_inputs build-inputs.properties dependency-management.xml extensions.cold.xml /build/inputs/
 COPY --from=source_build_inputs {source.name} /build/work/{source.name}
 COPY --from=source_build_inputs {maven.name} /build/work/{maven.name}
 RUN printf '%s  %s\\n' '{driver_sha256}' /build/BuildSource.java | sha256sum -c - \\
+    && printf '%s  %s\\n' '{boundary_sha256}' /build/BuildSourceBoundaryChecks.java | sha256sum -c - \\
+    && javac --release 21 -d /build/guard-classes /build/BuildSource.java /build/BuildSourceBoundaryChecks.java \\
+    && java -cp /build/guard-classes BuildSourceBoundaryChecks \\
     && java /build/BuildSource.java /build/inputs/build-inputs.properties /build/work
 # Complete verified distribution: /out/keycloak
 # Baseline/patched trees, POMs, logs and observed build manifest: /out/source-build-proof
@@ -81,18 +98,46 @@ RUN printf '%s  %s\\n' '{driver_sha256}' /build/BuildSource.java | sha256sum -c 
 # Final labels must identify version {pins['derivativeVersion']}, upstream commit and AccessLobby patch provenance.
 # Building this stage is not final-image, runtime, upgrade, rollback or production acceptance.
 '''
-    (output / "Dockerfile.builder.proposal").write_text(dockerfile)
-    manifest = {
-        "contract": "accesslobby.keycloak-builder-inputs.v1",
-        "builderImage": builder,
-        "builderDriverSha256": driver_sha256,
-        "sourceBuildPinsSha256": hashlib.sha256(MANIFEST.read_bytes()).hexdigest(),
-        "files": [{"name": path.name, "bytes": path.stat().st_size, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
-                  for path in sorted(output.iterdir()) if path.is_file()],
-        "actualBuildAccepted": False,
-    }
-    (output / "builder-input-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    return manifest
+    staging = Path(tempfile.mkdtemp(prefix="." + output.name + "-", dir=output.parent))
+    try:
+        (staging / "build-inputs.properties").write_text("".join(key + "=" + value + "\n" for key, value in sorted(properties.items())))
+        (staging / "dependency-management.xml").write_text(OVERRIDE)
+        (staging / "extensions.cold.xml").write_bytes(cold)
+        (staging / "extensions.upstream.xml").write_bytes(original)
+        for path in [source, maven]:
+            shutil.copyfile(path, staging / path.name)
+        (staging / "builder-debs").mkdir()
+        (staging / "runtime-debs").mkdir()
+        for pin in packages:
+            destination = staging / ("builder-debs" if pin["role"] == "builder" else "runtime-debs") / pin["filename"]
+            copy_verified(cache / "packages" / pin["filename"], destination, pin)
+        (staging / "Dockerfile.builder.proposal").write_text(dockerfile)
+        manifest = {
+            "contract": "accesslobby.keycloak-builder-inputs.v2",
+            "builderImage": builder,
+            "builderDriverSha256": driver_sha256,
+            "builderBoundaryChecksSha256": boundary_sha256,
+            "sourceBuildPinsSha256": hashlib.sha256(MANIFEST.read_bytes()).hexdigest(),
+            "packageAcquisition": {"runtimeCount": 117, "builderCount": 1,
+                "totalBytes": sum(pin["bytes"] for pin in packages), "inputs": packages,
+                "tlsVerificationDisabled": False, "redirectsAllowed": False,
+                "originalBuildFailureCauseEstablished": False},
+            "files": [{"name": path.relative_to(staging).as_posix(), "bytes": path.stat().st_size,
+                       "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+                      for path in sorted(staging.rglob("*")) if path.is_file()],
+            "actualBuildAccepted": False,
+        }
+        (staging / "builder-input-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+        descriptor = os.open(staging, os.O_DIRECTORY | os.O_RDONLY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+        publish_directory(staging, output)
+        return manifest
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging)
 
 
 def main():
@@ -100,7 +145,19 @@ def main():
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
-    print(json.dumps(emit(args.cache, args.output_dir), indent=2))
+    try:
+        result = emit(args.cache, args.output_dir)
+    except PackageAcquisitionFailure as error:
+        print(json.dumps({"contract": "accesslobby.keycloak-builder-inputs.v2", "status": "failed",
+                          "failure": {"category": error.reason, "filename": error.filename},
+                          "actualBuildAccepted": False, "liveChanges": False}, sort_keys=True))
+        raise SystemExit(1)
+    except Exception:
+        print(json.dumps({"contract": "accesslobby.keycloak-builder-inputs.v2", "status": "failed",
+                          "failure": {"category": "input_preparation_refused"},
+                          "actualBuildAccepted": False, "liveChanges": False}, sort_keys=True))
+        raise SystemExit(1)
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":

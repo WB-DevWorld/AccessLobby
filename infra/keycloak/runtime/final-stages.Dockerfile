@@ -12,7 +12,7 @@ RUN mkdir -p /out/runtime-fence && javac --release 21 -d /out/runtime-fence /tmp
 
 FROM ubuntu:24.04@sha256:9a04f13b3f80ef056361e30868593b1cfd2279fe19e4081cb93a90bf56819d6a AS runtime_operating_system
 COPY --from=runtime_os_packages /debs /tmp/runtime-debs
-COPY infra/keycloak/runtime/deb-files.sha256 infra/keycloak/runtime/expected-packages.tsv infra/keycloak/runtime/assert-offline-network.sh /tmp/runtime-inputs/
+COPY infra/keycloak/runtime/deb-files.sha256 infra/keycloak/runtime/expected-packages.tsv infra/keycloak/runtime/assert-offline-network.sh infra/keycloak/runtime/verify-runtime-debs.sh /tmp/runtime-inputs/
 COPY infra/keycloak/runtime/install-runtime-packages.sh /tmp/runtime-inputs/install-runtime-packages.sh
 RUN --network=none ACCESSLOBBY_OWNED_RUNTIME_BUILD=1 bash /tmp/runtime-inputs/install-runtime-packages.sh /tmp/runtime-inputs /tmp/runtime-debs \
     && rm -rf /tmp/runtime-debs /tmp/runtime-inputs
