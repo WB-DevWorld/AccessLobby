@@ -1,0 +1,252 @@
+{
+  "contract": "accesslobby.mixed-consumer-native.v1",
+  "passed": false,
+  "startedAt": "2026-11-30T12:42:22.736Z",
+  "diagnosticSource": "4978cc4d2d2f55bcac52f6451789c9d014e0e0b1",
+  "unchangedSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "apiSource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+  "consumerSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "images": {
+    "api": "ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada",
+    "iam": "ghcr.io/wb-devworld/accesslobby-iam@sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+    "consumer": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b0017c89b6ba004c90ca3eb027964a1201f6bc125429cd01a6bad3010cc21d5f",
+    "postgres": "postgres:17.11"
+  },
+  "isolatedNativeFixture": true,
+  "syntheticIssuer": false,
+  "mockApi": false,
+  "liveChanges": false,
+  "seededActiveApplications": true,
+  "domainProofReviewActivationTested": false,
+  "webRuntimeTested": false,
+  "priorEngineSecurityApproved": false,
+  "productionReady": false,
+  "stagingAccepted": false,
+  "priorFailure": {
+    "source": "94ed9eec8f4e62e35d861c3e7c6442a3d3519baf",
+    "run": 46419033895,
+    "job": 141849094134,
+    "reportSha256": "82d6a29c839a6cd42881debf30713bc058586c3cd29bdf713d7b7f1e60a280e1",
+    "result": "FAIL",
+    "phase": "native_identity_receipt_and_local_policy",
+    "causeEstablished": false
+  },
+  "runtimeProfile": {
+    "iamCommand": "start-dev",
+    "iamStorage": "ephemeral_development_storage",
+    "identityDatabase": "PostgreSQL17.11",
+    "iamUsesPostgresql": false,
+    "realmConfiguration": "generated_legacy_fixture",
+    "transport": "loopback_HTTP",
+    "actualHostTlsClientsSettingsTested": false
+  },
+  "receiptEvidence": {
+    "responseEnvelopeDirectlyObserved": false,
+    "mechanism": "strict_registered_consumer_callback_real_db_sid_receipt_and_runtime_status",
+    "expectedCheckSeconds": 30,
+    "expectedGraceSeconds": 90,
+    "expectationSource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+  },
+  "imageObservations": [
+    {
+      "role": "api",
+      "reference": "ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada",
+      "dockerInspectImageId": "sha256:ab5cd022d74e585ae92a6035a6bbccc14fe327ef95bc54c480116a7c9069f380",
+      "imageIdInterpretation": "docker_reported_opaque_identity_not_asserted_config_digest",
+      "os": "linux",
+      "architecture": "amd64",
+      "sourceRevisionLabelPresent": false,
+      "sourceRevisionLabelChecked": false,
+      "existingPgVersionTagPreserved": false,
+      "sourceProvenance": "immutable_release_manifest_binding"
+    },
+    {
+      "role": "iam",
+      "reference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+      "dockerInspectImageId": "sha256:b9588cd4a4782cf386ef8ecbea5e07cde756881b8852abae32629201a8a2b4ca",
+      "imageIdInterpretation": "docker_reported_opaque_identity_not_asserted_config_digest",
+      "os": "linux",
+      "architecture": "amd64",
+      "sourceRevisionLabelPresent": true,
+      "sourceRevisionLabelChecked": false,
+      "existingPgVersionTagPreserved": false,
+      "sourceProvenance": "pinned_baseline_and_native_version_readback"
+    },
+    {
+      "role": "consumer",
+      "reference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b0017c89b6ba004c90ca3eb027964a1201f6bc125429cd01a6bad3010cc21d5f",
+      "dockerInspectImageId": "sha256:47a02714e4500cb842980b0dbf7d09860ab248b501eb03fd2cb0b5ba342542c5",
+      "imageIdInterpretation": "docker_reported_opaque_identity_not_asserted_config_digest",
+      "os": "linux",
+      "architecture": "amd64",
+      "sourceRevisionLabelPresent": false,
+      "sourceRevisionLabelChecked": false,
+      "existingPgVersionTagPreserved": false,
+      "sourceProvenance": "immutable_release_manifest_binding"
+    },
+    {
+      "role": "postgres",
+      "reference": "postgres:17.11",
+      "dockerInspectImageId": "sha256:eb0fb2377534e65aad04f37838956b3dfb888e1a3dd3c1acf957bc6557eb6c7d",
+      "imageIdInterpretation": "docker_reported_opaque_identity_not_asserted_config_digest",
+      "os": "linux",
+      "architecture": "amd64",
+      "sourceRevisionLabelPresent": false,
+      "sourceRevisionLabelChecked": false,
+      "existingPgVersionTagPreserved": false,
+      "sourceProvenance": "pinned_baseline_and_native_version_readback"
+    }
+  ],
+  "diagnostics": [
+    {
+      "operation": "owned_iam_profile",
+      "stage": "before_native_login",
+      "role": "main",
+      "ownedUserMatched": true,
+      "enabled": true,
+      "emailPresent": false,
+      "firstNamePresent": false,
+      "lastNamePresent": false,
+      "verifyProfileActionAssigned": false,
+      "verifyEmailActionAssigned": false,
+      "updatePasswordActionAssigned": false,
+      "requiredActionCount": 0
+    },
+    {
+      "operation": "owned_iam_profile",
+      "stage": "before_native_login",
+      "role": "denial",
+      "ownedUserMatched": true,
+      "enabled": true,
+      "emailPresent": false,
+      "firstNamePresent": false,
+      "lastNamePresent": false,
+      "verifyProfileActionAssigned": false,
+      "verifyEmailActionAssigned": false,
+      "updatePasswordActionAssigned": false,
+      "requiredActionCount": 0
+    },
+    {
+      "operation": "consumer_login",
+      "attempt": 1,
+      "stage": "after_navigation",
+      "pageCategory": "native_authorization",
+      "documentStatus": 200,
+      "usernameVisible": true,
+      "passwordVisible": true,
+      "nativeLoginSubmitVisible": true,
+      "nativeProfileFormVisible": false,
+      "nativeRegistrationProfileFormVisible": false,
+      "accountChoiceVisible": false,
+      "authenticatedHeadingVisible": false,
+      "consumerFailureHeadingVisible": false,
+      "nativeProfileHeadingVisible": false
+    },
+    {
+      "operation": "consumer_login",
+      "attempt": 1,
+      "stage": "after_native_submit",
+      "pageCategory": "native_required_action",
+      "documentStatus": 200,
+      "usernameVisible": false,
+      "passwordVisible": false,
+      "nativeLoginSubmitVisible": false,
+      "nativeProfileFormVisible": false,
+      "nativeRegistrationProfileFormVisible": false,
+      "accountChoiceVisible": false,
+      "authenticatedHeadingVisible": false,
+      "consumerFailureHeadingVisible": false,
+      "nativeProfileHeadingVisible": false
+    },
+    {
+      "operation": "consumer_login",
+      "attempt": 1,
+      "stage": "failure",
+      "pageCategory": "native_required_action",
+      "documentStatus": 200,
+      "usernameVisible": false,
+      "passwordVisible": false,
+      "nativeLoginSubmitVisible": false,
+      "nativeProfileFormVisible": true,
+      "nativeRegistrationProfileFormVisible": false,
+      "accountChoiceVisible": false,
+      "authenticatedHeadingVisible": false,
+      "consumerFailureHeadingVisible": false,
+      "nativeProfileHeadingVisible": false
+    },
+    {
+      "operation": "owned_iam_profile",
+      "stage": "after_failure",
+      "role": "main",
+      "ownedUserMatched": true,
+      "enabled": true,
+      "emailPresent": false,
+      "firstNamePresent": false,
+      "lastNamePresent": false,
+      "verifyProfileActionAssigned": false,
+      "verifyEmailActionAssigned": false,
+      "updatePasswordActionAssigned": false,
+      "requiredActionCount": 0
+    },
+    {
+      "operation": "owned_iam_profile",
+      "stage": "after_failure",
+      "role": "denial",
+      "ownedUserMatched": true,
+      "enabled": true,
+      "emailPresent": false,
+      "firstNamePresent": false,
+      "lastNamePresent": false,
+      "verifyProfileActionAssigned": false,
+      "verifyEmailActionAssigned": false,
+      "updatePasswordActionAssigned": false,
+      "requiredActionCount": 0
+    }
+  ],
+  "tokenLifetimeSeconds": 300,
+  "checks": {
+    "exactImmutableApplicationImagesAndRegistryCredentialRemoval": true,
+    "realBaselineEngineAndApiWithActualMigrations": true
+  },
+  "observations": [],
+  "cleanup": {
+    "passed": true,
+    "errors": [],
+    "protectedBaselinePreservationArchivesRetained": 0,
+    "protectedPrivateDirectoryRetained": false,
+    "intendedImageReferencesTrackedBeforePull": 4,
+    "newlyIntroducedImageReferences": 4,
+    "newImageReferenceAbsenceVerified": true,
+    "actualOwnedContainersRemoved": true,
+    "baselineResourcesPreserved": true
+  },
+  "sourceBindings": {
+    "api": {
+      "manifestCommit": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "path": "docs/releases/operator-round4-staging-2026-11-28.json",
+      "gitBlobSha1": "d158570adca516a6ad8f61dbc4df0e95cced6c4d",
+      "sourceSha": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada"
+    },
+    "consumer": {
+      "manifestCommit": "f437f9f6740ca6b2f22ff525bae74aa263967afd",
+      "path": "docs/releases/production-readiness-selected-2026-11-28.json",
+      "gitBlobSha1": "07d6b387a4a27bbca8daab7fb0c77928e757d3ba",
+      "sourceSha": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b0017c89b6ba004c90ca3eb027964a1201f6bc125429cd01a6bad3010cc21d5f",
+      "publicationRun": 46247771356,
+      "publicationAttempt": 2,
+      "publicationJob": 141302614163
+    }
+  },
+  "apiHealth": {
+    "status": "ready",
+    "gitShaOverrideSupplied": false,
+    "reportedVersion": "local",
+    "healthVersionIsIndependentSourceProof": false
+  },
+  "failurePhase": "native_identity_receipt_and_local_policy",
+  "failureSubphase": "consumer_callback_return",
+  "failureCategory": "browser_timeout",
+  "finishedAt": "2026-11-30T12:43:56.301Z"
+}

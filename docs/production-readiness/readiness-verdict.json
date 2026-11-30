@@ -75,9 +75,9 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-11-30T12:11:31Z",
-    "activeSeconds": 43942,
-    "remainingSeconds": 215258,
+    "asOf": "2026-11-30T12:49:10Z",
+    "activeSeconds": 45888,
+    "remainingSeconds": 213312,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true
@@ -91,5 +91,14 @@
     "remainingGate": "GitHub protected account verification followed by ruleset readback; issue2 remains open"
   },
   "currentExecutionBatch": "docs/production-readiness/cursor-batch-03.md",
-  "operatorContinuationEvidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json"
+  "operatorContinuationEvidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json",
+  "currentRebuildObservation": {
+    "diagnosticEvidence": "docs/qa/production-readiness-2026-11-28/diagnostic-continuation-2026-11-30.json",
+    "unchangedRuntimeSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+    "readinessHandoffCheck": "PASS",
+    "broaderRuntimeRebuild": "FAIL_CLOSED_PACKAGE_CHECKSUM_MISMATCH",
+    "responseCauseEstablished": false,
+    "publishedSelectionChanged": false,
+    "hostChanged": false
+  }
 }
