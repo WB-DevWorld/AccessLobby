@@ -45,3 +45,18 @@ and reported live8f/IAM26.7.4 are unchanged. Real current-provider capture/resto
 private console browser, live consumer admission/session/CSV, real inbox recovery,
 alert delivery/response and physical device acceptance remain open. Cursor owns
 the protected live lane; source/component work does not close those gates.
+
+## Preserved first corrective-source transport failure
+
+At71068 all6native-tool and10WordPress jobs passed, but CI/theme could not
+prepare unchanged public package inputs after HTTP503 refusals. [Four original
+failed manifests and their verified ZIP identities](retained-71068-input-failures.json)
+remain failures. The underlying transport cause is unproved.
+
+The [bounded cache migration](input-cache-migration.md) offers one exact prior
+main cache only with the same original pin-file hashes, validates its matched
+key/outcome and safe partial cleanup, always runs the current emitter, and saves
+only a completely reverified context under the current6-policy-file key.
+[Five-sequence wiring](cache-migration-wiring.json) and74source tests including
+15migration regressions pass locally with one Docker skip. Actual restored bytes,
+new-source native monitoring and complete successor CI/images remain pending.

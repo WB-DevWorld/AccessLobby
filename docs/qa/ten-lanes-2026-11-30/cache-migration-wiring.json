@@ -1,0 +1,16 @@
+{
+  "contract": "accesslobby.actual-cache-migration-wiring.v1",
+  "baselineCacheId": 11328175587,
+  "baselineCacheKey": "iam-public-inputs-v1-Linux-X64-e06d5f8dec778cd3e27e2a4803a245d33f12125a2bffa21d2972089b852b3ab7",
+  "baselineRef": "refs/heads/main",
+  "baselineSizeBytes": 106369029,
+  "currentPrimaryIncludesSixPolicyFiles": true,
+  "workflowSequencesValidated": 5,
+  "matchingPrimaryKeyExpressions": 15,
+  "exactLegacyMetadataGatePassedLocally": true,
+  "actualGithubRestorePassed": false,
+  "allNewEmitterChecksRetained": true,
+  "saveUnderCurrentPrimaryAfterLegacyHit": true,
+  "original503FailuresRetained": "retained-71068-input-failures.json",
+  "liveChanges": false
+}

@@ -1,0 +1,1 @@
+{"actualBuildAccepted": false, "contract": "accesslobby.keycloak-builder-inputs.v2", "failure": {"category": "http_503_unavailable", "filename": "gzip_1.12-1ubuntu3.2_amd64.deb"}, "liveChanges": false, "status": "failed"}

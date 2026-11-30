@@ -69,5 +69,14 @@
   },
   "coldDockerNativeAndImagesPassed": false,
   "liveChanges": false,
-  "productionReady": false
+  "productionReady": false,
+  "cacheMigrationFollowup": {
+    "sourceBuildTests": 74,
+    "failed": 0,
+    "skipped": 1,
+    "workflowSequences": 5,
+    "matchingKeyExpressions": 15,
+    "baselineMetadataGatePassed": true,
+    "actualGithubRestorePassed": false
+  }
 }

@@ -1,3 +1,18 @@
+## Retained cold-input failures and bounded cache migration
+
+Exact71068 all6native operator and10WordPress jobs pass; whole CI/theme failed
+closed on unchanged snapshot-package HTTP503 responses. All4original failed input
+manifests were independently downloaded/hash-verified and retained. The cause
+behind the HTTP503 responses is not established; no input, source, TLS, retry,
+severity or deadline guard was waived.
+
+The follow-up offers only the one existing main public-input cache while exact
+lock/pins matchb1ad, checks the action matched key/outcome and safe partial-cache
+cleanup, then runs the full new emitter. Only successful revalidation saves under
+the new6-policy-file primary key. All5sequences/15key expressions and74source tests
+(with1localDocker skip) pass locally. Actual GitHub restore and whole successor
+qualification remain pending. [Transport evidence](docs/qa/ten-lanes-2026-11-30/retained-71068-input-failures.json).
+
 ## Parallel readiness continuation — 30 November
 
 Owner requested at least10 concrete items and authorized agents. Exactb1ad main
