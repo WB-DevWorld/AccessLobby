@@ -35,7 +35,13 @@ const report = { contract: 'accesslobby.mixed-consumer-native.v1', passed: false
   priorEngineSecurityApproved: false, productionReady: false, stagingAccepted: false,
   priorFailure: { source: '94ed9eec8f4e62e35d861c3e7c6442a3d3519baf', run: 46419033895, job: 141849094134,
     reportSha256: '82d6a29c839a6cd42881debf30713bc058586c3cd29bdf713d7b7f1e60a280e1',
-    result: 'FAIL', phase: 'native_identity_receipt_and_local_policy', causeEstablished: false },
+    result: 'FAIL', phase: 'native_identity_receipt_and_local_policy', causeEstablished: false,
+    interpretation: 'original_failure_retained_followup_proves_fixture_profile_page_block_only',
+    followup: { source: '4978cc4d2d2f55bcac52f6451789c9d014e0e0b1', run: 46421094422, job: 141856157573,
+      reportSha256: '4980daaa525147fada05829297f14bd52caa2aa2834ec1727e406eb9f8481eac', result: 'FAIL',
+      demonstratedBlock: 'native_automatic_profile_required_action_before_consumer_callback', nativeDocumentStatus: 200,
+      nativeProfileFormVisible: true, allThreeProfileFieldsAbsent: true, storedRequiredActionCount: 0,
+      consumerCallbackReached: false, broaderConsumerInteroperabilityEstablished: false } },
   runtimeProfile: { iamCommand: 'start-dev', iamStorage: 'ephemeral_development_storage',
     identityDatabase: 'PostgreSQL17.11', iamUsesPostgresql: false, realmConfiguration: 'generated_legacy_fixture',
     transport: 'loopback_HTTP', actualHostTlsClientsSettingsTested: false },
@@ -325,8 +331,10 @@ try {
   const platformCallback = 'http://localhost:' + callbackServer.address().port + '/callback';
   const realm = JSON.parse(git('show', apiSource + ':infra/keycloak/realm.template.json'));
   realm.accessTokenLifespan = 300;
-  realm.users = [{ id: subject, username, enabled: true, credentials: [{ type: 'password', value: password, temporary: false }] },
-    { id: deniedSubject, username: deniedUsername, enabled: true, credentials: [{ type: 'password', value: password, temporary: false }] }];
+  realm.users = [{ id: subject, username, enabled: true, firstName: 'Mixed', lastName: 'Main Fixture',
+    email: username + '@mixed-fixture.invalid', emailVerified: false, credentials: [{ type: 'password', value: password, temporary: false }] },
+    { id: deniedSubject, username: deniedUsername, enabled: true, firstName: 'Mixed', lastName: 'Denial Fixture',
+      email: deniedUsername + '@mixed-fixture.invalid', emailVerified: false, credentials: [{ type: 'password', value: password, temporary: false }] }];
   const platform = realm.clients.find(c => c.clientId === 'accesslobby-web');
   platform.redirectUris = [platformCallback]; platform.webOrigins = [new URL(platformCallback).origin];
   platform.attributes['post.logout.redirect.uris'] = new URL(platformCallback).origin + '/';
