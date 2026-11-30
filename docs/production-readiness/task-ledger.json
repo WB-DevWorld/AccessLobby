@@ -2309,7 +2309,8 @@
         "nov30-batch03-independent-lanes-review",
         "nov30-batch03-matching-deployment-review",
         "root-20261130-pre-unattended-check",
-        "root-20261130-passed-qualification-close"
+        "root-20261130-passed-qualification-close",
+        "root-20261130-final-merge-journal"
       ],
       "delivery_state": "SOURCE_AND_HANDOFF_RECONCILED_ENVIRONMENT_GATES_OPEN",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2449,7 +2450,8 @@
         "root-20261130-continuation-publication",
         "root-20261130-actual-diagnostic-continuation",
         "root-20261130-pre-unattended-check",
-        "root-20261130-passed-qualification-close"
+        "root-20261130-passed-qualification-close",
+        "root-20261130-final-merge-journal"
       ],
       "delivery_state": "QUALIFIED_SOURCE_HANDOFF_COMPLETE_ACTUAL_OPERATIONS_GATES_OPEN",
       "state_scope": "full definition of done; code/local results recorded separately",
@@ -2461,7 +2463,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-11-30T13:15:53Z",
+  "as_of": "2026-11-30T13:22:06Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -3335,6 +3337,11 @@
       "as_of": "2026-11-30T13:15:53Z",
       "evidence": "docs/qa/production-readiness-2026-11-28/mixed-native-qualification-2026-11-30.json",
       "scope": "Actual exact mixed-profile8/8 and cleanup passed, raw artifact/report hashes and independent finite closure verified. Original failures retained. Independent existingWordPress/audit cases released from unnecessary app dependency; bounded newconsumer deployment still requires actual activation/artifact matching and realhost acceptance."
+    },
+    {
+      "as_of": "2026-11-30T13:22:06Z",
+      "scope": "PR100 normally merged into E as5e73e584 at exact261b0c5c tree. PR and post-merge handoff checks passed; actual native8/8 proof remains independently accepted only within scope. DiagnosticPR99 closed unmerged with source/branch preserved. Issues85/90 inspected/open and updated; runtime main00f and qualification6f857864 unchanged.",
+      "evidence": "docs/qa/production-readiness-2026-11-28/nov30-merge-close.json"
     }
   ]
 }

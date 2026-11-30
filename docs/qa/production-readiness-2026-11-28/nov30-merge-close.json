@@ -1,0 +1,42 @@
+{
+  "contract": "accesslobby.observed-merge-clock-journal.v1",
+  "asOf": "2026-11-30T13:22:06Z",
+  "evidenceMerge": "5e73e584ffe8b71420a57714854959782e40dde8",
+  "evidenceTree": "261b0c5c822490fb57a3644ad4d78a458cbb91ee",
+  "pr": 100,
+  "prCheck": {
+    "run": 46426905062,
+    "job": 141876095618,
+    "result": "PASS"
+  },
+  "postMergeCheck": {
+    "run": 46427264768,
+    "job": 141877341262,
+    "result": "PASS"
+  },
+  "runtimeMain": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+  "qualification": "6f857864360f679a3d0207fcbe6a3999bb8ce60d",
+  "diagnosticSourcePreserved": "105b69c858a977190739babb57171587969ec9fc",
+  "diagnosticPr": {
+    "number": 99,
+    "state": "closed_unmerged_diagnostic_complete",
+    "runtimeCodeMerged": false
+  },
+  "issuesInspectedOpen": [
+    85,
+    90
+  ],
+  "clock": {
+    "asOf": "2026-11-30T13:22:06Z",
+    "activeSeconds": 47834,
+    "remainingSeconds": 211366,
+    "allRowsClosed": true,
+    "unattendedIntervalExcluded": [
+      "2026-11-30T13:06:31Z",
+      "2026-11-30T13:07:01Z"
+    ]
+  },
+  "liveChanges": false,
+  "productionReady": false,
+  "note": "This records observed completed integration and clock state only; no runtime/tool/selection or acceptance definition changes."
+}
