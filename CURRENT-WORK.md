@@ -1,5 +1,15 @@
 # Execution ledger — MVP-0
 
+## Approved monitoring test — 2026-12-01 UTC
+
+Active interval `2026-12-01T00:13:00Z`–`2026-12-01T00:20:10Z`. The corrective package at `4fab5b12a1e11df27cd081589707f7df39231aa6` was reviewed before any send. Tooling source `03af9162f61b8486539439633a46d946bf744d53` and main `48765eb1d26e141e028c04baab417ae0f4fef289` share tree `71af1dfb7f6a660c9d2e02505ff10909db18cb1b`. That package does not select an application rollout. Public ready still reports `8f63578deb485a9457522f2b8ff0d4b89bb2c588`. Local copies of `infra/operations/monitor.py` and `infra/operations/ops_core.py` match the qualified SHA256 values. They were not installed on the host.
+
+Monitoring SMTP test: BLOCKED before any SMTP session. The protected operator SSH route to the staging host timed out on port 22, including the named operator host. No test configuration was written, no message was sent, and no operation ID exists. SMTP acceptance, inbox arrival, and recipient response were not observed. No private outbox was created. The live realm SMTP settings were not read or changed.
+
+Native login monitoring: NOT RUN. The same operator route is required to read the installed event policy and the least-privilege grants. No event policy was changed and no failed login was submitted.
+
+Next dependency: restore the protected SSH route, then run the one test-only delivery and read the native login-event policy. Issues 59, 72, 74, 76, 85, 90, and 10 stay open. Production remains NO-GO.
+
 ## Private activation and disposable consumer — 2026-11-30 UTC
 
 Active interval `2026-11-30T14:29:00Z`–`2026-11-30T14:46:26Z`. The running API, web, IAM, and gateway were not promoted. Public ready still reports `8f63578deb485a9457522f2b8ff0d4b89bb2c588`. The engine remains 26.7.4, so the temporary credential used the matching three-role helper. The 26.8.2 helper was not used.
