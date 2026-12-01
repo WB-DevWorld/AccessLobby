@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.readiness-verdict.v1",
-  "asOf": "2026-12-01T17:29:34Z",
+  "asOf": "2026-12-01T17:49:28Z",
   "verdict": "NO_GO_FOR_PRODUCTION_ACCEPTANCE",
   "sourceArtifactsQualified": true,
   "selectedReleaseSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
@@ -75,9 +75,9 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-12-01T17:29:34Z",
-    "activeSeconds": 70043,
-    "remainingSeconds": 189157,
+    "asOf": "2026-12-01T17:49:28Z",
+    "activeSeconds": 70792,
+    "remainingSeconds": 188408,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": false,
     "unattendedWaitsExcluded": true

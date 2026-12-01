@@ -1,0 +1,26 @@
+{
+  "contract": "accesslobby.round13-workspace-interruption.v1",
+  "asOf": "2026-12-01T17:49:28Z",
+  "workspaceStatus": "UNAVAILABLE_CONFIRMED_BY_EXEC_TOOL",
+  "source": {
+    "pr": 106,
+    "head": "2795be81c28a62c8c39436eedbf24271e3d93a3e",
+    "tree": "66ca1d620444fd6dfff90902dac381110f4c3471"
+  },
+  "draftEvidence": {
+    "pr": 107,
+    "checkpoint": "d49f3ea2f7befc134bd39c7c723ce3e3d3411fb1"
+  },
+  "privateCursorPromptPreviouslySaved": true,
+  "interruptedCommand": "local clock pause; result was not observed",
+  "lastConfirmedLocalPause": "2026-12-01T17:32:32Z",
+  "lastConfirmedLocalResume": "2026-12-01T17:33:38Z",
+  "unobservedDisconnectTailConservativelyExcluded": true,
+  "cloudContinuationObservedStart": "2026-12-01T17:39:57Z",
+  "independentVerificationFallback": "separate read-only GitHub-hosted archive-reader job under preparation; no new artifact qualification yet",
+  "sourceQualification": "PENDING_FINAL_HEAD_MAIN_AND_PUBLICATION",
+  "allEightArchivesQualified": false,
+  "applicationReleaseSelected": false,
+  "liveChanges": false,
+  "productionReady": false
+}
