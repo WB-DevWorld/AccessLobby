@@ -1,0 +1,37 @@
+{
+  "main": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+  "expectedTree": "66ca1d620444fd6dfff90902dac381110f4c3471",
+  "ci": {
+    "runId": 0,
+    "attempt": 1
+  },
+  "wordpress": {
+    "runId": 0,
+    "attempt": 1
+  },
+  "iamPublisher": {
+    "runId": 0,
+    "attempt": 1
+  },
+  "appPublisher": {
+    "runId": 0,
+    "attempt": 1
+  },
+  "expectedSourceJobCount": 14,
+  "artifacts": {
+    "localAudit": 0,
+    "publishedAudit": 0,
+    "iamInputs": 0,
+    "iamBuild": 0,
+    "iamPublication": 0,
+    "nativeRecovery": 0,
+    "privateConsole": 0,
+    "wordpress": 0
+  },
+  "appDigests": {
+    "api": "sha256:__API_DIGEST__",
+    "web": "sha256:__WEB_DIGEST__",
+    "iam-gateway": "sha256:__GATEWAY_DIGEST__",
+    "reference-consumer": "sha256:__CONSUMER_DIGEST__"
+  }
+}
