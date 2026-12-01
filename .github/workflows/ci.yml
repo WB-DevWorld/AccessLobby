@@ -405,6 +405,21 @@ jobs:
       - name: Install the exact checksum-verified audit Go compiler
         timeout-minutes: 5
         run: python3 infra/scripts/audit_go_toolchain.py
+      - name: Verify actual deployment projections with strict Go template evaluation
+        timeout-minutes: 5
+        run: |
+          python3 infra/scripts/audit_go_toolchain.py --verify
+          PYTHONPATH=infra/operations python3 - <<'PY'
+          import os, tempfile
+          import inspect_deployment
+          from ops_core import run_tool
+          with tempfile.TemporaryDirectory(prefix='accesslobby-template-go-', dir=os.environ['RUNNER_TEMP']) as cache:
+              result = run_tool([os.environ['ACCESSLOBBY_AUDIT_GO'], 'run',
+                  'infra/operations/check_deployment_projection.go', inspect_deployment.INSPECT], timeout=180,
+                  env={'GOTOOLCHAIN': 'local', 'GOWORK': 'off', 'GOENV': 'off', 'GOPROXY': 'off', 'GOSUMDB': 'off',
+                       'GOROOT': os.environ['GOROOT'], 'GOCACHE': cache, 'GOMODCACHE': cache + '/modules'})
+              print(result.decode(), end='')
+          PY
       - name: Build the exact reviewed image scanner outside the candidate worktree
         timeout-minutes: 15
         shell: bash

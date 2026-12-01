@@ -1,3 +1,9 @@
+## Round14 collector correction — new candidate required
+
+The twelve major packages from PR108 remain implemented. Main9a63bbc passed all three primary CI jobs and IAM theme; its WordPress6.9 acknowledgement checkbox timed out after34 browser passes. The new published-image collector also failed before its positive comparison. The inspector now handles omitted optional health data, records categorical failure stages and reads actual private cleanup independently of primary failures. WordPress gains bounded diagnostic categories with unchanged actions/assertions. [Evidence and independent review](docs/qa/round14-2026-12-01/collector-correction.json) retain both failures. New exact-head/main CI and actual publication qualification remain required; production stays NO_GO.
+
+Earlier checkpoints below are retained history.
+
 ## Round14 — twelve major release workflows in qualification
 
 [PR108](https://github.com/WB-DevWorld/AccessLobby/pull/108) implements twelve existing-release packages across account/session, organization/invitation, typed audit/activation, owner progress/portfolio, responsive appearance and protected deployment/recovery. [ADR020](docs/adr/020-bounded-account-and-operator-workflows.md), the [runtime guide](docs/production-readiness/round14-major-workflows.md) and [QA record](docs/qa/round14-2026-12-01/README.md) state contracts and evidence limits. Six isolated authors and scoped independent reviews are complete. Integrated local checks pass 1,033 component cases plus one Docker-only skip; typecheck and production API/web build pass. Trusted headless Chromium and exact PostgreSQL17.11 now pass all87 joined API/browser groups, alongside25 experience,5 account,6 owner-registry and15 unchanged UI groups. The account confirmation fixture declares keyboard-only input; confirmed pointer completion remains unqualified. Original failures and scoped limits are retained; final immutable hosted CI is still required.

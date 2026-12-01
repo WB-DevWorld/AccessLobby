@@ -29,10 +29,28 @@ INSPECT = ('{"id":{{json .Id}},"project":{{json (index .Config.Labels "com.docke
            '"imageRef":{{json .Config.Image}},"imageId":{{json .Image}},'
            '"state":{{json .State.Status}},"startedAt":{{json .State.StartedAt}},'
            '"restartCount":{{json .RestartCount}},'
-           '"health":{{if .State.Health}}{{json .State.Health.Status}}{{else}}null{{end}}}')
+           '"health":{{with index .State "Health"}}{{json .Status}}{{else}}null{{end}}}')
 IMAGE = '{"id":{{json .Id}},"os":{{json .Os}},"architecture":{{json .Architecture}}}'
 # This projection emits only GIT_SHA, never the complete Config.Env array.
 SOURCE = '{{range .Config.Env}}{{if eq (index (split . "=") 0) "GIT_SHA"}}{{println .}}{{end}}{{end}}'
+PROJECTIONS = frozenset({'container-list', 'container-state', 'image-platform', 'source-revision',
+                         'container-list-recheck', 'container-state-recheck'})
+
+
+class ProjectionReadError(OpsError):
+    """Fixed read stage only; never retain command arguments or stderr."""
+    def __init__(self, error, projection):
+        super().__init__(error.code)
+        self.projection = projection
+
+
+def failure_context(error):
+    value = {}
+    if isinstance(error, ProjectionReadError) and error.projection in PROJECTIONS:
+        value['projection'] = error.projection
+    if isinstance(error, OpsError) and getattr(error, 'component_role', None) in ROLES:
+        value['component'] = error.component_role
+    return value
 
 
 def parse(raw):
@@ -162,13 +180,19 @@ def docker_read(tool, *arguments):
 
 
 def observe(tool, project, service, role):
+    def read(projection, *arguments):
+        try:
+            return docker_read(tool, *arguments)
+        except OpsError as error:
+            raise ProjectionReadError(error, projection) from error
+
     listing = ('container', 'ls', '--all', '--quiet', '--no-trunc',
                '--filter=label=com.docker.compose.project=' + project,
                '--filter=label=com.docker.compose.service=' + service)
-    ids = docker_read(tool, *listing).decode().split()
+    ids = read('container-list', *listing).decode().split()
     if len(ids) != 1 or not CONTAINER.fullmatch(ids[0]):
         raise OpsError('exactly_one_component_container_required')
-    found = exact(parse(docker_read(tool, 'container', 'inspect', '--format', INSPECT, ids[0])),
+    found = exact(parse(read('container-state', 'container', 'inspect', '--format', INSPECT, ids[0])),
                   ['id', 'project', 'service', 'imageRef', 'imageId', 'state', 'health', 'startedAt', 'restartCount'])
     if (found['id'] != ids[0] or found['project'] != project or found['service'] != service
             or not isinstance(found['imageId'], str) or not DIGEST.fullmatch(found['imageId'])
@@ -177,18 +201,18 @@ def observe(tool, project, service, role):
         raise OpsError('component_observation_mismatch')
     preserved_reference(found['imageRef'])
     first = dict(found)
-    image = exact(parse(docker_read(tool, 'image', 'inspect', '--format', IMAGE, found['imageId'])),
+    image = exact(parse(read('image-platform', 'image', 'inspect', '--format', IMAGE, found['imageId'])),
                   ['id', 'os', 'architecture'])
     if image['id'] != found['imageId']:
         raise OpsError('local_image_observation_mismatch')
     found.update(os=image['os'], architecture=image['architecture'], observedSource=None)
     if role in {'api', 'web'}:
-        values = docker_read(tool, 'container', 'inspect', '--format', SOURCE, ids[0]).decode().splitlines()
+        values = read('source-revision', 'container', 'inspect', '--format', SOURCE, ids[0]).decode().splitlines()
         if len(values) != 1 or not values[0].startswith('GIT_SHA=') or not SHA.fullmatch(values[0][8:]):
             raise OpsError('source_readback_invalid')
         found['observedSource'] = values[0][8:]
-    if (docker_read(tool, *listing).decode().split() != ids
-            or parse(docker_read(tool, 'container', 'inspect', '--format', INSPECT, ids[0])) != first):
+    if (read('container-list-recheck', *listing).decode().split() != ids
+            or parse(read('container-state-recheck', 'container', 'inspect', '--format', INSPECT, ids[0])) != first):
         raise OpsError('component_changed_during_observation')
     return found
 
@@ -294,9 +318,11 @@ def main(argv=None):
                          'durableStateReadbackAccepted', 'deploymentAccepted', 'liveChanges', 'productionReady')}))
         return 0 if report['passed'] else 1
     except Exception as error:
+        details = failure_context(error)
         print(json.dumps({'contract': CONTRACT, 'passed': False,
-                          'role': getattr(error, 'component_role', None),
-                          'error': error.code if isinstance(error, OpsError) else 'deployment_inspection_failed'}))
+                          'role': details.pop('component', None),
+                          'error': error.code if isinstance(error, OpsError) else 'deployment_inspection_failed',
+                          **details}))
         return 1
 
 

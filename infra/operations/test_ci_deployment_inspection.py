@@ -1,6 +1,9 @@
 """CI context and owned-cleanup refusals; these do not fake a Docker pass."""
 import copy
+import json
 import os
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -41,6 +44,113 @@ class OwnedDeploymentFixtureTests(unittest.TestCase):
             value=copy.deepcopy(initial);mutate(value)
             with self.assertRaisesRegex(OpsError,'actual_successful_published_audit_required'):
                 fixture.projection(value,'a'*40,'c'*40)
+
+    def test_actual_private_directory_removed_after_success_and_primary_failure(self):
+        with tempfile.TemporaryDirectory() as parent:
+            for fail in [False, True]:
+                workspace = fixture.PrivateInputs(parent)
+                try:
+                    with workspace as directory:
+                        fixture.write(directory / 'protected.json', {'owned': True})
+                        self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
+                        if fail: raise OpsError('operation_command_failed')
+                except OpsError as error:
+                    self.assertTrue(fail)
+                    self.assertEqual(error.code, 'operation_command_failed')
+                self.assertTrue(workspace.removed())
+                self.assertFalse(workspace.cleanup_failed)
+
+    def test_private_cleanup_failure_preserves_primary_and_actual_removal_state(self):
+        with tempfile.TemporaryDirectory() as parent:
+            workspace = fixture.PrivateInputs(parent)
+            real_cleanup = None
+            try:
+                with self.assertRaisesRegex(OpsError, '^operation_command_failed$'):
+                    with workspace as directory:
+                        real_cleanup = workspace.owner.cleanup
+                        workspace.owner.cleanup = lambda: (_ for _ in ()).throw(PermissionError('private diagnostic'))
+                        raise OpsError('operation_command_failed')
+                self.assertTrue(workspace.cleanup_failed)
+                self.assertFalse(workspace.removed())
+            finally:
+                if real_cleanup: real_cleanup()
+            self.assertTrue(workspace.removed())
+
+    def test_cleanup_failure_without_primary_refuses_even_when_directory_was_removed(self):
+        with tempfile.TemporaryDirectory() as parent:
+            workspace = fixture.PrivateInputs(parent)
+            with self.assertRaisesRegex(OpsError, '^owned_private_input_cleanup_failed$'):
+                with workspace:
+                    real_cleanup = workspace.owner.cleanup
+                    def cleanup_then_fail():
+                        real_cleanup()
+                        raise OSError('private followup diagnostic')
+                    workspace.owner.cleanup = cleanup_then_fail
+            self.assertTrue(workspace.removed())
+            self.assertTrue(workspace.cleanup_failed)
+
+    def test_private_removal_readback_does_not_treat_dangling_symlink_as_removed(self):
+        with tempfile.TemporaryDirectory() as parent:
+            workspace = fixture.PrivateInputs(parent)
+            with workspace: pass
+            workspace.path.symlink_to(Path(parent) / 'missing')
+            self.assertFalse(workspace.removed())
+
+    def test_failed_positive_comparison_reports_actual_cleanup_without_becoming_a_pass(self):
+        # Controlled Docker command responses exercise orchestration/refusal only.
+        # The real TemporaryDirectory and removal readback are not mocked.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            audit = root / 'artifacts/published-container-image-audit/report.json'
+            audit.parent.mkdir(parents=True)
+            source = 'a' * 40
+            value = {'contract': 'accesslobby.published-container-image-audit.v1', 'passed': True,
+                     'sourceCommit': source, 'vulnerabilityCoverageComplete': True,
+                     'publication': {'sourceSha': source, 'repository': 'WB-DevWorld/AccessLobby'},
+                     'publishedImageMapping': []}
+            for number, role in enumerate(fixture.inspection.ROLES, 1):
+                value['publishedImageMapping'].append({'role': role,
+                    'publishedReference': 'ghcr.io/wb-devworld/accesslobby-' + role + '@sha256:' + str(number) * 64,
+                    'manifest': {'kind': 'single-runtime-platform-index', 'platform': 'linux/amd64',
+                                 'configDigest': 'sha256:' + format(number + 5, 'x') * 64,
+                                 'platformManifestDigest': 'sha256:' + format(number + 10, 'x') * 64}})
+            audit.write_text(json.dumps(value))
+            docker = root / 'docker'; docker.write_text('#!/bin/sh\nexit 99\n'); docker.chmod(0o700)
+            containers = {}
+            def command(arguments, **options):
+                args = arguments[1:]
+                if args[:2] == ['image', 'inspect']: raise OpsError('operation_command_failed')
+                if args[0] in {'pull'} or args[:2] == ['container', 'start'] or args[:2] == ['image', 'rm']: return b''
+                if args[:2] == ['container', 'ls']: return '\n'.join(containers).encode()
+                if args[0] == 'create':
+                    identity = str(len(containers) + 1) * 64
+                    get = lambda prefix: next(item[len(prefix):] for item in args if item.startswith(prefix))
+                    containers[identity] = {'id': identity, 'name': '/' + get('--name='),
+                        'owner': get('--label=' + fixture.LABEL + '='),
+                        'project': get('--label=com.docker.compose.project='),
+                        'service': get('--label=com.docker.compose.service=')}
+                    return identity.encode()
+                if args[:2] == ['container', 'inspect']: return json.dumps(containers[args[-1]]).encode()
+                if args[:2] == ['container', 'rm']:
+                    containers.clear(); return b''
+                raise AssertionError('Unexpected controlled fixture command')
+            error = fixture.inspection.ProjectionReadError(OpsError('operation_command_failed'), 'container-state')
+            error.component_role = 'api'
+            with patch.object(fixture, 'ROOT', root), patch.object(fixture, 'context', return_value='b' * 40), \
+                 patch.object(fixture.shutil, 'which', return_value=str(docker)), \
+                 patch.dict(os.environ, {'RUNNER_TEMP': str(root), 'DOCKER_CONFIG': str(root / 'absent')}), \
+                 patch.object(fixture, 'run_tool', side_effect=command), \
+                 patch.object(fixture.inspection, 'inspect', side_effect=error):
+                report = fixture.execute(source, audit, root / 'artifacts/deployment-inspection')
+            self.assertFalse(report['passed'])
+            self.assertFalse(report['positiveComparisonPassed'])
+            self.assertEqual(report['reason'], 'operation_command_failed')
+            self.assertEqual(report['failure'], {'phase': 'positive-comparison', 'component': 'api', 'projection': 'container-state'})
+            self.assertEqual(report['cleanup'], {'passed': True, 'containersRemoved': 5, 'newImageReferencesRemoved': 5,
+                                                'privateInputsRemoved': True, 'privateInputsCleanupFailed': False})
+            self.assertEqual(list(root.glob('al-deployment-inputs-*')), [])
+            self.assertFalse(containers)
+            self.assertNotIn(str(root), json.dumps(report))
 
 
 if __name__=='__main__':unittest.main()
