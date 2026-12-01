@@ -1,0 +1,29 @@
+{
+  "contract": "accesslobby.required-fixture-correction.v1",
+  "initialHead": "54b9ecba4c1ffb833a864028c232557065a0404f",
+  "initialSyntheticMerge": "93cd53d5c550687eb1e338fae133edb5c33221b6",
+  "workflowRun": 46638003943,
+  "failedJob": 142609491187,
+  "failedStep": "Verify real receipt outage, expiry and recovery deadlines",
+  "artifactId": 15483277276,
+  "archiveSha256": "248cae9a856ae0c504bb69cc6250bbef161b4461b9d3bd3b4031158aaa562133",
+  "reportSha256": "0bd03176717ff10d595b1cbfec073775d0bde9d82c852c60b4373d85ac822719",
+  "originalResult": "FAIL",
+  "localReproduced": true,
+  "cause": "The required fixture assumed physical deletion of the reference session cookie; that conflicts with retiring captured handles without a late cookie deletion that can erase fresh authentication.",
+  "correction": [
+    "Require no Set-Cookie in the site-only logout response.",
+    "Retain the old browser handle and require the actual browser request to return401.",
+    "Keep copied old-cookie replay denial and independent IAM/web controls.",
+    "Require a distinct fresh handle and protected access200.",
+    "Preserve failed-callback cleanup, issuer-cookie removal and all real30/90second outage/expiry/recovery checks."
+  ],
+  "independentReview": "account_audit_review read-only; legitimate contract correction, no blocker.",
+  "newHeadRequiredCi": "PENDING",
+  "liveChanges": false,
+  "productionReady": false,
+  "initialSyntheticMergeTree": "7d534bc3bed99d98e149dae6d4d0bca7d22e94ae",
+  "localCorrectedJoinedResult": "PASS",
+  "localCorrectedReport": "docs/qa/readiness-twelve-2026-12-01/local-receipt-outage.json",
+  "localCorrectedReportSha256": "3425da1582e75fd56d967d3e551f0b99699fd14c66655102d429471640181815"
+}

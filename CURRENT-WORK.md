@@ -1,3 +1,14 @@
+## Required receipt fixture follows captured-handle logout
+
+Initial PR10454b9 CI failed at the old requirement to delete the reference cookie.
+The reviewed logout correction retires captured server handles without a late
+cookie deletion that can erase a fresh sign-in. The fixture now proves actual
+old-browser/request denial, unchanged cookie bytes, no Set-Cookie and a distinct
+usable fresh handle. Failed-callback/issuer cleanup and all30/60/90second outage
+checks remain. Root reproduced the original failure; the complete corrected
+joined production Next/API/PostgreSQL/Chromium fixture passes locally. Original
+archive/source/failure are retained; new-head CI remains required.
+
 ## Thirteen readiness corrections — 1 December 2026
 
 This round fixes thirteen reproduced defects in first identity mapping,
