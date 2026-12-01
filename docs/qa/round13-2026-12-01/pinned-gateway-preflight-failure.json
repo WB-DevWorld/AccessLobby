@@ -1,0 +1,34 @@
+{
+  "contract": "accesslobby.round13-pinned-gateway-preflight-failure.v1",
+  "head": "1f943283eb55027d9227566ad79d6834adc8a2e9",
+  "tree": "f30a1ea2c3ae995c2f4962493e41eb5108d9a3fc",
+  "reportedPrMergeSource": "142575d509b688a3ba645c1078e67b5f2512536e",
+  "reportedPrMergeTreeIndependentlyMatched": true,
+  "runId": 46694905910,
+  "jobId": 142812102911,
+  "record": {
+    "artifactId": 15514219845,
+    "runId": 46694905910,
+    "name": "accesslobby-container-image-audit",
+    "role": "patched-head-source-preflight-failure",
+    "source": "1f943283eb55027d9227566ad79d6834adc8a2e9",
+    "sourceTree": "f30a1ea2c3ae995c2f4962493e41eb5108d9a3fc",
+    "bytes": 1442,
+    "archiveSha256": "c75d9452d35561841cc016bd3775a9e8eafb3e1d7c82f8c68105d285ebef9bf0",
+    "memberSha256": {
+      "report.json": "bdea91985c20e0313ad99fd348bc148f4b6ae081a6cac62b2e19378dfbb79ae5"
+    }
+  },
+  "reason": "runtime_source_version_invalid",
+  "scanExecuted": false,
+  "imagesAudited": 0,
+  "allOther13SourceJobsPassed": true,
+  "themeUnchangedRetryPassed": true,
+  "cause": "Audit.provenance retained exact unpinned first-line nginx equality after gateway source changed to an immutable digest. Node-only source tests did not cover this complete runtime-source path.",
+  "correction": "Require exact reviewed Nginx version with immutable lowercase64hex digest, preserve single supported stage and test the complete actual-repository source validation path.",
+  "correctionPending": true,
+  "thresholdOrCoverageWeakened": false,
+  "applicationReleaseSelected": false,
+  "liveChanges": false,
+  "productionReady": false
+}

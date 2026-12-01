@@ -374,6 +374,22 @@ def command_diagnostic(phase, role, code, stderr):
     return {"phase": phase, "role": role, "exitCode": code, "category": category, "knownFlag": flag}
 
 
+def runtime_from_lines(document):
+    """Limit the reviewed source form without parsing general Dockerfile bodies.
+
+    BuildKit joins escaped newlines before instruction dispatch. Refuse split
+    instruction keywords and escape directives rather than overlooking a hidden
+    FROM; ordinary RUN/COPY argument continuations remain supported.
+    """
+    require(isinstance(document, str) and len(document) <= 65536
+            and not document.startswith("\ufeff"), "runtime_source_version_invalid")
+    lines = document.splitlines()
+    require(not any(re.match(r"(?i)^\s*#\s*escape\s*=", line)
+                    or re.match(r"^\s*[A-Za-z]+\\", line) for line in lines),
+            "runtime_source_version_invalid")
+    return lines, [line for line in lines if re.match(r"(?i)^\s*FROM(?:\s|$)", line)]
+
+
 def validate_node_dockerfile(document):
     """Check every actual FROM line without consuming the following newline.
 
@@ -381,11 +397,37 @@ def validate_node_dockerfile(document):
     final bases/options refuse too; selecting only matching Node lines would
     leave another FROM instruction unchecked.
     """
-    require(isinstance(document, str) and len(document) <= 65536, "runtime_source_version_invalid")
-    stages = [line for line in document.splitlines() if re.match(r"(?i)^\s*FROM(?:\s|$)", line)]
+    _, stages = runtime_from_lines(document)
     expected = (r"FROM[ \t]+node:" + re.escape(NODE_VERSION) +
                 r"-alpine@sha256:[0-9a-f]{64}(?:[ \t]+AS[ \t]+[A-Za-z_][A-Za-z0-9_.-]*)?[ \t]*")
     require(stages and all(re.fullmatch(expected, line) for line in stages), "runtime_source_version_invalid")
+
+
+def validate_gateway_dockerfile(document):
+    """Require the one fixed-version immutable gateway base, without extra stages."""
+    lines, stages = runtime_from_lines(document)
+    expected = (r"FROM[ \t]+nginx:" + re.escape(NGINX_VERSION) +
+                r"-alpine-slim@sha256:[0-9a-f]{64}[ \t]*")
+    require(lines and len(stages) == 1 and stages[0] == lines[0]
+            and re.fullmatch(expected, stages[0]) is not None, "runtime_source_version_invalid")
+
+
+def runtime_source_inputs(root, report=None):
+    """Validate every candidate runtime Dockerfile and bind the complete input set."""
+    paths = ("pnpm-lock.yaml", "apps/api/package.json", "apps/web/package.json",
+             "examples/reference-consumer/package.json", "apps/api/Dockerfile", "apps/web/Dockerfile",
+             "examples/reference-consumer/Dockerfile", "infra/iam-gateway/Dockerfile",
+             "infra/keycloak/Dockerfile", "infra/scripts/container_image_audit.py",
+             "infra/scripts/iam_archive_runtime.py", "infra/keycloak/runtime/RuntimeFence.java",
+             "infra/keycloak/runtime/runtime-inputs.json", "infra/keycloak/runtime/packages.lock.json",
+             "infra/keycloak/source-build/pins.json", "infra/keycloak/source-build/BuildSource.java")
+    inputs = {path: sha256(root / path) for path in paths}
+    if report is not None:
+        report["inputSha256"] = inputs
+    for path in ("apps/api/Dockerfile", "apps/web/Dockerfile", "examples/reference-consumer/Dockerfile"):
+        validate_node_dockerfile((root / path).read_text())
+    validate_gateway_dockerfile((root / "infra/iam-gateway/Dockerfile").read_text())
+    return inputs
 
 
 class Audit:
@@ -467,18 +509,7 @@ class Audit:
         tool.update({"version": SCANNER_VERSION, "binarySha256": sha256(self.scanner),
                      "goModSha256": SCANNER_GO_MOD_SHA256})
         self.report["scanner"] = tool
-        paths = ("pnpm-lock.yaml", "apps/api/package.json", "apps/web/package.json",
-                 "examples/reference-consumer/package.json", "apps/api/Dockerfile", "apps/web/Dockerfile",
-                 "examples/reference-consumer/Dockerfile", "infra/iam-gateway/Dockerfile",
-                 "infra/keycloak/Dockerfile", "infra/scripts/container_image_audit.py",
-                 "infra/scripts/iam_archive_runtime.py", "infra/keycloak/runtime/RuntimeFence.java",
-                 "infra/keycloak/runtime/runtime-inputs.json", "infra/keycloak/runtime/packages.lock.json",
-                 "infra/keycloak/source-build/pins.json", "infra/keycloak/source-build/BuildSource.java")
-        self.report["inputSha256"] = {path: sha256(self.root / path) for path in paths}
-        for path in ("apps/api/Dockerfile", "apps/web/Dockerfile", "examples/reference-consumer/Dockerfile"):
-            validate_node_dockerfile((self.root / path).read_text())
-        require((self.root / "infra/iam-gateway/Dockerfile").read_text().splitlines()[0]
-                == "FROM nginx:" + NGINX_VERSION + "-alpine-slim", "runtime_source_version_invalid")
+        runtime_source_inputs(self.root, report=self.report)
 
     def databases(self):
         value = parse_json(self.scanner_command("version", "--format", "json", timeout=30)[1])

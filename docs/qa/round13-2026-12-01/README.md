@@ -104,3 +104,33 @@ All90audit/publisher tests and the full220infra Python tests pass. This is the
 12th material correction, completed by agent08and root for the initially
 incomplete lane10. Fresh actual Docker/native/source CI and publication remain
 required; no local Docker or live outcome is claimed. Runtime follow-up targetslinux/amd64; noARMqualification is claimed.
+
+
+## Complete runtime-source preflight follow-up
+
+Head1f943passed13source jobs, but the audit refused its pinned nginx source
+before scanning. The [original report](pinned-gateway-preflight-report.json) and
+[failure binding](pinned-gateway-preflight-failure.json) retain all16input hashes
+and explicitly record zero images audited. The remaining first-line comparison
+still expected the earlier unpinned gateway form; it is now replaced by the
+complete actual-repository runtime-source validation path.
+
+The [follow-up](complete-source-preflight-followup.json) checks all four actual
+Dockerfiles, existing role dependency versions and all16hashes. It requires the
+exact nginx1.31.10 version with a lowercase64hex immutable digest, rejects
+unsupported stages/options/tags and preserves input hashes on refusal. Independent
+review also found split instruction keywords:8before-correction false accepts
+are retained, and36escaped/directive/BOM variants now refuse. Existing RUN/COPY
+argument continuations remain valid. This constrains the reviewed default-escape
+Linux source form; it does not claim to implement a general Dockerfile parser.
+All93focused and223full infrastructure tests pass, zero skips. The updated
+publisher hash matches the complete helper; no runtime, severity or coverage
+gate is weakened. The unchanged core components plus the current infra suite
+represent957passing local checks. Fresh full source CI and actual image audits
+remain required.
+
+The [theme429failure](theme-maven-429-failure.json) and actual attempt-specific
+[successful unchanged retry](theme-unchanged-retry-job.json) are retained. No
+source or locked input was changed to obtain that retry pass. Both source-rule
+follow-ups qualify the existing runtime correction; no extra feature count is
+invented.

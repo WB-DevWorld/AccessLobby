@@ -1,3 +1,17 @@
+## PR106complete runtime-source validation — 1 December 2026
+
+Head1f943passed13jobs, but the image auditor refused the newly pinned nginx
+source before scanning because one comparison still expected its old tag form.
+The source/archive/tree-bound failure is retained. The tested complete source
+path now validates all4Dockerfiles, exact dependency expectations and16input
+hashes, including refused inputs. Split keyword/escape/BOM controls close a
+reviewed parser gap; actual RUN/COPY continuations remain valid. All93focused
+and223infra tests pass; independent review is clear within the supported Linux
+source form. No severity/runtime/coverage rule changes. Fresh exact-head14jobs,
+main and source-bound publication remain required. This is qualification of the
+same12corrections, not a new feature count. No live change or message occurred;
+production remains NO_GO. [Evidence](docs/qa/round13-2026-12-01/README.md).
+
 ## PR106runtime security follow-up — 1 December 2026
 
 The exact9eb head passed all10WordPress jobs plus native IAM recovery/private
