@@ -74,11 +74,13 @@ class RuntimeSourceTests(unittest.TestCase):
             with self.subTest(path=name):
                 audit.validate_node_dockerfile(document)
                 audit.validate_node_dockerfile(document.rstrip("\n"))
-        audit.validate_node_dockerfile("FROM node:" + audit.NODE_VERSION + "-alpine AS build\nRUN true\nFROM node:" + audit.NODE_VERSION + "-alpine\nENV NODE_ENV=production\n")
+        audit.validate_node_dockerfile("FROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "a" * 64 + " AS build\nRUN true\nFROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "b" * 64 + "\nENV NODE_ENV=production\n")
 
     def test_every_from_is_checked_and_version_or_options_cannot_hide(self):
-        valid = "FROM node:" + audit.NODE_VERSION + "-alpine\n"
-        for document in ("", "# " + valid, "FROM node:24.22.2-alpine\n", valid + "FROM ubuntu:latest\n",
+        valid = "FROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "a" * 64 + "\n"
+        for document in ("", "# " + valid, "FROM node:" + audit.NODE_VERSION + "-alpine\n",
+                         "FROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "a" * 63 + "\n",
+                         "FROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "A" * 64 + "\n", "FROM node:24.22.2-alpine\n", valid + "FROM ubuntu:latest\n",
                          "FROM --platform=linux/amd64 node:" + audit.NODE_VERSION + "-alpine\n",
                          valid + "FROM node:" + audit.NODE_VERSION + "-alpine-unreviewed\n",
                          valid + "FROM node:24.22.2-alpine AS final\n", valid + " FROM ubuntu:latest\n"):

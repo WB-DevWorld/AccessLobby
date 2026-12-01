@@ -1,3 +1,19 @@
+## PR106runtime security follow-up — 1 December 2026
+
+The exact9eb head passed all10WordPress jobs plus native IAM recovery/private
+console, but its final five-image audit refused8HIGH OpenSSL package findings.
+The full source-bound report and independent16input read are retained. A scoped
+follow-up pins all8official Node/nginx FROMreferences by digest and applies two
+signed checksum-bound3.5.9-r2 APKs to four runtime images; Node24.22.3 and
+nginx1.31.10 are preserved. Primary manifest bytes, trusted signatures and owned
+offline package controls pass;90audit/publisher and220infra tests pass. No gate
+is waived. Fresh final-head Docker/audit CI and exact-main publication remain
+pending. This completes12source corrections in10of12lanes; organizations and
+PWA are verified without changes. Cursor remains agent13for protected work.
+No rollout, installed tool, message, policy/grant/provider/schedule or WordPress
+estate-data change occurred. Committedf724remains blocked before SMTP; production
+remains NO_GO. [Evidence](docs/qa/round13-2026-12-01/README.md).
+
 ## PR106explicit HTTP negative-fixture context
 
 The native analyzers/unit jobs pass after the reviewed clock annotation. The

@@ -1,0 +1,149 @@
+{
+  "contract": "accesslobby.failed-image-audit-independent-read.v1",
+  "inspectionPassed": true,
+  "qualified": false,
+  "artifactId": 15510569552,
+  "runId": 46687335422,
+  "pullRequestHead": "9eb0a4fa29087d32457ca105a5c3c83647a82291",
+  "reportedMergeSource": "fed659ef82dc247e7ba16867a5a379e14faa666d",
+  "sourceTree": "0f08664939897d3e123d209b7ac5f72458551760",
+  "reportedMergeTreeBinding": "Coordinator supplied independent API verification of same tree and parents; merge object unavailable locally to this offline reader.",
+  "archiveAndRetainedMemberHashesMatched": true,
+  "all16InputsMatchedExactHead": true,
+  "fiveRolesAndExpectedLanguageInventoriesMatched": true,
+  "zeroUnknownVersions": true,
+  "cleanupRecorded": true,
+  "databasesFreshAtAuditTime": true,
+  "databaseHashesScope": "Reported identities validated; original database files are not in this archive and were not downloaded.",
+  "perRole": {
+    "api": {
+      "osPackages": 19,
+      "languagePackages": 114,
+      "highCriticalCount": 2,
+      "unknownVersionCount": 0,
+      "runtimeIdentityMatched": true,
+      "coverageComplete": true
+    },
+    "web": {
+      "osPackages": 19,
+      "languagePackages": 19,
+      "highCriticalCount": 2,
+      "unknownVersionCount": 0,
+      "runtimeIdentityMatched": true,
+      "coverageComplete": true
+    },
+    "iam": {
+      "osPackages": 117,
+      "languagePackages": 515,
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "runtimeIdentityMatched": true,
+      "coverageComplete": true
+    },
+    "iam-gateway": {
+      "osPackages": 21,
+      "languagePackages": 0,
+      "highCriticalCount": 2,
+      "unknownVersionCount": 0,
+      "runtimeIdentityMatched": true,
+      "coverageComplete": true
+    },
+    "reference-consumer": {
+      "osPackages": 19,
+      "languagePackages": 2,
+      "highCriticalCount": 2,
+      "unknownVersionCount": 0,
+      "runtimeIdentityMatched": true,
+      "coverageComplete": true
+    }
+  },
+  "highCount": 8,
+  "criticalCount": 0,
+  "highFindings": [
+    {
+      "role": "api",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    },
+    {
+      "role": "api",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    },
+    {
+      "role": "web",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    },
+    {
+      "role": "web",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    },
+    {
+      "role": "iam-gateway",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r1",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    },
+    {
+      "role": "iam-gateway",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r1",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    },
+    {
+      "role": "reference-consumer",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    },
+    {
+      "role": "reference-consumer",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    }
+  ],
+  "lowerFindingCount": 96,
+  "wholeCiAccepted": false,
+  "publishedArtifactsAccepted": false,
+  "liveChanges": false,
+  "productionReady": false,
+  "readerPerformsScanning": false,
+  "networkRequests": 0,
+  "activeIntervalsUtc": [
+    {
+      "start": "2026-12-01T16:37:02Z",
+      "end": "2026-12-01T16:39:35Z"
+    }
+  ]
+}

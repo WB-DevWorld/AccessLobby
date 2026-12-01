@@ -4,9 +4,9 @@
   "testedCodeCommit": "950f9c7e4fe19f399f6e53a40e6d92b58307f88e",
   "observedAt": "2026-12-01T15:46:08Z",
   "workLaneCount": 12,
-  "correctedLaneCount": 9,
-  "verifiedNoChangeLaneCount": 3,
-  "correctionCount": 11,
+  "correctedLaneCount": 10,
+  "verifiedNoChangeLaneCount": 2,
+  "correctionCount": 12,
   "cursorAgentNumber": 13,
   "lanes": [
     {
@@ -78,9 +78,9 @@
     {
       "agent": 10,
       "scope": "Locked runtime/build inputs",
-      "result": "VERIFIED_BY_ROOT_NO_CHANGE",
-      "observation": "Four critical pinned input files remain byte-identical;39runtime and75source-build tests pass, one Docker-only local skip.",
-      "authorCommit": null
+      "result": "CORRECTED_BY_AGENT08_AND_ROOT",
+      "observation": "Original IAM pins remain byte-identical. Fresh full-image audit then reproduced8HIGH OpenSSL package findings in4Alpine images. Immutable official bases and checksum-bound signed3.5.9-r2 security APKs correct the runtime inputs; actual rebuilt-image qualification remains required.",
+      "authorCommit": "6b5414a3ac4f1230c0cf8577e9c2933fdd9e3612"
     },
     {
       "agent": 11,
@@ -226,5 +226,29 @@
     "all14NativePhpCasesPassed": true,
     "inventoryEqualityPreserved": true,
     "nativeRerunRequired": true
+  },
+  "initialLane10Observation": {
+    "agent": 10,
+    "scope": "Locked runtime/build inputs",
+    "result": "VERIFIED_BY_ROOT_NO_CHANGE",
+    "observation": "Four critical pinned input files remain byte-identical;39runtime and75source-build tests pass, one Docker-only local skip.",
+    "authorCommit": null
+  },
+  "runtimeInputFollowup": {
+    "authorCommit": "6b5414a3ac4f1230c0cf8577e9c2933fdd9e3612",
+    "integratedLocalCommit": "96861ea65626c37796f35e60a4a46139f00dfe79",
+    "originalFailedHead": "9eb0a4fa29087d32457ca105a5c3c83647a82291",
+    "originalFailedTree": "0f08664939897d3e123d209b7ac5f72458551760",
+    "originalHighFindings": 8,
+    "originalCriticalFindings": 0,
+    "sourceAuditTestsPassed": 90,
+    "rootFullInfraPythonTestsPassed": 220,
+    "officialManifestRawHashesMatched": true,
+    "twoSecurityApkSignaturesMatchedOriginalBaseKey": true,
+    "ownedOfflineNodeAndNginxPackageInstallsPassed": true,
+    "localDockerBuildClaimed": false,
+    "freshFullImageQualification": "PENDING",
+    "evidence": "openssl-runtime-inputs.json",
+    "originalFailure": "initial-image-audit-failure.json"
   }
 }

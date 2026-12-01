@@ -377,14 +377,14 @@ def command_diagnostic(phase, role, code, stderr):
 def validate_node_dockerfile(document):
     """Check every actual FROM line without consuming the following newline.
 
-    All supported Node stages use the exact reviewed Alpine version. Unexpected
+    All supported Node stages use the exact reviewed version and an immutable base. Unexpected
     final bases/options refuse too; selecting only matching Node lines would
     leave another FROM instruction unchecked.
     """
     require(isinstance(document, str) and len(document) <= 65536, "runtime_source_version_invalid")
     stages = [line for line in document.splitlines() if re.match(r"(?i)^\s*FROM(?:\s|$)", line)]
     expected = (r"FROM[ \t]+node:" + re.escape(NODE_VERSION) +
-                r"-alpine(?:[ \t]+AS[ \t]+[A-Za-z_][A-Za-z0-9_.-]*)?[ \t]*")
+                r"-alpine@sha256:[0-9a-f]{64}(?:[ \t]+AS[ \t]+[A-Za-z_][A-Za-z0-9_.-]*)?[ \t]*")
     require(stages and all(re.fullmatch(expected, line) for line in stages), "runtime_source_version_invalid")
 
 
