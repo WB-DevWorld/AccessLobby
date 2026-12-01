@@ -1,0 +1,1438 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://slsa.dev/provenance/v1",
+  "subject": [
+    {
+      "name": "baseline-dependency-trees.log",
+      "digest": {
+        "sha256": "8553502bd47c9019d7a9ed0347225f3c06a93a6da8256eb4b13962f7979180b0"
+      }
+    },
+    {
+      "name": "baseline-deployment-dependencies.txt",
+      "digest": {
+        "sha256": "6fef252a3f5a9824e66d6efd67b61d6078a35345e9f343d1a57e7a3a82266ea4"
+      }
+    },
+    {
+      "name": "baseline-deployment-effective-pom.log",
+      "digest": {
+        "sha256": "1451ea2a7ba63ace27d9caee18601be2a11b015ab2268965d2d1102756f09b9a"
+      }
+    },
+    {
+      "name": "baseline-deployment-effective-pom.xml",
+      "digest": {
+        "sha256": "37b4c51acc6823b3e2616a4d9e768270b1b15fffaf471091953502971bfcddf7"
+      }
+    },
+    {
+      "name": "baseline-runtime-dependencies.txt",
+      "digest": {
+        "sha256": "dbe8c49c8acc040b0b5a1a5065cd5c443aee57a097f7ffce2ce0658a29131979"
+      }
+    },
+    {
+      "name": "baseline-runtime-effective-pom.log",
+      "digest": {
+        "sha256": "7b2875eeb2e12360e6f6fa2ed370422213970c86da368b8719d04220dffdeaae"
+      }
+    },
+    {
+      "name": "baseline-runtime-effective-pom.xml",
+      "digest": {
+        "sha256": "edab66ef8553ecd9547fb8e886f842df08a7a68a3bdafc95934975ccd4f834c4"
+      }
+    },
+    {
+      "name": "extract-source.log",
+      "digest": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "patched-dependency-trees.log",
+      "digest": {
+        "sha256": "9ad3c07871d8c687c8d95d0215fa014623f830ad54f3e1c86983583f63a9f2c3"
+      }
+    },
+    {
+      "name": "patched-deployment-dependencies.txt",
+      "digest": {
+        "sha256": "743810c24b0bac84a19495faec8a85f4408a640965f8ed3cfb4e005ad33d719d"
+      }
+    },
+    {
+      "name": "patched-deployment-effective-pom.log",
+      "digest": {
+        "sha256": "fa1f2e81fbd8630434d1265d3676b94a1b8e0913d4e2843acf75e79957d17a45"
+      }
+    },
+    {
+      "name": "patched-deployment-effective-pom.xml",
+      "digest": {
+        "sha256": "3519fa157171735a983f42caf7392e04a3846287bfa4c337a98e21de99b118fb"
+      }
+    },
+    {
+      "name": "patched-runtime-dependencies.txt",
+      "digest": {
+        "sha256": "66ae25c110a1d0ba1157d73195d366acc62abd86c10f68ecdd934b9e61f964b3"
+      }
+    },
+    {
+      "name": "patched-runtime-effective-pom.log",
+      "digest": {
+        "sha256": "6254ad056b1903e729cd6df198a5ad9d4da747e93cfb6b74fc73f781e3d0ea3a"
+      }
+    },
+    {
+      "name": "patched-runtime-effective-pom.xml",
+      "digest": {
+        "sha256": "1b2530c82915cca8d31fa8555c90f9ddcad9845b1f49f9f3afe25bd1777a299f"
+      }
+    },
+    {
+      "name": "server-build-tests-enabled.log",
+      "digest": {
+        "sha256": "feb41b058bc3a0d15ff2ccfb9a7a3753c9785ba9fcfd8e4c96c8d4543b65c551"
+      }
+    },
+    {
+      "name": "source-build.properties",
+      "digest": {
+        "sha256": "608f2901f74497a026ad7c6746d755b489248fb628cb26ea9d21cbd012c025f2"
+      }
+    },
+    {
+      "name": "upstream-extensions.xml",
+      "digest": {
+        "sha256": "efcae43ba803e0472761209a166d0eb50e6042a1fe3ee928ed592d6d2fd8b3f2"
+      }
+    },
+    {
+      "name": "upstream-root-pom.xml",
+      "digest": {
+        "sha256": "c547dbbab3c84dd12747b98f04241879d1bbc36a2ea8f76b8369ab6e5f3e00ef"
+      }
+    },
+    {
+      "name": "wrapper-version.log",
+      "digest": {
+        "sha256": "9145151173da68d3c8efadd8f260904a35f63d302b5f7364bc719b9c1c7b4a78"
+      }
+    }
+  ],
+  "predicate": {
+    "buildDefinition": {
+      "buildType": "https://github.com/moby/buildkit/blob/master/docs/attestations/slsa-definitions.md",
+      "resolvedDependencies": [
+        {
+          "uri": "pkg:docker/eclipse-temurin?digest=sha256:83435ddf44f8299b65d24d1471d884fb31047559708e4013246d9159b75f4ed0\u0026platform=linux%2Famd64",
+          "digest": {
+            "sha256": "83435ddf44f8299b65d24d1471d884fb31047559708e4013246d9159b75f4ed0"
+          }
+        }
+      ],
+      "externalParameters": {
+        "configSource": {
+          "path": "Dockerfile"
+        },
+        "request": {
+          "frontend": "dockerfile.v0",
+          "args": {
+            "context:source_build_inputs": "local:source_build_inputs",
+            "frontend.caps": "moby.buildkit.frontend.contexts+forward",
+            "sharedkey:localdir:source_build_inputs": "inputs:586751b37c4c9bd8",
+            "target": "keycloak_source_proof"
+          },
+          "locals": [
+            {
+              "name": "context"
+            },
+            {
+              "name": "dockerfile"
+            },
+            {
+              "name": "source_build_inputs"
+            }
+          ],
+          "root": {
+            "configSource": {
+              "path": "Dockerfile"
+            },
+            "request": {
+              "args": {
+                "context:source_build_inputs": "local:source_build_inputs",
+                "frontend.caps": "moby.buildkit.frontend.contexts+forward",
+                "sharedkey:localdir:source_build_inputs": "inputs:586751b37c4c9bd8",
+                "target": "keycloak_source_proof",
+                "vcs:localdir:context": ".",
+                "vcs:localdir:dockerfile": "infra/keycloak",
+                "vcs:revision": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+                "vcs:source": "https://github.com/WB-DevWorld/AccessLobby"
+              }
+            }
+          },
+          "compatibilityVersion": 30
+        }
+      },
+      "internalParameters": {
+        "buildConfig": {
+          "digestMapping": {
+            "sha256:1a5ca4296094b7100dbf62a02a603e78fb85e8d79f3f51752af86388c94fa7a5": "step2",
+            "sha256:59a11857a2211f38f40a32200f160fa4b6318e69f362f90d87cd5a8c5c3192df": "step5",
+            "sha256:5aacf1dc668dc943a1f8c2ff6676d60267cedda3aba88f40501cb5af6fb60d35": "step14",
+            "sha256:6a963d4b5f73ae571e5fb2d11ed84d4e4d877e2f7c2673cc3a3b23d085419364": "step6",
+            "sha256:78e3aaff0b86cd3bcfd9fae7a517030cbbf0fb95c7facb3056640ba8d7be30b0": "step13",
+            "sha256:967829c5c297d8e76c736d9cf778139a49ade4b4c6c3e3486b416895a880e626": "step15",
+            "sha256:9f2f69fb2612af120ff1df7eaf815a14b3016772e311011de9ed2329b2cc1b89": "step10",
+            "sha256:aeb5ac9921db50c476350c2433d04a01fd04ce8de6fef12c6c388b7657e2fd78": "step12",
+            "sha256:b7f910d126f606edfa5cc711c239e205c16f7e169bedabf9dd4a070c6a23f0a2": "step11",
+            "sha256:bbdb80ec3ed02dd580c197fc56796a3aadcbf24f34fbf947c85e7ea1cd06573c": "step0",
+            "sha256:c1cbb7bd24e57766da432bb7f67d2e8ebce68ac161b034767972cb9171f21faf": "step3",
+            "sha256:c496289c53a3524cae8073f1da3478f5be9049acb548e26532d52ab19f0dab4c": "step8",
+            "sha256:daf4492a07a261ce6fea175df11e9f6e5c4be0513c8cb0d4cdfe56a6e48ec2ef": "step9",
+            "sha256:e3993160e2462f1c6f29402d2e36616afdbc2c2013d21e06c857e6d37df3c8d1": "step1",
+            "sha256:e86d00c2003862cc1916c986e804d3d8c925220bec5680986a5d6b0dbf4dc46f": "step7",
+            "sha256:ed8e21b9e43a8c6bec3f127165c344685528b597b6bc688b280352b3e9224c76": "step4"
+          },
+          "llbDefinition": [
+            {
+              "id": "step0",
+              "op": {
+                "Op": {
+                  "source": {
+                    "identifier": "docker-image://docker.io/library/eclipse-temurin@sha256:83435ddf44f8299b65d24d1471d884fb31047559708e4013246d9159b75f4ed0"
+                  }
+                },
+                "constraints": {},
+                "platform": {
+                  "Architecture": "amd64",
+                  "OS": "linux"
+                }
+              }
+            },
+            {
+              "id": "step1",
+              "op": {
+                "Op": {
+                  "source": {
+                    "attrs": {
+                      "local.followpaths": "[\"builder-debs/libicu78_78.2-2ubuntu1_amd64.deb\"]",
+                      "local.sharedkeyhint": "context:source_build_inputs-inputs:586751b37c4c9bd8"
+                    },
+                    "identifier": "local://source_build_inputs"
+                  }
+                },
+                "constraints": {}
+              }
+            },
+            {
+              "id": "step2",
+              "inputs": [
+                "step0:0",
+                "step1:0"
+              ],
+              "op": {
+                "Op": {
+                  "file": {
+                    "actions": [
+                      {
+                        "Action": {
+                          "copy": {
+                            "allowEmptyWildcard": true,
+                            "allowWildcard": true,
+                            "createDestPath": true,
+                            "dest": "/tmp/accesslobby-builder-libicu78.deb",
+                            "dirCopyContents": true,
+                            "followSymlink": true,
+                            "mode": -1,
+                            "src": "/builder-debs/libicu78_78.2-2ubuntu1_amd64.deb",
+                            "timestamp": -1
+                          }
+                        },
+                        "input": 0,
+                        "output": 0,
+                        "secondaryInput": 1
+                      }
+                    ]
+                  }
+                },
+                "constraints": {}
+              }
+            },
+            {
+              "id": "step3",
+              "inputs": [
+                "step2:0"
+              ],
+              "op": {
+                "Op": {
+                  "exec": {
+                    "meta": {
+                      "args": [
+                        "/bin/sh",
+                        "-c",
+                        "test -f /tmp/accesslobby-builder-libicu78.deb \u0026\u0026 test ! -L /tmp/accesslobby-builder-libicu78.deb     \u0026\u0026 test \"$(wc -c \u003c /tmp/accesslobby-builder-libicu78.deb)\" = 11456466     \u0026\u0026 printf '%s  %s\\n' 'c8b97930f9e365d6d00978144b468ac8397ef07d2fb2c453869f05fc3a98c4ca' /tmp/accesslobby-builder-libicu78.deb | sha256sum --strict --check -     \u0026\u0026 dpkg -i /tmp/accesslobby-builder-libicu78.deb     \u0026\u0026 test \"$(dpkg-query -W -f='${Version}' libicu78)\" = '78.2-2ubuntu1'     \u0026\u0026 test \"$(dpkg-query -W -f='${Architecture}' libicu78)\" = 'amd64'     \u0026\u0026 test \"$(dpkg-query -W -f='${Status}' libicu78)\" = 'install ok installed'     \u0026\u0026 rm /tmp/accesslobby-builder-libicu78.deb     \u0026\u0026 printf '%s\\n' 'verified_builder_libicu78'"
+                      ],
+                      "cwd": "/",
+                      "env": [
+                        "PATH=/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                        "JAVA_HOME=/opt/java/openjdk",
+                        "LANG=en_US.UTF-8",
+                        "LANGUAGE=en_US:en",
+                        "LC_ALL=en_US.UTF-8",
+                        "JAVA_VERSION=jdk-21.0.13.1+2"
+                      ],
+                      "removeMountStubsRecursive": true
+                    },
+                    "mounts": [
+                      {
+                        "dest": "/"
+                      }
+                    ]
+                  }
+                },
+                "constraints": {},
+                "platform": {
+                  "Architecture": "amd64",
+                  "OS": "linux"
+                }
+              }
+            },
+            {
+              "id": "step4",
+              "inputs": [
+                "step3:0"
+              ],
+              "op": {
+                "Op": {
+                  "file": {
+                    "actions": [
+                      {
+                        "Action": {
+                          "mkdir": {
+                            "makeParents": true,
+                            "mode": 493,
+                            "path": "/build",
+                            "timestamp": -1
+                          }
+                        },
+                        "input": 0,
+                        "output": 0,
+                        "secondaryInput": -1
+                      }
+                    ]
+                  }
+                },
+                "constraints": {}
+              }
+            },
+            {
+              "id": "step5",
+              "op": {
+                "Op": {
+                  "source": {
+                    "attrs": {
+                      "local.excludepatterns": "[\"**/node_modules\",\"**/.next\",\"**/dist\",\".git\",\".env*\",\"infra/keycloak/generated\",\"project_sources\"]",
+                      "local.followpaths": "[\"infra/keycloak/source-build/BuildSource.java\",\"infra/keycloak/source-build/BuildSourceBoundaryChecks.java\"]",
+                      "local.sharedkeyhint": "context"
+                    },
+                    "identifier": "local://context"
+                  }
+                },
+                "constraints": {}
+              }
+            },
+            {
+              "id": "step6",
+              "inputs": [
+                "step4:0",
+                "step5:0"
+              ],
+              "op": {
+                "Op": {
+                  "file": {
+                    "actions": [
+                      {
+                        "Action": {
+                          "copy": {
+                            "allowEmptyWildcard": true,
+                            "allowWildcard": true,
+                            "createDestPath": true,
+                            "dest": "/build/",
+                            "dirCopyContents": true,
+                            "followSymlink": true,
+                            "mode": -1,
+                            "src": "/infra/keycloak/source-build/BuildSource.java",
+                            "timestamp": -1
+                          }
+                        },
+                        "input": 0,
+                        "output": -1,
+                        "secondaryInput": 1
+                      },
+                      {
+                        "Action": {
+                          "copy": {
+                            "allowEmptyWildcard": true,
+                            "allowWildcard": true,
+                            "createDestPath": true,
+                            "dest": "/build/",
+                            "dirCopyContents": true,
+                            "followSymlink": true,
+                            "mode": -1,
+                            "src": "/infra/keycloak/source-build/BuildSourceBoundaryChecks.java",
+                            "timestamp": -1
+                          }
+                        },
+                        "input": 2,
+                        "output": 0,
+                        "secondaryInput": 1
+                      }
+                    ]
+                  }
+                },
+                "constraints": {}
+              }
+            },
+            {
+              "id": "step7",
+              "op": {
+                "Op": {
+                  "source": {
+                    "attrs": {
+                      "local.followpaths": "[\"build-inputs.properties\",\"dependency-management.xml\",\"extensions.cold.xml\"]",
+                      "local.sharedkeyhint": "context:source_build_inputs-inputs:586751b37c4c9bd8"
+                    },
+                    "identifier": "local://source_build_inputs"
+                  }
+                },
+                "constraints": {}
+              }
+            },
+            {
+              "id": "step8",
+              "inputs": [
+                "step6:0",
+                "step7:0"
+              ],
+              "op": {
+                "Op": {
+                  "file": {
+                    "actions": [
+                      {
+                        "Action": {
+                          "copy": {
+                            "allowEmptyWildcard": true,
+                            "allowWildcard": true,
+                            "createDestPath": true,
+                            "dest": "/build/inputs/",
+                            "dirCopyContents": true,
+                            "followSymlink": true,
+                            "mode": -1,
+                            "src": "/build-inputs.properties",
+                            "timestamp": -1
+                          }
+                        },
+                        "input": 0,
+                        "output": -1,
+                        "secondaryInput": 1
+                      },
+                      {
+                        "Action": {
+                          "copy": {
+                            "allowEmptyWildcard": true,
+                            "allowWildcard": true,
+                            "createDestPath": true,
+                            "dest": "/build/inputs/",
+                            "dirCopyContents": true,
+                            "followSymlink": true,
+                            "mode": -1,
+                            "src": "/dependency-management.xml",
+                            "timestamp": -1
+                          }
+                        },
+                        "input": 2,
+                        "output": -1,
+                        "secondaryInput": 1
+                      },
+                      {
+                        "Action": {
+                          "copy": {
+                            "allowEmptyWildcard": true,
+                            "allowWildcard": true,
+                            "createDestPath": true,
+                            "dest": "/build/inputs/",
+                            "dirCopyContents": true,
+                            "followSymlink": true,
+                            "mode": -1,
+                            "src": "/extensions.cold.xml",
+                            "timestamp": -1
+                          }
+                        },
+                        "input": 3,
+                        "output": 0,
+                        "secondaryInput": 1
+                      }
+                    ]
+                  }
+                },
+                "constraints": {}
+              }
+            },
+            {
+              "id": "step9",
+              "op": {
+                "Op": {
+                  "source": {
+                    "attrs": {
+                      "local.followpaths": "[\"keycloak-e514445f9dcdabc5bdcf67cab56c1e49655de067.tar.gz\"]",
+                      "local.sharedkeyhint": "context:source_build_inputs-inputs:586751b37c4c9bd8"
+                    },
+                    "identifier": "local://source_build_inputs"
+                  }
+                },
+                "constraints": {}
+              }
+            },
+            {
+              "id": "step10",
+              "inputs": [
+                "step8:0",
+                "step9:0"
+              ],
+              "op": {
+                "Op": {
+                  "file": {
+                    "actions": [
+                      {
+                        "Action": {
+                          "copy": {
+                            "allowEmptyWildcard": true,
+                            "allowWildcard": true,
+                            "createDestPath": true,
+                            "dest": "/build/work/keycloak-e514445f9dcdabc5bdcf67cab56c1e49655de067.tar.gz",
+                            "dirCopyContents": true,
+                            "followSymlink": true,
+                            "mode": -1,
+                            "src": "/keycloak-e514445f9dcdabc5bdcf67cab56c1e49655de067.tar.gz",
+                            "timestamp": -1
+                          }
+                        },
+                        "input": 0,
+                        "output": 0,
+                        "secondaryInput": 1
+                      }
+                    ]
+                  }
+                },
+                "constraints": {}
+              }
+            },
+            {
+              "id": "step11",
+              "op": {
+                "Op": {
+                  "source": {
+                    "attrs": {
+                      "local.followpaths": "[\"apache-maven-3.9.16-bin.zip\"]",
+                      "local.sharedkeyhint": "context:source_build_inputs-inputs:586751b37c4c9bd8"
+                    },
+                    "identifier": "local://source_build_inputs"
+                  }
+                },
+                "constraints": {}
+              }
+            },
+            {
+              "id": "step12",
+              "inputs": [
+                "step10:0",
+                "step11:0"
+              ],
+              "op": {
+                "Op": {
+                  "file": {
+                    "actions": [
+                      {
+                        "Action": {
+                          "copy": {
+                            "allowEmptyWildcard": true,
+                            "allowWildcard": true,
+                            "createDestPath": true,
+                            "dest": "/build/work/apache-maven-3.9.16-bin.zip",
+                            "dirCopyContents": true,
+                            "followSymlink": true,
+                            "mode": -1,
+                            "src": "/apache-maven-3.9.16-bin.zip",
+                            "timestamp": -1
+                          }
+                        },
+                        "input": 0,
+                        "output": 0,
+                        "secondaryInput": 1
+                      }
+                    ]
+                  }
+                },
+                "constraints": {}
+              }
+            },
+            {
+              "id": "step13",
+              "inputs": [
+                "step12:0"
+              ],
+              "op": {
+                "Op": {
+                  "exec": {
+                    "meta": {
+                      "args": [
+                        "/bin/sh",
+                        "-c",
+                        "printf '%s  %s\\n' '864d1d2158b207a64d439c1732825ac8f371dbbcff5a3a19148e300e796f1af4' /build/BuildSource.java | sha256sum -c -     \u0026\u0026 printf '%s  %s\\n' '76718c86c0c0824954c78971ce0ea7ca64f99eae7afb4198b1a0a08b03f2aa22' /build/BuildSourceBoundaryChecks.java | sha256sum -c -     \u0026\u0026 javac --release 21 -d /build/guard-classes /build/BuildSource.java /build/BuildSourceBoundaryChecks.java     \u0026\u0026 java -cp /build/guard-classes BuildSourceBoundaryChecks     \u0026\u0026 java /build/BuildSource.java /build/inputs/build-inputs.properties /build/work"
+                      ],
+                      "cwd": "/build",
+                      "env": [
+                        "PATH=/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                        "JAVA_HOME=/opt/java/openjdk",
+                        "LANG=en_US.UTF-8",
+                        "LANGUAGE=en_US:en",
+                        "LC_ALL=en_US.UTF-8",
+                        "JAVA_VERSION=jdk-21.0.13.1+2"
+                      ],
+                      "removeMountStubsRecursive": true
+                    },
+                    "mounts": [
+                      {
+                        "dest": "/"
+                      }
+                    ]
+                  }
+                },
+                "constraints": {},
+                "platform": {
+                  "Architecture": "amd64",
+                  "OS": "linux"
+                }
+              }
+            },
+            {
+              "id": "step14",
+              "inputs": [
+                "step13:0"
+              ],
+              "op": {
+                "Op": {
+                  "file": {
+                    "actions": [
+                      {
+                        "Action": {
+                          "copy": {
+                            "allowEmptyWildcard": true,
+                            "allowWildcard": true,
+                            "createDestPath": true,
+                            "dest": "/",
+                            "dirCopyContents": true,
+                            "followSymlink": true,
+                            "mode": -1,
+                            "src": "/out/source-build-proof",
+                            "timestamp": -1
+                          }
+                        },
+                        "input": -1,
+                        "output": 0,
+                        "secondaryInput": 0
+                      }
+                    ]
+                  }
+                },
+                "constraints": {}
+              }
+            },
+            {
+              "id": "step15",
+              "inputs": [
+                "step14:0"
+              ],
+              "op": {
+                "Op": {}
+              }
+            }
+          ]
+        },
+        "builderPlatform": "linux/amd64",
+        "dockerfileVersion": "1.29.0",
+        "github_actor": "wbdevworld",
+        "github_actor_id": "109213646",
+        "github_event_name": "workflow_run",
+        "github_event_payload": {
+          "action": "completed",
+          "organization": {
+            "avatar_url": "https://avatars.githubusercontent.com/u/327944795?v=4",
+            "description": null,
+            "events_url": "https://api.github.com/orgs/WB-DevWorld/events",
+            "hooks_url": "https://api.github.com/orgs/WB-DevWorld/hooks",
+            "id": 327944795,
+            "issues_url": "https://api.github.com/orgs/WB-DevWorld/issues",
+            "login": "WB-DevWorld",
+            "members_url": "https://api.github.com/orgs/WB-DevWorld/members{/member}",
+            "node_id": "O_kgDOE4wKWw",
+            "public_members_url": "https://api.github.com/orgs/WB-DevWorld/public_members{/member}",
+            "repos_url": "https://api.github.com/orgs/WB-DevWorld/repos",
+            "url": "https://api.github.com/orgs/WB-DevWorld"
+          },
+          "repository": {
+            "allow_forking": true,
+            "archive_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/{archive_format}{/ref}",
+            "archived": false,
+            "assignees_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/assignees{/user}",
+            "blobs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/git/blobs{/sha}",
+            "branches_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/branches{/branch}",
+            "clone_url": "https://github.com/WB-DevWorld/AccessLobby.git",
+            "collaborators_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/collaborators{/collaborator}",
+            "comments_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/comments{/number}",
+            "commits_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/commits{/sha}",
+            "compare_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/compare/{base}...{head}",
+            "contents_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/contents/{+path}",
+            "contributors_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/contributors",
+            "created_at": "2026-09-24T13:24:24Z",
+            "custom_properties": {},
+            "default_branch": "main",
+            "deployments_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/deployments",
+            "description": null,
+            "disabled": false,
+            "downloads_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/downloads",
+            "events_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/events",
+            "fork": false,
+            "forks": 0,
+            "forks_count": 0,
+            "forks_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/forks",
+            "full_name": "WB-DevWorld/AccessLobby",
+            "git_commits_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/git/commits{/sha}",
+            "git_refs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/git/refs{/sha}",
+            "git_tags_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/git/tags{/sha}",
+            "git_url": "git://github.com/WB-DevWorld/AccessLobby.git",
+            "has_discussions": false,
+            "has_downloads": false,
+            "has_issues": true,
+            "has_pages": false,
+            "has_projects": true,
+            "has_pull_requests": true,
+            "has_wiki": true,
+            "homepage": null,
+            "hooks_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/hooks",
+            "html_url": "https://github.com/WB-DevWorld/AccessLobby",
+            "id": 1385556471,
+            "is_template": false,
+            "issue_comment_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/issues/comments{/number}",
+            "issue_events_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/issues/events{/number}",
+            "issues_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/issues{/number}",
+            "keys_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/keys{/key_id}",
+            "labels_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/labels{/name}",
+            "language": "TypeScript",
+            "languages_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/languages",
+            "license": null,
+            "merges_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/merges",
+            "milestones_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/milestones{/number}",
+            "mirror_url": null,
+            "name": "AccessLobby",
+            "node_id": "R_kgDOUpXp9w",
+            "notifications_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/notifications{?since,all,participating}",
+            "open_issues": 22,
+            "open_issues_count": 22,
+            "owner": {
+              "avatar_url": "https://avatars.githubusercontent.com/u/327944795?v=4",
+              "events_url": "https://api.github.com/users/WB-DevWorld/events{/privacy}",
+              "followers_url": "https://api.github.com/users/WB-DevWorld/followers",
+              "following_url": "https://api.github.com/users/WB-DevWorld/following{/other_user}",
+              "gists_url": "https://api.github.com/users/WB-DevWorld/gists{/gist_id}",
+              "gravatar_id": "",
+              "html_url": "https://github.com/WB-DevWorld",
+              "id": 327944795,
+              "login": "WB-DevWorld",
+              "node_id": "O_kgDOE4wKWw",
+              "organizations_url": "https://api.github.com/users/WB-DevWorld/orgs",
+              "received_events_url": "https://api.github.com/users/WB-DevWorld/received_events",
+              "repos_url": "https://api.github.com/users/WB-DevWorld/repos",
+              "site_admin": false,
+              "starred_url": "https://api.github.com/users/WB-DevWorld/starred{/owner}{/repo}",
+              "subscriptions_url": "https://api.github.com/users/WB-DevWorld/subscriptions",
+              "type": "Organization",
+              "url": "https://api.github.com/users/WB-DevWorld",
+              "user_view_type": "public"
+            },
+            "private": false,
+            "pull_request_creation_policy": "all",
+            "pulls_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/pulls{/number}",
+            "pushed_at": "2026-12-01T17:57:14Z",
+            "releases_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/releases{/id}",
+            "size": 17141,
+            "ssh_url": "git@github.com:WB-DevWorld/AccessLobby.git",
+            "stargazers_count": 0,
+            "stargazers_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/stargazers",
+            "statuses_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/statuses/{sha}",
+            "subscribers_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/subscribers",
+            "subscription_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/subscription",
+            "svn_url": "https://github.com/WB-DevWorld/AccessLobby",
+            "tags_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/tags",
+            "teams_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/teams",
+            "topics": [],
+            "trees_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/git/trees{/sha}",
+            "updated_at": "2026-10-02T17:01:20Z",
+            "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby",
+            "visibility": "public",
+            "watchers": 0,
+            "watchers_count": 0,
+            "web_commit_signoff_required": false
+          },
+          "sender": {
+            "avatar_url": "https://avatars.githubusercontent.com/u/109213646?v=4",
+            "events_url": "https://api.github.com/users/wbdevworld/events{/privacy}",
+            "followers_url": "https://api.github.com/users/wbdevworld/followers",
+            "following_url": "https://api.github.com/users/wbdevworld/following{/other_user}",
+            "gists_url": "https://api.github.com/users/wbdevworld/gists{/gist_id}",
+            "gravatar_id": "",
+            "html_url": "https://github.com/wbdevworld",
+            "id": 109213646,
+            "login": "wbdevworld",
+            "node_id": "U_kgDOBoJ3zg",
+            "organizations_url": "https://api.github.com/users/wbdevworld/orgs",
+            "received_events_url": "https://api.github.com/users/wbdevworld/received_events",
+            "repos_url": "https://api.github.com/users/wbdevworld/repos",
+            "site_admin": false,
+            "starred_url": "https://api.github.com/users/wbdevworld/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/wbdevworld/subscriptions",
+            "type": "User",
+            "url": "https://api.github.com/users/wbdevworld",
+            "user_view_type": "public"
+          },
+          "workflow": {
+            "badge_url": "https://github.com/WB-DevWorld/AccessLobby/workflows/Keycloak%20theme/badge.svg",
+            "created_at": "2026-09-28T18:46:48.000Z",
+            "html_url": "https://github.com/WB-DevWorld/AccessLobby/blob/main/.github/workflows/keycloak-theme.yml",
+            "id": 369414555,
+            "name": "Keycloak theme",
+            "node_id": "W_kwDOUpXp984WBNGb",
+            "path": ".github/workflows/keycloak-theme.yml",
+            "state": "active",
+            "updated_at": "2026-09-28T18:49:51.000Z",
+            "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/workflows/369414555"
+          },
+          "workflow_run": {
+            "actor": {
+              "avatar_url": "https://avatars.githubusercontent.com/u/109213646?v=4",
+              "events_url": "https://api.github.com/users/wbdevworld/events{/privacy}",
+              "followers_url": "https://api.github.com/users/wbdevworld/followers",
+              "following_url": "https://api.github.com/users/wbdevworld/following{/other_user}",
+              "gists_url": "https://api.github.com/users/wbdevworld/gists{/gist_id}",
+              "gravatar_id": "",
+              "html_url": "https://github.com/wbdevworld",
+              "id": 109213646,
+              "login": "wbdevworld",
+              "node_id": "U_kgDOBoJ3zg",
+              "organizations_url": "https://api.github.com/users/wbdevworld/orgs",
+              "received_events_url": "https://api.github.com/users/wbdevworld/received_events",
+              "repos_url": "https://api.github.com/users/wbdevworld/repos",
+              "site_admin": false,
+              "starred_url": "https://api.github.com/users/wbdevworld/starred{/owner}{/repo}",
+              "subscriptions_url": "https://api.github.com/users/wbdevworld/subscriptions",
+              "type": "User",
+              "url": "https://api.github.com/users/wbdevworld",
+              "user_view_type": "public"
+            },
+            "artifacts_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/46708661073/artifacts",
+            "cancel_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/46708661073/cancel",
+            "check_suite_id": 126328495058,
+            "check_suite_node_id": "CS_kwDOUpXp988AAAAdacPb0g",
+            "check_suite_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/check-suites/126328495058",
+            "conclusion": "success",
+            "created_at": "2026-12-01T17:54:54Z",
+            "display_title": "Qualify twelve readiness lanes and patched runtime inputs (#106)",
+            "event": "push",
+            "head_branch": "main",
+            "head_commit": {
+              "author": {
+                "email": "109213646+wbdevworld@users.noreply.github.com",
+                "name": "WB DevWorld"
+              },
+              "committer": {
+                "email": "noreply@github.com",
+                "name": "GitHub"
+              },
+              "id": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+              "message": "Qualify twelve readiness lanes and patched runtime inputs (#106)\n\nPreserve authority deadlines, native acknowledgments, private-path custody and storage/SMTP receipts; pin verified OpenSSL rebuilds and strict source-audit inputs. Exact source head passed14Actions checks and GitGuardian. Published artifact qualification and protected-host acceptance remain separate. Relates to #10, #59, #85 and #90.",
+              "timestamp": "2026-12-01T17:54:49Z",
+              "tree_id": "66ca1d620444fd6dfff90902dac381110f4c3471"
+            },
+            "head_repository": {
+              "archive_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/{archive_format}{/ref}",
+              "assignees_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/assignees{/user}",
+              "blobs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/git/blobs{/sha}",
+              "branches_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/branches{/branch}",
+              "collaborators_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/collaborators{/collaborator}",
+              "comments_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/comments{/number}",
+              "commits_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/commits{/sha}",
+              "compare_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/compare/{base}...{head}",
+              "contents_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/contents/{+path}",
+              "contributors_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/contributors",
+              "deployments_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/deployments",
+              "description": null,
+              "downloads_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/downloads",
+              "events_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/events",
+              "fork": false,
+              "forks_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/forks",
+              "full_name": "WB-DevWorld/AccessLobby",
+              "git_commits_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/git/commits{/sha}",
+              "git_refs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/git/refs{/sha}",
+              "git_tags_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/git/tags{/sha}",
+              "hooks_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/hooks",
+              "html_url": "https://github.com/WB-DevWorld/AccessLobby",
+              "id": 1385556471,
+              "issue_comment_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/issues/comments{/number}",
+              "issue_events_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/issues/events{/number}",
+              "issues_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/issues{/number}",
+              "keys_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/keys{/key_id}",
+              "labels_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/labels{/name}",
+              "languages_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/languages",
+              "merges_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/merges",
+              "milestones_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/milestones{/number}",
+              "name": "AccessLobby",
+              "node_id": "R_kgDOUpXp9w",
+              "notifications_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/notifications{?since,all,participating}",
+              "owner": {
+                "avatar_url": "https://avatars.githubusercontent.com/u/327944795?v=4",
+                "events_url": "https://api.github.com/users/WB-DevWorld/events{/privacy}",
+                "followers_url": "https://api.github.com/users/WB-DevWorld/followers",
+                "following_url": "https://api.github.com/users/WB-DevWorld/following{/other_user}",
+                "gists_url": "https://api.github.com/users/WB-DevWorld/gists{/gist_id}",
+                "gravatar_id": "",
+                "html_url": "https://github.com/WB-DevWorld",
+                "id": 327944795,
+                "login": "WB-DevWorld",
+                "node_id": "O_kgDOE4wKWw",
+                "organizations_url": "https://api.github.com/users/WB-DevWorld/orgs",
+                "received_events_url": "https://api.github.com/users/WB-DevWorld/received_events",
+                "repos_url": "https://api.github.com/users/WB-DevWorld/repos",
+                "site_admin": false,
+                "starred_url": "https://api.github.com/users/WB-DevWorld/starred{/owner}{/repo}",
+                "subscriptions_url": "https://api.github.com/users/WB-DevWorld/subscriptions",
+                "type": "Organization",
+                "url": "https://api.github.com/users/WB-DevWorld",
+                "user_view_type": "public"
+              },
+              "private": false,
+              "pulls_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/pulls{/number}",
+              "releases_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/releases{/id}",
+              "stargazers_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/stargazers",
+              "statuses_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/statuses/{sha}",
+              "subscribers_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/subscribers",
+              "subscription_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/subscription",
+              "tags_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/tags",
+              "teams_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/teams",
+              "trees_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/git/trees{/sha}",
+              "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby"
+            },
+            "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46708661073",
+            "id": 46708661073,
+            "jobs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/46708661073/jobs",
+            "logs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/46708661073/logs",
+            "name": "Keycloak theme",
+            "node_id": "WFR_kwLOUpXp988AAAAK4A2bUQ",
+            "path": ".github/workflows/keycloak-theme.yml",
+            "previous_attempt_url": null,
+            "pull_requests": [],
+            "referenced_workflows": [],
+            "repository": {
+              "archive_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/{archive_format}{/ref}",
+              "assignees_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/assignees{/user}",
+              "blobs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/git/blobs{/sha}",
+              "branches_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/branches{/branch}",
+              "collaborators_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/collaborators{/collaborator}",
+              "comments_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/comments{/number}",
+              "commits_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/commits{/sha}",
+              "compare_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/compare/{base}...{head}",
+              "contents_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/contents/{+path}",
+              "contributors_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/contributors",
+              "deployments_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/deployments",
+              "description": null,
+              "downloads_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/downloads",
+              "events_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/events",
+              "fork": false,
+              "forks_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/forks",
+              "full_name": "WB-DevWorld/AccessLobby",
+              "git_commits_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/git/commits{/sha}",
+              "git_refs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/git/refs{/sha}",
+              "git_tags_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/git/tags{/sha}",
+              "hooks_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/hooks",
+              "html_url": "https://github.com/WB-DevWorld/AccessLobby",
+              "id": 1385556471,
+              "issue_comment_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/issues/comments{/number}",
+              "issue_events_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/issues/events{/number}",
+              "issues_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/issues{/number}",
+              "keys_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/keys{/key_id}",
+              "labels_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/labels{/name}",
+              "languages_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/languages",
+              "merges_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/merges",
+              "milestones_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/milestones{/number}",
+              "name": "AccessLobby",
+              "node_id": "R_kgDOUpXp9w",
+              "notifications_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/notifications{?since,all,participating}",
+              "owner": {
+                "avatar_url": "https://avatars.githubusercontent.com/u/327944795?v=4",
+                "events_url": "https://api.github.com/users/WB-DevWorld/events{/privacy}",
+                "followers_url": "https://api.github.com/users/WB-DevWorld/followers",
+                "following_url": "https://api.github.com/users/WB-DevWorld/following{/other_user}",
+                "gists_url": "https://api.github.com/users/WB-DevWorld/gists{/gist_id}",
+                "gravatar_id": "",
+                "html_url": "https://github.com/WB-DevWorld",
+                "id": 327944795,
+                "login": "WB-DevWorld",
+                "node_id": "O_kgDOE4wKWw",
+                "organizations_url": "https://api.github.com/users/WB-DevWorld/orgs",
+                "received_events_url": "https://api.github.com/users/WB-DevWorld/received_events",
+                "repos_url": "https://api.github.com/users/WB-DevWorld/repos",
+                "site_admin": false,
+                "starred_url": "https://api.github.com/users/WB-DevWorld/starred{/owner}{/repo}",
+                "subscriptions_url": "https://api.github.com/users/WB-DevWorld/subscriptions",
+                "type": "Organization",
+                "url": "https://api.github.com/users/WB-DevWorld",
+                "user_view_type": "public"
+              },
+              "private": false,
+              "pulls_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/pulls{/number}",
+              "releases_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/releases{/id}",
+              "stargazers_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/stargazers",
+              "statuses_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/statuses/{sha}",
+              "subscribers_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/subscribers",
+              "subscription_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/subscription",
+              "tags_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/tags",
+              "teams_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/teams",
+              "trees_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/git/trees{/sha}",
+              "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby"
+            },
+            "rerun_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/46708661073/rerun",
+            "run_attempt": 1,
+            "run_number": 270,
+            "run_started_at": "2026-12-01T17:54:54Z",
+            "status": "completed",
+            "triggering_actor": {
+              "avatar_url": "https://avatars.githubusercontent.com/u/109213646?v=4",
+              "events_url": "https://api.github.com/users/wbdevworld/events{/privacy}",
+              "followers_url": "https://api.github.com/users/wbdevworld/followers",
+              "following_url": "https://api.github.com/users/wbdevworld/following{/other_user}",
+              "gists_url": "https://api.github.com/users/wbdevworld/gists{/gist_id}",
+              "gravatar_id": "",
+              "html_url": "https://github.com/wbdevworld",
+              "id": 109213646,
+              "login": "wbdevworld",
+              "node_id": "U_kgDOBoJ3zg",
+              "organizations_url": "https://api.github.com/users/wbdevworld/orgs",
+              "received_events_url": "https://api.github.com/users/wbdevworld/received_events",
+              "repos_url": "https://api.github.com/users/wbdevworld/repos",
+              "site_admin": false,
+              "starred_url": "https://api.github.com/users/wbdevworld/starred{/owner}{/repo}",
+              "subscriptions_url": "https://api.github.com/users/wbdevworld/subscriptions",
+              "type": "User",
+              "url": "https://api.github.com/users/wbdevworld",
+              "user_view_type": "public"
+            },
+            "updated_at": "2026-12-01T18:05:57Z",
+            "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/46708661073",
+            "workflow_id": 369414555,
+            "workflow_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/workflows/369414555"
+          }
+        },
+        "github_job": "iam-image",
+        "github_ref": "refs/heads/main",
+        "github_ref_name": "main",
+        "github_ref_protected": "true",
+        "github_ref_type": "branch",
+        "github_repository": "WB-DevWorld/AccessLobby",
+        "github_repository_id": "1385556471",
+        "github_repository_owner": "WB-DevWorld",
+        "github_repository_owner_id": "327944795",
+        "github_run_attempt": "1",
+        "github_run_id": "46710789768",
+        "github_run_number": "58",
+        "github_runner_arch": "X64",
+        "github_runner_environment": "github-hosted",
+        "github_runner_image_os": "ubuntu26",
+        "github_runner_image_version": "20261122.9.1",
+        "github_runner_name": "GitHub Actions 1000012732",
+        "github_runner_os": "Linux",
+        "github_runner_tracking_id": "github_0811b988-7e39-4655-8b91-7c3cf808f163",
+        "github_server_url": "https://github.com",
+        "github_triggering_actor": "wbdevworld",
+        "github_workflow": "Publish immutable IAM image",
+        "github_workflow_ref": "WB-DevWorld/AccessLobby/.github/workflows/publish-iam.yml@refs/heads/main",
+        "github_workflow_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+        "targetPlatform": "linux/amd64"
+      }
+    },
+    "runDetails": {
+      "builder": {
+        "id": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46710789768/attempts/1"
+      },
+      "metadata": {
+        "invocationId": "t167ds2jlr09xzuvfpaqcefvt",
+        "startedOn": "2026-12-01T18:13:28.680056573Z",
+        "finishedOn": "2026-12-01T18:13:28.898206259Z",
+        "buildkit_metadata": {
+          "vcs": {
+            "localdir:context": ".",
+            "localdir:dockerfile": "infra/keycloak",
+            "revision": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "source": "https://github.com/WB-DevWorld/AccessLobby"
+          },
+          "source": {
+            "locations": {
+              "step0": {
+                "locations": [
+                  {
+                    "ranges": [
+                      {
+                        "start": {
+                          "line": 5
+                        },
+                        "end": {
+                          "line": 5
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "step1": {},
+              "step10": {
+                "locations": [
+                  {
+                    "ranges": [
+                      {
+                        "start": {
+                          "line": 21
+                        },
+                        "end": {
+                          "line": 21
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "step11": {},
+              "step12": {
+                "locations": [
+                  {
+                    "ranges": [
+                      {
+                        "start": {
+                          "line": 22
+                        },
+                        "end": {
+                          "line": 22
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "step13": {
+                "locations": [
+                  {
+                    "ranges": [
+                      {
+                        "start": {
+                          "line": 23
+                        },
+                        "end": {
+                          "line": 23
+                        }
+                      },
+                      {
+                        "start": {
+                          "line": 24
+                        },
+                        "end": {
+                          "line": 24
+                        }
+                      },
+                      {
+                        "start": {
+                          "line": 25
+                        },
+                        "end": {
+                          "line": 25
+                        }
+                      },
+                      {
+                        "start": {
+                          "line": 26
+                        },
+                        "end": {
+                          "line": 26
+                        }
+                      },
+                      {
+                        "start": {
+                          "line": 27
+                        },
+                        "end": {
+                          "line": 27
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "step14": {
+                "locations": [
+                  {
+                    "ranges": [
+                      {
+                        "start": {
+                          "line": 36
+                        },
+                        "end": {
+                          "line": 36
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "step2": {
+                "locations": [
+                  {
+                    "ranges": [
+                      {
+                        "start": {
+                          "line": 8
+                        },
+                        "end": {
+                          "line": 8
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "step3": {
+                "locations": [
+                  {
+                    "ranges": [
+                      {
+                        "start": {
+                          "line": 9
+                        },
+                        "end": {
+                          "line": 9
+                        }
+                      },
+                      {
+                        "start": {
+                          "line": 10
+                        },
+                        "end": {
+                          "line": 10
+                        }
+                      },
+                      {
+                        "start": {
+                          "line": 11
+                        },
+                        "end": {
+                          "line": 11
+                        }
+                      },
+                      {
+                        "start": {
+                          "line": 12
+                        },
+                        "end": {
+                          "line": 12
+                        }
+                      },
+                      {
+                        "start": {
+                          "line": 13
+                        },
+                        "end": {
+                          "line": 13
+                        }
+                      },
+                      {
+                        "start": {
+                          "line": 14
+                        },
+                        "end": {
+                          "line": 14
+                        }
+                      },
+                      {
+                        "start": {
+                          "line": 15
+                        },
+                        "end": {
+                          "line": 15
+                        }
+                      },
+                      {
+                        "start": {
+                          "line": 16
+                        },
+                        "end": {
+                          "line": 16
+                        }
+                      },
+                      {
+                        "start": {
+                          "line": 17
+                        },
+                        "end": {
+                          "line": 17
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "step4": {
+                "locations": [
+                  {
+                    "ranges": [
+                      {
+                        "start": {
+                          "line": 18
+                        },
+                        "end": {
+                          "line": 18
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "step5": {},
+              "step6": {
+                "locations": [
+                  {
+                    "ranges": [
+                      {
+                        "start": {
+                          "line": 19
+                        },
+                        "end": {
+                          "line": 19
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "step7": {},
+              "step8": {
+                "locations": [
+                  {
+                    "ranges": [
+                      {
+                        "start": {
+                          "line": 20
+                        },
+                        "end": {
+                          "line": 20
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "step9": {}
+            },
+            "infos": [
+              {
+                "filename": "Dockerfile",
+                "language": "Dockerfile",
+                "data": "IyBBY2Nlc3NMb2JieS1tYWludGFpbmVkIHNlY3VyaXR5IGRlcml2YXRpdmU7IGZpbmFsIGltYWdlL25hdGl2ZSBxdWFsaWZpY2F0aW9uIHJlcXVpcmVkLgojIEltbXV0YWJsZSBzb3VyY2UsIGNvbXBpbGVyLCBNYXZlbiwgcnVudGltZSBhbmQgcGFja2FnZSBwcm92ZW5hbmNlIHJlbWFpbiBleHBsaWNpdC4KIyBHZW5lcmF0ZWQgcHJvcG9zYWwuIFJvb3QgaW50ZWdyYXRlcyBmaW5hbCBydW50aW1lIHN0YWdlcyBzZXBhcmF0ZWx5LgojIEJ1aWxkIHdpdGggLS1wbGF0Zm9ybSBsaW51eC9hbWQ2NCAtLWJ1aWxkLWNvbnRleHQgc291cmNlX2J1aWxkX2lucHV0cz1BQlNPTFVURV9JTlBVVF9ESVJFQ1RPUlkKRlJPTSBkb2NrZXIuaW8vbGlicmFyeS9lY2xpcHNlLXRlbXVyaW5Ac2hhMjU2OjgzNDM1ZGRmNDRmODI5OWI2NWQyNGQxNDcxZDg4NGZiMzEwNDc1NTk3MDhlNDAxMzI0NmQ5MTU5Yjc1ZjRlZDAgQVMga2V5Y2xvYWtfc291cmNlX2J1aWxkCiMgVGhlIHVwc3RyZWFtIEtpb3RhLy5ORVQgY29kZSBnZW5lcmF0b3IgcmVxdWlyZXMgZ2VudWluZSBJQ1UgZ2xvYmFsaXphdGlvbi4KIyBUaGlzIGZpeGVkIHBhY2thZ2Ugc3RheXMgaW4gdGhlIGNvbXBpbGVyIHN0YWdlOyBubyBidWlsZGVyIE9TIGxpYnJhcnkgaXMgY29waWVkIGludG8gdGhlIHJ1bnRpbWUuCkNPUFkgLS1mcm9tPXNvdXJjZV9idWlsZF9pbnB1dHMgYnVpbGRlci1kZWJzL2xpYmljdTc4Xzc4LjItMnVidW50dTFfYW1kNjQuZGViIC90bXAvYWNjZXNzbG9iYnktYnVpbGRlci1saWJpY3U3OC5kZWIKUlVOIHRlc3QgLWYgL3RtcC9hY2Nlc3Nsb2JieS1idWlsZGVyLWxpYmljdTc4LmRlYiAmJiB0ZXN0ICEgLUwgL3RtcC9hY2Nlc3Nsb2JieS1idWlsZGVyLWxpYmljdTc4LmRlYiBcCiAgICAmJiB0ZXN0ICIkKHdjIC1jIDwgL3RtcC9hY2Nlc3Nsb2JieS1idWlsZGVyLWxpYmljdTc4LmRlYikiID0gMTE0NTY0NjYgXAogICAgJiYgcHJpbnRmICclcyAgJXNcbicgJ2M4Yjk3OTMwZjllMzY1ZDZkMDA5NzgxNDRiNDY4YWM4Mzk3ZWYwN2QyZmIyYzQ1Mzg2OWYwNWZjM2E5OGM0Y2EnIC90bXAvYWNjZXNzbG9iYnktYnVpbGRlci1saWJpY3U3OC5kZWIgfCBzaGEyNTZzdW0gLS1zdHJpY3QgLS1jaGVjayAtIFwKICAgICYmIGRwa2cgLWkgL3RtcC9hY2Nlc3Nsb2JieS1idWlsZGVyLWxpYmljdTc4LmRlYiBcCiAgICAmJiB0ZXN0ICIkKGRwa2ctcXVlcnkgLVcgLWY9JyR7VmVyc2lvbn0nIGxpYmljdTc4KSIgPSAnNzguMi0ydWJ1bnR1MScgXAogICAgJiYgdGVzdCAiJChkcGtnLXF1ZXJ5IC1XIC1mPScke0FyY2hpdGVjdHVyZX0nIGxpYmljdTc4KSIgPSAnYW1kNjQnIFwKICAgICYmIHRlc3QgIiQoZHBrZy1xdWVyeSAtVyAtZj0nJHtTdGF0dXN9JyBsaWJpY3U3OCkiID0gJ2luc3RhbGwgb2sgaW5zdGFsbGVkJyBcCiAgICAmJiBybSAvdG1wL2FjY2Vzc2xvYmJ5LWJ1aWxkZXItbGliaWN1NzguZGViIFwKICAgICYmIHByaW50ZiAnJXNcbicgJ3ZlcmlmaWVkX2J1aWxkZXJfbGliaWN1NzgnCldPUktESVIgL2J1aWxkCkNPUFkgaW5mcmEva2V5Y2xvYWsvc291cmNlLWJ1aWxkL0J1aWxkU291cmNlLmphdmEgaW5mcmEva2V5Y2xvYWsvc291cmNlLWJ1aWxkL0J1aWxkU291cmNlQm91bmRhcnlDaGVja3MuamF2YSAvYnVpbGQvCkNPUFkgLS1mcm9tPXNvdXJjZV9idWlsZF9pbnB1dHMgYnVpbGQtaW5wdXRzLnByb3BlcnRpZXMgZGVwZW5kZW5jeS1tYW5hZ2VtZW50LnhtbCBleHRlbnNpb25zLmNvbGQueG1sIC9idWlsZC9pbnB1dHMvCkNPUFkgLS1mcm9tPXNvdXJjZV9idWlsZF9pbnB1dHMga2V5Y2xvYWstZTUxNDQ0NWY5ZGNkYWJjNWJkY2Y2N2NhYjU2YzFlNDk2NTVkZTA2Ny50YXIuZ3ogL2J1aWxkL3dvcmsva2V5Y2xvYWstZTUxNDQ0NWY5ZGNkYWJjNWJkY2Y2N2NhYjU2YzFlNDk2NTVkZTA2Ny50YXIuZ3oKQ09QWSAtLWZyb209c291cmNlX2J1aWxkX2lucHV0cyBhcGFjaGUtbWF2ZW4tMy45LjE2LWJpbi56aXAgL2J1aWxkL3dvcmsvYXBhY2hlLW1hdmVuLTMuOS4xNi1iaW4uemlwClJVTiBwcmludGYgJyVzICAlc1xuJyAnODY0ZDFkMjE1OGIyMDdhNjRkNDM5YzE3MzI4MjVhYzhmMzcxZGJiY2ZmNWEzYTE5MTQ4ZTMwMGU3OTZmMWFmNCcgL2J1aWxkL0J1aWxkU291cmNlLmphdmEgfCBzaGEyNTZzdW0gLWMgLSBcCiAgICAmJiBwcmludGYgJyVzICAlc1xuJyAnNzY3MThjODZjMGMwODI0OTU0Yzc4OTcxY2UwZWE3Y2E2NGY5OWVhZTdhZmI0MTk4YjFhMGEwOGIwM2YyYWEyMicgL2J1aWxkL0J1aWxkU291cmNlQm91bmRhcnlDaGVja3MuamF2YSB8IHNoYTI1NnN1bSAtYyAtIFwKICAgICYmIGphdmFjIC0tcmVsZWFzZSAyMSAtZCAvYnVpbGQvZ3VhcmQtY2xhc3NlcyAvYnVpbGQvQnVpbGRTb3VyY2UuamF2YSAvYnVpbGQvQnVpbGRTb3VyY2VCb3VuZGFyeUNoZWNrcy5qYXZhIFwKICAgICYmIGphdmEgLWNwIC9idWlsZC9ndWFyZC1jbGFzc2VzIEJ1aWxkU291cmNlQm91bmRhcnlDaGVja3MgXAogICAgJiYgamF2YSAvYnVpbGQvQnVpbGRTb3VyY2UuamF2YSAvYnVpbGQvaW5wdXRzL2J1aWxkLWlucHV0cy5wcm9wZXJ0aWVzIC9idWlsZC93b3JrCiMgQ29tcGxldGUgdmVyaWZpZWQgZGlzdHJpYnV0aW9uOiAvb3V0L2tleWNsb2FrCiMgQmFzZWxpbmUvcGF0Y2hlZCB0cmVlcywgUE9NcywgbG9ncyBhbmQgb2JzZXJ2ZWQgYnVpbGQgbWFuaWZlc3Q6IC9vdXQvc291cmNlLWJ1aWxkLXByb29mCiMgRmluYWwgcnVudGltZSBtdXN0IENPUFkgLS1mcm9tPWtleWNsb2FrX3NvdXJjZV9idWlsZCAvb3V0L2tleWNsb2FrIC9vcHQva2V5Y2xvYWsKIyBGaW5hbCBsYWJlbHMgbXVzdCBpZGVudGlmeSB2ZXJzaW9uIDI2LjguMi1hY2Nlc3Nsb2JieS5ndWF2YTEsIHVwc3RyZWFtIGNvbW1pdCBhbmQgQWNjZXNzTG9iYnkgcGF0Y2ggcHJvdmVuYW5jZS4KIyBCdWlsZGluZyB0aGlzIHN0YWdlIGlzIG5vdCBmaW5hbC1pbWFnZSwgcnVudGltZSwgdXBncmFkZSwgcm9sbGJhY2sgb3IgcHJvZHVjdGlvbiBhY2NlcHRhbmNlLgoKIyBFeHBvcnQgZnVsbCBiYXNlbGluZS9wYXRjaGVkIG1vZGVsLCBkZXBlbmRlbmN5LCB0ZXN0IGFuZCBwYWNrYWdlZC1hcnRpZmFjdCBldmlkZW5jZSBzZXBhcmF0ZWx5LgpGUk9NIHNjcmF0Y2ggQVMga2V5Y2xvYWtfc291cmNlX3Byb29mCkNPUFkgLS1mcm9tPWtleWNsb2FrX3NvdXJjZV9idWlsZCAvb3V0L3NvdXJjZS1idWlsZC1wcm9vZiAvCgojIFZlcmlmaWVkIENhbm9uaWNhbCBzbmFwc2hvdCBpbnB1dHM7IGdlbmVyYXRlZCBmcm9tIHBhY2thZ2VzLmxvY2suanNvbi4KIyBEb3dubG9hZGVkIGFuZCBoYXNoLWNoZWNrZWQgYmVmb3JlIGNvbnRleHQgcHVibGljYXRpb247IGNoZWNrZWQgYWdhaW4gYmVmb3JlIGluc3RhbGxhdGlvbi4KRlJPTSBzY3JhdGNoIEFTIHJ1bnRpbWVfb3NfcGFja2FnZXMKQ09QWSAtLWZyb209c291cmNlX2J1aWxkX2lucHV0cyBydW50aW1lLWRlYnMvIC9kZWJzLwoKIyBQcm9wb3NhbCB0byBhcHBlbmQgYWZ0ZXIgdGhlIGNvbXBsZXRlIGtleWNsb2FrX3NvdXJjZV9idWlsZCBhbmQKIyBydW50aW1lX29zX3BhY2thZ2VzIHN0YWdlcy4gVGhpcyBmaWxlIGRvZXMgbm90IHNlbGVjdCBhIGRlcGxveW1lbnQuCgpGUk9NIHVidW50dToyNC4wNEBzaGEyNTY6OWEwNGYxM2IzZjgwZWYwNTYzNjFlMzA4Njg1OTNiMWNmZDIyNzlmZTE5ZTQwODFjYjkzYTkwYmY1NjgxOWQ2YSBBUyBydW50aW1lX3ZlcmlmaWVkX2pyZQpBREQgLS1jaGVja3N1bT1zaGEyNTY6MThmNDRmYWI5MDY1MjE3ZjNiYTYxZDBlZWY4YTdiNWYzYzM3MTNhYTcyOTMwMDFiMGQ0YWMxMGVkZTM4NTBmMCBodHRwczovL2dpdGh1Yi5jb20vYWRvcHRpdW0vdGVtdXJpbjIxLWJpbmFyaWVzL3JlbGVhc2VzL2Rvd25sb2FkL2pkay0yMS4wLjEzLjElMkIyL09wZW5KREsyMVUtanJlX3g2NF9saW51eF9ob3RzcG90XzIxLjAuMTMuMV8yLnRhci5neiAvdG1wL3ZlbmRvci1qcmUudGFyLmd6CkNPUFkgaW5mcmEva2V5Y2xvYWsvcnVudGltZS9pbnN0YWxsLWpyZS5zaCAvdG1wL2luc3RhbGwtanJlLnNoClJVTiBiYXNoIC90bXAvaW5zdGFsbC1qcmUuc2ggL3RtcC92ZW5kb3ItanJlLnRhci5neiAvb3V0L2pyZQoKRlJPTSBrZXljbG9ha19zb3VyY2VfYnVpbGQgQVMgcnVudGltZV9wcm9iZV9idWlsZApDT1BZIGluZnJhL2tleWNsb2FrL3J1bnRpbWUvUnVudGltZUZlbmNlLmphdmEgL3RtcC9SdW50aW1lRmVuY2UuamF2YQpSVU4gbWtkaXIgLXAgL291dC9ydW50aW1lLWZlbmNlICYmIGphdmFjIC0tcmVsZWFzZSAyMSAtZCAvb3V0L3J1bnRpbWUtZmVuY2UgL3RtcC9SdW50aW1lRmVuY2UuamF2YQoKRlJPTSB1YnVudHU6MjQuMDRAc2hhMjU2OjlhMDRmMTNiM2Y4MGVmMDU2MzYxZTMwODY4NTkzYjFjZmQyMjc5ZmUxOWU0MDgxY2I5M2E5MGJmNTY4MTlkNmEgQVMgcnVudGltZV9vcGVyYXRpbmdfc3lzdGVtCkNPUFkgLS1mcm9tPXJ1bnRpbWVfb3NfcGFja2FnZXMgL2RlYnMgL3RtcC9ydW50aW1lLWRlYnMKQ09QWSBpbmZyYS9rZXljbG9hay9ydW50aW1lL2RlYi1maWxlcy5zaGEyNTYgaW5mcmEva2V5Y2xvYWsvcnVudGltZS9leHBlY3RlZC1wYWNrYWdlcy50c3YgaW5mcmEva2V5Y2xvYWsvcnVudGltZS9hc3NlcnQtb2ZmbGluZS1uZXR3b3JrLnNoIGluZnJhL2tleWNsb2FrL3J1bnRpbWUvdmVyaWZ5LXJ1bnRpbWUtZGVicy5zaCAvdG1wL3J1bnRpbWUtaW5wdXRzLwpDT1BZIGluZnJhL2tleWNsb2FrL3J1bnRpbWUvaW5zdGFsbC1ydW50aW1lLXBhY2thZ2VzLnNoIC90bXAvcnVudGltZS1pbnB1dHMvaW5zdGFsbC1ydW50aW1lLXBhY2thZ2VzLnNoClJVTiAtLW5ldHdvcms9bm9uZSBBQ0NFU1NMT0JCWV9PV05FRF9SVU5USU1FX0JVSUxEPTEgYmFzaCAvdG1wL3J1bnRpbWUtaW5wdXRzL2luc3RhbGwtcnVudGltZS1wYWNrYWdlcy5zaCAvdG1wL3J1bnRpbWUtaW5wdXRzIC90bXAvcnVudGltZS1kZWJzIFwKICAgICYmIHJtIC1yZiAvdG1wL3J1bnRpbWUtZGVicyAvdG1wL3J1bnRpbWUtaW5wdXRzCgpGUk9NIHJ1bnRpbWVfb3BlcmF0aW5nX3N5c3RlbSBBUyBhY2Nlc3Nsb2JieV9vd25lZF9pYW0KTEFCRUwgb3JnLm9wZW5jb250YWluZXJzLmltYWdlLnZlcnNpb249IjI2LjguMi1hY2Nlc3Nsb2JieS5ndWF2YTEiIFwKICAgICAgb3JnLm9wZW5jb250YWluZXJzLmltYWdlLnNvdXJjZT0iaHR0cHM6Ly9naXRodWIuY29tL1dCLURldldvcmxkL0FjY2Vzc0xvYmJ5IiBcCiAgICAgIGlvLmFjY2Vzc2xvYmJ5LmlhbS51cHN0cmVhbS1yZXZpc2lvbj0iZTUxNDQ0NWY5ZGNkYWJjNWJkY2Y2N2NhYjU2YzFlNDk2NTVkZTA2NyIgXAogICAgICBpby5hY2Nlc3Nsb2JieS5pYW0ucGF0Y2hlZC1wb20tc2hhMjU2PSI5ZGEzY2ZlMGM1YmIzZGQ0MGI5OTc5YTRiNWNlMTk0MjhhMjllYmYwNzNmNDkxYjdhNmE2Y2I5ZGIwMDRkYjBkIiBcCiAgICAgIG9yZy5vcGVuY29udGFpbmVycy5pbWFnZS52ZW5kb3I9IkFjY2Vzc0xvYmJ5IiBcCiAgICAgIG9yZy5vcGVuY29udGFpbmVycy5pbWFnZS5kZXNjcmlwdGlvbj0iQWNjZXNzTG9iYnktb3duZWQgS2V5Y2xvYWsgc291cmNlIGJ1aWxkIGFuZCBwaW5uZWQgYXJjaGl2ZSBKUkU7IHF1YWxpZmljYXRpb24gcmVxdWlyZWQiIFwKICAgICAgb3JnLm9wZW5jb250YWluZXJzLmltYWdlLmJhc2UubmFtZT0iZG9ja2VyLmlvL2xpYnJhcnkvdWJ1bnR1OjI0LjA0IiBcCiAgICAgIG9yZy5vcGVuY29udGFpbmVycy5pbWFnZS5iYXNlLmRpZ2VzdD0ic2hhMjU2OjlhMDRmMTNiM2Y4MGVmMDU2MzYxZTMwODY4NTkzYjFjZmQyMjc5ZmUxOWU0MDgxY2I5M2E5MGJmNTY4MTlkNmEiCkVOViBKQVZBX0hPTUU9L29wdC9qYXZhL29wZW5qZGsgXAogICAgSE9NRT0vb3B0L2tleWNsb2FrIFwKICAgIFBBVEg9L29wdC9qYXZhL29wZW5qZGsvYmluOi91c3IvbG9jYWwvc2JpbjovdXNyL2xvY2FsL2JpbjovdXNyL3NiaW46L3Vzci9iaW46L3NiaW46L2JpbiBcCiAgICBMQU5HPUMuVVRGLTggXAogICAgTENfQUxMPUMuVVRGLTggXAogICAgS0NfUlVOX0lOX0NPTlRBSU5FUj10cnVlCkNPUFkgLS1mcm9tPXJ1bnRpbWVfdmVyaWZpZWRfanJlIC9vdXQvanJlIC9vcHQvamF2YS9vcGVuamRrCiMgRnVsbCBuZXcgZGlzdHJpYnV0aW9uIG9ubHk6IG5vIHN0YWxlIGphcnMgZnJvbSBhbiBlYXJsaWVyIEtleWNsb2FrIGltYWdlLgpDT1BZIC0tZnJvbT1rZXljbG9ha19zb3VyY2VfYnVpbGQgLS1jaG93bj0xMDAwOjAgL291dC9rZXljbG9hayAvb3B0L2tleWNsb2FrCkNPUFkgLS1mcm9tPWtleWNsb2FrX3NvdXJjZV9idWlsZCAvb3V0L3NvdXJjZS1idWlsZC1wcm9vZi9zb3VyY2UtYnVpbGQucHJvcGVydGllcyAvb3B0L2FjY2Vzc2xvYmJ5LXNvdXJjZS1idWlsZC9zb3VyY2UtYnVpbGQucHJvcGVydGllcwpDT1BZIC0tY2hvd249MTAwMDowIGluZnJhL2tleWNsb2FrL3RoZW1lcy9hY2Nlc3Nsb2JieSAvb3B0L2tleWNsb2FrL3RoZW1lcy9hY2Nlc3Nsb2JieQpDT1BZIC0tZnJvbT1ydW50aW1lX3Byb2JlX2J1aWxkIC9vdXQvcnVudGltZS1mZW5jZSAvb3B0L2FjY2Vzc2xvYmJ5LXJ1bnRpbWUKQ09QWSBpbmZyYS9rZXljbG9hay9ydW50aW1lL3ZlcmlmeS1ydW50aW1lLnNoIGluZnJhL2tleWNsb2FrL3J1bnRpbWUvY2hlY2stbmF0aXZlLWxpYnJhcmllcy5zaCAvb3B0L2FjY2Vzc2xvYmJ5LXJ1bnRpbWUvCkNPUFkgaW5mcmEva2V5Y2xvYWsvcnVudGltZS9ydW50aW1lLWlucHV0cy5qc29uIGluZnJhL2tleWNsb2FrL3J1bnRpbWUvcGFja2FnZXMubG9jay5qc29uIC9vcHQvYWNjZXNzbG9iYnktcnVudGltZS8KUlVOIHNldCAtZXU7IFwKICAgIGlmIGdldGVudCBwYXNzd2Qga2V5Y2xvYWsgPi9kZXYvbnVsbDsgdGhlbiB0ZXN0ICIkKGlkIC11IGtleWNsb2FrKSIgPSAxMDAwOyBcCiAgICBlbGlmIGdldGVudCBwYXNzd2QgMTAwMCA+L2Rldi9udWxsOyB0aGVuIFwKICAgICAgcHJpb3JfdXNlcj0iJChnZXRlbnQgcGFzc3dkIDEwMDAgfCBjdXQgLWQ6IC1mMSkiOyBcCiAgICAgIHVzZXJtb2QgLS1sb2dpbiBrZXljbG9hayAtLWhvbWUgL29wdC9rZXljbG9hayAtLXNoZWxsIC9iaW4vYmFzaCAtLWdpZCAwICIkcHJpb3JfdXNlciI7IFwKICAgIGVsc2UgdXNlcmFkZCAtLXVpZCAxMDAwIC0tZ2lkIDAgLS1ob21lLWRpciAvb3B0L2tleWNsb2FrIC0tc2hlbGwgL2Jpbi9iYXNoIGtleWNsb2FrOyBmaTsgXAogICAgaW5zdGFsbCAtZCAtbyAxMDAwIC1nIDAgLW0gMDc1MCAvb3B0L2tleWNsb2FrL2RhdGE7IFwKICAgIGNobW9kIDA1NTUgL29wdC9hY2Nlc3Nsb2JieS1ydW50aW1lL3ZlcmlmeS1ydW50aW1lLnNoIC9vcHQvYWNjZXNzbG9iYnktcnVudGltZS9jaGVjay1uYXRpdmUtbGlicmFyaWVzLnNoClVTRVIgMTAwMDowCldPUktESVIgLwojIFRoaXMgc2VwYXJhdGUgcHJvY2VzcyB2ZXJpZmllcyB0aGUgb3duZWQgcnVudGltZTsgaXQgZG9lcyBub3QgY2VydGlmeSB0aGUgZW5naW5lLgpSVU4gL29wdC9hY2Nlc3Nsb2JieS1ydW50aW1lL3ZlcmlmeS1ydW50aW1lLnNoCkVOVFJZUE9JTlQgWyIvb3B0L2tleWNsb2FrL2Jpbi9rYy5zaCJdCg==",
+                "llbDefinition": [
+                  {
+                    "id": "step0",
+                    "op": {
+                      "Op": {
+                        "source": {
+                          "identifier": "local://dockerfile",
+                          "attrs": {
+                            "local.differ": "none",
+                            "local.followpaths": "[\"Dockerfile\",\"Dockerfile.dockerignore\",\"dockerfile\"]",
+                            "local.sharedkeyhint": "dockerfile"
+                          }
+                        }
+                      },
+                      "constraints": {}
+                    }
+                  },
+                  {
+                    "id": "step1",
+                    "op": {
+                      "Op": {}
+                    },
+                    "inputs": [
+                      "step0:0"
+                    ]
+                  }
+                ],
+                "digestMapping": {
+                  "sha256:615265236c978575d8df4352670617ae66d2c9559a59db906e3a80395aae650b": "step1",
+                  "sha256:7a5a6d977e546dcd9523b84ce0d76b636b72130e6470f00306846df86d842286": "step0"
+                }
+              }
+            ]
+          },
+          "layers": {
+            "step0:0": [
+              [
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:517b871c26eac1b24d47992388bcc20e2afba3643a89e8c4a3921bfa5e1d1d28",
+                  "size": 42166579
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:96aae9022e0e1b310a415e7c2ff1b435d853e8eabb2711cc70f4ad4010cc81b7",
+                  "size": 389
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:7964e5268394e2ab8baf230ff8dc092d03c04653044d1f757d233d1ccc97b8e9",
+                  "size": 30367164
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:0eba11033ba7dd8c58b6076f234d857a445263bb488fd4d1d152b306e2f7c4fb",
+                  "size": 158450171
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:a52c47a9390d78dda3614f9b943907fc983e397108c6f10b813c88b8f1796a4d",
+                  "size": 159
+                },
+                {
+                  "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                  "digest": "sha256:7a1656eb72f99b8a72f322801bd1f1e685ad2a953a873c28e91131878743c119",
+                  "size": 2463
+                }
+              ]
+            ]
+          }
+        },
+        "buildkit_completeness": {
+          "request": true,
+          "resolvedDependencies": false
+        }
+      }
+    }
+  }
+}

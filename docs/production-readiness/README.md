@@ -1,8 +1,11 @@
 # AccessLobby readiness handoff
 
+Latest source/artifact checkpoint:PR106main `a83b74073b2013ea8a19f75f0c6ad21bc271a425`, same66catree as2795head;14main source/3publisher jobs and8independent archive reads pass. Use [the current package](../releases/round13-qualified-2026-12-01.json), [proof](../qa/round13-2026-12-01/main-publication-verification.json) and [Cursor Agent13](cursor-agent-13-2026-12-01.md). Production remainsNO_GO; committedf724ec3 is still blocked before SMTP. Host installation/rollout is unselected.
+
 Continue the existing deployment under the owner's standing authorization. The scope is to finalize the available AccessLobby setup. A separate production target is deferred.
 
-- [Current successor and twelve protected continuation steps](cursor-batch-07.md)
+- [Current twelve-lane qualified successor and Cursor Agent13](cursor-agent-13-2026-12-01.md)
+- [Prior thirteen-correction continuation](cursor-batch-07.md)
 - [Monitoring route recovery and pre-SMTP blocker](cursor-batch-06.md)
 - [Wider corrective/runtime and approved monitoring continuation](cursor-batch-05.md)
 - [Prior post-activation Cursor continuation](cursor-batch-04.md)
@@ -23,30 +26,13 @@ Continue the existing deployment under the owner's standing authorization. The s
 
 ## Current disposition
 
-The current12-lane corrective candidate is head`2795be81c28a62c8c39436eedbf24271e3d93a3e`,
-tree`66ca1d620444fd6dfff90902dac381110f4c3471`, PR106. Twelve material corrections
-in10lanes and two verified no-change lanes have local/independent source evidence.
-The [round record](../qa/round13-2026-12-01/README.md) retains every actual failure
-and the complete source-preflight correction. Current source CI, exact-main
-integration and published artifact qualification remain pending; R6.07 is
-IN_PROGRESS. Earlierad84/48765/00f/b1ad proof remains historical and held for later
-reproduced defects. No new application rollout or tool installation is selected.
+The qualified twelve-lane successor is main`a83b74073b2013ea8a19f75f0c6ad21bc271a425`, head`2795be81c28a62c8c39436eedbf24271e3d93a3e`, same tree`66ca1d620444fd6dfff90902dac381110f4c3471`, PR106. Twelve grouped corrections in10changed lanes and two verified no-change lanes have local/independent evidence. R6.07 is PASS within source/published-artifact scope. All14head/14main source jobs,3publishers and8actual-archive reads pass; the [round record](../qa/round13-2026-12-01/README.md) retains every failure and follow-up.
 
-The [Cursor Agent13 handoff](cursor-agent-13-2026-12-01.md) is being finalized
-with exact qualified identities; its dependent installation/execution waits for
-the final packet. Independent established-route recovery and protected baseline
-reads remain authorized. Cursor alone serializes live changes.
+The [Cursor Agent13 handoff](cursor-agent-13-2026-12-01.md) binds the qualified images,53-file/5-support-tree tool inventory and50-file WordPress bundle. Its private companion retains the already approved inbox. Cursor first restores the established operator route and reads the actual protected baseline, then deliberately selects compatible source/pins under the standing authorization. Keep any IAM engine transition separate. Earlierad84/48765/00f/b1adproof remains historical and held for affected rollout. No new application/engine rollout or host tool installation is selected by this source checkpoint.
 
-Committedf724ec3 remains blocked before any SMTP session. No real test message,
-private live outbox or operationID exists; native host policy monitoring is
-NOT RUN. The approved destination remains private. Source/native CI fixtures do
-not establish protected host, actual provider/inbox/human or installed-device
-acceptance. Production remainsNO_GO; no coordinator live change occurred.
+Committedf724ec3 remains blocked before any SMTP session. No real monitoring test message, private live outbox or operationID exists; native host login monitoring remains NOT RUN. The approved destination stays private. Actual provider/inbox/human/installed-device acceptance remains in its open tasks. Production remainsNO_GO; no coordinator live change occurred.
 
-The shared72hours count only the union of observed active intervals. This is a
-pending draft checkpoint; an open row stops at its last observed boundary.
-Unattended waits are excluded. The final packet must close and synchronize the
-clock and pass the real canonical handoff check before it is accepted.
+The shared72hours count the union of observed active intervals. This packet closes and synchronizes every clock row; unattended/user waits stay excluded. Consume the actual dedicated canonical handoff Actions result for this commit before accepting the metadata checkpoint.
 
 ## Continuation evidence
 

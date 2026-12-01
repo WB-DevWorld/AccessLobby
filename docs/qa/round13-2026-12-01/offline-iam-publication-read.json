@@ -1,0 +1,87 @@
+{
+  "actualThreeArchivesHashRead": true,
+  "applicationReleaseSelected": false,
+  "build": {
+    "all20SubjectHashesMatched": true,
+    "all9BuildStageExitsZero": true,
+    "allObservedFailuresAndErrorsZero": true,
+    "rawBuildRuntimeAccepted": false,
+    "rawBuildScanAccepted": false,
+    "sourceRevisionMatched": true,
+    "testReportLinesObserved": 385
+  },
+  "contract": "accesslobby.round13-offline-iam-publisher-read.v1",
+  "inputs": {
+    "contextIdentitiesMatched": 125,
+    "originalReceiptsMatched": 118,
+    "unchangedGenerationPoliciesMatched": 9
+  },
+  "liveChanges": false,
+  "passed": true,
+  "performsNetworkRequests": false,
+  "productionReady": false,
+  "publication": {
+    "archiveDigest": "sha256:bbc0ed1be2cf2a666f19a50a6f4e772fe699c109e3022f6a3606e10d69c222c0",
+    "manifest": {
+      "contract": "accesslobby.iam-publication.v1",
+      "dockerfileSha256": "ad4fd1a15cc12190ee22de4234ffc491baea2f6f8ba1b1cdd71a829f41ba02eb",
+      "image": {
+        "digest": "sha256:5eeb3f34437cf7c47f2a18b98e6975d0a628286c2030ec60debda1a5ccb57025",
+        "repository": "ghcr.io/wb-devworld/accesslobby-iam",
+        "role": "iam"
+      },
+      "liveIamSelected": false,
+      "publisher": {
+        "attempt": 1,
+        "job": "iam-image",
+        "runId": 46710789768,
+        "workflowPath": ".github/workflows/publish-iam.yml"
+      },
+      "publisherWorkflowSha256": "ee23b8555a08df6553c42539807d65f7069c3b02c66b952debf0210abe2893dd",
+      "repository": "WB-DevWorld/AccessLobby",
+      "sourceSha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+      "sourceTree": "66ca1d620444fd6dfff90902dac381110f4c3471",
+      "upstream": {
+        "attempt": 1,
+        "branch": "main",
+        "event": "push",
+        "runId": 46708661073,
+        "workflow": "Keycloak theme"
+      }
+    },
+    "manifestSha256": "dbf4100852c90b62ae5bf4ae6eb702460f9b6c2113c4374ef86897c8cbf3eaa8"
+  },
+  "publishedFiveImageAuditAccepted": false,
+  "publisher": {
+    "attempt": 1,
+    "jobId": 142869361613,
+    "runId": 46710789768,
+    "sourceSha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+    "workflowPath": ".github/workflows/publish-iam.yml"
+  },
+  "records": [
+    {
+      "archiveSha256": "8bb58b8861b12bf55b2cc72db9c6e27315fb41998600270b8b3e81fca00d8739",
+      "artifactId": 15522136023,
+      "kind": "inputs"
+    },
+    {
+      "archiveSha256": "893d497a5d5778de84e28886389190144739f1e9b4dab1eff4e51ff8ff93a3a0",
+      "artifactId": 15521672500,
+      "kind": "build"
+    },
+    {
+      "archiveSha256": "bbc0ed1be2cf2a666f19a50a6f4e772fe699c109e3022f6a3606e10d69c222c0",
+      "artifactId": 15523052203,
+      "kind": "publication"
+    }
+  ],
+  "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+  "tree": "66ca1d620444fd6dfff90902dac381110f4c3471",
+  "upstreamTheme": {
+    "attempt": 1,
+    "runId": 46708661073,
+    "sourceSha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+    "workflowPath": ".github/workflows/keycloak-theme.yml"
+  }
+}

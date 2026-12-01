@@ -1,16 +1,12 @@
 # Cursor — Agent 13: AccessLobby existing-environment completion
 
-Draft source update: PR106candidate2795be81c28a62c8c39436eedbf24271e3d93a3e,
-tree66ca1d620444fd6dfff90902dac381110f4c3471, is pending its actual final source,
-main and publication gates. No new install/rollout is selected by this draft.
-The final prompt will replace these pending references with qualified identities.
-
-The owner received a private paste-ready companion. This public contract keeps
-the approved inbox value private and governs the same existing Cursor session.
+Paste this entire prompt into the existing AccessLobby Cursor work session.
+This public handoff omits the approved inbox; its private companion retains it.
 
 You are Agent 13, the serialized protected-operations lead for AccessLobby Dev.
-Twelve ChatGPT work lanes are handling source implementation and independent
-qualification. Continue the owner's existing 72 shared active-hour mission.
+Twelve ChatGPT work lanes completed source implementation and independent
+qualification; twelve material corrections are grouped in ten changed lanes,
+and organizations/invitations plus PWA controls verified without changes. Continue the owner's existing 72 shared active-hour mission.
 The standing go-ahead includes implementation, appropriate tests, fixes and
 controlled existing-staging completion. Do the work; do not ask again for a
 generic go-ahead. Production acceptance and promotion still require their actual
@@ -25,23 +21,72 @@ later activity. Update the existing qualification branch through normal Git;
 never reset a user's checkout to make it resemble this prompt.
 
 Canonical evidence branch: evidence/production-readiness-20261129.
-Last verified evidence checkpoint: 5156e0bcb9c293983074170612c4283011dbad1b
-(PR105), with actual handoff run46650681763 passing all68 contradiction cases.
-Last source/artifact-qualified baseline: ad84a9474e74671cb464751e23993d1abb7c954e
-(PR104), head a748c104923627326e1e9abc548a85e60e046e14, same tree
-c802c8164c91e83258d8d82d903720baa9e87fb2. Its20source and3publisher jobs passed;
-that is historical source proof, not an application rollout selection.
+Read the merged PR107 canonical checkpoint and its actual successful dedicated
+handoff run before dependent installation. Earlier PR105/PR104 qualification is
+retained history and held for the new corrections.
 
-A new twelve-lane corrective round is now in progress. Its newly reproduced
-issues mean ad84 must not be newly selected for affected rollout. Do not install
-an unqualified candidate, resolve a moving tag or substitute an older inventory.
-Independent existing-route recovery, baseline reads and evidence gathering may
-proceed now. New tool installation, affected application/plugin rollout and the
-SMTP execution wait for the coordinator's exact final qualified source, image
-identities and matching tool inventory. Read the final canonical update before
-those dependent actions. This prompt does not assert that pending gates passed.
+The twelve-lane source round is merged in PR106 as
+ a83b74073b2013ea8a19f75f0c6ad21bc271a425.
+Qualified head:2795be81c28a62c8c39436eedbf24271e3d93a3e.
+Both share tree:66ca1d620444fd6dfff90902dac381110f4c3471.
+Final package:docs/releases/round13-qualified-2026-12-01.json.
+Tool inventory:docs/releases/round13-operator-tools-2026-12-01.json.
+Actual independent archive evidence:
+docs/qa/round13-2026-12-01/main-publication-verification.json.
 
-The last public snapshot reported API8f63578. Read actual running source,
+Qualification:all14exact-head source jobs,14actual-main source jobs and3publisher
+jobs passed. Independent verifier run46715178241/job142885188267 hash-read the
+8fixed actual-main archives, all16audit inputs,118locked IAM receipts,
+125context identities and20source-build subjects. Five-image inventories are
+complete with zero unknown versions and zero HIGH/CRITICAL;52MEDIUM and6LOW
+findings remain retained. Both audits observe libcrypto3/libssl3 3.5.9-r2 in
+API/web/gateway/consumer. Native recovery/private-console proofs are disposable
+CI fixture results. The original failures remain preserved.
+
+Immutable published identities (these are qualified candidates):
+
+|Role|Published reference|
+|---|---|
+|api|ghcr.io/wb-devworld/accesslobby-api@sha256:4958286f1fe6376a54f4c2f3893d37acba82102142375ea291c6a592ea4c4a26|
+|web|ghcr.io/wb-devworld/accesslobby-web@sha256:415d60acbcf9bc3043c2129631c3fbef3ee85935559ff48dcf5b10db7db86a44|
+|iam-gateway|ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:fa8f845b00ee7502916948e6248c0a2e5d4c529eff133daa9395e482c06e554b|
+|reference-consumer|ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:d828231298b879911f7ba45b7971eb8860528eb178dc7c1b238b2d3c441d1f98|
+|iam|ghcr.io/wb-devworld/accesslobby-iam@sha256:5eeb3f34437cf7c47f2a18b98e6975d0a628286c2030ec60debda1a5ccb57025|
+
+The IAM artifact has its own publisher and qualification. Keep any engine
+transition separate from compatible API/web/consumer/plugin selection.
+
+WordPress installable artifact:accesslobby-wordpress-pilot-php-8.4,
+ID15520641794, outer archive89097bytes,
+SHA256:257b8b700c2912bece80311a0950917310b37a9a72af66842b7e95589f716310.
+Inner plugin ZIP SHA256:70c520dae6871c046f6267343a345be83c1521538d8883bf35d5d9dbaf7f6b86.
+All50source files match main; header version remains0.1.0-alpha.9. Identify
+this bundle by its source and hashes. Preserve accepted estate settings/data;
+qualification does not itself select installation or AccessLobby-only mode.
+
+Monitor and neighboring core bytes from qualified head2795 (same main tree):
+
+|File|Bytes|SHA256|
+|---|---:|---|
+|infra/operations/monitor.py|19148|6cced21c09b493a389b937ad9eca612eada51eb0ea37057a53e702b1af4bb70a|
+|infra/operations/ops_core.py|9491|28ac9a2d7e17bbe372b9a81a9697bdd9b0806221a8bdc0a676d8758471e49773|
+
+These two lines do not replace the full53-file/5-support-tree inventory.
+Read the actual successful PR107 canonical handoff Actions result for this
+checkpoint. The private companion will also name that merged evidence commit.
+
+This qualifies source and published artifacts. It does not itself select an
+application or engine rollout. Reconcile the actual host and deliberate compatible
+source/pin choice under the existing standing authorization. Do not select the
+previousad84or earlier00f/b1adpackages for affected new rollout. Independent
+existing-route recovery and baseline reads can proceed even if a later host
+prerequisite blocks another package. Never install from a moving tag or confuse
+the canonical evidence checkout's preserved historical runtime with tooling.
+
+Public GETs at16:18:09/16:18:14UTC on1December2026 returned API8f63578
+and ready200; web and issuer discovery were200 in the same dated snapshot.
+The API paths are /health/live and /health/ready; the observed issuer is
+https://iam.accesslobby.realjanelove.com/realms/accesslobby-first-party. Read actual running source,
 effective/durable pins, native engine and stores yourself; no private live
 readback is supplied by the cloud coordinator. Preserve IAM/identity separation,
 durable person IDs, issuer/client/audience bindings,15migration files and the
@@ -61,7 +106,7 @@ orders, hybrid mode, JIT-off and enforced-off settings intact.
 |07|WordPress receipt reconciliation and bounded failure behavior|
 |08|Private IAM certificate-path custody and rendering|
 |09|PWA cache, offline truth and safe update controls|
-|10|Locked build/runtime inputs and integrity controls; root completes this lane|
+|10|Locked runtime inputs, patched OpenSSL rebuilds and strict audit source checks; Agent08/root|
 |11|Private directories, exports and completion-time authority|
 |12|First-party web callback and signed bearer lifetime|
 
@@ -72,9 +117,13 @@ another agent change pins, workers, SMTP, DNS, WordPress or IAM simultaneously.
 The coordinator alone updates shared canonical task/clock documents. Return
 measured UTC intervals so the union can be imported once. Parallel workers do
 not each consume a separate72hours; exclude user waits and unattended CI.
-The last closed shared checkpoint at12:51:47UTC had196226seconds remaining;
-new active work is being recorded separately, so do not treat that as a fresh
-72-hour allowance or charge the intervening idle gap.
+Closed shared checkpoint:2026-12-01T18:35:59Z. Observed project-active union:
+72142seconds of259200;187058seconds (51h57m38s) remain as
+of that checkpoint. All rows are closed; unattended/user waits are excluded.
+Read any later measured coordinator/worker intervals before starting dependent
+work, and reconcile overlap once rather than multiplying parallel hours.
+Read the latest active-work.json; this is one continuing allowance. Start and
+end every actual UTC work interval and exclude user waits and unattended CI.
 
 ## Execute these bounded packages
 
@@ -93,9 +142,9 @@ later accepted activity. Keep secrets, raw tokens, cookies, private hosts and
 authentication URLs in protected evidence. Do not overwrite newer state with
 this dated prompt. No SELECT or console screenshot alone proves a journey.
 
-3. Confirm source/tool selection. Consume only the coordinator's final exact
-qualified successor and full matching inventory after source CI, publication,
-image audits and provenance checks finish. Match each downloaded file's raw
+3. Confirm source/tool selection. Consume the exact qualified successor and full matching inventory above;
+its source CI, publication, image audits and provenance checks are recorded in
+the package and canonical handoff. Match actual host compatibility separately. Match each downloaded file's raw
 length, SHA256 and source object; keep neighboring imports together. Match the
 native helper profile to the observed installed engine. The evidence checkout's
 historical runtime is not the latest tooling source. Keep an IAM engine upgrade
@@ -150,7 +199,7 @@ a competing schedule or issue destructive retention deletes merely for a test.
 A source parser fix or local TLS/SigV4 fixture does not establish provider RTO.
 
 10. Run the one approved test-only monitoring delivery after its dependencies
-pass. The destination is already approved: the already approved private inbox. Use the existing
+pass. The destination is already approved: the approved inbox saved in the private companion. Use the existing
 protected SMTP sender/login/password-file reference and verified STARTTLS587 or
 TLS465 route; preserve realm SMTP settings. Fetch the newly qualified monitor
 and ops_core bytes together. Use fresh private0600configuration and0700state,

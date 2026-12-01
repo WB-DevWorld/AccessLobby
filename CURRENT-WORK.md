@@ -1,3 +1,15 @@
+## Latest twelve-lane qualification — PR106 source and artifacts pass
+
+PR106 main `a83b74073b2013ea8a19f75f0c6ad21bc271a425` and qualified head `2795be81c28a62c8c39436eedbf24271e3d93a3e` share tree `66ca1d620444fd6dfff90902dac381110f4c3471`. Twelve work lanes cover12grouped corrections in10changed lanes; organizations/invitations and PWA controls verify unchanged.957aggregate core local checks pass (one local Docker-only skip), with additional private-IAM, typecheck/build,15production UI and9joined groups.
+
+All14exact-head and14actual-main source jobs and3publisher jobs pass. Actual verifier run46715178241/job142885188267 independently hash-read8archives, all16audit inputs,118locked IAM receipts/125context identities,20build subjects/9stage exits and all50WordPress package files. Five-image coverage is complete with zero unknown versions and zero HIGH/CRITICAL.52MEDIUM/6LOW remain retained; both audits observe OpenSSL3.5.9-r2 in all4Alpine images. Original failures and unchanged retries remain preserved.
+
+Current package: `docs/releases/round13-qualified-2026-12-01.json`; exact53-file/5-support-tree tooling inventory: `docs/releases/round13-operator-tools-2026-12-01.json`; evidence: `docs/qa/round13-2026-12-01/main-publication-verification.json`. Cursor Agent13 uses `docs/production-readiness/cursor-agent-13-2026-12-01.md` plus its private recipient companion.
+
+This is source/published-artifact qualification. No application or engine rollout, tool installation, SMTP send, policy/grant/provider/schedule or WordPress estate-data change is selected here. Earlierad84/48765/00f/b1adpackages remain held for affected rollout. Committedf724ec3 remains BLOCKED before SMTP: no operation ID/message/live outbox, no host policy read/change or failed login; native host monitoring remains NOT RUN. Production staysNO_GO. Cursor must first restore the established protected route, read the actual baseline and deliberately choose compatible qualified source/pins.
+
+Earlier checkpoint entries below are retained dated history.
+
 ## Latest source checkpoint — PR106 merged, main qualification pending
 
 PR106 merged as `a83b74073b2013ea8a19f75f0c6ad21bc271a425`, with the same `66ca1d620444fd6dfff90902dac381110f4c3471` tree as qualified head `2795be81c28a62c8c39436eedbf24271e3d93a3e`. All14exact-head Actions jobs and GitGuardian pass, including the corrected five-image audit. Actual main14jobs,3publishers and8archive reads remain pending. Cursor13 may continue independent existing-route/baseline work; new installation/affected rollout/SMTP execution awaits final qualified identities. Production staysNO_GO; committedf724ec3 remains blocked beforeSMTP. Earlier entries below are dated history.

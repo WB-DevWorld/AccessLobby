@@ -241,7 +241,7 @@ jobs:
                and thirteen_summary["artifactsQualified"] is True
                and all(thirteen_summary[key] is False for key in latest_false))
           ROUND13_HEAD = "2795be81c28a62c8c39436eedbf24271e3d93a3e"
-          ROUND13_MAIN = "PENDING_ROUND13_MAIN"
+          ROUND13_MAIN = "a83b74073b2013ea8a19f75f0c6ad21bc271a425"
           ROUND13_TREE = "66ca1d620444fd6dfff90902dac381110f4c3471"
           round13 = read("docs/releases/round13-qualified-2026-12-01.json")
           round13_proof = read("docs/qa/round13-2026-12-01/main-publication-verification.json")

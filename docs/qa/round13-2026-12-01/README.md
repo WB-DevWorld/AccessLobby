@@ -1,5 +1,11 @@
 # Twelve work lanes and Cursor agent13 — 1 December 2026
 
+**Final source and published-artifact qualification passes.** Main `a83b74073b2013ea8a19f75f0c6ad21bc271a425`, head `2795be81c28a62c8c39436eedbf24271e3d93a3e`, tree `66ca1d620444fd6dfff90902dac381110f4c3471`;14head/14main source jobs,3publisher jobs and8actual archives. [Complete proof](main-publication-verification.json), [actual run/job bindings](head-main-publication-final-results.json), [independent verifier](fixed-artifact-reader-run.json) and [qualified package](../../releases/round13-qualified-2026-12-01.json).
+
+The792662-byte packet was reconstructed from294bounded log chunks and matched SHA256 `725cf902e0bf6100e5fb276b8eb6d2573f8e5e4b4d75e362d8b98179165dc282`. Fresh source-bound local/published inventories retain52MEDIUM/6LOW and zero HIGH/CRITICAL/unknown versions. FourAlpine roles show libcrypto3/libssl3 3.5.9-r2. Raw reports and original failure records remain available. Native58,265ms recovery is isolated-fixture measurement; no actual-provider or production RTO is inferred. WordPress outer artifact15520641794 matches all50main source files and inner ZIPSHA256 `70c520dae6871c046f6267343a345be83c1521538d8883bf35d5d9dbaf7f6b86`.
+
+No root live change or application/engine selection occurred. Committedf724ec3 remains blocked beforeSMTP; actual host/human/provider/device gates remain open. Earlier pending observations below describe their dated point in this qualification.
+
 This is new work after the qualified PR104baseline. Twelve assigned source lanes
 were covered. After the runtime follow-up, ten lanes correct source and two
 verify existing controls. Twelve material corrections are grouped honestly;
@@ -102,8 +108,9 @@ remain bound through their Dockerfiles. The Node source guard is tightened to
 require immutable digests; every scanner severity/coverage/freshness gate remains.
 All90audit/publisher tests and the full220infra Python tests pass. This is the
 12th material correction, completed by agent08and root for the initially
-incomplete lane10. Fresh actual Docker/native/source CI and publication remain
-required; no local Docker or live outcome is claimed. Runtime follow-up targetslinux/amd64; noARMqualification is claimed.
+incomplete lane10. At this follow-up, fresh Docker/native/source CI and publication were still
+required. The final qualification above now consumes those actual runs; no
+local Docker or live outcome is claimed. Runtime follow-up targetslinux/amd64; noARMqualification is claimed.
 
 
 ## Complete runtime-source preflight follow-up
@@ -126,8 +133,8 @@ Linux source form; it does not claim to implement a general Dockerfile parser.
 All93focused and223full infrastructure tests pass, zero skips. The updated
 publisher hash matches the complete helper; no runtime, severity or coverage
 gate is weakened. The unchanged core components plus the current infra suite
-represent957passing local checks. Fresh full source CI and actual image audits
-remain required.
+represent957passing local checks. The final qualification above now records actual head/main source CI and image
+audits for this correction.
 
 The [theme429failure](theme-maven-429-failure.json) and actual attempt-specific
 [successful unchanged retry](theme-unchanged-retry-job.json) are retained. No
