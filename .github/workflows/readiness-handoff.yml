@@ -398,6 +398,11 @@ jobs:
           pending_host_gates = ("selectedHostRollout", "affectedSignedInHostJourneys",
               "actualPrivateIamRoute", "humanMfaAndIndependentRecovery", "postEngineForwardEmailRecovery",
               "offhostAndScheduledRecovery", "approvedMonitoringDeliveryAndResponse", "installedAndroidAndIos")
+          # Round13 remains the last corrective package. Round14's separate
+          # major package is fully checked by the following evidence-only step.
+          major_package = read("docs/releases/round14-qualified-2026-12-01.json")
+          major_tools = read("docs/releases/round14-operator-tools-2026-12-01.json")
+          major_prompt = "docs/production-readiness/cursor-agent-13-round14-2026-12-01.md"
           def consistent_status(selection, ledger, decision, tool_inventory=latest_tools, current_tools=round13_tools):
               # This checkpoint qualifies source/artifacts only. Later host acceptance
               # needs its own evidence and a deliberately revised checkpoint contract.
@@ -426,7 +431,7 @@ jobs:
                        and all(observed[key] is False for key in monitor_false))
               need(rows["R5.08"]["state"] == "BLOCKED"
                    and rows["R6.07"]["state"] == "PASS"
-                   and rows["R6.07"]["source_ref"] == ROUND13_MAIN)
+                   and rows["R6.07"]["source_ref"] == major_package["source"])
               for observed in (current["thirteen_corrections"], decision["latestThirteenCorrections"]):
                   need(observed == thirteen_summary
                        and observed["artifactsQualified"] is True
@@ -483,8 +488,8 @@ jobs:
               need(selection["rolloutHoldForCorrectiveSuccessor"]["held"] is True
                    and current["rollout_hold_for_corrective_successor"] is True
                    and decision["rolloutHoldForCorrectiveSuccessor"] is True
-                   and current["current_execution_batch"] == "docs/production-readiness/cursor-agent-13-2026-12-01.md"
-                   and decision["currentExecutionBatch"] == "docs/production-readiness/cursor-agent-13-2026-12-01.md"
+                   and current["current_execution_batch"] == major_prompt
+                   and decision["currentExecutionBatch"] == major_prompt
                    and current["alert_destination_approval"]["result"] == "APPROVED_EXISTING_INBOX"
                    and current["alert_destination_approval"]["destinationRetainedPrivately"] is True
                    and current["alert_destination_approval"]["destinationPublished"] is False
@@ -643,7 +648,7 @@ jobs:
           need(not git("status","--porcelain","--untracked-files=normal"))
           print(json.dumps({"contract":"accesslobby.readiness-handoff-check.v1",
               "passed":True,"source":SOURCE,"sourceTree":TREE,"runtimeSourceUnchanged":True,
-              "operatorToolFilesVerified":45,"correctiveToolFilesVerified":53,"latestToolFilesVerified":53,"thirteenOutcomesPreserved":13,"latestQualifiedSource":ROUND13_MAIN,"previousQualifiedSource":THIRTEEN_MAIN,"round13WorkLanes":12,"round13Corrections":12,"cursorAgent":13,"round13ToolFilesVerified":53,"wordpressPackageSourceVerified":True,"taskDefinitionsPreserved":60,"allClockRowsClosed":True,
+              "operatorToolFilesVerified":45,"correctiveToolFilesVerified":53,"thirteenToolFilesVerified":53,"thirteenOutcomesPreserved":13,"latestQualifiedSource":major_package["source"],"previousQualifiedSource":ROUND13_MAIN,"latestToolFileCount":major_tools["fileCount"],"round14ValidationRequiredInFollowingStep":True,"round13WorkLanes":12,"round13Corrections":12,"cursorAgent":13,"round13ToolFilesVerified":53,"wordpressPackageSourceVerified":True,"taskDefinitionsPreserved":60,"allClockRowsClosed":True,
               "sourceDependencyGatesConsistent":5,"sourceTaskStatesConsistent":3,
               "reportedLiveSourceVerified":LIVE_REPORT,"routeAdmissionBoundaryConsistent":True,
               "correctiveRolloutHoldPreserved":True,"approvedRecipientKeptPrivate":True,
@@ -654,3 +659,9 @@ jobs:
               "remainingSeconds":calculated["remaining_seconds"],"asOf":clock["as_of"],
               "workingTreeClean":True,"liveChanges":False,"productionReady":False}, sort_keys=True))
           PY
+      - name: Verify twelve major packages, actual archives and current major-source handoff
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s docs/qa/round14-2026-12-01 -p 'test_handoff.py'
+          python3 docs/qa/round14-2026-12-01/verify_handoff.py
