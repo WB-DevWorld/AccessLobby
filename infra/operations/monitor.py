@@ -35,6 +35,12 @@ LOGIN_SQL = """SELECT json_build_object('eventsEnabled',COALESCE(bool_or(r.event
  FROM realm r WHERE r.name='accesslobby-first-party'"""
 
 
+class AlertReceiptUnconfirmed(OpsError):
+    def __init__(self, accepted_at):
+        super().__init__('alert_acceptance_receipt_unconfirmed')
+        self.accepted_at = accepted_at
+
+
 @bounded(15)
 def probe_https(origin, path, *, expected_status=200, expected_json=None, context=None):
     target = urlsplit(origin)
@@ -50,9 +56,17 @@ def probe_https(origin, path, *, expected_status=200, expected_json=None, contex
         response = connection.getresponse()
         if response.status != expected_status:
             raise OpsError('unexpected_http_status')
+        declared = response.getheader('Content-Length')
+        if declared is not None:
+            if not re.fullmatch(r'[0-9]+', declared):
+                raise OpsError('health_response_framing_invalid')
+            if int(declared) > 65536:
+                raise OpsError('health_response_limit_exceeded')
         content = response.read(65537)
         if len(content) > 65536:
             raise OpsError('health_response_limit_exceeded')
+        if declared is not None and len(content) != int(declared):
+            raise OpsError('health_response_truncated')
         if expected_json is not None:
             data = json.loads(content)
             if not isinstance(data, dict) or any(data.get(key) != value for key, value in expected_json.items()):
@@ -111,6 +125,17 @@ def assess_backup(state_dir, kind, max_age, now):
     return {'ageSeconds': max(0, int(age)), 'runId': success['runId']}
 
 
+def _smtp_refusal_observed(error):
+    # send_message refuses unsupported SMTPUTF8 locally before any MAIL/DATA.
+    if isinstance(error, smtplib.SMTPNotSupportedError):
+        return True
+    if isinstance(error, smtplib.SMTPRecipientsRefused):
+        values = list(error.recipients.values())
+        return bool(values) and all(isinstance(value, (tuple, list)) and len(value) == 2 and
+                                    type(value[0]) is int and 400 <= value[0] <= 599 for value in values)
+    return isinstance(error, smtplib.SMTPResponseException) and type(error.smtp_code) is int and 400 <= error.smtp_code <= 599
+
+
 @bounded(60)
 def deliver_alert(config, event):
     """Always preserve a protected event; no destination is invented."""
@@ -122,7 +147,13 @@ def deliver_alert(config, event):
                                            'source': config['source'], 'route': route}, sort_keys=True).encode()).hexdigest()
     destination = outbox / (fingerprint + '.json')
     prior = read_json(destination) if destination.exists() else None
-    receipt = {**event, 'delivery': 'pending', 'observedAt': timestamp()}
+    if prior and prior.get('delivery') in {'smtp-acceptance-unconfirmed', 'smtp-acceptance-receipt-unconfirmed'}:
+        # A retry could duplicate a delivered alert. Keep the private evidence
+        # unchanged until the existing protected operator route resolves it.
+        code = 'alert_acceptance_receipt_unconfirmed' if prior['delivery'] == 'smtp-acceptance-receipt-unconfirmed' else 'alert_delivery_unconfirmed'
+        raise OpsError(code)
+    receipt = {**event, 'delivery': 'pending', 'observedAt': timestamp(), 'smtpAcceptanceObserved': False,
+               'inboxDeliveryVerified': False, 'humanResponseVerified': False}
     atomic_json(destination, receipt)
     if not smtp or smtp.get('enabled') is not True:
         return 'local-outbox-only'
@@ -140,7 +171,9 @@ def deliver_alert(config, event):
         except (KeyError, TypeError, ValueError):
             pass
     if age is not None and 0 <= age < 3600:
-        atomic_json(destination, {**receipt, 'delivery': 'smtp-accepted', 'deliveredAt': prior['deliveredAt']})
+        atomic_json(destination, {**receipt, 'delivery': 'smtp-accepted', 'smtpAcceptanceObserved': True,
+                                  'smtpAcceptedAt': prior.get('smtpAcceptedAt', prior['deliveredAt']),
+                                  'deliveredAt': prior['deliveredAt']})
         return 'smtp-accepted-deduplicated'
     secret = read_private(smtp['password_file'], 4096).decode().rstrip('\n')
     if not secret or '\r' in secret or '\n' in secret or not isinstance(smtp['username'], str) or re.search(r'[\r\n\x00]', smtp['username']):
@@ -157,10 +190,38 @@ def deliver_alert(config, event):
             connection.starttls(context=context)
             connection.ehlo()
         connection.login(smtp['username'], secret)
-        if connection.send_message(message):
-            raise OpsError('alert_recipient_refused')
-        receipt.update({'delivery': 'smtp-accepted', 'deliveredAt': timestamp()})
+        # Persist uncertainty before submission: a lost final250 or interrupted
+        # process must not be mistaken for an observed SMTP refusal.
+        receipt.update(delivery='smtp-acceptance-unconfirmed', submissionStartedAt=timestamp())
         atomic_json(destination, receipt)
+        try:
+            refused = connection.send_message(message)
+        except smtplib.SMTPException as error:
+            if not _smtp_refusal_observed(error):
+                raise OpsError('alert_delivery_unconfirmed') from error
+            receipt['delivery'] = 'pending'
+            atomic_json(destination, receipt)
+            raise OpsError('alert_delivery_failed') from error
+        except (OSError, OpsError) as error:
+            if isinstance(error, OpsError) and error.code != 'operation_timed_out':
+                raise
+            raise OpsError('alert_delivery_unconfirmed') from error
+        if refused:
+            receipt['delivery'] = 'pending'
+            atomic_json(destination, receipt)
+            raise OpsError('alert_recipient_refused')
+        accepted_at = timestamp()
+        receipt.update({'delivery': 'smtp-accepted', 'smtpAcceptanceObserved': True,
+                        'smtpAcceptedAt': accepted_at, 'deliveredAt': accepted_at})
+        try:
+            atomic_json(destination, receipt)
+        except Exception as error:
+            receipt['delivery'] = 'smtp-acceptance-receipt-unconfirmed'
+            try:
+                atomic_json(destination, receipt)
+            except Exception:
+                pass  # The pre-submission marker was already persisted.
+            raise AlertReceiptUnconfirmed(accepted_at) from error
         return 'smtp-accepted'
     except (OSError, smtplib.SMTPException) as error:
         raise OpsError('alert_delivery_failed') from error
@@ -246,6 +307,9 @@ def execute(config, *, external=False):
                 report['alertDelivery'] = deliver_alert(config, {key: report[key] for key in ['contract', 'task', 'runId', 'environment', 'source', 'completedAt', 'failures']})
             except Exception as error:
                 report['alertDelivery'] = error.code if isinstance(error, OpsError) else 'alert_delivery_failed'
+                if isinstance(error, AlertReceiptUnconfirmed):
+                    report['alertAcceptance'] = {'smtpAcceptanceObserved': True, 'smtpAcceptedAt': error.accepted_at,
+                                                 'inboxDeliveryVerified': False, 'humanResponseVerified': False}
         atomic_json(Path(config['state_dir']) / (task + '-latest.json'), report)
     return report
 

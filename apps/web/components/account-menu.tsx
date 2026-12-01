@@ -31,7 +31,7 @@ export function AccountMenu({ mobile = false }: { mobile?: boolean }) {
       <Link href="/apps/manage">Developer tools</Link>
       <Link href="/help">Help</Link>
       <Link href="/privacy">Privacy information</Link>
-      <Link href="/auth/login?intent=switch">Sign in as another person</Link>
+      <a href="/auth/login?intent=switch">Sign in as another person</a>
       <Link className="menu-sign-out" href="/sign-out">Sign out</Link>
     </nav>
   </details>;

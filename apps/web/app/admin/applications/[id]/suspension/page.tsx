@@ -49,7 +49,7 @@ export default async function ApplicationSuspension({ params, searchParams }: {
               <input id="suspension-client" name="confirmationClientId" required maxLength={80} autoComplete="off" autoCapitalize="none" spellCheck={false} aria-describedby="suspension-client-help" />
               <small id="suspension-client-help">Type {app.clientId} exactly to confirm this application.</small>
               <label htmlFor="suspension-reference">Change reference</label>
-              <input id="suspension-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:/-]{4,120}" autoCapitalize="none" spellCheck={false} aria-describedby="suspension-reference-help" />
+              <input id="suspension-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:\/\-]{4,120}" autoCapitalize="none" spellCheck={false} aria-describedby="suspension-reference-help" />
               <small id="suspension-reference-help">Use an issue or change reference. Do not enter credentials or personal information.</small>
               <button className="button button-danger" type="submit" data-confirm={`Suspend ${app.clientId} in AccessLobby? Admission and existing peer-session receipts will end. IAM clients and application cookies are managed separately.`}>Suspend application</button>
             </ActionForm>}

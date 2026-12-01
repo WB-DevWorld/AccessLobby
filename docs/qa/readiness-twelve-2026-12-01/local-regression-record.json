@@ -1,0 +1,233 @@
+{
+  "contract": "accesslobby.readiness-twelve.v1",
+  "observedAtUtc": "2026-12-01T11:34:49Z",
+  "baseSource": "48765eb1d26e141e028c04baab417ae0f4fef289",
+  "localIntegratedCodeCommit": "2942b4164a4311a17c7e95d0e74acbf3fcff09dd",
+  "outcomeCount": 13,
+  "outcomes": [
+    {
+      "id": "R12.01",
+      "title": "First identity mapping expiry",
+      "before": "Expired authentication could create a person and provider link after a database wait.",
+      "after": "Recheck authority in the first-mapping transaction; expiry rolls back both rows.",
+      "productionFiles": "apps/api/src/identity.ts",
+      "regressionTests": "apps/api/test/identity-invitation-completion.integration.test.ts"
+    },
+    {
+      "id": "R12.02",
+      "title": "Invitation completion deadline",
+      "before": "An expired invitation could commit its decision after event writes waited.",
+      "after": "Check expiry at completion for both response paths; roll back membership, decision and event together.",
+      "productionFiles": "apps/api/src/invitation-links.ts;apps/api/src/organizations.ts",
+      "regressionTests": "apps/api/test/identity-invitation-completion.integration.test.ts"
+    },
+    {
+      "id": "R12.03",
+      "title": "Deliberate sign-in navigation",
+      "before": "Router prefetch/RSC navigation could start OIDC and replace the current flow cookie.",
+      "after": "Use native auth links; speculative requests return before issuer access or cookie writes.",
+      "productionFiles": "apps/web/app/auth/login/route.ts;apps/web/components",
+      "regressionTests": "apps/web/test/auth-navigation.test.ts"
+    },
+    {
+      "id": "R12.04",
+      "title": "Native form constraints",
+      "before": "Invalid Unicode-set patterns disabled browser validation.",
+      "after": "Use valid person/client/reference constraints; malformed values are blocked and valid native POSTs remain supported.",
+      "productionFiles": "apps/web/app",
+      "regressionTests": "apps/web/test/native-form-patterns.test.ts"
+    },
+    {
+      "id": "R12.05",
+      "title": "Consumer endpoint redirect refusal",
+      "before": "Sensitive POSTs could follow redirects after endpoint validation.",
+      "after": "Refuse token and shared-session marker redirects before forwarding requests or accepting a redirected acknowledgement.",
+      "productionFiles": "examples/reference-consumer/server.mjs",
+      "regressionTests": "examples/reference-consumer/test/http-boundaries.integration.test.mjs"
+    },
+    {
+      "id": "R12.06",
+      "title": "Concurrent consumer sign-out",
+      "before": "A delayed logout response could erase a newer callback cookie.",
+      "after": "Retire captured handles and matching callback attempts without late cookie deletion; preserve fresh independent sign-ins.",
+      "productionFiles": "examples/reference-consumer/server.mjs",
+      "regressionTests": "examples/reference-consumer/test/http-boundaries.integration.test.mjs"
+    },
+    {
+      "id": "R12.07",
+      "title": "Complete health responses",
+      "before": "A valid JSON prefix with an incomplete declared body could be treated as healthy.",
+      "after": "Reject truncated, malformed, duplicate and excessive declared lengths; retain a failing monitor result.",
+      "productionFiles": "infra/operations/monitor.py",
+      "regressionTests": "infra/operations/test_monitor_health.py"
+    },
+    {
+      "id": "R12.08",
+      "title": "Honest alert delivery state",
+      "before": "Lost acknowledgements and receipt-write failures lost delivery uncertainty and allowed duplicate retries.",
+      "after": "Persist uncertainty, block automatic resubmission and preserve a known SMTP ACK separately from receipt-storage failure.",
+      "productionFiles": "infra/operations/monitor.py",
+      "regressionTests": "infra/operations/test_monitor_delivery.py"
+    },
+    {
+      "id": "R12.09",
+      "title": "Consistent backup recipient",
+      "before": "A certificate replacement could change the encryption key after validation while the receipt described the old key.",
+      "after": "Validate, encrypt and fingerprint one private public-certificate snapshot.",
+      "productionFiles": "infra/operations/backup.py",
+      "regressionTests": "infra/operations/test_backup_boundaries.py"
+    },
+    {
+      "id": "R12.10",
+      "title": "Unambiguous retention metadata",
+      "before": "Duplicate authorization/listing fields could be ignored before deletion.",
+      "after": "Require unique ACL identities and listing scalars; uncertainty preserves older copies before DELETE.",
+      "productionFiles": "infra/operations/s3_store.py;infra/operations/inspect_offhost.py",
+      "regressionTests": "infra/operations/test_backup_boundaries.py"
+    },
+    {
+      "id": "R12.11",
+      "title": "JRE physical link containment",
+      "before": "Lexically internal archive links could resolve outside the installed tree through an alias.",
+      "after": "Check physical target/output ancestry before publication; preserve direct internal links.",
+      "productionFiles": "infra/keycloak/runtime/install_jre.py",
+      "regressionTests": "infra/keycloak/runtime/test_install_jre.py"
+    },
+    {
+      "id": "R12.12",
+      "title": "Complete distribution inventory",
+      "before": "Linked JAR entries could be omitted from dependency proof.",
+      "after": "Refuse linked/special TAR entries and nonregular ZIP entries before issuing inventory proof.",
+      "productionFiles": "infra/keycloak/source-build/verify_distribution.py",
+      "regressionTests": "infra/keycloak/source-build/test_verify_distribution.py"
+    },
+    {
+      "id": "R12.13",
+      "title": "Web token endpoint redirect refusal",
+      "before": "The web token POST could follow a redirect after discovery-origin validation.",
+      "after": "Refuse redirects on the actual token POST; retain signed token/JWKS positive controls.",
+      "productionFiles": "apps/web/lib/oidc.ts",
+      "regressionTests": "apps/web/test/oidc-redirect.test.ts"
+    }
+  ],
+  "localValidation": [
+    {
+      "lane": "api",
+      "tests": 237,
+      "passed": 237,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "lane": "web",
+      "tests": 216,
+      "passed": 216,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "lane": "consumer",
+      "tests": 63,
+      "passed": 63,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "lane": "operations",
+      "tests": 70,
+      "passed": 70,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "lane": "scripts",
+      "tests": 220,
+      "passed": 220,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "lane": "source-build",
+      "tests": 76,
+      "passed": 75,
+      "failures": 0,
+      "skipped": 1,
+      "skipReason": "Docker-only Compose verification; Docker unavailable locally."
+    },
+    {
+      "lane": "runtime-inputs",
+      "tests": 39,
+      "passed": 39,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "lane": "workspace-typecheck",
+      "passed": true
+    },
+    {
+      "lane": "workspace-production-build",
+      "passed": true
+    },
+    {
+      "lane": "production-next-chromium-ui",
+      "groupsPassed": 15,
+      "passed": true,
+      "report": "artifacts/ui-refinement/report.json"
+    }
+  ],
+  "componentRuntime": {
+    "node": "24.22.3",
+    "postgresql": "17.11",
+    "browser": "Chromium158.0.8127.0",
+    "pnpmRunner": "11.25.0",
+    "repositoryPnpmPinUnchanged": "11.19.0",
+    "freshIsolatedDatabase": true,
+    "nativeFormValidPostControls": 6,
+    "nativeFormJavascriptModes": [
+      "enabled",
+      "disabled"
+    ]
+  },
+  "independentReviews": [
+    {
+      "scope": "API completion",
+      "result": "NO_BLOCKERS",
+      "reviewer": "input_review"
+    },
+    {
+      "scope": "consumer and web redirect",
+      "result": "NO_BLOCKERS",
+      "reviewer": "account_audit_review"
+    },
+    {
+      "scope": "backup recipient/retention",
+      "result": "NO_BLOCKERS",
+      "reviewer": "activation_review"
+    },
+    {
+      "scope": "monitoring framing/delivery",
+      "result": "FINDING_CLOSED_NO_REMAINING_BLOCKERS",
+      "reviewer": "recovery_review",
+      "correctedFinding": "Preserve known SMTP acknowledgement separately from receipt persistence uncertainty."
+    },
+    {
+      "scope": "input archive boundaries",
+      "result": "NO_BLOCKERS",
+      "reviewer": "offhost_review"
+    }
+  ],
+  "limitations": [
+    "Owned fixture reproductions do not establish malicious content or compromise of original locked vendor archives.",
+    "Source/component evidence does not establish host/provider/human/supported-mobile acceptance.",
+    "The consumer author turn failed without a reliable active ending; root inspected, tested and committed its changes, followed by independent review. Its unknown active tail is not invented.",
+    "Public API still reports8f63578; private durable pins/engine were not read.",
+    "The protected SSH blocker remains in f724ec3. No retry, real SMTP session, private live outbox, policy change or rollout was performed."
+  ],
+  "exactHeadCi": "PENDING",
+  "successorImagesPublished": false,
+  "applicationRolloutSelected": false,
+  "liveChanges": false,
+  "productionReady": false,
+  "productionPromoted": false
+}

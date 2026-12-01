@@ -91,6 +91,48 @@ class JreInputTests(unittest.TestCase):
         with self.assertRaisesRegex(InputRefused, "link_collision"):
             install(archive, self.root / "out", spec)
 
+    def test_directory_alias_plus_dotdot_cannot_publish_an_escaping_link(self):
+        outside = self.root / "outside"
+        outside.write_bytes(b"owned external sentinel")
+        internal = tarfile.TarInfo("jre/outside")
+        internal.size = 6
+        alias = tarfile.TarInfo("jre/alias")
+        alias.type, alias.linkname = tarfile.SYMTYPE, "."
+        escape = tarfile.TarInfo("jre/escape")
+        escape.type, escape.linkname = tarfile.SYMTYPE, "alias/../outside"
+        archive, spec = self.bundle([(internal, b"inside"), (alias, None), (escape, None)])
+        with self.assertRaisesRegex(InputRefused, "archive_link_outside_root"):
+            install(archive, self.root / "out", spec)
+        self.assertFalse((self.root / "out").exists())
+        self.assertEqual(outside.read_bytes(), b"owned external sentinel")
+
+    def test_target_or_output_ancestor_links_are_not_treated_as_direct_links(self):
+        for index, (name, target, kind) in enumerate([("jre/indirect", "alias/release", tarfile.SYMTYPE),
+                                                    ("jre/alias/indirect", "jre/release", tarfile.LNKTYPE)]):
+            with self.subTest(name=name):
+                alias = tarfile.TarInfo("jre/alias")
+                alias.type, alias.linkname = tarfile.SYMTYPE, "."
+                indirect = tarfile.TarInfo(name)
+                indirect.type, indirect.linkname = kind, target
+                archive, spec = self.bundle([(alias, None), (indirect, None)])
+                output = self.root / f"out-{index}"
+                with self.assertRaisesRegex(InputRefused, "archive_link_target_missing_or_chained"):
+                    install(archive, output, spec)
+                self.assertFalse(output.exists())
+
+    def test_direct_internal_symbolic_and_hard_links_remain_supported(self):
+        symbolic = tarfile.TarInfo("jre/bin/java-copy")
+        symbolic.type, symbolic.linkname = tarfile.SYMTYPE, "java"
+        hard = tarfile.TarInfo("jre/lib/libjvm-copy.so")
+        hard.type, hard.linkname = tarfile.LNKTYPE, "jre/lib/server/libjvm.so"
+        archive, spec = self.bundle([(symbolic, None), (hard, None)])
+        output = self.root / "out"
+        self.assertTrue(install(archive, output, spec)["verified"])
+        self.assertEqual((output / "bin/java-copy").read_bytes(), (output / "bin/java").read_bytes())
+        self.assertTrue((output / "bin/java-copy").is_symlink())
+        self.assertEqual((output / "lib/libjvm-copy.so").stat().st_ino,
+                         (output / "lib/server/libjvm.so").stat().st_ino)
+
     def test_hardlink_outside_root_and_special_files_are_refused(self):
         for kind, target in [(tarfile.LNKTYPE, "../outside"), (tarfile.FIFOTYPE, "")]:
             with self.subTest(kind=kind):

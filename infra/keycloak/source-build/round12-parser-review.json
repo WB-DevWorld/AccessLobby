@@ -1,0 +1,92 @@
+{
+  "contract": "accesslobby.round12-input-parser-review.v1",
+  "issueDisposition": "Relates to #90 and #10; source/component corrections with separate CI/image/live gates.",
+  "baseSource": "48765eb1d26e141e028c04baab417ae0f4fef289",
+  "branch": "round12/inputs",
+  "observedAtUtc": "2026-12-01T11:27:04Z",
+  "outcomes": [
+    {
+      "number": 1,
+      "name": "JRE link resolution follows actual filesystem ancestry",
+      "productionFile": "infra/keycloak/runtime/install_jre.py",
+      "testFile": "infra/keycloak/runtime/test_install_jre.py",
+      "baseReproduction": {
+        "fixture": "Internal alias points to dot; a second link uses alias/../outside, with a regular internal target for lexical validation.",
+        "installerReturnedVerified": true,
+        "installedLinkEscapedOutputTree": true,
+        "ownedExternalSentinelReadThroughPublishedLink": true
+      },
+      "correction": "Check physical link target containment and reject symbolic ancestors in targets or outputs before publishing any completed tree.",
+      "regressionEvidence": {
+        "baseIntendedFailingSubcases": 3,
+        "correctedFocusedTests": 12,
+        "escapingTreeRemainsUnpublished": true,
+        "ownedExternalSentinelPreserved": true,
+        "directInternalSymbolicAndHardLinksRemainSupported": true
+      }
+    },
+    {
+      "number": 2,
+      "name": "Distribution proof cannot omit linked runtime JARs",
+      "productionFile": "infra/keycloak/source-build/verify_distribution.py",
+      "testFile": "infra/keycloak/source-build/test_verify_distribution.py",
+      "baseReproduction": {
+        "fixture": "providers/hidden.jar hardlinks to a non-.jar payload with a forbidden failureaccess class.",
+        "acceptedStatus": "packaged_dependencies_verified_not_runtime_accepted",
+        "reportedRuntimeJarCount": 1,
+        "reportedPackagedFailureaccessCount": 0,
+        "tarResolvedLinkedJarContainedForbiddenClass": true
+      },
+      "correction": "Require regular-file/directory archive entries before inventory; reject TAR hardlinks/symlinks/special entries and nonregular ZIP entries.",
+      "regressionEvidence": {
+        "baseIntendedFailingSubcases": 7,
+        "correctedFocusedTests": 15,
+        "tarAndGzipTarHiddenJarCasesCovered": true,
+        "specialTarAndSymlinkZipCasesCovered": true,
+        "existingRegularFileAndExplicitDirectoryFixturesPass": true
+      }
+    }
+  ],
+  "componentValidation": [
+    {
+      "command": "python3 -m unittest discover -s infra/keycloak/runtime -p 'test_*.py' -q",
+      "tests": 39,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "command": "python3 -m unittest discover -s infra/keycloak/source-build -p 'test_*.py' -q",
+      "tests": 76,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "skipReason": "Actual image-only Compose configuration requires Docker."
+    },
+    {
+      "command": "git diff --check",
+      "passed": true
+    }
+  ],
+  "limits": [
+    "Both base defects were reproduced using newly created owned fixture archives with their exact fixture hashes; this does not establish malicious content in the original locked vendor archives.",
+    "No external acquisition, published-artifact qualification, scanner, Docker image build or live operation was performed.",
+    "The original JRE archive was not available locally for a new full vendor-archive replay; direct internal symbolic/hard links are covered by positive fixtures.",
+    "The actual immutable vendor shell installer and Java source-build driver were not changed; these corrections protect the Python build-stage/manual input and distribution inspection boundaries.",
+    "No dependency/version/lock, original URL/hash/size/TLS, retry/deadline, severity policy, selected/live pin, workflow or shared ledger changes were made.",
+    "Source fixes do not establish exact-successor CI/image/runtime/production acceptance."
+  ],
+  "activeTimeAccounting": {
+    "recordedIntervalsUtc": [
+      {
+        "start": "2026-12-01T11:19:40Z",
+        "end": "2026-12-01T11:27:04Z"
+      }
+    ],
+    "excludedWaitIntervalsUtc": [],
+    "note": "The final local commit handoff supplies the packaging end time."
+  },
+  "liveChanges": false,
+  "productionReady": false,
+  "productionPromoted": false
+}

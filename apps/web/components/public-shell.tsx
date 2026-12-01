@@ -11,7 +11,7 @@ export function PublicShell({ children, action }: { children: ReactNode; action?
       <nav className="public-header-actions" aria-label="Website navigation">
         <Link className="public-help-link" href="/#how-it-works">How it works</Link>
         <Link className="public-help-link" href="/help">Help</Link>
-        <ThemeToggle />{action ?? <Link className="button button-primary button-compact" href="/auth/login">Sign in</Link>}
+        <ThemeToggle />{action ?? <a className="button button-primary button-compact" href="/auth/login">Sign in</a>}
       </nav>
     </header>
     <main className="public-main" id="main-content">{children}</main>

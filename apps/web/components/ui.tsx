@@ -102,9 +102,9 @@ export function AccountAccessState({ result }: { result: Exclude<CurrentIdentity
             : 'Your account could not be checked. Please try again.'}
         </p>
         <div className="state-actions">
-          {signedOut || restricted ? <Link className="button button-primary" href={restricted ? '/auth/login?intent=switch' : '/auth/login'}>
+          {signedOut || restricted ? <a className="button button-primary" href={restricted ? '/auth/login?intent=switch' : '/auth/login'}>
             {restricted ? 'Sign in as a different person' : 'Sign in'}
-          </Link> : <RetryButton />}
+          </a> : <RetryButton />}
           <Link className="button button-secondary" href="/">Return home</Link>
           {!signedOut && <Link className="text-link" href="/sign-out">Sign out</Link>}
         </div>

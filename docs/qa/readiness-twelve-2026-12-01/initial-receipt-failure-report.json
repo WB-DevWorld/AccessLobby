@@ -1,0 +1,29 @@
+{
+  "contract": "accesslobby.production-receipt-failure.v1",
+  "observedAt": "2026-12-01T11:42:22.453Z",
+  "completedAt": "2026-12-01T11:42:26.148Z",
+  "observedElapsedMs": 3695,
+  "result": "FAIL",
+  "source": "93cd53d5c550687eb1e338fae133edb5c33221b6",
+  "dirtyCandidate": true,
+  "sourceUnchanged": true,
+  "sources": {
+    "examples/reference-consumer/peer-sessions.mjs": "ea88cc9a904be037982b49bbace84484bf33b5c01b019cae44cd95f721d6158b",
+    "examples/reference-consumer/server.mjs": "ce7764d517a72fe4787be96d0f4d94ba58b1e33d43a0055f1e664bdaa88d2a55",
+    "apps/web/lib/session-receipt.ts": "f0dfd8e7d3511eea5e837e86a241765a5020f1e595704fde592957516a09105d",
+    "infra/scripts/production-receipt-failure.mjs": "862089ede74e7acbc62af2b9836e184a4439bd2ea12c12c21e1b5577a91660ca"
+  },
+  "environment": "isolated owned PostgreSQL17/current API/production Next/Chromium; disposable local signed issuer; no live IAM or staging",
+  "checks": [
+    {
+      "name": "production receipt fixture establishes genuine Code PKCE sessions and activated service worker",
+      "result": "PASS",
+      "elapsedMs": 1440
+    },
+    {
+      "name": "site-only logout preserves shared browser SSO while shared logout records only its browser marker",
+      "result": "FAIL",
+      "elapsedMs": 390
+    }
+  ]
+}

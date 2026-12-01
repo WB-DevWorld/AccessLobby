@@ -39,7 +39,7 @@ export default async function ApplicationGrantPage({ params, searchParams }: {
     <SurfaceCard title="Grant or renew entry">
       <ActionForm key={typeof query.personId === 'string' ? query.personId : 'new-grant'} className="context-form" action="/apps/action" method="post" pendingLabel="Saving entry grant…" id="grant-editor">
         <input type="hidden" name="intent" value="grant" /><input type="hidden" name="applicationId" value={page.application.id} /><input type="hidden" name="grantView" value="detail" />
-        <label htmlFor="entry-person">Person ID</label><input id="entry-person" name="personId" defaultValue={typeof query.personId === 'string' ? query.personId : ''} required pattern="[0-9a-fA-F-]{36}" autoCapitalize="none" spellCheck={false} />
+        <label htmlFor="entry-person">Person ID</label><input id="entry-person" name="personId" defaultValue={typeof query.personId === 'string' ? query.personId : ''} required pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" autoCapitalize="none" spellCheck={false} />
         <label htmlFor="entry-expiry">Expiry (UTC, optional)</label><input id="entry-expiry" name="expiresAt" type="text" defaultValue={selected?.expiresAt ?? ''} maxLength={24}
           pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{3})?Z" placeholder="2027-01-01T18:30:00Z" autoCapitalize="none" spellCheck={false} aria-describedby="entry-expiry-help" />
         <small id="entry-expiry-help">Blank means no expiry. Use UTC with Z, for example 2027-01-01T18:30:00Z.</small>

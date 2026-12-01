@@ -12,7 +12,7 @@ export default function RecoveryPage() {
       <SurfaceCard title="Forgot your password?">
         <p>Open sign-in and choose “Forgot your password?” if offered. Use the email address or username on your account.</p>
         <p>Follow the email instructions. An expired or already used link needs a new request.</p>
-        <Link className="button button-primary" href="/auth/login?intent=switch">Open sign-in</Link>
+        <a className="button button-primary" href="/auth/login?intent=switch">Open sign-in</a>
       </SurfaceCard>
       <SurfaceCard title="Waiting for verification?">
         <p>Check your inbox and junk folder. Use the resend option on the verification page if needed.</p>

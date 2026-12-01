@@ -80,7 +80,7 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
               <ActionForm className="context-form" action="/apps/action" method="post">
                 <input type="hidden" name="applicationId" value={app.id} />
                 <label htmlFor={`grant-${app.id}`}>Person ID</label>
-                <input id={`grant-${app.id}`} name="personId" required pattern="[0-9a-fA-F-]{36}" autoCapitalize="none" spellCheck={false} placeholder="AccessLobby ID" />
+                <input id={`grant-${app.id}`} name="personId" required pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" autoCapitalize="none" spellCheck={false} placeholder="AccessLobby ID" />
                 <label htmlFor={`grant-expiry-${app.id}`}>Expiry (UTC, optional)</label>
                 <input id={`grant-expiry-${app.id}`} name="expiresAt" type="text" maxLength={24} pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{3})?Z" placeholder="2027-01-01T18:30:00Z" autoCapitalize="none" spellCheck={false} aria-describedby={`grant-expiry-help-${app.id}`} />
                 <small id={`grant-expiry-help-${app.id}`}>Blank means no expiry. Use UTC with Z. Grant entry also renews this person’s grant.</small>
@@ -103,7 +103,7 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
         <ActionForm className="context-form" action="/apps/action" method="post">
           <input type="hidden" name="intent" value="request" />
           <label htmlFor="app-name">Application name</label><input id="app-name" name="name" required minLength={2} maxLength={120} />
-          <label htmlFor="app-client">Client ID</label><input id="app-client" name="clientId" required pattern="[a-z0-9_-]+" maxLength={80} autoCapitalize="none" spellCheck={false} aria-describedby="client-help" /><small id="client-help">Lowercase letters, numbers, hyphens and underscores.</small>
+          <label htmlFor="app-client">Client ID</label><input id="app-client" name="clientId" required pattern="[a-z0-9_\-]+" maxLength={80} autoCapitalize="none" spellCheck={false} aria-describedby="client-help" /><small id="client-help">Lowercase letters, numbers, hyphens and underscores.</small>
           <label htmlFor="app-platform">Platform</label><select id="app-platform" name="platform">
             <option value="web">Web application</option><option value="wordpress">WordPress</option>
           </select>

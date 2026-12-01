@@ -21,7 +21,7 @@ export async function notesFixture(options = {}) {
   const receipts = new Map(), privateValues = new Set(), statusByUser = new Map();
   let receiptVariant = options.receiptVariant || 'absent', statusMode = 'active', negotiations = 0, statusChecks = 0;
   let identityRequests = 0, receiptlessRequests = 0, entryChecks = 0, entryAfterCheck, entryAfterReceipt;
-  let pausedEntry;
+  let pausedEntry, pausedSessionEnd;
   const checkAfterSeconds = options.checkAfterSeconds ?? 1, offlineGraceSeconds = options.offlineGraceSeconds ?? 2;
   let origin, upstreamOrigin, issuer, entry = 'allowed', browserUser = 'alice';
   const jwt = async (claims, audience, user, lifetime = options.tokenSeconds ?? 600) => {
@@ -42,6 +42,7 @@ export async function notesFixture(options = {}) {
         const user = path.searchParams.get('fixture_user') || browserUser;
         if (!people[user]) return json(response, {}, 400);
         const code = randomUUID();
+        privateValues.add(code);
         codes.set(code, { user, nonce: path.searchParams.get('nonce'), challenge: path.searchParams.get('code_challenge') });
         const callback = new URL(`${origin}/callback`);
         callback.searchParams.set('code', code); callback.searchParams.set('state', path.searchParams.get('state'));
@@ -53,6 +54,10 @@ export async function notesFixture(options = {}) {
         codes.delete(fields.get('code'));
         if (!code || fields.get('client_id') !== clientId || fields.get('redirect_uri') !== `${origin}/callback` ||
             createHash('sha256').update(fields.get('code_verifier') || '').digest('base64url') !== code.challenge) return json(response, {}, 400);
+        if (options.tokenRedirect) {
+          response.writeHead(options.tokenRedirectStatus ?? 307, { location: options.tokenRedirect });
+          return response.end();
+        }
         const accessSid = options.accessSid === 'missing' ? {} : { sid: options.accessSid === 'different' ? 'fixture-other-session' : `fixture-${code.user}` };
         return json(response, { id_token: await jwt({ nonce: code.nonce, sid: `fixture-${code.user}` }, clientId, code.user, options.idSeconds),
           access_token: await jwt({ azp: clientId, ...accessSid }, 'accesslobby-api', code.user), expires_in: options.expiresIn ?? 600 });
@@ -74,6 +79,17 @@ export async function notesFixture(options = {}) {
       }
       const { payload } = await jwtVerify((request.headers.authorization || '').replace(/^Bearer /, ''), publicKey, { issuer, audience: 'accesslobby-api' });
       if (!people[payload.sub]) return json(response, {}, 401);
+      if (path.pathname === '/v1/session/end' && options.sessionEndRedirect) {
+        response.writeHead(307, { location: options.sessionEndRedirect });
+        return response.end();
+      }
+      if (path.pathname === '/v1/session/end' && pausedSessionEnd) {
+        const pause = pausedSessionEnd;
+        pausedSessionEnd = undefined;
+        pause.entered();
+        await pause.untilReleased;
+        return json(response, { contract: 'accesslobby.browser-session.v0.1', ended: true });
+      }
       if (path.pathname === '/v1/me') {
         identityRequests++;
         const requestedReceipt = request.headers['x-accesslobby-session-receipt'] === '1';
@@ -159,13 +175,23 @@ export async function notesFixture(options = {}) {
       pausedEntry = { check, entered, untilReleased };
       return { whenEntered, release };
     },
+    pauseSessionEnd() {
+      let entered, release;
+      const whenEntered = new Promise(resolve => { entered = resolve; });
+      const untilReleased = new Promise(resolve => { release = resolve; });
+      pausedSessionEnd = { entered, untilReleased };
+      return { whenEntered, release };
+    },
     logoutToken: user => jwt({ sid: `fixture-${user}`, jti: randomUUID(), events: { [BACKCHANNEL_EVENT]: {} } }, clientId, user),
-    async callback(user) {
+    async beginCallback(user) {
       const start = await fetch(`${origin}/login`, { redirect: 'manual' });
       const authorization = new URL(start.headers.get('location')); authorization.searchParams.set('fixture_user', user);
       const authorized = await fetch(authorization, { redirect: 'manual' });
-      const callback = await fetch(authorized.headers.get('location'), { redirect: 'manual', headers: { cookie: start.headers.getSetCookie()[0].split(';')[0] } });
-      return callback;
+      return { url: authorized.headers.get('location'), cookie: start.headers.getSetCookie()[0].split(';')[0] };
+    },
+    async callback(user) {
+      const pending = await this.beginCallback(user);
+      return fetch(pending.url, { redirect: 'manual', headers: { cookie: pending.cookie } });
     },
     async login(user) {
       const callback = await this.callback(user);

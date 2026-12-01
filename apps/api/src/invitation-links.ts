@@ -86,6 +86,7 @@ export class InvitationLinksStore {
       // In particular, an event-table wait must not commit a response made with
       // authentication that ended during the write. Throwing rolls it all back.
       await lockSelfServicePerson(db, personId, actor);
+      if (row.expires_at.getTime() <= Date.now()) return fail(404, 'invitation_not_found');
       return { organizationId: row.organization_id, accepted: accept };
     });
   }

@@ -63,7 +63,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
         <p>Use exact HTTPS URLs. WordPress callback and logout actions must share one wp-login.php path.</p>
         <label htmlFor="lifecycle-visibility">Visibility</label><select id="lifecycle-visibility" name="visibility" defaultValue={app.visibility}><option value="discoverable">Discoverable</option><option value="hidden">Hidden</option></select>
         <label htmlFor="lifecycle-admission">Entry policy</label><select id="lifecycle-admission" name="admission" defaultValue={app.admission}><option value="grant_required">Requires a grant</option><option value="authenticated_open">Open to authenticated people</option></select>
-        <label htmlFor="lifecycle-reference">Change reference</label><input id="lifecycle-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:/-]{4,120}" autoCapitalize="none" spellCheck={false} aria-describedby="lifecycle-reference-help" />
+        <label htmlFor="lifecycle-reference">Change reference</label><input id="lifecycle-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:\/\-]{4,120}" autoCapitalize="none" spellCheck={false} aria-describedby="lifecycle-reference-help" />
         <small id="lifecycle-reference-help">Issue/change reference. No credentials or personal data.</small>
         <button className="button button-primary" type="submit" data-confirm="Save these request changes? Current domain proof and review will be invalidated.">Save request changes</button>
       </ActionForm>
@@ -74,7 +74,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
       <p>{app.status === 'cancelled' ? 'Needs new domain verification and review. Up to ten requests can be pending.' : 'Frees a pending-request slot. Application IDs, review history and local app accounts are kept.'}</p>
       <ActionForm className="context-form" action="/apps/action" method="post" pendingLabel="Recording request action…">
         {hidden}<input type="hidden" name="intent" value={app.status === 'cancelled' ? 'resubmit' : 'cancel'} />
-        <label htmlFor="lifecycle-state-reference">Action reference</label><input id="lifecycle-state-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:/-]{4,120}" autoCapitalize="none" spellCheck={false} />
+        <label htmlFor="lifecycle-state-reference">Action reference</label><input id="lifecycle-state-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:\/\-]{4,120}" autoCapitalize="none" spellCheck={false} />
         <button className={`button ${app.status === 'cancelled' ? 'button-primary' : 'button-danger'}`} type="submit"
           data-confirm={app.status === 'cancelled' ? 'Resubmit this application for fresh proof and review?' : 'Cancel this inactive request? Its identity and history will be retained.'}>{app.status === 'cancelled' ? 'Resubmit for review' : 'Cancel request'}</button>
       </ActionForm>

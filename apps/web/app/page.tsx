@@ -19,21 +19,21 @@ const errors: Record<string, { title: string; description: string }> = {
 async function EntryActions({ compact = false }: { compact?: boolean }) {
   const identity = await landingIdentity();
   if (identity.state === 'ready') return <Link className="button button-primary" href="/account">Open your account <span aria-hidden="true">↗</span></Link>;
-  return <><Link className={`button button-primary ${compact ? 'button-compact' : ''}`} href="/auth/login">Sign in <span aria-hidden="true">→</span></Link>
-    {!compact && isPublicRegistrationEnabled() && <Link className="button button-secondary" href="/auth/login?intent=register">Create account</Link>}</>;
+  return <><a className={`button button-primary ${compact ? 'button-compact' : ''}`} href="/auth/login">Sign in <span aria-hidden="true">→</span></a>
+    {!compact && isPublicRegistrationEnabled() && <a className="button button-secondary" href="/auth/login?intent=register">Create account</a>}</>;
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const notice = error ? errors[error] : undefined;
-  return <PublicShell action={<Suspense fallback={<Link className="button button-primary button-compact" href="/auth/login">Sign in</Link>}><EntryActions compact /></Suspense>}>
+  return <PublicShell action={<Suspense fallback={<a className="button button-primary button-compact" href="/auth/login">Sign in</a>}><EntryActions compact /></Suspense>}>
     {notice && <div className="public-alert" role="alert"><AvailabilityPanel {...notice} /></div>}
     <section className="public-hero">
       <div className="hero-copy">
         <p className="eyebrow"><span className="eyebrow-dot" aria-hidden="true" /> Welcome to AccessLobby</p>
         <h1 aria-label="Your identity. Your apps. One sign-in.">Your identity.<br />Your apps.<br /><span>One sign-in.</span></h1>
         <p className="hero-lede">Sign in to supported apps with one lasting identity.</p>
-        <div className="hero-actions"><Suspense fallback={<Link className="button button-primary" href="/auth/login">Sign in →</Link>}><EntryActions /></Suspense></div>
+        <div className="hero-actions"><Suspense fallback={<a className="button button-primary" href="/auth/login">Sign in →</a>}><EntryActions /></Suspense></div>
         <p className="hero-note">{isPublicRegistrationEnabled() ? 'New to AccessLobby? Create an account to get started.' : 'Access is currently by invitation.'}</p>
       </div>
       <div className="product-illustration" role="img" aria-label="Illustration: one AccessLobby identity connects to supported apps, each with its own account and permissions.">

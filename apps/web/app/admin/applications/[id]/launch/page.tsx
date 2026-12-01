@@ -42,7 +42,7 @@ export default async function ApplicationLaunch({ params, searchParams }: {
               <input id="launch-url" type="url" name="launchUrl" defaultValue={launch.launchUrl ?? ''} maxLength={2048} autoCapitalize="none" spellCheck={false} aria-describedby="launch-url-help" />
               <small id="launch-url-help">Use an HTTPS page on {new URL(app.redirectUri).origin}, without a query or fragment. Leave blank to remove the link.</small>
               <label htmlFor="launch-reference">Change reference</label>
-              <input id="launch-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:/-]{4,120}" autoCapitalize="none" spellCheck={false} />
+              <input id="launch-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:\/\-]{4,120}" autoCapitalize="none" spellCheck={false} />
               <button className="button button-primary" type="submit" data-confirm={`Save the reviewed launch link for ${app.name}?`}>Save launch link</button>
             </ActionForm>}
         <details className="information-details"><summary>Link and access</summary><p>The link appears only where discovery and entry rules already allow it. App roles and sign-in settings are managed separately. Keep credentials out of the URL and change reference.</p></details>

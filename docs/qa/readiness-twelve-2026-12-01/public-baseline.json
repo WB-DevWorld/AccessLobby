@@ -1,0 +1,36 @@
+{
+  "contract": "accesslobby.public-baseline.v1",
+  "observations": [
+    {
+      "role": "web",
+      "observedAtUtc": "2026-12-01T11:30:12Z",
+      "httpStatus": 200
+    },
+    {
+      "role": "api-live",
+      "observedAtUtc": "2026-12-01T11:30:12Z",
+      "httpStatus": 200,
+      "status": "ok",
+      "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+    },
+    {
+      "role": "api-ready",
+      "observedAtUtc": "2026-12-01T11:30:12Z",
+      "httpStatus": 200,
+      "status": "ready",
+      "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+    },
+    {
+      "role": "issuer-discovery",
+      "observedAtUtc": "2026-12-01T11:30:12Z",
+      "httpStatus": 200,
+      "issuer": "https://iam.accesslobby.realjanelove.com/realms/accesslobby-first-party"
+    }
+  ],
+  "privateRuntimePinsObserved": false,
+  "privateEngineObserved": false,
+  "sshRetested": false,
+  "smtpAttempted": false,
+  "liveChanges": false,
+  "productionReady": false
+}

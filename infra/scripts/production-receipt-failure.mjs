@@ -340,11 +340,17 @@ export async function runProductionReceiptFailure({ browser, check, noPrivateVal
       const local = await shared.context.request.post(referenceOrigin + '/logout', { maxRedirects: 0,
         headers: { origin: referenceOrigin }, form: { scope: 'current' } });
       assert.equal(local.status(), 303);
-      assert(!(await shared.context.cookies(referenceOrigin)).some(cookie => cookie.name === 'ref-session'));
+      // Logout retires the captured server handle. A late Set-Cookie deletion
+      // could erase a newer callback, so prove denial using the real retained
+      // browser cookie instead of requiring its physical removal.
+      assert(!local.headersArray().some(header => header.name.toLowerCase() === 'set-cookie'));
+      assert.equal((await shared.context.cookies(referenceOrigin)).find(cookie => cookie.name === 'ref-session')?.value, before.value);
+      assert.equal((await shared.context.request.get(referenceOrigin + '/private', { maxRedirects: 0 })).status(), 401);
       assert((await shared.context.cookies(issuer)).some(cookie => cookie.name === 'round5-local-iam'));
       assert.equal((await shared.context.request.get(webOrigin + '/account', { maxRedirects: 0 })).status(), 200);
       assert.equal((await fetch(referenceOrigin + '/private', { headers: { cookie: 'ref-session=' + before.value } })).status, 401);
       const after = await loginReference(shared); assert(after.value !== before.value);
+      assert.equal((await shared.context.request.get(referenceOrigin + '/private', { maxRedirects: 0 })).status(), 200);
       const logoutToken = async (sid, audience = referenceClient) => {
         secrets.add(sid);
         const token = await new SignJWT({ sid, sub: actors.shared.subject, jti: randomUUID(),

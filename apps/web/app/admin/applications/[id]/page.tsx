@@ -86,7 +86,7 @@ export default async function AdminApplication({ params, searchParams }: {
             <input type="hidden" name="intent" value="review" /><input type="hidden" name="applicationId" value={app.id} />
             <input type="hidden" name="configurationHash" value={app.configurationHash} />
             <label htmlFor="review-reference">Review reference</label>
-            <input id="review-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:/-]{4,120}" aria-describedby="review-reference-help" autoCapitalize="none" spellCheck={false} />
+            <input id="review-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:\/\-]{4,120}" aria-describedby="review-reference-help" autoCapitalize="none" spellCheck={false} />
             <small id="review-reference-help">Use a review reference; no credentials or personal information.</small>
             {!app.originVerifiedAt && <p className="context-alert">The app owner must verify the callback domain before approval. You can still reject this request.</p>}
             <div className="context-actions">

@@ -36,6 +36,12 @@ Do not overlay it onto an older distribution. Only amd64 inputs are locked.
 install_jre.py verifies archive size, hash, platform, version, member budgets,
 paths and links before atomic installation. install-jre.sh is the minimal Docker
 installer for that same already inspected, immutable vendor archive.
+Link validation also checks the actual filesystem target and output ancestry:
+a directory alias followed by `..` cannot turn a lexically internal target
+into an escaping installed link. Chained target/output ancestors refuse;
+direct internal symbolic and hard links remain supported. The
+[local parser review](../source-build/round12-parser-review.json) records the
+owned-fixture reproduction and component limits, without changing vendor pins.
 RuntimeFence checks that separate JVM's version, default public CA bundle,
 distrusted roots, UTF-8 and actual RSA/AES/HMAC operation. verify-runtime.sh adds
 the final UID, data, scripts, tool and library checks. It suppresses Java stderr,

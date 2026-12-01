@@ -51,7 +51,7 @@ export default async function AdminPerson({ params, searchParams }: {
                 <input type="hidden" name="intent" value="change-status" /><input type="hidden" name="personId" value={person.id} />
                 <input type="hidden" name="expectedVersion" value={person.statusVersion} />
                 <label htmlFor="person-change-reference">Change reference</label>
-                <input id="person-change-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:/-]{4,120}" autoCapitalize="none" spellCheck={false} aria-describedby="person-change-help" />
+                <input id="person-change-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:\/\-]{4,120}" autoCapitalize="none" spellCheck={false} aria-describedby="person-change-help" />
                 <small id="person-change-help">Use a change reference; no credentials or personal information.</small>
                 {person.status === 'active' ? <button className="button button-danger" type="submit" name="status" value="suspended"
                   data-confirm="Suspend this person? Current AccessLobby access and peer-session receipts will end. Their existing information is retained.">Suspend person</button> :

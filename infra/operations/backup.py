@@ -81,14 +81,21 @@ def encrypt_archive(config, source, encrypted):
         certificate_bytes = stream.read(65537)
     if len(certificate_bytes) > 65536 or b'PRIVATE KEY' in certificate_bytes:
         raise OpsError('public_encryption_certificate_required')
-    run_tool([config['tools']['openssl'], 'x509', '-in', str(certificate), '-checkend', '604800', '-noout'], timeout=10)
-    description = run_tool([config['tools']['openssl'], 'x509', '-in', str(certificate), '-text', '-noout'], timeout=10).decode()
-    key = re.search(r'Public Key Algorithm: rsaEncryption\s+Public-Key: \((\d+) bit\)', description)
-    if not key or not 3072 <= int(key[1]) <= 8192:
-        raise OpsError('rsa_3072_to_8192_recipient_required')
-    run_tool([config['tools']['openssl'], 'cms', '-encrypt', '-binary', '-aes-256-gcm', '-outform', 'DER',
-              '-in', str(source), '-out', str(encrypted), '-recip', str(certificate),
-              '-keyopt', 'rsa_padding_mode:oaep', '-keyopt', 'rsa_oaep_md:sha256'], timeout=900)
+    # Rotation of the configured public certificate must not change the key
+    # after validation or disagree with the recipient fingerprint in the receipt.
+    work = secure_path(encrypted.parent, directory=True)
+    with tempfile.NamedTemporaryFile(prefix='recipient-', dir=work) as snapshot:
+        snapshot.write(certificate_bytes)
+        snapshot.flush()
+        certificate = Path(snapshot.name)
+        run_tool([config['tools']['openssl'], 'x509', '-in', str(certificate), '-checkend', '604800', '-noout'], timeout=10)
+        description = run_tool([config['tools']['openssl'], 'x509', '-in', str(certificate), '-text', '-noout'], timeout=10).decode()
+        key = re.search(r'Public Key Algorithm: rsaEncryption\s+Public-Key: \((\d+) bit\)', description)
+        if not key or not 3072 <= int(key[1]) <= 8192:
+            raise OpsError('rsa_3072_to_8192_recipient_required')
+        run_tool([config['tools']['openssl'], 'cms', '-encrypt', '-binary', '-aes-256-gcm', '-outform', 'DER',
+                  '-in', str(source), '-out', str(encrypted), '-recip', str(certificate),
+                  '-keyopt', 'rsa_padding_mode:oaep', '-keyopt', 'rsa_oaep_md:sha256'], timeout=900)
     run_tool([config['tools']['openssl'], 'cms', '-cmsout', '-noout', '-inform', 'DER', '-in', str(encrypted)], timeout=30)
     with open(encrypted, 'rb') as stream:
         header = stream.read(4096)

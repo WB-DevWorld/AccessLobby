@@ -183,6 +183,12 @@ python3 infra/keycloak/source-build/verify_distribution.py \
 
 Verification requires one runtime Guava JAR with the exact fixed metadata and
 bytes, the upstream license, and zero packaged test-only failureaccess helpers.
+The complete distribution inventory must contain only regular files and
+directories. TAR symbolic/hard links and special entries, and nonregular ZIP
+entries, refuse: otherwise a linked `.jar` could hide forbidden classes in a
+payload whose own name does not end in `.jar`. The
+[local parser review](round12-parser-review.json) records this regression and
+the separate JRE link-resolution correction.
 It never modifies the distribution and does not replace the complete image
 vulnerability scan or runtime acceptance. The helper hash is recorded only as
 managedTestFailureaccessSha256 after the actual tests-enabled Maven build.

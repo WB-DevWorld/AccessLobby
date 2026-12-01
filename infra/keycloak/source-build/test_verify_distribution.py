@@ -2,6 +2,7 @@ import hashlib
 import importlib.util
 import io
 from pathlib import Path
+import stat
 import tempfile
 import tarfile
 import unittest
@@ -50,7 +51,7 @@ class DistributionBoundaryTests(unittest.TestCase):
                             item.type = tarfile.DIRTYPE
                             output.addfile(item)
                     for name, content in members:
-                        item = tarfile.TarInfo(name)
+                        item = name if isinstance(name, tarfile.TarInfo) else tarfile.TarInfo(name)
                         item.size = len(content)
                         output.addfile(item, io.BytesIO(content))
             pins = {"source": {"licenseSha256": hashlib.sha256(b"license fixture").hexdigest()}, "runtimeDependencies": [{
@@ -148,6 +149,34 @@ class DistributionBoundaryTests(unittest.TestCase):
                             {"guava.jar": good}, good, archive_format=archive_format,
                             extra_members=[("keycloak/providers/renamed.jar", jar(None, classes=[class_name]))],
                         )
+
+    def test_tar_links_cannot_hide_a_runtime_jar_under_a_non_jar_payload(self):
+        good = jar("33.7.2-jre")
+        hidden = jar(None, classes=["com/google/common/util/concurrent/internal/InternalFutureFailureAccess.class"])
+        for archive_format in ["tar", "tar.gz"]:
+            for kind, target in [(tarfile.LNKTYPE, "keycloak/data/helper.payload"),
+                                 (tarfile.SYMTYPE, "../data/helper.payload")]:
+                with self.subTest(archive_format=archive_format, kind=kind):
+                    link = tarfile.TarInfo("keycloak/providers/hidden.jar")
+                    link.type, link.linkname = kind, target
+                    with self.assertRaisesRegex(ValueError, "archive_member_type_refused"):
+                        self.run_inspection({"guava.jar": good}, good, archive_format=archive_format,
+                                            extra_members=[("keycloak/data/helper.payload", hidden), (link, b"")])
+
+    def test_special_tar_and_zip_members_cannot_receive_complete_inventory_proof(self):
+        good = jar("33.7.2-jre")
+        for archive_format in ["tar", "tar.gz", "zip"]:
+            with self.subTest(archive_format=archive_format):
+                if archive_format == "zip":
+                    member = zipfile.ZipInfo("keycloak/providers/alias")
+                    member.create_system = 3
+                    member.external_attr = (stat.S_IFLNK | 0o777) << 16
+                else:
+                    member = tarfile.TarInfo("keycloak/providers/alias")
+                    member.type = tarfile.FIFOTYPE
+                with self.assertRaisesRegex(ValueError, "archive_member_type_refused"):
+                    self.run_inspection({"guava.jar": good}, good, archive_format=archive_format,
+                                        extra_members=[(member, b"")])
 
     def test_missing_license_is_refused(self):
         good = jar("33.7.2-jre")
