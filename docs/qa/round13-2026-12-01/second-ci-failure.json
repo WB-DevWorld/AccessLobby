@@ -1,0 +1,15 @@
+{
+  "contract": "accesslobby.round13-second-native-failure.v1",
+  "candidateHead": "494c51c7155fba17fc4f1838422fc206f222be4f",
+  "candidateTree": "b3dfdcaae9fa677e09c6583dc88fc800fb6014a6",
+  "wordpressRun": 46685716803,
+  "failedJob": 142779015380,
+  "observedFailure": "HTTP public home cannot weaken HTTPS callback and destination policy",
+  "siteBaseContext": "explicit HTTPS --url",
+  "nativeFailingStep": "integration.php via qualify.py316",
+  "allThreePhpUnitAndAnalyzerJobs": "PASS",
+  "representativeHttps": "PASS",
+  "diagnosis": "The explicit HTTPS CLI request context makes an old HTTP-only negative control implicit setup invalid. The refusal assertion remains mandatory; its HTTP context must be explicit.",
+  "fullNativeAcceptance": false,
+  "liveChanges": false
+}

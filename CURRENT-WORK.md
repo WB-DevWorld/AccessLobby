@@ -1,3 +1,12 @@
+## PR106explicit HTTP negative-fixture context
+
+The native analyzers/unit jobs pass after the reviewed clock annotation. The
+next native failure is preserved: an HTTP-home negative control inherited the
+new HTTPS CLI request context. That case now explicitly projects HTTP, asserts
+its HTTP-home/HTTPS-callback preconditions, preserves refusal and restores state
+in finally. No production runtime behavior or validation assertion is weakened.
+Fresh exact-head qualification remains pending; no live change occurred.
+
 ## PR106WordPress qualification follow-up
 
 Original native/archive and analyzer failures on2e9f5c5are preserved in the

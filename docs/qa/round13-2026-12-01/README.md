@@ -63,3 +63,14 @@ pass. Native setup/lifecycle CLI commands now bind each exact HTTPS --url,
 including the subdirectory, while retaining inventory equality. Actual fresh
 native CI remains required. The previously passing API/web/consumer source
 trees are unchanged by this WordPress-only follow-up.
+
+
+The [second native failure](second-ci-failure.json) is retained at494c51c5:
+all three native analyzer/unit jobs now pass, while the global HTTPS context
+exposed an HTTP-only negative control that relied on the former implicit CLI
+state. The [reviewed fixture correction](wordpress-http-negative-context.json)
+explicitly projects HTTP for that one negative case, asserts HTTP-home/HTTPS-
+callback preconditions, keeps the original refusal assertion and restores both
+the filter and option in finally. Production runtime code is unchanged. All14
+native PHP boundary controls remain green; the fresh full native matrix is
+still required rather than inferred from these local results.
