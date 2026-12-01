@@ -28,6 +28,19 @@ final class Reconciler {
 		);
 	}
 
+	private function receipt_current( array $peer, int $started, ?int $observed = null ): bool {
+		$now = $observed ?? time();
+		return $now >= $started && is_int( $peer['expiresAt'] ?? null ) && $peer['expiresAt'] > $now;
+	}
+
+	private function within_grace( array $data, array $peer, int $started ): bool {
+		$now     = time();
+		$checked = $data['last_checked'] ?? null;
+		$attempt = $data['last_attempt'] ?? null;
+		return $this->receipt_current( $peer, $started, $now ) && is_int( $checked ) && is_int( $attempt ) &&
+			$checked <= $now && $attempt <= $now && $now - $checked < 90;
+	}
+
 	public function current_user( mixed $user ): mixed {
 		if ( ! is_int( $user ) || $user <= 0 || self::$checking || ( defined( 'WP_CLI' ) && WP_CLI ) ||
 			wp_doing_cron() || did_action( 'application_password_did_authenticate' ) ) {
@@ -59,20 +72,29 @@ final class Reconciler {
 				! is_string( $peer['receipt'] ?? null ) || ! preg_match( '/^[A-Za-z0-9_-]{43}$/D', $peer['receipt'] ) ) {
 				return $this->retire( $user, $token );
 			}
-			$now = time();
-			$age = $now - (int) ( $data['last_checked'] ?? 0 );
-			if ( $age < 30 || $now - (int) ( $data['last_attempt'] ?? 0 ) < 15 ) {
-				return time() - (int) ( $data['last_checked'] ?? 0 ) <= 90 ? $user : 0;
+			$now     = time();
+			$checked = $data['last_checked'] ?? null;
+			$attempt = $data['last_attempt'] ?? null;
+			if ( ! is_int( $checked ) || ! is_int( $attempt ) || $checked > $now || $attempt > $now ||
+				! $this->receipt_current( $peer, $now ) ) {
+				return 0;
+			}
+			$age = $now - $checked;
+			if ( $age < 30 || $now - $attempt < 15 ) {
+				return $this->within_grace( $data, $peer, $now ) ? $user : 0;
 			}
 			$data['last_attempt'] = $now;
-			if ( ! $this->store->update_session_private( $key, $data ) ) {
+			if ( ! $this->store->update_session_private( $key, $data ) || ! $this->receipt_current( $peer, $now ) ) {
 				return 0;
 			}
 			try {
 				$result = $this->request( $c, $peer['receipt'], 'status' );
 			} catch ( \Throwable $error ) {
 				// A short explicit grace never extends the cookie/token expiry; then protected access fails closed.
-				return time() - (int) ( $data['last_checked'] ?? 0 ) <= 90 ? $user : 0;
+				return $this->within_grace( $data, $peer, $now ) ? $user : 0;
+			}
+			if ( ! $this->receipt_current( $peer, $now ) ) {
+				return 0;
 			}
 			if ( 401 === $result['status'] && 'invalid_peer_session' === ( $result['data']['error'] ?? '' ) ) {
 				return $this->retire( $user, $token );
@@ -80,13 +102,13 @@ final class Reconciler {
 			$body = $result['data'];
 			if ( 200 !== $result['status'] || 'accesslobby.peer-session.v0.1' !== ( $body['contract'] ?? null ) ||
 				! is_bool( $body['active'] ?? null ) ) {
-				return time() - (int) ( $data['last_checked'] ?? 0 ) <= 90 ? $user : 0;
+				return $this->within_grace( $data, $peer, $now ) ? $user : 0;
 			}
 			if ( ! $body['active'] ) {
 				return $this->retire( $user, $token );
 			}
 			$data['last_checked'] = $now;
-			return $this->store->update_session_private( $key, $data ) ? $user : 0;
+			return $this->store->update_session_private( $key, $data ) && $this->receipt_current( $peer, $now ) ? $user : 0;
 		} catch ( \Throwable $error ) {
 			return 0;
 		} finally {

@@ -113,7 +113,15 @@ const formBody = async (request, limit = 1024) => {
   return new URLSearchParams(Buffer.concat(chunks).toString());
 };
 async function checkSession(response, store, id, session) {
-  const result = await peerSessions.check(store, id, session);
+  const expireSetup = () => {
+    if (store !== pendingAccounts || Number.isFinite(session?.setupExpires) && session.setupExpires > Date.now()) return false;
+    if (store.get(id) === session) store.delete(id);
+    return true;
+  };
+  let result = expireSetup() ? 'ended' : await peerSessions.check(store, id, session);
+  // Pending account choice has its own short window. Waiting on admission or a
+  // receipt must not extend it to the independent authentication lifetime.
+  if (expireSetup()) result = 'ended';
   if (result === 'active') return true;
   const unavailable = result === 'unavailable';
   // Do not clear a browser cookie here: an older in-flight request may finish
@@ -203,7 +211,7 @@ async function handle(request, response) {
   const legacy = legacySessions.get(jar[legacyName]);
   const activeLegacy = legacy && legacy.expires > Date.now() ? legacy : null;
   const pending = pendingAccounts.get(jar[pendingName]);
-  const activePending = pending && pending.expires > Date.now() ? pending : null;
+  const activePending = pending && pending.expires > Date.now() && pending.setupExpires > Date.now() ? pending : null;
 
   if (path.pathname === '/legacy-login' && request.method === 'POST') {
     if (!process.env.LEGACY_TEST_USERNAME || !process.env.LEGACY_TEST_PASSWORD_SCRYPT) {
@@ -277,6 +285,7 @@ async function handle(request, response) {
     const body = new URLSearchParams({ grant_type: 'authorization_code', client_id: clientId, redirect_uri: callback,
       code: path.searchParams.get('code'), code_verifier: pendingFlow.verifier });
     const tokenResponse = await fetch(doc.token_endpoint, { method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(5000) });
+    const tokenReceivedAt = Date.now();
     if (!tokenResponse.ok) throw new Error('Token exchange rejected');
     const tokens = await tokenResponse.json();
     if (!tokens.id_token || !tokens.access_token) throw new Error('Missing tokens');
@@ -311,7 +320,9 @@ async function handle(request, response) {
     if (peerSession && (typeof access.sid !== 'string' || !access.sid || access.sid !== identity.sid)) {
       throw new Error('Receipt token session rejected');
     }
-    const localExpires = Date.now() + Math.min(3600, tokens.expires_in || 3600) * 1000;
+    // Token/JWKS/API work consumes the response's lifetime; neither a legacy
+    // identity reply nor account choice may extend the signed access expiry.
+    const localExpires = Math.min(tokenReceivedAt + Math.min(3600, tokens.expires_in || 3600) * 1000, access.exp * 1000);
     const authenticated = {
       personId: result.person.id,
       issuer,
@@ -342,7 +353,8 @@ async function handle(request, response) {
       localUserId = links.find(issuer, identity.sub, result.person.id);
       if (!localUserId) {
         const pendingId = random();
-        pendingAccounts.set(pendingId, authenticated);
+        pendingAccounts.set(pendingId, { ...authenticated,
+          setupExpires: Math.min(authenticated.expires, Date.now() + 300000) });
         return redirect(response, '/account-choice', [cookie(flowName, '', 0), cookie(pendingName, pendingId, 300)]);
       }
     }

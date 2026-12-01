@@ -48,7 +48,7 @@ const notices: Record<string, string> = {
   application_grants_unavailable: 'Grants can be managed only for an active, grant-required application.',
   grant_not_found: 'There is no active grant for that person.',
   invalid_expiry: 'Use a future UTC date such as 2027-01-01T18:30:00Z, or leave expiry blank.',
-  identity_unavailable: 'The identity service is unavailable. Please try again.'
+  identity_unavailable: 'The result could not be confirmed. Check the current request before trying again.'
 };
 
 export default async function AppsPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {

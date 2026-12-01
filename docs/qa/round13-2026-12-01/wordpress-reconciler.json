@@ -1,0 +1,266 @@
+{
+  "contract": "accesslobby.wordpress-reconciliation-boundaries.v1",
+  "base": "ad84a9474e74671cb464751e23993d1abb7c954e",
+  "startedAt": "2026-12-01T15:39:04Z",
+  "completedAt": "2026-12-01T15:39:46Z",
+  "php": "8.4.27",
+  "originalSha256": "10927bbf4f4569e5fa70b05bea7791febace006b9ddea832e5206366f884bffa",
+  "correctedSha256": "dd54ee530b67dd11ba05aee4a7025e90af8dd48a95adb9b2d5b2c57f22417008",
+  "before": [
+    {
+      "exit": 0,
+      "case": "recent",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "exit": 0,
+      "case": "valid_status",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "exit": 0,
+      "case": "legacy",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "exit": 1,
+      "case": "expired_recent",
+      "expectedUser": 0,
+      "actualUser": 7,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": false
+    },
+    {
+      "exit": 1,
+      "case": "expired_throttled",
+      "expectedUser": 0,
+      "actualUser": 7,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": false
+    },
+    {
+      "exit": 1,
+      "case": "clock_rewound",
+      "expectedUser": 0,
+      "actualUser": 7,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": false
+    },
+    {
+      "exit": 1,
+      "case": "attempt_in_future",
+      "expectedUser": 0,
+      "actualUser": 7,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": false
+    },
+    {
+      "exit": 0,
+      "case": "grace_89",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "exit": 1,
+      "case": "grace_90",
+      "expectedUser": 0,
+      "actualUser": 7,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": false
+    },
+    {
+      "exit": 0,
+      "case": "grace_91",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "exit": 1,
+      "case": "expires_during_status",
+      "expectedUser": 0,
+      "actualUser": 7,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": false
+    },
+    {
+      "exit": 1,
+      "case": "expires_during_failed_status",
+      "expectedUser": 0,
+      "actualUser": 7,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": false
+    },
+    {
+      "exit": 1,
+      "case": "expires_during_final_write",
+      "expectedUser": 0,
+      "actualUser": 7,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": false
+    },
+    {
+      "exit": 1,
+      "case": "clock_rewinds_during_status",
+      "expectedUser": 0,
+      "actualUser": 7,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": false
+    }
+  ],
+  "after": [
+    {
+      "exit": 0,
+      "case": "recent",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "exit": 0,
+      "case": "valid_status",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "exit": 0,
+      "case": "legacy",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "exit": 0,
+      "case": "expired_recent",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "exit": 0,
+      "case": "expired_throttled",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "exit": 0,
+      "case": "clock_rewound",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "exit": 0,
+      "case": "attempt_in_future",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "exit": 0,
+      "case": "grace_89",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "exit": 0,
+      "case": "grace_90",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "exit": 0,
+      "case": "grace_91",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "exit": 0,
+      "case": "expires_during_status",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "exit": 0,
+      "case": "expires_during_failed_status",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "exit": 0,
+      "case": "expires_during_final_write",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "exit": 0,
+      "case": "clock_rewinds_during_status",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    }
+  ],
+  "scope": "actual Reconciler/Store/Http/crypto in owned native PHP process; WP/database/HTTP boundary doubles; not a live WordPress installation"
+}

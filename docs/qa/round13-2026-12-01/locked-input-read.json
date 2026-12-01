@@ -1,0 +1,30 @@
+{
+  "lane": 10,
+  "worker": "root",
+  "sourceBase": "ad84a9474e74671cb464751e23993d1abb7c954e",
+  "inputs": [
+    {
+      "path": "infra/keycloak/runtime/packages.lock.json",
+      "sha256": "4031833ac5a9d6ca00f0a0fead9821ea211e297774169a3165403ece9c1914ec",
+      "unchangedFromQualifiedBase": true
+    },
+    {
+      "path": "infra/keycloak/runtime/runtime-inputs.json",
+      "sha256": "2a29ca8bae68c820f626c9ed834aa1cd46a1a3eab2b33b64067007f84120ceaf",
+      "unchangedFromQualifiedBase": true
+    },
+    {
+      "path": "infra/keycloak/source-build/pins.json",
+      "sha256": "0ef1deadda4fcb6bdf08de26442dc6e2005f3934fe213a2a10ffd73555dc9262",
+      "unchangedFromQualifiedBase": true
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "sha256": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff",
+      "unchangedFromQualifiedBase": true
+    }
+  ],
+  "newPinOrAcquisitionPolicy": false,
+  "independentAgentCompleted": false,
+  "note": "Agent10 did not complete; root performs routine locked-input comparison and existing component controls. No new vulnerability or vendor compromise claim."
+}

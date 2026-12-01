@@ -1,0 +1,24 @@
+{
+  "contract": "accesslobby.mapper-review-closure.v1",
+  "finding": "simultaneous_custom_audience_field",
+  "disposition": "NO_CHANGE_NATIVE_PRECEDENCE_CONFIRMED",
+  "implementationCommit": "aa3690e6c2edad52f30b169478456b8f8824954d",
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/keycloak/keycloak/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/protocol/oidc/mappers/AudienceProtocolMapper.java",
+      "fileSha256": "706653e426b063601795c1047e6b0f61cf04f378da24569fbb6ab6ff2c25341a"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/keycloak/keycloak/26.7.4/services/src/main/java/org/keycloak/protocol/oidc/mappers/AudienceProtocolMapper.java",
+      "fileSha256": "9f7073832274c23bd6c5498e1fcc94ef9f44b7cfcb16cf11e467b31b9977c585"
+    }
+  ],
+  "observation": "Both native sources select included.client.audience when nonnull and use included.custom.audience only as its null fallback. Current matcher requires included.client.audience=accesslobby-api, so a simultaneous custom field is ignored and does not add another audience. The pinned newer source additionally refuses a missing or disabled included client without falling back.",
+  "pureMatcherCompatibilityControlPassed": true,
+  "nativeRuntimeTokenIssuancePerformed": false,
+  "newCodeCommit": null,
+  "liveChanges": false,
+  "activeStart": "2026-12-01T15:31:57Z",
+  "activeEnd": "2026-12-01T15:33:11Z",
+  "excludedWaitSeconds": 0
+}

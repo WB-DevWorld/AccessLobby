@@ -154,6 +154,18 @@ def deliver_alert(config, event):
         raise OpsError(code)
     receipt = {**event, 'delivery': 'pending', 'observedAt': timestamp(), 'smtpAcceptanceObserved': False,
                'inboxDeliveryVerified': False, 'humanResponseVerified': False}
+    age = None
+    if prior and prior.get('delivery') == 'smtp-accepted':
+        try:
+            age = (utc_now() - dt.datetime.fromisoformat(prior['deliveredAt'].replace('Z', '+00:00'))).total_seconds()
+        except (KeyError, TypeError, ValueError):
+            pass
+    if age is not None and 0 <= age < 3600:
+        # Preserve the earlier ACK in the first durable update. A stopped
+        # duplicate observation must never turn accepted back into pending.
+        receipt.update({'delivery': 'smtp-accepted', 'smtpAcceptanceObserved': True,
+                        'smtpAcceptedAt': prior.get('smtpAcceptedAt', prior['deliveredAt']),
+                        'deliveredAt': prior['deliveredAt']})
     atomic_json(destination, receipt)
     if not smtp or smtp.get('enabled') is not True:
         return 'local-outbox-only'
@@ -164,16 +176,7 @@ def deliver_alert(config, event):
         address = smtp[key]
         if not isinstance(address, str) or parseaddr(address)[1] != address or not re.fullmatch(r'[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+', address):
             raise OpsError('invalid_alert_address')
-    age = None
-    if prior and prior.get('delivery') == 'smtp-accepted':
-        try:
-            age = (utc_now() - dt.datetime.fromisoformat(prior['deliveredAt'].replace('Z', '+00:00'))).total_seconds()
-        except (KeyError, TypeError, ValueError):
-            pass
     if age is not None and 0 <= age < 3600:
-        atomic_json(destination, {**receipt, 'delivery': 'smtp-accepted', 'smtpAcceptanceObserved': True,
-                                  'smtpAcceptedAt': prior.get('smtpAcceptedAt', prior['deliveredAt']),
-                                  'deliveredAt': prior['deliveredAt']})
         return 'smtp-accepted-deduplicated'
     secret = read_private(smtp['password_file'], 4096).decode().rstrip('\n')
     if not secret or '\r' in secret or '\n' in secret or not isinstance(smtp['username'], str) or re.search(r'[\r\n\x00]', smtp['username']):

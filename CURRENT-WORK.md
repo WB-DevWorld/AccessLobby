@@ -1,3 +1,30 @@
+## Twelve-lane round13source candidate — 1 December 2026
+
+Twelve work lanes are covered after PR104: nine corrected source and three
+verified existing controls, producing eleven material corrections. The
+[round record](docs/qa/round13-2026-12-01/README.md) binds actual source/tests and
+six independent scoped reviews. Root finished two incomplete agent lanes with
+explicit attribution rather than inventing agent completion.
+
+Integrated local checks pass: API248, web225, consumer69, operations78,
+scripts220, runtime39 and75source-build tests (one local Docker-only skip).
+Private-IAM author runs pass76Python/11Node; build/typecheck,15production UI
+and9joined receipt/outage groups pass. Native PHP8.4.27 reproduces9original
+WordPress failures and all14corrected cases pass. Native PHPunit/Keycloak/Docker
+and exact-head source/publication qualification remain required.
+
+New corrections cover client mapper ambiguity, current recorded sessions,
+truthful action acknowledgements, consumer setup/access lifetimes, SMTP receipt
+persistence, storage response completeness, WordPress receipt/clock bounds,
+private TLS-file ancestry, directory completion expiry and web bearer lifetime.
+No identity policy, migration, provider, schedule, grants or dependency pins changed.
+
+Cursor is reserved as agent13for protected existing-host work under the standing
+authorization; the private paste-ready prompt is provided separately. The prior
+qualifiedad84package is held for these corrections, with no new rollout/tool
+installation selected. Committedf724ec3 remains BLOCKED before SMTP; no message,
+operation ID or live outbox exists. Production remains NO_GO.
+
 ## Required receipt fixture follows captured-handle logout
 
 Initial PR10454b9 CI failed at the old requirement to delete the reference cookie.

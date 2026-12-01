@@ -17,7 +17,7 @@ const snapshot = (rows: ReceiptMetadata[]) => createHash('sha256').update(JSON.s
   .map(row => [row.handle, new Date(row.createdAt).toISOString(), new Date(row.expiresAt).toISOString()])
   .sort((a, b) => a[0]!.localeCompare(b[0]!)))).digest('hex');
 
-/** Inspection covers stored, unexpired receipt-backed app associations only.
+/** Inspection covers stored, unexpired, nonrevoked app associations only.
  * It does not enumerate all IAM sessions, devices or arbitrary local app cookies. */
 export class SessionInspectionStore {
   constructor(private readonly pool: Pool, private readonly operators: OperatorStore) {}
@@ -35,7 +35,9 @@ export class SessionInspectionStore {
         SELECT min(r.console_handle::text)::uuid AS handle,r.client_id,min(r.created_at) AS created_at,
           max(r.expires_at) AS expires_at,count(*)::int AS receipt_count,
           json_agg(json_build_object('handle',r.console_handle,'createdAt',r.created_at,'expiresAt',r.expires_at)) AS receipts
-        FROM peer_session_receipts r WHERE r.person_id=$1 AND r.expires_at>now()
+        FROM peer_session_receipts r WHERE r.person_id=$1 AND r.expires_at>clock_timestamp()
+          AND NOT EXISTS(SELECT 1 FROM revoked_oidc_sessions v
+            WHERE v.issuer=r.issuer AND v.sid=r.sid AND v.expires_at>clock_timestamp())
         GROUP BY r.issuer,r.sid,r.client_id
       ) SELECT s.*,a.name AS application_name FROM associations s LEFT JOIN applications a ON a.client_id=s.client_id
         WHERE ($2::uuid IS NULL OR s.handle>$2::uuid) ORDER BY s.handle LIMIT $3`,
@@ -94,12 +96,19 @@ export class SessionInspectionStore {
         return { contract: operatorContract, personId: target.toLowerCase(), handle: handle.toLowerCase(),
           ended: true as const, changed: false, receiptCount: prior.receipt_count };
       }
+      // A queued operator request cannot keep a receipt alive by its transaction
+      // start time or newly end a browser whose central logout already won.
+      // Recorded exact retries above retain their separate historical meaning.
       const anchor = await db.query<{ issuer: string; sid: string; client_id: string }>(`SELECT issuer,sid,client_id
-        FROM peer_session_receipts WHERE person_id=$1 AND console_handle=$2 AND expires_at>now()`, [target, handle]);
+        FROM peer_session_receipts WHERE person_id=$1 AND console_handle=$2 AND expires_at>clock_timestamp()
+          AND NOT EXISTS(SELECT 1 FROM revoked_oidc_sessions v WHERE v.issuer=peer_session_receipts.issuer
+            AND v.sid=peer_session_receipts.sid AND v.expires_at>clock_timestamp())`, [target, handle]);
       const key = anchor.rows[0];
       if (!key) return fail(404, 'app_session_not_found');
       const receipts = await db.query<{ console_handle: string; created_at: Date; expires_at: Date }>(`SELECT console_handle,created_at,expires_at
-        FROM peer_session_receipts WHERE person_id=$1 AND issuer=$2 AND sid=$3 AND client_id=$4 AND expires_at>now()
+        FROM peer_session_receipts WHERE person_id=$1 AND issuer=$2 AND sid=$3 AND client_id=$4 AND expires_at>clock_timestamp()
+          AND NOT EXISTS(SELECT 1 FROM revoked_oidc_sessions v WHERE v.issuer=peer_session_receipts.issuer
+            AND v.sid=peer_session_receipts.sid AND v.expires_at>clock_timestamp())
         ORDER BY console_handle FOR UPDATE`, [target, key.issuer, key.sid, key.client_id]);
       const state = snapshot(receipts.rows.map(row => ({ handle: row.console_handle, createdAt: row.created_at.toISOString(), expiresAt: row.expires_at.toISOString() })));
       if (state !== body.expectedState) return fail(409, 'app_session_snapshot_changed');

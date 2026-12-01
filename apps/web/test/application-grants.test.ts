@@ -150,7 +150,11 @@ test('ordinary native request/DNS/lifecycle forms still delegate through their e
   for (const entry of entries) {
     const response = await handleApplicationGrantAction(request(new URLSearchParams(entry)), origin, { hasSession: async () => true,
       api: async (path, init) => { calls.push({ path, init }); return entry.intent === 'cancel' ? Response.json({ contract: applicationLifecycleContract,
-        applicationId, status: 'cancelled', configurationHash: 'b'.repeat(64), changed: true }) : Response.json({ id: applicationId }); } });
+        applicationId, status: 'cancelled', configurationHash: 'b'.repeat(64), changed: true }) : entry.intent === 'request' ? Response.json({
+        id: applicationId, clientId: requestFields.clientId, name: requestFields.name, platform: 'web', visibility: requestFields.visibility,
+        admission: requestFields.admission, status: 'requested', backchannelLogoutUri: null,
+        originVerificationHost: '_accesslobby-verify.app.example.test', originVerificationValue: 'accesslobby-verify=' + 'p'.repeat(43),
+      }) : Response.json({ applicationId, originVerified: true, originVerificationHost: '_accesslobby-verify.app.example.test' }); } });
     assert.equal(response.status, 303);
     assert.equal(response.headers.get('location'), entry.intent === 'cancel' ? `${origin}/apps/manage/${applicationId}?notice=cancelled` : `${origin}/apps/manage?notice=${entry.intent === 'request' ? 'requested' : 'verified'}`);
   }

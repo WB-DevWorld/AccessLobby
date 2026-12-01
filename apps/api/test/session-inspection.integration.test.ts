@@ -6,6 +6,7 @@ import { OperatorError, OperatorStore } from '../src/operators.js';
 import { manageOperatorRole } from '../src/manage-operator.js';
 import { PeerSessions, PeerSessionError } from '../src/peer-sessions.js';
 import { SessionInspectionStore } from '../src/session-inspection.js';
+import { SessionRevocations } from '../src/logout.js';
 
 const enabled = { skip: !process.env.TEST_DATABASE_URL };
 const known = (code: string) => (error: unknown) => error instanceof OperatorError && error.code === code;
@@ -143,5 +144,89 @@ test('a protected-role grant in progress serializes ending and cleanup remains b
       SELECT gen_random_uuid(),$1,$2,repeat('a',64),'session-old-tombstone',1,now()-interval '31 days' FROM generate_series(1,105)`, [f.target, f.actor]);
     await f.store.end(f.actor, f.target, row.handle, { reference: 'session-bounded-cleanup', expectedState: row.expectedState });
     assert.equal((await f.pool.query("SELECT count(*)::int AS count FROM console_session_endings WHERE ended_at<now()-interval '30 days'")).rows[0].count, 5);
+  } finally { await f.close(); }
+});
+
+test('current operator session inspection omits a centrally ended browser and keeps an independent browser', enabled, async () => {
+  const f = await fixture();
+  try {
+    const ended = await f.peers.issue(f.tokenActor, f.target);
+    const control = await f.peers.issue({ ...f.tokenActor, sid: randomUUID(), client: 'independent-session' }, f.target);
+    assert.equal((await f.store.list(f.reader, f.target)).sessions.length, 2);
+    await new SessionRevocations(f.pool).revoke(f.issuer, f.sid, randomUUID());
+    assert.equal((await f.peers.status(ended.receipt, f.tokenActor.client)).active, false);
+    const page = await f.store.list(f.reader, f.target);
+    assert.deepEqual(page.sessions.map(row => row.clientId), ['independent-session']);
+    assert.equal((await f.peers.status(control.receipt, 'independent-session')).active, true);
+  } finally { await f.close(); }
+});
+
+test('a saved operator handle cannot record a new ending after the browser has centrally ended', enabled, async () => {
+  const f = await fixture();
+  try {
+    await f.peers.issue(f.tokenActor, f.target);
+    const row = (await f.store.list(f.actor, f.target)).sessions[0]!;
+    await new SessionRevocations(f.pool).revoke(f.issuer, f.sid, randomUUID());
+    await assert.rejects(f.store.end(f.actor, f.target, row.handle,
+      { reference: 'already-ended-browser', expectedState: row.expectedState }), known('app_session_not_found'));
+    assert.equal((await f.pool.query('SELECT count(*)::int AS count FROM console_session_endings')).rows[0].count, 0);
+    assert.equal((await f.pool.query("SELECT count(*)::int AS count FROM operator_audit_events WHERE action='person.app_session_ended'")).rows[0].count, 0);
+  } finally { await f.close(); }
+});
+
+// Observe a genuine PostgreSQL row-lock wait. No application clock is replaced;
+// the owned receipt simply reaches its real stored deadline while queued.
+async function whileOperatorBlocked<T>(f: Awaited<ReturnType<typeof fixture>>, deadline: Date, action: () => Promise<T>) {
+  const blocker = await f.pool.connect();
+  let operation: Promise<T> | undefined;
+  try {
+    await blocker.query('BEGIN');
+    const pid = (await blocker.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]!.pid;
+    await blocker.query('SELECT id FROM persons WHERE id=$1 FOR UPDATE', [f.actor]);
+    operation = action();
+    // Attach a rejection observer while the caller is intentionally waiting.
+    void operation.catch(() => undefined);
+    let blocked = false;
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const observed = await f.pool.query<{ blocked: boolean }>(`SELECT EXISTS(
+        SELECT 1 FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS blocked`, [pid]);
+      if (observed.rows[0]!.blocked) { blocked = true; break; }
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    assert(blocked, 'the session operation must actually wait for the operator row');
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, deadline.getTime() - Date.now() + 30)));
+    await blocker.query('COMMIT');
+    return await operation;
+  } finally {
+    await blocker.query('ROLLBACK'); blocker.release();
+    if (operation) await operation.catch(() => undefined);
+  }
+}
+
+test('operator inspection uses receipt expiry after an actual operator-lock wait', enabled, async () => {
+  const f = await fixture();
+  try {
+    const expiring = await f.peers.issue(f.tokenActor, f.target);
+    const control = await f.peers.issue({ ...f.tokenActor, sid: randomUUID(), client: 'expiry-control' }, f.target);
+    const deadline = (await f.pool.query<{ expires_at: Date }>(`UPDATE peer_session_receipts
+      SET expires_at=clock_timestamp()+interval '1200 milliseconds' WHERE receipt_hash=$1 RETURNING expires_at`,
+    [createHash('sha256').update(expiring.receipt).digest('hex')])).rows[0]!.expires_at;
+    const page = await whileOperatorBlocked(f, deadline, () => f.store.list(f.actor, f.target));
+    assert.deepEqual(page.sessions.map(row => row.clientId), ['expiry-control']);
+    assert.equal((await f.peers.status(control.receipt, 'expiry-control')).active, true);
+  } finally { await f.close(); }
+});
+
+test('operator ending refuses a receipt that expired during an actual operator-lock wait', enabled, async () => {
+  const f = await fixture();
+  try {
+    const expiring = await f.peers.issue(f.tokenActor, f.target);
+    await f.pool.query(`UPDATE peer_session_receipts SET expires_at=clock_timestamp()+interval '1200 milliseconds'
+      WHERE receipt_hash=$1`, [createHash('sha256').update(expiring.receipt).digest('hex')]);
+    const row = (await f.store.list(f.actor, f.target)).sessions[0]!;
+    await assert.rejects(whileOperatorBlocked(f, new Date(row.expiresAt), () => f.store.end(f.actor, f.target, row.handle,
+      { reference: 'receipt-expired-while-waiting', expectedState: row.expectedState })), known('app_session_not_found'));
+    assert.equal((await f.pool.query('SELECT count(*)::int AS count FROM console_session_endings')).rows[0].count, 0);
+    assert.equal((await f.pool.query("SELECT count(*)::int AS count FROM operator_audit_events WHERE action='person.app_session_ended'")).rows[0].count, 0);
   } finally { await f.close(); }
 });

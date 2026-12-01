@@ -1,0 +1,221 @@
+{
+  "contract": "accesslobby.twelve-lane-round13.v1",
+  "baseSource": "ad84a9474e74671cb464751e23993d1abb7c954e",
+  "testedCodeCommit": "950f9c7e4fe19f399f6e53a40e6d92b58307f88e",
+  "observedAt": "2026-12-01T15:46:08Z",
+  "workLaneCount": 12,
+  "correctedLaneCount": 9,
+  "verifiedNoChangeLaneCount": 3,
+  "correctionCount": 11,
+  "cursorAgentNumber": 13,
+  "lanes": [
+    {
+      "agent": 1,
+      "scope": "Organizations and invitations",
+      "result": "VERIFIED_NO_CHANGE",
+      "observation": "Existing last-owner, recipient and transactional expiry controls remain consistent; integrated real-PG API run covers them.",
+      "authorCommit": null
+    },
+    {
+      "agent": 2,
+      "scope": "Application provisioning readback",
+      "result": "CORRECTED",
+      "observation": "Refuse competing audience writers and ambiguous mapper names/protocol; preserve unrelated native mapper compatibility.",
+      "authorCommit": "aa3690e6c2edad52f30b169478456b8f8824954d"
+    },
+    {
+      "agent": 3,
+      "scope": "Recorded session controls",
+      "result": "CORRECTED",
+      "observation": "Exclude central revocations and use actual completion-time receipt expiry; historical exact retries remain distinct.",
+      "authorCommit": "602c4cc077530c70ea27ff159f62c1941d694523"
+    },
+    {
+      "agent": 4,
+      "scope": "Native web acknowledgements and consumer lifetime",
+      "result": "CORRECTED",
+      "observation": "Confirm actual app-request/DNS replies; preserve absolute signed-access/response lifetime in consumer callbacks.",
+      "authorCommit": [
+        "c3f668edf96a42a328fa39986d58a2fa2add775d",
+        "d433fd19cd4af50034333aa06207bb317698bcb7"
+      ]
+    },
+    {
+      "agent": 5,
+      "scope": "Consumer account-choice deadline",
+      "result": "CORRECTED_ROOT_COMPLETION",
+      "observation": "Enforce the existing five-minute setup window on the server, separately from completed session lifetime.",
+      "authorCommit": "10a8a45"
+    },
+    {
+      "agent": 6,
+      "scope": "Monitoring and storage",
+      "result": "CORRECTED",
+      "observation": "Preserve known SMTP acceptance before duplicate receipt persistence; refuse incomplete S3 declared bodies before retention.",
+      "authorCommit": "94a84bf227b9ee4c240f0401e91b0314e3aa3ae1"
+    },
+    {
+      "agent": 7,
+      "scope": "WordPress reconciliation",
+      "result": "CORRECTED",
+      "observation": "Bound cached/throttled/awaited authority by receipt expiry, clock direction and strict90-second grace.",
+      "authorCommit": "709bb7ebb90a2e8f87f05cfe9a7c2a72412015c4"
+    },
+    {
+      "agent": 8,
+      "scope": "Private IAM TLS-file custody",
+      "result": "CORRECTED",
+      "observation": "Check protected ancestors before certificate/key reads while retaining legitimate operator/root-sticky paths.",
+      "authorCommit": "9d102269f2713251486c79b964e1c0a0821df8c7"
+    },
+    {
+      "agent": 9,
+      "scope": "PWA lifecycle and offline truth",
+      "result": "VERIFIED_NO_CHANGE",
+      "observation": "29focused controls pass; no private cache or speculative lifecycle redesign introduced.",
+      "authorCommit": null
+    },
+    {
+      "agent": 10,
+      "scope": "Locked runtime/build inputs",
+      "result": "VERIFIED_BY_ROOT_NO_CHANGE",
+      "observation": "Four critical pinned input files remain byte-identical;39runtime and75source-build tests pass, one Docker-only local skip.",
+      "authorCommit": null
+    },
+    {
+      "agent": 11,
+      "scope": "Private operator directory",
+      "result": "CORRECTED",
+      "observation": "Recheck actual bearer expiry after the final awaited database result.",
+      "authorCommit": "557671a3b48075d99dc28ef1354788a83fe90128"
+    },
+    {
+      "agent": 12,
+      "scope": "First-party web callback lifetime",
+      "result": "CORRECTED",
+      "observation": "Retain signed access-token expiry and response-observed deadline through JWKS/account waits; preserve distinct ID lifetime.",
+      "authorCommit": "603249258aa5bf11ced8214ebac966d5e24c48e4"
+    }
+  ],
+  "validation": [
+    {
+      "suite": "api-real-postgresql",
+      "passed": 248,
+      "skipped": 0
+    },
+    {
+      "suite": "web",
+      "passed": 225,
+      "skipped": 0
+    },
+    {
+      "suite": "reference-consumer",
+      "passed": 69,
+      "skipped": 0
+    },
+    {
+      "suite": "operations",
+      "passed": 78,
+      "skipped": 0
+    },
+    {
+      "suite": "infra-scripts",
+      "passed": 220,
+      "skipped": 0
+    },
+    {
+      "suite": "keycloak-runtime",
+      "passed": 39,
+      "skipped": 0
+    },
+    {
+      "suite": "keycloak-source-build",
+      "passed": 75,
+      "skipped": 1
+    },
+    {
+      "suite": "private-iam-python-author-run",
+      "passed": 76,
+      "skipped": 0
+    },
+    {
+      "suite": "private-iam-node-author-run",
+      "passed": 11,
+      "skipped": 0
+    }
+  ],
+  "coreTestsPassed": 954,
+  "localDockerOnlySkip": 1,
+  "workspaceTypecheckPassed": true,
+  "workspaceBuildPassed": true,
+  "productionUiGroupsPassed": 15,
+  "joinedReceiptGroupsPassed": 9,
+  "joinedReceiptElapsedMs": 161827,
+  "wordPressNativePhpVersion": "8.4.27",
+  "wordPressOriginalFailures": 9,
+  "wordPressCorrectedCasesPassed": 14,
+  "phpunitRunnerExecutedLocally": false,
+  "independentReviews": [
+    {
+      "agent": "01",
+      "scope": "API mapper/session controls",
+      "result": "CLEAR",
+      "start": "2026-12-01T15:30:31Z",
+      "end": "2026-12-01T15:31:37Z"
+    },
+    {
+      "agent": "03",
+      "scope": "Consumer setup and callback lifetime",
+      "result": "CLEAR",
+      "start": "2026-12-01T15:41:41Z",
+      "end": "2026-12-01T15:42:29Z"
+    },
+    {
+      "agent": "06",
+      "scope": "Private TLS ancestry",
+      "result": "CLEAR",
+      "start": "2026-12-01T15:41:47Z",
+      "end": "2026-12-01T15:42:19Z"
+    },
+    {
+      "agent": "09",
+      "scope": "Web acknowledgement and lifetime",
+      "result": "CLEAR",
+      "start": "2026-12-01T15:41:54Z",
+      "end": "2026-12-01T15:42:35Z"
+    },
+    {
+      "agent": "08",
+      "scope": "Operations receipt and storage",
+      "result": "CLEAR",
+      "start": "2026-12-01T15:42:00Z",
+      "end": "2026-12-01T15:42:35Z"
+    },
+    {
+      "agent": "11",
+      "scope": "WordPress reconciler and test runner",
+      "result": "CLEAR",
+      "start": "2026-12-01T15:42:06Z",
+      "end": "2026-12-01T15:42:38Z"
+    }
+  ],
+  "reviewResolution": "A proposed custom-audience refusal was not applied: exact native source uses the custom field only as a fallback when included.client.audience is absent. Existing nonempty intended client mapper ignores it.",
+  "agentCompletionLimits": [
+    "Agent05 author turn ended without final completion; root independently reproduced both original failures, reviewed the retained delta, ran65consumer tests and committed it. No unknown active tail charged.",
+    "Agent10 did not complete an independent turn; root completed the routine locked-input comparison and source/runtime checks. No independent agent acceptance attributed."
+  ],
+  "qualification": {
+    "exactHeadCi": "PENDING",
+    "sourceBoundPublication": "PENDING",
+    "applicationReleaseSelected": false,
+    "hostAccepted": false,
+    "productionReady": false,
+    "liveChanges": false
+  },
+  "limits": [
+    "Owned PostgreSQL/HTTP/JWKS/PHP component fixtures are not native IAM or live estate acceptance.",
+    "No live SSH, SMTP, private outbox, native failed login, provider action, timer, image/pin/grant/policy/WordPress-data change occurred.",
+    "Committedf724ec3 remains blocked before SMTP; approved destination remains private.",
+    "PWA installed Android/iOS and actual human/provider/host gates remain separate."
+  ]
+}

@@ -34,7 +34,13 @@ export function representation(row: AppRow): ClientRep {
 
 export function matchesClient(actual: ClientRep, desired: ClientRep, mappers: ClientRep['protocolMappers']): boolean {
   const sameList = (a: string[] | undefined, b: string[]) => Array.isArray(a) && a.length === b.length && a.every((item, i) => item === b[i]);
-  const mapper = mappers?.find(item => item.name === 'accesslobby-api-audience');
+  // The native endpoint returns client-local mappers, not inherited profile
+  // scopes. Keep unrelated profile mappers compatible, but never accept the
+  // first matching name while another mapper changes the audience contract.
+  const audienceWriters = Array.isArray(mappers) ? mappers.filter(item =>
+    item?.name === 'accesslobby-api-audience' || item?.protocolMapper === 'oidc-audience-mapper' ||
+    item?.protocolMapper === 'oidc-audience-resolve-mapper' || item?.config?.['claim.name'] === 'aud') : [];
+  const mapper = audienceWriters.length === 1 ? audienceWriters[0] : undefined;
   return actual.clientId === desired.clientId && actual.enabled === true && actual.protocol === 'openid-connect' &&
     actual.publicClient === true && actual.standardFlowEnabled === true && actual.implicitFlowEnabled === false &&
     actual.directAccessGrantsEnabled === false && actual.serviceAccountsEnabled === false &&
@@ -43,7 +49,8 @@ export function matchesClient(actual: ClientRep, desired: ClientRep, mappers: Cl
     actual.attributes?.['post.logout.redirect.uris'] === desired.attributes['post.logout.redirect.uris'] &&
     (actual.attributes?.['backchannel.logout.url'] ?? '') === (desired.attributes['backchannel.logout.url'] ?? '') &&
     (!desired.attributes['backchannel.logout.url'] || actual.attributes?.['backchannel.logout.session.required'] === 'true') &&
-    mapper?.protocolMapper === 'oidc-audience-mapper' &&
+    mapper?.name === 'accesslobby-api-audience' && mapper.protocol === 'openid-connect' &&
+    mapper.protocolMapper === 'oidc-audience-mapper' &&
     mapper.config?.['included.client.audience'] === 'accesslobby-api' &&
     mapper.config?.['access.token.claim'] === 'true' && mapper.config?.['id.token.claim'] === 'false';
 }

@@ -59,7 +59,8 @@ export class OperatorAccessDirectoryStore {
       const rows = result.rows.slice(0, 25);
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'session_ended');
       const ended = await db.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()', [actor.issuer, actor.sid]);
-      if (ended.rowCount) return fail(401, 'session_ended');
+      // The final database reply can arrive after the bearer deadline too.
+      if (ended.rowCount || actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'session_ended');
       await db.query('COMMIT');
       return { contract: operatorAccessDirectoryContract, operators: rows.map(row => ({
         personId: row.id, personStatus: row.status, grants: row.grants.map(grant => ({ ...grant,

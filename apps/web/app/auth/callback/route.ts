@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     if (Object.hasOwn(pending, 'returnTo') && !returnTo) return failure();
     const tokens = await exchange(code, pending.verifier, pending.nonce);
     authenticated = true;
-    const tokenCutoff = Math.floor(Date.now() / 1000) + Math.min(tokens.expires_in, 3600);
+    const tokenCutoff = tokens.expires_at;
     const account = await resolveAccountSession(tokens.access_token, tokenCutoff);
     const expiresAt = Math.min(tokenCutoff, account.peerSession?.expiresAt ?? tokenCutoff);
     const response = NextResponse.redirect(new URL(returnTo ?? account.destination, origin()));

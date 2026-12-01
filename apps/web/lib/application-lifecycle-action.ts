@@ -7,6 +7,7 @@ const originalErrors = new Set(['invalid_application_url', 'application_origin_m
   'invalid_client_id', 'client_id_taken', 'too_many_application_requests', 'invalid_application_name', 'invalid_visibility', 'invalid_admission',
   'person_not_found', 'application_not_found', 'application_grants_unavailable', 'grant_not_found', 'origin_proof_missing',
   'origin_verification_unavailable', 'application_verification_unavailable', 'public_domain_required']);
+const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 async function form(request: Request): Promise<URLSearchParams | null> {
   if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded' || !request.body) return null;
@@ -62,16 +63,30 @@ export async function handleApplicationAction(request: Request, expectedOrigin: 
     const response = await dependencies.api(path, { method, ...(body ? { body } : {}) });
     if (response.status === 401) return redirect('/auth/login', expectedOrigin);
     if (response.status === 403) return error('Current account access required', 403);
-    const result = await response.json().catch(() => ({})) as { contract?: string; applicationId?: string; status?: string; configurationHash?: string; changed?: boolean; error?: string };
-    if (!response.ok) notice = typeof result.error === 'string' && (originalErrors.has(result.error) || Object.hasOwn(applicationLifecycleNotices, result.error)) ? result.error : 'identity_unavailable';
-    else if (lifecycle) {
+    const result: unknown = await response.json().catch(() => null);
+    if (!record(result)) notice = 'identity_unavailable';
+    else if (!response.ok) notice = typeof result.error === 'string' && (originalErrors.has(result.error) || Object.hasOwn(applicationLifecycleNotices, result.error)) ? result.error : 'identity_unavailable';
+    else if (intent === 'request') {
+      // A transport success alone does not prove that this request was saved.
+      // Bind every returned configuration field to the deliberate native form.
+      if (!lifecycleUuid(result.id) || result.clientId !== value('clientId') || result.name !== value('name') ||
+          result.platform !== (value('platform') || 'web') || result.visibility !== value('visibility') ||
+          result.admission !== value('admission') || result.status !== 'requested' ||
+          result.backchannelLogoutUri !== (value('backchannelLogoutUri') || null) ||
+          result.originVerificationHost !== `_accesslobby-verify.${new URL(value('redirectUri')).hostname}` ||
+          typeof result.originVerificationValue !== 'string' || !/^accesslobby-verify=[A-Za-z0-9_-]{43}$/.test(result.originVerificationValue)) notice = 'identity_unavailable';
+    } else if (intent === 'verify') {
+      if (result.applicationId !== appId || result.originVerified !== true || typeof result.originVerificationHost !== 'string' ||
+          !result.originVerificationHost.startsWith('_accesslobby-verify.') || result.originVerificationHost.length <= 19 ||
+          /[\x00-\x20\x7f]/.test(result.originVerificationHost)) notice = 'identity_unavailable';
+    } else if (lifecycle) {
       if (result.contract !== applicationLifecycleContract || result.applicationId !== appId ||
-          !['requested', 'cancelled', 'active', 'suspended'].includes(result.status ?? '') ||
+          typeof result.status !== 'string' || !['requested', 'cancelled', 'active', 'suspended'].includes(result.status) ||
           !lifecycleHash(result.configurationHash) || typeof result.changed !== 'boolean') notice = 'identity_unavailable';
       else if (!result.changed) notice = 'unchanged';
       else if ((intent === 'cancel' && result.status !== 'cancelled') ||
           (intent === 'resubmit' && result.status !== 'requested') ||
-          (intent === 'edit' && !['requested', 'cancelled'].includes(result.status!))) notice = 'identity_unavailable';
+          (intent === 'edit' && !['requested', 'cancelled'].includes(result.status))) notice = 'identity_unavailable';
     }
   } catch { notice = 'identity_unavailable'; }
   return redirect(lifecycle ? `/apps/manage/${appId}?notice=${encodeURIComponent(notice)}` : `/apps/manage?notice=${encodeURIComponent(notice)}`, expectedOrigin);

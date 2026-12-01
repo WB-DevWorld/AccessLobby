@@ -132,11 +132,14 @@ export async function notesFixture(options = {}) {
   let childStderr = '', childLogs = '';
   const child = await listenOnClaimedPort(async port => {
     origin = `http://127.0.0.1:${port}`;
-    const spawned = spawn(process.execPath, ['server.mjs'], { cwd: fileURLToPath(new URL('..', import.meta.url)),
+    const arguments_ = options.controlledClock
+      ? ['--import', fileURLToPath(new URL('./controlled-clock-fixture.mjs', import.meta.url)), 'server.mjs']
+      : ['server.mjs'];
+    const spawned = spawn(process.execPath, arguments_, { cwd: fileURLToPath(new URL('..', import.meta.url)),
       env: { ...process.env, PORT: String(port), CONSUMER_ORIGIN: origin, OIDC_ISSUER: issuer, OIDC_CLIENT_ID: clientId,
         ACCESSLOBBY_API_URL: upstreamOrigin, NOTES_ENABLED: options.notesEnabled === false ? 'false' : 'true',
         APP_ENTRY_REQUIRED: 'true', PUBLIC_REGISTRATION_ENABLED: 'false', GRANTED_PERSON_IDS: '' },
-      stdio: ['ignore', 'pipe', 'pipe'] });
+      stdio: ['ignore', 'pipe', 'pipe', ...(options.controlledClock ? ['ipc'] : [])] });
     spawned.stderr.on('data', chunk => { childStderr = (childStderr + chunk).slice(-4000); });
     spawned.stdout.on('data', chunk => { childLogs += chunk; });
     let ready = false;
@@ -156,6 +159,13 @@ export async function notesFixture(options = {}) {
     assert.equal(origin.startsWith('http://127.0.0.1:'), true);
   } catch (error) { await close(); throw error; }
   return { origin, issuer, clientId, close,
+    async advanceClock(milliseconds) {
+      assert.equal(options.controlledClock, true);
+      const requestId = randomUUID();
+      const advanced = once(child, 'message');
+      child.send({ kind: 'owned-clock-advance', milliseconds, requestId });
+      assert.deepEqual((await advanced)[0], { kind: 'owned-clock-advanced', requestId });
+    },
     get negotiations() { return negotiations; }, get statusChecks() { return statusChecks; },
     get identityRequests() { return identityRequests; }, get receiptlessRequests() { return receiptlessRequests; },
     get entryChecks() { return entryChecks; },

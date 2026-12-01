@@ -143,6 +143,8 @@ class S3Store:
                     sink.write(block)
                 else:
                     body.extend(block)
+            if declared is not None and count != int(declared):
+                raise OpsError('storage_response_truncated')
             return bytes(body), digest.hexdigest(), count
         except (OSError, http.client.HTTPException) as error:
             raise OpsError('storage_transport_failed') from error
