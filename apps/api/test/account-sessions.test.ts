@@ -14,6 +14,14 @@ const live = { skip: !process.env.TEST_DATABASE_URL };
 const known = (status: number, code: string) => (error: unknown) => error instanceof OperatorError && error.status === status && error.code === code;
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 
+async function namedApp(f: Awaited<ReturnType<typeof fixture>>, client: string, name: string) {
+  await f.pool.query(`INSERT INTO applications(id,client_id,name,owner_person_id,redirect_uri,logout_uri,
+    visibility,admission,trust_class,status,origin_challenge,origin_verified_at,activated_at)
+    VALUES($1,$2,$3,$4,'https://account-filter.example.test/callback','https://account-filter.example.test/',
+      'hidden','authenticated_open','first_party','active','synthetic-filter-proof',now(),now())`,
+  [randomUUID(), client, name, f.person]);
+}
+
 async function waitForSecurityCleanup(pool: Pool, blockerPid: number) {
   for (let attempt = 0; attempt < 300; attempt++) {
     const waiting = await pool.query(`SELECT 1 FROM pg_stat_activity
@@ -52,6 +60,69 @@ async function fixture() {
   const token = { ...actor, client: 'account-app-a' }, otherActor = { ...actor, subject: otherSubject, sid: randomUUID() };
   return { ...db, person, other, actor, issuer, subject, otherActor, token, peers, store };
 }
+
+test('own-session app search and browser scope cover all pages with literal matching and isolated cursors', live, async () => {
+  const f = await fixture();
+  try {
+    for (let i = 0; i < 30; i++) {
+      const client = `warehouse-training-${i}`;
+      await namedApp(f, client, `Warehouse training ${i}`);
+      await f.peers.issue({ ...f.token, client }, f.person);
+    }
+    await namedApp(f, 'other-browser-training', 'Warehouse training elsewhere');
+    await f.peers.issue({ ...f.token, client: 'other-browser-training', sid: randomUUID() }, f.person);
+    await namedApp(f, 'literal-client', 'Stock 50%_\\ complete');
+    await f.peers.issue({ ...f.token, client: 'literal-client' }, f.person);
+    await namedApp(f, 'near-literal-client', 'Stock 50AAA_B complete');
+    await f.peers.issue({ ...f.token, client: 'near-literal-client' }, f.person);
+    await f.peers.issue({ ...f.otherActor, client: 'foreign-training' }, f.other);
+    const foreign = (await f.store.list(f.other, f.otherActor)).sessions[0]!;
+    const filters = { q: 'WAREHOUSE TRAINING', browser: 'current' };
+    const first = await f.store.list(f.person, f.actor, undefined, filters);
+    assert.equal(first.sessions.length, 25); assert(first.nextCursor);
+    assert(first.sessions.every(row => row.currentBrowser && row.applicationName?.startsWith('Warehouse training ')));
+    const second = await f.store.list(f.person, f.actor, first.nextCursor, filters);
+    assert.equal(second.sessions.length, 5); assert.equal(second.nextCursor, null);
+    assert.equal(new Set([...first.sessions, ...second.sessions].map(row => row.handle)).size, 30);
+    assert.equal((await f.store.list(f.person, f.actor, undefined, { q: 'other-browser', browser: 'all' })).sessions.length, 1);
+    assert.equal((await f.store.list(f.person, f.actor, undefined, { q: 'other-browser', browser: 'current' })).sessions.length, 0);
+    const literal = await f.store.list(f.person, f.actor, undefined, { q: '50%_\\', browser: 'all' });
+    assert.equal(literal.sessions.length, 1); assert.equal(literal.sessions[0]?.clientId, 'literal-client');
+    assert.equal((await f.store.list(f.person, f.actor, undefined, { q: '%', browser: 'all' })).sessions.length, 1);
+    for (const after of [foreign.handle, randomUUID(), literal.sessions[0]!.handle]) {
+      await assert.rejects(f.store.list(f.person, f.actor, after, filters), known(400, 'invalid_account_session_cursor'));
+    }
+    const before = await mutationCounts(f.pool, f.person);
+    await assert.rejects(f.store.list(f.other, f.actor, undefined, filters), known(401, 'account_session_unauthorized'));
+    for (const invalid of [{ q: ['Warehouse'] }, { q: 'a'.repeat(81) }, { browser: 'every-device' }, { personId: f.other }]) {
+      await assert.rejects(f.store.list(f.person, f.actor, undefined, invalid), known(400, 'invalid_account_session_query'));
+    }
+    assert.deepEqual(await mutationCounts(f.pool, f.person), before);
+  } finally { await f.close(); }
+});
+
+test('a filtered pagination anchor must remain an unexpired own group and rechecks current authentication', live, async () => {
+  const f = await fixture(), blocker = await f.pool.connect();
+  let pending: Promise<unknown> | undefined;
+  try {
+    for (let i = 0; i < 26; i++) await f.peers.issue({ ...f.token, client: `filtered-page-${i}` }, f.person);
+    const filters = { q: 'filtered-page', browser: 'current' };
+    const first = await f.store.list(f.person, f.actor, undefined, filters); assert(first.nextCursor);
+    await f.pool.query("UPDATE peer_session_receipts SET expires_at=now()-interval '1 second' WHERE console_handle=$1", [first.nextCursor]);
+    await assert.rejects(f.store.list(f.person, f.actor, first.nextCursor, filters), known(400, 'invalid_account_session_cursor'));
+    const refreshed = await f.store.list(f.person, f.actor, undefined, filters);
+    assert.equal(refreshed.sessions.length, 25); assert.equal(refreshed.nextCursor, null);
+    const anchor = refreshed.sessions[0]!.handle;
+    const expiring = { ...f.actor, expiresAt: Math.floor(Date.now() / 1000) + 2 };
+    await blocker.query('BEGIN'); await blocker.query('LOCK TABLE peer_session_receipts IN ACCESS EXCLUSIVE MODE');
+    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    pending = f.store.list(f.person, expiring, anchor, filters).then(value => value, error => error);
+    await waitForOwnedBlocker(f.pool, pid);
+    await delay(Math.max(0, expiring.expiresAt * 1000 - Date.now() + 50));
+    await blocker.query('COMMIT');
+    assert(known(401, 'account_session_unauthorized')(await pending));
+  } finally { await blocker.query('ROLLBACK'); blocker.release(); await pending; await f.close(); }
+});
 
 test('ordinary users list only their recorded groups, with safe browser labels and bounded pagination', live, async () => {
   const f = await fixture();

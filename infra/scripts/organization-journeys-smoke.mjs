@@ -3,6 +3,8 @@
  * not live IAM, staging, physical-device or production acceptance. */
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { parseOrganizationOverview, parseOrganizationMembers, parseOrganizationInvitations } from '../../apps/web/lib/organization-workspace.ts';
+import { runRound14OrganizationWorkspaceSmoke } from './round14-org-workspace-smoke.mjs';
 
 export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues }) {
   for (const endpoint of [issuer, apiOrigin, origin]) assert(['127.0.0.1', 'localhost'].includes(new URL(endpoint).hostname));
@@ -64,6 +66,12 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       await submit(page, page.getByRole('button', { name: 'Leave organization', exact: true }), `/organizations/${organizationId}`, 'error', 'last_owner');
       await page.getByText('Assign another owner before this owner leaves or changes role.', { exact: true }).waitFor();
       assert.equal((await api(`/v1/organizations/${organizationId}`)).members[0].role, 'owner');
+      const overview = parseOrganizationOverview(await api(`/v1/organizations/${organizationId}/overview`), organizationId, actors.owner.id);
+      assert(overview); assert.equal(overview.viewerRole, 'owner'); assert.equal(overview.organization.name, tag);
+      const members = parseOrganizationMembers(await api(`/v1/organizations/${organizationId}/members`), organizationId, actors.owner.id);
+      assert(members); assert.deepEqual(members.members, [{ personId: actors.owner.id, role: 'owner' }]); assert.equal(members.nextCursor, null);
+      const invitations = parseOrganizationInvitations(await api(`/v1/organizations/${organizationId}/invitations`), organizationId, actors.owner.id);
+      assert(invitations); assert.deepEqual(invitations.invitations, []); assert.equal(invitations.nextCursor, null);
     });
     await check('organization journey direct invitation GET is inert and recipient-bound before native acceptance', async () => {
       const invitation = await invite('owner', 'admin', 'administrator'); assert(invitation);
@@ -73,6 +81,11 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       assert.equal((await api('/v1/contexts', 'admin')).contexts.length, 1);
       await page.getByRole('checkbox').check(); await submit(page, page.getByRole('button', { name: 'Accept invitation', exact: true }), `/invitations/${invitation.id}`, 'notice', 'accepted');
       assert.equal((await api(`/v1/organizations/${organizationId}`, 'admin')).role, 'administrator');
+      const overview = parseOrganizationOverview(await api(`/v1/organizations/${organizationId}/overview`, 'admin'), organizationId, actors.admin.id);
+      assert(overview); assert.equal(overview.viewerRole, 'administrator');
+      const accepted = parseOrganizationInvitations(await api(`/v1/organizations/${organizationId}/invitations?invitationId=${invitation.id}`), organizationId, actors.owner.id, { invitationId: invitation.id });
+      assert(accepted); assert.equal(accepted.invitations.length, 1); assert.equal(accepted.invitations[0].status, 'accepted');
+      assert.equal(accepted.invitations[0].canReplace, false);
     });
     await check('organization journey accepts and selects membership with native account forms without JavaScript', async () => {
       await invite('admin', 'member'); const page = await document('member', '/contexts', 'Personal & organizations');
@@ -86,6 +99,10 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       await api(`/v1/organizations/${organizationId}/members/${actors.admin.id}`, 'admin', 403, 'PATCH', { role: 'owner' });
       await api(`/v1/organizations/${organizationId}/members/${actors.owner.id}`, 'admin', 403, 'DELETE');
       await api(`/v1/organizations/${organizationId}/invitations`, 'member', 403, 'POST', { personId: actors.outside.id, role: 'member' });
+      const members = parseOrganizationMembers(await api(`/v1/organizations/${organizationId}/members`, 'member'), organizationId, actors.member.id);
+      assert(members); assert.equal(members.viewerRole, 'member'); assert.equal(members.members.length, 3);
+      await api(`/v1/organizations/${organizationId}/invitations`, 'member', 403);
+      await api(`/v1/organizations/${organizationId}/overview`, 'outside', 404);
     });
     await check('organization journey native revoke and decline preserve terminal invitation states without membership', async () => {
       const revoked = await invite('admin', 'outside'); let page = await document('admin', `/organizations/${organizationId}`, tag);
@@ -117,6 +134,11 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       const next = await document('admin', `/organizations/${organizationId}`, tag);
       await submit(next, next.getByRole('button', { name: 'Leave organization', exact: true }), `/organizations/${organizationId}`, 'error', 'last_owner');
       assert.equal((await api(`/v1/organizations/${organizationId}`, 'admin')).members.filter(row => row.role === 'owner').length, 1);
+      const overview = parseOrganizationOverview(await api(`/v1/organizations/${organizationId}/overview`, 'admin'), organizationId, actors.admin.id);
+      assert(overview); assert.equal(overview.viewerRole, 'owner');
+      await api(`/v1/organizations/${organizationId}/overview`, 'owner', 404);
+      await api(`/v1/organizations/${organizationId}/members`, 'owner', 404);
+      await api(`/v1/organizations/${organizationId}/invitations`, 'owner', 404);
     });
     await check('organization journey native action rejects duplicate authority and cross-origin requests without mutation', async () => {
       const context = contexts[1], before = (await pool.query('SELECT count(*) FROM organization_events WHERE organization_id=$1', [organizationId])).rows[0].count;
@@ -142,10 +164,13 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
         await blocker.query('COMMIT'); const response = await queued; assert.equal(response.status, 401); assert.equal((await response.json()).error, 'session_ended');
         assert.equal((await pool.query('SELECT count(*) FROM organization_invitations WHERE organization_id=$1', [fresh.id])).rows[0].count, '0');
         await api(`/v1/organizations/${organizationId}`, 'admin');
+        await api(`/v1/organizations/${fresh.id}/overview`, 'owner', 401);
       } finally { await blocker.query('ROLLBACK'); blocker.release(); }
     });
+    const organizationWorkspace = await runRound14OrganizationWorkspaceSmoke({ pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues });
     assert.equal(runtimeErrors, 0);
     return { scope: 'isolated PostgreSQL, Nest, production Next and Chromium; synthetic local authentication', nativeWithoutJavaScript: true,
+      organizationWorkspace,
       organizations: 'PASS', currentSessionFence: 'PASS', appEntryIndependence: 'PASS', browserRuntimeErrors: runtimeErrors,
       liveIam: 'NOT RUN', staging: 'NOT RUN', production: 'NOT RUN' };
   } finally { for (const context of contexts) await context.close(); }

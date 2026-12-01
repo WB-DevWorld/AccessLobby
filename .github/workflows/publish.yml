@@ -118,6 +118,7 @@ jobs:
         git diff --quiet HEAD --
         test -z "$(git ls-files --others --exclude-standard)"
     - name: Audit actual publisher output digests and same-source IAM publication
+      id: published_image_audit
       timeout-minutes: 110
       env:
         PUBLISHED_API_DIGEST: ${{ needs.images.outputs.api_digest }}
@@ -126,6 +127,32 @@ jobs:
         PUBLISHED_CONSUMER_DIGEST: ${{ needs.images.outputs.consumer_digest }}
         PUBLISHED_IMAGE_AUDIT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: python3 infra/scripts/published_container_image_audit.py
+    - name: Authenticate read-only published-image fixture pulls
+      if: success() && steps.published_image_audit.outcome == 'success'
+      uses: docker/login-action@v3
+      timeout-minutes: 3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    - name: Qualify protected observations on five owned published-image fixtures
+      if: success() && steps.published_image_audit.outcome == 'success'
+      timeout-minutes: 15
+      env:
+        RELEASE_SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+      run: |
+        python3 infra/operations/ci_deployment_inspection.py \
+          --source "$RELEASE_SOURCE_SHA" \
+          --audit "$GITHUB_WORKSPACE/artifacts/published-container-image-audit/report.json" \
+          --output "$GITHUB_WORKSPACE/artifacts/deployment-inspection"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      timeout-minutes: 3
+      with:
+        name: accesslobby-round14-deployment-inspection
+        path: artifacts/deployment-inspection/
+        if-no-files-found: error
+        retention-days: 14
     - uses: actions/upload-artifact@v4
       if: always()
       with:

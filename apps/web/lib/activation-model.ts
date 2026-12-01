@@ -1,4 +1,5 @@
 import { adminHash, adminUuid } from './admin-model';
+import { activationQueueFiltersMatch, type ActivationQueueQuery } from './activation-queue';
 
 export const activationContract = 'accesslobby.activation-jobs.v0.1';
 export interface ActivationJob {
@@ -26,10 +27,20 @@ function job(value: unknown): ActivationJob | null {
 export function parseActivationJob(value: unknown): ActivationJob | null {
   return record(value) && value.contract===activationContract ? job(value.job) : null;
 }
-export function parseActivationJobs(value: unknown): {jobs:ActivationJob[];nextCursor:string|null}|null {
+export function parseActivationJobs(value: unknown, expected?: ActivationQueueQuery): {jobs:ActivationJob[];nextCursor:string|null}|null {
   if(!record(value) || value.contract!==activationContract || !Array.isArray(value.jobs) || value.jobs.length>25 ||
     !(value.nextCursor===null || adminUuid(value.nextCursor))) return null;
-  const jobs=[];for(const row of value.jobs){const parsed=job(row);if(!parsed)return null;jobs.push(parsed);}
+  if (expected && !activationQueueFiltersMatch(value.filters, expected)) return null;
+  const jobs: ActivationJob[]=[];
+  for(const row of value.jobs){
+    const parsed=job(row);if(!parsed)return null;
+    if (expected && ((expected.status && parsed.status !== expected.status) ||
+        (expected.applicationId && parsed.applicationId !== expected.applicationId) ||
+        (expected.after && parsed.id.toLowerCase() <= expected.after) ||
+        (jobs.length > 0 && parsed.id.toLowerCase() <= jobs.at(-1)!.id.toLowerCase()))) return null;
+    jobs.push(parsed);
+  }
+  if (expected && value.nextCursor !== null && (jobs.length !== 25 || value.nextCursor !== jobs.at(-1)?.id)) return null;
   return {jobs,nextCursor:value.nextCursor};
 }
 export const activationStatus = (status: ActivationJob['status']) => ({queued:'Queued',running:'Running',succeeded:'Succeeded',failed:'Failed'})[status];
@@ -41,7 +52,7 @@ export const activationErrors: Record<string,string> = {
   activation_application_unavailable:'The application is not eligible for this activation request.',
   activation_dns_unavailable:'Current domain proof could not be confirmed. Correct or restore proof before retrying.',
   activation_iam_configuration_mismatch:'The existing authentication client differs from the reviewed configuration. A private operator must investigate.',
-  activation_private_service_unavailable:'The private activation service could not complete the check. A permitted retry is available within the attempt limit.',
+  activation_private_service_unavailable:'The private activation service could not complete the check. Inspect this job’s current retry eligibility.',
   activation_credential_unavailable:'The private worker has no usable scoped credential. Configure the protected runner before retrying.',
   activation_lease_lost:'This worker lost its claim. Inspect the current job before another attempt.',
   activation_attempts_exhausted:'The attempt limit was reached. A private operator must investigate before further work.',

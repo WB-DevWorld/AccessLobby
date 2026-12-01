@@ -1,0 +1,80 @@
+{
+  "contract": "accesslobby.round14.operator-source-record.v1",
+  "sourceBase": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+  "branch": "feat/round14-03-operator",
+  "packages": {
+    "T05": "Typed operator audit investigation, readable actions and safe record/history navigation",
+    "T06": "Filtered activation-job triage with acknowledged scope and stable bounded pagination"
+  },
+  "status": "LOCAL_IMPLEMENTATION_AND_SCOPED_VALIDATION_PASSED",
+  "audit": {
+    "newFilter": "targetType",
+    "maxTypeCharacters": 80,
+    "targetAndTypeCombinedExactly": true,
+    "existingCsvColumnsAndLimitsPreserved": true,
+    "unknownActionsRemainReadable": true,
+    "unknownTargetLinksInert": true,
+    "recognizedLinksRequireUuid": true
+  },
+  "activationQueue": {
+    "newFilters": ["status", "applicationId"],
+    "existingUuidAscendingOrderPreserved": true,
+    "pageSize": 25,
+    "filteredResponsesMustAcknowledgeFilters": true,
+    "emptyFilteredResponsesAlsoRequireAcknowledgment": true,
+    "explicitExistingRetryOnly": true,
+    "newMutations": false,
+    "newPermissions": false
+  },
+  "validation": {
+    "fullWebTests": { "passed": 229, "failed": 0, "skipped": 0 },
+    "scopedWebTests": { "passed": 17, "failed": 0, "skipped": 0 },
+    "scopedApiAndRealPostgresTests": {
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "files": [
+        "test/round14-operator-investigation.test.ts",
+        "test/audit-tools.test.ts",
+        "test/activation-jobs.integration.test.ts",
+        "test/production-operator-authentication.integration.test.ts"
+      ],
+      "database": "Owned disposable PostgreSQL17.12 in the same exec context",
+      "ciPinnedPostgres17_11StillRequired": true,
+      "importantCases": [
+        "One UUID used across person/application/job target namespaces remains distinguished in typed history and CSV",
+        "32 matching failed jobs paginate25+7 while other apps/states remain excluded",
+        "Current read authority and existing mutation fences survive the added filters",
+        "Raw lease tokens and authority generations are not exposed",
+        "Absent or mismatched filter acknowledgments cannot become filtered pages"
+      ]
+    },
+    "webTypecheck": "PASS via existing TypeScript binary",
+    "apiTypecheck": "PASS via existing TypeScript binary",
+    "diffCheck": "PASS"
+  },
+  "retainedSetupFailures": [
+    {
+      "action": "First DB-backed scoped attempt through cross-exec shared loopback",
+      "result": "4 pure tests passed;19 database cases failed before their bodies",
+      "observedError": "connect ECONNREFUSED127.0.0.1:54329",
+      "fullOriginalLogRetained": false,
+      "cause": "Coordinator confirmed exec-context isolation; another exec could not reach the separately started database",
+      "resolution": "Same-exec owned PostgreSQL wrapper; identical23tests pass without changing assertions"
+    },
+    {
+      "action": "Initial pnpm typecheck launcher",
+      "result": "Aborted before typecheck",
+      "observedError": "ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY",
+      "resolution": "Direct existing TypeScript binary; no dependency purge/install or package/lock change"
+    }
+  ],
+  "limits": {
+    "integratedBrowserQualification": "Coordinator pending",
+    "exactHeadCiAndPublication": "Coordinator pending",
+    "applicationReleaseSelected": false,
+    "hostAcceptance": false,
+    "liveChanges": false,
+    "productionReady": false
+  }
+}

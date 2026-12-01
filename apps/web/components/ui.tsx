@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { RetryButton } from '@/components/retry-button';
 import type { CurrentIdentityResult } from '@/lib/current-identity-model';
+import { accountLoginHref } from '@/lib/auth-return';
 
 export function SkipLink() {
   return <a className="skip-link" href="#main-content">Skip to main content</a>;
@@ -80,7 +81,9 @@ export function AvailabilityPanel({
   );
 }
 
-export function AccountAccessState({ result }: { result: Exclude<CurrentIdentityResult, { state: 'ready' }> }) {
+export function AccountAccessState({ result, returnTo }: {
+  result: Exclude<CurrentIdentityResult, { state: 'ready' }>; returnTo?: string;
+}) {
   const signedOut = result.state === 'signed-out';
   const restricted = result.state === 'restricted';
   return (
@@ -102,7 +105,7 @@ export function AccountAccessState({ result }: { result: Exclude<CurrentIdentity
             : 'Your account could not be checked. Please try again.'}
         </p>
         <div className="state-actions">
-          {signedOut || restricted ? <a className="button button-primary" href={restricted ? '/auth/login?intent=switch' : '/auth/login'}>
+          {signedOut || restricted ? <a className="button button-primary" href={accountLoginHref(returnTo, restricted)}>
             {restricted ? 'Sign in as a different person' : 'Sign in'}
           </a> : <RetryButton />}
           <Link className="button button-secondary" href="/">Return home</Link>

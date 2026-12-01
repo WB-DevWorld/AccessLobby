@@ -6,6 +6,7 @@ import { RetryButton } from '@/components/retry-button';
 import { getAdminContext, getAdminData } from '@/lib/admin';
 import { adminUuid } from '@/lib/admin-model';
 import { parseAdminPersonDetail, personControlNotices } from '@/lib/person-controls-model';
+import { operatorActorHistoryHref, operatorTargetHistoryHref } from '@/lib/operator-investigation';
 import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../../_components';
 
 export const dynamic = 'force-dynamic';
@@ -31,6 +32,8 @@ export default async function AdminPerson({ params, searchParams }: {
       <Link className="text-link" href="/admin/people">Back to people</Link>
       <Link className="text-link" href={`/admin/people/${id}/relationships`}>Inspect relationships</Link>
       <Link className="text-link" href={`/admin/people/${id}/sessions`}>Inspect participating app sessions</Link>
+      <Link className="text-link" href={operatorTargetHistoryHref('person',id)!}>Changes to this person</Link>
+      <Link className="text-link" href={operatorActorHistoryHref(id)!}>Operator actions by this person</Link>
     </div>
     {notice && <p className="context-alert" role={success ? 'status' : 'alert'}>{notice}</p>}
     <section className="context-grid" aria-label="Person details">

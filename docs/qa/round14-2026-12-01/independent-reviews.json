@@ -1,0 +1,158 @@
+{
+  "contract": "accesslobby.round14-scoped-independent-reviews.v1",
+  "fullProjectAuditClaimed": false,
+  "hostAcceptanceClaimed": false,
+  "reviews": [
+    {
+      "packages": [
+        "T01",
+        "T02"
+      ],
+      "reviewer": "round14_03_operator",
+      "authorCommit": "4a8a672a316814e313595f668b5d1a2e33d93306",
+      "result": "CLEAR",
+      "scope": "bounded continuation/own-session current ownership and cursor source paths",
+      "seconds": 98
+    },
+    {
+      "packages": [
+        "T03",
+        "T04"
+      ],
+      "reviewer": "round14_05_experience",
+      "authorCommit": "1ee5c012ec35b7b7d130c51f48d79ae106a3fce3",
+      "result": "CLEAR",
+      "scope": "membership/manager invitation source and native-action fences",
+      "seconds": 62
+    },
+    {
+      "packages": [
+        "T05",
+        "T06"
+      ],
+      "reviewer": "round14_05_experience",
+      "authorCommit": "383af5729831de0bfce70cd898111e14139e3fb7",
+      "result": "CLEAR",
+      "scope": "typed safe links, exact filters and unchanged explicit retry authority",
+      "seconds": 82
+    },
+    {
+      "packages": [
+        "T07",
+        "T08"
+      ],
+      "reviewer": "round14_01_account",
+      "authorCommit": "4b2df3946d31c8a3ce35c76bd54d8aafc9585bf1",
+      "result": "CLEAR",
+      "scope": "owner current-generation projection and paged literal portfolio source",
+      "seconds": 119
+    },
+    {
+      "packages": [
+        "T09",
+        "T10"
+      ],
+      "reviewer": "round14_04_registry",
+      "authorCommit": "984b94c12fe61afbd0d43d640245768777a665fa",
+      "result": "FINDING_CORRECTED_SOURCE_CLEAR",
+      "originalFinding": "A denied write after changing from stored light to dark could reread stale storage at a shell remount.",
+      "correctionCommit": "c8503792edbac18a5eaf432fc7ec8de58f0b329f",
+      "closureReviewSeconds": 5,
+      "initialReviewSeconds": 171,
+      "actualBrowserConfirmationRequired": true
+    },
+    {
+      "packages": [
+        "T11",
+        "T12"
+      ],
+      "reviewer": "round14_03_operator",
+      "authorCommit": "94b657062d077ebba70af95637ae20330da67a88",
+      "result": "CLEAR",
+      "scope": "minimal protected observations, authenticated private publication and owned CI cleanup; no actual Docker/PG17.11 rerun by reviewer",
+      "sourceReviewSeconds": 79,
+      "primaryReferenceSeconds": 109
+    }
+  ],
+  "rootIntegrationCorrections": [
+    "Native continuation properties on remaining context/app pages",
+    "Correct supported Playwright import before fixture setup",
+    "Preserve all legacy smoke assertions while adapting paged views and dedicated grants page",
+    "Escape literal organization prefix hyphens under native HTML v grammar",
+    "Join new real organization and operator browser groups to existing owned console fixture"
+  ],
+  "productionReady": false,
+  "liveChanges": false,
+  "followupReviews": [
+    {
+      "reviewer": "round14_05_experience",
+      "commit": "cc3af5f1900310db300c8932bfa4169f253dd414",
+      "result": "CLEAR",
+      "scope": "local-envelope-only finite GET continuation; receipt denial/outage and held fresh-cookie race preserved",
+      "seconds": 125
+    },
+    {
+      "reviewer": "round14_05_experience",
+      "commits": [
+        "86fba57",
+        "04c3541",
+        "a241020"
+      ],
+      "result": "CLEAR",
+      "scope": "intentional expiry UI and precise selector adaptations; signed-out heading/owner-data absence strengthening accepted",
+      "seconds": 35
+    },
+    {
+      "reviewer": "round14_06_operations",
+      "commit": "7916b67a961bbe79a1259b67e8b2885e48940fcd",
+      "result": "P2_FINDING",
+      "scope": "unbounded post-SIGKILL wait in owned fixture cleanup",
+      "seconds": 38
+    },
+    {
+      "reviewer": "round14_06_operations",
+      "commit": "24939388e6a6f810afcbdbb9301235b2666efde3",
+      "result": "FINDING_CLOSED_CLEAR",
+      "scope": "finite exit confirmation, categorical failure and all-resource cleanup continuation",
+      "seconds": 15
+    },
+    {
+      "reviewer": "round14_06_operations",
+      "result": "CLEAR",
+      "scope": "Disposable generated encrypted-key fixture passphrase; file-only OpenSSL input and actual-value argv exclusion",
+      "activeStart": "2026-12-01T21:25:40Z",
+      "activeEnd": "2026-12-01T21:25:57Z",
+      "seconds": 17,
+      "fixtureOnlyProvenanceConfirmed": true,
+      "serviceCredentialLoaded": false,
+      "localOperationsTests": 110
+    },
+    {
+      "reviewer": "round14_06_operations",
+      "result": "CLEAR",
+      "scope": "Explicit interpolated OpenSSL file-source argument; generated fixture value and file-only handling unchanged; both actual scanner failures retained",
+      "localOperationsTests": 110,
+      "activeStart": "2026-12-01T21:28:17Z",
+      "activeEnd": "2026-12-01T21:28:38Z",
+      "seconds": 21
+    },
+    {
+      "reviewer": "round14_06_operations",
+      "result": "CLEAR",
+      "scope": "Explicit Path versus generated passphrase contents; identical protected file and argv semantics; third actual refusal preserved without asserting cause",
+      "activeStart": "2026-12-01T21:30:32Z",
+      "activeEnd": "2026-12-01T21:30:47Z",
+      "seconds": 15,
+      "localOperationsTests": 110
+    },
+    {
+      "reviewer": "round14_06_operations",
+      "result": "CLEAR",
+      "scope": "File-source argv option pair appended after public encryption output options; same OpenSSL operands, recovery and privacy assertions; fourth refusal retained",
+      "activeStart": "2026-12-01T21:32:21Z",
+      "activeEnd": "2026-12-01T21:32:36Z",
+      "seconds": 15,
+      "localOperationsTests": 110
+    }
+  ]
+}

@@ -1,3 +1,9 @@
+## Round14 — twelve major release workflows in qualification
+
+[PR108](https://github.com/WB-DevWorld/AccessLobby/pull/108) implements twelve existing-release packages across account/session, organization/invitation, typed audit/activation, owner progress/portfolio, responsive appearance and protected deployment/recovery. [ADR020](docs/adr/020-bounded-account-and-operator-workflows.md), the [runtime guide](docs/production-readiness/round14-major-workflows.md) and [QA record](docs/qa/round14-2026-12-01/README.md) state contracts and evidence limits. Six isolated authors and scoped independent reviews are complete. Integrated local checks pass 1,033 component cases plus one Docker-only skip; typecheck and production API/web build pass. Trusted headless Chromium and exact PostgreSQL17.11 now pass all87 joined API/browser groups, alongside25 experience,5 account,6 owner-registry and15 unchanged UI groups. The account confirmation fixture declares keyboard-only input; confirmed pointer completion remains unqualified. Original failures and scoped limits are retained; final immutable hosted CI is still required.
+
+Exact final-head/main CI, published image and independent archive verification remain required. No dependency, migration or runtime pin changed. Prior source a83b740 retains its qualification within its own scope. Cursor remains Agent13 for serialized protected work. Committed f724 remains blocked before SMTP; no operation/message/live outbox exists. The recipient stays private. No coordinator rollout, installation, mail, policy/grant/provider/schedule or WordPress estate-data change occurred. Production remains NO_GO. Earlier entries below are dated history.
+
 ## PR106complete runtime-source validation — 1 December 2026
 
 Head1f943passed13jobs, but the image auditor refused the newly pinned nginx

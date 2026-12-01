@@ -420,8 +420,14 @@ export async function runProductionReceiptFailure({ browser, check, noPrivateVal
       await waitUntil(Math.max(webExpiry, referenceExpiry) + 150);
       await shortWeb.context.addCookies([{ ...shortWebCookie, expires: -1 }]);
       await shortReference.context.addCookies([{ ...shortReferenceCookie, expires: -1 }]);
+      const pkceBeforeExpiredRead = counts.pkce;
       const expiredWeb = await shortWeb.context.request.get(webOrigin + '/account', { maxRedirects: 0 });
-      assert.equal(expiredWeb.status(), 303); assert.equal(expiredWeb.headers()['set-cookie'], undefined);
+      assert.equal(expiredWeb.status(), 200); assert.match(expiredWeb.headers()['cache-control'] ?? '', /private.*no-store/);
+      const expiredPage = await expiredWeb.text(); privateAbsent(expiredPage);
+      assert(expiredPage.includes('<h1>Sign in to continue</h1>'));
+      assert(!expiredPage.includes('<h1>Your account</h1>') && !expiredPage.includes(owner.id));
+      assert(expiredPage.includes('href="/auth/login?returnTo=%2Faccount"'));
+      assert.equal(expiredWeb.headers()['set-cookie'], undefined); assert.equal(counts.pkce, pkceBeforeExpiredRead);
       assert.equal((await shortReference.context.request.get(referenceOrigin + '/private', { maxRedirects: 0 })).status(), 401);
       scope.expiryObservedAfterDeadlineMs = { web: Date.now() - webExpiry, reference: Date.now() - referenceExpiry };
       scope.expiredReplayDenied = true;

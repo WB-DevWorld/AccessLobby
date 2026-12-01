@@ -5,6 +5,7 @@ import { AccountAccessState, AvailabilityPanel, DataRow, SurfaceCard } from '@/c
 import { RetryButton } from '@/components/retry-button';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { accountSessionNotices, accountSessionsPath, parseAccountSessions, type AccountSessions } from '@/lib/account-sessions';
+import { accountSessionFilters, accountSessionViewPath } from '@/lib/account-session-query';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Recorded app sessions', robots: { index: false, follow: false } };
@@ -13,13 +14,18 @@ function SessionDate({ value }: { value: string }) {
   return <time dateTime={value}>{new Date(value).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC</time>;
 }
 
-export default async function Security({ searchParams }: { searchParams: Promise<{ after?: string; notice?: string }> }) {
+export default async function Security({ searchParams }: { searchParams: Promise<{ after?: string; notice?: string; q?: string; browser?: string }> }) {
   const identity = await getCurrentIdentity();
-  if (identity.state !== 'ready') return <AccountAccessState result={identity} />;
-  const query = await searchParams, path = accountSessionsPath(query.after);
-  let result: AccountSessions | null = null;
+  if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo="/security" />;
+  const query = await searchParams, filters = accountSessionFilters(query.q, query.browser);
+  const path = filters ? accountSessionsPath(query.after, filters) : null;
+  let result: AccountSessions | null = null, cursorChanged = false;
   if (path) {
-    try { const response = await identityApi(path); if (response.ok) result = parseAccountSessions(await response.json()); }
+    try {
+      const response = await identityApi(path);
+      if (response.ok) result = parseAccountSessions(await response.json());
+      else if (response.status === 400) cursorChanged = (await response.json())?.error === 'invalid_account_session_cursor';
+    }
     catch { /* Never fill an unavailable list with cached identity/session data. */ }
   }
   const notice = typeof query.notice === 'string' && Object.hasOwn(accountSessionNotices, query.notice) ? accountSessionNotices[query.notice] : null;
@@ -30,10 +36,22 @@ export default async function Security({ searchParams }: { searchParams: Promise
       <p>It does not sign you out of AccessLobby, remove app access or end other apps’ sessions. You may sign in to the app again.</p>
       <p>A changed session needs a fresh review. Retrying a completed request leaves newer sign-ins alone.</p>
     </details>
+    <form action="/security" method="get" className="context-form" role="search" aria-label="Find recorded app sessions">
+      <label htmlFor="recorded-session-search">Find an app</label>
+      <input id="recorded-session-search" name="q" type="search" maxLength={80} defaultValue={filters?.q ?? ''} placeholder="Search app names" />
+      <label htmlFor="recorded-session-browser">Browser scope</label>
+      <select id="recorded-session-browser" name="browser" defaultValue={filters?.browser ?? 'all'}>
+        <option value="all">All recorded sessions</option><option value="current">This browser’s sign-in</option>
+      </select>
+      <div className="context-actions"><button className="button button-secondary" type="submit">Find sessions</button><Link className="text-link" href="/security">Clear filters</Link></div>
+    </form>
     {notice && <p className="context-alert" role={['ended', 'unchanged'].includes(query.notice ?? '') ? 'status' : 'alert'}>{notice}</p>}
-    {!path ? <p className="context-alert" role="alert">Use a valid results link.</p> : !result ?
+    {!path ? <p className="context-alert" role="alert">Use valid filters or a current results link. <Link href="/security">Start again</Link></p> : cursorChanged && filters ?
+      <AvailabilityPanel title="These results changed" description="A recorded session may have expired or ended. Start from the current matching sessions."
+        action={<Link className="button button-secondary" href={accountSessionViewPath(filters)!}>First matching page</Link>} /> : !result ?
       <AvailabilityPanel title="Recorded sessions could not be checked" description="Your account or the service may have changed. Try again." action={<RetryButton />} /> : <>
-      {!result.sessions.length ? <p>No unexpired app sessions are recorded.</p> : <section className="context-grid" aria-label="Your recorded app sessions">
+      <p aria-live="polite">{result.sessions.length} recorded app session{result.sessions.length === 1 ? '' : 's'} on this page.</p>
+      {!result.sessions.length ? <p>{filters?.q || filters?.browser === 'current' ? 'No recorded app sessions match these filters.' : 'No unexpired app sessions are recorded.'}</p> : <section className="context-grid" aria-label="Your recorded app sessions">
         {result.sessions.map(session => <SurfaceCard title={session.applicationName ?? session.clientId} key={session.handle}>
           {session.currentBrowser && <p className="hero-note">This browser’s sign-in</p>}
           <dl><DataRow label="Recorded"><SessionDate value={session.createdAt} /></DataRow>
@@ -43,6 +61,8 @@ export default async function Security({ searchParams }: { searchParams: Promise
               confirmMessage="End this recorded app session? The app applies the change on its next session check. You can sign in again.">
               <input type="hidden" name="intent" value="end-recorded-session" /><input type="hidden" name="handle" value={session.handle} />
               <input type="hidden" name="expectedState" value={session.expectedState} />
+              {filters?.q && <input type="hidden" name="q" value={filters.q} />}
+              {filters?.browser === 'current' && <input type="hidden" name="browser" value="current" />}
               <label htmlFor={`confirm-session-${session.handle}`} style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}>
                 <input id={`confirm-session-${session.handle}`} type="checkbox" name="confirmEnd" value="yes" required
                   style={{ width: '1.1rem', minHeight: '1.1rem', padding: 0, flexShrink: 0 }} /> Confirm ending this recorded session
@@ -53,8 +73,8 @@ export default async function Security({ searchParams }: { searchParams: Promise
         </SurfaceCard>)}
       </section>}
       <div className="context-actions" aria-label="Recorded session pagination">
-        {result.nextCursor && <Link className="button button-secondary" href={`/security?after=${encodeURIComponent(result.nextCursor)}`}>Next page</Link>}
-        {query.after && <Link className="text-link" href="/security">First page</Link>}
+        {result.nextCursor && filters && <Link className="button button-secondary" href={accountSessionViewPath(filters, result.nextCursor)!}>Next page</Link>}
+        {query.after && filters && <Link className="text-link" href={accountSessionViewPath(filters)!}>First matching page</Link>}
       </div>
     </>}
     <div className="context-actions"><Link className="text-link" href="/security/history">Session history</Link><Link className="text-link" href="/sign-out">Sign-out choices</Link><Link className="text-link" href="/account">Your account</Link></div>

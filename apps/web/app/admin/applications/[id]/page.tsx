@@ -6,6 +6,8 @@ import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
 import { getAdminContext, getAdminData } from '@/lib/admin';
 import { adminNotices, adminUuid, applicationState, parseAdminApplication } from '@/lib/admin-model';
 import { activationNotices } from '@/lib/activation-model';
+import { activationQueueHref } from '@/lib/activation-queue';
+import { operatorTargetHistoryHref } from '@/lib/operator-investigation';
 import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../../_components';
 
 export const dynamic = 'force-dynamic';
@@ -36,6 +38,8 @@ export default async function AdminApplication({ params, searchParams }: {
       {app.status === 'active' && app.trustClass === 'first_party' && !['accesslobby-web', 'accesslobby-api'].includes(app.clientId) &&
         <Link className="text-link" href={`/admin/applications/${app.id}/launch`}>Manage launch link</Link>}
       <Link className="text-link" href={`/admin/applications/${id}/suspension`}>Application suspension controls</Link>
+      <Link className="text-link" href={operatorTargetHistoryHref('application',id)!}>Application operator history</Link>
+      <Link className="text-link" href={activationQueueHref({applicationId:id})}>This application’s activation jobs</Link>
     </div>
     {notice && <p className={`context-alert${noticeKey === 'approved' || noticeKey === 'rejected' ? ' context-success' : ''}`} role={noticeKey === 'approved' || noticeKey === 'rejected' ? 'status' : 'alert'}>{notice}</p>}
     <section className="context-grid" aria-label="Application configuration">
@@ -76,7 +80,7 @@ export default async function AdminApplication({ params, searchParams }: {
         <input type="hidden" name="configurationHash" value={app.configurationHash}/><input type="hidden" name="reviewReference" value={currentReview.reference}/>
         <button className="button button-primary" type="submit" data-confirm="Queue private activation for this exact reviewed configuration? The application stays inactive until all protected checks pass.">Queue private activation</button>
       </ActionForm>:<p>An application operator grant is required to queue activation.</p>}
-      <Link className="text-link" href="/admin/activations">View activation jobs</Link>
+      <Link className="text-link" href={activationQueueHref({applicationId:app.id})}>View this application’s activation jobs</Link>
     </SurfaceCard>}
     {requested && !currentReview && <SurfaceCard title="Independent first-party review">
       <p>Check the owner, domain and exact URLs. Approval leaves the app inactive.</p>

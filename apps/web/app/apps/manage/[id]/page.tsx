@@ -6,6 +6,7 @@ import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { applicationLifecycleNotices, lifecycleUuid, ownerApplicationState, parseApplicationLifecycle } from '@/lib/application-lifecycle';
+import { ownerProgressCopy, parseOwnerApplicationProgress, type OwnerApplicationProgress } from '@/lib/owner-application-progress';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Manage application request', robots: { index: false, follow: false } };
@@ -13,14 +14,16 @@ export const metadata = { title: 'Manage application request', robots: { index: 
 export default async function ApplicationRequest({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string }>;
 }) {
-  const identity = await getCurrentIdentity();
-  if (identity.state !== 'ready') return <AccountAccessState result={identity} />;
   const { id } = await params;
   if (!lifecycleUuid(id)) notFound();
+  const identity = await getCurrentIdentity();
+  if (identity.state !== 'ready') return <AccountAccessState result={identity} {...{ returnTo: `/apps/manage/${id}` }} />;
   let application = null;
   let response: Response | undefined;
   try { response = await identityApi(`/v1/applications/${id}`); } catch { /* Show a retryable registry state. */ }
   if (response?.status === 404) notFound();
+  if (response?.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
+  if (response?.status === 403) return <AccountAccessState result={{ state: 'restricted' }} />;
   if (response?.ok) {
     try { application = parseApplicationLifecycle(await response.json()); } catch { /* Do not assert malformed registry data. */ }
   }
@@ -28,6 +31,15 @@ export default async function ApplicationRequest({ params, searchParams }: {
     <AvailabilityPanel title="The application request could not be loaded" description="Your access may have changed, or the registry may be unavailable. Try again." action={<RetryButton />} />
   </AppShell>;
   const app = application;
+  let progress: OwnerApplicationProgress | null = null;
+  try {
+    const checked = await identityApi(`/v1/applications/${id}/progress`);
+    if (checked.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
+    if (checked.status === 403) return <AccountAccessState result={{ state: 'restricted' }} />;
+    if (checked.ok) progress = parseOwnerApplicationProgress(await checked.json(), app);
+  } catch (error) {
+    if (error instanceof Error && error.message === 'signed_out') return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
+  }
   const editable = ['requested', 'cancelled'].includes(app.status) && app.trustClass === 'unreviewed';
   const noticeKey = (await searchParams).notice;
   const notice = typeof noticeKey === 'string' && Object.hasOwn(applicationLifecycleNotices, noticeKey) ? applicationLifecycleNotices[noticeKey] : null;
@@ -35,21 +47,36 @@ export default async function ApplicationRequest({ params, searchParams }: {
   return <AppShell active="apps" title={app.name} description={editable ? 'Manage your inactive app request.' : 'Your registered app connection.'}
     actions={<Link className="button button-secondary button-compact" href="/apps/manage">Back to developer tools</Link>}>
     {notice && <p className="context-alert" role={['edited', 'cancelled', 'resubmitted', 'unchanged'].includes(noticeKey ?? '') ? 'status' : 'alert'}>{notice}</p>}
+    <SurfaceCard title="Connection progress">
+      {progress ? <>
+        <p role="status"><strong>{ownerProgressCopy[progress.phase].title}</strong></p><p>{ownerProgressCopy[progress.phase].description}</p>
+        <ol>
+          <li>Request: {ownerApplicationState(app.status)}.</li>
+          <li>Domain proof: {progress.recordedProof.matchesCurrentCallback ? 'A matching domain check is recorded.' : 'Current matching proof is not recorded.'}</li>
+          <li>Independent review: {progress.approvalCurrent ? 'Current approval is recorded.' : progress.review?.recordedDecision === 'approved' ?
+            'Approval is recorded, but is no longer current for this request.' : progress.review?.recordedDecision === 'rejected' ? 'A rejection is recorded.' : 'Approval is still required.'}</li>
+          <li>Activation: {app.status === 'active' ? 'The registry is active.' : progress.activation?.current ? progress.activation.state : 'A current operator activation step is still required.'}</li>
+        </ol>
+        {progress.phase === 'domain_required' && <a className="text-link" href="#domain-verification">Go to domain verification</a>}
+        {progress.canManageEntry && <p><Link className="button button-secondary" href={`/apps/manage/${app.id}/grants`}>Manage entry grants</Link></p>}
+      </> : <p className="context-alert" role="alert">Current progress could not be confirmed, or the request changed. Refresh before relying on a previous approval.</p>}
+      <p><a className="text-link" href={`/apps/manage/${app.id}`}>Refresh progress</a></p>
+      <details className="information-details"><summary>What this progress means</summary><p>These are stored registry facts. The operator rechecks DNS and IAM at activation. Active registration does not prove that app sign-in or local permissions work.</p></details>
+    </SurfaceCard>
     <section className="context-grid" aria-label="Application request details">
       <SurfaceCard title="Current request"><dl>
         <DataRow label="Application ID" mono>{app.id}</DataRow><DataRow label="Client ID" mono>{app.clientId}</DataRow>
         <DataRow label="State">{ownerApplicationState(app.status)}</DataRow>
-        <DataRow label="Current review">{app.status === 'active' || app.status === 'suspended' ? (app.reviewDecision === 'approved' ? 'Approved configuration' : 'Existing managed client') :
-          app.reviewDecision === 'approved' ? 'Approved, awaiting activation' : app.reviewDecision === 'rejected' ? 'Rejected; edit or cancel this request' : 'Independent review required'}</DataRow>
+        <DataRow label="Recorded review">{app.reviewDecision === 'approved' ? 'Approved record; see current progress above' : app.reviewDecision === 'rejected' ? 'Rejected record' : 'No matching recorded decision'}</DataRow>
         <DataRow label="Domain proof">{app.originVerifiedAt ? 'Previously checked; rechecked at activation' : 'Verification required'}</DataRow>
       </dl></SurfaceCard>
-      <SurfaceCard title="Domain verification">
+      <section id="domain-verification"><SurfaceCard title="Domain verification">
         <p>Add this TXT record for the callback host:</p>
         <p><code>{app.originVerificationHost}</code></p><p><code>{app.originVerificationValue}</code></p>
         {app.status === 'requested' ? <ActionForm action="/apps/action" method="post"><input type="hidden" name="applicationId" value={app.id} />
           <button className="button button-secondary" name="intent" value="verify" type="submit">Verify DNS record</button>
         </ActionForm> : app.status === 'cancelled' ? <p>Resubmit this request before verifying DNS.</p> : <p>Contact the operator to change an active or suspended client.</p>}
-      </SurfaceCard>
+      </SurfaceCard></section>
     </section>
     {editable ? <SurfaceCard title="Edit inactive request">
       <p>Changes need new domain verification and approval.</p>

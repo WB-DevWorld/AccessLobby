@@ -1,0 +1,19 @@
+{
+  "contract": "accesslobby.round14-native-cms-reader-check.v1",
+  "passed": true,
+  "scope": "owned disposable local PostgreSQL17.12 and actual crypto; not native IAM/real provider/restore",
+  "serverVersionNum": 170012,
+  "realPg17CustomDump": true,
+  "actualPgRestoreListSucceeded": true,
+  "authenticatedExtractionBytesMatched": true,
+  "actualMalformedPgArchiveRefused": true,
+  "newReaderDatabaseRestores": 0,
+  "actualProviderAccepted": false,
+  "scheduledRecoveryAccepted": false,
+  "ciPinnedPostgresql17_11StillRequired": true,
+  "portablePgBinaryCopiedBytesMatched": true,
+  "sourceFileSha256": {
+    "recover_archive.py": "ac6dc66b18d55a2060a32fd0fc0a2d82f6648500b9915b3820856f5ce8e779d1",
+    "ops_core.py": "28ac9a2d7e17bbe372b9a81a9697bdd9b0806221a8bdc0a676d8758471e49773"
+  }
+}

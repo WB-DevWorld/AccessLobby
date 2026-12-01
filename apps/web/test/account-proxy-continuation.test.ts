@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { EncryptJWT } from 'jose';
+import { NextRequest } from 'next/server';
+import { sealUntil } from '../lib/oidc';
+import { peerSessionContract, protectedWebSession, webSessionPayload, type SessionReceipt } from '../lib/session-receipt';
+import { proxy } from '../proxy';
+
+const pages = ['/account', '/identity', '/contexts', '/apps', '/apps/access', '/apps/manage', '/security', '/security/history',
+  '/organizations/ab79d26a-a981-436f-ac24-27efc10f7af5', '/apps/manage/ab79d26a-a981-436f-ac24-27efc10f7af5'];
+const sessionKey = Buffer.alloc(32, 31);
+
+async function withEnvironment(run: () => Promise<void>) {
+  const keys = ['SESSION_SECRET', 'WEB_BASE_URL', 'OIDC_CLIENT_ID', 'API_INTERNAL_URL'] as const;
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  const oldFetch = globalThis.fetch;
+  process.env.SESSION_SECRET = sessionKey.toString('base64url');
+  process.env.WEB_BASE_URL = 'http://localhost:3000'; process.env.OIDC_CLIENT_ID = 'accesslobby-web';
+  process.env.API_INTERNAL_URL = 'http://api';
+  try { await run(); } finally {
+    globalThis.fetch = oldFetch;
+    for (const key of keys) { if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key]; }
+  }
+}
+
+async function expiredCookie() {
+  const now = Math.floor(Date.now() / 1000);
+  return new EncryptJWT({ accessToken: 'expired-server-only-token' }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
+    .setIssuedAt(now - 600).setExpirationTime(now - 10).encrypt(sessionKey);
+}
+function request(path: string, cookie: string, options: { method?: string; headers?: Record<string, string> } = {}) {
+  return new NextRequest(`http://localhost:3000${path}`, { method: options.method ?? 'GET',
+    headers: { cookie: `al-session=${cookie}; al-context=keep-context; peer-control=keep-peer`, ...options.headers } });
+}
+function denied(response: Response) {
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), 'http://localhost:3000/?notice=session_ended');
+  assert.equal(response.headers.get('x-middleware-next'), null);
+  assert.equal(response.headers.get('set-cookie'), null);
+  assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+}
+
+test('ordinary finite account GETs with expired or malformed envelopes reach their signed-out page without API or OIDC', async () => {
+  await withEnvironment(async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => { calls++; throw new Error('unexpected_network_request'); }) as typeof fetch;
+    const now = Math.floor(Date.now() / 1000);
+    const invalidCookies = [await expiredCookie(), 'not-an-encrypted-session',
+      await sealUntil({ receiptSession: {} }, now + 300),
+      await sealUntil({ accessToken: 'mixed-server-only-token', receiptSession: {} }, now + 300)];
+    for (const cookie of invalidCookies) {
+      assert.deepEqual(await protectedWebSession(cookie), { state: 'signed-out' });
+      for (const path of pages) {
+        const response = await proxy(request(path, cookie));
+        assert.equal(response.status, 200, path);
+        assert.equal(response.headers.get('x-middleware-next'), '1', path);
+        assert.equal(response.headers.get('location'), null);
+        assert.equal(response.headers.get('set-cookie'), null);
+        assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+        assert.equal(await response.text(), '');
+      }
+    }
+    assert.equal(calls, 0, 'Rendering a signed-out GET must not start OIDC, resolve identity or call an action');
+  });
+});
+
+test('expired account cookies retain proxy denial for mutations, queries, nested actions, admin and background requests', async () => {
+  await withEnvironment(async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => { calls++; throw new Error('unexpected_network_request'); }) as typeof fetch;
+    const cookie = await expiredCookie();
+    for (const method of ['HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
+      for (const path of ['/security', '/account', pages.at(-1)!]) denied(await proxy(request(path, cookie, { method })));
+    }
+    for (const path of ['/security?q=Inventory', '/security?after=ab79d26a-a981-436f-ac24-27efc10f7af5', '/security?q=',
+      '/security/action', '/security/history/export', '/account/action', '/apps/action', '/apps/manage/action',
+      pages.at(-1)! + '/grants', pages.at(-1)! + '/grants/export', pages.at(-2)! + '/invitations/action',
+      '/organizations/not-a-uuid', '/admin', '/admin/audit', '/admin/activations', '/invitations/ab79d26a-a981-436f-ac24-27efc10f7af5',
+      '/v1/account/sessions', '/accounting', '/security/', '/security/history/extra']) denied(await proxy(request(path, cookie)));
+    const backgroundHeaders: Record<string, string>[] = [{ rsc: '1' }, { 'next-router-prefetch': '1' },
+      { purpose: 'prefetch' }, { 'sec-purpose': 'prefetch;prerender' }];
+    for (const headers of backgroundHeaders) {
+      denied(await proxy(request('/security/history', cookie, { headers })));
+    }
+    assert.equal(calls, 0);
+  });
+});
+
+test('valid-envelope receipt denials and outages keep their original response on every resumable account GET', async () => {
+  await withEnvironment(async () => {
+    const now = Math.floor(Date.now() / 1000);
+    let calls = 0;
+    const peer = (name: string): SessionReceipt => ({ contract: peerSessionContract, receipt: name.repeat(43),
+      expiresAt: now + 300, checkAfterSeconds: 30, offlineGraceSeconds: 90 });
+    const inactive = peer('H'), outage = peer('I');
+    globalThis.fetch = (async (input, init) => {
+      calls++; assert.equal(input, 'http://api/v1/peer-sessions/status');
+      const authorization = (init?.headers as Record<string, string>).authorization;
+      assert.equal(init?.method, 'POST'); assert.equal(init?.body, undefined);
+      if (authorization === `PeerSession ${inactive.receipt}`) return Response.json({ contract: peerSessionContract,
+        active: false, expiresAt: inactive.expiresAt, checkAfterSeconds: 30 });
+      assert.equal(authorization, `PeerSession ${outage.receipt}`);
+      return new Response('', { status: 503 });
+    }) as typeof fetch;
+    const inactiveCookie = await sealUntil(webSessionPayload('inactive-server-only-token', inactive, now), now + 300);
+    const unavailableCookie = await sealUntil(webSessionPayload('unavailable-server-only-token', outage, now - 91), now + 300);
+    for (const path of pages) {
+      denied(await proxy(request(path, inactiveCookie)));
+      const response = await proxy(request(path, unavailableCookie));
+      assert.equal(response.status, 503);
+      assert.equal(response.headers.get('x-middleware-next'), null);
+      assert.equal(response.headers.get('location'), null);
+      assert.equal(response.headers.get('set-cookie'), null);
+      assert.equal(response.headers.get('retry-after'), '30');
+      assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+    }
+    assert.equal(calls, 2, 'Continuation must not create another status or issuer request');
+  });
+});

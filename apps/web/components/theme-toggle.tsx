@@ -20,17 +20,27 @@ export function ThemeToggle() {
   const [choice, setChoice] = useState<ThemeChoice>('system');
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (!isThemeChoice(stored)) return;
-    setChoice(stored);
-    applyTheme(stored);
+    // Theme presentation remains usable when optional preference storage is denied.
+    const present = document.documentElement.dataset.theme;
+    const chosenHere = document.documentElement.dataset.themeChoice ?? null;
+    let selected: ThemeChoice = present === 'light' || present === 'dark' ? present : 'system';
+    if (isThemeChoice(chosenHere)) selected = chosenHere;
+    else try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (isThemeChoice(stored)) selected = stored;
+    } catch { /* Keep the current document choice without persistent storage. */ }
+    setChoice(selected);
+    applyTheme(selected);
   }, []);
 
   function cycleTheme() {
     const next = CHOICES[(CHOICES.indexOf(choice) + 1) % CHOICES.length];
     setChoice(next);
-    window.localStorage.setItem(STORAGE_KEY, next);
+    // Keep explicit system/light/dark choices across page-owned shell remounts.
+    document.documentElement.dataset.themeChoice = next;
     applyTheme(next);
+    try { window.localStorage.setItem(STORAGE_KEY, next); }
+    catch { /* The choice still applies for this document and client navigation. */ }
   }
 
   const visible = choice === 'system' ? 'System' : choice === 'light' ? 'Light' : 'Dark';

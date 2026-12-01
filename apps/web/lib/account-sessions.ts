@@ -1,4 +1,6 @@
 import type { CurrentIdentityResult } from './current-identity-model';
+import { accountLoginHref } from './auth-return';
+import { accountSessionFilters, accountSessionQuery, accountSessionViewPath, type AccountSessionFilters } from './account-session-query';
 
 export const accountSessionsContract = 'accesslobby.account-sessions.v0.1';
 export const accountSecurityEventsContract = 'accesslobby.account-security-events.v0.1';
@@ -53,9 +55,9 @@ export function parseAccountSessions(value: unknown): AccountSessions | null {
   return { sessions, nextCursor: value.nextCursor };
 }
 
-export function accountSessionsPath(after: unknown): string | null {
-  if (after === undefined) return '/v1/account/sessions';
-  return recordedSessionHandle(after) ? `/v1/account/sessions?after=${encodeURIComponent(after.toLowerCase())}` : null;
+export function accountSessionsPath(after: unknown, filters: AccountSessionFilters = { q: '', browser: 'all' }): string | null {
+  const query = accountSessionQuery(filters, after);
+  return query === null ? null : `/v1/account/sessions${query ? '?' + query : ''}`;
 }
 
 export const accountSessionNotices: Record<string, string> = {
@@ -91,27 +93,31 @@ export async function handleAccountSessionEnd(request: Request, origin: string, 
   if (request.headers.get('origin') !== origin) return error('Origin rejected', 403);
   let identity: CurrentIdentityResult;
   try { identity = await dependencies.getIdentity(); } catch { return error('Account unavailable', 503); }
-  if (identity.state === 'signed-out') return redirect('/auth/login', origin);
+  if (identity.state === 'signed-out') return redirect(accountLoginHref('/security'), origin);
   if (identity.state === 'restricted') return error('Account unavailable', 403);
   if (identity.state !== 'ready' || identity.person.status !== 'active') return error('Account unavailable', 503);
-  const body = await form(request), keys = ['intent', 'handle', 'expectedState', 'confirmEnd'];
-  if (!body || keys.some(key => body.getAll(key).length !== 1) || Array.from(body.keys()).some(key => !keys.includes(key))) {
+  const body = await form(request), keys = ['intent', 'handle', 'expectedState', 'confirmEnd'], filterKeys = ['q', 'browser'];
+  if (!body || keys.some(key => body.getAll(key).length !== 1) || filterKeys.some(key => body.getAll(key).length > 1) ||
+      Array.from(body.keys()).some(key => !keys.includes(key) && !filterKeys.includes(key))) {
     return error('Invalid recorded session action', 400);
   }
   const handle = body.get('handle'), expectedState = body.get('expectedState');
+  const filters = accountSessionFilters(body.has('q') ? body.get('q') : '', body.has('browser') ? body.get('browser') : 'all');
   if (body.get('intent') !== 'end-recorded-session' || !recordedSessionHandle(handle) || !snapshot(expectedState) || body.get('confirmEnd') !== 'yes') {
     return error('Confirm the recorded session to end', 400);
   }
+  if (!filters) return error('Invalid recorded session filters', 400);
   const normalizedHandle = handle.toLowerCase();
   let notice = 'unavailable';
   try {
     const response = await dependencies.api(`/v1/account/sessions/${normalizedHandle}/end`, { method: 'POST', body: { expectedState } });
-    if (response.status === 401) return redirect('/auth/login', origin);
+    if (response.status === 401) return redirect(accountLoginHref('/security'), origin);
     if (response.status === 403) return error('Account unavailable', 403);
     const value = await response.json().catch(() => ({})) as { contract?: string; handle?: string; ended?: boolean; changed?: boolean; error?: string };
     if (response.ok && value.contract === accountSessionsContract && value.handle === normalizedHandle && value.ended === true && typeof value.changed === 'boolean') {
       notice = value.changed ? 'ended' : 'unchanged';
     } else if (!response.ok && typeof value.error === 'string' && Object.hasOwn(accountSessionNotices, value.error)) notice = value.error;
   } catch { /* An uncertain reply does not establish that the action failed. */ }
-  return redirect(`/security?notice=${encodeURIComponent(notice)}`, origin);
+  // Restart at the first matching page: the ended row may itself have been a cursor.
+  return redirect(accountSessionViewPath(filters, undefined, notice)!, origin);
 }

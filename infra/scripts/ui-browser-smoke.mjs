@@ -23,8 +23,13 @@ const appId = '55555555-5555-4555-8555-555555555555';
 const key = Buffer.alloc(32, 32);
 const mutations = [], failures = [], consoleErrors = [];
 let identityDelay = 0, sectionDelay = 0, unavailable = false, empty = false, membership = true, organizationRole = 'owner';
+let grantStatus = 'active';
+const recordedAt = '2026-12-01T00:00:00.000Z';
+const ownedApp = { id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', platform: 'web',
+  status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: recordedAt };
 const apps = Array.from({ length: 8 }, (_, i) => ({ id: `60000000-0000-4000-8000-00000000000${i}`, name: `Sample app ${i + 1}`, admission: i % 2 ? 'grant_required' : 'authenticated_open' }));
 const api = createServer(async (req, res) => {
+  const requestUrl = new URL(req.url, apiOrigin);
   const json = value => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(value)); };
   if (req.url === '/iam/.well-known/openid-configuration') return json({ issuer: `${apiOrigin}/iam`, authorization_endpoint: `${apiOrigin}/iam/auth`, token_endpoint: `${apiOrigin}/iam/token`, jwks_uri: `${apiOrigin}/iam/certs`, end_session_endpoint: `${apiOrigin}/iam/logout` });
   if (req.url?.startsWith('/iam/logout')) { res.end('Synthetic issuer sign-out endpoint'); return; }
@@ -46,9 +51,11 @@ const api = createServer(async (req, res) => {
     if (req.url === `/v1/applications/${appId}/grants` && req.method === 'POST') {
       res.statusCode = 201;
       const body = mutations.at(-1).body;
+      grantStatus = 'active';
       return json({ applicationId: appId, personId: body.personId, status: 'active', expiresAt: body.expiresAt ?? null });
     }
     if (req.url === `/v1/applications/${appId}/grants/${otherId}` && req.method === 'DELETE') {
+      grantStatus = 'revoked';
       return json({ applicationId: appId, personId: otherId, status: 'revoked' });
     }
     if (req.url === `/v1/organizations/${organizationId}/members/${otherId}` && req.method === 'DELETE') {
@@ -61,8 +68,31 @@ const api = createServer(async (req, res) => {
   if (req.url === '/v1/me') return json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' } });
   if (req.url === '/v1/contexts') return json({ person: { id: personId }, contexts: [{ type: 'personal' }, ...(membership ? [{ type: 'organization', id: organizationId, name: 'Sample organization', role: 'owner' }] : [])], invitations: [] });
   if (req.url === `/v1/organizations/${organizationId}`) return json({ id: organizationId, name: 'Sample organization', role: organizationRole, members: [{ personId, role: 'owner' }, { personId: otherId, role: 'member' }], invitations: [] });
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/overview`) return json({
+    contract: 'accesslobby.organization-overview.v0.1', person: { id: personId },
+    organization: { id: organizationId, name: 'Sample organization' }, viewerRole: organizationRole });
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/members`) return json({
+    contract: 'accesslobby.organization-members.v0.1', person: { id: personId }, organizationId, viewerRole: organizationRole,
+    members: [{ personId, role: organizationRole }, { personId: otherId, role: 'member' }], nextCursor: null });
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/invitations`) {
+    if (organizationRole === 'member') { res.statusCode = 403; return json({ error: 'membership_permission_denied' }); }
+    return json({ contract: 'accesslobby.organization-invitations.v0.1', person: { id: personId }, organizationId,
+      viewerRole: organizationRole, asOf: recordedAt, invitations: [], nextCursor: null });
+  }
   if (req.url === '/v1/applications/visible') return json({ contract: 'accesslobby.applications.v0.1', applications: empty ? [] : apps });
   if (req.url === '/v1/applications/mine') return json({ contract: 'accesslobby.applications.v0.1', applications: [{ id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', status: 'active', visibility: 'hidden', admission: 'grant_required' }] });
+  if (requestUrl.pathname === '/v1/applications/mine-page') {
+    const q = requestUrl.searchParams.get('q') ?? '', status = requestUrl.searchParams.get('status') || null,
+      after = requestUrl.searchParams.get('after');
+    return json({ contract: 'accesslobby.owned-applications-page.v0.1', query: { q, status }, nextCursor: null,
+      applications: (!status || status === ownedApp.status) && (!after || ownedApp.id > after) &&
+        (!q || `${ownedApp.name} ${ownedApp.clientId}`.toLowerCase().includes(q.toLowerCase())) ? [ownedApp] : [] });
+  }
+  if (requestUrl.pathname === `/v1/applications/${appId}/grants`) return json({
+    contract: 'accesslobby.application-grants.v0.1', application: { id: appId, clientId: ownedApp.clientId,
+      name: ownedApp.name, status: 'active', trustClass: 'first_party', admission: 'grant_required' }, nextCursor: null,
+    grants: [{ personId: otherId, personStatus: 'active', status: grantStatus, grantedAt: recordedAt,
+      grantedByPersonId: personId, expiresAt: null, revokedAt: grantStatus === 'revoked' ? recordedAt : null, expired: false }] });
   res.statusCode = 404; json({ error: 'fixture_route_missing' });
 });
 api.listen(3213, '127.0.0.1'); await once(api, 'listening');
@@ -173,18 +203,20 @@ try {
     assert.equal(mutations[0].body.backchannelLogoutUri, '');
     assert.equal(mutations[0].body.platform, 'web');
   });
-  await check('grant/revoke confirmation preserves named submitter and prevents duplicate POSTs', async () => {
-    await page.locator(`input[id="grant-${appId}"]`).fill(otherId);
-    await page.getByRole('button', { name: 'Revoke entry', exact: true }).click();
+  await check('grant/revoke confirmation preserves the chosen action and prevents duplicate POSTs', async () => {
+    await page.getByRole('link', { name: 'Manage entry grants', exact: true }).click();
+    await page.waitForURL(`**/apps/manage/${appId}/grants`);
+    const revoke = page.getByRole('button', { name: `Revoke entry for ${otherId}`, exact: true });
+    await revoke.click();
     const dialog = page.getByRole('dialog'); await dialog.waitFor();
     assert.equal(await dialog.getByRole('button', { name: 'Cancel', exact: true }).evaluate(el => document.activeElement === el), true);
     await page.keyboard.press('Escape'); assert.equal(mutations.length, 1);
-    await page.getByRole('button', { name: 'Revoke entry', exact: true }).click();
+    await revoke.click();
     await dialog.getByRole('button', { name: 'Confirm change', exact: true }).evaluate(el => {
-      const form = document.querySelector('input[id="grant-55555555-5555-4555-8555-555555555555"]').closest('form');
-      el.click(); form.querySelector('button[value="revoke"]').click();
+      const submitter = document.querySelector('button[aria-label="Revoke entry for 44444444-4444-4444-8444-444444444444"]');
+      el.click(); submitter.click();
     });
-    await page.waitForURL('**/apps/manage?notice=revoked');
+    await page.waitForURL(`**/apps/manage/${appId}/grants?notice=revoked`);
     assert.equal(mutations.length, 2); assert.equal(mutations[1].method, 'DELETE'); assert.equal(mutations[1].path, `/v1/applications/${appId}/grants/${otherId}`);
   });
   await check('organization role UI and destructive actions retain permission boundaries', async () => {
@@ -287,18 +319,20 @@ try {
       await native.addCookies([{ name: 'al-session', value: token, url: origin, httpOnly: true, sameSite: 'Lax' }]);
       const noJs = await native.newPage(); noJs.setDefaultTimeout(8000);
       await noJs.goto(`${origin}/apps/manage`);
-      await noJs.locator(`input[id="grant-${appId}"]`).fill(otherId);
+      await noJs.getByRole('link', { name: 'Manage entry grants', exact: true }).click();
+      await noJs.waitForURL(`**/apps/manage/${appId}/grants`);
+      await noJs.locator('#entry-person').fill(otherId);
       const protocol = await native.newCDPSession(noJs);
-      await noJs.getByRole('button', { name: 'Grant entry', exact: true }).scrollIntoViewIfNeeded();
-      const button = await noJs.getByRole('button', { name: 'Grant entry', exact: true }).boundingBox();
+      await noJs.getByRole('button', { name: 'Grant or renew entry', exact: true }).scrollIntoViewIfNeeded();
+      const button = await noJs.getByRole('button', { name: 'Grant or renew entry', exact: true }).boundingBox();
       await protocol.send('Emulation.setScriptExecutionDisabled', { value: true });
       const count = mutations.length;
       await noJs.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
-      await noJs.waitForURL('**/apps/manage?notice=granted', { waitUntil: 'commit' });
+      await noJs.waitForURL(`**/apps/manage/${appId}/grants?notice=granted`, { waitUntil: 'commit' });
       assert.equal(mutations.length, count + 1); assert.equal(mutations.at(-1).method, 'POST');
       assert.deepEqual(mutations.at(-1).body, { personId: otherId });
       assert.match(await noJs.content(), /Some account pages need JavaScript to finish loading/);
-      const refused = await native.request.post(`${origin}/apps/action`, { headers: { origin: 'https://untrusted.example' }, form: { intent: 'grant', applicationId: appId, personId: otherId } });
+      const refused = await native.request.post(`${origin}/apps/action`, { headers: { origin: 'https://untrusted.example' }, form: { intent: 'grant', applicationId: appId, personId: otherId, grantView: 'detail' } });
       assert.equal(refused.status(), 403); assert.equal(mutations.length, count + 1);
     } finally { await native.close(); }
   });

@@ -3,7 +3,7 @@ import { Suspense, type ReactNode } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { AccountMenu } from '@/components/account-menu';
 import { BrandMark, SkipLink } from '@/components/ui';
-import { OperatorConsoleLink } from '@/components/operator-console-link';
+import { OperatorConsoleLink, operatorNavigationVisible } from '@/components/operator-console-link';
 
 type ActiveSection = 'overview' | 'identity' | 'contexts' | 'apps' | 'security' | 'recovery' | 'admin';
 const enabledNavigation = [
@@ -39,6 +39,11 @@ export function AppShell({ active, title, description, children, actions, contex
   active: ActiveSection; title: string; description: string; personStatus?: string; children: ReactNode;
   actions?: ReactNode; contextName?: string; loading?: boolean;
 }) {
+  // Responsive placements share this render's request, never a cross-request cache.
+  const operatorVisibility = loading ? null : operatorNavigationVisible();
+  const operatorLink = operatorVisibility ? <Suspense fallback={null}>
+    <OperatorConsoleLink active={active === 'admin'} visibility={operatorVisibility} />
+  </Suspense> : null;
   return <div className="app-frame">
     <SkipLink />
     <aside className="app-sidebar" aria-label="AccessLobby Identity">
@@ -47,7 +52,7 @@ export function AppShell({ active, title, description, children, actions, contex
         <AccountLinks active={active} itemClassName="nav-item" />
       </nav>
       <div className="sidebar-foot"><Link href="/help">Help & support</Link><Link href="/apps/manage">Developer tools <span aria-hidden="true">↗</span></Link>
-        {!loading && <Suspense fallback={null}><OperatorConsoleLink active={active === 'admin'} /></Suspense>}
+        {operatorLink}
       </div>
     </aside>
     <div className="app-workspace">
@@ -58,12 +63,12 @@ export function AppShell({ active, title, description, children, actions, contex
           {!loading && <Link className="context-switch" href="/contexts" aria-label={`Personal and organization selection${contextName ? `: ${contextName}` : ''}`}>
             <span aria-hidden="true">◈</span><span>{contextName ?? 'Personal & organizations'}</span><span aria-hidden="true">⌄</span>
           </Link>}
-          <ThemeToggle />{actions}{!loading && <AccountMenu />}
+          <ThemeToggle />{actions}{!loading && <AccountMenu operatorLink={operatorLink} />}
         </div>
       </header>
       <nav className="tablet-nav" aria-label="Account sections"><AccountLinks active={active} itemClassName="tablet-nav-item" /></nav>
       <main className="app-main" id="main-content">{children}</main>
     </div>
-    <nav className="mobile-nav" aria-label="Mobile account navigation"><AccountLinks active={active} itemClassName="mobile-nav-item" mobile /><AccountMenu mobile /></nav>
+    <nav className="mobile-nav" aria-label="Mobile account navigation"><AccountLinks active={active} itemClassName="mobile-nav-item" mobile /><AccountMenu mobile operatorLink={operatorLink} /></nav>
   </div>;
 }

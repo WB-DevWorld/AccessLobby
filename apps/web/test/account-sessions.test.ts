@@ -64,7 +64,7 @@ test('same-origin and fresh account checks precede any recorded-session mutation
   for (const state of ['signed-out', 'restricted', 'unavailable'] as const) {
     const result = await handleAccountSessionEnd(request(), origin, { getIdentity: async () => ({ state }), api });
     assert.equal(result.status, state === 'signed-out' ? 303 : state === 'restricted' ? 403 : 503);
-    if (state === 'signed-out') assert.equal(result.headers.get('location'), `${origin}/auth/login`);
+    if (state === 'signed-out') assert.equal(result.headers.get('location'), `${origin}/auth/login?returnTo=%2Fsecurity`);
   }
   const unavailable = await handleAccountSessionEnd(request(), origin, { getIdentity: async () => { throw new Error('unavailable'); }, api });
   assert.equal(unavailable.status, 503); assert.equal(calls, 0);
@@ -106,7 +106,7 @@ test('uncertain or unauthorized API replies never become a successful ending or 
     api: async () => Response.json({ error: 'app_session_snapshot_changed' }, { status: 409 }) });
   assert.equal(stale.headers.get('location'), `${origin}/security?notice=app_session_snapshot_changed`);
   const expired = await handleAccountSessionEnd(request(), origin, { getIdentity: async () => identity, api: async () => new Response(null, { status: 401 }) });
-  assert.equal(expired.headers.get('location'), `${origin}/auth/login`);
+  assert.equal(expired.headers.get('location'), `${origin}/auth/login?returnTo=%2Fsecurity`);
   const denied = await handleAccountSessionEnd(request(), origin, { getIdentity: async () => identity, api: async () => new Response(null, { status: 403 }) });
   assert.equal(denied.status, 403); assert.equal(await denied.text(), 'Account unavailable');
 });

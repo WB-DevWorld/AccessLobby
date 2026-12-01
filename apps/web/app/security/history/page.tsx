@@ -10,7 +10,7 @@ export const metadata = { title: 'Recorded session history', robots: { index: fa
 
 export default async function SecurityHistory({ searchParams }: { searchParams: Promise<{ after?: string }> }) {
   const identity = await getCurrentIdentity();
-  if (identity.state !== 'ready') return <AccountAccessState result={identity} />;
+  if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo="/security/history" />;
   const query = await searchParams, path = accountSecurityEventsPath(query.after);
   let history: AccountSecurityHistory | null = null;
   if (path) {

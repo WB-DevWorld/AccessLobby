@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Your identity', robots: { index: false, follow: false } };
 export default async function IdentityProfile() {
   const identity = await getCurrentIdentity();
-  if (identity.state !== 'ready') return <AccountAccessState result={identity} />;
+  if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo="/identity" />;
   return <AppShell active="identity" title="Your identity" description="Your AccessLobby ID and status." personStatus={identity.person.status}>
     <section className="identity-hero compact-identity"><div className="identity-avatar" aria-hidden="true">AL</div><div className="identity-hero-copy"><h2>Your personal identity</h2><StatusBadge>{formatIdentityStatus(identity.person.status)}</StatusBadge></div><CopyIdentifier label="AccessLobby ID" value={identity.person.id} description="Your lasting ID, separate from app account IDs." /></section>
     <section className="context-grid">
