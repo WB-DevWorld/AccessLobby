@@ -1,3 +1,23 @@
+## Monitoring test blocked before SMTP — 1 December 2026
+
+Cursor report `f724ec32e28440e37e8ca1da9c28f5652c4a3d08` on the preserved
+qualification branch records 00:13:00–00:20:10 UTC, 430 active seconds. The qualified
+03af916 tooling / main48765 package and local monitor/ops-core bytes were reviewed;
+the tools were not installed. Protected SSH access timed out on port 22, including
+the named operator host. The underlying route cause is not established.
+
+No SMTP session, test configuration, operation ID, outbox or message exists.
+SMTP acceptance/inbox/response were not observed. Realm SMTP settings and native
+event policy were not read or changed; no failed login was submitted. Actual
+native host monitoring remains NOT RUN. Source/CI/publication qualification and
+the privately approved recipient are preserved; no rollout is selected.
+
+[Committed boundary](docs/qa/monitoring-route-2026-12-01/blocked-monitor-test.json)
+and [bounded route recovery](docs/production-readiness/cursor-batch-06.md) are
+current for this gate. Batch 05 remains the wider protected-work handoff. R5.08
+is BLOCKED; R6.07 retains its source/artifact PASS. Production remains NO_GO.
+No coordinator private-route access, SMTP delivery or live change is inferred.
+
 ## PR102 corrective package fully qualified —30November2026
 
 Main `48765eb1d26e141e028c04baab417ae0f4fef289`, tree71af1dfb, has all20source

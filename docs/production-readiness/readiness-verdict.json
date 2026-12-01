@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.readiness-verdict.v1",
-  "asOf": "2026-11-30T19:42:34Z",
+  "asOf": "2026-12-01T00:38:05Z",
   "verdict": "NO_GO_FOR_PRODUCTION_ACCEPTANCE",
   "sourceArtifactsQualified": true,
   "selectedReleaseSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
@@ -75,9 +75,9 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-11-30T19:42:34Z",
-    "activeSeconds": 58020,
-    "remainingSeconds": 201180,
+    "asOf": "2026-12-01T00:38:05Z",
+    "activeSeconds": 59275,
+    "remainingSeconds": 199925,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true
@@ -138,5 +138,52 @@
     "applicationReleaseSelected": false
   },
   "correctiveOperatorInventory": "docs/releases/corrective-operator-tools-2026-11-30.json",
-  "latestPublicReadEvidence": "docs/qa/ten-lanes-2026-11-30/final-public-read-observation.json"
+  "latestPublicReadEvidence": "docs/qa/ten-lanes-2026-11-30/final-public-read-observation.json",
+  "monitoringExecution": {
+    "contract": "accesslobby.monitoring-execution-boundary.v1",
+    "sourceCommit": "f724ec32e28440e37e8ca1da9c28f5652c4a3d08",
+    "sourcePath": "CURRENT-WORK.md",
+    "sourceFileSha256": "7b8376e0b70c72650511edb7b5c414a4b6607b4ababb8a10ff5ef0ee8e4ca230",
+    "activeInterval": {
+      "start": "2026-12-01T00:13:00Z",
+      "end": "2026-12-01T00:20:10Z",
+      "seconds": 430
+    },
+    "result": "BLOCKED",
+    "phase": "operator_route_before_smtp",
+    "performedAction": "package_and_local_file_review_only",
+    "operationId": null,
+    "operatorRoute": {
+      "reportedTransport": "SSH",
+      "reportedPort": 22,
+      "reportedOutcome": "connection_timeout_including_named_operator_host",
+      "underlyingCauseEstablished": false,
+      "coordinatorRetestedPrivateRoute": false
+    },
+    "toolingSource": "03af9162f61b8486539439633a46d946bf744d53",
+    "qualifiedMain": "48765eb1d26e141e028c04baab417ae0f4fef289",
+    "qualifiedTree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+    "reportedPublicReadySource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+    "localToolBytesReportedMatched": true,
+    "toolingInstalled": false,
+    "testConfigurationWritten": false,
+    "smtpSessionAttempted": false,
+    "smtpAcceptanceObserved": false,
+    "messageSent": false,
+    "inboxArrivalObserved": false,
+    "recipientResponseObserved": false,
+    "privateOutboxCreated": false,
+    "realmSmtpSettingsRead": false,
+    "realmSmtpSettingsChanged": false,
+    "nativeLoginMonitoring": "NOT RUN",
+    "installedEventPolicyRead": false,
+    "eventPolicyChanged": false,
+    "failedLoginSubmitted": false,
+    "approvedDestinationPreservedPrivately": true,
+    "applicationRolloutSelected": false,
+    "liveChangesByCoordinator": false,
+    "productionReady": false,
+    "nextDependency": "Restore existing protected operator route, then one approved test-only SMTP delivery and separate native event-policy/grant read.",
+    "routeRecoveryHandoff": "docs/production-readiness/cursor-batch-06.md"
+  }
 }

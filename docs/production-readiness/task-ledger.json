@@ -1722,20 +1722,23 @@
       "lead_lane": "Operations + Security",
       "owner": "operations",
       "dependency": [],
-      "state": "NOT RUN",
+      "state": "BLOCKED",
       "source_ref": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
       "code_result": "PASS (local scope): Least-privilege local/external monitoring, fixed aggregates and approved-only alerts; actual schedule/delivery/response pending Cursor.",
       "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
-      "environment_result": "NOT RUN: no notification destination/approved route, actual delivered alert or response.",
+      "environment_result": "BLOCKED before SMTP: f724ec3 reports timeout on the established SSH port 22 route, including the named operator host. Approved private recipient retained; no test configuration, operation ID, outbox, SMTP session or message. Installed event policy, native counter, inbox arrival and response remain unrun.",
       "observation": "Least-privilege local/external monitoring, fixed aggregates and approved-only alerts; actual schedule/delivery/response pending Cursor.",
-      "remaining_defect": "Approved recipient and private handoff are saved. Actual protected SMTP send/inbox/response, installed native monitor/schedule and independent host remain unrun. Fixed query is now genuinely qualified on both native26.7.4/26.8.2 engines at exact corrective source; no live event-policy change inferred.",
-      "next_action": "Cursor uses the saved private monitoring-test handoff and already approved inbox through existing protected SMTP custody. Record SMTP acceptance, actual inbox arrival/response separately; qualify fixed LOGIN_SQL/event filter and least-privilege columns without automatically changing live policy.",
+      "remaining_defect": "Committed f724ec3: existing protected SSH route timed out on port 22 before any SMTP session. No configuration/outbox/message/operation ID; actual installed event policy and native login monitor remain unrun. Approved private recipient and qualified source are preserved.",
+      "next_action": "Cursor follows bounded route-recovery batch06 through existing approved out-of-band custody; restore and prove the established SSH route before one private test-only delivery. Inspect native event policy/grants independently; no automatic policy changes or repeated activation.",
       "active_worker_interval_ids": [
         "cursor-20261130-private-iam-recovery-backup",
         "root-20261130-runtime-handoff-reconciliation",
         "ten-lanes-activation_review-20261130-02",
-        "ten-lanes-account_audit_review-20261130-11"
+        "ten-lanes-account_audit_review-20261130-11",
+        "cursor-monitoring-route-blocked-20261201-001",
+        "/root/monitoring-route-reconcile-20261201-0457",
+        "account-audit-monitoring-boundary-review-20261201-001"
       ],
       "work_state": "source_qualified_host_pending",
       "delivery_state": "SOURCE_CI_QUALIFIED_HOST_PENDING",
@@ -1749,7 +1752,16 @@
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
       "qualified_release_evidence": "#/selected_source_evidence",
-      "latest_environment_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json"
+      "latest_environment_evidence": "docs/qa/monitoring-route-2026-12-01/blocked-monitor-test.json",
+      "previous_source_scoped_observation": {
+        "state": "NOT RUN",
+        "remaining_defect": "Approved recipient and private handoff are saved. Actual protected SMTP send/inbox/response, installed native monitor/schedule and independent host remain unrun. Fixed query is now genuinely qualified on both native26.7.4/26.8.2 engines at exact corrective source; no live event-policy change inferred.",
+        "next_action": "Cursor uses the saved private monitoring-test handoff and already approved inbox through existing protected SMTP custody. Record SMTP acceptance, actual inbox arrival/response separately; qualify fixed LOGIN_SQL/event filter and least-privilege columns without automatically changing live policy.",
+        "evidence_ref": null,
+        "environment_result": "NOT RUN: no notification destination/approved route, actual delivered alert or response.",
+        "latest_environment_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json"
+      },
+      "evidence_ref": "docs/qa/monitoring-route-2026-12-01/blocked-monitor-test.json"
     },
     {
       "id": "R5.09",
@@ -2830,7 +2842,7 @@
       "ownerReply": "explicit current-conversation reply",
       "destinationRetainedPrivately": true,
       "destinationPublished": false,
-      "actualDelivery": "NOT RUN",
+      "actualDelivery": "BLOCKED_BEFORE_SMTP_BY_OPERATOR_ROUTE",
       "actualResponse": "NOT RUN",
       "noRenewedGenericApprovalNeeded": true,
       "privateHandoffSaved": true
@@ -2875,7 +2887,54 @@
       "new_corrective_qualified_package": "docs/releases/corrective-48765-qualified-2026-11-30.json",
       "new_corrective_publication_evidence": "docs/qa/ten-lanes-2026-11-30/48765-publication-verification.json"
     },
-    "rollout_hold_for_corrective_successor": true
+    "rollout_hold_for_corrective_successor": true,
+    "monitoring_execution": {
+      "contract": "accesslobby.monitoring-execution-boundary.v1",
+      "sourceCommit": "f724ec32e28440e37e8ca1da9c28f5652c4a3d08",
+      "sourcePath": "CURRENT-WORK.md",
+      "sourceFileSha256": "7b8376e0b70c72650511edb7b5c414a4b6607b4ababb8a10ff5ef0ee8e4ca230",
+      "activeInterval": {
+        "start": "2026-12-01T00:13:00Z",
+        "end": "2026-12-01T00:20:10Z",
+        "seconds": 430
+      },
+      "result": "BLOCKED",
+      "phase": "operator_route_before_smtp",
+      "performedAction": "package_and_local_file_review_only",
+      "operationId": null,
+      "operatorRoute": {
+        "reportedTransport": "SSH",
+        "reportedPort": 22,
+        "reportedOutcome": "connection_timeout_including_named_operator_host",
+        "underlyingCauseEstablished": false,
+        "coordinatorRetestedPrivateRoute": false
+      },
+      "toolingSource": "03af9162f61b8486539439633a46d946bf744d53",
+      "qualifiedMain": "48765eb1d26e141e028c04baab417ae0f4fef289",
+      "qualifiedTree": "71af1dfb7f6a660c9d2e02505ff10909db18cb1b",
+      "reportedPublicReadySource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "localToolBytesReportedMatched": true,
+      "toolingInstalled": false,
+      "testConfigurationWritten": false,
+      "smtpSessionAttempted": false,
+      "smtpAcceptanceObserved": false,
+      "messageSent": false,
+      "inboxArrivalObserved": false,
+      "recipientResponseObserved": false,
+      "privateOutboxCreated": false,
+      "realmSmtpSettingsRead": false,
+      "realmSmtpSettingsChanged": false,
+      "nativeLoginMonitoring": "NOT RUN",
+      "installedEventPolicyRead": false,
+      "eventPolicyChanged": false,
+      "failedLoginSubmitted": false,
+      "approvedDestinationPreservedPrivately": true,
+      "applicationRolloutSelected": false,
+      "liveChangesByCoordinator": false,
+      "productionReady": false,
+      "nextDependency": "Restore existing protected operator route, then one approved test-only SMTP delivery and separate native event-policy/grant read.",
+      "routeRecoveryHandoff": "docs/production-readiness/cursor-batch-06.md"
+    }
   },
   "execution_dependency_catalog": {
     "ACTIVE_FIXTURE_APP": {
