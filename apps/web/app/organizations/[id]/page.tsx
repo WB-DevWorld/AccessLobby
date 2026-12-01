@@ -54,7 +54,7 @@ export default async function OrganizationPage({ params, searchParams }: {
           <p>Use their AccessLobby ID. Invitations appear in their account and expire after seven days.</p>
           <ActionForm className="context-form" action="/contexts/action" method="post">
             <input type="hidden" name="intent" value="invite" /><input type="hidden" name="organizationId" value={id} />
-            <label htmlFor="invite-person">AccessLobby ID</label><input id="invite-person" name="personId" type="text" required pattern="[0-9a-fA-F-]{36}" />
+            <label htmlFor="invite-person">AccessLobby ID</label><input id="invite-person" name="personId" type="text" required pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" />
             <label htmlFor="invite-role">Organization role</label><select id="invite-role" name="role">
               <option value="member">Member</option>{data.role === 'owner' && <option value="administrator">Administrator</option>}
             </select>

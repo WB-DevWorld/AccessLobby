@@ -166,8 +166,8 @@ export class OrganizationStore {
       // Keep the same lock order as every other organization writer: organization, then invitation.
       const org = await db.query('SELECT status FROM organizations WHERE id = $1 FOR UPDATE', [lookup.rows[0].organization_id]);
       if (org.rows[0]?.status !== 'active') return fail(404, 'invitation_not_found');
-      const invite = await db.query<{ organization_id: string; role: OrganizationRole }>(
-        "SELECT organization_id, role FROM organization_invitations WHERE id = $1 AND invited_person_id = $2 AND status = 'pending' AND expires_at > clock_timestamp() FOR UPDATE", [invitationId, personId]);
+      const invite = await db.query<{ organization_id: string; role: OrganizationRole; expires_at: Date }>(
+        "SELECT organization_id, role, expires_at FROM organization_invitations WHERE id = $1 AND invited_person_id = $2 AND status = 'pending' AND expires_at > clock_timestamp() FOR UPDATE", [invitationId, personId]);
       const row = invite.rows[0];
       if (!row) return fail(404, 'invitation_not_found');
       const { person } = await this.people(db, personId, auth);
@@ -179,6 +179,9 @@ export class OrganizationStore {
       await db.query('UPDATE organization_invitations SET status = $2, decided_at = now() WHERE id = $1', [invitationId, accept ? 'accepted' : 'declined']);
       await this.event(db, row.organization_id, personId, accept ? 'invitation.accepted' : 'invitation.declined', personId);
       await this.current(db, person, auth);
+      // Authentication and event writes can wait past the invitation deadline.
+      // A late decision must roll back the membership and its event together.
+      if (row.expires_at.getTime() <= Date.now()) return fail(404, 'invitation_not_found');
       return { organizationId: row.organization_id, accepted: accept };
     });
   }

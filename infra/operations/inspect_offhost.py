@@ -15,7 +15,7 @@ import re
 from urllib.parse import quote
 
 from ops_core import OpsError, absolute_timeout, atomic_json, exact, integer, read_private, secure_path, timestamp
-from s3_store import EMPTY_HASH, S3Store, xml_document
+from s3_store import EMPTY_HASH, S3Store, xml_document, xml_scalar
 
 CONTRACT = 'accesslobby.offhost-object-inspection.v1'
 ROLES = {'iam', 'identity', 'configuration'}
@@ -71,15 +71,6 @@ def utc(value, *, http=False):
         return timestamp(parsed.astimezone(dt.timezone.utc))
     except (TypeError, ValueError, OverflowError, AttributeError) as error:
         raise OpsError('invalid_object_timestamp') from error
-
-
-def xml_scalar(parent, name, *, required=True):
-    values = parent.findall(name)
-    if not values and not required:
-        return None
-    if len(values) != 1 or len(values[0]) or values[0].text is None:
-        raise OpsError('invalid_storage_response')
-    return values[0].text
 
 
 def validate(config, mode):

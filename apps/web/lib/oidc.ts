@@ -87,7 +87,9 @@ export async function exchange(code: string, verifier: string, nonce: string) {
   const doc = await discover();
   const body = new URLSearchParams({ grant_type: 'authorization_code', client_id: clientId(), code,
     code_verifier: verifier, redirect_uri: callbackUrl() });
-  const response = await fetch(doc.token_endpoint, { method: 'POST', body,
+  // Endpoint-origin validation must also hold for the actual code/verifier POST.
+  // Fetch otherwise follows 307/308 responses and forwards that body elsewhere.
+  const response = await fetch(doc.token_endpoint, { method: 'POST', body, redirect: 'error',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, cache: 'no-store', signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error('Code exchange failed');
   const tokens = await response.json() as { access_token: string; id_token: string; expires_in: number };

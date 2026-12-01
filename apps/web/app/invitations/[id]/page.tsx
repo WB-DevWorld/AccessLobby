@@ -19,7 +19,7 @@ export default async function InvitationPage({ params, searchParams }: {
   if (identity.state === 'signed-out') return <div className="state-page"><SkipLink />
     <header className="state-page-header"><BrandMark /></header><main className="state-panel" id="main-content">
       <h1>Sign in to view invitation</h1><p>Use the AccessLobby account this invitation was sent to.</p>
-      <Link className="button button-primary" href={invitationLoginPath(id)!}>Sign in</Link>
+      <a className="button button-primary" href={invitationLoginPath(id)!}>Sign in</a>
     </main></div>;
   if (identity.state !== 'ready') return <AccountAccessState result={identity} />;
   let data: InvitationLink | null = null, response: Response | undefined;
@@ -31,14 +31,14 @@ export default async function InvitationPage({ params, searchParams }: {
   const notice = data && noticeCode && (noticeCode !== 'accepted' && noticeCode !== 'declined' || data.invitation.status === noticeCode)
     ? invitationNotices[noticeCode] : null;
   if (response?.status === 401) return <div className="state-page"><main className="state-panel" id="main-content">
-    <h1>Sign in to view invitation</h1><Link className="button button-primary" href={invitationLoginPath(id)!}>Sign in</Link>
+    <h1>Sign in to view invitation</h1><a className="button button-primary" href={invitationLoginPath(id)!}>Sign in</a>
   </main></div>;
   if (response?.status === 403) return <AccountAccessState result={{ state: 'restricted' }} />;
   return <AppShell active="contexts" title="Organization invitation" description="Review this invitation before responding."
     actions={<Link className="button button-secondary button-compact" href="/contexts">Your organizations</Link>}>
     {notice && <p className="context-alert" role={query.notice === 'accepted' || query.notice === 'declined' ? 'status' : 'alert'}>{notice}</p>}
     {!data ? response?.status === 404 ? <SurfaceCard title="Invitation unavailable">
-      <p>This invitation is not available to this account.</p><Link className="text-link" href={`/auth/login?intent=switch&${new URLSearchParams({ returnTo: `/invitations/${id}` })}`}>Use a different account</Link>
+      <p>This invitation is not available to this account.</p><a className="text-link" href={`/auth/login?intent=switch&${new URLSearchParams({ returnTo: `/invitations/${id}` })}`}>Use a different account</a>
     </SurfaceCard> : <AvailabilityPanel title="Invitation could not be checked" description="Please try again before responding." action={<RetryButton />} /> :
       <SurfaceCard title={data.invitation.organizationName}>
         <p role="status">{invitationStateText[data.invitation.status]}</p>

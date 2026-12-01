@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import stat
 import tarfile
 import zipfile
 
@@ -28,6 +29,9 @@ def inspect(archive: Path, pins: dict) -> dict:
             members = source.infolist()
             require_unique_member_paths(item.filename for item in members)
             for item in members:
+                kind = stat.S_IFMT(item.external_attr >> 16)
+                if kind not in ({0, stat.S_IFDIR} if item.is_dir() else {0, stat.S_IFREG}):
+                    raise ValueError("archive_member_type_refused")
                 if item.filename.endswith(".jar") and not item.is_dir():
                     jars[item.filename] = source.read(item)
                 if "license" in item.filename.lower() and not item.is_dir():
@@ -37,8 +41,12 @@ def inspect(archive: Path, pins: dict) -> dict:
             members = source.getmembers()
             require_unique_member_paths(item.name for item in members)
             for item in members:
-                if not item.isfile():
+                if item.isdir():
                     continue
+                if not item.isfile():
+                    # A linked .jar may refer to bytes with a non-JAR name.
+                    # Omitting it would falsely certify a complete inventory.
+                    raise ValueError("archive_member_type_refused")
                 if item.name.endswith(".jar"):
                     jars[item.name] = source.extractfile(item).read()
                 if "license" in item.name.lower():

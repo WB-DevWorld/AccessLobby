@@ -68,6 +68,7 @@ def install(archive: Path, destination: Path, specification: dict) -> dict:
     with tempfile.TemporaryDirectory(prefix=".verified-jre-", dir=destination.parent) as temporary:
         stage = Path(temporary) / "jre"
         stage.mkdir(mode=0o755)
+        physical_root = stage.resolve(strict=True)
         with tarfile.open(archive, mode="r:gz") as bundle:
             for count, member in enumerate(bundle, start=1):
                 if count > specification["maxMembers"]:
@@ -98,11 +99,25 @@ def install(archive: Path, destination: Path, specification: dict) -> dict:
             output = stage.joinpath(*relative.parts)
             if output.exists() or output.is_symlink():
                 raise InputRefused("archive_link_collision")
-            output.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
             normalized = _link_target(relative, member.linkname, specification["rootDirectory"], member.islnk())
             target = stage.joinpath(*normalized.parts)
-            if not target.exists() or target.is_symlink():
+            raw_target = target if member.islnk() else output.parent / member.linkname
+            try:
+                # Lexically cancelling an alias with '..' differs from real
+                # filesystem resolution. Check the latter before publication.
+                resolved = raw_target.resolve()
+                parent = output.parent.resolve()
+            except (OSError, RuntimeError):
+                raise InputRefused("archive_link_target_missing_or_chained") from None
+            if resolved != physical_root and physical_root not in resolved.parents:
+                raise InputRefused("archive_link_outside_root")
+            if (parent != physical_root.joinpath(*relative.parent.parts)
+                    or resolved != physical_root.joinpath(*normalized.parts)
+                    or not resolved.exists()
+                    or any(path.is_symlink() for path in (raw_target, *raw_target.parents)
+                           if stage in path.parents)):
                 raise InputRefused("archive_link_target_missing_or_chained")
+            output.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
             if member.islnk():
                 if not target.is_file():
                     raise InputRefused("archive_hardlink_target_not_file")

@@ -1,3 +1,21 @@
+## Thirteen readiness corrections — 1 December 2026
+
+This round fixes thirteen reproduced defects in first identity mapping,
+invitation completion, deliberate auth navigation, native form constraints,
+consumer redirects/concurrent logout, health framing, SMTP uncertainty, backup
+recipient/retention validation, JRE links, distribution inventory and web token
+redirects. [Evidence and limits](docs/qa/readiness-twelve-2026-12-01/README.md)
+separate local component proof from exact-head CI, publication and live acceptance.
+Five finite independent reviews are complete; the ACK-state finding was corrected
+before integration. Prior48765 proof stays historical, held for these subsequent
+corrections; source/artifact gates require qualification on the actual successor.
+
+Public GETs at11:30:12UTC return200 and still report8f63578. Private pins, engine
+and event policy were not read. The f724ec3 SSH blocker and unsent monitoring test
+remain; the recipient is already approved privately. Cursor alone serializes
+protected live work. No source-agent/root live change or production acceptance.
+The shared clock remains canonical on `evidence/production-readiness-20261129`.
+
 ## Retained cold-input failures and bounded cache migration
 
 Exact71068 all6native operator and10WordPress jobs pass; whole CI/theme failed

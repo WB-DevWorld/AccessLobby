@@ -112,7 +112,6 @@ const formBody = async (request, limit = 1024) => {
   if (size > limit) return null;
   return new URLSearchParams(Buffer.concat(chunks).toString());
 };
-const clearAuthCookies = () => [cookie(flowName, '', 0), cookie(sessionName, '', 0), cookie(pendingName, '', 0)];
 async function checkSession(response, store, id, session) {
   const result = await peerSessions.check(store, id, session);
   if (result === 'active') return true;
@@ -153,7 +152,7 @@ async function discover() {
 async function sharedLogoutDestination(session) {
   const doc = await discover();
   if (session?.accessToken) {
-    const response = await fetch(`${api}/v1/session/end`, { method: 'POST',
+    const response = await fetch(`${api}/v1/session/end`, { method: 'POST', redirect: 'error',
       headers: { authorization: `Bearer ${session.accessToken}` }, signal: AbortSignal.timeout(5000) });
     if (response.status !== 404) {
       if (!response.ok) throw new Error('Shared logout marker unavailable');
@@ -269,7 +268,7 @@ async function handle(request, response) {
         content: '<div class="actions"><a class="button button-primary" href="/login">Try signing in again</a><a class="button" href="/">Return home</a></div>',
       }, { 'set-cookie': [cookie(flowName, '', 0)] });
     }
-    const attempt = { logouts: [], closed: false };
+    const attempt = { flowId: jar[flowName], logouts: [], closed: false, cancelled: false };
     callbackAttempts.add(attempt);
     const finishAttempt = () => { attempt.closed = true; callbackAttempts.delete(attempt); };
     response.once('finish', finishAttempt);
@@ -277,7 +276,7 @@ async function handle(request, response) {
     const doc = await discover();
     const body = new URLSearchParams({ grant_type: 'authorization_code', client_id: clientId, redirect_uri: callback,
       code: path.searchParams.get('code'), code_verifier: pendingFlow.verifier });
-    const tokenResponse = await fetch(doc.token_endpoint, { method: 'POST', body, signal: AbortSignal.timeout(5000) });
+    const tokenResponse = await fetch(doc.token_endpoint, { method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(5000) });
     if (!tokenResponse.ok) throw new Error('Token exchange rejected');
     const tokens = await tokenResponse.json();
     if (!tokens.id_token || !tokens.access_token) throw new Error('Missing tokens');
@@ -325,7 +324,7 @@ async function handle(request, response) {
     if (!await checkAppEntry(response, authenticated)) return;
     if (!Number.isFinite(authenticated.expires) || authenticated.expires <= Date.now()) throw new Error('Authentication expired');
     if (attempt.closed) return;
-    if (attempt.logouts.some(logout => matchesLogout(authenticated, logout))) {
+    if (attempt.cancelled || attempt.logouts.some(logout => matchesLogout(authenticated, logout))) {
       return sendPage(response, 401, { title: 'Sign-in session ended', message: 'Sign in again to continue using this app.',
         content: '<div class="actions"><a class="button button-primary" href="/login">Sign in</a><a class="button" href="/">Return home</a></div>' });
     }
@@ -407,10 +406,16 @@ async function handle(request, response) {
     const current = sessions.get(jar[sessionName]) ?? pendingAccounts.get(jar[pendingName]);
     sessions.delete(jar[sessionName]);
     pendingAccounts.delete(jar[pendingName]);
+    flows.delete(jar[flowName]);
+    for (const attempt of callbackAttempts) {
+      if (attempt.flowId === jar[flowName]) attempt.cancelled = true;
+    }
     let destination = '/';
     try { destination = await sharedLogoutDestination(current); }
     catch { destination = '/?error=shared_logout_unavailable'; }
-    return redirect(response, destination, clearAuthCookies());
+    // Only captured server-side handles are ended. A late cookie deletion
+    // could erase a newer callback, pending account or sign-in flow.
+    return redirect(response, destination);
   }
 
   if (path.pathname === '/logout' && request.method === 'POST') {
@@ -426,7 +431,7 @@ async function handle(request, response) {
       try { destination = await sharedLogoutDestination(current); }
       catch { destination = '/?error=shared_logout_unavailable'; }
     }
-    return redirect(response, destination, [cookie(sessionName, '', 0)]);
+    return redirect(response, destination);
   }
 
   if (path.pathname === '/backchannel-logout' && request.method === 'POST') {

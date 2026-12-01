@@ -41,7 +41,7 @@ export default async function PersonSessions({ params, searchParams }: {
             <input type="hidden" name="intent" value="end-association" /><input type="hidden" name="handle" value={session.handle} />
             <input type="hidden" name="expectedState" value={session.expectedState} />
             <label htmlFor={`session-reference-${session.handle}`}>Change reference for {session.applicationName ?? session.clientId}</label>
-            <input id={`session-reference-${session.handle}`} name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:/-]{4,120}" autoCapitalize="none" spellCheck={false} />
+            <input id={`session-reference-${session.handle}`} name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:\/\-]{4,120}" autoCapitalize="none" spellCheck={false} />
             <button className="button button-danger" type="submit"
               data-confirm="End this recorded app association? Participating apps apply the change on their next session check. Freshly changed records require another review.">End app association</button>
           </ActionForm>}

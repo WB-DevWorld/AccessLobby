@@ -48,7 +48,7 @@ export function AdminAccessState({ context }: { context: Exclude<AdminContext, {
         'Operator access is unavailable. Please try again.' : stepUp ? 'Additional sign-in verification is required for the operator console.' :
         'This account needs a platform operator grant.'}</p>
       <div className="state-actions">
-        {stepUp ? <OperatorVerificationAction /> : unavailable ? <RetryButton /> : <Link className="button button-primary" href={signedOut ? '/auth/login' : '/auth/login?intent=switch'}>{signedOut ? 'Sign in' : 'Use a different account'}</Link>}
+        {stepUp ? <OperatorVerificationAction /> : unavailable ? <RetryButton /> : <a className="button button-primary" href={signedOut ? '/auth/login' : '/auth/login?intent=switch'}>{signedOut ? 'Sign in' : 'Use a different account'}</a>}
         <Link className="button button-secondary" href="/account">Your account</Link>
       </div>
     </main>

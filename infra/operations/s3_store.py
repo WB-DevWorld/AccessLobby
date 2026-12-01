@@ -37,6 +37,24 @@ def xml_document(data):
     return root
 
 
+def xml_element(parent, name, *, required=True):
+    values = parent.findall(name)
+    if not values and not required:
+        return None
+    if len(values) != 1:
+        raise OpsError('invalid_storage_response')
+    return values[0]
+
+
+def xml_scalar(parent, name, *, required=True):
+    value = xml_element(parent, name, required=required)
+    if value is None:
+        return None
+    if len(value) or value.text is None:
+        raise OpsError('invalid_storage_response')
+    return value.text
+
+
 class DeadlineReader:
     def __init__(self, stream, deadline):
         self.stream, self.deadline = stream, deadline
@@ -141,11 +159,18 @@ class S3Store:
         # ACL readback must show exactly the owner and no public/group grants.
         acl, _, _ = self._request('GET', key, query={'acl': ''}, response_limit=65536)
         root = xml_document(acl)
-        owner = root.findtext('Owner/ID')
-        grants = root.findall('AccessControlList/Grant')
-        if not owner or not grants or any(grant.findtext('Grantee/ID') != owner or grant.findtext('Grantee/URI') is not None or
-                                         grant.findtext('Permission') != 'FULL_CONTROL' for grant in grants):
+        if root.tag != 'AccessControlPolicy':
+            raise OpsError('invalid_storage_response')
+        owner = xml_scalar(xml_element(root, 'Owner'), 'ID')
+        grants = xml_element(root, 'AccessControlList').findall('Grant')
+        if not owner or not grants:
             raise OpsError('storage_object_not_private')
+        for grant in grants:
+            grantee = xml_element(grant, 'Grantee')
+            if (any(child.tag not in {'ID', 'DisplayName'} for child in grantee)
+                    or xml_scalar(grantee, 'ID', required=False) != owner
+                    or xml_scalar(grant, 'Permission') != 'FULL_CONTROL'):
+                raise OpsError('storage_object_not_private')
         _, returned_hash, returned_size = self._request('GET', key, response_limit=size if size is not None else 21474902016, sink=NullSink())
         if returned_hash != digest or (size is not None and returned_size != size) or returned_size == 0:
             raise OpsError('storage_integrity_failed')
@@ -159,10 +184,14 @@ class S3Store:
                 query['continuation-token'] = token
             body, _, _ = self._request('GET', query=query)
             root = xml_document(body)
-            if root.tag != 'ListBucketResult' or root.findtext('IsTruncated') not in {'true', 'false'} or root.findtext('Prefix') != prefix:
+            if root.tag != 'ListBucketResult':
+                raise OpsError('invalid_storage_response')
+            truncated = xml_scalar(root, 'IsTruncated')
+            next_token = xml_scalar(root, 'NextContinuationToken', required=False)
+            if truncated not in {'true', 'false'} or xml_scalar(root, 'Prefix') != prefix:
                 raise OpsError('invalid_storage_response')
             for item in root.findall('Contents'):
-                key = item.findtext('Key') or ''
+                key = xml_scalar(item, 'Key')
                 match = re.fullmatch(re.escape(prefix) + r'(\d{8}T\d{6}Z)-([0-9a-f]{32})-([0-9a-f]{64})\.cms', key)
                 if match:
                     try:
@@ -170,9 +199,9 @@ class S3Store:
                     except ValueError:
                         continue
                     keys.append((created, key, match[3]))
-            if root.findtext('IsTruncated') != 'true':
+            if truncated != 'true':
                 break
-            token = root.findtext('NextContinuationToken')
+            token = next_token
             if not token or len(token) > 4096:
                 raise OpsError('invalid_storage_response')
         else:

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
+import { lockRequestAuthentication } from './request-authentication.js';
 
 export interface Identity { id: string; status: 'active' | 'suspended'; sessionNotBefore?: number }
 export interface IdentityStore { resolve(subject: AuthenticatedSubject): Promise<Identity> }
@@ -18,7 +19,8 @@ export function isCurrentPersonAuthentication(person: Pick<Identity, 'sessionNot
 export class PostgresIdentityStore implements IdentityStore {
   constructor(private readonly pool: Pool) {}
 
-  async resolve({ issuer, subject }: AuthenticatedSubject): Promise<Identity> {
+  async resolve(actor: AuthenticatedSubject): Promise<Identity> {
+    const { issuer, subject } = actor;
     const db: PoolClient = await this.pool.connect();
     try {
       await db.query('BEGIN');
@@ -39,6 +41,12 @@ export class PostgresIdentityStore implements IdentityStore {
       const id = randomUUID();
       await db.query('INSERT INTO persons (id, status) VALUES ($1, $2)', [id, 'active']);
       await db.query('INSERT INTO iam_subject_links (issuer, subject, person_id) VALUES ($1, $2, $3)', [issuer, subject, id]);
+      // A first mapping writes durable state. Verified HTTP bearers always
+      // carry expiry and must retain authority through this commit, including
+      // after advisory waits. Historical trusted internal callers have no
+      // bearer/expiry context. Existing mappings remain lookups so idempotent
+      // own logout can apply its separate already-ended-session policy.
+      if (actor.expiresAt !== undefined) await lockRequestAuthentication(db, id, actor);
       await db.query('COMMIT');
       return { id, status: 'active' };
     } catch (error) {
