@@ -1,3 +1,7 @@
+## Latest source checkpoint — PR106 merged, main qualification pending
+
+PR106 merged as `a83b74073b2013ea8a19f75f0c6ad21bc271a425`, with the same `66ca1d620444fd6dfff90902dac381110f4c3471` tree as qualified head `2795be81c28a62c8c39436eedbf24271e3d93a3e`. All14exact-head Actions jobs and GitGuardian pass, including the corrected five-image audit. Actual main14jobs,3publishers and8archive reads remain pending. Cursor13 may continue independent existing-route/baseline work; new installation/affected rollout/SMTP execution awaits final qualified identities. Production staysNO_GO; committedf724ec3 remains blocked beforeSMTP. Earlier entries below are dated history.
+
 ## Twelve work lanes / Cursor13 — final source qualification pending
 
 PR106head `2795be81c28a62c8c39436eedbf24271e3d93a3e`, tree

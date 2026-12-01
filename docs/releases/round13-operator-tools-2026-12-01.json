@@ -405,11 +405,12 @@
   "qualification": {
     "pr": 106,
     "qualifiedHead": "2795be81c28a62c8c39436eedbf24271e3d93a3e",
-    "currentWholeSourceCI": "PENDING_EXACT_HEAD_AND_MAIN",
+    "currentWholeSourceCI": "PASS_HEAD14_PENDING_MAIN_AND_PUBLICATION",
     "mainSourceJobsPassed": 0,
     "mainPublisherJobsPassed": 0,
     "sameSourcePublishedAuditPassed": false,
-    "componentEvidence": "docs/qa/round13-2026-12-01/local-regression-record.json"
+    "componentEvidence": "docs/qa/round13-2026-12-01/local-regression-record.json",
+    "mainSource": "a83b74073b2013ea8a19f75f0c6ad21bc271a425"
   },
   "compiledApiSourceEntriesAreNotStandaloneHostCommands": true,
   "compiledApiRuntimeMustRemainExplicitlyPinned": true,

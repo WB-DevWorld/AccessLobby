@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.readiness-verdict.v1",
-  "asOf": "2026-12-01T17:49:28Z",
+  "asOf": "2026-12-01T17:57:10Z",
   "verdict": "NO_GO_FOR_PRODUCTION_ACCEPTANCE",
   "sourceArtifactsQualified": true,
   "selectedReleaseSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
@@ -75,9 +75,9 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-12-01T17:49:28Z",
-    "activeSeconds": 70792,
-    "remainingSeconds": 188408,
+    "asOf": "2026-12-01T17:57:10Z",
+    "activeSeconds": 71254,
+    "remainingSeconds": 187946,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": false,
     "unattendedWaitsExcluded": true
@@ -114,8 +114,8 @@
     "source": "2795be81c28a62c8c39436eedbf24271e3d93a3e",
     "tree": "66ca1d620444fd6dfff90902dac381110f4c3471",
     "pr": 106,
-    "mergedAs": null,
-    "wholeSourceCI": "PENDING_EXACT_HEAD",
+    "mergedAs": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+    "wholeSourceCI": "PASS_ALL14_AT_EXACT_HEAD_TREE",
     "postMergeMainCI": "PENDING",
     "newPublicationAccepted": false,
     "applicationReleaseSelected": false,
@@ -231,7 +231,7 @@
     "publicationEvidence": "docs/qa/readiness-twelve-2026-12-01/main-publication-verification.json"
   },
   "latestRound13": {
-    "source": null,
+    "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
     "head": "2795be81c28a62c8c39436eedbf24271e3d93a3e",
     "tree": "66ca1d620444fd6dfff90902dac381110f4c3471",
     "pr": 106,

@@ -2194,13 +2194,13 @@
       "owner": "/root + Cursor",
       "dependency": [],
       "state": "IN_PROGRESS",
-      "source_ref": "2795be81c28a62c8c39436eedbf24271e3d93a3e",
+      "source_ref": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
       "code_result": "PASS:12lanes/12materialcorrections;957core aggregate checks including223currentinfra, nativePHP/privateIAM andjoinedbrowser controls.",
-      "ci_result": "PENDING: final2795head14jobs/main/3publishers; original8HIGH, pre-scan source-rule and successful unchanged Maven429retry retained.",
+      "ci_result": "PASS exact2795head14Actions+GitGuardian. PENDING actual a83b740main14jobs/3publishers/eightarchive reads; original failures retained.",
       "artifact_identity": "docs/releases/round13-qualified-2026-12-01.json",
       "environment_result": "NOT RUN: candidate-specific protected-host acceptance; retained historical results remain valid within their scope",
-      "observation": "Twelve lanes include12corrections in10lanes, two verified no-change lanes. Original WordPress and8HIGH image failures retained; trusted signedAPK input correction awaits actual rebuilt-image audit.",
-      "remaining_defect": "Actual finalhead/main14source jobs and3publishers plus independent8archive reads remain pending.",
+      "observation": "Normal PR106merge a83b740 has same66catree as qualified2795head. New patched five-image local source audit passes at head; actual-main publication qualification pending.",
+      "remaining_defect": "Actual main14source jobs and3publishers plus independent8archive reads remain pending.",
       "next_action": "Root consumes actualPR106results and qualifies exactmain/artifacts; Cursor13continues only independent authorized existing-route/baseline work.",
       "active_worker_interval_ids": [
         "scanner-unversioned-inventory-source8",
@@ -2460,9 +2460,10 @@
         "round13-agent08-escaped-source",
         "round13-agent06-escaped-review",
         "round13-root-executor-disconnect-observed-boundary",
-        "round13-root-cloud-continuation-20261201"
+        "round13-root-cloud-continuation-20261201",
+        "round13-agent09-cloud-reader-prep"
       ],
-      "delivery_state": "SOURCE_CORRECTIONS_AND_PUBLISHED_ARTIFACTS_QUALIFIED_HOST_VALIDATION_PENDING",
+      "delivery_state": "SOURCE_MERGED_MAIN_ARTIFACT_QUALIFICATION_PENDING",
       "state_scope": "full definition of done; code/local results recorded separately",
       "next_execution_owner": "Cursor",
       "execution_dependencies": [
@@ -3356,7 +3357,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-12-01T17:49:28Z",
+  "as_of": "2026-12-01T17:57:10Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -3697,7 +3698,7 @@
     },
     "prior_qualified_48765_held_for_subsequent_corrections": true,
     "round13": {
-      "source": null,
+      "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
       "head": "2795be81c28a62c8c39436eedbf24271e3d93a3e",
       "tree": "66ca1d620444fd6dfff90902dac381110f4c3471",
       "pr": 106,
