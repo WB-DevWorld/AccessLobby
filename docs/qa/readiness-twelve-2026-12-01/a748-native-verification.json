@@ -1,0 +1,67 @@
+{
+  "contract": "accesslobby.independent-private-tool-read.v1",
+  "run": 46640338984,
+  "source": "a748c104923627326e1e9abc548a85e60e046e14",
+  "archivesHashRead": 5,
+  "records": [
+    {
+      "artifactId": 15485886788,
+      "name": "private-operator-recovery-selected",
+      "archiveSha256": "df6c05976040bc4bae9160ac9eab0534fc413a7a660ab73b14381431dc1594d6",
+      "reportSha256": "2ccf666a9aa64028584e1d52b0c3c8b530f908757e092aade6ef85780deb3638",
+      "contract": "accesslobby.fixture-recovery-email-native.v1",
+      "profile": "selected",
+      "passed": true,
+      "cleanupPassed": true,
+      "sourceSha": "a748c104923627326e1e9abc548a85e60e046e14"
+    },
+    {
+      "artifactId": 15485366998,
+      "name": "private-operator-recovery-legacy",
+      "archiveSha256": "8d350a3d5c29fcc872b23ac48abbebc668c0eb821bb00cc798b550403025778f",
+      "reportSha256": "e8b3046f59c96c3cdcdb3110c189daac2c6e888a75cebb1cee44cd897f0c79ee",
+      "contract": "accesslobby.fixture-recovery-email-native.v1",
+      "profile": "legacy",
+      "passed": true,
+      "cleanupPassed": true,
+      "sourceSha": "a748c104923627326e1e9abc548a85e60e046e14"
+    },
+    {
+      "artifactId": 15484851209,
+      "name": "private-operator-activation-selected",
+      "archiveSha256": "fc2bec71c84eb5662ea3c27cea98f05d90b5df2080778ca2b3af2346607d30dc",
+      "reportSha256": "19be9f943fdc0c75fe4235882cb0318ce30aac64c1336ebe099e913c5180670f",
+      "contract": "accesslobby.reviewed-activation-native.v1",
+      "profile": "selected",
+      "passed": true,
+      "cleanupPassed": true,
+      "sourceSha": "a748c104923627326e1e9abc548a85e60e046e14"
+    },
+    {
+      "artifactId": 15484801782,
+      "name": "private-operator-activation-legacy",
+      "archiveSha256": "32c7c5028be7ae3a04f4b104edc23df3ee2f8c6d89d08ffc7d030923a2ee1890",
+      "reportSha256": "f468870671414c3cc4b29a0b4efcf122d227048b894b68c085abb09a3e2bfc98",
+      "contract": "accesslobby.reviewed-activation-native.v1",
+      "profile": "legacy",
+      "passed": true,
+      "cleanupPassed": true,
+      "sourceSha": "a748c104923627326e1e9abc548a85e60e046e14"
+    },
+    {
+      "artifactId": 15484188048,
+      "name": "private-operator-offhost-inspection",
+      "archiveSha256": "dc17e4040503e573f4c511489681bbd3d81c680b084fae476ed190bdc0116160",
+      "reportSha256": "255368c0fc2e1a431fb60e0c3af4b80cea8c3c10bd79efe4824442f70e403f31",
+      "contract": "accesslobby.offhost-inspection-fixture.v1",
+      "profile": null,
+      "passed": true,
+      "cleanupPassed": true,
+      "sourceSha": "a748c104923627326e1e9abc548a85e60e046e14"
+    }
+  ],
+  "realExistingProviderTested": false,
+  "liveMailDeliveryTested": false,
+  "liveChanges": false,
+  "productionReady": false
+}

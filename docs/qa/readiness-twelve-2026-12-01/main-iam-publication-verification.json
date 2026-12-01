@@ -1,0 +1,44 @@
+{
+  "contract": "accesslobby.independent-iam-publication-read.v1",
+  "source": "ad84a9474e74671cb464751e23993d1abb7c954e",
+  "tree": "c802c8164c91e83258d8d82d903720baa9e87fb2",
+  "publisherRun": 46645812982,
+  "publisherJob": 142636620278,
+  "publisherAttempt": 1,
+  "upstreamThemeRun": 46644426503,
+  "strictManifestHelperPassed": true,
+  "records": [
+    {
+      "id": 15488145361,
+      "name": "accesslobby-iam-inputs-iam-image",
+      "archiveSha256": "b20c8d9b1a6b87e0c49aec8caab85efbd3cb5133f86e21a4160d4f04dccc57ba"
+    },
+    {
+      "id": 15487234009,
+      "name": "accesslobby-iam-source-build-publication-1",
+      "archiveSha256": "d8852aa3efdcc021cb88b2ff2578a95f236ddc3fec2382857d95701205da4852"
+    },
+    {
+      "id": 15487089114,
+      "name": "accesslobby-iam-publication-1",
+      "archiveSha256": "bcbfb5d76b5f4fae4a2cdcc64c4a6491d08252dd7e778afb4809bfe2d0e5e937"
+    }
+  ],
+  "manifestSha256": "48055bd258df8d085777be49903aa2bfb2428a4d1ec0cad6706601fa78127aa1",
+  "iamImage": {
+    "digest": "sha256:afa9ec1b9e16cba8116c00ebc602d5ae1d6346f8fcf79f83a358c6646c3e9412",
+    "repository": "ghcr.io/wb-devworld/accesslobby-iam",
+    "role": "iam"
+  },
+  "all20BuildSubjectsMatched": true,
+  "all118OriginalReceiptsMatched": true,
+  "all125ContextIdentitiesMatched": true,
+  "unchangedContextPoliciesMatched": 9,
+  "sourceBuildTestsEnabled": true,
+  "testReportLinesObserved": 385,
+  "publishedFiveImageAuditAccepted": true,
+  "applicationReleaseSelected": false,
+  "liveChanged": false,
+  "productionReady": false,
+  "combinedPublicationEvidence": "docs/qa/readiness-twelve-2026-12-01/main-publication-verification.json"
+}

@@ -5,18 +5,16 @@ on:
     paths:
       - .github/workflows/readiness-handoff.yml
       - docs/production-readiness/**
-      - docs/releases/production-readiness-*
-      - docs/qa/production-readiness-2026-11-28/**
-      - docs/qa/monitoring-route-2026-12-01/**
+      - docs/releases/**
+      - docs/qa/**
       - CURRENT-WORK.md
   push:
     branches: [evidence/production-readiness-20261129]
     paths:
       - .github/workflows/readiness-handoff.yml
       - docs/production-readiness/**
-      - docs/releases/production-readiness-*
-      - docs/qa/production-readiness-2026-11-28/**
-      - docs/qa/monitoring-route-2026-12-01/**
+      - docs/releases/**
+      - docs/qa/**
       - CURRENT-WORK.md
 permissions:
   contents: read
@@ -156,12 +154,98 @@ jobs:
               "installedEventPolicyRead","eventPolicyChanged","failedLoginSubmitted",
               "applicationRolloutSelected","liveChangesByCoordinator","productionReady")
           need(all(monitoring_boundary[key] is False for key in monitor_false))
+          THIRTEEN_HEAD = "a748c104923627326e1e9abc548a85e60e046e14"
+          THIRTEEN_MAIN = "ad84a9474e74671cb464751e23993d1abb7c954e"
+          THIRTEEN_TREE = "c802c8164c91e83258d8d82d903720baa9e87fb2"
+          latest = read("docs/releases/readiness-thirteen-qualified-2026-12-01.json")
+          latest_proof = read("docs/qa/readiness-twelve-2026-12-01/main-publication-verification.json")
+          latest_tools = read("docs/releases/readiness-thirteen-operator-tools-2026-12-01.json")
+          need(latest["source"] == latest_proof["source"] == THIRTEEN_MAIN
+               and latest["qualifiedHead"] == latest_tools["sourceSha"] == THIRTEEN_HEAD
+               and latest["tree"] == latest_proof["sourceTree"] == latest_tools["sourceTree"] == THIRTEEN_TREE
+               and git("rev-parse",THIRTEEN_HEAD + "^{tree}") == THIRTEEN_TREE
+               and git("rev-parse",THIRTEEN_MAIN + "^{tree}") == THIRTEEN_TREE
+               and latest["pr"] == 104 and latest["outcomeCount"] == 13
+               and latest["status"] == "SOURCE_AND_PUBLISHED_ARTIFACT_QUALIFIED_CORRECTIVE_SUCCESSOR"
+               and latest_proof["packageQualified"] is True
+               and latest_proof["publishedAuditPassed"] is True
+               and latest_proof["localAuditPassed"] is True
+               and latest_proof["nativeRecoveryPassed"] is True
+               and latest_proof["privateConsolePassed"] is True
+               and latest_proof["all16SourceInputsMatched"] is True
+               and latest_proof["separateIamPublisherIndependentlyReviewed"] is True
+               and type(latest["mainSourceJobsPassed"]) is int and latest["mainSourceJobsPassed"] == 20
+               and type(latest["publisherJobsPassed"]) is int and latest["publisherJobsPassed"] == 3)
+          latest_false = ("applicationReleaseSelected","hostRolloutAccepted","operationsReady",
+              "productionReady","productionPromoted","liveChangesByCoordinator")
+          need(all(latest[key] is False for key in latest_false)
+               and latest["priorQualified48765HeldForSubsequentCorrections"] is True)
+          need(len(latest_tools["files"]) == latest_tools["fileCount"] == 53
+               and len({item["path"] for item in latest_tools["files"]}) == 53)
+          for item in latest_tools["files"]:
+              relative = PurePosixPath(item["path"])
+              need(not relative.is_absolute() and ".." not in relative.parts and item["mode"] == "100644")
+              raw = subprocess.check_output(["git","show",THIRTEEN_HEAD + ":" + item["path"]], timeout=30)
+              mode, kind, blob = git("ls-tree",THIRTEEN_HEAD,"--",item["path"]).split("\t",1)[0].split()
+              need(mode == "100644" and kind == "blob" and blob == item["gitBlobSha1"]
+                   and len(raw) == item["bytes"] and hashlib.sha256(raw).hexdigest() == item["fileSha256"]
+                   and hashlib.sha1(b"blob " + str(len(raw)).encode() + bytes([0]) + raw).hexdigest() == blob)
+          for item in latest_tools["supportTrees"]:
+              need(git("rev-parse",THIRTEEN_HEAD + ":" + item["path"]) == item["gitTreeSha1"])
+          need(all(latest_tools[key] is False for key in
+               ("applicationReleaseSelected","hostInstallationAccepted","productionReady","liveChanges")))
+          latest_images = {item["role"]:item for item in latest_proof["images"]}
+          need(set(latest_images) == {"api","web","iam","iam-gateway","reference-consumer"}
+               and len(latest_proof["images"]) == 5
+               and latest["published"] == {role:item["publishedReference"] for role,item in latest_images.items()})
+          for item in latest_images.values():
+              need(type(item["highCriticalCount"]) is int and item["highCriticalCount"] == 0
+                   and type(item["unknownVersionCount"]) is int and item["unknownVersionCount"] == 0
+                   and item["vulnerabilityCoverageComplete"] is True)
+          def immutable_latest_images(package, evidence):
+              by_role = {item["role"]:item for item in evidence["images"]}
+              need(set(by_role) == {"api","web","iam","iam-gateway","reference-consumer"}
+                   and len(evidence["images"]) == 5
+                   and package["published"] == {role:item["publishedReference"] for role,item in by_role.items()})
+              for role,item in by_role.items():
+                  prefix = "ghcr.io/wb-devworld/accesslobby-" + role + "@"
+                  need(re.fullmatch(re.escape(prefix) + r"sha256:[0-9a-f]{64}",item["publishedReference"]) is not None
+                       and re.fullmatch(r"sha256:[0-9a-f]{64}",item["imageId"]) is not None
+                       and re.fullmatch(r"sha256:[0-9a-f]{64}",item["manifest"]["configDigest"]) is not None
+                       and re.fullmatch(r"sha256:[0-9a-f]{64}",item["manifest"]["platformManifestDigest"]) is not None
+                       and item["runtimeReference"] == prefix + item["manifest"]["platformManifestDigest"])
+          immutable_latest_images(latest, latest_proof)
+          image_negative_cases = ("moving_tag","short_digest","wrong_repository","runtime_mismatch")
+          for contradiction in image_negative_cases:
+              package, evidence = copy.deepcopy(latest), copy.deepcopy(latest_proof)
+              item = next(row for row in evidence["images"] if row["role"] == "api")
+              if contradiction == "runtime_mismatch":
+                  item["runtimeReference"] = item["publishedReference"] + "0"
+              else:
+                  item["publishedReference"] = {
+                      "moving_tag":"ghcr.io/wb-devworld/accesslobby-api:main",
+                      "short_digest":"ghcr.io/wb-devworld/accesslobby-api@sha256:" + "0" * 63,
+                      "wrong_repository":"ghcr.io/wb-devworld/accesslobby-web@sha256:" + "0" * 64,
+                  }[contradiction]
+                  package["published"]["api"] = item["publishedReference"]
+              try:
+                  immutable_latest_images(package, evidence)
+              except (ValueError, KeyError, TypeError):
+                  pass
+              else:
+                  raise ValueError("mutable_or_mismatched_latest_image_accepted")
+          thirteen_summary = latest["qualificationSummary"]
+          need(thirteen_summary["source"] == THIRTEEN_MAIN and thirteen_summary["head"] == THIRTEEN_HEAD
+               and thirteen_summary["tree"] == THIRTEEN_TREE and thirteen_summary["outcomeCount"] == 13
+               and thirteen_summary["mainSourceJobsPassed"] == 20 and thirteen_summary["publisherJobsPassed"] == 3
+               and thirteen_summary["artifactsQualified"] is True
+               and all(thirteen_summary[key] is False for key in latest_false))
           source_gates = ("RELEASE_SELECTED", "NATIVE_CI", "IMAGE_PUBLICATION", "IMAGE_AUDIT", "FINAL_REVIEW")
           source_tasks = ("R4.10", "R6.02", "R6.03")
           pending_host_gates = ("selectedHostRollout", "affectedSignedInHostJourneys",
               "actualPrivateIamRoute", "humanMfaAndIndependentRecovery", "postEngineForwardEmailRecovery",
               "offhostAndScheduledRecovery", "approvedMonitoringDeliveryAndResponse", "installedAndroidAndIos")
-          def consistent_status(selection, ledger, decision):
+          def consistent_status(selection, ledger, decision, tool_inventory=latest_tools):
               # This checkpoint qualifies source/artifacts only. Later host acceptance
               # needs its own evidence and a deliberately revised checkpoint contract.
               current = ledger["current_disposition"]
@@ -189,7 +273,32 @@ jobs:
                        and all(observed[key] is False for key in monitor_false))
               need(rows["R5.08"]["state"] == "BLOCKED"
                    and rows["R6.07"]["state"] == "PASS"
-                   and rows["R6.07"]["source_ref"] == "48765eb1d26e141e028c04baab417ae0f4fef289")
+                   and rows["R6.07"]["source_ref"] == THIRTEEN_MAIN)
+              for observed in (current["thirteen_corrections"], decision["latestThirteenCorrections"]):
+                  need(observed == thirteen_summary
+                       and observed["artifactsQualified"] is True
+                       and type(observed["outcomeCount"]) is int and observed["outcomeCount"] == 13
+                       and all(observed[key] is False for key in latest_false))
+              need(decision["currentCorrectiveSource"]["source"] == THIRTEEN_HEAD
+                   and decision["currentCorrectiveSource"]["mergedAs"] == THIRTEEN_MAIN
+                   and decision["currentCorrectiveSource"]["tree"] == THIRTEEN_TREE
+                   and decision["currentCorrectiveSource"]["pr"] == 104
+                   and decision["currentCorrectiveSource"]["wholeSourceCI"] == "PASS_ALL20_AT_EXACT_HEAD_TREE"
+                   and decision["currentCorrectiveSource"]["postMergeMainCI"] == "PASS_ALL20"
+                   and decision["currentCorrectiveSource"]["newPublicationAccepted"] is True
+                   and decision["currentCorrectiveSource"]["applicationReleaseSelected"] is False
+                   and decision["correctiveOperatorInventory"] == "docs/releases/readiness-thirteen-operator-tools-2026-12-01.json"
+                   and current["prior_qualified_48765_held_for_subsequent_corrections"] is True)
+              need(tool_inventory["sourceSha"] == THIRTEEN_HEAD
+                   and tool_inventory["sourceTree"] == THIRTEEN_TREE
+                   and tool_inventory["status"] == "QUALIFIED_SOURCE_AND_PUBLISHED_ARTIFACT_SUCCESSOR_TOOLS"
+                   and tool_inventory["qualification"]["qualifiedHead"] == THIRTEEN_HEAD
+                   and tool_inventory["qualification"]["currentWholeSourceCI"] == "PASS_ALL20_AT_EXACT_HEAD_AND_MAIN"
+                   and type(tool_inventory["qualification"]["mainSourceJobsPassed"]) is int
+                   and tool_inventory["qualification"]["mainSourceJobsPassed"] == 20
+                   and type(tool_inventory["qualification"]["mainPublisherJobsPassed"]) is int
+                   and tool_inventory["qualification"]["mainPublisherJobsPassed"] == 3
+                   and tool_inventory["qualification"]["sameSourcePublishedAuditPassed"] is True)
               need(all(rows[key]["state"] == "PASS" and rows[key]["source_ref"] == SOURCE
                    and rows[key]["remaining_defect"] is None for key in source_tasks))
               for selected_key, ledger_key in (("stagingAccepted", "staging_accepted"),
@@ -207,8 +316,8 @@ jobs:
               need(selection["rolloutHoldForCorrectiveSuccessor"]["held"] is True
                    and current["rollout_hold_for_corrective_successor"] is True
                    and decision["rolloutHoldForCorrectiveSuccessor"] is True
-                   and current["current_execution_batch"] == "docs/production-readiness/cursor-batch-05.md"
-                   and decision["currentExecutionBatch"] == "docs/production-readiness/cursor-batch-05.md"
+                   and current["current_execution_batch"] == "docs/production-readiness/cursor-batch-07.md"
+                   and decision["currentExecutionBatch"] == "docs/production-readiness/cursor-batch-07.md"
                    and current["alert_destination_approval"]["result"] == "APPROVED_EXISTING_INBOX"
                    and current["alert_destination_approval"]["destinationRetainedPrivately"] is True
                    and current["alert_destination_approval"]["destinationPublished"] is False
@@ -288,9 +397,31 @@ jobs:
               (2, ("monitoringExecution","toolingInstalled"), True),
               (1, ("tasks", next(i for i,item in enumerate(tasks["tasks"]) if item["id"] == "R5.08"),"state"), "PASS"),
               (1, ("tasks", next(i for i,item in enumerate(tasks["tasks"]) if item["id"] == "R6.07"),"state"), "BLOCKED"),
+              (1, ("current_disposition","thirteen_corrections","outcomeCount"), 12),
+              (1, ("current_disposition","thirteen_corrections","artifactsQualified"), False),
+              (1, ("current_disposition","thirteen_corrections","source"), "48765eb1d26e141e028c04baab417ae0f4fef289"),
+              (1, ("current_disposition","thirteen_corrections","publisherJobsPassed"), 0),
+              (1, ("current_disposition","thirteen_corrections","applicationReleaseSelected"), True),
+              (1, ("current_disposition","prior_qualified_48765_held_for_subsequent_corrections"), False),
+              (1, ("current_disposition","current_execution_batch"), "docs/production-readiness/cursor-batch-05.md"),
+              (2, ("latestThirteenCorrections","hostRolloutAccepted"), True),
+              (2, ("latestThirteenCorrections","liveChangesByCoordinator"), 0),
+              (2, ("correctiveOperatorInventory",), "docs/releases/corrective-operator-tools-2026-11-30.json"),
+              (2, ("currentCorrectiveSource","mergedAs"), "48765eb1d26e141e028c04baab417ae0f4fef289"),
+              (2, ("currentCorrectiveSource","applicationReleaseSelected"), True),
+              (2, ("currentCorrectiveSource","tree"), "0" * 40),
+              (2, ("currentCorrectiveSource","pr"), 102),
+              (2, ("currentCorrectiveSource","postMergeMainCI"), "PENDING"),
+              (2, ("currentCorrectiveSource","newPublicationAccepted"), False),
+              (3, ("status",), "SOURCE_FIXED_SUCCESSOR_QUALIFICATION_PENDING"),
+              (3, ("qualification","mainSourceJobsPassed"), 0),
+              (3, ("qualification","mainPublisherJobsPassed"), 0),
+              (3, ("qualification","sameSourcePublishedAuditPassed"), False),
+              (3, ("qualification","currentWholeSourceCI"), "PENDING_NEW_REQUIRED_FIXTURE_HEAD"),
+              (1, ("tasks", next(i for i,item in enumerate(tasks["tasks"]) if item["id"] == "R6.07"),"source_ref"), "48765eb1d26e141e028c04baab417ae0f4fef289"),
           ]
           for document, path, value in negative_cases:
-              copies = copy.deepcopy([release, tasks, verdict])
+              copies = copy.deepcopy([release, tasks, verdict, latest_tools])
               parent = copies[document]
               for key in path[:-1]:
                   parent = parent[key]
@@ -325,11 +456,11 @@ jobs:
           need(not git("status","--porcelain","--untracked-files=normal"))
           print(json.dumps({"contract":"accesslobby.readiness-handoff-check.v1",
               "passed":True,"source":SOURCE,"sourceTree":TREE,"runtimeSourceUnchanged":True,
-              "operatorToolFilesVerified":45,"correctiveToolFilesVerified":53,"taskDefinitionsPreserved":60,"allClockRowsClosed":True,
+              "operatorToolFilesVerified":45,"correctiveToolFilesVerified":53,"latestToolFilesVerified":53,"thirteenOutcomesPreserved":13,"latestQualifiedSource":THIRTEEN_MAIN,"taskDefinitionsPreserved":60,"allClockRowsClosed":True,
               "sourceDependencyGatesConsistent":5,"sourceTaskStatesConsistent":3,
               "reportedLiveSourceVerified":LIVE_REPORT,"routeAdmissionBoundaryConsistent":True,
               "correctiveRolloutHoldPreserved":True,"approvedRecipientKeptPrivate":True,
-              "contradictoryStatusCasesRefused":len(negative_cases) + 1,
+              "contradictoryStatusCasesRefused":len(negative_cases) + len(image_negative_cases) + 1,
               "blockedBeforeSmtpBoundaryPreserved":True,"monitoringReportSourceVerified":MONITOR_REPORT,
               "hostAcceptanceNotInferred":True,"verdictClockConsistent":True,
               "projectActiveSeconds":calculated["project_active_seconds"],

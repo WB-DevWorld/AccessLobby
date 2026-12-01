@@ -1,0 +1,21 @@
+{
+  "contract": "accesslobby.current-iam-build-evidence-verification.v1",
+  "source": "ad84a9474e74671cb464751e23993d1abb7c954e",
+  "tree": "c802c8164c91e83258d8d82d903720baa9e87fb2",
+  "publisherRun": 46645812982,
+  "publisherJob": 142636620278,
+  "publisherAttempt": 1,
+  "artifact": 15487234009,
+  "archiveSha256": "d8852aa3efdcc021cb88b2ff2578a95f236ddc3fec2382857d95701205da4852",
+  "all20SubjectHashesMatched": true,
+  "buildkitCiSourceAndUpstreamIdentityMatched": true,
+  "testsEnabledBuildCompleted": true,
+  "testReportLinesObserved": 385,
+  "allObservedFailuresAndErrorsZero": true,
+  "allBuildStageExitsZero": true,
+  "sourceAndPatchedPomPinsMatched": true,
+  "rawBuildRuntimeAcceptance": false,
+  "rawBuildScanAcceptance": false,
+  "liveChanges": false,
+  "productionReady": false
+}

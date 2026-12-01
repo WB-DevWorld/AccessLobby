@@ -1,0 +1,198 @@
+{
+  "contract": "accesslobby.native-database-recovery.v1",
+  "scope": "isolated_native_iam_upgrade_and_preupgrade_two_store_rollback",
+  "disposable": true,
+  "actualOffhostServiceTested": false,
+  "productionRecoveryTested": false,
+  "stagingQualified": false,
+  "productionQualified": false,
+  "actualLiveDatabaseUpgradeTested": false,
+  "startedAt": "2026-12-01T12:28:55.940Z",
+  "checks": {
+    "finalPostgresTcpReadiness": true,
+    "newSourceDatabasesCreated": true,
+    "actualIdentityMigrationsApplied": true,
+    "initialFreshCodePkceAndApiIdentity": true,
+    "initialNativeMonitorReadonlyAndGenuineFailedLogin": true,
+    "sourceWritersStoppedBeforeBackup": true,
+    "realEncryptedBackupsAndFullInventories": true,
+    "sameIssuerAndSigningKeys": true,
+    "sameClientSettingsAndNativeRoles": true,
+    "sameNativeSubjectAndDurablePerson": true,
+    "restoredFreshCodePkceAndApiIdentity": true,
+    "samePersonAndActiveOperatorGrant": true,
+    "noAdditionalPersonOrLink": true,
+    "credentialClientAndRealmKeysRecoveredByActualLogin": true,
+    "restoredNativeMonitorReadonlyAndGenuineFailedLogin": true,
+    "oldEngineRecoveredFromPreUpgradeTwoStoreBackups": true,
+    "rollbackDidNotDowngradeMigratedDatabase": true,
+    "rollbackFreshCodePkceSamePersonClientRolesAndSigningKeys": true
+  },
+  "engineReadbacks": [
+    {
+      "stage": "before",
+      "imageId": "sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+      "expectedVersion": "26.7.4",
+      "observedVersion": "26.7.4"
+    },
+    {
+      "stage": "after",
+      "imageId": "sha256:85d3434a8e54a64fb9d2d90e85e2ab6f191b3377b716781100435a82cca6048f",
+      "expectedVersion": "26.8.2",
+      "observedVersion": "26.8.2"
+    },
+    {
+      "stage": "rollback",
+      "imageId": "sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+      "expectedVersion": "26.7.4",
+      "observedVersion": "26.7.4"
+    }
+  ],
+  "passed": true,
+  "source": "ad84a9474e74671cb464751e23993d1abb7c954e",
+  "dirtyWorktree": false,
+  "iamImageId": "sha256:85d3434a8e54a64fb9d2d90e85e2ab6f191b3377b716781100435a82cca6048f",
+  "engines": {
+    "before": {
+      "image": "sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+      "version": "26.7.4"
+    },
+    "after": {
+      "image": "sha256:85d3434a8e54a64fb9d2d90e85e2ab6f191b3377b716781100435a82cca6048f",
+      "version": "26.8.2"
+    },
+    "upgrade": true
+  },
+  "upgradeRequested": true,
+  "baselineImageId": "sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+  "postgresImageId": "sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f",
+  "serverVersionNum": 170011,
+  "identityMigrations": {
+    "expected": 15,
+    "applied": 15,
+    "manifestSha256": "22319a9de0b5ff6fea991523263dd3f033270ce730f5c3a5a9f6de6ee60cbfd1",
+    "currentVersion": "017"
+  },
+  "apiMainSha256": "979368d42290247b534930da2d6e7d40b86ceccff8ec788d1bf619f70b7ee82a",
+  "nativeMonitoring": [
+    {
+      "stage": "before",
+      "fixtureRealm": "accesslobby-first-party",
+      "fixedSqlSha256": "fa99ca3a3f9c53b141dd1e86156b142d1a6491b6575e09c19c3c6322e028a812",
+      "eventPolicy": {
+        "eventsEnabled": true,
+        "eventsExpiration": 600,
+        "enabledEventTypes": [
+          "LOGIN_ERROR"
+        ],
+        "eventsListeners": [],
+        "adminEventsEnabled": false,
+        "adminEventsDetailsEnabled": false
+      },
+      "fixedMonitorSqlUsed": true,
+      "nativeSchemaUsed": true,
+      "separateMonitorLogin": true,
+      "privileges": {
+        "exact_login": true,
+        "read_only_default": true,
+        "read_only": true,
+        "unprivileged_role": true,
+        "no_role_membership": true,
+        "sensitive_tables_denied": true,
+        "column_grants_only": true,
+        "writes_denied": true
+      },
+      "defaultEmptyTypesRecordLoginError": true,
+      "explicitExclusionRefused": true,
+      "explicitLoginErrorTypeRecorded": true,
+      "storedPolicyVerifiedSeparatelyFromNativeDefaultProjection": true,
+      "genuineBrowserPasswordRefusal": true,
+      "loginErrorsBefore": 0,
+      "loginErrorsAfter": 1,
+      "cleanupPassed": true
+    },
+    {
+      "stage": "after",
+      "fixtureRealm": "accesslobby-first-party",
+      "fixedSqlSha256": "fa99ca3a3f9c53b141dd1e86156b142d1a6491b6575e09c19c3c6322e028a812",
+      "eventPolicy": {
+        "eventsEnabled": true,
+        "eventsExpiration": 600,
+        "enabledEventTypes": [
+          "LOGIN_ERROR"
+        ],
+        "eventsListeners": [],
+        "adminEventsEnabled": false,
+        "adminEventsDetailsEnabled": false
+      },
+      "fixedMonitorSqlUsed": true,
+      "nativeSchemaUsed": true,
+      "separateMonitorLogin": true,
+      "privileges": {
+        "exact_login": true,
+        "read_only_default": true,
+        "read_only": true,
+        "unprivileged_role": true,
+        "no_role_membership": true,
+        "sensitive_tables_denied": true,
+        "column_grants_only": true,
+        "writes_denied": true
+      },
+      "defaultEmptyTypesRecordLoginError": true,
+      "explicitExclusionRefused": true,
+      "explicitLoginErrorTypeRecorded": true,
+      "storedPolicyVerifiedSeparatelyFromNativeDefaultProjection": true,
+      "genuineBrowserPasswordRefusal": true,
+      "loginErrorsBefore": 1,
+      "loginErrorsAfter": 2,
+      "cleanupPassed": true
+    }
+  ],
+  "sourceQuiescedAt": "2026-12-01T12:29:36.919Z",
+  "storage": {
+    "actualCustomDumps": 2,
+    "actualNewStoreRestores": 2,
+    "actualOffhostServiceTested": false,
+    "actualRollbackStoreRestores": 2,
+    "cleanup": {
+      "failedSteps": [],
+      "passed": true
+    },
+    "contract": "accesslobby.native-database-recovery-storage.v1",
+    "fullInventoriesMatched": true,
+    "iamSchemaNative": true,
+    "passed": true,
+    "remoteService": "isolated TLS SigV4 fixture",
+    "reports": [
+      {
+        "ciphertextBytes": 82801,
+        "ciphertextSha256": "6d61ac142fed7918325f03b676c247cc74964666d439f66b477651ddd86b6509",
+        "inventorySha256": "639844e72c98dafae2a93dcb3a111a2d1a71f07f19bca6c22a38fd8d34c4cc2f",
+        "kind": "identity",
+        "tableCount": 23
+      },
+      {
+        "ciphertextBytes": 252150,
+        "ciphertextSha256": "761bcb4efae7def945606060c451622195e2f2550ffeb30de05b047f34f43ada",
+        "inventorySha256": "9a53b5d8bbeea1a0c266791391b4ccf536572a9d18d3eb49b8e102a4d17d1774",
+        "kind": "iam",
+        "tableCount": 100
+      }
+    ],
+    "rollbackFromSamePreUpgradeArchives": true,
+    "scope": "owned_full_native_databases_and_local_tls_storage_fixture",
+    "serverVersionNum": 170011,
+    "source": "ad84a9474e74671cb464751e23993d1abb7c954e"
+  },
+  "restoredAuthenticationAt": "2026-12-01T12:30:38.685Z",
+  "recoveryMeasurement": {
+    "scope": "isolated_controlled_fixture_only",
+    "productionRtoQualified": false,
+    "quiesceToVerifiedFreshIdentityMs": 61766
+  },
+  "cleanup": {
+    "passed": true,
+    "failedSteps": []
+  },
+  "completedAt": "2026-12-01T12:31:04.307Z"
+}
