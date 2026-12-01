@@ -1,0 +1,40 @@
+name: Preflight exact round13 canonical handoff
+on:
+  push:
+    branches: [evidence/round13-artifact-read-20261201]
+    paths: [.github/workflows/round13-handoff-preflight.yml]
+permissions:
+  contents: read
+jobs:
+  preflight-exact-checkpoint:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.event_name == 'push' && github.ref == 'refs/heads/evidence/round13-artifact-read-20261201'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out exact proposed canonical checkpoint
+        uses: actions/checkout@v4
+        with:
+          ref: '965d611e88bf8925056125342c052a0631bb769e'
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Execute unchanged checkpoint guard from its exact workflow bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          workflow = Path('.github/workflows/readiness-handoff.yml').read_text()
+          pieces = workflow.split("          python3 - <<'PY'\n")
+          if len(pieces) != 2:
+              raise ValueError('guard_block_ambiguous')
+          sections = pieces[1].split('\n          PY')
+          if len(sections) != 2:
+              raise ValueError('guard_terminator_ambiguous')
+          lines = sections[0].splitlines()
+          if not all(not line or line.startswith('          ') for line in lines):
+              raise ValueError('guard_indent_invalid')
+          script = '\n'.join(line[10:] for line in lines) + '\n'
+          exec(compile(script, 'exact-checkpoint-readiness-guard', 'exec'), {'__name__':'__main__'})
+          PY
