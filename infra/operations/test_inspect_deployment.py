@@ -198,6 +198,43 @@ class DeploymentInspectionTests(unittest.TestCase):
                 with self.assertRaisesRegex(OpsError, 'component_changed_during_observation'):
                     inspector.observe('docker', 'owned', 'iam', 'iam')
 
+    def test_command_failures_keep_categorical_projection_and_component_without_arguments(self):
+        first = {key: value for key, value in self.observed['api'].items() if key in
+                 ['id', 'project', 'service', 'imageRef', 'imageId', 'state', 'health', 'startedAt', 'restartCount']}
+        first['id'] = '1' * 64
+        replies = [b'1' * 64, json.dumps(first).encode(),
+                   json.dumps({'id': first['imageId'], 'os': 'linux', 'architecture': 'amd64'}).encode(),
+                   ('GIT_SHA=' + self.source).encode(), b'1' * 64, json.dumps(first).encode()]
+        stages = ['container-list', 'container-state', 'image-platform', 'source-revision',
+                  'container-list-recheck', 'container-state-recheck']
+        for index, stage in enumerate(stages):
+            responses = iter(replies[:index])
+            def read(*arguments):
+                try:
+                    return next(responses)
+                except StopIteration:
+                    raise OpsError('operation_command_failed')
+            with self.subTest(stage=stage), patch.object(inspector, 'docker_read', side_effect=read):
+                with self.assertRaises(inspector.ProjectionReadError) as caught:
+                    inspector.inspect(self.plan)
+                self.assertEqual(caught.exception.code, 'operation_command_failed')
+                self.assertEqual(inspector.failure_context(caught.exception), {'component': 'api', 'projection': stage})
+                self.assertNotIn(str(self.root), json.dumps(inspector.failure_context(caught.exception)))
+
+    def test_failure_context_drops_unrecognized_or_untyped_projection_properties(self):
+        error = OpsError('operation_command_failed')
+        error.projection = 'container-state'; error.component_role = '/private/path'
+        self.assertEqual(inspector.failure_context(error), {})
+        error = inspector.ProjectionReadError(error, '/private/path')
+        error.component_role = '/private/path'
+        self.assertEqual(inspector.failure_context(error), {})
+
+    def test_absent_health_is_allowed_only_for_running_components(self):
+        self.observed['iam']['health'] = None
+        self.assertTrue(self.assess()['passed'])
+        self.observed['iam']['state'] = 'exited'
+        self.assertFalse(self.assess()['passed'])
+
     def test_unsafe_private_inputs_and_output_paths_refuse(self):
         link = self.root / 'pins-link.json'; link.symlink_to(self.root / 'pins.json')
         with self.assertRaises(OpsError): inspector.load_durable(link)

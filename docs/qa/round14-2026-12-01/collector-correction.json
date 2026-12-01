@@ -1,0 +1,60 @@
+{
+  "contract": "accesslobby.round14.collector-correction.v1",
+  "parentSource": "9a63bbc64b5f0a3fa8250a6b8a022462e73affbe",
+  "parentTree": "929e42ba06a066c43cc5ecb339230ded42bfdc58",
+  "implementedMajorPackages": 12,
+  "originalFailuresRetained": [
+    "main-wordpress69-attempt1-failure.json",
+    "main-deployment-inspection-first-failure.json"
+  ],
+  "realDefectReproduced": "Strict Go template requires absent optional State.Health; key-safe presence test retains strict required fields.",
+  "historicalHostedFailurePreciselyLocalized": false,
+  "actualGo": {
+    "version": "go1.27.4",
+    "archiveSha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840",
+    "cases": 12,
+    "passed": true,
+    "proof": "strict-go-template-local-result.json",
+    "proofSha256": "22d4ff8b53ffc3af1bc1e3a13720dee028301d932f6af7dc5338883023c50f73",
+    "realDockerRuntime": false
+  },
+  "localIntegratedValidation": {
+    "operationsPassed": 118,
+    "auditToolchainControlsPassed": 16,
+    "ownedBrowserDiagnosticsPassed": 2,
+    "fullWordPressAcceptanceRun": false
+  },
+  "changes": [
+    "Optional health presence projects null; required state and present health status remain strict.",
+    "Read stages/roles and CI phases are categorical; no command arguments, stderr, full environment or secret values are retained.",
+    "Private input removal uses actual lstat readback; a primary comparison failure remains failure even after successful cleanup.",
+    "Twelve strict-template controls run against the live INSPECT string using the existing checked compiler and a bounded owned cache.",
+    "WordPress acknowledges exact allowlisted phase with bounded DOM booleans/categories; actions, save assertions and timeouts are unchanged."
+  ],
+  "scopedIndependentReviews": [
+    {
+      "reviewer": "round14_06_operations",
+      "commit": "ddfb09f47957289db07901d28192c657cae703ce",
+      "result": "CLEAR",
+      "scope": "Bounded categorical WordPress checkbox diagnostics; original actions, assertions and timeouts unchanged",
+      "activeStart": "2026-12-01T22:50:30Z",
+      "activeEnd": "2026-12-01T22:50:52Z",
+      "seconds": 22
+    },
+    {
+      "reviewer": "round14_03_operator",
+      "commit": "3f6a180e004ab9d84a344a7e7260b77ae226cbb8",
+      "result": "CLEAR",
+      "scope": "Optional-health strict template, categorical projections, actual private cleanup and preserved primary failures; no local Docker acceptance",
+      "activeStart": "2026-12-01T22:50:55Z",
+      "activeEnd": "2026-12-01T22:51:59Z",
+      "seconds": 64
+    }
+  ],
+  "qualificationStatus": "PENDING_NEW_EXACT_HEAD_MAIN_AND_PUBLICATION",
+  "oldBlockedUnchangedWordPressReplayExecuted": false,
+  "applicationReleaseSelected": false,
+  "hostRolloutAccepted": false,
+  "liveChanges": false,
+  "productionReady": false
+}

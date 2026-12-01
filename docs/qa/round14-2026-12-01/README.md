@@ -1,3 +1,9 @@
+## Collector correction before successor qualification
+
+The first actual published-image inspector fixture failed before its positive comparison. Both that617-byte archive and the earlier WordPress checkbox timeout remain retained. [The correction record](collector-correction.json) distinguishes a reproduced optional-health projection defect from the unlocalized historical Docker failure, verifies actual private-directory removal and preserves primary failures. Integrated operations118, owned-browser diagnostics2 and pinned Go template12 controls pass; the actual hosted Docker/WordPress and full new source/publication qualification are still required. The old unchanged WordPress replay was not executed. No host tool, timer, mail, policy, provider, grant or application rollout was selected.
+
+Earlier observations below are retained history.
+
 # Round14: twelve major existing-release workflows
 
 [ADR020](../../adr/020-bounded-account-and-operator-workflows.md) and the [runtime guide](../../production-readiness/round14-major-workflows.md) describe the twelve packages. [Local validation](integrated-local-validation.json) records actual checks, corrected native-form/fixture failures and local browser setup refusals. Source/artifact qualification and actual-host acceptance remain separate. Six scoped independent author reviews are clear; the denied-write stale-theme finding was corrected and has additional hosted browser controls.

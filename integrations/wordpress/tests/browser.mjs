@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { qualifyHybrid, qualifyEditor, qualifyEnforced, qualifyDedicatedLogin, qualifyUpgrade } from './frontend-linking.mjs';
 import { qualifyCrossApp } from './cross-app.mjs';
+import { captureAcknowledgementState } from './acknowledgement-diagnostics.mjs';
 
 const fixture = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const [a, b] = fixture.sites;
@@ -404,8 +405,15 @@ try {
     await admin.locator('input[name="accesslobby_sso[migration_reference]"]').fill('fixture-backup-and-rollback');
     await admin.locator('input[name="accesslobby_sso[recovery_reference]"]').fill('fixture-browser-rehearsal');
     for (const key of ['ack_unlinked', 'ack_privileged', 'ack_invalidate']) {
-      await admin.locator('input[name="accesslobby_sso[' + key + ']"]').check();
+      phase = key;
+      diagnostic = { before: await captureAcknowledgementState(admin, key) };
+      try { await admin.locator('input[name="accesslobby_sso[' + key + ']"]').check(); }
+      catch (error) {
+        diagnostic.errorState = await captureAcknowledgementState(admin, key);
+        throw error;
+      }
     }
+    phase = 'start'; diagnostic = {};
     await admin.locator('#alwp_login_pages').selectOption([String(a.shortcodePageId), String(a.blockPageId)]);
     await admin.locator('select[name="accesslobby_sso[mode]"]').selectOption('enforced');
     await admin.getByRole('button', { name: 'Save Changes', exact: true }).click();

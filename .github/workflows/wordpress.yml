@@ -166,6 +166,7 @@ jobs:
       - run: npm install -g pnpm@11.19.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+      - run: node --test integrations/wordpress/tests/acknowledgement-diagnostics.test.mjs
       - name: Build candidate ZIP
         working-directory: integrations/wordpress
         run: python3 scripts/package.py --output dist/accesslobby-sso-0.1.0-alpha.9.zip

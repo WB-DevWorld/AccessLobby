@@ -73,6 +73,45 @@ def write(path, value):
         stream.write('\n')
 
 
+class PrivateInputs:
+    """Observe cleanup independently of whether the comparison body succeeded."""
+    def __init__(self, parent):
+        self.parent, self.path, self.owner = parent, None, None
+        self.cleanup_failed = False
+
+    def __enter__(self):
+        self.owner = tempfile.TemporaryDirectory(prefix='al-deployment-inputs-', dir=self.parent)
+        self.path = Path(self.owner.name)
+        return self.path
+
+    def __exit__(self, kind, error, traceback):
+        try:
+            self.owner.cleanup()
+        except Exception:
+            self.cleanup_failed = True
+            if error is None:
+                raise OpsError('owned_private_input_cleanup_failed')
+        return False
+
+    def removed(self):
+        if self.path is None:
+            return True
+        try:
+            self.path.lstat()
+        except FileNotFoundError:
+            return True
+        except OSError:
+            return False
+        return False
+
+
+def failure_context(error, phase, role=None):
+    value = {'phase': phase, **inspection.failure_context(error)}
+    if 'component' not in value and role in inspection.ROLES:
+        value['component'] = role
+    return value
+
+
 @bounded(900)
 def execute(source, audit_path, output):
     tree = context(source)
@@ -123,17 +162,21 @@ def execute(source, audit_path, output):
               'durableStateReadbackAccepted': False, 'hostRolloutAccepted': False,
               'liveChanges': False, 'productionReady': False,
               'cleanup': {'passed': False, 'containersRemoved': 0, 'newImageReferencesRemoved': 0}}
-    added_images, primary, private_inputs_removed = [], None, True
+    added_images, primary = [], None
+    private_inputs = PrivateInputs(temporary)
+    phase, role = 'initial-owned-list', None
     try:
         if labelled():
             raise OpsError('fresh_owned_fixture_required')
         for role in inspection.ROLES:
             ref = release['published'][role]
+            phase = 'image-presence'
             try:
                 command('image', 'inspect', '--format={{.Id}}', ref)
             except OpsError as error:
                 if error.code != 'operation_command_failed': raise
                 added_images.append(ref)
+            phase = 'image-pull'
             command('pull', '--platform=linux/amd64', ref, timeout=180)
             name = '/al-inspect-' + token[:20] + '-' + role
             project, service = names[name]
@@ -145,15 +188,17 @@ def execute(source, audit_path, output):
                 args.extend(['--entrypoint=node', ref, '-e', 'setInterval(()=>{},1000)'])
             else:
                 args.extend(['--entrypoint=/bin/sh', ref, '-c', 'while :; do sleep 30; done'])
+            phase = 'container-create'
             created = command(*args).decode().strip()
             if not inspection.CONTAINER.fullmatch(created):
                 raise OpsError('owned_container_creation_invalid')
+            phase = 'container-start'
             command('container', 'start', created)
+        phase, role = 'created-owned-list', None
         if len(labelled()) != 5:
             raise OpsError('five_owned_containers_required')
-        with tempfile.TemporaryDirectory(prefix='al-deployment-inputs-', dir=temporary) as directory:
-            private_inputs_removed = False
-            work = Path(directory)
+        phase = 'private-inputs'
+        with private_inputs as work:
             package, pins = work / 'package.json', work / 'pins.json'
             write(package, release)
             pin_value = {'contract': inspection.DURABLE, 'provenance': 'operator-supplied-private-file',
@@ -163,6 +208,7 @@ def execute(source, audit_path, output):
                     'main_project': projects['main'], 'consumer_project': projects['consumer'],
                     'components': {role: {'selection': 'candidate'} for role in inspection.ROLES},
                     'durable_pins': str(pins), 'output': str(work / 'positive.json')}
+            phase = 'positive-comparison'
             positive = inspection.inspect(plan)
             if (positive['passed'] is not True or positive['configBytesReadBack'] is not False
                     or any(row['candidateRuntimeIdentityMatched'] is not True for row in positive['components'])):
@@ -171,6 +217,7 @@ def execute(source, audit_path, output):
             report['positive'] = positive
             pin_value['sources']['web'] = '0' * 40
             pins.unlink(); write(pins, pin_value); plan['output'] = str(work / 'durable-drift.json')
+            phase = 'durable-drift-comparison'
             drift = inspection.inspect(plan)
             if drift['passed'] is not False or {'role': 'web', 'code': 'supplied_durable_source_mismatch'} not in drift['failures']:
                 raise OpsError('actual_durable_drift_not_refused')
@@ -185,12 +232,14 @@ def execute(source, audit_path, output):
                 wrong = 'ghcr.io/wb-devworld/accesslobby-api@sha256:' + '1' * 64
                 invalid['published']['api'] = item['publishedReference'] = wrong
             package.unlink(); write(package, invalid); plan['output'] = str(work / 'identity-drift.json')
+            phase = 'runtime-identity-comparison'
             changed = inspection.inspect(plan)
             if changed['passed'] is not False or {'role': 'api', 'code': 'runtime_identity_mismatch'} not in changed['failures']:
                 raise OpsError('actual_runtime_identity_drift_not_refused')
             report['runtimeIdentityDriftRefused'] = True
             invalid = copy.deepcopy(release); invalid['imageIdentities'][0]['manifest']['platform'] = 'linux/arm64'
             package.unlink(); write(package, invalid)
+            phase = 'wrong-platform-refusal'
             try: inspection.inspect(plan)
             except OpsError as error:
                 if error.code != 'qualified_release_identity_invalid': raise
@@ -198,6 +247,7 @@ def execute(source, audit_path, output):
             else: raise OpsError('wrong_platform_manifest_accepted')
             invalid = copy.deepcopy(release); invalid['published']['api'] = invalid['published']['web']
             package.unlink(); write(package, invalid)
+            phase = 'wrong-role-refusal'
             try: inspection.inspect(plan)
             except OpsError as error:
                 if error.code != 'role_bound_immutable_image_required': raise
@@ -205,16 +255,19 @@ def execute(source, audit_path, output):
             else: raise OpsError('wrong_role_publication_accepted')
             package.unlink(); write(package, release); plan['output'] = str(work / 'preserved.json')
             plan['components']['iam'] = {'selection': 'preserve', 'expected_image': release['published']['iam']}
+            phase = 'preserved-scope-comparison'
             preserved = inspection.inspect(plan)
             row = next(i for i in preserved['components'] if i['role'] == 'iam')
             if preserved['passed'] is not True or row['preservedRuntimeIdentityVerified'] is not False or row['candidateRuntimeIdentityMatched'] is not False:
                 raise OpsError('preserved_scope_incorrectly_qualified')
             report['preservedScopeRemainsUnqualified'] = True
-        private_inputs_removed = True
     except Exception as error:
         primary = error.code if isinstance(error, OpsError) else 'owned_fixture_failed'
+        report['failure'] = failure_context(error, phase, role)
     finally:
+        private_inputs_removed = private_inputs.removed()
         try:
+            phase, role = 'owned-container-cleanup', None
             ids = labelled()
             for container in ids:
                 owned_container(inspection.parse(command('container', 'inspect', '--format', CLEANUP_FORMAT, container)), token, names)
@@ -222,13 +275,16 @@ def execute(source, audit_path, output):
                 command('container', 'rm', '--force', *ids)
             if labelled(): raise OpsError('owned_container_cleanup_failed')
             report['cleanup']['containersRemoved'] = len(ids)
+            phase = 'new-image-cleanup'
             for ref in added_images:
                 command('image', 'rm', ref)
                 report['cleanup']['newImageReferencesRemoved'] += 1
-            report['cleanup']['passed'] = private_inputs_removed
-        except Exception:
+            report['cleanup']['passed'] = private_inputs_removed and not private_inputs.cleanup_failed
+        except Exception as error:
             report['cleanup']['passed'] = False
+            report['cleanup']['failure'] = failure_context(error, phase)
         report['cleanup']['privateInputsRemoved'] = private_inputs_removed
+        report['cleanup']['privateInputsCleanupFailed'] = private_inputs.cleanup_failed
         report['passed'] = primary is None and report['cleanup']['passed'] and all(report[key] is True for key in (
             'positiveComparisonPassed', 'durableDriftRefused', 'runtimeIdentityDriftRefused',
             'wrongPlatformManifestRefused', 'wrongRolePublicationRefused', 'preservedScopeRemainsUnqualified'))
@@ -247,7 +303,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         report = execute(args.source, args.audit, args.output)
-        print(json.dumps({key: report[key] for key in ['contract', 'passed', 'source', 'cleanup', 'liveChanges', 'productionReady']}))
+        print(json.dumps({key: report[key] for key in ['contract', 'passed', 'source', 'cleanup', 'liveChanges', 'productionReady',
+                                                     'reason', 'failure'] if key in report}))
         return 0 if report['passed'] else 1
     except Exception as error:
         print(json.dumps({'contract': CONTRACT, 'passed': False,

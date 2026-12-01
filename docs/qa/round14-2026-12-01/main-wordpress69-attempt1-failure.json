@@ -1,0 +1,72 @@
+{
+  "source": "9a63bbc64b5f0a3fa8250a6b8a022462e73affbe",
+  "sourceTree": "929e42ba06a066c43cc5ecb339230ded42bfdc58",
+  "runId": 46755512615,
+  "attempt": 1,
+  "jobId": 143029843427,
+  "jobName": "WP 6.9.12 PHP 8.3 Woo none default SSO",
+  "jobConclusion": "failure",
+  "artifactId": 15544118609,
+  "apiMetadata": {
+    "id": 15544118609,
+    "name": "wordpress-real-sso-6.9.12-php-8.3",
+    "size_in_bytes": 9707,
+    "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15544118609",
+    "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15544118609/zip",
+    "expired": false,
+    "created_at": "2026-12-01T22:05:23Z",
+    "expires_at": "2026-12-15T22:05:22Z",
+    "updated_at": "2026-12-01T22:05:23Z",
+    "digest": "sha256:68ca2fcce9884166936b37efece554ba345f17e7c0b7ab7be5de1d18716b1174",
+    "workflow_run": {
+      "id": 46755512615,
+      "repository_id": 1385556471,
+      "head_repository_id": 1385556471,
+      "head_branch": "main",
+      "head_sha": "9a63bbc64b5f0a3fa8250a6b8a022462e73affbe"
+    }
+  },
+  "archiveBytes": 9707,
+  "archiveSha256": "68ca2fcce9884166936b37efece554ba345f17e7c0b7ab7be5de1d18716b1174",
+  "memberSha256": {
+    "qualification-bf266d31/browser-report.json": "b4cc2c12e274e949c98d847850c9bafeb2e9e8e95094fd909dd2c2a39a639336",
+    "qualification-bf266d31/build.json": "983054c47b24fae98c83819fa1acdb2089c076f3ce9e7b67a28c62f80714e505",
+    "qualification-bf266d31/concurrency.json": "df52feeec536810c5ce24a19b4bf0c9351c9d55a19e47df917896ac29f22dc24",
+    "qualification-bf266d31/external-privacy.json": "a486aa179edc1344ce73be08f0a444752c15b2db085803900f53a171a84f7579",
+    "qualification-bf266d31/integration-a.json": "621899e4eb62649a73b9f346267163eb0e1adb55a0c37e2510e9038eaa6dd3c3",
+    "qualification-bf266d31/integration-b.json": "3dfce6a7349cf0a712802c2ca70365c3f5b6dc0f97a22afa4b25ac058beffed3",
+    "qualification-bf266d31/inventory-a.json": "11ed4474c5e208d44df25ea66f53ac072deed19ee1bfee1f3623fa524ef81d0b",
+    "qualification-bf266d31/inventory-b.json": "64a087975b61a06159201ae286436bb5d3f2ff90da6cb5f1c2dc8d0bcb300eab",
+    "qualification-bf266d31/security-a.json": "80a6ffbf742ae8f89629e75349c694718b75ed86459825661057ed659218f1db",
+    "qualification-bf266d31/security-b.json": "80a6ffbf742ae8f89629e75349c694718b75ed86459825661057ed659218f1db"
+  },
+  "apiDigestMatched": true,
+  "exactDeclaredSizeMatched": true,
+  "priorPassedCases": 34,
+  "failedCase": "linked admin enables enforced mode only after readiness acknowledgements",
+  "errorClass": "TimeoutError",
+  "timeoutMethod": "locator.check",
+  "phase": "start",
+  "preciseCauseEstablished": false,
+  "originalFailureAccepted": false,
+  "disposition": "OLD_UNCHANGED_REPLAY_NOT_EXECUTED_NEW_COLLECTOR_SOURCE_CORRECTION_REQUIRED",
+  "productionReady": false,
+  "liveChanges": false,
+  "independentReview": {
+    "reviewer": "round14_03_operator",
+    "result": "NO_CONCRETE_PRODUCT_DEFECT_ESTABLISHED",
+    "relevantSourceBlobsEqualAcrossHeadMainAndBase": true,
+    "browserBlob": "8e1b4211",
+    "adminBlob": "c5596dd2",
+    "priorExactHeadJob": 143010730341,
+    "recommendation": "One unchanged clean workflow replay; retain original failure and all original assertions/time limits. If repeated, add narrow categorical checkbox diagnostics."
+  },
+  "automaticReview": {
+    "action": "Rerun all10jobs of workflow46755512615 at unchangedmain9a63bbc",
+    "result": "REJECTED",
+    "reason": "User authorization did not explicitly cover rerunning nine successful jobs.",
+    "ownerDecisionRequested": true,
+    "blockedActionRetried": false,
+    "oldReplayWillNotBeUsed": true
+  }
+}
