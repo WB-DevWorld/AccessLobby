@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
-export function AccountMenu({ mobile = false }: { mobile?: boolean }) {
+export function AccountMenu({ mobile = false, operatorLink }: { mobile?: boolean; operatorLink?: ReactNode }) {
   const details = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const closeOutside = (event: PointerEvent) => {
@@ -29,6 +29,7 @@ export function AccountMenu({ mobile = false }: { mobile?: boolean }) {
       <Link href="/apps/access">My app access</Link>
       <Link href="/recovery">Recovery & help</Link>
       <Link href="/apps/manage">Developer tools</Link>
+      {operatorLink}
       <Link href="/help">Help</Link>
       <Link href="/privacy">Privacy information</Link>
       <a href="/auth/login?intent=switch">Sign in as another person</a>

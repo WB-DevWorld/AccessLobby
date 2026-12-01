@@ -333,7 +333,15 @@ export async function runRound5ReceiptSmoke({ browser, check, noPrivateValues })
     });
     await check('round5 actual signed receipt expiry rejects saved-cookie replay in both genuine clients', async () => {
       await shortWeb.context.addCookies([{ ...shortWebCookie, expires: -1 }]); await shortReference.context.addCookies([{ ...shortReferenceCookie, expires: -1 }]);
-      const webExpired = await shortWeb.context.request.get(webOrigin + '/account', { maxRedirects: 0 }); assert.equal(webExpired.status(), 303); privateAbsent(await webExpired.text());
+      const pkceBeforeExpiredRead = counts.pkce;
+      const webExpired = await shortWeb.context.request.get(webOrigin + '/account', { maxRedirects: 0 });
+      assert.equal(webExpired.status(), 200); assert.match(webExpired.headers()['cache-control'] ?? '', /private.*no-store/);
+      const expiredPage = await webExpired.text(); privateAbsent(expiredPage);
+      assert(expiredPage.includes('<h1>Sign in to continue</h1>'));
+      assert(!expiredPage.includes('<h1>Your account</h1>'));
+      assert(!expiredPage.includes(owner.id));
+      assert(expiredPage.includes('href="/auth/login?returnTo=%2Faccount"'));
+      assert.equal(webExpired.headers()['set-cookie'], undefined); assert.equal(counts.pkce, pkceBeforeExpiredRead);
       const referenceExpired = await shortReference.context.request.get(referenceOrigin + '/private'); assert.equal(referenceExpired.status(), 401); privateAbsent(await referenceExpired.text());
       scope.expiredReplayDenied = true;
     });
@@ -368,7 +376,7 @@ export async function runRound5ReceiptSmoke({ browser, check, noPrivateValues })
       await invitee.page.getByRole('heading', { name: 'Organization invitation', exact: true }).waitFor({ state: 'visible' });
       await invitee.page.getByRole('button', { name: 'Accept invitation', exact: true }).waitFor({ state: 'visible' });
       assert.equal((await pool.query('SELECT status FROM organization_invitations WHERE id=$1', [invitation])).rows[0].status, 'pending');
-      for (const unsafe of ['https://unrelated.example.test/', '//unrelated.example.test/', '/account', path + '?accept=1']) {
+      for (const unsafe of ['https://unrelated.example.test/', '//unrelated.example.test/', '/account/action', path + '?accept=1']) {
         const refused = await invitee.context.request.get(webOrigin + '/auth/login?' + new URLSearchParams({ returnTo: unsafe }), { maxRedirects: 0 });
         assert.equal(refused.status(), 307); assert.equal(new URL(refused.headers().location, webOrigin).origin, webOrigin); assert.equal(new URL(refused.headers().location, webOrigin).searchParams.get('error'), 'login_failed');
       }

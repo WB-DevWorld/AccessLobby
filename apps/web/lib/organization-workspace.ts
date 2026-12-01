@@ -1,0 +1,164 @@
+export type OrganizationRole = 'owner' | 'administrator' | 'member';
+export type InvitationRole = 'administrator' | 'member';
+export type InvitationState = 'pending' | 'expired' | 'accepted' | 'declined' | 'revoked';
+export type MemberFilters = { role?: OrganizationRole; personIdPrefix?: string; after?: string };
+export type InvitationFilters = { role?: InvitationRole; personIdPrefix?: string; status?: InvitationState; after?: string; invitationId?: string };
+export type WorkspaceQuery = { section: 'overview' | 'members' | 'invitations';
+  members: MemberFilters; invitations: InvitationFilters; error?: string; notice?: string };
+export type OrganizationOverview = { organization: { id: string; name: string }; viewerRole: OrganizationRole };
+export type OrganizationMember = { personId: string; role: OrganizationRole };
+export type OrganizationMembers = { viewerRole: OrganizationRole; members: OrganizationMember[]; nextCursor: string | null };
+export type OrganizationInvitation = { id: string; personId: string; role: InvitationRole;
+  status: 'pending' | 'accepted' | 'declined' | 'revoked'; pendingExpired: boolean;
+  expiresAt: string; createdAt: string; decidedAt: string | null; canRevoke: boolean; canReplace: boolean };
+export type OrganizationInvitations = { viewerRole: 'owner' | 'administrator'; asOf: string;
+  invitations: OrganizationInvitation[]; nextCursor: string | null };
+export type WorkspaceLoad<T> = { state: 'ready'; data: T } | { state: 'signed-out' | 'forbidden' | 'not-found' | 'invalid-query' | 'unavailable' };
+type Fetcher = (path: string) => Promise<Response>;
+const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+export const workspaceUuid = (v: unknown): v is string => typeof v === 'string' &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const canonicalId = (v: unknown): v is string => workspaceUuid(v) && v === v.toLowerCase();
+const role = (v: unknown): v is OrganizationRole => v === 'owner' || v === 'administrator' || v === 'member';
+const invitationRole = (v: unknown): v is InvitationRole => v === 'administrator' || v === 'member';
+const date = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v) &&
+  Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v;
+const layout = 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx';
+const prefix = (v: string) => /^[0-9a-f-]{4,36}$/.test(v) && [...v].every((c, i) => layout[i] === '-' ? c === '-' : c !== '-');
+const plain = (v: unknown): v is Record<string, unknown> => record(v) && [Object.prototype, null].includes(Object.getPrototypeOf(v));
+
+function filters(value: unknown, invitations: false): MemberFilters | null;
+function filters(value: unknown, invitations: true): InvitationFilters | null;
+function filters(value: unknown, invitations: boolean): MemberFilters | InvitationFilters | null {
+  if (value === undefined) return {};
+  if (!plain(value)) return null;
+  const parsed: Record<string, string> = {};
+  for (const [key, v] of Object.entries(value)) {
+    if (!['role', 'personIdPrefix', 'after', ...(invitations ? ['status', 'invitationId'] : [])].includes(key) || typeof v !== 'string') return null;
+    if (key === 'after' || key === 'invitationId') { if (!workspaceUuid(v)) return null; parsed[key] = v.toLowerCase(); }
+    else if (v) {
+      if (key === 'personIdPrefix' && prefix(v.toLowerCase())) parsed[key] = v.toLowerCase();
+      else if (key === 'role' && (invitations ? invitationRole(v) : role(v))) parsed[key] = v;
+      else if (key === 'status' && ['pending', 'expired', 'accepted', 'declined', 'revoked'].includes(v)) parsed[key] = v;
+      else return null;
+    }
+  }
+  return parsed;
+}
+export const parseMemberFilters = (v?: unknown) => filters(v, false);
+export const parseInvitationFilters = (v?: unknown) => filters(v, true);
+
+export function parseWorkspaceQuery(value: unknown): WorkspaceQuery | null {
+  if (!plain(value)) return null;
+  const section = value.section ?? 'overview';
+  if (!['overview', 'members', 'invitations'].includes(String(section)) || typeof section !== 'string' ||
+      Object.keys(value).some(key => !['section', 'role', 'personIdPrefix', 'after', 'status', 'invitationId', 'error', 'notice'].includes(key)) ||
+      ['error', 'notice'].some(key => value[key] !== undefined && typeof value[key] !== 'string')) return null;
+  const source = Object.fromEntries(Object.entries(value).filter(([key]) => !['section', 'error', 'notice'].includes(key)));
+  if (section === 'overview' && Object.keys(source).length) return null;
+  const members = section === 'members' ? filters(source, false) : {};
+  const invitations = section === 'invitations' ? filters(source, true) : {};
+  if (!members || !invitations) return null;
+  return { section: section as WorkspaceQuery['section'], members, invitations,
+    ...(typeof value.error === 'string' ? { error: value.error } : {}), ...(typeof value.notice === 'string' ? { notice: value.notice } : {}) };
+}
+
+export function workspacePath(id: unknown): string | null { return workspaceUuid(id) ? `/organizations/${id.toLowerCase()}` : null; }
+export function workspaceHref(id: unknown, section: WorkspaceQuery['section'], source?: unknown): string | null {
+  const path = workspacePath(id);
+  if (!path || !['overview', 'members', 'invitations'].includes(section)) return null;
+  if (section === 'overview') return source === undefined || plain(source) && Object.keys(source).length === 0 ? path : null;
+  const query = section === 'members' ? filters(source, false) : filters(source, true);
+  if (!query) return null;
+  const params = new URLSearchParams({ section });
+  for (const key of ['role', 'personIdPrefix', 'status', 'invitationId', 'after']) {
+    const value = (query as Record<string, string>)[key]; if (value) params.set(key, value);
+  }
+  return `${path}?${params}`;
+}
+
+function base(value: unknown, contract: string, orgId: string, personId: string): value is Record<string, unknown> & { viewerRole: OrganizationRole } {
+  return workspaceUuid(orgId) && workspaceUuid(personId) && record(value) && value.contract === contract &&
+    record(value.person) && value.person.id === personId.toLowerCase() && role(value.viewerRole);
+}
+export function parseOrganizationOverview(value: unknown, orgId: string, personId: string): OrganizationOverview | null {
+  if (!base(value, 'accesslobby.organization-overview.v0.1', orgId, personId) || !record(value.organization) ||
+      value.organization.id !== orgId.toLowerCase() || typeof value.organization.name !== 'string' ||
+      value.organization.name.length < 2 || value.organization.name.length > 120 || /[\x00-\x1f\x7f]/.test(value.organization.name)) return null;
+  return { organization: { id: value.organization.id, name: value.organization.name }, viewerRole: value.viewerRole };
+}
+function cursor(value: unknown, ids: string[]): value is string | null {
+  return value === null || canonicalId(value) && ids.length === 25 && value === ids.at(-1);
+}
+function ordered(ids: string[], after?: string) { return new Set(ids).size === ids.length && ids.every((id, i) =>
+  canonicalId(id) && (!after || id > after) && (!i || id > ids[i - 1]!)); }
+export function parseOrganizationMembers(value: unknown, orgId: string, personId: string, source?: unknown): OrganizationMembers | null {
+  const query = filters(source, false);
+  if (!query || !base(value, 'accesslobby.organization-members.v0.1', orgId, personId) || value.organizationId !== orgId.toLowerCase() ||
+      !Array.isArray(value.members) || value.members.length > 25) return null;
+  const members: OrganizationMember[] = [];
+  for (const item of value.members) {
+    if (!record(item) || !canonicalId(item.personId) || !role(item.role) || query.role && item.role !== query.role ||
+        query.personIdPrefix && !item.personId.startsWith(query.personIdPrefix)) return null;
+    members.push({ personId: item.personId, role: item.role });
+  }
+  const ids = members.map(item => item.personId);
+  return ordered(ids, query.after) && cursor(value.nextCursor, ids)
+    ? { viewerRole: value.viewerRole, members, nextCursor: value.nextCursor } : null;
+}
+export function invitationState(item: Pick<OrganizationInvitation, 'status' | 'pendingExpired'>): InvitationState {
+  return item.status === 'pending' && item.pendingExpired ? 'expired' : item.status;
+}
+export function parseOrganizationInvitations(value: unknown, orgId: string, personId: string, source?: unknown): OrganizationInvitations | null {
+  const query = filters(source, true);
+  if (!query || !base(value, 'accesslobby.organization-invitations.v0.1', orgId, personId) || value.viewerRole === 'member' ||
+      value.organizationId !== orgId.toLowerCase() || !date(value.asOf) || !Array.isArray(value.invitations) || value.invitations.length > 25) return null;
+  const invitations: OrganizationInvitation[] = [];
+  for (const item of value.invitations) {
+    if (!record(item) || !canonicalId(item.id) || !canonicalId(item.personId) || !invitationRole(item.role) ||
+        !['pending', 'accepted', 'declined', 'revoked'].includes(String(item.status)) || typeof item.status !== 'string' ||
+        !date(item.expiresAt) || !date(item.createdAt) || !(item.decidedAt === null || date(item.decidedAt)) ||
+        typeof item.pendingExpired !== 'boolean' || typeof item.canRevoke !== 'boolean' || typeof item.canReplace !== 'boolean') return null;
+    const pendingExpired = item.status === 'pending' && Date.parse(item.expiresAt) <= Date.parse(value.asOf);
+    const state = pendingExpired ? 'expired' : item.status, canManage = value.viewerRole === 'owner' || item.role === 'member';
+    if (item.pendingExpired !== pendingExpired || query.role && item.role !== query.role ||
+        query.personIdPrefix && !item.personId.startsWith(query.personIdPrefix) || query.status && state !== query.status ||
+        query.invitationId && item.id !== query.invitationId || item.canRevoke && (!canManage || state !== 'pending') ||
+        item.canReplace && (!canManage || !['expired', 'declined', 'revoked'].includes(state))) return null;
+    invitations.push({ id: item.id, personId: item.personId, role: item.role, status: item.status as OrganizationInvitation['status'],
+      pendingExpired, expiresAt: item.expiresAt, createdAt: item.createdAt, decidedAt: item.decidedAt,
+      canRevoke: item.canRevoke, canReplace: item.canReplace });
+  }
+  const ids = invitations.map(item => item.id);
+  return ordered(ids, query.after) && cursor(value.nextCursor, ids)
+    ? { viewerRole: value.viewerRole, asOf: value.asOf, invitations, nextCursor: value.nextCursor } : null;
+}
+
+async function read<T>(path: string | null, parse: (v: unknown) => T | null, fetcher: Fetcher): Promise<WorkspaceLoad<T>> {
+  if (!path) return { state: 'invalid-query' };
+  try {
+    const response = await fetcher(path);
+    const failures = { 400: 'invalid-query', 401: 'signed-out', 403: 'forbidden', 404: 'not-found' } as const;
+    const state = failures[response.status as keyof typeof failures];
+    if (state) return { state };
+    if (response.status !== 200) return { state: 'unavailable' };
+    const data = parse(await response.json());
+    return data ? { state: 'ready', data } : { state: 'unavailable' };
+  } catch { return { state: 'unavailable' }; }
+}
+export function loadOrganizationOverview(id: string, personId: string, fetcher: Fetcher) {
+  return read(workspacePath(id) ? `/v1/organizations/${id.toLowerCase()}/overview` : null,
+    v => parseOrganizationOverview(v, id, personId), fetcher);
+}
+export function loadOrganizationMembers(id: string, personId: string, source: unknown, fetcher: Fetcher) {
+  const href = workspaceHref(id, 'members', source);
+  const query = href ? new URL(href, 'https://workspace.invalid').searchParams : null; query?.delete('section');
+  return read(href ? `/v1/organizations/${id.toLowerCase()}/members${query!.size ? '?' + query : ''}` : null,
+    v => parseOrganizationMembers(v, id, personId, source), fetcher);
+}
+export function loadOrganizationInvitations(id: string, personId: string, source: unknown, fetcher: Fetcher) {
+  const href = workspaceHref(id, 'invitations', source);
+  const query = href ? new URL(href, 'https://workspace.invalid').searchParams : null; query?.delete('section');
+  return read(href ? `/v1/organizations/${id.toLowerCase()}/invitations${query!.size ? '?' + query : ''}` : null,
+    v => parseOrganizationInvitations(v, id, personId, source), fetcher);
+}

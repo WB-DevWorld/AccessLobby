@@ -9,6 +9,30 @@ import { applicationConfigurationHash, requireApprovedApplicationReview, type Re
 export const activationContract = 'accesslobby.activation-jobs.v0.1' as const;
 export class ActivationJobError extends OperatorError {}
 const fail = (status: number, code: string): never => { throw new ActivationJobError(status, code); };
+export type ActivationJobQuery = { status?: ActivationJobRow['status']; applicationId?: string; after?: string };
+
+/** Read filters never schedule work or change the existing UUID cursor order. */
+export function parseActivationJobQuery(source: unknown = {}): ActivationJobQuery {
+  if (typeof source !== 'object' || source === null || Array.isArray(source) ||
+      ![Object.prototype, null].includes(Object.getPrototypeOf(source))) return fail(400, 'invalid_activation_query');
+  const query: ActivationJobQuery = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (!['status', 'applicationId', 'after'].includes(key) || typeof value !== 'string' || value.length > 80 || /[\x00-\x1f\x7f]/.test(value)) {
+      return fail(400, 'invalid_activation_query');
+    }
+    const text = value.trim();
+    if (!text) continue;
+    if (key === 'status') {
+      if (!['queued', 'running', 'succeeded', 'failed'].includes(text)) return fail(400, 'invalid_activation_query');
+      query.status = text as ActivationJobRow['status'];
+    } else {
+      if (!validId(text)) return fail(400, key === 'after' ? 'invalid_activation_cursor' : 'invalid_activation_query');
+      if (key === 'after') query.after = text.toLowerCase();
+      else query.applicationId = text.toLowerCase();
+    }
+  }
+  return query;
+}
 const safeHash = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const exact = (body: unknown, fields: string[]): body is Record<string, unknown> =>
   typeof body === 'object' && body !== null && !Array.isArray(body) &&
@@ -96,14 +120,17 @@ export async function completeActivationJob(db: PoolClient, job: ActivationJobRo
 export class ActivationJobStore {
   constructor(private readonly pool: Pool, private readonly operators: OperatorStore) {}
 
-  async list(actor: string, after?: unknown, auth?: AuthenticatedSubject) {
+  async list(actor: string, source?: unknown, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'read');
+    const { after, ...filters } = parseActivationJobQuery(source);
     return this.operators.read(actor, async db => {
-      if (after !== undefined && after !== '' && !validId(after)) return fail(400, 'invalid_activation_cursor');
       const result = await db.query<PresentJob>(`SELECT ${fields} FROM application_activation_jobs j
-        JOIN applications a ON a.id=j.application_id WHERE ($1::uuid IS NULL OR j.id>$1::uuid) ORDER BY j.id LIMIT 26`, [after || null]);
+        JOIN applications a ON a.id=j.application_id WHERE ($1::uuid IS NULL OR j.id>$1::uuid)
+        AND ($2::text IS NULL OR j.status=$2) AND ($3::uuid IS NULL OR j.application_id=$3::uuid)
+        ORDER BY j.id LIMIT 26`, [after ?? null, filters.status ?? null, filters.applicationId ?? null]);
       const rows = result.rows.slice(0, 25);
-      return { contract: activationContract, jobs: rows.map(present), nextCursor: result.rows.length > 25 ? rows.at(-1)!.id : null };
+      return { contract: activationContract, jobs: rows.map(present), filters,
+        nextCursor: result.rows.length > 25 ? rows.at(-1)!.id : null };
     }, auth);
   }
 

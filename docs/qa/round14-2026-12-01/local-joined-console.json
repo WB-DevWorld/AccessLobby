@@ -1,0 +1,854 @@
+{
+  "source": "5288384bafa36769fc10d5f04c27265d16095679",
+  "dirtyWorktree": false,
+  "observedAt": "2026-12-01T20:56:32.798Z",
+  "scope": "synthetic OIDC issuer; real isolated PostgreSQL, compiled API and production Next browser",
+  "liveIam": "NOT RUN",
+  "staging": "NOT RUN",
+  "production": "NOT RUN",
+  "result": "PASS",
+  "checks": [
+    {
+      "name": "real API rejects absent, expired and tampered authentication",
+      "result": "PASS"
+    },
+    {
+      "name": "organization/app ownership and token roles confer no platform authority",
+      "result": "PASS"
+    },
+    {
+      "name": "durable operator roles allow bounded inspection without provider/session disclosure",
+      "result": "PASS"
+    },
+    {
+      "name": "independent review pins configuration and cannot activate a client",
+      "result": "PASS"
+    },
+    {
+      "name": "ended browser session cannot reuse an otherwise valid operator token",
+      "result": "PASS"
+    },
+    {
+      "name": "production console never discloses directory data without a session",
+      "result": "PASS"
+    },
+    {
+      "name": "production console denies an ordinary organization owner",
+      "result": "PASS"
+    },
+    {
+      "name": "operator console renders actual directory and reviewed app on narrow and wide screens",
+      "result": "PASS"
+    },
+    {
+      "name": "native browser review is CSRF protected and recorded without activation",
+      "result": "PASS"
+    },
+    {
+      "name": "actual installed worker controls hard reload and operator overview visibly settles",
+      "result": "PASS"
+    },
+    {
+      "name": "worker-controlled client navigation People to Overview replaces the loading state",
+      "result": "PASS"
+    },
+    {
+      "name": "real worker open-throws retains network JS/CSS and a visibly settled overview",
+      "result": "PASS"
+    },
+    {
+      "name": "real worker match-throws retains network JS/CSS and a visibly settled overview",
+      "result": "PASS"
+    },
+    {
+      "name": "real worker put-throws retains network JS/CSS and a visibly settled overview",
+      "result": "PASS"
+    },
+    {
+      "name": "real worker put-never-settles retains network JS/CSS and a visibly settled overview",
+      "result": "PASS"
+    },
+    {
+      "name": "worker-controlled server administration stays visible while page reveal frames are deferred",
+      "result": "PASS"
+    },
+    {
+      "name": "actual worker retains visible server-rendered overview and all four directories without page runtime",
+      "result": "PASS"
+    },
+    {
+      "name": "ordinary signed-in person receives visible denial under the same worker and page-runtime fault",
+      "result": "PASS"
+    },
+    {
+      "name": "revoked operator receives visible server denial without page-runtime authority",
+      "result": "PASS"
+    },
+    {
+      "name": "expired bearer receives visible sign-in boundary without page-runtime authority",
+      "result": "PASS"
+    },
+    {
+      "name": "active worker cannot preserve operator authority after current database revocation",
+      "result": "PASS"
+    },
+    {
+      "name": "active worker cannot reuse private overview after bearer expiry",
+      "result": "PASS"
+    },
+    {
+      "name": "round4 real API scopes ordinary recorded sessions and rejects foreign, stale and caller-selected targets",
+      "result": "PASS"
+    },
+    {
+      "name": "round4 production security page under the real worker ends only the confirmed record and preserves fresh retries",
+      "result": "PASS"
+    },
+    {
+      "name": "round4 personal history shows only own recorded endings through real API and paginated production browser",
+      "result": "PASS"
+    },
+    {
+      "name": "round4 real launch API requires current application authority and safe same-origin metadata",
+      "result": "PASS"
+    },
+    {
+      "name": "round4 native browser launch editing checks CSRF and rejects a valid-shaped foreign origin without changing metadata",
+      "result": "PASS"
+    },
+    {
+      "name": "round4 production app cards expose reviewed links only when discovery and current admission permit them",
+      "result": "PASS"
+    },
+    {
+      "name": "round4 real filtered history paginates and a native CSV download preserves filters and privacy headers",
+      "result": "PASS"
+    },
+    {
+      "name": "round4 ordinary and revoked operators cannot read filtered history or download CSV with the same bearer",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 real directory status predicates reject structured queries and expose only matching current records",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 production directory native GET retains selected status through paging under the real worker",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 application readiness is a read-only stored prerequisite snapshot with current operator authorization",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 person investigations page own target relationships with bounded exact roles and no private IAM fields",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 organization roster combines exact role/status/ID predicates and preserves them through native paging",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 invitation links read only the intended person and GET never accepts, with expired and foreign links fenced",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 my app access includes only own explicit relations and derives current admission without denied launch links",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 owner grants CSV downloads natively with fixed private headers and denies foreign owners and operators",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 operator directory is bounded current role metadata and cannot grant authority",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 role revocation and expired authentication deny every new operator read and leave private caches empty",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 genuine local web and reference callbacks perform Code PKCE and record their own actual API receipt sessions",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 genuine callbacks cap their local authentication to actual short signed receipt expiry",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 ordinary browser natively ends only selected older genuine web and reference records",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 actual receipt rechecks deny ended sessions without ending the control browser client or IAM cookie",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 actual signed receipt expiry rejects saved-cookie replay in both genuine clients",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 older API absence preserves explicit bounded legacy while present malformed receipt refuses both genuine callbacks",
+      "result": "PASS"
+    },
+    {
+      "name": "round5 signed-out invitation link survives genuine sealed Code PKCE return without accepting on GET or permitting arbitrary redirects",
+      "result": "PASS"
+    },
+    {
+      "name": "organization journey creates through a native form and rejects a final-owner departure",
+      "result": "PASS"
+    },
+    {
+      "name": "organization journey direct invitation GET is inert and recipient-bound before native acceptance",
+      "result": "PASS"
+    },
+    {
+      "name": "organization journey accepts and selects membership with native account forms without JavaScript",
+      "result": "PASS"
+    },
+    {
+      "name": "organization journey ordinary and administrator roles cannot promote themselves or administer owners",
+      "result": "PASS"
+    },
+    {
+      "name": "organization journey native revoke and decline preserve terminal invitation states without membership",
+      "result": "PASS"
+    },
+    {
+      "name": "organization journey membership confers no app entry and removal preserves a separately issued entry grant",
+      "result": "PASS"
+    },
+    {
+      "name": "organization journey native role transfer and departure leave one current owner protected",
+      "result": "PASS"
+    },
+    {
+      "name": "organization journey native action rejects duplicate authority and cross-origin requests without mutation",
+      "result": "PASS"
+    },
+    {
+      "name": "organization journey HTTP invitation queued behind an organization lock rejects an independently ended SID",
+      "result": "PASS"
+    },
+    {
+      "name": "round14 organization workspace bounds rosters and retains owner authority beyond the first page",
+      "result": "PASS"
+    },
+    {
+      "name": "round14 organization native member filters reset cursors and restrict results",
+      "result": "PASS"
+    },
+    {
+      "name": "round14 organization invitation history filters expired and terminal stored states without JavaScript",
+      "result": "PASS"
+    },
+    {
+      "name": "round14 organization outbox enforces ordinary-member and administrator boundaries",
+      "result": "PASS"
+    },
+    {
+      "name": "round14 organization deliberate replacement creates a new seven-day invitation and keeps old links ended",
+      "result": "PASS"
+    },
+    {
+      "name": "round14 organization replacement remains recipient-bound and duplicate or hostile requests create no invitation",
+      "result": "PASS"
+    },
+    {
+      "name": "production authorization current HTTP control has approved operator capability and changes only its owned ordinary control target",
+      "result": "PASS"
+    },
+    {
+      "name": "production authorization HTTP person-status rejects SID ending while blocked at actor without target or audit mutation",
+      "result": "PASS"
+    },
+    {
+      "name": "production authorization HTTP person-status rejects SID ending while blocked at target without target or audit mutation",
+      "result": "PASS"
+    },
+    {
+      "name": "production authorization HTTP person-status rejects SID ending while blocked at audit without target or audit mutation",
+      "result": "PASS"
+    },
+    {
+      "name": "production authorization HTTP private person detail refuses SID ending during its actual private SELECT",
+      "result": "PASS"
+    },
+    {
+      "name": "production authorization HTTP private audit history refuses SID ending during its actual private SELECT",
+      "result": "PASS"
+    },
+    {
+      "name": "production authorization HTTP private audit CSV refuses SID ending during its actual private SELECT",
+      "result": "PASS"
+    },
+    {
+      "name": "production recovery remains public without scripts and exposes native Help support navigation",
+      "result": "PASS"
+    },
+    {
+      "name": "production recovery renders instructions200 for a real encrypted cookie whose verified SID is ended",
+      "result": "PASS"
+    },
+    {
+      "name": "production recovery stays visible under the same real worker with page scripts disabled and no private cache entries",
+      "result": "PASS"
+    },
+    {
+      "name": "own-app grants real API preserves owner privacy, strict UTC validation and bounded stored-grant pages",
+      "result": "PASS"
+    },
+    {
+      "name": "native own-app UTC grant rejects impossible calendar input and actually expires without a stored-state rewrite",
+      "result": "PASS"
+    },
+    {
+      "name": "native grant renewal and revocation affect only the selected person while foreign owner and CSRF actions fail",
+      "result": "PASS"
+    },
+    {
+      "name": "capacity initial identity cohort resolves 12 fresh subjects twice with concurrency 4 and no duplicate people",
+      "result": "PASS"
+    },
+    {
+      "name": "capacity repeat identity resolution observes 48 successful requests with concurrency 4",
+      "result": "PASS"
+    },
+    {
+      "name": "capacity operator paging returns only the 51 owned filtered people across 25 row pages",
+      "result": "PASS"
+    },
+    {
+      "name": "capacity owner grant paging stays bounded at 25 rows and returns exact owned first second and tail pages",
+      "result": "PASS"
+    },
+    {
+      "name": "capacity owner CSV exports remain private bounded and explicitly truncated at 1000 of 1001 stored grants",
+      "result": "PASS"
+    },
+    {
+      "name": "capacity authorization denies anonymous ordinary foreign expired and currently revoked actors without private rows",
+      "result": "PASS"
+    },
+    {
+      "name": "round14 typed audit links distinguish equal UUIDs and leave unknown or malformed targets inert",
+      "result": "PASS"
+    },
+    {
+      "name": "round14 record navigation keeps typed history and its actual CSV export separate from actor history",
+      "result": "PASS"
+    },
+    {
+      "name": "round14 actual activation responses acknowledge combined filters and keep UUID pages bounded and private",
+      "result": "PASS"
+    },
+    {
+      "name": "round14 native activation filters preserve next and first pages then reset cursors without scheduling work",
+      "result": "PASS"
+    },
+    {
+      "name": "round14 filtered history and activation pages reject the same browser after its current read grant ends",
+      "result": "PASS"
+    },
+    {
+      "name": "reader cannot submit reviews and operator revocation takes effect with the same bearer",
+      "result": "PASS"
+    }
+  ],
+  "workerSummary": {
+    "scope": "active production service worker; real isolated API/database; synthetic signed OIDC",
+    "controlledHardReload": true,
+    "clientNavigationSettled": true,
+    "revokedRoleDenied": true,
+    "expiredBearerDenied": true,
+    "privateCacheEntries": 0,
+    "approvedStaticCacheEntries": 20,
+    "storageFaults": [
+      {
+        "mode": "open-throws",
+        "result": "PASS",
+        "workerControlled": true,
+        "scriptDelivered": true,
+        "stylesheetDelivered": true,
+        "overviewVisible": true,
+        "loadingVisible": false
+      },
+      {
+        "mode": "match-throws",
+        "result": "PASS",
+        "workerControlled": true,
+        "scriptDelivered": true,
+        "stylesheetDelivered": true,
+        "overviewVisible": true,
+        "loadingVisible": false
+      },
+      {
+        "mode": "put-throws",
+        "result": "PASS",
+        "workerControlled": true,
+        "scriptDelivered": true,
+        "stylesheetDelivered": true,
+        "overviewVisible": true,
+        "loadingVisible": false
+      },
+      {
+        "mode": "put-never-settles",
+        "result": "PASS",
+        "workerControlled": true,
+        "scriptDelivered": true,
+        "stylesheetDelivered": true,
+        "overviewVisible": true,
+        "loadingVisible": false
+      }
+    ],
+    "revealFrameFault": {
+      "injected": true,
+      "liveCauseEstablished": false,
+      "overviewVisible": true,
+      "directoryTablesVisible": 4,
+      "nestedOrganizationVisible": true
+    },
+    "scriptExecutionFault": {
+      "injected": true,
+      "liveCauseEstablished": false,
+      "overviewVisible": true,
+      "directoryTablesVisible": 4,
+      "nestedOrganizationVisible": true,
+      "ordinaryDenied": true,
+      "revokedDenied": true,
+      "expiredDenied": true
+    },
+    "staticFailureClassification": [
+      {
+        "started": "page-script-disabled",
+        "failed": "page-script-disabled",
+        "resource": "script",
+        "kind": "script-disabled-policy",
+        "browserCode": null,
+        "exactCode": false,
+        "reasonFlags": [
+          "csp"
+        ],
+        "reasonMissing": false,
+        "count": 25,
+        "expected": true
+      }
+    ]
+  },
+  "roundFourSummary": {
+    "syntheticIssuer": true,
+    "liveIam": "NOT RUN",
+    "staging": "NOT RUN",
+    "production": "NOT RUN",
+    "recordedSessionEnd": true,
+    "freshRetryPreserved": true,
+    "admissionGatedCards": true,
+    "nativeCsvDownload": true,
+    "activeWorker": true,
+    "privateCacheEntries": 0,
+    "personalHistory": true,
+    "browserRuntimeErrors": 0
+  },
+  "roundFiveSummary": {
+    "syntheticIssuer": true,
+    "liveIam": "NOT RUN",
+    "staging": "NOT RUN",
+    "production": "NOT RUN",
+    "directoryFilters": true,
+    "readiness": true,
+    "personRelationships": true,
+    "invitationLinks": true,
+    "ownApplicationAccess": true,
+    "operatorDirectory": true,
+    "rosterFilters": true,
+    "ownerGrantCsv": true,
+    "browserRuntimeErrors": 0,
+    "privateCacheEntries": 0,
+    "ownerGrantCsvTruncation": true,
+    "receipts": {
+      "genuineCodePkce": true,
+      "syntheticIssuer": true,
+      "liveIam": "NOT RUN",
+      "staging": "NOT RUN",
+      "webRecorded": true,
+      "referenceRecorded": true,
+      "selectiveEnding": true,
+      "controlsPreserved": true,
+      "expiredReplayDenied": true,
+      "absentLegacy": true,
+      "malformedRefused": true,
+      "receiptCapabilitiesInUi": 0,
+      "runtimeErrors": 0,
+      "outageGraceRuntime": "NOT RUN; deterministic client tests cover the full90second policy",
+      "rollbackReaderDenied": true,
+      "staleDenialPreservesFreshLogin": true,
+      "genuineInvitationReturn": true,
+      "receiptEnvelopeSharedLogout": true,
+      "pkceExchanges": 12,
+      "actualStatusRequests": 9
+    }
+  },
+  "grantsSummary": {
+    "nativeUtcGrant": true,
+    "realClockExpiryDenied": true,
+    "nativeRenewal": true,
+    "nativeRevocation": true,
+    "paginatedOwnerList": true,
+    "foreignOwnerDenied": true,
+    "csrfDenied": true,
+    "runtimeErrors": 0,
+    "liveIam": "NOT RUN",
+    "staging": "NOT RUN",
+    "production": "NOT RUN"
+  },
+  "organizationJourneysSummary": {
+    "scope": "isolated PostgreSQL, Nest, production Next and Chromium; synthetic local authentication",
+    "nativeWithoutJavaScript": true,
+    "organizationWorkspace": {
+      "scope": "owned loopback PostgreSQL/Nest/production Next/Chromium; synthetic local authentication",
+      "boundedMemberPages": "PASS",
+      "nativeFilters": "PASS",
+      "invitationHistory": "PASS",
+      "deliberateReplacement": "PASS",
+      "managerAndRecipientBoundaries": "PASS",
+      "nativeWithoutJavaScript": true,
+      "browserRuntimeErrors": 0,
+      "strictWorkspaceDtoContracts": true,
+      "liveIam": "NOT RUN",
+      "staging": "NOT RUN",
+      "production": "NOT RUN"
+    },
+    "organizations": "PASS",
+    "currentSessionFence": "PASS",
+    "appEntryIndependence": "PASS",
+    "browserRuntimeErrors": 0,
+    "liveIam": "NOT RUN",
+    "staging": "NOT RUN",
+    "production": "NOT RUN"
+  },
+  "productionAuthorizationSummary": {
+    "scope": "isolated PostgreSQL, Nest HTTP and production Next/Chromium; caller synthetic issuer",
+    "httpCurrentActorFences": 6,
+    "approvedIndependentControl": true,
+    "publicRecoveryWithoutScripts": true,
+    "endedCookieRecovery": true,
+    "sameActiveWorkerRecovery": true,
+    "privateCacheEntries": 0,
+    "browserRuntimeErrors": 0,
+    "apiOutage": "NOT RUN",
+    "nativeIam": "NOT RUN",
+    "physicalDevices": "NOT RUN",
+    "staging": "NOT RUN",
+    "production": "NOT RUN"
+  },
+  "capacitySummary": {
+    "contract": "accesslobby.production-capacity.v0.1",
+    "result": "PASS",
+    "startedAt": "2026-12-01T20:56:28.450Z",
+    "scope": "owned isolated local API and PostgreSQL; synthetic signed issuer; controlled cohort only",
+    "staging": "NOT RUN",
+    "production": "NOT RUN",
+    "liveIam": "NOT RUN",
+    "productionCapacity": "NOT QUALIFIED",
+    "sla": "NOT DEFINED",
+    "syntheticTokenLifetimeSeconds": 300,
+    "requestDeadlineMs": 8000,
+    "responseLimitsBytes": {
+      "json": 131072,
+      "csv": 1048576
+    },
+    "requestAccounting": "all HTTP requests issued by this helper, including fixture creation and negative controls; caller health checks and other helpers excluded",
+    "configuredApiPoolMax": {
+      "value": 10,
+      "basis": "joined caller candidate database factory; not an inferred saturation limit"
+    },
+    "latencyDefinition": "request start through full bounded body read, parsing, privacy and result validation; nearest-rank percentiles; no warmup excluded",
+    "cleanup": "caller drops its entire owned schema; no shared rows changed",
+    "checks": [
+      {
+        "name": "capacity initial identity cohort resolves 12 fresh subjects twice with concurrency 4 and no duplicate people",
+        "result": "PASS"
+      },
+      {
+        "name": "capacity repeat identity resolution observes 48 successful requests with concurrency 4",
+        "result": "PASS"
+      },
+      {
+        "name": "capacity operator paging returns only the 51 owned filtered people across 25 row pages",
+        "result": "PASS"
+      },
+      {
+        "name": "capacity owner grant paging stays bounded at 25 rows and returns exact owned first second and tail pages",
+        "result": "PASS"
+      },
+      {
+        "name": "capacity owner CSV exports remain private bounded and explicitly truncated at 1000 of 1001 stored grants",
+        "result": "PASS"
+      },
+      {
+        "name": "capacity authorization denies anonymous ordinary foreign expired and currently revoked actors without private rows",
+        "result": "PASS"
+      }
+    ],
+    "workloads": {
+      "fixture_setup": {
+        "requests": 1,
+        "errors": 0,
+        "statusCounts": {
+          "201": 1
+        },
+        "errorCategories": {},
+        "concurrencyLimit": 1,
+        "peakInFlight": 1,
+        "elapsedMs": 33.206,
+        "latencyMs": {
+          "p50": 33.206,
+          "p95": 33.206,
+          "max": 33.206
+        },
+        "responseBytes": {
+          "total": 395,
+          "max": 395
+        },
+        "responseRows": {
+          "total": 0,
+          "max": 0
+        }
+      },
+      "identity_initial": {
+        "requests": 24,
+        "errors": 0,
+        "statusCounts": {
+          "200": 24
+        },
+        "errorCategories": {},
+        "concurrencyLimit": 4,
+        "peakInFlight": 4,
+        "elapsedMs": 79.173,
+        "latencyMs": {
+          "p50": 10.34,
+          "p95": 23.501,
+          "max": 28.022
+        },
+        "responseBytes": {
+          "total": 3936,
+          "max": 164
+        },
+        "responseRows": {
+          "total": 24,
+          "max": 1
+        }
+      },
+      "identity_existing": {
+        "requests": 48,
+        "errors": 0,
+        "statusCounts": {
+          "200": 48
+        },
+        "errorCategories": {},
+        "concurrencyLimit": 4,
+        "peakInFlight": 4,
+        "elapsedMs": 72.216,
+        "latencyMs": {
+          "p50": 5.64,
+          "p95": 7.827,
+          "max": 8.574
+        },
+        "responseBytes": {
+          "total": 7872,
+          "max": 164
+        },
+        "responseRows": {
+          "total": 48,
+          "max": 1
+        }
+      },
+      "operator_paging": {
+        "requests": 24,
+        "errors": 0,
+        "statusCounts": {
+          "200": 24
+        },
+        "errorCategories": {},
+        "concurrencyLimit": 4,
+        "peakInFlight": 4,
+        "elapsedMs": 95.93,
+        "latencyMs": {
+          "p50": 12.282,
+          "p95": 24.573,
+          "max": 26.29
+        },
+        "responseBytes": {
+          "total": 61696,
+          "max": 3750
+        },
+        "responseRows": {
+          "total": 408,
+          "max": 25
+        }
+      },
+      "owner_grant_paging": {
+        "requests": 24,
+        "errors": 0,
+        "statusCounts": {
+          "200": 24
+        },
+        "errorCategories": {},
+        "concurrencyLimit": 4,
+        "peakInFlight": 4,
+        "elapsedMs": 96.974,
+        "latencyMs": {
+          "p50": 9.429,
+          "p95": 46.942,
+          "max": 47.862
+        },
+        "responseBytes": {
+          "total": 106144,
+          "max": 6370
+        },
+        "responseRows": {
+          "total": 408,
+          "max": 25
+        }
+      },
+      "owner_csv": {
+        "requests": 8,
+        "errors": 0,
+        "statusCounts": {
+          "200": 8
+        },
+        "errorCategories": {},
+        "concurrencyLimit": 2,
+        "peakInFlight": 2,
+        "elapsedMs": 78.465,
+        "latencyMs": {
+          "p50": 17.863,
+          "p95": 25.31,
+          "max": 25.31
+        },
+        "responseBytes": {
+          "total": 1169040,
+          "max": 146130
+        },
+        "responseRows": {
+          "total": 8000,
+          "max": 1000
+        }
+      },
+      "negative_authorization": {
+        "requests": 7,
+        "errors": 0,
+        "statusCounts": {
+          "200": 1,
+          "401": 2,
+          "403": 2,
+          "404": 2
+        },
+        "errorCategories": {},
+        "concurrencyLimit": 1,
+        "peakInFlight": 1,
+        "elapsedMs": 22.029,
+        "latencyMs": {
+          "p50": 2.741,
+          "p95": 5.778,
+          "max": 5.778
+        },
+        "responseBytes": {
+          "total": 6858,
+          "max": 6370
+        },
+        "responseRows": {
+          "total": 25,
+          "max": 25
+        }
+      }
+    },
+    "source": {
+      "commit": "5288384bafa36769fc10d5f04c27265d16095679",
+      "dirtyWorktree": false,
+      "helperSha256": "c7488ce871d153432ac1ba40bc5779c97049cd9dc6da5f305b90a6b2547f69af",
+      "apiSourceSha256": "ef19e3a62ff372c0ade8ad883ca4c283df5277a11ee3292298cbcb7da58894f3",
+      "apiCompiledSha256": "ad897dd890f794aab204f896d4bd7998d776bebf1a6c9c86286890d566e64171",
+      "dependencyLockSha256": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff"
+    },
+    "environment": {
+      "node": "v24.22.3",
+      "platform": "linux",
+      "arch": "x64",
+      "logicalCpus": 9,
+      "availableParallelism": 9,
+      "hostMemoryBytes": 10451402752,
+      "postgresVersionNum": 170011,
+      "postgresMaxConnections": 200,
+      "callerResidentBytesAtStart": 286285824,
+      "loopbackOnly": true,
+      "schemaIsolationVerified": true,
+      "callerResidentBytesAtEnd": 290349056
+    },
+    "dataBefore": {
+      "persons": 1079,
+      "subject_links": 22,
+      "applications": 14,
+      "grants": 1034,
+      "schemaTableAndIndexBytes": 1507328
+    },
+    "fixture": {
+      "prelinkedActors": 3,
+      "unresolvedIdentitySubjects": 12,
+      "directoryPersons": 51,
+      "grantPersons": 1001,
+      "applications": 1,
+      "grants": 1001,
+      "roles": 1,
+      "signed300secondTokens": 15,
+      "expiredNegativeTokens": 1,
+      "priorActivation": "synthetic SQL fixture; no live activation"
+    },
+    "dataWithFixture": {
+      "persons": 2134,
+      "subject_links": 25,
+      "applications": 15,
+      "grants": 2035,
+      "schemaTableAndIndexBytes": 1925120
+    },
+    "dataAfter": {
+      "persons": 2146,
+      "subject_links": 37,
+      "applications": 15,
+      "grants": 2035,
+      "schemaTableAndIndexBytes": 1925120
+    },
+    "sourceUnchanged": true,
+    "http": {
+      "requests": 136,
+      "completedResponses": 136,
+      "errors": 0
+    },
+    "apiProcess": {
+      "scope": "separate caller-owned compiled API process; same schema, issuer and startup environment except port",
+      "requestBudgetConfigurationChanged": false,
+      "browserApiRestarted": false,
+      "stoppedBeforeReport": true
+    },
+    "completedAt": "2026-12-01T20:56:29.012Z",
+    "interpretation": "Single short local controlled-cohort observation. No saturation point, sustained demand, production hardware, distributed network, live IAM or production SLA is qualified."
+  },
+  "investigationSummary": {
+    "scope": "owned loopback PostgreSQL/Nest/production Next/Chromium; synthetic local authentication",
+    "typedRecordNavigation": "PASS",
+    "unknownTargetsInert": "PASS",
+    "typedCsvScope": "PASS",
+    "acknowledgedQueueFilters": "PASS",
+    "nativeQueuePaginationAndReset": "PASS",
+    "currentReadAuthority": "PASS",
+    "nativeWithoutJavaScript": true,
+    "browserMutations": 0,
+    "browserRuntimeErrors": 0,
+    "workerExecutionVerified": false,
+    "liveIam": "NOT RUN",
+    "staging": "NOT RUN",
+    "production": "NOT RUN"
+  }
+}

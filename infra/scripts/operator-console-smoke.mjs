@@ -19,6 +19,8 @@ import { runApplicationGrantsSmoke } from './application-grants-smoke.mjs';
 import { runOrganizationJourneysSmoke } from './organization-journeys-smoke.mjs';
 import { runProductionAuthorizationSmoke } from './production-authorization-smoke.mjs';
 import { runProductionCapacitySmoke } from './production-capacity-smoke.mjs';
+import { runRound14OperatorInvestigationSmoke } from './round14-operator-investigation-smoke.mjs';
+import { cleanupFixtureResources, stopOwnedFixtureProcess } from './fixture-process-cleanup.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const web = resolve(root, 'apps/web');
@@ -46,7 +48,7 @@ const key = randomBytes(32);
 const actors = Object.fromEntries(['reviewer', 'reader', 'owner', 'suspended', 'fullOperator'].map(name => [name, {
   id: randomUUID(), subject: `private-subject-canary-${name}-${randomUUID()}`, sid: randomUUID(),
 }]));
-let issuer, apiOrigin, origin, app, selfApp, browserApp, reviewerToken, readerToken, ownerToken, operatorToken, workerSummary, roundFourSummary, roundFiveSummary, grantsSummary, organizationJourneysSummary, productionAuthorizationSummary, capacitySummary;
+let issuer, apiOrigin, origin, app, selfApp, browserApp, reviewerToken, readerToken, ownerToken, operatorToken, workerSummary, roundFourSummary, roundFiveSummary, grantsSummary, organizationJourneysSummary, productionAuthorizationSummary, capacitySummary, investigationSummary;
 const appName = 'Independent console review fixture';
 
 async function freePort() {
@@ -74,14 +76,7 @@ async function ready(url, child) {
   }
   throw new Error('Fixture readiness timed out');
 }
-async function stop(child) {
-  if (child.exitCode !== null || child.signalCode) return;
-  const stopped = once(child, 'exit').catch(() => {});
-  child.kill('SIGTERM');
-  let timer;
-  await Promise.race([stopped, new Promise(resolve => { timer = setTimeout(() => { child.kill('SIGKILL'); resolve(); }, 5000); })]);
-  clearTimeout(timer);
-}
+const stop = child => stopOwnedFixtureProcess(child);
 async function check(name, work) {
   try { await work(); checks.push({ name, result: 'PASS' }); console.log(`PASS ${name}`); }
   catch (error) { checks.push({ name, result: 'FAIL', error: error?.name ?? 'Error' }); throw error; }
@@ -163,8 +158,9 @@ try {
   browserApp = await fixtureApp(actors.owner.id, 'Browser application review fixture', 'browser');
   reviewerToken = await mint(actors.reviewer); readerToken = await mint(actors.reader); ownerToken = await mint(actors.owner);
   operatorToken = await mint(actors.fullOperator);
-  const apiChild = start(process.execPath, ['dist/main.js'], apiDirectory, { DATABASE_URL: database.href,
-    OIDC_ISSUER: issuer, OIDC_API_AUDIENCE: 'accesslobby-api', ALLOWED_CLIENT_IDS: 'accesslobby-web,console-peer', PORT: String(apiPort), GIT_SHA: 'operator-console-fixture' });
+  const apiEnvironment = { ...process.env, DATABASE_URL: database.href,
+    OIDC_ISSUER: issuer, OIDC_API_AUDIENCE: 'accesslobby-api', ALLOWED_CLIENT_IDS: 'accesslobby-web,console-peer', GIT_SHA: 'operator-console-fixture' };
+  const apiChild = start(process.execPath, ['dist/main.js'], apiDirectory, { ...apiEnvironment, PORT: String(apiPort) });
   await ready(`${apiOrigin}/health/ready`, apiChild);
   await check('real API rejects absent, expired and tampered authentication', async () => {
     await json('/v1/admin/access', undefined, 401);
@@ -307,7 +303,23 @@ try {
   productionAuthorizationSummary = await runProductionAuthorizationSmoke({ browser, pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues });
   grantsSummary = await runApplicationGrantsSmoke({ browser, pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues });
 
-  capacitySummary = await runProductionCapacitySmoke({ pool, issuer, apiOrigin, mint, check, noPrivateValues });
+  // The capacity cohort owns a separate process with the same compiled API,
+  // schema, issuer and captured startup environment; only its port differs.
+  // Its 136 requests must not consume the browser API's per-socket budget.
+  const capacityPort = await freePort(), capacityOrigin = `http://127.0.0.1:${capacityPort}`;
+  assert.notEqual(capacityOrigin, apiOrigin);
+  const capacityChild = start(process.execPath, ['dist/main.js'], apiDirectory, { ...apiEnvironment, PORT: String(capacityPort) });
+  try {
+    await ready(`${capacityOrigin}/health/ready`, capacityChild);
+    capacitySummary = await runProductionCapacitySmoke({ pool, issuer, apiOrigin: capacityOrigin, mint, check, noPrivateValues,
+      completeOwnedApi: async () => {
+        await stop(capacityChild);
+        assert(capacityChild.exitCode !== null || capacityChild.signalCode !== null, 'Owned capacity API must exit before its report');
+      } });
+  } finally {
+    await stop(capacityChild);
+  }
+  investigationSummary = await runRound14OperatorInvestigationSmoke({ pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues });
 
   await check('reader cannot submit reviews and operator revocation takes effect with the same bearer', async () => {
     const readerContext = await contextFor(readerToken), readerPage = await readerContext.newPage();
@@ -326,13 +338,19 @@ try {
   console.error(`FAIL operator console qualification (${error?.name ?? 'Error'}): ${String(error?.message ?? 'unknown').replace(/eyJ[A-Za-z0-9_.-]+/g, '[redacted-token]')}`);
   process.exitCode = 1;
 } finally {
-  await Promise.all(contexts.map(context => context.close().catch(() => {})));
-  await browser?.close().catch(() => {});
-  for (const child of [...children].reverse()) await stop(child);
-  if (issuerServer) await new Promise(resolve => issuerServer.close(resolve));
-  await pool.end();
-  if (schemaCreated) await adminDatabase.query(`DROP SCHEMA ${schema} CASCADE`);
-  await adminDatabase.end();
+  const cleanupFailures = await cleanupFixtureResources([
+    ...contexts.map((context, index) => ({ name: 'browser context ' + index, run: () => context.close() })),
+    { name: 'browser', run: async () => { await browser?.close(); } },
+    ...[...children].reverse().map((child, index) => ({ name: 'fixture process ' + index, run: () => stop(child) })),
+    { name: 'issuer', run: async () => { if (issuerServer) await new Promise((resolve, reject) => issuerServer.close(error => error ? reject(error) : resolve())); } },
+    { name: 'schema pool', run: () => pool.end() },
+    { name: 'isolated schema', run: async () => { if (schemaCreated) await adminDatabase.query(`DROP SCHEMA ${schema} CASCADE`); } },
+    { name: 'admin pool', run: () => adminDatabase.end() },
+  ]);
+  for (const failure of cleanupFailures) {
+    checks.push({ name: 'cleanup ' + failure.name, result: 'FAIL', error: failure.code });
+    process.exitCode = 1;
+  }
   writeFileSync(resolve(artifacts, 'report.json'), JSON.stringify({
     source, dirtyWorktree, observedAt: new Date().toISOString(),
     scope: 'synthetic OIDC issuer; real isolated PostgreSQL, compiled API and production Next browser',
@@ -344,5 +362,6 @@ try {
     ...(organizationJourneysSummary ? { organizationJourneysSummary } : {}),
     ...(productionAuthorizationSummary ? { productionAuthorizationSummary } : {}),
     ...(capacitySummary ? { capacitySummary } : {}),
+    ...(investigationSummary ? { investigationSummary } : {}),
   }, null, 2) + '\n');
 }

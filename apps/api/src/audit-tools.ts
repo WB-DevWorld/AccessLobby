@@ -9,11 +9,11 @@ export const auditCsvHeader = '"id","occurredAt","action","actorPersonId","targe
 export const auditCsvFilename = 'accesslobby-operator-history.csv';
 export const auditCsvByteLimit = 1024 * 1024;
 
-export type AuditQuery = { action?: string; actorPersonId?: string; targetId?: string; reference?: string;
+export type AuditQuery = { action?: string; actorPersonId?: string; targetType?: string; targetId?: string; reference?: string;
   from?: string; to?: string; after?: string };
 export type AuditEvent = { id: string; actorPersonId: string | null; action: string;
   targetType: string; targetId: string; reference: string; occurredAt: string };
-const keys = ['action', 'actorPersonId', 'targetId', 'reference', 'from', 'to', 'after'] as const;
+const keys = ['action', 'actorPersonId', 'targetType', 'targetId', 'reference', 'from', 'to', 'after'] as const;
 const actionPattern = /^(?:operator|application|person)\.[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){0,3}$/;
 const fail = (code = 'invalid_audit_query'): never => { throw new OperatorError(400, code); };
 
@@ -35,6 +35,7 @@ export function parseAuditQuery(value: unknown): AuditQuery {
     const text = source.trim();
     if (!text) continue;
     if (key === 'action' && (text.length > 100 || !actionPattern.test(text))) return fail();
+    if (key === 'targetType' && !/^[a-z][a-z0-9_]{0,79}$/.test(text)) return fail();
     if ((key === 'actorPersonId' || key === 'targetId') && !validId(text)) return fail();
     if ((key === 'from' || key === 'to') && !day(text)) return fail();
     if (key === 'after' && (!/^[1-9][0-9]{0,18}$/.test(text) || BigInt(text) > 9223372036854775807n)) return fail('invalid_admin_cursor');
@@ -102,8 +103,9 @@ export class AuditToolsStore {
         AND ($5::date IS NULL OR occurred_at >= ($5::date::timestamp AT TIME ZONE 'UTC'))
         AND ($6::date IS NULL OR occurred_at < (($6::date + 1)::timestamp AT TIME ZONE 'UTC'))
         AND ($7::bigint IS NULL OR id < $7::bigint)
-      ORDER BY id DESC LIMIT $8`, [query.action ?? null, query.actorPersonId ?? null, query.targetId ?? null,
-      literal, query.from ?? null, query.to ?? null, query.after ?? null, limit]);
+        AND ($8::text IS NULL OR target_type=$8)
+      ORDER BY id DESC LIMIT $9`, [query.action ?? null, query.actorPersonId ?? null, query.targetId ?? null,
+      literal, query.from ?? null, query.to ?? null, query.after ?? null, query.targetType ?? null, limit]);
     return result.rows;
   }
 }

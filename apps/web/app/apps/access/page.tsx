@@ -10,15 +10,15 @@ export const metadata = { title: 'My app access', robots: { index: false, follow
 
 export default async function MyAppAccess({ searchParams }: { searchParams: Promise<{ after?: string | string[] }> }) {
   const identity = await getCurrentIdentity();
-  if (identity.state !== 'ready') return <AccountAccessState result={identity} />;
+  if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo="/apps/access" />;
   const query = await searchParams, path = accountApplicationAccessPath(query.after);
   let data: AccountApplicationAccess | null = null, response: Response | undefined;
   if (path) {
     try { response = await identityApi(path); if (response.ok) data = parseAccountApplicationAccess(await response.json()); }
     catch { /* Never substitute cached access decisions. */ }
   }
-  if (response?.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} />;
-  if (response?.status === 403) return <AccountAccessState result={{ state: 'restricted' }} />;
+  if (response?.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} returnTo="/apps/access" />;
+  if (response?.status === 403) return <AccountAccessState result={{ state: 'restricted' }} returnTo="/apps/access" />;
   return <AppShell active="apps" title="My app access" description="Your individual app entry grants."
     actions={<Link className="button button-secondary button-compact" href="/apps">Browse apps</Link>}>
     {!path || response?.status === 400 ? <p className="context-alert" role="alert">Use a valid access page link. <Link className="text-link" href="/apps/access">First page</Link></p> : !data ?

@@ -4,25 +4,12 @@ import { RetryButton } from '@/components/retry-button';
 import { AppShell } from '@/components/app-shell';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
-import { lifecycleUuid } from '@/lib/application-lifecycle';
+import { ownerApplicationState } from '@/lib/application-lifecycle';
+import { ownedApplicationFilters, ownedApplicationPageHref, ownedApplicationPagePath, ownerApplicationStatuses,
+  parseOwnedApplicationPage, type OwnedApplicationPage } from '@/lib/owned-application-page';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Developer tools', robots: { index: false, follow: false } };
-
-type App = { id: string; clientId: string; name: string; status?: string; platform?: 'web' | 'wordpress';
-  visibility: 'discoverable' | 'hidden'; admission: 'authenticated_open' | 'grant_required';
-  originVerificationHost?: string; originVerificationValue?: string; originVerifiedAt?: string | null;
-  backchannelLogoutUri?: string | null };
-
-async function list(path: string): Promise<App[] | null> {
-  try {
-    const response = await identityApi(path);
-    if (!response.ok) return null;
-    const body = await response.json() as { contract?: string; applications?: App[] };
-    return body.contract === 'accesslobby.applications.v0.1' && Array.isArray(body.applications)
-      ? body.applications.filter(app => lifecycleUuid(app.id) && typeof app.clientId === 'string' && typeof app.name === 'string') : null;
-  } catch { return null; }
-}
 
 const notices: Record<string, string> = {
   requested: 'Request saved. Verify the domain and obtain first-party approval before activation.',
@@ -51,51 +38,51 @@ const notices: Record<string, string> = {
   identity_unavailable: 'The result could not be confirmed. Check the current request before trying again.'
 };
 
-export default async function AppsPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
+export default async function AppsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const identity = await getCurrentIdentity();
-  if (identity.state !== 'ready') return <AccountAccessState result={identity} />;
-  const mine = await list('/v1/applications/mine');
-  const notice = notices[(await searchParams).notice ?? ''];
+  if (identity.state !== 'ready') return <AccountAccessState result={identity} {...{ returnTo: '/apps/manage' }} />;
+  const query = await searchParams, filters = ownedApplicationFilters(query);
+  let data: OwnedApplicationPage | null = null, response: Response | undefined;
+  if (filters) {
+    try {
+      response = await identityApi(ownedApplicationPagePath(filters));
+      if (response.ok) data = parseOwnedApplicationPage(await response.json(), filters);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'signed_out') return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: '/apps/manage' }} />;
+    }
+  }
+  if (response?.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: '/apps/manage' }} />;
+  if (response?.status === 403) return <AccountAccessState result={{ state: 'restricted' }} returnTo="/apps/manage" />;
+  const noticeKey = typeof query.notice === 'string' ? query.notice : '';
+  const notice = Object.hasOwn(notices, noticeKey) ? notices[noticeKey] : null;
   return <AppShell active="apps" title="Developer tools"
     description="Connect and manage applications you own." actions={<Link className="button button-secondary button-compact" href="/apps">Back to apps</Link>}
     personStatus={identity.person.status}>
-    {notice && <p className="context-alert" role={["requested", "verified", "granted", "revoked"].includes((await searchParams).notice ?? "") ? "status" : "alert"}>{notice}</p>}
+    {notice && <p className="context-alert" role={["requested", "verified", "granted", "revoked"].includes(noticeKey) ? "status" : "alert"}>{notice}</p>}
     <section aria-label="Applications you manage">
       <h2>Applications you manage</h2>
-      {!mine ? <AvailabilityPanel title="Your applications cannot be checked" description="Try again when AccessLobby is available." action={<RetryButton />} /> :
-        mine.length === 0 ? <p>No applications yet.</p> :
-          <div className="context-grid">{mine.map(app => <SurfaceCard title={app.name} key={app.id}>
-            <p><strong>{app.status === 'active' ? 'Active' : app.status === 'suspended' ? 'Suspended' : app.status === 'cancelled' ? 'Cancelled' : 'Requested'}</strong> · {app.admission === 'grant_required' ? 'Grant required' : 'Open to signed-in people'}</p>
-            <p><Link className="text-link" href={`/apps/manage/${app.id}`}>{app.status === 'requested' || app.status === 'cancelled' ? 'Manage request' : 'View request'}</Link></p>
-            {app.status === 'requested' && app.originVerificationHost && app.originVerificationValue && <>
-              <p>DNS TXT record:</p>
-              <p><code>{app.originVerificationHost}</code> → <code>{app.originVerificationValue}</code></p>
-              <p>Domain proof: <strong>{app.originVerifiedAt ? 'Verified' : 'Waiting for verification'}</strong></p>
-              <ActionForm action="/apps/action" method="post"><input type="hidden" name="applicationId" value={app.id} />
-                <button className="button button-secondary" name="intent" value="verify" type="submit">Verify DNS record</button></ActionForm>
-            </>}
-            {app.status === 'active' && app.admission === 'grant_required' && <>
-              <p><Link className="text-link" href={`/apps/manage/${app.id}/grants`}>Manage entry grants</Link></p>
-              <p>App roles stay unchanged.</p>
-              <ActionForm className="context-form" action="/apps/action" method="post">
-                <input type="hidden" name="applicationId" value={app.id} />
-                <label htmlFor={`grant-${app.id}`}>Person ID</label>
-                <input id={`grant-${app.id}`} name="personId" required pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" autoCapitalize="none" spellCheck={false} placeholder="AccessLobby ID" />
-                <label htmlFor={`grant-expiry-${app.id}`}>Expiry (UTC, optional)</label>
-                <input id={`grant-expiry-${app.id}`} name="expiresAt" type="text" maxLength={24} pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{3})?Z" placeholder="2027-01-01T18:30:00Z" autoCapitalize="none" spellCheck={false} aria-describedby={`grant-expiry-help-${app.id}`} />
-                <small id={`grant-expiry-help-${app.id}`}>Blank means no expiry. Use UTC with Z. Grant entry also renews this person’s grant.</small>
-                <div className="context-actions">
-                  <button className="button button-primary" type="submit" name="intent" value="grant">Grant entry</button>
-                  <button className="button button-secondary" type="submit" name="intent" value="revoke" data-confirm="Revoke this person’s entry? Existing app sessions follow that app’s expiry and recheck policy.">Revoke entry</button>
-                </div>
-              </ActionForm>
-            </>}
-            <details className="information-details"><summary>Connection details</summary>
-              <p>Client ID: <code>{app.clientId}</code></p>
-              <p>Platform: {app.platform === 'wordpress' ? 'WordPress' : 'Web application'}</p>
-              <p>Backchannel logout: {app.backchannelLogoutUri ? <code>{app.backchannelLogoutUri}</code> : 'Not registered'}</p>
-            </details>
-          </SurfaceCard>)}</div>}
+      <form className="context-form" method="get" action="/apps/manage" aria-label="Filter your applications">
+        <label htmlFor="owned-app-search">Application name or client ID</label><input id="owned-app-search" name="q" type="search" maxLength={120} defaultValue={filters?.q ?? ''} />
+        <label htmlFor="owned-app-status">Status</label><select id="owned-app-status" name="status" defaultValue={filters?.status ?? ''}>
+          <option value="">All statuses</option>{ownerApplicationStatuses.map(status => <option value={status} key={status}>{ownerApplicationState(status)}</option>)}
+        </select><div className="context-actions"><button className="button button-secondary" type="submit">Filter applications</button>
+          <Link className="text-link" href="/apps/manage">Clear filters</Link></div>
+      </form>
+      {!filters || response?.status === 400 ? <p className="context-alert" role="alert">Use a valid applications page link. <Link href="/apps/manage">First page</Link></p> :
+        !data ? <AvailabilityPanel title="Your applications cannot be checked" description="Try again when AccessLobby is available." action={<RetryButton />} /> : <>
+          {!data.applications.length ? <p role="status">{filters.q || filters.status ? 'No applications match these filters.' : 'No applications on this page.'}</p> :
+            <div className="context-grid">{data.applications.map(app => <SurfaceCard title={app.name} key={app.id}>
+              <p><strong>{ownerApplicationState(app.status)}</strong> · {app.admission === 'grant_required' ? 'Grant required' : 'Open to signed-in people'}</p>
+              <p><code>{app.clientId}</code></p>
+              <p><Link className="text-link" href={`/apps/manage/${app.id}`}>{app.status === 'requested' || app.status === 'cancelled' ? 'Manage request and progress' : 'View connection'}</Link></p>
+              {app.status === 'active' && app.admission === 'grant_required' && <p><Link className="text-link" href={`/apps/manage/${app.id}/grants`}>Manage entry grants</Link></p>}
+              <small>{app.platform === 'wordpress' ? 'WordPress' : 'Web application'} · {app.visibility === 'hidden' ? 'Hidden' : 'Discoverable'}</small>
+            </SurfaceCard>)}</div>}
+          <div className="context-actions" aria-label="Your application pages">
+            {data.nextCursor && <Link className="button button-secondary" href={ownedApplicationPageHref(filters, data.nextCursor)}>Next page</Link>}
+            {filters.after && <Link className="text-link" href={ownedApplicationPageHref(filters)}>First page</Link>}
+          </div>
+        </>}
     </section>
     <section className="context-grid" aria-label="Application access">
       <SurfaceCard title="Connect your app">

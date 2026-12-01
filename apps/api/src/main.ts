@@ -10,6 +10,7 @@ import { discovery, tokenVerifier, type AuthenticatedSubject, type VerifyToken }
 import { PostgresIdentityStore, isCurrentPersonAuthentication, type IdentityStore } from './identity.js';
 import { logoutVerifier, SessionRevocations } from './logout.js';
 import { OrganizationError, OrganizationStore, validId } from './organizations.js';
+import { OrganizationWorkspaceStore } from './organization-workspace.js';
 import { ApplicationError, ApplicationStore, ClientRegistryUnavailable } from './applications.js';
 import { PeerSessions, PeerSessionError } from './peer-sessions.js';
 import { OperatorError, OperatorStore } from './operators.js';
@@ -22,6 +23,7 @@ import { ApplicationSuspensionStore } from './application-suspension.js';
 import { SessionInspectionStore } from './session-inspection.js';
 import { OrganizationInspectionStore } from './organization-inspection.js';
 import { AccountSessionsStore } from './account-sessions.js';
+import { accountSessionQuery } from './account-session-query.js';
 import { ApplicationLaunchStore } from './application-launch.js';
 import { AuditToolsStore, auditCsvFilename } from './audit-tools.js';
 import { ApplicationGrantsStore, applicationGrantsCsvFilename } from './application-grants.js';
@@ -31,6 +33,8 @@ import { PersonRelationshipsStore } from './person-relationships.js';
 import { OperatorAccessDirectoryStore } from './operator-access-directory.js';
 import { AccountApplicationAccessStore } from './account-application-access.js';
 import { InvitationLinksStore } from './invitation-links.js';
+import { OwnedApplicationPageStore } from './owned-application-page.js';
+import { OwnerApplicationProgressStore } from './owner-application-progress.js';
 
 const settings = config();
 const requestBudgets = new RequestBudgets(loadRequestBudgetConfig());
@@ -51,6 +55,7 @@ const peerSessions = new PeerSessions(pool, settings.issuer, client => applicati
   catch (error) { if (error instanceof ApplicationError && error.status === 403) return false; throw error; }
 });
 const organizations = new OrganizationStore(pool);
+const organizationWorkspace = new OrganizationWorkspaceStore(organizations);
 const operators = new OperatorStore(pool);
 const applicationReviews = new ApplicationReviewStore(pool, operators);
 const personControls = new PersonControlStore(pool, operators);
@@ -68,6 +73,8 @@ const personRelationships = new PersonRelationshipsStore(pool, operators);
 const operatorDirectory = new OperatorAccessDirectoryStore(pool);
 const accountApplicationAccess = new AccountApplicationAccessStore(pool);
 const invitationLinks = new InvitationLinksStore(pool);
+const ownedApplicationPage = new OwnedApplicationPageStore(pool);
+const ownerApplicationProgress = new OwnerApplicationProgressStore(pool);
 
 @Controller()
 class ApiController {
@@ -226,8 +233,8 @@ class ApiController {
   @Get('v1/account/sessions')
   accountSessionList(@Req() req: any, @Res() res: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => {
-      if (Object.keys(req.query).some(key => key !== 'after')) throw new OperatorError(400, 'invalid_account_session_query');
-      return accountSessions.list(id, actor, req.query.after);
+      const query = accountSessionQuery(req.query);
+      return accountSessions.list(id, actor, query.after, query.filters);
     }, true);
   }
 
@@ -404,8 +411,8 @@ class ApiController {
   }
 
   @Get('v1/admin/activation-jobs')
-  operatorActivationJobs(@Req() req: any, @Res() res: any, @Query('after') after?: string) {
-    return this.withOperatorPerson(req, res, (id, _requestId, actor) => activationJobs.list(id, after, actor));
+  operatorActivationJobs(@Req() req: any, @Res() res: any, @Query() query?: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => activationJobs.list(id, query, actor));
   }
 
   @Get('v1/admin/activation-jobs/:jobId')
@@ -445,6 +452,16 @@ class ApiController {
   myApplications(@Req() req: any, @Res() res: any) {
     return this.withPerson(req, res, async (id, _requestId, actor) => ({ contract: 'accesslobby.applications.v0.1',
       applications: await applications.mine(id, actor) }), true);
+  }
+
+  @Get('v1/applications/mine-page')
+  myApplicationPage(@Req() req: any, @Res() res: any, @Query() query: Record<string, unknown>) {
+    return this.withPerson(req, res, (id, _requestId, actor) => ownedApplicationPage.list(id, query, actor), true);
+  }
+
+  @Get('v1/applications/:applicationId/progress')
+  myApplicationProgress(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => ownerApplicationProgress.detail(id, appId, actor), true);
   }
 
   @Post('v1/applications/:applicationId/verify-origin')
@@ -549,6 +566,24 @@ class ApiController {
   @Get('v1/organizations/:organizationId')
   organization(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizations.detail(id, this.id(orgId), actor), true);
+  }
+
+  @Get('v1/organizations/:organizationId/overview')
+  organizationOverview(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OrganizationError(400, 'invalid_organization_query');
+      return organizationWorkspace.overview(id, this.id(orgId), actor);
+    }, true);
+  }
+
+  @Get('v1/organizations/:organizationId/members')
+  organizationMembers(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationWorkspace.members(id, this.id(orgId), req.query, actor), true);
+  }
+
+  @Get('v1/organizations/:organizationId/invitations')
+  organizationInvitations(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationWorkspace.invitations(id, this.id(orgId), req.query, actor), true);
   }
 
   @Post('v1/organizations/:organizationId/invitations')

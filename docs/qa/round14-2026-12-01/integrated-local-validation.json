@@ -1,0 +1,182 @@
+{
+  "contract": "accesslobby.round14-integrated-local-validation.v1",
+  "sourceTreeTested": "7a8b0440c21ccc9b297330ced1848d56bfcfa8dd",
+  "sourceApiCommit": "f9bf4bab060ec26abf1e298f1cd42dcabd4805f9",
+  "sourceWasUnchangedForTests": true,
+  "scope": "disposable local real PostgreSQL17.12; no local browser acceptance",
+  "checks": {
+    "api": {
+      "passed": 263,
+      "failed": 0,
+      "skipped": 0,
+      "log": {
+        "localLog": "api-tests.log",
+        "bytes": 30393,
+        "sha256": "5c235167869492108b9813658a287c8b8e0b318317fc62bcc7e75e3f1fe4c437"
+      }
+    },
+    "web": {
+      "passed": 246,
+      "failed": 0,
+      "skipped": 0,
+      "log": {
+        "localLog": "web-tests.log",
+        "bytes": 25361,
+        "sha256": "a7c92b7ed6519165320861612fd3fd2226e19094c991f14361cae01c836c2497"
+      }
+    },
+    "referenceConsumer": {
+      "passed": 69,
+      "failed": 0,
+      "skipped": 0,
+      "log": {
+        "localLog": "consumer-tests.log",
+        "bytes": 7259,
+        "sha256": "84e24249a08ff04ec599436740244d8ab79b8922048b0fd2029f03b02aab3413"
+      }
+    },
+    "operations": {
+      "passed": 110,
+      "failed": 0,
+      "skipped": 0,
+      "log": {
+        "localLog": "operations-tests.log",
+        "bytes": 20427,
+        "sha256": "3f60fcf3767e140ab73f4a380447d073e3f715f7dd7b0eeabec0a0d7e4f2d84b"
+      }
+    },
+    "infrastructurePython": {
+      "passed": 223,
+      "failed": 0,
+      "skipped": 0,
+      "log": {
+        "localLog": "python-script-tests.log",
+        "bytes": 701,
+        "sha256": "4cafa33cd7d42abf2b900c65b61980de04f034a29b52208fa123913f9db20668"
+      }
+    },
+    "iamRuntime": {
+      "passed": 39,
+      "failed": 0,
+      "skipped": 0,
+      "log": {
+        "localLog": "iam-runtime-tests.log",
+        "bytes": 138,
+        "sha256": "970c12058b9e49baff4bcbdf050616102f06d916410cc0c75f41fbf154a1e652"
+      }
+    },
+    "iamSourceBuild": {
+      "passed": 75,
+      "failed": 0,
+      "skipped": 1,
+      "skipScope": "actual Docker-only control requires hosted CI",
+      "log": {
+        "localLog": "iam-source-tests.log",
+        "bytes": 187,
+        "sha256": "3f57d03cca3782dc198abd1813fa2d1b938e4121c47ff38ba616c2107b3e7249"
+      }
+    },
+    "typecheck": {
+      "passed": true,
+      "log": {
+        "localLog": "typecheck.log",
+        "bytes": 169,
+        "sha256": "e5172c4c82a8c516d68b38c8d23c3d7699d2450e6c66dbcf831cb11180edb26c"
+      }
+    },
+    "productionApiWebBuild": {
+      "passed": true,
+      "currentWebBuildLog": {
+        "localLog": "web-final-build.log",
+        "bytes": 2059,
+        "sha256": "5d318613a233f6a22f7b59f547a6f3d0c34f635e459e7a58983e9c054a3b92e6"
+      }
+    }
+  },
+  "regressions": {
+    "nativeFormUnicodeSets": {
+      "originalLog": {
+        "localLog": "integrated-tests.log",
+        "bytes": 34250,
+        "sha256": "00b1202b73faca4418f8c4e65a50220d10170aae172914fef6bc52792518234c"
+      },
+      "cause": "two new personIdPrefix patterns had an unescaped literal hyphen under HTML v grammar",
+      "correctionLocalCommit": "3141ccb7064d6177db3b36e067c14b583f3ad15e",
+      "correctedFullWebPassed": 246
+    },
+    "experienceFixtureImport": {
+      "failedBeforeBrowserLaunch": true,
+      "cause": "CJS dynamic namespace did not expose named chromium export",
+      "corrected": "supported named ESM Playwright import"
+    }
+  },
+  "localBrowserAttempts": {
+    "passed": false,
+    "acceptance": "NOT_RUN_SETUP_BLOCKED",
+    "environmentFailures": [
+      "preinstalled Chromium launcher target absent",
+      "Playwright CDN download denied by environment network policy",
+      "owned signed-index Debian Chromium156.0.8078.114 starts but required socket creation is denied by execution environment"
+    ],
+    "reports": [
+      "experience-browser.log",
+      "account-browser.log",
+      "registry-browser.log"
+    ],
+    "hostedNativeBrowserStillRequired": true
+  },
+  "localPostgresVersion": 170012,
+  "ciPinnedPostgresVersionStillRequired": 170011,
+  "applicationReleaseSelected": false,
+  "hostRolloutAccepted": false,
+  "smtpPerformed": false,
+  "nativeLoginPerformed": false,
+  "liveChanges": false,
+  "productionReady": false,
+  "followupWebProxyCorrection": {
+    "sourceLocalCommit": "7231168",
+    "fullWebTestsPassed": 249,
+    "failed": 0,
+    "skipped": 0,
+    "productionWebBuildPassed": true,
+    "scopedIndependentReview": "CLEAR",
+    "sourceFailureReproduced": true,
+    "existingHeldDenialCookieRaceUnchanged": true
+  },
+  "currentLocalComponentCasesPassed": 1033,
+  "browserCapabilityFollowup": {
+    "scope": "production Next/actual headless Chromium156.0.8078.114; synthetic loopback issuer/API except joined real API/PostgreSQL",
+    "initialFullChromiumSetupRefusalsRetained": true,
+    "ownedHeadlessShellFromTrustedDebianIndex": true,
+    "experienceGroupsPassed": 25,
+    "accountGroupsPassed": 5,
+    "registryGroupsPassed": 6,
+    "existingUiGroupsPassed": 15,
+    "currentJoinedConsoleAcceptance": "PASS_87_FUNCTIONAL_CHECKS_ON_PINNED_17_11",
+    "observedOrganizationWorkspaceGroupsPassed": 6,
+    "localPinnedPostgres170011CapacityGroupsPassed": 6,
+    "requestLimitRefusalPreserved": true,
+    "hostedExactHeadMainStillRequired": true,
+    "liveChanges": false,
+    "productionReady": false,
+    "operatorInvestigationGroupsPassed": 5,
+    "capacityApiOwnedAndStoppedBeforeReport": true,
+    "consoleSource": "5288384bafa36769fc10d5f04c27265d16095679",
+    "capacitySource": "5288384bafa36769fc10d5f04c27265d16095679",
+    "accountConfirmationInput": "native-keyboard",
+    "confirmedPointerSubmissionQualified": false
+  },
+  "fixtureProcessCleanupRegression": {
+    "passed": 5,
+    "failed": 0,
+    "skipped": 0,
+    "covers": [
+      "actual failed startup",
+      "actual SIGTERM-resistant owned child and observed SIGKILL exit",
+      "kill failure and no-exit finite refusal",
+      "remaining resources attempted after failure"
+    ],
+    "independentReviewFinding": "unbounded post-SIGKILL exit wait",
+    "findingFixedAndIndependentlyClosed": true
+  }
+}

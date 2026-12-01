@@ -52,8 +52,9 @@ function summary(metric) {
 }
 
 /** Same context as the other joined helpers. The caller owns API startup and
- * complete schema cleanup. This helper never changes another helper's rows. */
-export async function runProductionCapacitySmoke({ pool, issuer, apiOrigin, mint, check, noPrivateValues }) {
+ * complete schema cleanup. An optional owned-process completion runs before
+ * report publication. This helper never changes another helper's rows. */
+export async function runProductionCapacitySmoke({ pool, issuer, apiOrigin, mint, check, noPrivateValues, completeOwnedApi }) {
   const report = { contract: 'accesslobby.production-capacity.v0.1', result: 'FAIL', startedAt: new Date().toISOString(),
     scope: 'owned isolated local API and PostgreSQL; synthetic signed issuer; controlled cohort only',
     staging: 'NOT RUN', production: 'NOT RUN', liveIam: 'NOT RUN', productionCapacity: 'NOT QUALIFIED', sla: 'NOT DEFINED',
@@ -282,11 +283,22 @@ export async function runProductionCapacitySmoke({ pool, issuer, apiOrigin, mint
   } catch {
     report.failure = { phase, category: 'bounded_capacity_qualification_failed' };
   } finally {
-    report.completedAt = new Date().toISOString();
     report.environment && (report.environment.callerResidentBytesAtEnd = process.memoryUsage().rss);
     for (const [name, metric] of metrics) report.workloads[name] = summary(metric);
     report.http = { requests: [...metrics.values()].reduce((n, metric) => n + metric.requests, 0), completedResponses: completedRequests,
       errors: [...metrics.values()].reduce((n, metric) => n + metric.errors, 0) };
+    if (completeOwnedApi !== undefined) {
+      report.apiProcess = { scope: 'separate caller-owned compiled API process; same schema, issuer and startup environment except port',
+        requestBudgetConfigurationChanged: false, browserApiRestarted: false, stoppedBeforeReport: false };
+      try {
+        await completeOwnedApi();
+        report.apiProcess.stoppedBeforeReport = true;
+      } catch {
+        report.result = 'FAIL';
+        report.failure = { phase: 'owned_api_cleanup', category: 'owned_capacity_api_cleanup_failed' };
+      }
+    }
+    report.completedAt = new Date().toISOString();
     report.interpretation = 'Single short local controlled-cohort observation. No saturation point, sustained demand, production hardware, distributed network, live IAM or production SLA is qualified.';
     privateAbsent(report); mkdirSync(dirname(output), { recursive: true }); writeFileSync(output, JSON.stringify(report, null, 2) + '\n', { mode: 0o600 });
   }

@@ -29,7 +29,7 @@ async function WorkingContext({ personId }: { personId: string }) {
 
 export default async function Account() {
   const identity = await getCurrentIdentity();
-  if (identity.state !== 'ready') return <AccountAccessState result={identity} />;
+  if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo="/account" />;
   return <AppShell active="overview" title="Your account" description="Your identity, organizations and apps." personStatus={identity.person.status}>
     <section className="identity-hero compact-identity">
       <div className="identity-avatar" aria-hidden="true">AL</div>

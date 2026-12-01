@@ -1,9 +1,9 @@
 import { adminUuid } from './admin-model';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
-export type AuditFilters = { action?: string; actorPersonId?: string; targetId?: string; reference?: string;
+export type AuditFilters = { action?: string; actorPersonId?: string; targetType?: string; targetId?: string; reference?: string;
   from?: string; to?: string; after?: string };
-const keys = ['action', 'actorPersonId', 'targetId', 'reference', 'from', 'to', 'after'] as const;
+const keys = ['action', 'actorPersonId', 'targetType', 'targetId', 'reference', 'from', 'to', 'after'] as const;
 export const auditCsvFilename = 'accesslobby-operator-history.csv';
 export const auditExportLimit = 1000;
 const csvHeader = '"id","occurredAt","action","actorPersonId","targetType","targetId","reference"';
@@ -25,6 +25,7 @@ export function parseAuditFilters(value: unknown): AuditFilters | null {
     const text = source.trim();
     if (!text) continue;
     if (key === 'action' && (text.length > 100 || !/^(?:operator|application|person)\.[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){0,3}$/.test(text))) return null;
+    if (key === 'targetType' && !/^[a-z][a-z0-9_]{0,79}$/.test(text)) return null;
     if ((key === 'actorPersonId' || key === 'targetId') && !adminUuid(text)) return null;
     if ((key === 'from' || key === 'to') && !day(text)) return null;
     if (key === 'after' && (!/^[1-9][0-9]{0,18}$/.test(text) || BigInt(text) > 9223372036854775807n)) return null;

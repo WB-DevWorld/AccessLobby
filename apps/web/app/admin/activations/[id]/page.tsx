@@ -6,6 +6,8 @@ import { RetryButton } from '@/components/retry-button';
 import { getAdminContext, getAdminData } from '@/lib/admin';
 import { adminUuid } from '@/lib/admin-model';
 import { activationErrors, activationNotices, activationStatus, parseActivationJob } from '@/lib/activation-model';
+import { activationQueueHref } from '@/lib/activation-queue';
+import { operatorTargetHistoryHref } from '@/lib/operator-investigation';
 import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../../_components';
 export const dynamic='force-dynamic';
 export const metadata={...adminMetadata,title:'Private activation · Operator console'};
@@ -36,6 +38,9 @@ export default async function ActivationJob({params,searchParams}:{params:Promis
     <details className="information-details"><summary>Activation details</summary>
       <p>Private checks confirm approval, authority, domain proof and connection settings. Interrupted work can resume after its claim expires; failed recovery does not automatically repair or enable a Keycloak client.</p>
     </details>
-    <div className="context-actions"><RetryButton/><Link className="text-link" href="/admin/activations">All activation jobs</Link></div>
+    <div className="context-actions"><RetryButton/>
+      <Link className="text-link" href={operatorTargetHistoryHref('activation_job',id)!}>This job’s operator history</Link>
+      <Link className="text-link" href={activationQueueHref({applicationId:job.applicationId})}>This application’s activation jobs</Link>
+      <Link className="text-link" href="/admin/activations">All activation jobs</Link></div>
   </AdminFrame>;
 }

@@ -6,6 +6,7 @@ service. Uses its actual pg_dump/pg_restore/psql through a fixed test adapter.
 All network/storage/crypto fixtures are local, real TLS and real OpenSSL.
 """
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,7 @@ import uuid
 
 import backup
 import monitor
+import recover_archive
 from ops_core import OpsError, run_tool
 from test_operations import OperationsTests, OPENSSL
 
@@ -92,6 +94,10 @@ def main(argv=None):
         run_tool(['docker', 'cp', str(service), container + ':' + internal + '/pg_service.conf'])
         run_tool(['docker', 'cp', str(passfile), container + ':' + internal + '/pgpass'])
         config['tools'].update({name: str(fixture.case / name) for name in ['psql', 'pg_dump', 'pg_restore']})
+        # The protected path check remains real. Commands for this owned CI
+        # marker are delegated below to the actual verified PG17.11 container.
+        reader = Path(config['tools']['pg_restore'])
+        fixture.write(reader, '#!/bin/sh\nexit 126\n'); reader.chmod(0o700)
         calls = []
 
         def postgres_adapter(arguments, **options):
@@ -105,7 +111,7 @@ def main(argv=None):
             if tool == 'pg_dump':
                 output = Path(next(value[7:] for value in modified if value.startswith('--file=')))
                 modified = [value for value in modified if not value.startswith('--file=')] + ['--file=' + archive]
-            elif tool == 'pg_restore':
+            elif tool == 'pg_restore' and '--list' in modified:
                 run_tool(['docker', 'cp', modified[-1], container + ':' + archive])
                 modified = modified[:-1] + [archive]
             result = run_tool(['docker', 'exec', container, 'env', 'PGSERVICEFILE=' + internal + '/pg_service.conf',
@@ -116,8 +122,9 @@ def main(argv=None):
                 output.chmod(0o600)
             return result
 
-        reports = []
-        with patch('backup.run_tool', side_effect=postgres_adapter), patch('monitor.run_tool', side_effect=postgres_adapter):
+        reports, recovery_reads = [], []
+        with patch('backup.run_tool', side_effect=postgres_adapter), patch('monitor.run_tool', side_effect=postgres_adapter), \
+                patch('recover_archive.run_tool', side_effect=postgres_adapter):
             for kind in ['identity', 'iam']:
                 report = backup.execute(config, kind)
                 if report['status'] != 'pass' or report.get('serverVersionNum') != 170011:
@@ -125,9 +132,19 @@ def main(argv=None):
                 reports.append(report)
                 encrypted = fixture.work / (kind + '.cms')
                 encrypted.write_bytes(fixture.server.objects[report['objectKey']])
+                encrypted.chmod(0o600)
                 dump = fixture.work / (kind + '.dump')
-                run_tool([OPENSSL, 'cms', '-decrypt', '-binary', '-inform', 'DER', '-in', str(encrypted), '-recip', str(fixture.cert),
-                          '-inkey', str(fixture.key), '-out', str(dump)])
+                receipt = fixture.case / (kind + '-recovery-receipt.json')
+                fixture.write(receipt, report)
+                recovered = recover_archive.recover({'contract': recover_archive.INPUT,
+                    'receipt': str(receipt), 'receipt_sha256': hashlib.sha256(receipt.read_bytes()).hexdigest(),
+                    'ciphertext': str(encrypted), 'certificate': str(fixture.cert), 'private_key': str(fixture.key),
+                    'source': config['source'], 'environment': config['environment'], 'kind': kind,
+                    'output': str(dump), 'openssl': OPENSSL, 'pg_restore': config['tools']['pg_restore'],
+                    'max_ciphertext_bytes': 2 * 1024 * 1024, 'max_plaintext_bytes': 1024 * 1024})
+                if not recovered['passed'] or not recovered['authenticatedDecryption'] or recovered['databaseRestored'] is not False:
+                    raise OpsError('authenticated_recovery_reader_failed')
+                recovery_reads.append(recovered)
                 remote = internal + '/restore-' + kind + '.dump'
                 run_tool(['docker', 'cp', str(dump), container + ':' + remote])
                 run_tool(['docker', 'exec', container, 'pg_restore', '--no-password', '--username=accesslobby', '--no-owner', '--no-acl',
@@ -147,10 +164,11 @@ def main(argv=None):
             sql(names['iam'], "INSERT INTO realm_enabled_event_types VALUES('owned-fixture-realm','LOGIN_ERROR')")
             if monitor.postgres_metrics(config, 'iam', monitor.LOGIN_SQL) != {'eventsEnabled': True, 'loginErrorsRecorded': True, 'loginErrors': 1}:
                 raise OpsError('included_login_error_policy_fixture_failed')
-        if calls.count('pg_dump') != 2 or calls.count('pg_restore') != 2:
+        if calls.count('pg_dump') != 2 or calls.count('pg_restore') != 6 or len(recovery_reads) != 2:
             raise OpsError('actual_client_invocation_missing')
         outcome = {'contract': 'accesslobby.operations-ci.v1', 'status': 'pass', 'serverVersionNum': 170011,
                           'actualCustomDumps': 2, 'decryptedAndRestored': 2, 'identityMigrationCount': 15,
+                          'authenticatedRecoveryExtractions': 2, 'readerDoesNotRestoreDatabases': True,
                           'identityLinkCount': 1, 'iamStorageFixtureEventCount': 1,
                           'genuineIamLoginPerformed': False, 'remoteService': 'isolated TLS SigV4 fixture'}
     finally:

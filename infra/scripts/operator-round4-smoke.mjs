@@ -288,7 +288,7 @@ export async function runOperatorRound4Smoke({ browser, pool, issuer, apiOrigin,
     assert.equal(second.nextCursor, null); assert.equal(second.events.length, 3);
     await protectedPage(auditPage, '/admin/audit', 'Operator history');
     await auditPage.locator('details > summary').filter({ hasText: /^Filters$/ }).click();
-    for (const [label, value] of [['Exact action', 'application.launch_set'], ['Actor AccessLobby ID', actors.launcher.id],
+    for (const [label, value] of [['Action', 'application.launch_set'], ['Actor AccessLobby ID', actors.launcher.id],
       ['Target ID', openApp.id], ['Reference contains', 'round4-history'], ['From (UTC)', day], ['Through (UTC)', day]]) {
       await auditPage.getByLabel(label, { exact: true }).fill(value);
     }

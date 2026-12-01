@@ -12,7 +12,7 @@ export const metadata = { title: 'Personal & organizations', robots: { index: fa
 
 export default async function ContextPage({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
   const identity = await getCurrentIdentity();
-  if (identity.state !== 'ready') return <AccountAccessState result={identity} />;
+  if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo="/contexts" />;
   const data = await getContexts(identity.person.id);
   const error = contextError((await searchParams).error);
   const notice = contextNotice((await searchParams).notice);

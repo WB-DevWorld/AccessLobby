@@ -4,6 +4,7 @@ import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
 import { OperatorError } from './operators.js';
 import { validId } from './organizations.js';
+import { accountSessionFilters, accountSessionSearch } from './account-session-query.js';
 
 export const accountSessionsContract = 'accesslobby.account-sessions.v0.1' as const;
 export const accountSecurityEventsContract = 'accesslobby.account-security-events.v0.1' as const;
@@ -20,6 +21,20 @@ interface GroupRow {
 const snapshot = (rows: ReceiptMetadata[]) => createHash('sha256').update(JSON.stringify(rows
   .map(row => [row.handle, new Date(row.createdAt).toISOString(), new Date(row.expiresAt).toISOString()])
   .sort((a, b) => a[0]!.localeCompare(b[0]!)))).digest('hex');
+
+const associations = `WITH associations AS (
+  SELECT min(r.console_handle::text)::uuid AS handle,r.client_id,min(r.created_at) AS created_at,
+    max(r.expires_at) AS expires_at,count(*)::int AS receipt_count,
+    bool_and(r.issuer=$2 AND r.sid=$3) AS current_browser,
+    json_agg(json_build_object('handle',r.console_handle,'createdAt',r.created_at,'expiresAt',r.expires_at)) AS receipts
+  FROM peer_session_receipts r WHERE r.person_id=$1 AND r.expires_at>clock_timestamp()
+    AND NOT EXISTS(SELECT 1 FROM revoked_oidc_sessions v WHERE v.issuer=r.issuer AND v.sid=r.sid AND v.expires_at>clock_timestamp())
+  GROUP BY r.issuer,r.sid,r.client_id
+), matching AS (
+  SELECT s.*,a.name AS application_name FROM associations s LEFT JOIN applications a ON a.client_id=s.client_id
+  WHERE ($4::text IS NULL OR s.client_id ILIKE $4 ESCAPE '\\' OR a.name ILIKE $4 ESCAPE '\\')
+    AND ($5::text='all' OR s.current_browser)
+)`;
 
 /** Self-service covers only this person's stored, unexpired app associations.
  * It neither enumerates IAM devices nor changes account or app permissions. */
@@ -57,23 +72,24 @@ export class AccountSessionsStore {
     }
   }
 
-  async list(personId: string, actor: AuthenticatedSubject, after?: unknown) {
-    if (after !== undefined && after !== '' && !validId(after)) return fail(400, 'invalid_account_session_cursor');
+  async list(personId: string, actor: AuthenticatedSubject, after?: unknown, filterInput: unknown = {}) {
+    if (after !== undefined && (typeof after !== 'string' || after.length !== 36 || !validId(after))) return fail(400, 'invalid_account_session_cursor');
+    const filters = accountSessionFilters(filterInput);
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN');
       await this.person(db, personId, actor, 'share');
-      const result = await db.query<GroupRow>(`WITH associations AS (
-        SELECT min(r.console_handle::text)::uuid AS handle,r.client_id,min(r.created_at) AS created_at,
-          max(r.expires_at) AS expires_at,count(*)::int AS receipt_count,
-          bool_and(r.issuer=$2 AND r.sid=$3) AS current_browser,
-          json_agg(json_build_object('handle',r.console_handle,'createdAt',r.created_at,'expiresAt',r.expires_at)) AS receipts
-        FROM peer_session_receipts r WHERE r.person_id=$1 AND r.expires_at>clock_timestamp()
-          AND NOT EXISTS(SELECT 1 FROM revoked_oidc_sessions v WHERE v.issuer=r.issuer AND v.sid=r.sid AND v.expires_at>clock_timestamp())
-        GROUP BY r.issuer,r.sid,r.client_id
-      ) SELECT s.*,a.name AS application_name FROM associations s LEFT JOIN applications a ON a.client_id=s.client_id
-        WHERE ($4::uuid IS NULL OR s.handle>$4::uuid) ORDER BY s.handle LIMIT $5`,
-      [personId, actor.issuer, actor.sid, after || null, pageSize + 1]);
+      const values = [personId, actor.issuer, actor.sid, accountSessionSearch(filters.q), filters.browser,
+        typeof after === 'string' ? after.toLowerCase() : null];
+      if (after) {
+        // A cursor must be an unexpired own group within the same filters.
+        // Foreign, unknown and changed-filter anchors have one safe refusal.
+        const anchor = await db.query(`${associations} SELECT 1 FROM matching WHERE handle=$6::uuid`, values);
+        if (!anchor.rowCount) return fail(400, 'invalid_account_session_cursor');
+      }
+      const result = await db.query<GroupRow>(`${associations}
+        SELECT * FROM matching WHERE ($6::uuid IS NULL OR handle>$6::uuid) ORDER BY handle LIMIT $7`,
+      [...values, pageSize + 1]);
       const rows = result.rows.slice(0, pageSize);
       await this.person(db, personId, actor, 'share');
       await db.query('COMMIT');

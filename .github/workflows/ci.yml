@@ -55,6 +55,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - run: node --test infra/scripts/private-client-token.test.mjs
+      - run: node --test infra/scripts/fixture-process-cleanup.test.mjs
       - run: node --test infra/scripts/iam-email-diagnostics.test.mjs
       - run: node --test infra/scripts/iam-human-mail-capture.test.mjs
       - run: node --test infra/scripts/iam-smtp-tls-fixture.test.mjs
@@ -69,6 +70,7 @@ jobs:
           pnpm --filter @accesslobby/api test
           pnpm --filter @accesslobby/reference-consumer test
       - run: pnpm build
+        id: production_build
       - name: Verify small actual HTTP request budgets with an independent control
         run: node infra/scripts/request-budgets-smoke.mjs
       - uses: actions/upload-artifact@v4
@@ -88,7 +90,44 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Install Chromium for installed-PWA smoke
+        id: chromium_setup
         run: pnpm exec playwright install --with-deps chromium
+      - name: Verify 25 production experience browser checks
+        if: ${{ !cancelled() && steps.production_build.outcome == 'success' && steps.chromium_setup.outcome == 'success' }}
+        timeout-minutes: 15
+        run: node infra/scripts/round14-experience-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 3
+        with:
+          name: accesslobby-round14-experience
+          path: artifacts/round14-experience/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify five production account continuation and session checks
+        if: ${{ !cancelled() && steps.production_build.outcome == 'success' && steps.chromium_setup.outcome == 'success' }}
+        timeout-minutes: 15
+        run: node infra/scripts/round14-account-browser-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 3
+        with:
+          name: accesslobby-round14-account
+          path: artifacts/round14-account/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify production owner registry presentation and native actions
+        if: ${{ !cancelled() && steps.production_build.outcome == 'success' && steps.chromium_setup.outcome == 'success' }}
+        timeout-minutes: 15
+        run: node infra/scripts/round14-registry-ui.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 3
+        with:
+          name: accesslobby-round14-registry
+          path: artifacts/round14-registry/
+          if-no-files-found: error
+          retention-days: 7
       - run: node --test infra/scripts/iam-human-native-assertions.test.mjs
       - run: node --test infra/scripts/iam-privileged-mfa-assertions.test.mjs
       - name: Verify refined production UI and native account actions

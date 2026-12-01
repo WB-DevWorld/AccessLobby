@@ -17,6 +17,22 @@ interface OrganizationPerson { id: string; status: string; session_not_before: s
 export class OrganizationStore {
   constructor(private readonly pool: Pool) {}
 
+  /** Bounded first-party organization views share the existing membership and
+   * person locks. A roster page never determines the viewer's own authority. */
+  async readWorkspace<T>(personId: string, orgId: string, managerOnly: boolean,
+    auth: AuthenticatedSubject | undefined, work: (db: PoolClient, role: OrganizationRole) => Promise<T>): Promise<T> {
+    if (!auth) return fail(401, 'session_ended');
+    if (!validId(orgId)) return fail(404, 'organization_not_found');
+    return this.transaction(async db => {
+      const role = await this.membership(db, orgId, personId, 'share');
+      const { person } = await this.people(db, personId, auth);
+      if (managerOnly && role === 'member') return fail(403, 'membership_permission_denied');
+      const result = await work(db, role);
+      await this.current(db, person, auth);
+      return result;
+    });
+  }
+
   private async transaction<T>(work: (db: PoolClient) => Promise<T>): Promise<T> {
     const db = await this.pool.connect();
     try {

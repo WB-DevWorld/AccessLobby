@@ -1,77 +1,177 @@
 import { ActionForm } from '@/components/action-form';
 import { RetryButton } from '@/components/retry-button';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { AppShell } from '@/components/app-shell';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { contextError, contextNotice } from '@/lib/context-errors';
-import { getOrganization } from '@/lib/contexts';
-import { getCurrentIdentity } from '@/lib/current-identity';
+import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { InvitationShareLink } from '@/components/invitation-share-link';
 import { invitationUrl } from '@/lib/invitation-links';
 import { origin } from '@/lib/oidc';
+import { invitationState, loadOrganizationOverview, loadOrganizationMembers, loadOrganizationInvitations,
+  parseWorkspaceQuery, workspaceHref, workspacePath, workspaceUuid, type InvitationFilters, type MemberFilters,
+  type OrganizationInvitation, type OrganizationRole } from '@/lib/organization-workspace';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Personal & organizations', robots: { index: false, follow: false } };
+const date = (value: string) => new Date(value).toLocaleString('en-GB', { timeZone: 'UTC' });
+const invitationLabels = { pending: 'Pending', expired: 'Expired', accepted: 'Accepted', declined: 'Declined', revoked: 'Revoked' };
+
+function MemberFiltersForm({ id, value }: { id: string; value: MemberFilters }) {
+  return <form method="get" action={workspacePath(id)!} className="context-form" aria-label="Find organization members">
+    <input type="hidden" name="section" value="members" />
+    <label htmlFor="member-role-filter">Filter members by role</label>
+    <select name="role" id="member-role-filter" defaultValue={value.role ?? ''}>
+      <option value="">All roles</option><option value="owner">Owner</option>
+      <option value="administrator">Administrator</option><option value="member">Member</option>
+    </select>
+    <label htmlFor="member-person-filter">AccessLobby ID starts with</label>
+    <input name="personIdPrefix" id="member-person-filter" minLength={4} maxLength={36} pattern="[0-9a-fA-F\-]{4,36}" defaultValue={value.personIdPrefix ?? ''} />
+    <div className="context-actions"><button className="button button-secondary" type="submit">Find members</button>
+      <Link className="text-link" href={workspaceHref(id, 'members')!}>Reset member filters</Link></div>
+  </form>;
+}
+
+function InvitationFiltersForm({ id, value }: { id: string; value: InvitationFilters }) {
+  return <form method="get" action={workspacePath(id)!} className="context-form" aria-label="Find organization invitations">
+    <input type="hidden" name="section" value="invitations" />
+    {value.invitationId && <input type="hidden" name="invitationId" value={value.invitationId} />}
+    <label htmlFor="invitation-status-filter">Invitation status</label>
+    <select name="status" id="invitation-status-filter" defaultValue={value.status ?? ''}>
+      <option value="">All statuses</option><option value="pending">Pending</option><option value="expired">Expired</option>
+      <option value="accepted">Accepted</option><option value="declined">Declined</option><option value="revoked">Revoked</option>
+    </select>
+    <label htmlFor="invitation-role-filter">Invited role</label>
+    <select name="role" id="invitation-role-filter" defaultValue={value.role ?? ''}>
+      <option value="">All invited roles</option><option value="administrator">Administrator</option><option value="member">Member</option>
+    </select>
+    <label htmlFor="invitation-person-filter">AccessLobby ID starts with</label>
+    <input name="personIdPrefix" id="invitation-person-filter" minLength={4} maxLength={36} pattern="[0-9a-fA-F\-]{4,36}" defaultValue={value.personIdPrefix ?? ''} />
+    <div className="context-actions"><button className="button button-secondary" type="submit">Find invitations</button>
+      <Link className="text-link" href={workspaceHref(id, 'invitations')!}>Reset invitation filters</Link></div>
+  </form>;
+}
+
+function CreateInvitation({ id, role, legacy }: { id: string; role: Exclude<OrganizationRole, 'member'>; legacy: boolean }) {
+  return <>
+    <p>Use their AccessLobby ID. Invitations appear in their account and expire after seven days.</p>
+    <ActionForm className="context-form" action={legacy ? '/contexts/action' : `${workspacePath(id)}/invitations/action`} method="post">
+      <input type="hidden" name="intent" value={legacy ? 'invite' : 'create'} />
+      {legacy && <input type="hidden" name="organizationId" value={id} />}
+      <label htmlFor="invite-person">AccessLobby ID</label><input id="invite-person" name="personId" type="text" required pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" />
+      <label htmlFor="invite-role">Organization role</label><select id="invite-role" name="role">
+        <option value="member">Member</option>{role === 'owner' && <option value="administrator">Administrator</option>}
+      </select>
+      <button className="button button-primary" type="submit">Create invitation</button>
+    </ActionForm>
+  </>;
+}
+
+function InvitationRow({ id, item, legacy }: { id: string; item: OrganizationInvitation; legacy: boolean }) {
+  const state = invitationState(item) === 'pending' && Date.parse(item.expiresAt) <= Date.now() ? 'expired' : invitationState(item);
+  const href = invitationUrl(origin(), item.id);
+  return <li>
+    <div><code>{item.personId}</code> · {item.role}<br /><strong>{invitationLabels[state]}</strong></div>
+    <p>Expires <time dateTime={item.expiresAt}>{date(item.expiresAt)} UTC</time></p>
+    {!legacy && <p>Created <time dateTime={item.createdAt}>{date(item.createdAt)} UTC</time>
+      {item.decidedAt && <> · Recorded decision <time dateTime={item.decidedAt}>{date(item.decidedAt)} UTC</time></>}</p>}
+    {state === 'pending' && href && <InvitationShareLink href={href} />}
+    {state === 'pending' && item.canRevoke && <ActionForm action={legacy ? '/contexts/action' : `${workspacePath(id)}/invitations/action`} method="post">
+      <input type="hidden" name="intent" value="revoke" />
+      {legacy && <input type="hidden" name="organizationId" value={id} />}
+      <input type="hidden" name="invitationId" value={item.id} />
+      <button className="button button-secondary" type="submit" data-confirm="Revoke this invitation? The person will no longer be able to accept it.">Revoke invitation</button>
+    </ActionForm>}
+    {!legacy && item.canReplace && <ActionForm action={`${workspacePath(id)}/invitations/action`} method="post" className="context-form" pendingLabel="Creating invitation…">
+      <input type="hidden" name="intent" value="replace" /><input type="hidden" name="invitationId" value={item.id} />
+      <input type="hidden" name="personId" value={item.personId} /><input type="hidden" name="role" value={item.role} />
+      <label><input type="checkbox" name="confirmReplacement" value="yes" required /> Create a new seven-day invitation for this person and role.</label>
+      <button className="button button-secondary" type="submit">Create replacement invitation</button>
+    </ActionForm>}
+  </li>;
+}
 
 export default async function OrganizationPage({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; notice?: string }>
+  params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const { id: source } = await params;
+  if (!workspaceUuid(source)) notFound();
+  const id = source.toLowerCase(), path = workspacePath(id)!;
   const identity = await getCurrentIdentity();
-  if (identity.state !== 'ready') return <AccountAccessState result={identity} />;
-  const { id } = await params;
-  const data = await getOrganization(id);
-  const error = contextError((await searchParams).error);
-  const notice = contextNotice((await searchParams).notice);
-
-  return <AppShell active="contexts" title={data?.name ?? 'Organization unavailable'}
-    description="Manage members and invitations."
+  if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo={path} />;
+  const overview = await loadOrganizationOverview(id, identity.person.id, identityApi), query = parseWorkspaceQuery(await searchParams);
+  if (overview.state === 'signed-out') return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
+  if (overview.state !== 'ready') return <AppShell active="contexts" title="Organization unavailable" description="Manage members and invitations.">
+    <AvailabilityPanel title="Organization unavailable" description="You may no longer be a member, or the service may be unavailable." action={<RetryButton />} />
+    <Link className="text-link" href="/contexts">Personal & organizations</Link>
+  </AppShell>;
+  const role = overview.data.viewerRole, manager = role !== 'member';
+  const memberQuery = query?.section === 'members' ? query.members : {},
+    invitationQuery: InvitationFilters = query?.section === 'invitations' ? query.invitations : { status: 'pending' };
+  const [memberResult, invitationResult] = await Promise.all([
+    query && query.section !== 'invitations' ? loadOrganizationMembers(id, identity.person.id, memberQuery, identityApi) : null,
+    query && manager && query.section !== 'members' ? loadOrganizationInvitations(id, identity.person.id, invitationQuery, identityApi) : null,
+  ]);
+  if (memberResult?.state === 'signed-out' || invitationResult?.state === 'signed-out') {
+    return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
+  }
+  const members = memberResult?.state === 'ready' && memberResult.data.viewerRole === role ? memberResult.data : null,
+    invitations = invitationResult?.state === 'ready' && invitationResult.data.viewerRole === role ? invitationResult.data : null;
+  const error = query?.error === 'replacement_unavailable' ? 'This invitation changed or cannot be replaced. Check its current status before creating another.' : contextError(query?.error);
+  const notice = contextNotice(query?.notice), legacy = query?.section === 'overview';
+  return <AppShell active="contexts" title={overview.data.organization.name} description="Manage members and invitations."
     personStatus={identity.person.status} actions={<Link className="button button-secondary button-compact" href="/contexts">Personal & organizations</Link>}>
     {error && <p className="context-alert" role="alert">{error}</p>}
     {notice && <p className="context-alert context-success" role="status">{notice}</p>}
-    {!data ? <AvailabilityPanel title="Organization unavailable" description="You may no longer be a member, or the service may be unavailable." action={<RetryButton />} /> : <>
-      <p className="hero-note">Your role: <strong>{data.role}</strong>. Organization ID: <code>{data.id}</code></p>
+    <p className="hero-note">Your role: <strong>{role}</strong>.</p>
+    <nav className="context-actions" aria-label="Organization views">
+      <Link className="text-link" href={path}>Overview</Link>
+      <Link className="text-link" href={workspaceHref(id, 'members')!}>Find members</Link>
+      {manager && <Link className="text-link" href={workspaceHref(id, 'invitations')!}>Invitation history</Link>}
+    </nav>
+    {!query ? <AvailabilityPanel title="These filters are not valid" description="Reset the view and choose supported filters." action={<Link className="text-link" href={path}>Reset organization view</Link>} /> :
       <section className="context-grid">
-        <SurfaceCard title="Members">
-          <ul className="context-list">{data.members.map(member => <li key={member.personId}>
-            <div><code>{member.personId}</code><br /><strong>{member.role}</strong>{member.personId === identity.person.id ? ' · You' : ''}</div>
-            {data.role === 'owner' && <ActionForm className="context-actions" action="/contexts/action" method="post">
-              <input type="hidden" name="intent" value="role" /><input type="hidden" name="organizationId" value={id} />
-              <input type="hidden" name="personId" value={member.personId} />
-              <label>Change organization role <select name="role" defaultValue={member.role} aria-label={`Role for ${member.personId}`}>
-                <option value="owner">Owner</option><option value="administrator">Administrator</option><option value="member">Member</option>
-              </select></label>
-              <button className="button button-secondary" type="submit" data-confirm="Change this person’s organization role? Ownership changes affect who can manage this organization.">Save role</button>
-            </ActionForm>}
-            {(member.personId === identity.person.id || data.role === 'owner' || (data.role === 'administrator' && member.role === 'member')) &&
-              <ActionForm action="/contexts/action" method="post">
+        {query.section !== 'invitations' && <SurfaceCard title="Members">
+          <MemberFiltersForm id={id} value={memberQuery} />
+          {!members ? <AvailabilityPanel title="Members could not be checked" description="Refresh before managing membership." action={<RetryButton />} /> : <>
+            {members.members.length === 0 ? <p>No members match these filters.</p> : <ul className="context-list">{members.members.map(member => <li key={member.personId}>
+              <div><code>{member.personId}</code><br /><strong>{member.role}</strong>{member.personId === identity.person.id ? ' · You' : ''}</div>
+              {role === 'owner' && <ActionForm className="context-actions" action="/contexts/action" method="post">
+                <input type="hidden" name="intent" value="role" /><input type="hidden" name="organizationId" value={id} /><input type="hidden" name="personId" value={member.personId} />
+                <label>Change organization role <select name="role" defaultValue={member.role} aria-label={`Role for ${member.personId}`}>
+                  <option value="owner">Owner</option><option value="administrator">Administrator</option><option value="member">Member</option>
+                </select></label>
+                <button className="button button-secondary" type="submit" data-confirm="Change this person’s organization role? Ownership changes affect who can manage this organization.">Save role</button>
+              </ActionForm>}
+              {(member.personId === identity.person.id || role === 'owner' || role === 'administrator' && member.role === 'member') && <ActionForm action="/contexts/action" method="post">
                 <input type="hidden" name="intent" value={member.personId === identity.person.id ? 'leave' : 'remove'} />
                 <input type="hidden" name="organizationId" value={id} /><input type="hidden" name="personId" value={member.personId} />
-                <button className="button button-secondary" type="submit" data-confirm={member.personId === identity.person.id ? "Leave this organization? Your membership will end." : "Remove this member? Their organization membership will end."}>{member.personId === identity.person.id ? 'Leave organization' : 'Remove member'}</button>
+                <button className="button button-secondary" type="submit" data-confirm={member.personId === identity.person.id ? 'Leave this organization? Your membership will end.' : 'Remove this member? Their organization membership will end.'}>{member.personId === identity.person.id ? 'Leave organization' : 'Remove member'}</button>
               </ActionForm>}
-          </li>)}</ul>
-        </SurfaceCard>
-        {data.role !== 'member' && <SurfaceCard title="Invite an existing person">
-          <p>Use their AccessLobby ID. Invitations appear in their account and expire after seven days.</p>
-          <ActionForm className="context-form" action="/contexts/action" method="post">
-            <input type="hidden" name="intent" value="invite" /><input type="hidden" name="organizationId" value={id} />
-            <label htmlFor="invite-person">AccessLobby ID</label><input id="invite-person" name="personId" type="text" required pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" />
-            <label htmlFor="invite-role">Organization role</label><select id="invite-role" name="role">
-              <option value="member">Member</option>{data.role === 'owner' && <option value="administrator">Administrator</option>}
-            </select>
-            <button className="button button-primary" type="submit">Create invitation</button>
-          </ActionForm>
-          <h3>Pending invitations</h3>
-          {data.invitations.length === 0 ? <p>None pending.</p> : <ul className="context-list">{data.invitations.map(invite => <li key={invite.id}>
-            <code>{invite.personId}</code> · {invite.role}
-            {invitationUrl(origin(), invite.id) && <InvitationShareLink href={invitationUrl(origin(), invite.id)!} />}
-            {(data.role === 'owner' || invite.role === 'member') && <ActionForm action="/contexts/action" method="post">
-              <input type="hidden" name="intent" value="revoke" /><input type="hidden" name="organizationId" value={id} />
-              <input type="hidden" name="invitationId" value={invite.id} /><button className="button button-secondary" type="submit" data-confirm="Revoke this invitation? The person will no longer be able to accept it.">Revoke invitation</button>
-            </ActionForm>}
-          </li>)}</ul>}
+            </li>)}</ul>}
+            <p>Showing {members.members.length} members on this page.</p>
+            {members.nextCursor && <Link className="text-link" href={workspaceHref(id, 'members', { ...memberQuery, after: members.nextCursor })!}>Next members</Link>}
+          </>}
         </SurfaceCard>}
-      </section>
-      <details className="information-details"><summary>Membership and ownership rules</summary><p>Only owners can assign owner or administrator roles. The last owner must appoint another before leaving. App access and billing stay separate.</p></details>
-    </>}
+        {query.section === 'invitations' && !manager && <AvailabilityPanel title="Invitation management is unavailable" description="Only organization owners and administrators can manage invitations." />}
+        {manager && query.section !== 'members' && <SurfaceCard title="Invite an existing person">
+          {!invitations ? <AvailabilityPanel title="Invitations could not be checked" description="Refresh before creating or changing an invitation." action={<RetryButton />} /> : <>
+            <CreateInvitation id={id} role={role} legacy={legacy} />
+            <h3>{legacy ? 'Pending invitations' : 'Invitation history'}</h3>
+            {!legacy && <InvitationFiltersForm id={id} value={invitationQuery} />}
+            {invitations.invitations.length === 0 ? <p>{legacy ? 'None pending.' : 'No invitations match these filters.'}</p> :
+              <ul className="context-list">{invitations.invitations.map(item => <InvitationRow key={item.id} id={id} item={item} legacy={legacy} />)}</ul>}
+            <p>Showing {invitations.invitations.length} invitations on this page.</p>
+            {invitations.nextCursor && <Link className="text-link" href={workspaceHref(id, 'invitations', { ...invitationQuery, after: invitations.nextCursor })!}>Next invitations</Link>}
+            {!legacy && <p>Checked <time dateTime={invitations.asOf}>{date(invitations.asOf)} UTC</time>. Refresh to check for later changes.</p>}
+          </>}
+        </SurfaceCard>}
+      </section>}
+    <details className="information-details"><summary>Membership and ownership rules</summary>
+      <p>Only owners can assign owner or administrator roles. The last owner must appoint another before leaving. App access and billing stay separate.</p>
+      <p>Organization ID: <code>{id}</code>. Lists show up to 25 records at a time; a page is not the complete owner count.</p>
+      <p>A replacement invitation is a new invitation for the same person and role. It does not restore an old link or send email.</p>
+    </details>
   </AppShell>;
 }
