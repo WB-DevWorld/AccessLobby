@@ -217,5 +217,14 @@
     "No live SSH, SMTP, private outbox, native failed login, provider action, timer, image/pin/grant/policy/WordPress-data change occurred.",
     "Committedf724ec3 remains blocked before SMTP; approved destination remains private.",
     "PWA installed Android/iOS and actual human/provider/host gates remain separate."
-  ]
+  ],
+  "qualificationHarnessFollowup": {
+    "commit": "9bc0cf55571b43310a2686dcc659bdd2de697a09",
+    "evidence": "wordpress-ci-followup.json",
+    "originalFailures": "original-ci-failures.json",
+    "actualLockedAnalyzerPassed": true,
+    "all14NativePhpCasesPassed": true,
+    "inventoryEqualityPreserved": true,
+    "nativeRerunRequired": true
+  }
 }

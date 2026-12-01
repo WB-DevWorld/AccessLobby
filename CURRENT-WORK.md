@@ -1,3 +1,13 @@
+## PR106WordPress qualification follow-up
+
+Original native/archive and analyzer failures on2e9f5c5are preserved in the
+round record. A clock-reading helper now declares its volatility to PHPStan
+without removing rechecks; locked full level5analysis and14nativePHP cases pass.
+The native qualifier now supplies the exact HTTPS WP-CLI request context instead
+of relying on implicit SSL projection; strict inventory equality remains.
+Original upstream-input cause remains unknown. Fresh exact-head/native CI is
+required before merge or source-bound publication; no live changes occurred.
+
 ## Twelve-lane round13source candidate — 1 December 2026
 
 Twelve work lanes are covered after PR104: nine corrected source and three

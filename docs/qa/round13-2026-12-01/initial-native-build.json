@@ -1,0 +1,14 @@
+{
+  "sourceRevision": "3f494b6b5dba9d454b91c8b0a631bb23b97003a4",
+  "candidateRevision": "2e9f5c58b3303bb11bb181f7b9ba1ca4196cd402",
+  "sourceDirty": false,
+  "packageSha256": "06b481f587e24ff4b141fe5ad326bb07a1a29f1a375824ed52412d2ddf82391c",
+  "upgradeFromPackageSha256": "64eea67c7c71a8504d1dde3df1b3241f4d32b1185ae693479eb286e4f1be9fc5",
+  "wordpressArchiveSha256": "cd44160a3fcce179fe170331132fcfc05e84e2f9284e2aad38df2aea6edaeab1",
+  "wooEnabled": true,
+  "hposRequested": true,
+  "keycloakDistribution": "keycloak-26.7.0",
+  "themeRequested": "default",
+  "woocommerceArchiveSha256": "1502600c738840f7f9ebfa2f11e1aaff087221a5fc5a2006c51be2d874ae2a09",
+  "themeArchiveSha256": null
+}

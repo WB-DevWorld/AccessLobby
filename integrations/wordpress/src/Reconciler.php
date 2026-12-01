@@ -28,6 +28,11 @@ final class Reconciler {
 		);
 	}
 
+	/**
+	 * Reads a volatile clock; post-I/O calls can produce a different result.
+	 *
+	 * @phpstan-impure
+	 */
 	private function receipt_current( array $peer, int $started, ?int $observed = null ): bool {
 		$now = $observed ?? time();
 		return $now >= $started && is_int( $peer['expiresAt'] ?? null ) && $peer['expiresAt'] > $now;

@@ -46,3 +46,20 @@ their actual results. Priorad84qualification remains historical and is held for
 these newly reproduced corrections. No rollout, installed tool, live email,
 provider/schedule/policy/grant or WordPress-data change is selected. Committed
 f724ec3 remains blocked before SMTP, and production remains NO_GO.
+
+## Preserved initial CI failures and qualified local follow-up
+
+The [original source-bound CI record](original-ci-failures.json) retains head
+2e9f5c5, native archive SHA256 and exact analyzer errors. Remote PHPUnit already
+passed56tests/124assertions before PHPStan reported three cached-boolean errors.
+The native matrix passed48integration/33security controls before inventory
+projected HTTP for an HTTPS fixture whose stored siteurl equality had passed.
+The earlier upstream-input cause is not established.
+
+The [follow-up](wordpress-ci-followup.json) marks the time-reading helper impure
+for the analyzer, preserving every runtime recheck. The exact locked PHPStan
+2.3.7 passes full level5analysis with no rule waiver; all14native PHP cases still
+pass. Native setup/lifecycle CLI commands now bind each exact HTTPS --url,
+including the subdirectory, while retaining inventory equality. Actual fresh
+native CI remains required. The previously passing API/web/consumer source
+trees are unchanged by this WordPress-only follow-up.
