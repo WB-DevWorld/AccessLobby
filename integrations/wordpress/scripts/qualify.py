@@ -278,7 +278,8 @@ for site in sites:
               'ALWP_MYSQL_USER': env.get('ALWP_MYSQL_USER', 'root'), 'ALWP_MYSQL_PASSWORD': env.get('ALWP_MYSQL_PASSWORD', '')}
     run([php, '-r', create_db], extra=db_env, quiet=True)
     def wp(*command, input=None, extra=None, quiet=False):
-        return run([php, wp_cli, '--path=' + str(path), *command], input=input, extra=extra, quiet=quiet)
+        # Bind CLI URL/scheme to the same exact installation as browser/TLS checks.
+        return run([php, wp_cli, '--path=' + str(path), '--url=' + site['base'], *command], input=input, extra=extra, quiet=quiet)
     wp('config', 'create', '--dbname=' + dbname, '--dbuser=' + db_env['ALWP_MYSQL_USER'],
        '--dbpass=' + db_env['ALWP_MYSQL_PASSWORD'], '--dbhost=' + mysql_host + ':' + str(mysql_port), '--skip-check', '--extra-php',
        input="define('WP_ENVIRONMENT_TYPE','local');\ndefine('ACCESSLOBBY_ALLOW_LOCAL_HTTP',true);\ndefine('ACCESSLOBBY_FIXTURE',true);\ndefine('DISABLE_WP_CRON',true);\ndefine('ACCESSLOBBY_EMERGENCY_ENABLED',true);\ndefine('ACCESSLOBBY_EMERGENCY_IPS',['127.0.0.1']);\n", quiet=True)
@@ -352,7 +353,7 @@ else:
     run(['node', str(plugin / 'tests/browser.mjs'), str(config_file)], cwd=repo, stream=True)
 for site in sites:
     def final_wp(*command):
-        return run([php, wp_cli, '--path=' + site['path'], *command], quiet=True).strip()
+        return run([php, wp_cli, '--path=' + site['path'], '--url=' + site['base'], *command], quiet=True).strip()
     snapshot_code = '''global $wpdb;
     $data=['users'=>count_users()['total_users'],'links'=>$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}accesslobby_links")];
     if(function_exists('wc_get_orders')){$data['orders']=count(wc_get_orders(['limit'=>-1,'return'=>'ids']));}

@@ -1,0 +1,156 @@
+{
+  "contract": "accesslobby.wordpress-pr106-followup.v1",
+  "base": "709bb7ebb90a2e8f87f05cfe9a7c2a72412015c4",
+  "completedAt": "2026-12-01T15:57:35Z",
+  "nativePhp": "8.4.27",
+  "boundaryCases": [
+    {
+      "case": "recent",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "case": "valid_status",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "case": "legacy",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "case": "expired_recent",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "case": "expired_throttled",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "case": "clock_rewound",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "case": "attempt_in_future",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "case": "grace_89",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "case": "grace_90",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "case": "grace_91",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "case": "expires_during_status",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "case": "expires_during_failed_status",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "case": "expires_during_final_write",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "case": "clock_rewinds_during_status",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    }
+  ],
+  "completionChecksPreserved": true,
+  "volatileClockImpurityDeclared": true,
+  "analyzerIgnoreAdded": false,
+  "explicitTimeArgumentOnlyAttempt": "REJECTED_LOCAL_ANALYZER_SAME3ERRORS",
+  "phpstanVersion": "2.3.7",
+  "phpstanExactCommit": "90c91c2498849ab8cc4e873864bbf1cb2bf6ea12",
+  "wordpressStubsExactCommit": "6926c5156431a3ff909d43faa16a92a0bc0c2428",
+  "phpstanRerun": "PASS_NATIVE_FULL_LEVEL5_16SOURCE_FILES_AND_FUNCTIONS",
+  "nativeWordPressRerun": "PENDING_NATIVE_GITHUB",
+  "originalLogObservedSite": "http://127.0.0.1:8441",
+  "configuredExpectedSite": "https://127.0.0.1:8441",
+  "cliCommandCompositionControls": [
+    {
+      "wrapper": "wp",
+      "context": "https://127.0.0.1:8441",
+      "exactUrlAndPathBound": true
+    },
+    {
+      "wrapper": "wp",
+      "context": "https://127.0.0.1:8442/gh",
+      "exactUrlAndPathBound": true
+    },
+    {
+      "wrapper": "final_wp",
+      "context": "https://127.0.0.1:8441",
+      "exactUrlAndPathBound": true
+    },
+    {
+      "wrapper": "final_wp",
+      "context": "https://127.0.0.1:8442/gh",
+      "exactUrlAndPathBound": true
+    }
+  ],
+  "inventoryAssertionUnchanged": true,
+  "originalSchemeCauseEstablished": false,
+  "phpstanRuleWaiversAdded": false
+}

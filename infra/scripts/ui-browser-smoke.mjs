@@ -35,6 +35,14 @@ const api = createServer(async (req, res) => {
     mutations.push({ path: req.url, method: req.method, body: data ? JSON.parse(data) : null });
     await new Promise(resolve => setTimeout(resolve, 350));
     if (req.url === '/v1/session/end' && req.method === 'POST') return json({ contract: 'accesslobby.browser-session.v0.1', ended: true });
+    if (req.url === '/v1/applications' && req.method === 'POST') {
+      const body = mutations.at(-1).body;
+      return json({ id: appId, clientId: body.clientId, name: body.name, platform: body.platform,
+        visibility: body.visibility, admission: body.admission, status: 'requested',
+        backchannelLogoutUri: body.backchannelLogoutUri || null,
+        originVerificationHost: `_accesslobby-verify.${new URL(body.redirectUri).hostname}`,
+        originVerificationValue: 'accesslobby-verify=' + 'p'.repeat(43) });
+    }
     if (req.url === `/v1/applications/${appId}/grants` && req.method === 'POST') {
       res.statusCode = 201;
       const body = mutations.at(-1).body;

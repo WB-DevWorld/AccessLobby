@@ -1,0 +1,37 @@
+{
+  "contract": "accesslobby.round13-complete-source-preflight-followup.v1",
+  "observedAt": "2026-12-01T17:22:14Z",
+  "authorCommits": [
+    "82a9e39f3723ac83d3a0228c56494f105c33094c",
+    "b740601052ab7203e81134a8ad9b60ce7120478a"
+  ],
+  "integratedLocalCommits": [
+    "2afcf98d7b43bbc2ce99015912ca5e842bdc92bc",
+    "09b74164226cb60f8bf769462b97a63db99b6b75"
+  ],
+  "originalSourceHead": "1f943283eb55027d9227566ad79d6834adc8a2e9",
+  "originalActualCiFailure": "pinned-gateway-preflight-failure.json",
+  "completeActualRepositoryInputPathPassed": true,
+  "all16InputHashesRetainedEvenOnRefusal": true,
+  "existingFiveRoleDependencyExpectationsPreserved": true,
+  "sourceAuditTestsPassed": 93,
+  "fullInfraTestsPassed": 223,
+  "skipped": 0,
+  "escapedHiddenStageOriginalFalseAccepts": 8,
+  "escapedDirectiveAndBomCasesRefused": 36,
+  "ordinaryRunCopyContinuationsPreserved": true,
+  "supportedSourceForm": "the four reviewed default-escape Linux Dockerfiles; no general Dockerfile parser claim",
+  "primaryDockerParser": "https://github.com/moby/buildkit/blob/cf916e5089e73b638de2434ae1284e2f241b5d20/frontend/dockerfile/parser/parser.go",
+  "independentFinalReview": {
+    "actor": "round13_06_operations",
+    "result": "CLEAR_WITHIN_SUPPORTED_SOURCE_CONTRACT",
+    "start": "2026-12-01T17:21:51Z",
+    "end": "2026-12-01T17:22:14Z"
+  },
+  "publisherHelperSha256": "43af055d0ed37fef932326aaada47f6243b2ee6384d349e4ed98f2a2a7fde0d3",
+  "freshActualImageQualification": "PENDING",
+  "newRuntimeCorrectionCountAdded": false,
+  "gateWeakening": false,
+  "liveChanges": false,
+  "productionReady": false
+}

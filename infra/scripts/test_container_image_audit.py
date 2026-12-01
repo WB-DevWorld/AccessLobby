@@ -67,6 +67,103 @@ def build_text(**overrides):
 
 
 class RuntimeSourceTests(unittest.TestCase):
+    def test_complete_runtime_source_path_refuses_escaped_instruction_keywords(self):
+        root = Path(__file__).resolve().parents[2]
+        inputs = audit.runtime_source_inputs(root)
+        targets = ("apps/api/Dockerfile", "apps/web/Dockerfile",
+                   "examples/reference-consumer/Dockerfile", "infra/iam-gateway/Dockerfile")
+        with tempfile.TemporaryDirectory() as folder:
+            candidate = Path(folder)
+            for name in inputs:
+                target = candidate / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((root / name).read_bytes())
+            for name in targets:
+                target = candidate / name
+                original = target.read_text()
+                # BuildKit joins these bytes before dispatching the instruction.
+                for hidden in ("FRO\\\nM nginx:latest", "F\\\nR\\\nOM nginx:latest",
+                               "FRO\\ \t\nM nginx:latest", "FRO\\\r\nM nginx:latest",
+                               "fRo\\\nM nginx:latest"):
+                    with self.subTest(path=name, hidden=hidden):
+                        target.write_text(original + "\n" + hidden + "\n")
+                        observed = {}
+                        with self.assertRaisesRegex(audit.Refusal, "runtime_source_version_invalid"):
+                            audit.runtime_source_inputs(candidate, report=observed)
+                        self.assertEqual(observed["inputSha256"],
+                                         {path: audit.sha256(candidate / path) for path in inputs})
+                target.write_text(original)
+                for prefix in ("#escape=`\n", "  # EsCaPe = `\n", "#escape=\\\n", "\ufeff"):
+                    with self.subTest(path=name, directive=prefix):
+                        target.write_text(prefix + original)
+                        observed = {}
+                        with self.assertRaisesRegex(audit.Refusal, "runtime_source_version_invalid"):
+                            audit.runtime_source_inputs(candidate, report=observed)
+                        self.assertEqual(observed["inputSha256"],
+                                         {path: audit.sha256(candidate / path) for path in inputs})
+                target.write_text(original)
+                audit.runtime_source_inputs(candidate)
+
+    def test_complete_actual_repository_runtime_source_path_and_dependency_versions(self):
+        root = Path(__file__).resolve().parents[2]
+        inputs = audit.runtime_source_inputs(root)
+        expected = {
+            "pnpm-lock.yaml", "apps/api/package.json", "apps/web/package.json",
+            "examples/reference-consumer/package.json", "apps/api/Dockerfile", "apps/web/Dockerfile",
+            "examples/reference-consumer/Dockerfile", "infra/iam-gateway/Dockerfile",
+            "infra/keycloak/Dockerfile", "infra/scripts/container_image_audit.py",
+            "infra/scripts/iam_archive_runtime.py", "infra/keycloak/runtime/RuntimeFence.java",
+            "infra/keycloak/runtime/runtime-inputs.json", "infra/keycloak/runtime/packages.lock.json",
+            "infra/keycloak/source-build/pins.json", "infra/keycloak/source-build/BuildSource.java",
+        }
+        self.assertEqual(set(inputs), expected)
+        self.assertEqual(inputs, {name: audit.sha256(root / name) for name in expected})
+        instance = object.__new__(audit.Audit)
+        instance.root = root
+        self.assertEqual(instance.expected_packages("api"), {("@nestjs/core", "12.6.0"), ("pg", "8.16.3"), ("jose", "6.2.12")})
+        self.assertEqual(instance.expected_packages("web"), {("next", "16.4.6"), ("react", "19.2.0")})
+        self.assertEqual(instance.expected_packages("reference-consumer"), {("jose", "6.2.12")})
+        self.assertEqual(instance.expected_packages("iam"), {("org.keycloak:keycloak-core", "26.8.2")})
+        self.assertEqual(instance.expected_packages("iam-gateway"), set())
+
+    def test_complete_runtime_source_path_rejects_unpinned_changed_or_hidden_gateway_bases(self):
+        root = Path(__file__).resolve().parents[2]
+        inputs = audit.runtime_source_inputs(root)
+        original = (root / "infra/iam-gateway/Dockerfile").read_text()
+        good = original.splitlines()[0]
+        digest = "a" * 64
+        invalid = [
+            "FROM nginx:" + audit.NGINX_VERSION + "-alpine-slim",
+            "FROM nginx:" + audit.NGINX_VERSION + "-alpine-slim@sha256:" + "a" * 63,
+            "FROM nginx:" + audit.NGINX_VERSION + "-alpine-slim@sha256:" + "A" * 64,
+            "FROM nginx:1.31.9-alpine-slim@sha256:" + digest,
+            "FROM nginx:latest@sha256:" + digest,
+            "FROM --platform=linux/amd64 nginx:" + audit.NGINX_VERSION + "-alpine-slim@sha256:" + digest,
+            good + " AS unreviewed",
+            "ARG BASE=nginx:" + audit.NGINX_VERSION + "-alpine-slim\nFROM $BASE",
+            "# " + good,
+            good + "\nFROM scratch",
+            good + "\n from nginx:latest",
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            candidate = Path(folder)
+            for name in inputs:
+                target = candidate / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((root / name).read_bytes())
+            gateway = candidate / "infra/iam-gateway/Dockerfile"
+            self.assertEqual(audit.runtime_source_inputs(candidate), inputs)
+            for header in invalid:
+                with self.subTest(header=header):
+                    gateway.write_text(original.replace(good, header, 1))
+                    observed = {}
+                    with self.assertRaisesRegex(audit.Refusal, "runtime_source_version_invalid"):
+                        audit.runtime_source_inputs(candidate, report=observed)
+                    self.assertEqual(observed["inputSha256"],
+                                     {name: audit.sha256(candidate / name) for name in inputs})
+            gateway.write_text(original.rstrip("\n"))
+            audit.runtime_source_inputs(candidate)
+
     def test_exact_actual_node_dockerfiles_and_each_terminal_newline(self):
         root = Path(__file__).resolve().parents[2]
         for name in ("apps/api/Dockerfile", "apps/web/Dockerfile", "examples/reference-consumer/Dockerfile"):
@@ -74,11 +171,13 @@ class RuntimeSourceTests(unittest.TestCase):
             with self.subTest(path=name):
                 audit.validate_node_dockerfile(document)
                 audit.validate_node_dockerfile(document.rstrip("\n"))
-        audit.validate_node_dockerfile("FROM node:" + audit.NODE_VERSION + "-alpine AS build\nRUN true\nFROM node:" + audit.NODE_VERSION + "-alpine\nENV NODE_ENV=production\n")
+        audit.validate_node_dockerfile("FROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "a" * 64 + " AS build\nRUN true\nFROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "b" * 64 + "\nENV NODE_ENV=production\n")
 
     def test_every_from_is_checked_and_version_or_options_cannot_hide(self):
-        valid = "FROM node:" + audit.NODE_VERSION + "-alpine\n"
-        for document in ("", "# " + valid, "FROM node:24.22.2-alpine\n", valid + "FROM ubuntu:latest\n",
+        valid = "FROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "a" * 64 + "\n"
+        for document in ("", "# " + valid, "FROM node:" + audit.NODE_VERSION + "-alpine\n",
+                         "FROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "a" * 63 + "\n",
+                         "FROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "A" * 64 + "\n", "FROM node:24.22.2-alpine\n", valid + "FROM ubuntu:latest\n",
                          "FROM --platform=linux/amd64 node:" + audit.NODE_VERSION + "-alpine\n",
                          valid + "FROM node:" + audit.NODE_VERSION + "-alpine-unreviewed\n",
                          valid + "FROM node:24.22.2-alpine AS final\n", valid + " FROM ubuntu:latest\n"):

@@ -92,6 +92,7 @@ export async function exchange(code: string, verifier: string, nonce: string) {
   const response = await fetch(doc.token_endpoint, { method: 'POST', body, redirect: 'error',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, cache: 'no-store', signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error('Code exchange failed');
+  const receivedAt = Math.floor(Date.now() / 1000);
   const tokens = await response.json() as { access_token: string; id_token: string; expires_in: number };
   if (typeof tokens.access_token !== 'string' || !tokens.access_token || typeof tokens.id_token !== 'string' || !tokens.id_token ||
       !Number.isSafeInteger(tokens.expires_in) || tokens.expires_in <= 0) throw new Error('Invalid token response');
@@ -120,5 +121,7 @@ export async function exchange(code: string, verifier: string, nonce: string) {
         (typeof identity.sid !== 'string' || !identity.sid || access.sid !== identity.sid))) {
     throw new Error('Access token binding rejected');
   }
-  return tokens;
+  // Preserve the verified bearer/response cutoffs across later JWKS and account
+  // awaits. ID-token verification remains separate from API bearer lifetime.
+  return { ...tokens, expires_at: Math.min(receivedAt + Math.min(tokens.expires_in, 3600), access.exp!) };
 }

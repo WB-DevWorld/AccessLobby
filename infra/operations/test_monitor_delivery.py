@@ -223,6 +223,22 @@ class MonitorDeliveryAmbiguityTests(unittest.TestCase):
         self.assertFalse(self.receipt()['inboxDeliveryVerified'])
         self.assertFalse(self.receipt()['humanResponseVerified'])
 
+    def test_interrupted_duplicate_observation_preserves_acceptance_and_cannot_resend(self):
+        self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted')
+        original = self.receipt()
+        real_write = monitor.atomic_json
+
+        def interrupt_after_replace(path, value):
+            real_write(path, value)
+            raise KeyboardInterrupt()
+
+        with patch.object(monitor, 'atomic_json', side_effect=interrupt_after_replace):
+            with self.assertRaises(KeyboardInterrupt):
+                monitor.deliver_alert(self.config, self.event)
+        self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted-deduplicated')
+        self.assertEqual(OfflineSMTP.submitted, 1, 'A duplicate observation must not erase the prior ACK before its dedup decision')
+        self.assertEqual(self.receipt()['smtpAcceptedAt'], original['smtpAcceptedAt'])
+
 
 if __name__ == '__main__':
     unittest.main()

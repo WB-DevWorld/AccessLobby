@@ -103,12 +103,21 @@ test('an old exact mutation replay reports no new change even if the current app
 
 test('legacy request, DNS verification, grant and revoke actions retain their established transport', async () => {
   const calls: Array<{ path: string; init: unknown }> = [];
-  const deps = { hasSession: async () => true, api: async (path: string, init: { method: string; body?: object }) => { calls.push({ path, init }); return Response.json({ id }); } };
+  const deps = { hasSession: async () => true, api: async (path: string, init: { method: string; body?: object }) => {
+    calls.push({ path, init });
+    return Response.json(path === '/v1/applications' ? { id, clientId: 'new-app', name: fields.name, platform: 'web',
+      visibility: fields.visibility, admission: fields.admission, status: 'requested', backchannelLogoutUri: null,
+      originVerificationHost: '_accesslobby-verify.example.test', originVerificationValue: 'accesslobby-verify=' + 'p'.repeat(43) } :
+      path.endsWith('/verify-origin') ? { applicationId: id, originVerified: true, originVerificationHost: '_accesslobby-verify.example.test' } :
+      { applicationId: id, personId, status: init.method === 'DELETE' ? 'revoked' : 'active', ...(init.method === 'DELETE' ? {} : { expiresAt: null }) });
+  } };
   const entries: Array<Record<string, string>> = [{ intent: 'request', clientId: 'new-app', ...fields }, { intent: 'verify', applicationId: id },
     { intent: 'grant', applicationId: id, personId }, { intent: 'revoke', applicationId: id, personId }];
   for (const entry of entries) {
     const response = await handleApplicationAction(request(new URLSearchParams(entry)), origin, deps);
-    assert.equal(response.status, 303); assert(response.headers.get('location')!.startsWith(origin + '/apps/manage?notice='));
+    assert.equal(response.status, 303);
+    const notices = { request: 'requested', verify: 'verified', grant: 'granted', revoke: 'revoked' };
+    assert.equal(response.headers.get('location'), `${origin}/apps/manage?notice=${notices[entry.intent as keyof typeof notices]}`);
   }
   assert.deepEqual(calls, [
     { path: '/v1/applications', init: { method: 'POST', body: { name: fields.name, clientId: 'new-app', platform: 'web', redirectUri: fields.redirectUri,

@@ -29,8 +29,16 @@ $check( '2' === get_option( 'accesslobby_schema' ), 'versioned migration idempot
 $check( str_contains( Config::route( 'callback' ), parse_url( site_url(), PHP_URL_PATH ) ?: '/' ), 'callback preserves site path' );
 $original_home = get_option( 'home' );
 update_option( 'home', 'http://unsafe-fixture.example.test' );
-try { $denied( fn() => Config::validate( $c ), 'HTTP public home cannot weaken HTTPS callback and destination policy' ); }
-finally { update_option( 'home', $original_home ); }
+$http_home = static fn( $url ) => set_url_scheme( $url, 'http' );
+add_filter( 'home_url', $http_home, 100 );
+try {
+	$check( 'http' === wp_parse_url( home_url( '/' ), PHP_URL_SCHEME ) &&
+		str_starts_with( Config::route( 'callback' ), 'https://' ), 'HTTP home negative control preserves HTTPS callback context' );
+	$denied( fn() => Config::validate( $c ), 'HTTP public home cannot weaken HTTPS callback and destination policy' );
+} finally {
+	remove_filter( 'home_url', $http_home, 100 );
+	update_option( 'home', $original_home );
+}
 
 $suffix = substr( wp_generate_uuid4(), 0, 8 );
 $legacy = wp_insert_user( array( 'user_login' => 'legacy_' . $suffix, 'user_pass' => wp_generate_password( 40 ),

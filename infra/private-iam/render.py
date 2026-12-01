@@ -71,13 +71,22 @@ def validate_tls(cert_path, key_path, ca_path, hostname):
     paths = []
     for value in [cert_path, key_path] + ([ca_path] if ca_path else []):
         p = Path(value)
-        if not p.is_absolute() or not p.is_file() or p.is_symlink():
+        if not p.is_absolute() or ".." in p.parts or not p.is_file() or p.is_symlink():
             raise Refusal("protected_regular_tls_file_required")
-        paths.append(p.resolve(strict=True))
+        paths.append(p)
     cert, key = paths[:2]
     st = key.stat()
     if stat.S_IMODE(st.st_mode) & 0o077 or not stat.S_IMODE(st.st_mode) & 0o400:
         raise Refusal("private_key_permissions_required")
+    # A private leaf can still be replaced by another user through an unsafe
+    # ancestor. Retain the selected operator's existing renewal custody, but
+    # refuse symlink aliases or shared writable directories before any TLS read.
+    for path in paths:
+        for parent in path.parents:
+            info = parent.lstat()
+            sticky_root = info.st_uid == 0 and bool(info.st_mode & stat.S_ISVTX)
+            if (not stat.S_ISDIR(info.st_mode) or (info.st_mode & 0o022 and not sticky_root)):
+                raise Refusal("protected_tls_parent_required")
     # No key copying, permission change, password argument, output or prompt.
     cert_pub = run_checked(["openssl", "x509", "-in", str(cert), "-noout", "-pubkey"])
     key_pub = run_checked(["openssl", "pkey", "-in", str(key), "-pubout"])

@@ -1,3 +1,79 @@
+## PR106complete runtime-source validation — 1 December 2026
+
+Head1f943passed13jobs, but the image auditor refused the newly pinned nginx
+source before scanning because one comparison still expected its old tag form.
+The source/archive/tree-bound failure is retained. The tested complete source
+path now validates all4Dockerfiles, exact dependency expectations and16input
+hashes, including refused inputs. Split keyword/escape/BOM controls close a
+reviewed parser gap; actual RUN/COPY continuations remain valid. All93focused
+and223infra tests pass; independent review is clear within the supported Linux
+source form. No severity/runtime/coverage rule changes. Fresh exact-head14jobs,
+main and source-bound publication remain required. This is qualification of the
+same12corrections, not a new feature count. No live change or message occurred;
+production remains NO_GO. [Evidence](docs/qa/round13-2026-12-01/README.md).
+
+## PR106runtime security follow-up — 1 December 2026
+
+The exact9eb head passed all10WordPress jobs plus native IAM recovery/private
+console, but its final five-image audit refused8HIGH OpenSSL package findings.
+The full source-bound report and independent16input read are retained. A scoped
+follow-up pins all8official Node/nginx FROMreferences by digest and applies two
+signed checksum-bound3.5.9-r2 APKs to four runtime images; Node24.22.3 and
+nginx1.31.10 are preserved. Primary manifest bytes, trusted signatures and owned
+offline package controls pass;90audit/publisher and220infra tests pass. No gate
+is waived. Fresh final-head Docker/audit CI and exact-main publication remain
+pending. This completes12source corrections in10of12lanes; organizations and
+PWA are verified without changes. Cursor remains agent13for protected work.
+No rollout, installed tool, message, policy/grant/provider/schedule or WordPress
+estate-data change occurred. Committedf724remains blocked before SMTP; production
+remains NO_GO. [Evidence](docs/qa/round13-2026-12-01/README.md).
+
+## PR106explicit HTTP negative-fixture context
+
+The native analyzers/unit jobs pass after the reviewed clock annotation. The
+next native failure is preserved: an HTTP-home negative control inherited the
+new HTTPS CLI request context. That case now explicitly projects HTTP, asserts
+its HTTP-home/HTTPS-callback preconditions, preserves refusal and restores state
+in finally. No production runtime behavior or validation assertion is weakened.
+Fresh exact-head qualification remains pending; no live change occurred.
+
+## PR106WordPress qualification follow-up
+
+Original native/archive and analyzer failures on2e9f5c5are preserved in the
+round record. A clock-reading helper now declares its volatility to PHPStan
+without removing rechecks; locked full level5analysis and14nativePHP cases pass.
+The native qualifier now supplies the exact HTTPS WP-CLI request context instead
+of relying on implicit SSL projection; strict inventory equality remains.
+Original upstream-input cause remains unknown. Fresh exact-head/native CI is
+required before merge or source-bound publication; no live changes occurred.
+
+## Twelve-lane round13source candidate — 1 December 2026
+
+Twelve work lanes are covered after PR104: nine corrected source and three
+verified existing controls, producing eleven material corrections. The
+[round record](docs/qa/round13-2026-12-01/README.md) binds actual source/tests and
+six independent scoped reviews. Root finished two incomplete agent lanes with
+explicit attribution rather than inventing agent completion.
+
+Integrated local checks pass: API248, web225, consumer69, operations78,
+scripts220, runtime39 and75source-build tests (one local Docker-only skip).
+Private-IAM author runs pass76Python/11Node; build/typecheck,15production UI
+and9joined receipt/outage groups pass. Native PHP8.4.27 reproduces9original
+WordPress failures and all14corrected cases pass. Native PHPunit/Keycloak/Docker
+and exact-head source/publication qualification remain required.
+
+New corrections cover client mapper ambiguity, current recorded sessions,
+truthful action acknowledgements, consumer setup/access lifetimes, SMTP receipt
+persistence, storage response completeness, WordPress receipt/clock bounds,
+private TLS-file ancestry, directory completion expiry and web bearer lifetime.
+No identity policy, migration, provider, schedule, grants or dependency pins changed.
+
+Cursor is reserved as agent13for protected existing-host work under the standing
+authorization; the private paste-ready prompt is provided separately. The prior
+qualifiedad84package is held for these corrections, with no new rollout/tool
+installation selected. Committedf724ec3 remains BLOCKED before SMTP; no message,
+operation ID or live outbox exists. Production remains NO_GO.
+
 ## Required receipt fixture follows captured-handle logout
 
 Initial PR10454b9 CI failed at the old requirement to delete the reference cookie.
