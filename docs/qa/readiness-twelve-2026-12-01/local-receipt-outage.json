@@ -1,0 +1,306 @@
+{
+  "contract": "accesslobby.production-receipt-failure.v1",
+  "observedAt": "2026-12-01T11:46:49.052Z",
+  "completedAt": "2026-12-01T11:49:28.691Z",
+  "observedElapsedMs": 159639,
+  "result": "PASS",
+  "source": "54b9ecba4c1ffb833a864028c232557065a0404f",
+  "dirtyCandidate": true,
+  "sourceUnchanged": true,
+  "sources": {
+    "examples/reference-consumer/peer-sessions.mjs": "ea88cc9a904be037982b49bbace84484bf33b5c01b019cae44cd95f721d6158b",
+    "examples/reference-consumer/server.mjs": "ce7764d517a72fe4787be96d0f4d94ba58b1e33d43a0055f1e664bdaa88d2a55",
+    "apps/web/lib/session-receipt.ts": "f0dfd8e7d3511eea5e837e86a241765a5020f1e595704fde592957516a09105d",
+    "infra/scripts/production-receipt-failure.mjs": "0950d624b84e7008ba1c1455e926c5365fe48c6718534595d7a2348ddbeb0752"
+  },
+  "environment": "isolated owned PostgreSQL17/current API/production Next/Chromium; disposable local signed issuer; no live IAM or staging",
+  "checks": [
+    {
+      "name": "production receipt fixture establishes genuine Code PKCE sessions and activated service worker",
+      "result": "PASS",
+      "elapsedMs": 1108
+    },
+    {
+      "name": "site-only logout preserves shared browser SSO while shared logout records only its browser marker",
+      "result": "PASS",
+      "elapsedMs": 841
+    },
+    {
+      "name": "actual short signed expiry permits protected access before its deadline and rejects saved-cookie replay immediately after",
+      "result": "PASS",
+      "elapsedMs": 7592
+    },
+    {
+      "name": "real thirty-second status refresh establishes the outage baseline and misses no shared logout marker",
+      "result": "PASS",
+      "elapsedMs": 21908
+    },
+    {
+      "name": "new identity and issuer dependency failures create no new local authentication",
+      "result": "PASS",
+      "elapsedMs": 642
+    },
+    {
+      "name": "real HTTP outage preserves bounded grace at thirty and sixty seconds with an independent valid control",
+      "result": "PASS",
+      "elapsedMs": 59843
+    },
+    {
+      "name": "actual held status timeouts consume the full ninety-second grace and never extend protected access",
+      "result": "PASS",
+      "elapsedMs": 32464
+    },
+    {
+      "name": "a real cold web server cannot reset outage grace and recovery resumes the same cookies without renewed authentication",
+      "result": "PASS",
+      "elapsedMs": 32180
+    },
+    {
+      "name": "fresh genuine authentication after recovery replaces its old cookie and preserves independent controls",
+      "result": "PASS",
+      "elapsedMs": 295
+    }
+  ],
+  "summary": {
+    "genuineCodePkce": true,
+    "syntheticIssuer": true,
+    "liveIam": "NOT RUN",
+    "staging": "NOT RUN",
+    "webRecorded": true,
+    "referenceRecorded": true,
+    "controlsPreserved": true,
+    "expiredReplayDenied": true,
+    "receiptCapabilitiesInUi": 0,
+    "runtimeErrors": 0,
+    "outageGraceRuntime": "PASS",
+    "tokenLifetimeSeconds": 300,
+    "observations": [
+      {
+        "role": "timeoutReference",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 59,
+        "durationMs": 59,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "reference",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 75,
+        "durationMs": 75,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "timeoutWeb",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 148,
+        "durationMs": 148,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "webA",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 152,
+        "durationMs": 152,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "reference",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 30257,
+        "durationMs": 49,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "timeoutReference",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 30261,
+        "durationMs": 55,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "webA",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 30309,
+        "durationMs": 107,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "timeoutWeb",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 30332,
+        "durationMs": 131,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "reference",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 60469,
+        "durationMs": 60,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "webA",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 60493,
+        "durationMs": 91,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "reference",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 88644,
+        "durationMs": 43,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "webA",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 88680,
+        "durationMs": 85,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "reference",
+        "expected": 503,
+        "actual": 503,
+        "elapsedFromLastSuccessMs": 90461,
+        "durationMs": 17,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "webA",
+        "expected": 503,
+        "actual": 503,
+        "elapsedFromLastSuccessMs": 90478,
+        "durationMs": 40,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "timeoutReference",
+        "expected": 503,
+        "actual": 503,
+        "elapsedFromLastSuccessMs": 91207,
+        "durationMs": 3007,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "timeoutWeb",
+        "expected": 503,
+        "actual": 503,
+        "elapsedFromLastSuccessMs": 93207,
+        "durationMs": 5013,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "webA",
+        "expected": 503,
+        "actual": 503,
+        "elapsedFromLastSuccessMs": 93854,
+        "durationMs": 52,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "timeoutReference",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 124922,
+        "durationMs": 55,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "reference",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 124927,
+        "durationMs": 58,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "webA",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 125117,
+        "durationMs": 257,
+        "noCookieWrite": true,
+        "noStore": true
+      },
+      {
+        "role": "timeoutWeb",
+        "expected": 200,
+        "actual": 200,
+        "elapsedFromLastSuccessMs": 125129,
+        "durationMs": 267,
+        "noCookieWrite": true,
+        "noStore": true
+      }
+    ],
+    "outageTiming": {
+      "lostSignalAt": "2026-12-01T11:47:23.124Z",
+      "lostSignalMs": 1796125643124,
+      "baselineSpreadMs": 7,
+      "observedOutageMs": 90147
+    },
+    "workerBefore": {
+      "controlled": true,
+      "forbidden": 0,
+      "entries": 6
+    },
+    "invalidReplayUnrelatedPreserved": true,
+    "targetedSignedBackchannel": true,
+    "sharedBrowserMarker": true,
+    "siteOnlyPreservesSso": true,
+    "expiryObservedAfterDeadlineMs": {
+      "web": 1161,
+      "reference": 161
+    },
+    "controlMinimumValidityRemainingMs": 144452,
+    "newAuthorityFailsClosed": true,
+    "workerAfterDenial": {
+      "controlled": true,
+      "forbidden": 0,
+      "entries": 17
+    },
+    "workerAfterRecovery": {
+      "controlled": true,
+      "forbidden": 0,
+      "entries": 17
+    },
+    "sameCookieRecovery": true,
+    "coldWorkerDoesNotResetGrace": true,
+    "freshLoginAfterRecovery": true,
+    "pkceExchanges": 16,
+    "actualStatusRequests": 32,
+    "cleanupOwned": true
+  }
+}

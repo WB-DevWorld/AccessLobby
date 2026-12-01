@@ -1,0 +1,25 @@
+{
+  "contract": "accesslobby.independent-local-image-audit-read.v1",
+  "source": "ad84a9474e74671cb464751e23993d1abb7c954e",
+  "run": 46644426520,
+  "job": 142631762557,
+  "artifact": 15489450769,
+  "archiveSha256": "a5f15aa8029f594b3339ecd13b302e2a11e727f56345beda0ffa743b868fefd8",
+  "reportSha256": "9225370e09f2b71aa9bdedc119d185a75dbf73dfa116744186a8e438d4deeb0d",
+  "all16SourceInputsMatched": true,
+  "fiveRolesMatched": true,
+  "runtimeIdentitiesMatched": true,
+  "databasesCurrentAtAuditTime": true,
+  "highCriticalCount": 0,
+  "unknownVersionCount": 0,
+  "lowerFindingsRetained": true,
+  "lowerFindingCounts": {
+    "MEDIUM": 70,
+    "LOW": 18
+  },
+  "passed": true,
+  "performsScanning": false,
+  "applicationReleaseSelected": false,
+  "hostAcceptance": false,
+  "productionReady": false
+}

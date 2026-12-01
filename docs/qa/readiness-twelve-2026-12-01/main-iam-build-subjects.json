@@ -1,0 +1,140 @@
+{
+  "contract": "accesslobby.retained-source-build-subjects.v1",
+  "source": "ad84a9474e74671cb464751e23993d1abb7c954e",
+  "subject": [
+    {
+      "name": "baseline-dependency-trees.log",
+      "digest": {
+        "sha256": "4eb89d5ca550e3d8f9739c4844fe8e9dcd24050187b96ad9ca558d9dca52a5b1"
+      }
+    },
+    {
+      "name": "baseline-deployment-dependencies.txt",
+      "digest": {
+        "sha256": "6fef252a3f5a9824e66d6efd67b61d6078a35345e9f343d1a57e7a3a82266ea4"
+      }
+    },
+    {
+      "name": "baseline-deployment-effective-pom.log",
+      "digest": {
+        "sha256": "938b5506376d2ddd364284d0c68574676e051628164012c2a7e5f44e3247a70d"
+      }
+    },
+    {
+      "name": "baseline-deployment-effective-pom.xml",
+      "digest": {
+        "sha256": "37b4c51acc6823b3e2616a4d9e768270b1b15fffaf471091953502971bfcddf7"
+      }
+    },
+    {
+      "name": "baseline-runtime-dependencies.txt",
+      "digest": {
+        "sha256": "dbe8c49c8acc040b0b5a1a5065cd5c443aee57a097f7ffce2ce0658a29131979"
+      }
+    },
+    {
+      "name": "baseline-runtime-effective-pom.log",
+      "digest": {
+        "sha256": "cf16e099ae2c05fc39cdc2be0e8eb58f1eb1290d3d40f6eec4146435efe8ad84"
+      }
+    },
+    {
+      "name": "baseline-runtime-effective-pom.xml",
+      "digest": {
+        "sha256": "edab66ef8553ecd9547fb8e886f842df08a7a68a3bdafc95934975ccd4f834c4"
+      }
+    },
+    {
+      "name": "extract-source.log",
+      "digest": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "patched-dependency-trees.log",
+      "digest": {
+        "sha256": "23bd63fd4725adecc9e1231d363d8ae10f7a3772644586eb793417855e440b21"
+      }
+    },
+    {
+      "name": "patched-deployment-dependencies.txt",
+      "digest": {
+        "sha256": "743810c24b0bac84a19495faec8a85f4408a640965f8ed3cfb4e005ad33d719d"
+      }
+    },
+    {
+      "name": "patched-deployment-effective-pom.log",
+      "digest": {
+        "sha256": "95a41efa7c785dd1c02396e586c29fd5c231b314fc64866f8f1785ab8e953bca"
+      }
+    },
+    {
+      "name": "patched-deployment-effective-pom.xml",
+      "digest": {
+        "sha256": "3519fa157171735a983f42caf7392e04a3846287bfa4c337a98e21de99b118fb"
+      }
+    },
+    {
+      "name": "patched-runtime-dependencies.txt",
+      "digest": {
+        "sha256": "66ae25c110a1d0ba1157d73195d366acc62abd86c10f68ecdd934b9e61f964b3"
+      }
+    },
+    {
+      "name": "patched-runtime-effective-pom.log",
+      "digest": {
+        "sha256": "a6e159a11504408728601e472c6ec6dc4b63ea3b35763902ffd00a0e0696b9c3"
+      }
+    },
+    {
+      "name": "patched-runtime-effective-pom.xml",
+      "digest": {
+        "sha256": "1b2530c82915cca8d31fa8555c90f9ddcad9845b1f49f9f3afe25bd1777a299f"
+      }
+    },
+    {
+      "name": "server-build-tests-enabled.log",
+      "digest": {
+        "sha256": "633d9ba5da8165953c331fa591ce2443d9352755520d2c5d10c9dc104880b747"
+      }
+    },
+    {
+      "name": "source-build.properties",
+      "digest": {
+        "sha256": "d51f2b52cde4766a4e756f3cdba0ff6bb3f01329c2816664b5d07da1d5099a52"
+      }
+    },
+    {
+      "name": "upstream-extensions.xml",
+      "digest": {
+        "sha256": "efcae43ba803e0472761209a166d0eb50e6042a1fe3ee928ed592d6d2fd8b3f2"
+      }
+    },
+    {
+      "name": "upstream-root-pom.xml",
+      "digest": {
+        "sha256": "c547dbbab3c84dd12747b98f04241879d1bbc36a2ea8f76b8369ab6e5f3e00ef"
+      }
+    },
+    {
+      "name": "wrapper-version.log",
+      "digest": {
+        "sha256": "9145151173da68d3c8efadd8f260904a35f63d302b5f7364bc719b9c1c7b4a78"
+      }
+    }
+  ],
+  "resolvedDependencies": [
+    {
+      "uri": "pkg:docker/eclipse-temurin?digest=sha256:83435ddf44f8299b65d24d1471d884fb31047559708e4013246d9159b75f4ed0&platform=linux%2Famd64",
+      "digest": {
+        "sha256": "83435ddf44f8299b65d24d1471d884fb31047559708e4013246d9159b75f4ed0"
+      }
+    }
+  ],
+  "ciSource": "ad84a9474e74671cb464751e23993d1abb7c954e",
+  "sourceRepository": "https://github.com/WB-DevWorld/AccessLobby",
+  "archiveSha256": "d8852aa3efdcc021cb88b2ff2578a95f236ddc3fec2382857d95701205da4852",
+  "rawBuildLogsPublished": false,
+  "liveChanges": false,
+  "productionReady": false
+}

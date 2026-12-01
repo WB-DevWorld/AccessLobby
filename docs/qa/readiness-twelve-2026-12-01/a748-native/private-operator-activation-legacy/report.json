@@ -1,0 +1,63 @@
+{
+  "contract": "accesslobby.reviewed-activation-native.v1",
+  "sourceSha": "a748c104923627326e1e9abc548a85e60e046e14",
+  "profile": "legacy",
+  "passed": true,
+  "checks": {
+    "actualImmutableImageAndCompiledWorkerPins": true,
+    "nativeEngineAndConstructorRecordsWithRealDns": true,
+    "readOnlyPreflightAndShortBorrowedRefusalBeforeWrites": true,
+    "wrongHelperRefusedBeforePrivateActivation": true,
+    "realDefaultWorkerDnsIamReadbackAndAtomicRegistryCommit": true,
+    "temporaryClientAndOwnedAdminSessionEnded": true,
+    "priorSuccessDoesNotRepeatPrivateWorker": true,
+    "generationChangedAuthorityRefusesWithoutRegistryActivation": true,
+    "nativeSixtySecondMasterRefreshAndLogoutDenial": true
+  },
+  "observations": {
+    "postgresqlVersion": "17.11",
+    "nativeAdminTokenShape": {
+      "unsignedShapeOnly": true,
+      "subjectPresent": true,
+      "sessionPresent": true,
+      "issuerMatchesFixture": true
+    },
+    "adminTokenFixture": {
+      "ownedFixtureOnly": true,
+      "fullNativeAdminAccessTokensRequested": true,
+      "standardBasicSubjectMapperAttached": true,
+      "liveConfigurationChanged": false
+    },
+    "masterAccessTokenLifetimeSeconds": 60,
+    "scopedCredentialLifespanSeconds": 90,
+    "scopedCredentialRefreshEnabled": false,
+    "refreshTokenSignatureClaimedVerified": false
+  },
+  "constructorAuthorityReviewFixtures": true,
+  "independentBrowserReviewTested": false,
+  "realSystemDnsUsed": true,
+  "injectedTokenValidatorOrDnsResolver": false,
+  "runtimeProfile": "isolated_development_iam_private_docker_network_api_postgresql17",
+  "liveChanges": false,
+  "productionReady": false,
+  "cleanup": {
+    "passed": true,
+    "failures": [],
+    "inputImagesModifiedOrRemoved": false
+  },
+  "diagnostics": {
+    "operation": "network_ls",
+    "httpStatus": 200,
+    "childStatus": 0,
+    "childPhase": null,
+    "childError": null,
+    "childHttpStatus": null
+  },
+  "startedAt": "2026-12-01T11:51:38.089Z",
+  "runtimeImages": {
+    "api": "ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada",
+    "iam": "ghcr.io/wb-devworld/accesslobby-iam@sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+    "postgres": "postgres:17.11"
+  },
+  "finishedAt": "2026-12-01T11:52:52.267Z"
+}

@@ -1,0 +1,67 @@
+{
+  "contract": "accesslobby.independent-private-tool-read.v1",
+  "run": 46638003934,
+  "source": "54b9ecba4c1ffb833a864028c232557065a0404f",
+  "archivesHashRead": 5,
+  "records": [
+    {
+      "artifactId": 15484385479,
+      "name": "private-operator-activation-selected",
+      "archiveSha256": "28b7a3362714a63e6d82bf8859f5bca3acb499cb43f97de2705fc3308fcc5f96",
+      "reportSha256": "c9a2a25cc7b0ea76b716c3537706b1ccbfe5dbeab895c12ebef3c0f75ca4307c",
+      "contract": "accesslobby.reviewed-activation-native.v1",
+      "profile": "selected",
+      "passed": true,
+      "cleanupPassed": true,
+      "sourceSha": "54b9ecba4c1ffb833a864028c232557065a0404f"
+    },
+    {
+      "artifactId": 15484250214,
+      "name": "private-operator-offhost-inspection",
+      "archiveSha256": "07467f7506e1bbb363a808d1f2347367e6204e135a9537f4f268643300444126",
+      "reportSha256": "204fb508bbcbcf8f6c67117f6a89ceefb34207d1ac130ea642b31392df626dc4",
+      "contract": "accesslobby.offhost-inspection-fixture.v1",
+      "profile": null,
+      "passed": true,
+      "cleanupPassed": true,
+      "sourceSha": "54b9ecba4c1ffb833a864028c232557065a0404f"
+    },
+    {
+      "artifactId": 15484150923,
+      "name": "private-operator-recovery-legacy",
+      "archiveSha256": "e5a7d752df9f1dbaecb925b58039573873455d3e8978d86f72cae6e075879d02",
+      "reportSha256": "ca92dfc60c7a98120954ab3a9288bc5cb7d098d007e343fb1fbe4022ef28a7fb",
+      "contract": "accesslobby.fixture-recovery-email-native.v1",
+      "profile": "legacy",
+      "passed": true,
+      "cleanupPassed": true,
+      "sourceSha": "54b9ecba4c1ffb833a864028c232557065a0404f"
+    },
+    {
+      "artifactId": 15484031139,
+      "name": "private-operator-recovery-selected",
+      "archiveSha256": "def4d538a3c3ed91ff1787c1d70c899b97d9340effa1d5c518d0daf9190cde7d",
+      "reportSha256": "73f1c5c7bd6f819429f6203b39ee209501759202a767297bae3fafb4eabcb86a",
+      "contract": "accesslobby.fixture-recovery-email-native.v1",
+      "profile": "selected",
+      "passed": true,
+      "cleanupPassed": true,
+      "sourceSha": "54b9ecba4c1ffb833a864028c232557065a0404f"
+    },
+    {
+      "artifactId": 15481558399,
+      "name": "private-operator-activation-legacy",
+      "archiveSha256": "8759033411e5d3e67393e37cd6ad0c8af88f41a5e31b3c964b79bd036f6c04c8",
+      "reportSha256": "26096f409346e71aaf958c81245e8349877122d3a593f82354960d1ff3c3e300",
+      "contract": "accesslobby.reviewed-activation-native.v1",
+      "profile": "legacy",
+      "passed": true,
+      "cleanupPassed": true,
+      "sourceSha": "54b9ecba4c1ffb833a864028c232557065a0404f"
+    }
+  ],
+  "realExistingProviderTested": false,
+  "liveMailDeliveryTested": false,
+  "liveChanges": false,
+  "productionReady": false
+}

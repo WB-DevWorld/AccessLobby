@@ -1,0 +1,206 @@
+{
+  "contract": "accesslobby.thirteen-publication-verification.v1",
+  "source": "ad84a9474e74671cb464751e23993d1abb7c954e",
+  "sourceTree": "c802c8164c91e83258d8d82d903720baa9e87fb2",
+  "actualSevenArchivesHashRead": true,
+  "records": [
+    {
+      "artifact": 15488298295,
+      "role": "published-five-image-audit",
+      "archiveSha256": "9e0b1c75f60e4c23a1c27e1a736f372870bcfc674c8b5a3c5076329d8eb4497f",
+      "reportSha256": "d5d78632fb8b2d9fafb957002518cd15206aca16db75b2c337645361787ff6bc"
+    },
+    {
+      "artifact": 15489450769,
+      "role": "main-local-five-image-audit",
+      "archiveSha256": "a5f15aa8029f594b3339ecd13b302e2a11e727f56345beda0ffa743b868fefd8",
+      "reportSha256": "9225370e09f2b71aa9bdedc119d185a75dbf73dfa116744186a8e438d4deeb0d"
+    },
+    {
+      "id": 15488145361,
+      "name": "accesslobby-iam-inputs-iam-image",
+      "archiveSha256": "b20c8d9b1a6b87e0c49aec8caab85efbd3cb5133f86e21a4160d4f04dccc57ba"
+    },
+    {
+      "id": 15487234009,
+      "name": "accesslobby-iam-source-build-publication-1",
+      "archiveSha256": "d8852aa3efdcc021cb88b2ff2578a95f236ddc3fec2382857d95701205da4852"
+    },
+    {
+      "id": 15487089114,
+      "name": "accesslobby-iam-publication-1",
+      "archiveSha256": "bcbfb5d76b5f4fae4a2cdcc64c4a6491d08252dd7e778afb4809bfe2d0e5e937"
+    },
+    {
+      "artifact": 15488141272,
+      "name": "accesslobby-iam-database-recovery",
+      "archiveSha256": "c6a2ad039c94e43ad1641c0362d911880a887c4cb146459a7cd679da8cf8354a"
+    },
+    {
+      "artifact": 15487112423,
+      "name": "accesslobby-private-iam-console",
+      "archiveSha256": "2538401c87c7477b6357986ade1e768f4e47f5e2cfcabd119e8fc1196b560f5d"
+    }
+  ],
+  "all16SourceInputsMatched": true,
+  "separateIamPublisherIndependentlyReviewed": true,
+  "fiveActualPublishedReferencesMatchedPublisherOutputs": true,
+  "publishedRuntimeConfigIdentitiesIndependentlyMatched": true,
+  "lowerFindingsRetained": true,
+  "lowerFindingCounts": {
+    "MEDIUM": 70,
+    "LOW": 18
+  },
+  "publishedAuditPassed": true,
+  "localAuditPassed": true,
+  "nativeRecoveryPassed": true,
+  "privateConsolePassed": true,
+  "packageQualified": true,
+  "images": [
+    {
+      "imageId": "sha256:79c4e16255fe4d79830da3ab3fb45a673f5ea5df4c2ca4488ac90f9bf7bdb311",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-api:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:0b59e3b3c7291144cd620e76432218070c7412ee3bea22e9701bf4cacb82b0a4",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:79c4e16255fe4d79830da3ab3fb45a673f5ea5df4c2ca4488ac90f9bf7bdb311"
+      },
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:5f2e1c4da4c8341130c3d3c88acfef98cddb324bc7bd32c82b0dea7443a844bb",
+      "role": "api",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:79c4e16255fe4d79830da3ab3fb45a673f5ea5df4c2ca4488ac90f9bf7bdb311",
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true,
+      "runtime": {
+        "imageId": "sha256:79c4e16255fe4d79830da3ab3fb45a673f5ea5df4c2ca4488ac90f9bf7bdb311",
+        "name": "node",
+        "network": "none",
+        "readOnly": true,
+        "version": "24.22.3"
+      }
+    },
+    {
+      "imageId": "sha256:b4e90544f40d1bc50ab4a22d79de817d930f997bb098193c1b4a4e9075514b33",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-web:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:068a9576762440e93f5aebe08f861b623dd1b7f689e96e2c859fb87dc9526b11",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:b4e90544f40d1bc50ab4a22d79de817d930f997bb098193c1b4a4e9075514b33"
+      },
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:b675aefd9917daa475af63f7688d2428d108fd494743e365d6845efd5640101f",
+      "role": "web",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:b4e90544f40d1bc50ab4a22d79de817d930f997bb098193c1b4a4e9075514b33",
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true,
+      "runtime": {
+        "imageId": "sha256:b4e90544f40d1bc50ab4a22d79de817d930f997bb098193c1b4a4e9075514b33",
+        "name": "node",
+        "network": "none",
+        "readOnly": true,
+        "version": "24.22.3"
+      }
+    },
+    {
+      "imageId": "sha256:e3235fe1ac158b9031f433434b29848d68c3e2d091682c29f2ae4e371fa58c04",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-iam:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:494a48bfa3d5cf0dcd28ec4f022525ce66622978203e65052814cb2ccbcfad84",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:e3235fe1ac158b9031f433434b29848d68c3e2d091682c29f2ae4e371fa58c04"
+      },
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:afa9ec1b9e16cba8116c00ebc602d5ae1d6346f8fcf79f83a358c6646c3e9412",
+      "role": "iam",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:e3235fe1ac158b9031f433434b29848d68c3e2d091682c29f2ae4e371fa58c04",
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true,
+      "runtime": {
+        "archiveRuntimeProof": {
+          "charset": "UTF-8",
+          "contract": "accesslobby.owned-jre-core.v1",
+          "defaultCaCount": 117,
+          "defaultCaSha256": "868c92b50f99bcb97b1b84b87850a69623264972b3e18e868646a894535980a5",
+          "distrustedRootsAbsent": true,
+          "passed": true,
+          "rsaAesHmacRoundTrip": true,
+          "runtime": "21.0.13.1+2-LTS",
+          "scope": "separate local component JVM; no server TLS, SMTP or running Keycloak acceptance",
+          "tls12And13Available": true,
+          "vendor": "Eclipse Adoptium"
+        },
+        "imageId": "sha256:e3235fe1ac158b9031f433434b29848d68c3e2d091682c29f2ae4e371fa58c04",
+        "name": "java",
+        "network": "none",
+        "readOnly": true,
+        "scope": "actual immutable-image separate JVM; engine/native/TLS/SMTP gates remain required",
+        "vendor": "Eclipse Adoptium",
+        "version": "21.0.13.1+2-LTS"
+      }
+    },
+    {
+      "imageId": "sha256:ced3a4856ca063106cb59ca710f64e875859ac3e1d860c844745627a5ab07fd4",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-iam-gateway:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:6e78063c21e87af462c176f5e78c49d9275ba10246a3cdc241521d6022da9d66",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:ced3a4856ca063106cb59ca710f64e875859ac3e1d860c844745627a5ab07fd4"
+      },
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:b7852e03cb81d7a732bf24fdee5c4cacddf174d84c88364b9e4fada2d8d4daa6",
+      "role": "iam-gateway",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:ced3a4856ca063106cb59ca710f64e875859ac3e1d860c844745627a5ab07fd4",
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true,
+      "runtime": {
+        "imageId": "sha256:ced3a4856ca063106cb59ca710f64e875859ac3e1d860c844745627a5ab07fd4",
+        "name": "nginx",
+        "network": "none",
+        "readOnly": true,
+        "version": "1.31.10"
+      }
+    },
+    {
+      "imageId": "sha256:8cc4379a9eddba7139e809276a6d5d46c0ab88e31912da9b50223dc55ae165d6",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-reference-consumer:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:1cec2898263ec436055dd88df1cbca413e0135fe79380355753d7d3dcb5bb441",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:8cc4379a9eddba7139e809276a6d5d46c0ab88e31912da9b50223dc55ae165d6"
+      },
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:98d4528d638f46ad70598063438b6d05ac07ae0ec64a6e61863c306e41bf712d",
+      "role": "reference-consumer",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:8cc4379a9eddba7139e809276a6d5d46c0ab88e31912da9b50223dc55ae165d6",
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true,
+      "runtime": {
+        "imageId": "sha256:8cc4379a9eddba7139e809276a6d5d46c0ab88e31912da9b50223dc55ae165d6",
+        "name": "node",
+        "network": "none",
+        "readOnly": true,
+        "version": "24.22.3"
+      }
+    }
+  ],
+  "readerPerformsScanning": false,
+  "olderFixedReadersRerun": false,
+  "applicationReleaseSelected": false,
+  "liveChanges": false,
+  "productionReady": false
+}

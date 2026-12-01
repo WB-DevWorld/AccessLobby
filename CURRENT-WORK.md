@@ -1,3 +1,38 @@
+## Thirteen readiness corrections qualified — 1 December 2026
+
+PR104 is merged as `ad84a9474e74671cb464751e23993d1abb7c954e`.
+Qualified head `a748c104923627326e1e9abc548a85e60e046e14` and merged main
+have the same `c802c8164c91e83258d8d82d903720baa9e87fb2` tree. All 20 required
+head and exact-main source jobs, plus all 3 publication jobs, passed. The
+[qualified package](docs/releases/readiness-thirteen-qualified-2026-12-01.json)
+records five immutable published image identities. Seven archives were
+independently hash-read; all 16 audit inputs, 20 IAM build subjects, 118 locked
+input receipts and 125 build-context identities match. Both audits have complete
+coverage, zero unknown versions and zero HIGH/CRITICAL findings. The 70 MEDIUM
+and 18 LOW findings are retained.
+
+The [round record](docs/qa/readiness-twelve-2026-12-01/README.md) covers thirteen
+actual corrections to identity/invitation transactions, deliberate login/native
+forms, token redirects, concurrent consumer logout, health/SMTP monitoring,
+backup recipient/retention parsing and archive/link containment. Local results
+are 920 passing tests and one Docker-only skip, typecheck/build, 15 production UI
+groups and the full 9-group joined receipt fixture with unchanged 30/60/90-second
+limits. Actual GitHub Docker/native jobs passed separately. Five scoped code
+reviews and later evidence reviews are recorded. The original obsolete-cookie
+CI assertion and its reviewed correction are preserved.
+
+The [53-file tool inventory](docs/releases/readiness-thirteen-operator-tools-2026-12-01.json)
+binds exact qualified source bytes. R6.07 passes source and published-artifact
+scope; this is no application rollout or host installation. Prior 48765 and
+older selected packages remain held for the subsequent reproduced corrections.
+
+[Batch 07](docs/production-readiness/cursor-batch-07.md) supplies twelve protected
+continuation steps. Cursor alone serializes live work. Committed `f724ec3` remains
+BLOCKED before SMTP: no new test configuration, operation ID, private live outbox,
+message, installed event-policy read or failed login exists. The approved test
+destination is preserved privately. Production remains NO_GO. No coordinator
+live image, pin, SMTP, policy, owner grant or WordPress state changed.
+
 ## Monitoring test blocked before SMTP — 1 December 2026
 
 Cursor report `f724ec32e28440e37e8ca1da9c28f5652c4a3d08` on the preserved

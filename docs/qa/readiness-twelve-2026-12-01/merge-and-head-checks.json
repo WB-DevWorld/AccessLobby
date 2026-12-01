@@ -1,0 +1,386 @@
+{
+  "contract": "accesslobby.exact-merge-head-checks.v1",
+  "head": "a748c104923627326e1e9abc548a85e60e046e14",
+  "main": "ad84a9474e74671cb464751e23993d1abb7c954e",
+  "tree": "c802c8164c91e83258d8d82d903720baa9e87fb2",
+  "prChecks": [
+    {
+      "id": 142617516384,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617516188,
+      "name": "iam-smoke",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515850,
+      "name": "WP 6.9.12 PHP 8.3 Woo none default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515837,
+      "name": "WP 7.1.1 PHP 8.4 Woo 11.1.1 kadence SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515818,
+      "name": "native-operator (activation, selected, ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e908472...",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515773,
+      "name": "Representative HTTPS fixture",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515769,
+      "name": "PHP 8.5 protocol and package",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515753,
+      "name": "PHP 8.4 protocol and package",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515732,
+      "name": "offhost-inspection",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515714,
+      "name": "WP 7.1.5 PHP 8.3 Woo 11.3.1 default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515650,
+      "name": "report-boundary",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515608,
+      "name": "WP 7.1.4 PHP 8.4 Woo 11.2.1 default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515602,
+      "name": "native-operator (recovery, legacy, ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f...",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515572,
+      "name": "WP 7.1.5 PHP 8.4 Woo 11.3.1 default SSO",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515570,
+      "name": "private-iam-console",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515545,
+      "name": "native-operator (recovery, selected, ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e9084725f...",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515539,
+      "name": "PHP 8.3 protocol and package",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515117,
+      "name": "iam-theme",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515095,
+      "name": "native-operator (activation, legacy, ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe269830...",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617515094,
+      "name": "Windows installable ZIP",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142617490030,
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "mainRuns": [
+    {
+      "id": 46644426465,
+      "name": "Private operator tools",
+      "status": "completed",
+      "conclusion": "success",
+      "head": "ad84a9474e74671cb464751e23993d1abb7c954e",
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 142631762311,
+          "name": "report-boundary",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:04Z",
+          "completed_at": "2026-12-01T12:16:09Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426465/job/142631762311",
+          "activeSteps": []
+        },
+        {
+          "id": 142631762641,
+          "name": "native-operator (recovery, legacy, ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f...",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:17:56Z",
+          "completed_at": "2026-12-01T12:19:34Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426465/job/142631762641",
+          "activeSteps": []
+        },
+        {
+          "id": 142631762724,
+          "name": "native-operator (recovery, selected, ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e9084725f...",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:18:11Z",
+          "completed_at": "2026-12-01T12:19:48Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426465/job/142631762724",
+          "activeSteps": []
+        },
+        {
+          "id": 142631762915,
+          "name": "native-operator (activation, selected, ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e908472...",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:06Z",
+          "completed_at": "2026-12-01T12:17:54Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426465/job/142631762915",
+          "activeSteps": []
+        },
+        {
+          "id": 142631762969,
+          "name": "offhost-inspection",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:05Z",
+          "completed_at": "2026-12-01T12:16:13Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426465/job/142631762969",
+          "activeSteps": []
+        },
+        {
+          "id": 142631763123,
+          "name": "native-operator (activation, legacy, ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe269830...",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:05Z",
+          "completed_at": "2026-12-01T12:18:09Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426465/job/142631763123",
+          "activeSteps": []
+        }
+      ]
+    },
+    {
+      "id": 46644426490,
+      "name": "WordPress connector",
+      "status": "completed",
+      "conclusion": "success",
+      "head": "ad84a9474e74671cb464751e23993d1abb7c954e",
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 142631761917,
+          "name": "Representative HTTPS fixture",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:05Z",
+          "completed_at": "2026-12-01T12:19:28Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426490/job/142631761917",
+          "activeSteps": []
+        },
+        {
+          "id": 142631762314,
+          "name": "WP 7.1.1 PHP 8.4 Woo 11.1.1 kadence SSO",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:05Z",
+          "completed_at": "2026-12-01T12:20:44Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426490/job/142631762314",
+          "activeSteps": []
+        },
+        {
+          "id": 142631762382,
+          "name": "Windows installable ZIP",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:05Z",
+          "completed_at": "2026-12-01T12:16:17Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426490/job/142631762382",
+          "activeSteps": []
+        },
+        {
+          "id": 142631762413,
+          "name": "WP 6.9.12 PHP 8.3 Woo none default SSO",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:05Z",
+          "completed_at": "2026-12-01T12:19:10Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426490/job/142631762413",
+          "activeSteps": []
+        },
+        {
+          "id": 142631762473,
+          "name": "PHP 8.4 protocol and package",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:05Z",
+          "completed_at": "2026-12-01T12:16:34Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426490/job/142631762473",
+          "activeSteps": []
+        },
+        {
+          "id": 142631762536,
+          "name": "PHP 8.3 protocol and package",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:05Z",
+          "completed_at": "2026-12-01T12:16:37Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426490/job/142631762536",
+          "activeSteps": []
+        },
+        {
+          "id": 142631762561,
+          "name": "WP 7.1.5 PHP 8.4 Woo 11.3.1 default SSO",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:05Z",
+          "completed_at": "2026-12-01T12:22:36Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426490/job/142631762561",
+          "activeSteps": []
+        },
+        {
+          "id": 142631762639,
+          "name": "PHP 8.5 protocol and package",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:05Z",
+          "completed_at": "2026-12-01T12:16:28Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426490/job/142631762639",
+          "activeSteps": []
+        },
+        {
+          "id": 142631762667,
+          "name": "WP 7.1.4 PHP 8.4 Woo 11.2.1 default SSO",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:04Z",
+          "completed_at": "2026-12-01T12:20:35Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426490/job/142631762667",
+          "activeSteps": []
+        },
+        {
+          "id": 142631762760,
+          "name": "WP 7.1.5 PHP 8.3 Woo 11.3.1 default SSO",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:04Z",
+          "completed_at": "2026-12-01T12:22:12Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426490/job/142631762760",
+          "activeSteps": []
+        }
+      ]
+    },
+    {
+      "id": 46644426503,
+      "name": "Keycloak theme",
+      "status": "completed",
+      "conclusion": "success",
+      "head": "ad84a9474e74671cb464751e23993d1abb7c954e",
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 142631762385,
+          "name": "iam-theme",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:05Z",
+          "completed_at": "2026-12-01T12:24:23Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426503/job/142631762385",
+          "activeSteps": []
+        }
+      ]
+    },
+    {
+      "id": 46644426520,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "head": "ad84a9474e74671cb464751e23993d1abb7c954e",
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 142631762557,
+          "name": "verify",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:05Z",
+          "completed_at": "2026-12-01T12:41:36Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426520/job/142631762557",
+          "activeSteps": []
+        },
+        {
+          "id": 142631763068,
+          "name": "private-iam-console",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:05Z",
+          "completed_at": "2026-12-01T12:23:13Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426520/job/142631763068",
+          "activeSteps": []
+        },
+        {
+          "id": 142631763231,
+          "name": "iam-smoke",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T12:16:05Z",
+          "completed_at": "2026-12-01T12:33:13Z",
+          "html_url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/46644426520/job/142631763231",
+          "activeSteps": []
+        }
+      ]
+    }
+  ],
+  "qualifiedTreeEqual": true,
+  "headActionsJobsPassed": 20,
+  "externalSecurityPassed": true,
+  "mainQualified": true,
+  "publicationQualified": true,
+  "liveChanges": false,
+  "productionReady": false,
+  "mainJobsPassed": 20,
+  "publisherJobsPassed": 3,
+  "publicationEvidence": "docs/qa/readiness-twelve-2026-12-01/main-publication-verification.json"
+}
