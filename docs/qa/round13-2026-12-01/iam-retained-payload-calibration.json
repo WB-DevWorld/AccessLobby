@@ -1,0 +1,14 @@
+{
+  "contract": "accesslobby.round13-retained-iam-payload-calibration.v1",
+  "passed": true,
+  "source": "ad84a9474e74671cb464751e23993d1abb7c954e",
+  "originalReceiptsMatched": 118,
+  "contextIdentitiesMatched": 125,
+  "unchangedGenerationPoliciesMatched": 9,
+  "all9RetainedBuildStageExitsZero": true,
+  "retainedPublicationManifestPassedActualHelper": true,
+  "actualThreeArchivesHashRead": false,
+  "githubRunMetadataReverified": false,
+  "sourceBuildSubjectBytesReverified": false,
+  "calibrationLimit": "Old ZIPs are unavailable; retained actual payloads only. No new qualification claimed."
+}

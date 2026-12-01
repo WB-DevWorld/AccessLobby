@@ -1,0 +1,115 @@
+{
+  "contract": "accesslobby.round13-initial-image-audit-failure.v1",
+  "pr": 106,
+  "qualified": false,
+  "head": "9eb0a4fa29087d32457ca105a5c3c83647a82291",
+  "tree": "0f08664939897d3e123d209b7ac5f72458551760",
+  "reportedPrMergeSource": "fed659ef82dc247e7ba16867a5a379e14faa666d",
+  "run": 46687335422,
+  "job": 142784856954,
+  "record": {
+    "artifactId": 15510569552,
+    "runId": 46687335422,
+    "name": "accesslobby-container-image-audit",
+    "role": "failed-head-local-five-image-audit",
+    "source": "9eb0a4fa29087d32457ca105a5c3c83647a82291",
+    "sourceTree": "0f08664939897d3e123d209b7ac5f72458551760",
+    "bytes": 13006,
+    "archiveSha256": "df36ffc906a0cab6844f561450b9116b30b160972bc8b5bdbc95e64d724bc7dd",
+    "memberSha256": {
+      "report.json": "242a7ba4680e941d27cf3f41d3d80ecdc6fc7894e983c78213373c5d4bb489dd"
+    }
+  },
+  "reportedReason": [
+    "high_critical_vulnerability"
+  ],
+  "database": {
+    "downloadedAt": "2026-12-01T16:30:12.993087+00:00",
+    "nextUpdate": "2026-12-02T13:06:31.321709+00:00",
+    "schema": 2,
+    "sha256": "f906254b7daab3532bec3925489345132de78718967d7e5dd98093d0a9ed0f21",
+    "updatedAt": "2026-12-01T13:06:31.321709+00:00"
+  },
+  "highCriticalFindings": [
+    {
+      "role": "api",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    },
+    {
+      "role": "api",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    },
+    {
+      "role": "web",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    },
+    {
+      "role": "web",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    },
+    {
+      "role": "iam-gateway",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r1",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    },
+    {
+      "role": "iam-gateway",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r1",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    },
+    {
+      "role": "reference-consumer",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    },
+    {
+      "role": "reference-consumer",
+      "fixedVersion": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124709",
+      "severity": "HIGH"
+    }
+  ],
+  "originalFailurePreserved": true,
+  "sourceCorrectionPending": true,
+  "scanThresholdOrCoverageWeakened": false,
+  "applicationReleaseSelected": false,
+  "liveChanges": false,
+  "productionReady": false,
+  "reportedPrMergeSourceTreeVerified": true,
+  "reportedPrMergeParentsVerified": true
+}

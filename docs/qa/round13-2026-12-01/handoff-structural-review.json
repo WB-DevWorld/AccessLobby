@@ -1,0 +1,27 @@
+{
+  "contract": "accesslobby.round13-handoff-structural-review.v1",
+  "sourceHead": "9eb0a4fa29087d32457ca105a5c3c83647a82291",
+  "sourceTree": "0f08664939897d3e123d209b7ac5f72458551760",
+  "reviewer": "round13_06_operations",
+  "activeInterval": {
+    "start": "2026-12-01T16:20:47Z",
+    "end": "2026-12-01T16:21:43Z",
+    "seconds": 56
+  },
+  "mode": "finite offline draft review, no execution or network",
+  "reviewedPreservedBoundaries": [
+    "All68prior contradiction cases remain structurally present",
+    "Historical00f runtime, earlier tool inventories and60 task definitions are preserved",
+    "Committedf724pre-SMTP boundary and shared clock controls are preserved",
+    "Classic image/config and containerd runtime-child identity mappings follow the current publisher"
+  ],
+  "findingsAndResolution": [
+    {"finding": "Positive plugin file count did not require all50 payload files", "resolution": "Bind exactly50files"},
+    {"finding": "Actual eight archives was only a boolean", "resolution": "Require8distinct source/run-bound artifact rows with exact role set, positive bytes, archive and member SHA256 identities"},
+    {"finding": "Runtime platform was not bound", "resolution": "Requirelinux/amd64and refuse a mutated platform"},
+    {"finding": "Cursor prompt path alone did not bind its final source references", "resolution": "Require exact final head/main/tree, package/inventory paths and plugin package hash in the sanitized prompt"}
+  ],
+  "finalCheckpointExecutionClaimedByThisReview": false,
+  "newRuntimeCorrectionCountChanged": false,
+  "liveChanges": false
+}

@@ -1,0 +1,10 @@
+{
+  "contract": "accesslobby.round13-escaped-source-before.v1",
+  "source": "2afcf98d7b43bbc2ce99015912ca5e842bdc92bc",
+  "observations": {
+    "gateway": "ACCEPTED_BY_PREVIOUS_PHYSICAL_LINE_VALIDATOR",
+    "node": "ACCEPTED_BY_PREVIOUS_PHYSICAL_LINE_VALIDATOR"
+  },
+  "actualDockerBuildPerformed": false,
+  "liveChanges": false
+}

@@ -1,3 +1,27 @@
+## Twelve work lanes / Cursor13 — final source qualification pending
+
+PR106head `2795be81c28a62c8c39436eedbf24271e3d93a3e`, tree
+`66ca1d620444fd6dfff90902dac381110f4c3471`, contains12material corrections
+in10of12covered source lanes; organization andPWAcontrols verify unchanged.
+The complete local core aggregate is957checks, including223current infra tests.
+Original WordPress failures,8HIGH image findings, the pre-scan gateway-rule
+failure and the successful unchanged Maven429retry are preserved. Reviewed
+source-form checks now cover all4runtimeDockerfiles/16hashes and36escaped
+instruction/directive/BOM refusals. No runtime/severity/coverage gate is waived.
+
+Fresh exact-head14jobs, main integration,3publishers and8actual main archive
+reads are pending. R6.07 is IN_PROGRESS at this draft checkpoint. Earlierad84
+qualification is historical and held for the newly reproduced defects. No new
+source/pin/tool/plugin installation is selected. The pending
+[tool inventory](docs/releases/round13-operator-tools-2026-12-01.json) and
+[round evidence](docs/qa/round13-2026-12-01/README.md) preserve scope.
+
+Cursor is agent13for serialized protected work. Its final prompt will bind the
+actual qualified source/artifacts before dependent installation/testing. Current
+committedf724still records BLOCKED beforeSMTP, no message/outbox/operationID,
+no native policy read or failed login. Independent route/baseline work retains
+the standing authorization. Production remainsNO_GO. No coordinator live change.
+
 ## Thirteen readiness corrections qualified — 1 December 2026
 
 PR104 is merged as `ad84a9474e74671cb464751e23993d1abb7c954e`.

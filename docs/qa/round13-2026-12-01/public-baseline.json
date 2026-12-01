@@ -1,0 +1,39 @@
+{
+  "contract": "accesslobby.public-baseline.v1",
+  "observations": [
+    {
+      "role": "web",
+      "observedAtUtc": "2026-12-01T16:15:45Z",
+      "httpStatus": 200
+    },
+    {
+      "role": "issuer-discovery",
+      "observedAtUtc": "2026-12-01T16:16:00Z",
+      "httpStatus": 200,
+      "issuer": "https://iam.accesslobby.realjanelove.com/realms/accesslobby-first-party"
+    },
+    {
+      "role": "api-live",
+      "path": "/health/live",
+      "observedAtUtc": "2026-12-01T16:18:09Z",
+      "httpStatus": 200,
+      "status": "ok",
+      "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+    },
+    {
+      "role": "api-ready",
+      "path": "/health/ready",
+      "observedAtUtc": "2026-12-01T16:18:14Z",
+      "httpStatus": 200,
+      "status": "ready",
+      "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588"
+    }
+  ],
+  "privateRuntimePinsObserved": false,
+  "privateEngineObserved": false,
+  "sshRetested": false,
+  "smtpAttempted": false,
+  "liveChanges": false,
+  "productionReady": false,
+  "initialRouteCorrection": "Initial /live and /ready requests used the wrong paths; code declares /health/live and /health/ready. Those HTTPError responses were not treated as an application outage."
+}

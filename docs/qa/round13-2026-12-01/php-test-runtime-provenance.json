@@ -1,0 +1,92 @@
+{
+  "source": "Official Debian trixie HTTPS and signed InRelease",
+  "releaseSignatureVerified": true,
+  "signatureBootstrap": "checksum-verified official Debian gpgv and keyring packages acquired via HTTPS before final signature verification",
+  "packageIndexSha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412",
+  "packages": [
+    {
+      "Package": "libargon2-1",
+      "Version": "0~20190702+dfsg-4+b2",
+      "Filename": "pool/main/a/argon2/libargon2-1_0~20190702+dfsg-4+b2_amd64.deb",
+      "Size": "21432",
+      "SHA256": "a54a6640be69c29c1e43b14ee464484a6f20e33fe73200c02949cfeb03228547"
+    },
+    {
+      "Package": "debian-archive-keyring",
+      "Version": "2025.1",
+      "Filename": "pool/main/d/debian-archive-keyring/debian-archive-keyring_2025.1_all.deb",
+      "Size": "179244",
+      "SHA256": "9ea7778e443144ca490668737a8ab22dd3e748bb99e805e22ec055abeb3c7fac"
+    },
+    {
+      "Package": "gpgv",
+      "Version": "2.4.7-21+deb13u1+b5",
+      "Filename": "pool/main/g/gnupg2/gpgv_2.4.7-21+deb13u1+b5_amd64.deb",
+      "Size": "241100",
+      "SHA256": "104e4c57b98f0b883aa94c68fbe7ec7b48bcdec7c0f9dedf2a51a5054aaeb5ae"
+    },
+    {
+      "Package": "libedit2",
+      "Version": "3.1-20250104-1",
+      "Filename": "pool/main/libe/libedit/libedit2_3.1-20250104-1_amd64.deb",
+      "Size": "93832",
+      "SHA256": "b002ea172b9c1e34a67bc497c523c67bb74c3f0a4e98113cb083990a1f1d3bfe"
+    },
+    {
+      "Package": "libgcrypt20",
+      "Version": "1.11.0-7+deb13u1",
+      "Filename": "pool/main/libg/libgcrypt20/libgcrypt20_1.11.0-7+deb13u1_amd64.deb",
+      "Size": "843104",
+      "SHA256": "f0eb41f8cb40896e0822e9ab65611e8383c12b721c76c54764f744abb4a8c247"
+    },
+    {
+      "Package": "libgpg-error0",
+      "Version": "1.51-4",
+      "Filename": "pool/main/libg/libgpg-error/libgpg-error0_1.51-4_amd64.deb",
+      "Size": "82108",
+      "SHA256": "22b95570fd41c113ef6f5651563b4d748292844baab1278a46eb940c1dec2322"
+    },
+    {
+      "Package": "libsodium23",
+      "Version": "1.0.18-1+deb13u1",
+      "Filename": "pool/main/libs/libsodium/libsodium23_1.0.18-1+deb13u1_amd64.deb",
+      "Size": "165028",
+      "SHA256": "9ff9d97bb7ce3aee7f6e6ec3a785cdbe237454a7b9fd84728121bc4ef2bebebe"
+    },
+    {
+      "Package": "php8.4-cli",
+      "Version": "8.4.27-1~deb13u1",
+      "Filename": "pool/main/p/php8.4/php8.4-cli_8.4.27-1~deb13u1_amd64.deb",
+      "Size": "1875436",
+      "SHA256": "111191e9eec53db65198f9a38a15dcbd498935be88e2fa83336ba142fd5ae152"
+    },
+    {
+      "Package": "php8.4-common",
+      "Version": "8.4.27-1~deb13u1",
+      "Filename": "pool/main/p/php8.4/php8.4-common_8.4.27-1~deb13u1_amd64.deb",
+      "Size": "786664",
+      "SHA256": "9372e2b0028228180445829467773058dc6f13b64e066ca00d9f4107bbceef7a"
+    },
+    {
+      "Package": "php8.4-mbstring",
+      "Version": "8.4.27-1~deb13u1",
+      "Filename": "pool/main/p/php8.4/php8.4-mbstring_8.4.27-1~deb13u1_amd64.deb",
+      "Size": "452996",
+      "SHA256": "ebe36dbe6fece74c0adf3924a653d2b9da087c1af9380dfb5cd8309e7b405a4f"
+    },
+    {
+      "Package": "php8.4-opcache",
+      "Version": "8.4.27-1~deb13u1",
+      "Filename": "pool/main/p/php8.4/php8.4-opcache_8.4.27-1~deb13u1_amd64.deb",
+      "Size": "471932",
+      "SHA256": "c8fa3bd0c00371ed0e25d0e4a9a291b7dc77632e7c0d86d869d40f6f2ceb366c"
+    },
+    {
+      "Package": "php8.4-xml",
+      "Version": "8.4.27-1~deb13u1",
+      "Filename": "pool/main/p/php8.4/php8.4-xml_8.4.27-1~deb13u1_amd64.deb",
+      "Size": "583524",
+      "SHA256": "30881dae5aa248d173dcde04dfdc95fdb18ae0735fbcc76e2baef459df21eac6"
+    }
+  ]
+}

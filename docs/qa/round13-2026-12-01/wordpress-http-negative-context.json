@@ -1,0 +1,127 @@
+{
+  "contract": "accesslobby.wordpress-http-negative-context-followup.v1",
+  "observedFailedHead": "494",
+  "failedJob": 142779015380,
+  "nativePhp": "8.4.27",
+  "actualReceiptBoundaryCasesPassed": [
+    {
+      "case": "recent",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "case": "valid_status",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "case": "legacy",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "case": "expired_recent",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "case": "expired_throttled",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "case": "clock_rewound",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "case": "attempt_in_future",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 0,
+      "actualRequests": 0,
+      "passed": true
+    },
+    {
+      "case": "grace_89",
+      "expectedUser": 7,
+      "actualUser": 7,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "case": "grace_90",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "case": "grace_91",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "case": "expires_during_status",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "case": "expires_during_failed_status",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "case": "expires_during_final_write",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    },
+    {
+      "case": "clock_rewinds_during_status",
+      "expectedUser": 0,
+      "actualUser": 0,
+      "expectedRequests": 1,
+      "actualRequests": 1,
+      "passed": true
+    }
+  ],
+  "runtimeSourceChanged": false,
+  "negativeHttpHomeProjectionExplicit": true,
+  "httpsCallbackPreconditionAdded": true,
+  "originalConfigRefusalAssertionRetained": true,
+  "filterAndStoredHomeRestoredInFinally": true,
+  "fullNativeWordPressRerun": "PENDING_GITHUB",
+  "completedAt": "2026-12-01T16:04:45Z"
+}

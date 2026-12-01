@@ -1,0 +1,25 @@
+{
+  "contract": "accesslobby.round13-theme-transport-failure.v1",
+  "source": "1f943283eb55027d9227566ad79d6834adc8a2e9",
+  "tree": "f30a1ea2c3ae995c2f4962493e41eb5108d9a3fc",
+  "runId": 46694906389,
+  "attempt": 1,
+  "jobId": 142812100353,
+  "phase": "baseline-runtime-effective-pom",
+  "observedHttpStatus": 429,
+  "repository": "https://repo.maven.apache.org/maven2",
+  "failedPomCoordinates": [
+    "io.quarkus.platform:quarkus-bom:3.40.1.1",
+    "org.apache.directory.api:api-parent:2.1.8"
+  ],
+  "sourceBuildProofProduced": false,
+  "sourceBuildArtifactUploadReportedNoFiles": true,
+  "originalFailurePreserved": true,
+  "sourceOrPinsChangedForRetry": false,
+  "retryScope": "one failed theme job at unchanged source",
+  "retryAccepted": true,
+  "productionReady": false,
+  "liveChanges": false,
+  "retryAttempt": 2,
+  "retryOutcome": "PASS unchanged exact source and all pinned build inputs; actual attempt-specific job metadata retained separately"
+}

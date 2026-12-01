@@ -240,12 +240,165 @@ jobs:
                and thirteen_summary["mainSourceJobsPassed"] == 20 and thirteen_summary["publisherJobsPassed"] == 3
                and thirteen_summary["artifactsQualified"] is True
                and all(thirteen_summary[key] is False for key in latest_false))
+          ROUND13_HEAD = "2795be81c28a62c8c39436eedbf24271e3d93a3e"
+          ROUND13_MAIN = "PENDING_ROUND13_MAIN"
+          ROUND13_TREE = "66ca1d620444fd6dfff90902dac381110f4c3471"
+          round13 = read("docs/releases/round13-qualified-2026-12-01.json")
+          round13_proof = read("docs/qa/round13-2026-12-01/main-publication-verification.json")
+          round13_tools = read("docs/releases/round13-operator-tools-2026-12-01.json")
+          need(round13["source"] == round13_proof["source"] == ROUND13_MAIN
+               and round13["qualifiedHead"] == round13_tools["sourceSha"] == ROUND13_HEAD
+               and round13["tree"] == round13_proof["sourceTree"] == round13_tools["sourceTree"] == ROUND13_TREE
+               and git("rev-parse", ROUND13_HEAD + "^{tree}") == ROUND13_TREE
+               and git("rev-parse", ROUND13_MAIN + "^{tree}") == ROUND13_TREE
+               and round13["pr"] == 106 and round13["workLaneCount"] == 12
+               and round13["correctionCount"] == 12 and round13["cursorAgentNumber"] == 13
+               and round13["status"] == "SOURCE_AND_PUBLISHED_ARTIFACT_QUALIFIED_CORRECTIVE_SUCCESSOR"
+               and type(round13["mainSourceJobsPassed"]) is int and round13["mainSourceJobsPassed"] == 14
+               and type(round13["publisherJobsPassed"]) is int and round13["publisherJobsPassed"] == 3
+               and round13["priorQualifiedAd84HeldForSubsequentCorrections"] is True
+               and all(round13[key] is False for key in latest_false))
+          need(all(round13_proof[key] is True for key in (
+              "packageQualified", "publishedAuditPassed", "localAuditPassed", "nativeRecoveryPassed",
+              "privateConsolePassed", "all16SourceInputsMatched", "separateIamPublisherIndependentlyReviewed",
+              "wordpressPluginSourceMatched", "actualEightArchivesHashRead")))
+          need(len(round13_tools["files"]) == round13_tools["fileCount"] == 53
+               and len({item["path"] for item in round13_tools["files"]}) == 53)
+          for item in round13_tools["files"]:
+              relative = PurePosixPath(item["path"])
+              need(not relative.is_absolute() and ".." not in relative.parts and item["mode"] == "100644")
+              raw = subprocess.check_output(["git", "show", ROUND13_HEAD + ":" + item["path"]], timeout=30)
+              mode, kind, blob = git("ls-tree", ROUND13_HEAD, "--", item["path"]).split("\t",1)[0].split()
+              need(mode == "100644" and kind == "blob" and blob == item["gitBlobSha1"]
+                   and len(raw) == item["bytes"] and hashlib.sha256(raw).hexdigest() == item["fileSha256"]
+                   and hashlib.sha1(b"blob " + str(len(raw)).encode() + bytes([0]) + raw).hexdigest() == blob)
+          for item in round13_tools["supportTrees"]:
+              need(git("rev-parse", ROUND13_HEAD + ":" + item["path"]) == item["gitTreeSha1"])
+          need(all(round13_tools[key] is False for key in (
+              "applicationReleaseSelected", "hostInstallationAccepted", "productionReady", "liveChanges")))
+          def immutable_round13_images(package, evidence):
+              images = {item["role"]:item for item in evidence["images"]}
+              need(set(images) == {"api","web","iam","iam-gateway","reference-consumer"}
+                   and len(evidence["images"]) == 5
+                   and package["published"] == {role:item["publishedReference"] for role,item in images.items()})
+              for role,item in images.items():
+                  prefix = "ghcr.io/wb-devworld/accesslobby-" + role + "@"
+                  need(re.fullmatch(re.escape(prefix) + r"sha256:[0-9a-f]{64}",item["publishedReference"]) is not None
+                       and re.fullmatch(r"sha256:[0-9a-f]{64}",item["imageId"]) is not None
+                       and re.fullmatch(r"sha256:[0-9a-f]{64}",item["manifest"]["configDigest"]) is not None
+                       and type(item["highCriticalCount"]) is int and item["highCriticalCount"] == 0
+                       and type(item["unknownVersionCount"]) is int and item["unknownVersionCount"] == 0
+                       and item["vulnerabilityCoverageComplete"] is True)
+                  manifest = item["manifest"]
+                  need(manifest["platform"] == "linux/amd64")
+                  root = item["publishedReference"].split("@",1)[1]
+                  if manifest["kind"] == "single-runtime-platform-index":
+                      child = manifest["platformManifestDigest"]
+                      need(re.fullmatch(r"sha256:[0-9a-f]{64}",child) is not None)
+                  else:
+                      need(manifest["kind"] == "single-manifest")
+                      child = root
+                  if item["imageIdModel"] == "containerd-manifest-digest":
+                      need(item["imageId"] == child and item["runtimeReference"] == prefix + child)
+                  else:
+                      need(item["imageIdModel"] == "classic-config-digest"
+                           and item["imageId"] == manifest["configDigest"]
+                           and item["runtimeReference"] == item["publishedReference"])
+          immutable_round13_images(round13, round13_proof)
+          round13_image_negative_cases = ("moving_tag", "short_digest", "wrong_repository", "runtime_mismatch", "wrong_platform")
+          for contradiction in round13_image_negative_cases:
+              package, evidence = copy.deepcopy(round13), copy.deepcopy(round13_proof)
+              item = next(row for row in evidence["images"] if row["role"] == "api")
+              if contradiction == "runtime_mismatch":
+                  item["runtimeReference"] += "0"
+              elif contradiction == "wrong_platform":
+                  item["manifest"]["platform"] = "linux/arm64"
+              else:
+                  item["publishedReference"] = {
+                      "moving_tag":"ghcr.io/wb-devworld/accesslobby-api:main",
+                      "short_digest":"ghcr.io/wb-devworld/accesslobby-api@sha256:" + "0" * 63,
+                      "wrong_repository":"ghcr.io/wb-devworld/accesslobby-web@sha256:" + "0" * 64,
+                  }[contradiction]
+                  package["published"]["api"] = item["publishedReference"]
+              try:
+                  immutable_round13_images(package, evidence)
+              except (ValueError, KeyError, TypeError):
+                  pass
+              else:
+                  raise ValueError("contradictory_round13_image_accepted")
+          plugin = round13_proof["wordpressPlugin"]
+          need(plugin == round13["wordpressPlugin"] and plugin["source"] == ROUND13_MAIN
+               and plugin["sourceFileBytesMatched"] is True and plugin["archiveLayoutSafe"] is True
+               and type(plugin["sourceFileCount"]) is int and plugin["sourceFileCount"] == 50
+               and type(plugin["artifactId"]) is int and plugin["artifactId"] > 0
+               and re.fullmatch(r"[0-9a-f]{64}",plugin["archiveSha256"]) is not None
+               and re.fullmatch(r"[0-9a-f]{64}",plugin["packageSha256"]) is not None)
+          def round13_archives(evidence):
+              records = evidence["records"]
+              roles = {"published-five-image-audit", "main-local-five-image-audit", "iam-input-manifest",
+                       "iam-source-build-publication", "iam-publication-manifest", "native-iam-database-recovery",
+                       "private-iam-console", "wordpress-installable-zip"}
+              need(len(records) == 8 and {item["role"] for item in records} == roles
+                   and len({item["artifactId"] for item in records}) == 8)
+              expected_runs = {role:round13["sourceCiRun"] for role in (
+                  "main-local-five-image-audit", "native-iam-database-recovery", "private-iam-console")}
+              expected_runs.update({role:round13["iamPublisher"]["run"] for role in (
+                  "iam-input-manifest", "iam-source-build-publication", "iam-publication-manifest")})
+              expected_runs.update({"published-five-image-audit":round13["appPublisher"]["run"],
+                                    "wordpress-installable-zip":round13["wordpressSourceRun"]})
+              for item in records:
+                  need(type(item["artifactId"]) is int and item["artifactId"] > 0
+                       and type(item["runId"]) is int and item["runId"] == expected_runs[item["role"]] > 0
+                       and type(item["bytes"]) is int and item["bytes"] > 0
+                       and item["source"] == ROUND13_MAIN and item["sourceTree"] == ROUND13_TREE
+                       and re.fullmatch(r"[0-9a-f]{64}", item["archiveSha256"]) is not None
+                       and type(item["memberSha256"]) is dict and len(item["memberSha256"]) > 0
+                       and all(re.fullmatch(r"[0-9a-f]{64}", value) is not None
+                               for value in item["memberSha256"].values()))
+          round13_archives(round13_proof)
+          round13_archive_negative_cases = ("missing_record", "duplicate_artifact", "wrong_source", "invalid_hash", "wrong_run")
+          for contradiction in round13_archive_negative_cases:
+              evidence = copy.deepcopy(round13_proof)
+              if contradiction == "missing_record":
+                  evidence["records"].pop()
+              elif contradiction == "duplicate_artifact":
+                  evidence["records"][1]["artifactId"] = evidence["records"][0]["artifactId"]
+              elif contradiction == "wrong_source":
+                  evidence["records"][0]["source"] = THIRTEEN_MAIN
+              elif contradiction == "wrong_run":
+                  evidence["records"][0]["runId"] += 1
+              else:
+                  evidence["records"][0]["archiveSha256"] = "0" * 63
+              try:
+                  round13_archives(evidence)
+              except (ValueError, KeyError, TypeError):
+                  pass
+              else:
+                  raise ValueError("contradictory_round13_archive_accepted")
+          need(round13_tools["qualification"]["pr"] == 106)
+          prompt = (Path.cwd() / "docs/production-readiness/cursor-agent-13-2026-12-01.md").read_text()
+          need(all(value in prompt for value in (ROUND13_HEAD, ROUND13_MAIN, ROUND13_TREE,
+              "docs/releases/round13-qualified-2026-12-01.json",
+              "docs/releases/round13-operator-tools-2026-12-01.json")))
+          plugin_record = next(item for item in round13_proof["records"] if item["role"] == "wordpress-installable-zip")
+          need(plugin["artifactId"] == plugin_record["artifactId"]
+               and plugin["archiveSha256"] == plugin_record["archiveSha256"]
+               and plugin["packageSha256"] in prompt)
+          round13_summary = round13["qualificationSummary"]
+          need(round13_summary["source"] == ROUND13_MAIN and round13_summary["head"] == ROUND13_HEAD
+               and round13_summary["tree"] == ROUND13_TREE and round13_summary["pr"] == 106
+               and round13_summary["workLaneCount"] == 12 and round13_summary["correctionCount"] == 12
+               and round13_summary["cursorAgentNumber"] == 13
+               and type(round13_summary["mainSourceJobsPassed"]) is int and round13_summary["mainSourceJobsPassed"] == 14
+               and type(round13_summary["publisherJobsPassed"]) is int and round13_summary["publisherJobsPassed"] == 3
+               and round13_summary["artifactsQualified"] is True
+               and all(round13_summary[key] is False for key in latest_false))
           source_gates = ("RELEASE_SELECTED", "NATIVE_CI", "IMAGE_PUBLICATION", "IMAGE_AUDIT", "FINAL_REVIEW")
           source_tasks = ("R4.10", "R6.02", "R6.03")
           pending_host_gates = ("selectedHostRollout", "affectedSignedInHostJourneys",
               "actualPrivateIamRoute", "humanMfaAndIndependentRecovery", "postEngineForwardEmailRecovery",
               "offhostAndScheduledRecovery", "approvedMonitoringDeliveryAndResponse", "installedAndroidAndIos")
-          def consistent_status(selection, ledger, decision, tool_inventory=latest_tools):
+          def consistent_status(selection, ledger, decision, tool_inventory=latest_tools, current_tools=round13_tools):
               # This checkpoint qualifies source/artifacts only. Later host acceptance
               # needs its own evidence and a deliberately revised checkpoint contract.
               current = ledger["current_disposition"]
@@ -273,21 +426,21 @@ jobs:
                        and all(observed[key] is False for key in monitor_false))
               need(rows["R5.08"]["state"] == "BLOCKED"
                    and rows["R6.07"]["state"] == "PASS"
-                   and rows["R6.07"]["source_ref"] == THIRTEEN_MAIN)
+                   and rows["R6.07"]["source_ref"] == ROUND13_MAIN)
               for observed in (current["thirteen_corrections"], decision["latestThirteenCorrections"]):
                   need(observed == thirteen_summary
                        and observed["artifactsQualified"] is True
                        and type(observed["outcomeCount"]) is int and observed["outcomeCount"] == 13
                        and all(observed[key] is False for key in latest_false))
-              need(decision["currentCorrectiveSource"]["source"] == THIRTEEN_HEAD
-                   and decision["currentCorrectiveSource"]["mergedAs"] == THIRTEEN_MAIN
-                   and decision["currentCorrectiveSource"]["tree"] == THIRTEEN_TREE
-                   and decision["currentCorrectiveSource"]["pr"] == 104
-                   and decision["currentCorrectiveSource"]["wholeSourceCI"] == "PASS_ALL20_AT_EXACT_HEAD_TREE"
-                   and decision["currentCorrectiveSource"]["postMergeMainCI"] == "PASS_ALL20"
+              need(decision["currentCorrectiveSource"]["source"] == ROUND13_HEAD
+                   and decision["currentCorrectiveSource"]["mergedAs"] == ROUND13_MAIN
+                   and decision["currentCorrectiveSource"]["tree"] == ROUND13_TREE
+                   and decision["currentCorrectiveSource"]["pr"] == 106
+                   and decision["currentCorrectiveSource"]["wholeSourceCI"] == "PASS_ALL14_AT_EXACT_HEAD_TREE"
+                   and decision["currentCorrectiveSource"]["postMergeMainCI"] == "PASS_ALL14"
                    and decision["currentCorrectiveSource"]["newPublicationAccepted"] is True
                    and decision["currentCorrectiveSource"]["applicationReleaseSelected"] is False
-                   and decision["correctiveOperatorInventory"] == "docs/releases/readiness-thirteen-operator-tools-2026-12-01.json"
+                   and decision["correctiveOperatorInventory"] == "docs/releases/round13-operator-tools-2026-12-01.json"
                    and current["prior_qualified_48765_held_for_subsequent_corrections"] is True)
               need(tool_inventory["sourceSha"] == THIRTEEN_HEAD
                    and tool_inventory["sourceTree"] == THIRTEEN_TREE
@@ -299,6 +452,20 @@ jobs:
                    and type(tool_inventory["qualification"]["mainPublisherJobsPassed"]) is int
                    and tool_inventory["qualification"]["mainPublisherJobsPassed"] == 3
                    and tool_inventory["qualification"]["sameSourcePublishedAuditPassed"] is True)
+              for observed in (current["round13"], decision["latestRound13"]):
+                  need(observed == round13_summary and observed["artifactsQualified"] is True
+                       and all(observed[key] is False for key in latest_false))
+              need(current["prior_qualified_ad84_held_for_subsequent_corrections"] is True
+                   and current_tools["sourceSha"] == ROUND13_HEAD and current_tools["sourceTree"] == ROUND13_TREE
+                   and current_tools["status"] == "QUALIFIED_SOURCE_AND_PUBLISHED_ARTIFACT_SUCCESSOR_TOOLS"
+                   and current_tools["qualification"]["qualifiedHead"] == ROUND13_HEAD
+                   and current_tools["qualification"]["mainSource"] == ROUND13_MAIN
+                   and current_tools["qualification"]["currentWholeSourceCI"] == "PASS_ALL14_AT_EXACT_HEAD_AND_MAIN"
+                   and type(current_tools["qualification"]["mainSourceJobsPassed"]) is int
+                   and current_tools["qualification"]["mainSourceJobsPassed"] == 14
+                   and type(current_tools["qualification"]["mainPublisherJobsPassed"]) is int
+                   and current_tools["qualification"]["mainPublisherJobsPassed"] == 3
+                   and current_tools["qualification"]["sameSourcePublishedAuditPassed"] is True)
               need(all(rows[key]["state"] == "PASS" and rows[key]["source_ref"] == SOURCE
                    and rows[key]["remaining_defect"] is None for key in source_tasks))
               for selected_key, ledger_key in (("stagingAccepted", "staging_accepted"),
@@ -316,8 +483,8 @@ jobs:
               need(selection["rolloutHoldForCorrectiveSuccessor"]["held"] is True
                    and current["rollout_hold_for_corrective_successor"] is True
                    and decision["rolloutHoldForCorrectiveSuccessor"] is True
-                   and current["current_execution_batch"] == "docs/production-readiness/cursor-batch-07.md"
-                   and decision["currentExecutionBatch"] == "docs/production-readiness/cursor-batch-07.md"
+                   and current["current_execution_batch"] == "docs/production-readiness/cursor-agent-13-2026-12-01.md"
+                   and decision["currentExecutionBatch"] == "docs/production-readiness/cursor-agent-13-2026-12-01.md"
                    and current["alert_destination_approval"]["result"] == "APPROVED_EXISTING_INBOX"
                    and current["alert_destination_approval"]["destinationRetainedPrivately"] is True
                    and current["alert_destination_approval"]["destinationPublished"] is False
@@ -420,8 +587,28 @@ jobs:
               (3, ("qualification","currentWholeSourceCI"), "PENDING_NEW_REQUIRED_FIXTURE_HEAD"),
               (1, ("tasks", next(i for i,item in enumerate(tasks["tasks"]) if item["id"] == "R6.07"),"source_ref"), "48765eb1d26e141e028c04baab417ae0f4fef289"),
           ]
+          negative_cases += [
+              (1,("current_disposition","round13","workLaneCount"),11),
+              (1,("current_disposition","round13","correctionCount"),11),
+              (1,("current_disposition","round13","cursorAgentNumber"),12),
+              (1,("current_disposition","round13","source"),THIRTEEN_MAIN),
+              (1,("current_disposition","round13","mainSourceJobsPassed"),20),
+              (1,("current_disposition","round13","artifactsQualified"),False),
+              (1,("current_disposition","round13","applicationReleaseSelected"),True),
+              (1,("current_disposition","round13","productionReady"),0),
+              (1,("current_disposition","prior_qualified_ad84_held_for_subsequent_corrections"),False),
+              (1,("current_disposition","current_execution_batch"),"docs/production-readiness/cursor-batch-07.md"),
+              (2,("latestRound13","hostRolloutAccepted"),True),
+              (2,("latestRound13","publisherJobsPassed"),0),
+              (2,("currentCorrectiveSource","source"),THIRTEEN_HEAD),
+              (2,("currentCorrectiveSource","wholeSourceCI"),"PASS_ALL20_AT_EXACT_HEAD_TREE"),
+              (2,("correctiveOperatorInventory",),"docs/releases/readiness-thirteen-operator-tools-2026-12-01.json"),
+              (4,("status",),"ROUND13_SUCCESSOR_QUALIFICATION_PENDING"),
+              (4,("qualification","mainSourceJobsPassed"),0),
+              (4,("qualification","sameSourcePublishedAuditPassed"),False),
+          ]
           for document, path, value in negative_cases:
-              copies = copy.deepcopy([release, tasks, verdict, latest_tools])
+              copies = copy.deepcopy([release, tasks, verdict, latest_tools, round13_tools])
               parent = copies[document]
               for key in path[:-1]:
                   parent = parent[key]
@@ -456,11 +643,11 @@ jobs:
           need(not git("status","--porcelain","--untracked-files=normal"))
           print(json.dumps({"contract":"accesslobby.readiness-handoff-check.v1",
               "passed":True,"source":SOURCE,"sourceTree":TREE,"runtimeSourceUnchanged":True,
-              "operatorToolFilesVerified":45,"correctiveToolFilesVerified":53,"latestToolFilesVerified":53,"thirteenOutcomesPreserved":13,"latestQualifiedSource":THIRTEEN_MAIN,"taskDefinitionsPreserved":60,"allClockRowsClosed":True,
+              "operatorToolFilesVerified":45,"correctiveToolFilesVerified":53,"latestToolFilesVerified":53,"thirteenOutcomesPreserved":13,"latestQualifiedSource":ROUND13_MAIN,"previousQualifiedSource":THIRTEEN_MAIN,"round13WorkLanes":12,"round13Corrections":12,"cursorAgent":13,"round13ToolFilesVerified":53,"wordpressPackageSourceVerified":True,"taskDefinitionsPreserved":60,"allClockRowsClosed":True,
               "sourceDependencyGatesConsistent":5,"sourceTaskStatesConsistent":3,
               "reportedLiveSourceVerified":LIVE_REPORT,"routeAdmissionBoundaryConsistent":True,
               "correctiveRolloutHoldPreserved":True,"approvedRecipientKeptPrivate":True,
-              "contradictoryStatusCasesRefused":len(negative_cases) + len(image_negative_cases) + 1,
+              "contradictoryStatusCasesRefused":len(negative_cases) + len(image_negative_cases) + len(round13_image_negative_cases) + len(round13_archive_negative_cases) + 1,
               "blockedBeforeSmtpBoundaryPreserved":True,"monitoringReportSourceVerified":MONITOR_REPORT,
               "hostAcceptanceNotInferred":True,"verdictClockConsistent":True,
               "projectActiveSeconds":calculated["project_active_seconds"],

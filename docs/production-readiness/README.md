@@ -19,29 +19,34 @@ Continue the existing deployment under the owner's standing authorization. The s
 - [Privileged MFA and recovery](../runbooks/privileged-mfa.md)
 - [Backup and monitoring](../runbooks/production-operations.md)
 
+- [Twelve work lanes, runtime follow-up and Cursor13](../qa/round13-2026-12-01/README.md)
+
 ## Current disposition
 
-The thirteen-correction successor `ad84a94` is source and published-artifact
-qualified. All 20 exact-main source jobs and 3 publisher jobs pass; seven archives
-and five immutable published identities were independently checked. The
-[current package](../releases/readiness-thirteen-qualified-2026-12-01.json) and
-[round evidence](../qa/readiness-twelve-2026-12-01/README.md) bind that scope.
-Earlier 48765/00f/b1ad rollout remains held pending a fresh protected baseline
-and deliberate source selection. No new application rollout is selected.
+The current12-lane corrective candidate is head`2795be81c28a62c8c39436eedbf24271e3d93a3e`,
+tree`66ca1d620444fd6dfff90902dac381110f4c3471`, PR106. Twelve material corrections
+in10lanes and two verified no-change lanes have local/independent source evidence.
+The [round record](../qa/round13-2026-12-01/README.md) retains every actual failure
+and the complete source-preflight correction. Current source CI, exact-main
+integration and published artifact qualification remain pending; R6.07 is
+IN_PROGRESS. Earlierad84/48765/00f/b1ad proof remains historical and held for later
+reproduced defects. No new application rollout or tool installation is selected.
 
-Committed f724ec3 records a blocked monitoring test before any SMTP session on
-1 December. No configuration, outbox, message or operation ID exists. Native
-host monitoring remains NOT RUN. The privately approved destination is preserved.
-Batch 06 addresses restoration of the established operator route; batch 07 is
-the current wider protected-work handoff. Existing standing authorization applies.
+The [Cursor Agent13 handoff](cursor-agent-13-2026-12-01.md) is being finalized
+with exact qualified identities; its dependent installation/execution waits for
+the final packet. Independent established-route recovery and protected baseline
+reads remain authorized. Cursor alone serializes live changes.
 
-Exact source, image digests, qualification runs and limitations come from the selection manifest and evidence index. Neither moving main nor an older published tag is a deployment selection. Cursor alone serializes protected live changes; the coordinator has made no live changes.
+Committedf724ec3 remains blocked before any SMTP session. No real test message,
+private live outbox or operationID exists; native host policy monitoring is
+NOT RUN. The approved destination remains private. Source/native CI fixtures do
+not establish protected host, actual provider/inbox/human or installed-device
+acceptance. Production remainsNO_GO; no coordinator live change occurred.
 
-The implementation covers account/organization actions, application review and activation, current-authority enforcement, participating sessions/history, grants and audit exports, the private IAM path, delivered recovery support, MFA and operations tooling. Each task records code, CI and environment results separately. Source qualification does not establish that these changes are running or accepted on the existing host.
-
-Actual deployment and affected signed-in journeys, the coordinated IAM/helper transition, human MFA and independent recovery, off-host scheduled recovery and monitoring response remain separate acceptance gates. Existing mail, DNS, WordPress, owner grants and historical qualified results retain their recorded scope. Keep legitimate newer user activity.
-
-Batch 07 preserves Cursor's accepted activation and separate consumer callback failure without repeating activation. Batches 02–05 retain their dated selection and fixture history; their older rollout packages remain held. [Batch 01](cursor-batch-01.md) is historical preparation. A blocked prerequisite stops only its dependent lane.
+The shared72hours count only the union of observed active intervals. This is a
+pending draft checkpoint; an open row stops at its last observed boundary.
+Unattended waits are excluded. The final packet must close and synchronize the
+clock and pass the real canonical handoff check before it is accepted.
 
 ## Continuation evidence
 
