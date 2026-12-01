@@ -1,0 +1,347 @@
+{
+  "contract": "accesslobby.round13.fixed-main-artifact-read-packet.v1",
+  "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+  "tree": "66ca1d620444fd6dfff90902dac381110f4c3471",
+  "verifierCommit": "7cd13484720e1202cb7a8da051cd0d1a84c83bce",
+  "verifierRunId": 46715178241,
+  "verifierAttempt": 1,
+  "verifierJobId": 142885188267,
+  "readerCommit": "d49f3ea2f7befc134bd39c7c723ce3e3d3411fb1",
+  "readerIdentities": {
+    "iam-publication.py": {
+      "commit": "d49f3ea2f7befc134bd39c7c723ce3e3d3411fb1",
+      "gitBlobSha1": "03e24edf79bed9a48c3da61dcfb76878629faa78",
+      "sha256": "9dd7c0c2ae58e14e3d7924377f736da774f45fb0a50835b35359901e3cbffa60"
+    },
+    "image-audit.py": {
+      "commit": "d49f3ea2f7befc134bd39c7c723ce3e3d3411fb1",
+      "gitBlobSha1": "4d2189ec8922990747c5dde5f607013540fa821b",
+      "sha256": "bb1c2088f7ba59e90a253e507409658a2443bd4551c790652f946e1c0b28ae26"
+    },
+    "native-recovery-console.py": {
+      "commit": "d49f3ea2f7befc134bd39c7c723ce3e3d3411fb1",
+      "gitBlobSha1": "a1c3e190a36912a90bbd5b5a724475f80203da91",
+      "sha256": "23d5d64d220133b02c5ebba6fe219653b38c224ef66e39ef981d410ab4849278"
+    },
+    "wordpress-package.py": {
+      "commit": "d49f3ea2f7befc134bd39c7c723ce3e3d3411fb1",
+      "gitBlobSha1": "a408d31322766c709baa6453f61e6a0559896d1f",
+      "sha256": "b2d6c802a5ee60f9da292aeecf84a0323e78f7a6363ae72458ee7dbd00cd6005"
+    }
+  },
+  "artifactRecords": [
+    {
+      "apiDigestMatched": true,
+      "apiMetadata": {
+        "created_at": "2026-12-01T18:13:29Z",
+        "digest": "sha256:893d497a5d5778de84e28886389190144739f1e9b4dab1eff4e51ff8ff93a3a0",
+        "expired": false,
+        "expires_at": "2026-12-15T18:13:29Z",
+        "id": 15521672500,
+        "name": "accesslobby-iam-source-build-publication-1",
+        "size_in_bytes": 211272,
+        "updated_at": "2026-12-01T18:13:29Z",
+        "workflow_run": {
+          "head_branch": "main",
+          "head_repository_id": 1385556471,
+          "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+          "id": 46710789768,
+          "repository_id": 1385556471
+        }
+      },
+      "archiveBytes": 211272,
+      "archiveSha256": "893d497a5d5778de84e28886389190144739f1e9b4dab1eff4e51ff8ff93a3a0",
+      "artifactId": 15521672500,
+      "attempt": 1,
+      "attemptAndJobTimeMatched": true,
+      "exactDeclaredSizeMatched": true,
+      "jobId": 142869361613,
+      "memberSha256": {
+        "baseline-dependency-trees.log": "8553502bd47c9019d7a9ed0347225f3c06a93a6da8256eb4b13962f7979180b0",
+        "baseline-deployment-dependencies.txt": "6fef252a3f5a9824e66d6efd67b61d6078a35345e9f343d1a57e7a3a82266ea4",
+        "baseline-deployment-effective-pom.log": "1451ea2a7ba63ace27d9caee18601be2a11b015ab2268965d2d1102756f09b9a",
+        "baseline-deployment-effective-pom.xml": "37b4c51acc6823b3e2616a4d9e768270b1b15fffaf471091953502971bfcddf7",
+        "baseline-runtime-dependencies.txt": "dbe8c49c8acc040b0b5a1a5065cd5c443aee57a097f7ffce2ce0658a29131979",
+        "baseline-runtime-effective-pom.log": "7b2875eeb2e12360e6f6fa2ed370422213970c86da368b8719d04220dffdeaae",
+        "baseline-runtime-effective-pom.xml": "edab66ef8553ecd9547fb8e886f842df08a7a68a3bdafc95934975ccd4f834c4",
+        "extract-source.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "patched-dependency-trees.log": "9ad3c07871d8c687c8d95d0215fa014623f830ad54f3e1c86983583f63a9f2c3",
+        "patched-deployment-dependencies.txt": "743810c24b0bac84a19495faec8a85f4408a640965f8ed3cfb4e005ad33d719d",
+        "patched-deployment-effective-pom.log": "fa1f2e81fbd8630434d1265d3676b94a1b8e0913d4e2843acf75e79957d17a45",
+        "patched-deployment-effective-pom.xml": "3519fa157171735a983f42caf7392e04a3846287bfa4c337a98e21de99b118fb",
+        "patched-runtime-dependencies.txt": "66ae25c110a1d0ba1157d73195d366acc62abd86c10f68ecdd934b9e61f964b3",
+        "patched-runtime-effective-pom.log": "6254ad056b1903e729cd6df198a5ad9d4da747e93cfb6b74fc73f781e3d0ea3a",
+        "patched-runtime-effective-pom.xml": "1b2530c82915cca8d31fa8555c90f9ddcad9845b1f49f9f3afe25bd1777a299f",
+        "provenance.json": "152de96e5f7d7bea16fe9d5dfa4b6e67c9f154b6682fafa62ecd13b790f60ee0",
+        "server-build-tests-enabled.log": "feb41b058bc3a0d15ff2ccfb9a7a3753c9785ba9fcfd8e4c96c8d4543b65c551",
+        "source-build.properties": "608f2901f74497a026ad7c6746d755b489248fb628cb26ea9d21cbd012c025f2",
+        "upstream-extensions.xml": "efcae43ba803e0472761209a166d0eb50e6042a1fe3ee928ed592d6d2fd8b3f2",
+        "upstream-root-pom.xml": "c547dbbab3c84dd12747b98f04241879d1bbc36a2ea8f76b8369ab6e5f3e00ef",
+        "wrapper-version.log": "9145151173da68d3c8efadd8f260904a35f63d302b5f7364bc719b9c1c7b4a78"
+      },
+      "name": "accesslobby-iam-source-build-publication-1",
+      "repositoryId": 1385556471,
+      "role": "iamBuild",
+      "runId": 46710789768,
+      "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425"
+    },
+    {
+      "apiDigestMatched": true,
+      "apiMetadata": {
+        "created_at": "2026-12-01T18:06:12Z",
+        "digest": "sha256:8bb58b8861b12bf55b2cc72db9c6e27315fb41998600270b8b3e81fca00d8739",
+        "expired": false,
+        "expires_at": "2026-12-08T18:06:11Z",
+        "id": 15522136023,
+        "name": "accesslobby-iam-inputs-iam-image",
+        "size_in_bytes": 13924,
+        "updated_at": "2026-12-01T18:06:12Z",
+        "workflow_run": {
+          "head_branch": "main",
+          "head_repository_id": 1385556471,
+          "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+          "id": 46710789768,
+          "repository_id": 1385556471
+        }
+      },
+      "archiveBytes": 13924,
+      "archiveSha256": "8bb58b8861b12bf55b2cc72db9c6e27315fb41998600270b8b3e81fca00d8739",
+      "artifactId": 15522136023,
+      "attempt": 1,
+      "attemptAndJobTimeMatched": true,
+      "exactDeclaredSizeMatched": true,
+      "jobId": 142869361613,
+      "memberSha256": {
+        "accesslobby-iam-source-input-manifest.json": "a38576d27e56d8ccf142b52a24db6e77bee9ab2bb4f177fd71a6ea2014eba1ba"
+      },
+      "name": "accesslobby-iam-inputs-iam-image",
+      "repositoryId": 1385556471,
+      "role": "iamInputs",
+      "runId": 46710789768,
+      "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425"
+    },
+    {
+      "apiDigestMatched": true,
+      "apiMetadata": {
+        "created_at": "2026-12-01T18:13:31Z",
+        "digest": "sha256:bbc0ed1be2cf2a666f19a50a6f4e772fe699c109e3022f6a3606e10d69c222c0",
+        "expired": false,
+        "expires_at": "2026-12-15T18:13:30Z",
+        "id": 15523052203,
+        "name": "accesslobby-iam-publication-1",
+        "size_in_bytes": 665,
+        "updated_at": "2026-12-01T18:13:31Z",
+        "workflow_run": {
+          "head_branch": "main",
+          "head_repository_id": 1385556471,
+          "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+          "id": 46710789768,
+          "repository_id": 1385556471
+        }
+      },
+      "archiveBytes": 665,
+      "archiveSha256": "bbc0ed1be2cf2a666f19a50a6f4e772fe699c109e3022f6a3606e10d69c222c0",
+      "artifactId": 15523052203,
+      "attempt": 1,
+      "attemptAndJobTimeMatched": true,
+      "exactDeclaredSizeMatched": true,
+      "jobId": 142869361613,
+      "memberSha256": {
+        "iam-publication.json": "dbf4100852c90b62ae5bf4ae6eb702460f9b6c2113c4374ef86897c8cbf3eaa8"
+      },
+      "name": "accesslobby-iam-publication-1",
+      "repositoryId": 1385556471,
+      "role": "iamPublication",
+      "runId": 46710789768,
+      "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425"
+    },
+    {
+      "apiDigestMatched": true,
+      "apiMetadata": {
+        "created_at": "2026-12-01T18:18:52Z",
+        "digest": "sha256:5c24d5bf1205d45c79fa6a474adf225f10338b1116fedc26b04c3f485db1b728",
+        "expired": false,
+        "expires_at": "2026-12-08T18:18:51Z",
+        "id": 15521932825,
+        "name": "accesslobby-container-image-audit",
+        "size_in_bytes": 12521,
+        "updated_at": "2026-12-01T18:18:52Z",
+        "workflow_run": {
+          "head_branch": "main",
+          "head_repository_id": 1385556471,
+          "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+          "id": 46708660897,
+          "repository_id": 1385556471
+        }
+      },
+      "archiveBytes": 12521,
+      "archiveSha256": "5c24d5bf1205d45c79fa6a474adf225f10338b1116fedc26b04c3f485db1b728",
+      "artifactId": 15521932825,
+      "attempt": 1,
+      "attemptAndJobTimeMatched": true,
+      "exactDeclaredSizeMatched": true,
+      "jobId": 142861759789,
+      "memberSha256": {
+        "report.json": "556e4ce5b9cb055d6275e9d4b6359e1a24922d5189be930d3942572565b6aff3"
+      },
+      "name": "accesslobby-container-image-audit",
+      "repositoryId": 1385556471,
+      "role": "localAudit",
+      "runId": 46708660897,
+      "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425"
+    },
+    {
+      "apiDigestMatched": true,
+      "apiMetadata": {
+        "created_at": "2026-12-01T18:09:59Z",
+        "digest": "sha256:93b6d500012286b2106ae0c7b0fb5fb2042bfaacb4f7a7de67cec58fc8049eae",
+        "expired": false,
+        "expires_at": "2026-12-08T18:09:58Z",
+        "id": 15521791937,
+        "name": "accesslobby-iam-database-recovery",
+        "size_in_bytes": 2620,
+        "updated_at": "2026-12-01T18:09:59Z",
+        "workflow_run": {
+          "head_branch": "main",
+          "head_repository_id": 1385556471,
+          "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+          "id": 46708660897,
+          "repository_id": 1385556471
+        }
+      },
+      "archiveBytes": 2620,
+      "archiveSha256": "93b6d500012286b2106ae0c7b0fb5fb2042bfaacb4f7a7de67cec58fc8049eae",
+      "artifactId": 15521791937,
+      "attempt": 1,
+      "attemptAndJobTimeMatched": true,
+      "exactDeclaredSizeMatched": true,
+      "jobId": 142861759496,
+      "memberSha256": {
+        "baseline.json": "19d1e8d0fd2f32d73f8901f7f233f6c07d79ac185ca8c009266324ae5a06beb2",
+        "report.json": "2cdcf4f1235e19108a4ccaa4d6e979fdd2f824f677ad2b30794f1f6e19144b51"
+      },
+      "name": "accesslobby-iam-database-recovery",
+      "repositoryId": 1385556471,
+      "role": "nativeRecovery",
+      "runId": 46708660897,
+      "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425"
+    },
+    {
+      "apiDigestMatched": true,
+      "apiMetadata": {
+        "created_at": "2026-12-01T18:08:25Z",
+        "digest": "sha256:c0a6e0ea683704bdb8d84a482aa0bb014642d0b74910b6a4120b87be853eb8f1",
+        "expired": false,
+        "expires_at": "2026-12-08T18:08:24Z",
+        "id": 15523456112,
+        "name": "accesslobby-private-iam-console",
+        "size_in_bytes": 1021,
+        "updated_at": "2026-12-01T18:08:25Z",
+        "workflow_run": {
+          "head_branch": "main",
+          "head_repository_id": 1385556471,
+          "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+          "id": 46708660897,
+          "repository_id": 1385556471
+        }
+      },
+      "archiveBytes": 1021,
+      "archiveSha256": "c0a6e0ea683704bdb8d84a482aa0bb014642d0b74910b6a4120b87be853eb8f1",
+      "artifactId": 15523456112,
+      "attempt": 1,
+      "attemptAndJobTimeMatched": true,
+      "exactDeclaredSizeMatched": true,
+      "jobId": 142861760256,
+      "memberSha256": {
+        "report.json": "ed0546309e6aca5c43953b51893991a4b0465c8c9e9e758bf3171e0fec163995"
+      },
+      "name": "accesslobby-private-iam-console",
+      "repositoryId": 1385556471,
+      "role": "privateConsole",
+      "runId": 46708660897,
+      "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425"
+    },
+    {
+      "apiDigestMatched": true,
+      "apiMetadata": {
+        "created_at": "2026-12-01T18:27:25Z",
+        "digest": "sha256:099ca7e12ca37bb1439591798eb1283dac763d570fa55d6c0355edf46fc0f413",
+        "expired": false,
+        "expires_at": "2026-12-15T18:27:24Z",
+        "id": 15524156188,
+        "name": "accesslobby-published-container-image-audit",
+        "size_in_bytes": 13851,
+        "updated_at": "2026-12-01T18:27:25Z",
+        "workflow_run": {
+          "head_branch": "main",
+          "head_repository_id": 1385556471,
+          "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+          "id": 46713340191,
+          "repository_id": 1385556471
+        }
+      },
+      "archiveBytes": 13851,
+      "archiveSha256": "099ca7e12ca37bb1439591798eb1283dac763d570fa55d6c0355edf46fc0f413",
+      "artifactId": 15524156188,
+      "attempt": 1,
+      "attemptAndJobTimeMatched": true,
+      "exactDeclaredSizeMatched": true,
+      "jobId": 142879723583,
+      "memberSha256": {
+        "report.json": "2b1a6be1dd00c3a44e3e3664725334be905697a5e271f24bd65105f4010a8f7a"
+      },
+      "name": "accesslobby-published-container-image-audit",
+      "repositoryId": 1385556471,
+      "role": "publishedAudit",
+      "runId": 46713340191,
+      "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425"
+    },
+    {
+      "apiDigestMatched": true,
+      "apiMetadata": {
+        "created_at": "2026-12-01T17:55:26Z",
+        "digest": "sha256:257b8b700c2912bece80311a0950917310b37a9a72af66842b7e95589f716310",
+        "expired": false,
+        "expires_at": "2026-12-15T17:55:25Z",
+        "id": 15520641794,
+        "name": "accesslobby-wordpress-pilot-php-8.4",
+        "size_in_bytes": 89097,
+        "updated_at": "2026-12-01T17:55:26Z",
+        "workflow_run": {
+          "head_branch": "main",
+          "head_repository_id": 1385556471,
+          "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+          "id": 46708660739,
+          "repository_id": 1385556471
+        }
+      },
+      "archiveBytes": 89097,
+      "archiveSha256": "257b8b700c2912bece80311a0950917310b37a9a72af66842b7e95589f716310",
+      "artifactId": 15520641794,
+      "attempt": 1,
+      "attemptAndJobTimeMatched": true,
+      "exactDeclaredSizeMatched": true,
+      "jobId": 142861760088,
+      "memberSha256": {
+        "accesslobby-sso-0.1.0-alpha.9.zip": "70c520dae6871c046f6267343a345be83c1521538d8883bf35d5d9dbaf7f6b86",
+        "accesslobby-sso-0.1.0-alpha.9.zip.sha256": "69804c1bd6ec4680b6d56d5184444b21ad608585e7c859f7af54744c3c0f9350"
+      },
+      "name": "accesslobby-wordpress-pilot-php-8.4",
+      "repositoryId": 1385556471,
+      "role": "wordpress",
+      "runId": 46708660739,
+      "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425"
+    }
+  ],
+  "networkScope": "GitHub Git checkout/read API and bounded artifact storage redirects only",
+  "manifestArchiveLimitUnchanged": true,
+  "largerFixedArchiveLimitBytes": 33554432,
+  "performsScanning": false,
+  "performsInstalls": false,
+  "performsDockerExecution": false,
+  "compiledApiLocallyRebuilt": false,
+  "applicationReleaseSelected": false,
+  "hostAcceptance": false,
+  "liveChanges": false,
+  "productionReady": false
+}

@@ -1,0 +1,964 @@
+{
+  "contract": "accesslobby.round13-offline-audit-evidence-read.v1",
+  "passed": true,
+  "source": "ad84a9474e74671cb464751e23993d1abb7c954e",
+  "mode": "published",
+  "reportSha256": "d5d78632fb8b2d9fafb957002518cd15206aca16db75b2c337645361787ff6bc",
+  "sourceInputFilesMatched": 16,
+  "databasesFreshAtAuditTime": true,
+  "images": [
+    {
+      "role": "api",
+      "imageId": "sha256:79c4e16255fe4d79830da3ab3fb45a673f5ea5df4c2ca4488ac90f9bf7bdb311",
+      "osPackageCount": 19,
+      "languagePackageCount": 114,
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true,
+      "runtime": {
+        "imageId": "sha256:79c4e16255fe4d79830da3ab3fb45a673f5ea5df4c2ca4488ac90f9bf7bdb311",
+        "name": "node",
+        "network": "none",
+        "readOnly": true,
+        "version": "24.22.3"
+      },
+      "inventoryPackageCount": 133,
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:5f2e1c4da4c8341130c3d3c88acfef98cddb324bc7bd32c82b0dea7443a844bb",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-api:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:0b59e3b3c7291144cd620e76432218070c7412ee3bea22e9701bf4cacb82b0a4",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:79c4e16255fe4d79830da3ab3fb45a673f5ea5df4c2ca4488ac90f9bf7bdb311"
+      },
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:79c4e16255fe4d79830da3ab3fb45a673f5ea5df4c2ca4488ac90f9bf7bdb311"
+    },
+    {
+      "role": "iam",
+      "imageId": "sha256:e3235fe1ac158b9031f433434b29848d68c3e2d091682c29f2ae4e371fa58c04",
+      "osPackageCount": 117,
+      "languagePackageCount": 515,
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true,
+      "runtime": {
+        "archiveRuntimeProof": {
+          "charset": "UTF-8",
+          "contract": "accesslobby.owned-jre-core.v1",
+          "defaultCaCount": 117,
+          "defaultCaSha256": "868c92b50f99bcb97b1b84b87850a69623264972b3e18e868646a894535980a5",
+          "distrustedRootsAbsent": true,
+          "passed": true,
+          "rsaAesHmacRoundTrip": true,
+          "runtime": "21.0.13.1+2-LTS",
+          "scope": "separate local component JVM; no server TLS, SMTP or running Keycloak acceptance",
+          "tls12And13Available": true,
+          "vendor": "Eclipse Adoptium"
+        },
+        "imageId": "sha256:e3235fe1ac158b9031f433434b29848d68c3e2d091682c29f2ae4e371fa58c04",
+        "name": "java",
+        "network": "none",
+        "readOnly": true,
+        "scope": "actual immutable-image separate JVM; engine/native/TLS/SMTP gates remain required",
+        "vendor": "Eclipse Adoptium",
+        "version": "21.0.13.1+2-LTS"
+      },
+      "inventoryPackageCount": 632,
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:afa9ec1b9e16cba8116c00ebc602d5ae1d6346f8fcf79f83a358c6646c3e9412",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-iam:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:494a48bfa3d5cf0dcd28ec4f022525ce66622978203e65052814cb2ccbcfad84",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:e3235fe1ac158b9031f433434b29848d68c3e2d091682c29f2ae4e371fa58c04"
+      },
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:e3235fe1ac158b9031f433434b29848d68c3e2d091682c29f2ae4e371fa58c04"
+    },
+    {
+      "role": "iam-gateway",
+      "imageId": "sha256:ced3a4856ca063106cb59ca710f64e875859ac3e1d860c844745627a5ab07fd4",
+      "osPackageCount": 21,
+      "languagePackageCount": 0,
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true,
+      "runtime": {
+        "imageId": "sha256:ced3a4856ca063106cb59ca710f64e875859ac3e1d860c844745627a5ab07fd4",
+        "name": "nginx",
+        "network": "none",
+        "readOnly": true,
+        "version": "1.31.10"
+      },
+      "inventoryPackageCount": 21,
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:b7852e03cb81d7a732bf24fdee5c4cacddf174d84c88364b9e4fada2d8d4daa6",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-iam-gateway:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:6e78063c21e87af462c176f5e78c49d9275ba10246a3cdc241521d6022da9d66",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:ced3a4856ca063106cb59ca710f64e875859ac3e1d860c844745627a5ab07fd4"
+      },
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:ced3a4856ca063106cb59ca710f64e875859ac3e1d860c844745627a5ab07fd4"
+    },
+    {
+      "role": "reference-consumer",
+      "imageId": "sha256:8cc4379a9eddba7139e809276a6d5d46c0ab88e31912da9b50223dc55ae165d6",
+      "osPackageCount": 19,
+      "languagePackageCount": 2,
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true,
+      "runtime": {
+        "imageId": "sha256:8cc4379a9eddba7139e809276a6d5d46c0ab88e31912da9b50223dc55ae165d6",
+        "name": "node",
+        "network": "none",
+        "readOnly": true,
+        "version": "24.22.3"
+      },
+      "inventoryPackageCount": 21,
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:98d4528d638f46ad70598063438b6d05ac07ae0ec64a6e61863c306e41bf712d",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-reference-consumer:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:1cec2898263ec436055dd88df1cbca413e0135fe79380355753d7d3dcb5bb441",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:8cc4379a9eddba7139e809276a6d5d46c0ab88e31912da9b50223dc55ae165d6"
+      },
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:8cc4379a9eddba7139e809276a6d5d46c0ab88e31912da9b50223dc55ae165d6"
+    },
+    {
+      "role": "web",
+      "imageId": "sha256:b4e90544f40d1bc50ab4a22d79de817d930f997bb098193c1b4a4e9075514b33",
+      "osPackageCount": 19,
+      "languagePackageCount": 19,
+      "highCriticalCount": 0,
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true,
+      "runtime": {
+        "imageId": "sha256:b4e90544f40d1bc50ab4a22d79de817d930f997bb098193c1b4a4e9075514b33",
+        "name": "node",
+        "network": "none",
+        "readOnly": true,
+        "version": "24.22.3"
+      },
+      "inventoryPackageCount": 38,
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:b675aefd9917daa475af63f7688d2428d108fd494743e365d6845efd5640101f",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-web:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:068a9576762440e93f5aebe08f861b623dd1b7f689e96e2c859fb87dc9526b11",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:b4e90544f40d1bc50ab4a22d79de817d930f997bb098193c1b4a4e9075514b33"
+      },
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:b4e90544f40d1bc50ab4a22d79de817d930f997bb098193c1b4a4e9075514b33"
+    }
+  ],
+  "lowerFindingsRetained": [
+    {
+      "role": "api",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-107496",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-107496",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "api",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-95691",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95691",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "api",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-95692",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95692",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "api",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-88822",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88822",
+      "severity": "LOW"
+    },
+    {
+      "role": "api",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-88823",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88823",
+      "severity": "LOW"
+    },
+    {
+      "role": "api",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-107496",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-107496",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "api",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-95691",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95691",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "api",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-95692",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95692",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "api",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-88822",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88822",
+      "severity": "LOW"
+    },
+    {
+      "role": "api",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-88823",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88823",
+      "severity": "LOW"
+    },
+    {
+      "role": "api",
+      "fixedVersion": "1.4-r0",
+      "id": "CVE-2026-4738",
+      "installedVersion": "1.3.2-r1",
+      "package": "zlib",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-4738",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-76642",
+      "installedVersion": "1:2.39.3-9ubuntu6.6",
+      "package": "bsdutils",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-76642",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-102473",
+      "installedVersion": "0.5.12-6ubuntu5",
+      "package": "dash",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-102473",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-102474",
+      "installedVersion": "0.5.12-6ubuntu5",
+      "package": "dash",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-102474",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-105712",
+      "installedVersion": "2.4.4-2ubuntu17.6",
+      "package": "gpgv",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-105712",
+      "severity": "LOW"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-96675",
+      "installedVersion": "1.2.11-1ubuntu0.5",
+      "package": "libasound2-data",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-96675",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-96675",
+      "installedVersion": "1.2.11-1ubuntu0.5",
+      "package": "libasound2t64",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-96675",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-76642",
+      "installedVersion": "2.39.3-9ubuntu6.6",
+      "package": "libblkid1",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-76642",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-100290",
+      "installedVersion": "2.39-0ubuntu8.12",
+      "package": "libc-bin",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-100290",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-115819",
+      "installedVersion": "2.39-0ubuntu8.12",
+      "package": "libc-bin",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-115819",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-121757",
+      "installedVersion": "2.39-0ubuntu8.12",
+      "package": "libc-bin",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-121757",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-121758",
+      "installedVersion": "2.39-0ubuntu8.12",
+      "package": "libc-bin",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-121758",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-124024",
+      "installedVersion": "2.39-0ubuntu8.12",
+      "package": "libc-bin",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124024",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-126765",
+      "installedVersion": "2.39-0ubuntu8.12",
+      "package": "libc-bin",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-126765",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-100290",
+      "installedVersion": "2.39-0ubuntu8.12",
+      "package": "libc6",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-100290",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-115819",
+      "installedVersion": "2.39-0ubuntu8.12",
+      "package": "libc6",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-115819",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-121757",
+      "installedVersion": "2.39-0ubuntu8.12",
+      "package": "libc6",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-121757",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-121758",
+      "installedVersion": "2.39-0ubuntu8.12",
+      "package": "libc6",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-121758",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-124024",
+      "installedVersion": "2.39-0ubuntu8.12",
+      "package": "libc6",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-124024",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-126765",
+      "installedVersion": "2.39-0ubuntu8.12",
+      "package": "libc6",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-126765",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2025-66382",
+      "installedVersion": "2.6.1-2ubuntu0.7",
+      "package": "libexpat1",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2025-66382",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-137992",
+      "installedVersion": "2.6.1-2ubuntu0.7",
+      "package": "libexpat1",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-137992",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-127039",
+      "installedVersion": "3.8.3-1.1ubuntu3.6",
+      "package": "libgnutls30t64",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-127039",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-127040",
+      "installedVersion": "3.8.3-1.1ubuntu3.6",
+      "package": "libgnutls30t64",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-127040",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-67693",
+      "installedVersion": "3.8.3-1.1ubuntu3.6",
+      "package": "libgnutls30t64",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-67693",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-88647",
+      "installedVersion": "3.8.3-1.1ubuntu3.6",
+      "package": "libgnutls30t64",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88647",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-88648",
+      "installedVersion": "3.8.3-1.1ubuntu3.6",
+      "package": "libgnutls30t64",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88648",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-95184",
+      "installedVersion": "3.8.3-1.1ubuntu3.6",
+      "package": "libgnutls30t64",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95184",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-95210",
+      "installedVersion": "3.8.3-1.1ubuntu3.6",
+      "package": "libgnutls30t64",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95210",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-76642",
+      "installedVersion": "2.39.3-9ubuntu6.6",
+      "package": "libmount1",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-76642",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-76642",
+      "installedVersion": "2.39.3-9ubuntu6.6",
+      "package": "libsmartcols1",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-76642",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-107493",
+      "installedVersion": "3.0.13-0ubuntu3.16",
+      "package": "libssl3t64",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-107493",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-121876",
+      "installedVersion": "255.4-1ubuntu8.19",
+      "package": "libsystemd0",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-121876",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-40228",
+      "installedVersion": "255.4-1ubuntu8.19",
+      "package": "libsystemd0",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-40228",
+      "severity": "LOW"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-121876",
+      "installedVersion": "255.4-1ubuntu8.19",
+      "package": "libudev1",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-121876",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-40228",
+      "installedVersion": "255.4-1ubuntu8.19",
+      "package": "libudev1",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-40228",
+      "severity": "LOW"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-76642",
+      "installedVersion": "2.39.3-9ubuntu6.6",
+      "package": "libuuid1",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-76642",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-93541",
+      "installedVersion": "2:1.8.1-1ubuntu0.1",
+      "package": "libxi6",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-93541",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-93544",
+      "installedVersion": "2:1.8.1-1ubuntu0.1",
+      "package": "libxi6",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-93544",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-93545",
+      "installedVersion": "2:1.8.1-1ubuntu0.1",
+      "package": "libxi6",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-93545",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-94281",
+      "installedVersion": "2:1.8.1-1ubuntu0.1",
+      "package": "libxi6",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-94281",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-94282",
+      "installedVersion": "2:1.8.1-1ubuntu0.1",
+      "package": "libxi6",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-94282",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-109088",
+      "installedVersion": "2:1.2.3-1.1ubuntu0.1",
+      "package": "libxtst6",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-109088",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2024-56433",
+      "installedVersion": "1:4.13+dfsg1-4ubuntu3.2",
+      "package": "login",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2024-56433",
+      "severity": "LOW"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-76642",
+      "installedVersion": "2.39.3-9ubuntu6.6",
+      "package": "mount",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-76642",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-107493",
+      "installedVersion": "3.0.13-0ubuntu3.16",
+      "package": "openssl",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-107493",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2024-56433",
+      "installedVersion": "1:4.13+dfsg1-4ubuntu3.2",
+      "package": "passwd",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2024-56433",
+      "severity": "LOW"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-18477",
+      "installedVersion": "1.35+dfsg-3ubuntu0.4",
+      "package": "tar",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-18477",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-18508",
+      "installedVersion": "1.35+dfsg-3ubuntu0.4",
+      "package": "tar",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-18508",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "",
+      "id": "CVE-2026-76642",
+      "installedVersion": "2.39.3-9ubuntu6.6",
+      "package": "util-linux",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-76642",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "1.67.0",
+      "id": "CVE-2026-118259",
+      "installedVersion": "1.62.0",
+      "package": "io.opentelemetry:opentelemetry-api",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-118259",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "3.3.7, 3.4.5, 3.5.11",
+      "id": "CVE-2026-119210",
+      "installedVersion": "3.5.10",
+      "package": "org.mariadb.jdbc:mariadb-java-client",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-119210",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "3.3.7, 3.4.5, 3.5.11",
+      "id": "CVE-2026-119276",
+      "installedVersion": "3.5.10",
+      "package": "org.mariadb.jdbc:mariadb-java-client",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-119276",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "3.3.7, 3.4.5, 3.5.11",
+      "id": "CVE-2026-119281",
+      "installedVersion": "3.5.10",
+      "package": "org.mariadb.jdbc:mariadb-java-client",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-119281",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "iam",
+      "fixedVersion": "3.3.7, 3.4.5, 3.5.11",
+      "id": "CVE-2026-119280",
+      "installedVersion": "3.5.10",
+      "package": "org.mariadb.jdbc:mariadb-java-client",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-119280",
+      "severity": "LOW"
+    },
+    {
+      "role": "iam-gateway",
+      "fixedVersion": "1.4-r0",
+      "id": "CVE-2026-4738",
+      "installedVersion": "1.3.2-r1",
+      "package": "zlib",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-4738",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "reference-consumer",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-107496",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-107496",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "reference-consumer",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-95691",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95691",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "reference-consumer",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-95692",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95692",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "reference-consumer",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-88822",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88822",
+      "severity": "LOW"
+    },
+    {
+      "role": "reference-consumer",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-88823",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88823",
+      "severity": "LOW"
+    },
+    {
+      "role": "reference-consumer",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-107496",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-107496",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "reference-consumer",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-95691",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95691",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "reference-consumer",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-95692",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95692",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "reference-consumer",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-88822",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88822",
+      "severity": "LOW"
+    },
+    {
+      "role": "reference-consumer",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-88823",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88823",
+      "severity": "LOW"
+    },
+    {
+      "role": "reference-consumer",
+      "fixedVersion": "1.4-r0",
+      "id": "CVE-2026-4738",
+      "installedVersion": "1.3.2-r1",
+      "package": "zlib",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-4738",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "web",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-107496",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-107496",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "web",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-95691",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95691",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "web",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-95692",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95692",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "web",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-88822",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88822",
+      "severity": "LOW"
+    },
+    {
+      "role": "web",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-88823",
+      "installedVersion": "3.5.9-r0",
+      "package": "libcrypto3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88823",
+      "severity": "LOW"
+    },
+    {
+      "role": "web",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-107496",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-107496",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "web",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-95691",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95691",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "web",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-95692",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95692",
+      "severity": "MEDIUM"
+    },
+    {
+      "role": "web",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-88822",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88822",
+      "severity": "LOW"
+    },
+    {
+      "role": "web",
+      "fixedVersion": "3.5.9-r1",
+      "id": "CVE-2026-88823",
+      "installedVersion": "3.5.9-r0",
+      "package": "libssl3",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88823",
+      "severity": "LOW"
+    },
+    {
+      "role": "web",
+      "fixedVersion": "1.4-r0",
+      "id": "CVE-2026-4738",
+      "installedVersion": "1.3.2-r1",
+      "package": "zlib",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-4738",
+      "severity": "MEDIUM"
+    }
+  ],
+  "performsScanning": false,
+  "networkRequestsPerformed": false,
+  "applicationReleaseSelected": false,
+  "productionReady": false
+}

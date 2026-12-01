@@ -1,0 +1,41 @@
+{
+  "completedAt": "2026-12-01T17:05:45.053807+00:00",
+  "contract": "accesslobby.container-image-audit.v1",
+  "failures": [
+    "runtime_source_version_invalid"
+  ],
+  "images": [],
+  "inputSha256": {
+    "apps/api/Dockerfile": "66d8a348619ee9047cba97bda7e1cabd01e680675ff9bff79e1a0e178cd6462f",
+    "apps/api/package.json": "70da478623354d644dde7e0ae8027918153a6685811ab9a418f56511d2ca83c2",
+    "apps/web/Dockerfile": "ac425854d65aff69abec075ae684c15495ac2b31cd9fdad789cd24336bb05d3d",
+    "apps/web/package.json": "4f62ae39bfd1bcdb1baac332626e819eaf11d2059778fe15a7dbd55d5b72f640",
+    "examples/reference-consumer/Dockerfile": "5d06c059c0439e1c0bc60be4f70bba6c1f0439fee142c6617a2fad923c65933c",
+    "examples/reference-consumer/package.json": "79cc8cd52d754e74d7cd28c285914882778a05049bcabc9b9a6200f6bbff8e44",
+    "infra/iam-gateway/Dockerfile": "9c32a39dea1095c929b274b2944acf97b9c55115b55895624d6995d9ad2fc8dd",
+    "infra/keycloak/Dockerfile": "ad4fd1a15cc12190ee22de4234ffc491baea2f6f8ba1b1cdd71a829f41ba02eb",
+    "infra/keycloak/runtime/RuntimeFence.java": "7102c8c5b8c30a3a1d09ee3e4bd933d11ff61e2dccac299b026d7f96abad87c0",
+    "infra/keycloak/runtime/packages.lock.json": "4031833ac5a9d6ca00f0a0fead9821ea211e297774169a3165403ece9c1914ec",
+    "infra/keycloak/runtime/runtime-inputs.json": "2a29ca8bae68c820f626c9ed834aa1cd46a1a3eab2b33b64067007f84120ceaf",
+    "infra/keycloak/source-build/BuildSource.java": "864d1d2158b207a64d439c1732825ac8f371dbbcff5a3a19148e300e796f1af4",
+    "infra/keycloak/source-build/pins.json": "0ef1deadda4fcb6bdf08de26442dc6e2005f3934fe213a2a10ffd73555dc9262",
+    "infra/scripts/container_image_audit.py": "987b422e0a0a0124ca68546558a61bb79ecf32d0756933653221df1f06ed87c8",
+    "infra/scripts/iam_archive_runtime.py": "cfc3cc6eb7c99c37b523949fb81480f4da46f14bc65918bb8c865ca29a79c212",
+    "pnpm-lock.yaml": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff"
+  },
+  "passed": false,
+  "rawTemporaryDataRemoved": true,
+  "scanner": {
+    "arch": "amd64",
+    "binarySha256": "3a19c3ecc8ec6cadd510256024437419c0c886474515331f38c2fcf039a612e8",
+    "goModSha256": "fd931d9b670a0173e962fef43268ac8ff8b6bbf22bd600d9617e61abae8f1897",
+    "goVersion": "go1.27.4",
+    "os": "linux",
+    "sourceCommit": "3f6334d223b52188324af3b9923b4249cd206652",
+    "sourceModified": false,
+    "version": "0.76.2"
+  },
+  "scope": "five locally built CI images; no deployed-image approval",
+  "sourceCommit": "142575d509b688a3ba645c1078e67b5f2512536e",
+  "startedAt": "2026-12-01T17:05:44.772969+00:00"
+}

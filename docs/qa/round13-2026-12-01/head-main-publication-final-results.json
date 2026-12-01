@@ -1,0 +1,192 @@
+{
+  "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+  "tree": "66ca1d620444fd6dfff90902dac381110f4c3471",
+  "qualifiedHead": "2795be81c28a62c8c39436eedbf24271e3d93a3e",
+  "exactHeadActionsPassed": 14,
+  "exactHeadGitGuardian": {
+    "id": 142843488372,
+    "result": "success"
+  },
+  "headRuns": [
+    {
+      "id": 46702980373,
+      "name": "WordPress connector",
+      "attempt": 1,
+      "conclusion": "success"
+    },
+    {
+      "id": 46702979920,
+      "name": "Keycloak theme",
+      "attempt": 1,
+      "conclusion": "success"
+    },
+    {
+      "id": 46702980048,
+      "name": "CI",
+      "attempt": 1,
+      "conclusion": "success"
+    }
+  ],
+  "mainSource": {
+    "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+    "sourceTree": "66ca1d620444fd6dfff90902dac381110f4c3471",
+    "passedJobCount": 14,
+    "groups": [
+      {
+        "runId": 46708660897,
+        "jobs": [
+          {
+            "id": 142861759496,
+            "name": "iam-smoke",
+            "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "conclusion": "success"
+          },
+          {
+            "id": 142861759789,
+            "name": "verify",
+            "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "conclusion": "success"
+          },
+          {
+            "id": 142861760256,
+            "name": "private-iam-console",
+            "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "runId": 46708660739,
+        "jobs": [
+          {
+            "id": 142861759281,
+            "name": "Representative HTTPS fixture",
+            "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "conclusion": "success"
+          },
+          {
+            "id": 142861759778,
+            "name": "WP 7.1.5 PHP 8.3 Woo 11.3.1 default SSO",
+            "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "conclusion": "success"
+          },
+          {
+            "id": 142861759907,
+            "name": "PHP 8.3 protocol and package",
+            "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "conclusion": "success"
+          },
+          {
+            "id": 142861759949,
+            "name": "WP 7.1.1 PHP 8.4 Woo 11.1.1 kadence SSO",
+            "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "conclusion": "success"
+          },
+          {
+            "id": 142861759977,
+            "name": "PHP 8.5 protocol and package",
+            "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "conclusion": "success"
+          },
+          {
+            "id": 142861759979,
+            "name": "WP 7.1.4 PHP 8.4 Woo 11.2.1 default SSO",
+            "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "conclusion": "success"
+          },
+          {
+            "id": 142861759989,
+            "name": "WP 7.1.5 PHP 8.4 Woo 11.3.1 default SSO",
+            "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "conclusion": "success"
+          },
+          {
+            "id": 142861759999,
+            "name": "Windows installable ZIP",
+            "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "conclusion": "success"
+          },
+          {
+            "id": 142861760088,
+            "name": "PHP 8.4 protocol and package",
+            "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "conclusion": "success"
+          },
+          {
+            "id": 142861760117,
+            "name": "WP 6.9.12 PHP 8.3 Woo none default SSO",
+            "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "runId": 46708661073,
+        "jobs": [
+          {
+            "id": 142861759972,
+            "name": "iam-theme",
+            "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ]
+  },
+  "iamPublisher": {
+    "run": 46710789768,
+    "jobs": [
+      {
+        "id": 142869361613,
+        "name": "iam-image",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425"
+      }
+    ]
+  },
+  "appPublisher": {
+    "run": 46713340191,
+    "jobs": [
+      {
+        "id": 142878562246,
+        "name": "images",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425"
+      },
+      {
+        "id": 142879723583,
+        "name": "published-image-audit",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "a83b74073b2013ea8a19f75f0c6ad21bc271a425"
+      }
+    ]
+  },
+  "independentlyReadApplicationOutputs": {
+    "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+    "runId": 46713340191,
+    "jobId": 142878562246,
+    "digests": {
+      "api": "sha256:4958286f1fe6376a54f4c2f3893d37acba82102142375ea291c6a592ea4c4a26",
+      "web": "sha256:415d60acbcf9bc3043c2129631c3fbef3ee85935559ff48dcf5b10db7db86a44",
+      "iam-gateway": "sha256:fa8f845b00ee7502916948e6248c0a2e5d4c529eff133daa9395e482c06e554b",
+      "reference-consumer": "sha256:d828231298b879911f7ba45b7971eb8860528eb178dc7c1b238b2d3c441d1f98"
+    },
+    "actualCheckoutObserved": true,
+    "allFourSourceTagsMatched": true
+  },
+  "independentlyReadIamOutput": {
+    "runId": 46710789768,
+    "jobId": 142869361613,
+    "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+    "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:5eeb3f34437cf7c47f2a18b98e6975d0a628286c2030ec60debda1a5ccb57025"
+  },
+  "all14MainSourceJobsPassed": true,
+  "all3PublisherJobsPassed": true,
+  "actual8ArchivesHashRead": true,
+  "applicationReleaseSelected": false,
+  "liveChangesByCoordinator": false,
+  "productionReady": false
+}

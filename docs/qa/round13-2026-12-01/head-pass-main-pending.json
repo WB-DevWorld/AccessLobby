@@ -1,0 +1,55 @@
+{
+  "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+  "sourceTree": "66ca1d620444fd6dfff90902dac381110f4c3471",
+  "qualifiedHead": "2795be81c28a62c8c39436eedbf24271e3d93a3e",
+  "pr": 106,
+  "headChecks": {
+    "actionsPassed": 14,
+    "securityPassed": true,
+    "syntheticMergeSource": "c4a91989dc4d4a64029efb11588a3474bf6641f8",
+    "syntheticMergeTree": "66ca1d620444fd6dfff90902dac381110f4c3471",
+    "runs": [
+      {
+        "id": 46702980373,
+        "name": "WordPress connector",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      {
+        "id": 46702979920,
+        "name": "Keycloak theme",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      {
+        "id": 46702980048,
+        "name": "CI",
+        "attempt": 1,
+        "conclusion": "success"
+      }
+    ]
+  },
+  "actualMainRuns": [
+    {
+      "id": 46708660897,
+      "name": "CI",
+      "statusAtFirstObservation": "queued"
+    },
+    {
+      "id": 46708660739,
+      "name": "WordPress connector",
+      "statusAtFirstObservation": "in_progress"
+    },
+    {
+      "id": 46708661073,
+      "name": "Keycloak theme",
+      "statusAtFirstObservation": "in_progress"
+    }
+  ],
+  "mainQualificationAccepted": false,
+  "publishedArtifactsAccepted": false,
+  "applicationReleaseSelected": false,
+  "liveChangesByCoordinator": false,
+  "productionReady": false,
+  "asOf": "2026-12-01T17:57:10Z"
+}

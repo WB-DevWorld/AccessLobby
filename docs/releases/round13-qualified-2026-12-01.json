@@ -1,0 +1,487 @@
+{
+  "contract": "accesslobby.round13-qualified-package.v1",
+  "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+  "tree": "66ca1d620444fd6dfff90902dac381110f4c3471",
+  "pr": 106,
+  "qualifiedHead": "2795be81c28a62c8c39436eedbf24271e3d93a3e",
+  "workLaneCount": 12,
+  "correctionCount": 12,
+  "cursorAgentNumber": 13,
+  "status": "SOURCE_AND_PUBLISHED_ARTIFACT_QUALIFIED_CORRECTIVE_SUCCESSOR",
+  "evidence": "docs/qa/round13-2026-12-01/main-publication-verification.json",
+  "sourceCiRun": 46708660897,
+  "wordpressSourceRun": 46708660739,
+  "mainSourceJobsPassed": 14,
+  "publisherJobsPassed": 3,
+  "iamPublisher": {
+    "run": 46710789768,
+    "job": 142869361613,
+    "attempt": 1
+  },
+  "appPublisher": {
+    "run": 46713340191,
+    "imagesJob": 142878562246,
+    "auditJob": 142879723583,
+    "attempt": 1
+  },
+  "published": {
+    "api": "ghcr.io/wb-devworld/accesslobby-api@sha256:4958286f1fe6376a54f4c2f3893d37acba82102142375ea291c6a592ea4c4a26",
+    "iam": "ghcr.io/wb-devworld/accesslobby-iam@sha256:5eeb3f34437cf7c47f2a18b98e6975d0a628286c2030ec60debda1a5ccb57025",
+    "iam-gateway": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:fa8f845b00ee7502916948e6248c0a2e5d4c529eff133daa9395e482c06e554b",
+    "reference-consumer": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:d828231298b879911f7ba45b7971eb8860528eb178dc7c1b238b2d3c441d1f98",
+    "web": "ghcr.io/wb-devworld/accesslobby-web@sha256:415d60acbcf9bc3043c2129631c3fbef3ee85935559ff48dcf5b10db7db86a44"
+  },
+  "imageIdentities": [
+    {
+      "highCriticalCount": 0,
+      "imageId": "sha256:19204839dd2e1b78fc7fbdb7897e025a40d71371310b250c3f526a38c079fa05",
+      "imageIdModel": "containerd-manifest-digest",
+      "inventoryPackageCount": 133,
+      "languagePackageCount": 114,
+      "localOwnedAlias": "accesslobby-api:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:2497319262679a4727e5ee8651ff42d6e527b1893309aaaeafe933a7b792e69f",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:19204839dd2e1b78fc7fbdb7897e025a40d71371310b250c3f526a38c079fa05"
+      },
+      "osPackageCount": 19,
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:4958286f1fe6376a54f4c2f3893d37acba82102142375ea291c6a592ea4c4a26",
+      "role": "api",
+      "runtime": {
+        "imageId": "sha256:19204839dd2e1b78fc7fbdb7897e025a40d71371310b250c3f526a38c079fa05",
+        "name": "node",
+        "network": "none",
+        "readOnly": true,
+        "version": "24.22.3"
+      },
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:19204839dd2e1b78fc7fbdb7897e025a40d71371310b250c3f526a38c079fa05",
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true
+    },
+    {
+      "highCriticalCount": 0,
+      "imageId": "sha256:4a4a3cb1aa46fdd0c65bc887eb64703bd3cb2b4ae0070da179dde7c0b7a95cdd",
+      "imageIdModel": "containerd-manifest-digest",
+      "inventoryPackageCount": 632,
+      "languagePackageCount": 515,
+      "localOwnedAlias": "accesslobby-iam:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:36a78c97c5a8d57552ccd57fc1f0b9511fa837ed8d2ee8ab47dfeddb4eab8ba8",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:4a4a3cb1aa46fdd0c65bc887eb64703bd3cb2b4ae0070da179dde7c0b7a95cdd"
+      },
+      "osPackageCount": 117,
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:5eeb3f34437cf7c47f2a18b98e6975d0a628286c2030ec60debda1a5ccb57025",
+      "role": "iam",
+      "runtime": {
+        "archiveRuntimeProof": {
+          "charset": "UTF-8",
+          "contract": "accesslobby.owned-jre-core.v1",
+          "defaultCaCount": 117,
+          "defaultCaSha256": "868c92b50f99bcb97b1b84b87850a69623264972b3e18e868646a894535980a5",
+          "distrustedRootsAbsent": true,
+          "passed": true,
+          "rsaAesHmacRoundTrip": true,
+          "runtime": "21.0.13.1+2-LTS",
+          "scope": "separate local component JVM; no server TLS, SMTP or running Keycloak acceptance",
+          "tls12And13Available": true,
+          "vendor": "Eclipse Adoptium"
+        },
+        "imageId": "sha256:4a4a3cb1aa46fdd0c65bc887eb64703bd3cb2b4ae0070da179dde7c0b7a95cdd",
+        "name": "java",
+        "network": "none",
+        "readOnly": true,
+        "scope": "actual immutable-image separate JVM; engine/native/TLS/SMTP gates remain required",
+        "vendor": "Eclipse Adoptium",
+        "version": "21.0.13.1+2-LTS"
+      },
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:4a4a3cb1aa46fdd0c65bc887eb64703bd3cb2b4ae0070da179dde7c0b7a95cdd",
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true
+    },
+    {
+      "highCriticalCount": 0,
+      "imageId": "sha256:8677794167b62d5e85afd3fff8de7d6063c32ffbf8e55df8a59d9cf4ac2fdd76",
+      "imageIdModel": "containerd-manifest-digest",
+      "inventoryPackageCount": 21,
+      "languagePackageCount": 0,
+      "localOwnedAlias": "accesslobby-iam-gateway:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:164266ae4a1db6b8ebdfcf6d21c42dea1f8f633e8b3aec2c3a6274c3871f2e95",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:8677794167b62d5e85afd3fff8de7d6063c32ffbf8e55df8a59d9cf4ac2fdd76"
+      },
+      "osPackageCount": 21,
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:fa8f845b00ee7502916948e6248c0a2e5d4c529eff133daa9395e482c06e554b",
+      "role": "iam-gateway",
+      "runtime": {
+        "imageId": "sha256:8677794167b62d5e85afd3fff8de7d6063c32ffbf8e55df8a59d9cf4ac2fdd76",
+        "name": "nginx",
+        "network": "none",
+        "readOnly": true,
+        "version": "1.31.10"
+      },
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:8677794167b62d5e85afd3fff8de7d6063c32ffbf8e55df8a59d9cf4ac2fdd76",
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true
+    },
+    {
+      "highCriticalCount": 0,
+      "imageId": "sha256:29842897887f1a63fa3d3fa81348d6a081d45b23a6b3fc2ceaa3a45294352c2e",
+      "imageIdModel": "containerd-manifest-digest",
+      "inventoryPackageCount": 21,
+      "languagePackageCount": 2,
+      "localOwnedAlias": "accesslobby-reference-consumer:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:e303267c137dd4badb73288345c082ca98eee0d81013d7de63aa86687bb50257",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:29842897887f1a63fa3d3fa81348d6a081d45b23a6b3fc2ceaa3a45294352c2e"
+      },
+      "osPackageCount": 19,
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:d828231298b879911f7ba45b7971eb8860528eb178dc7c1b238b2d3c441d1f98",
+      "role": "reference-consumer",
+      "runtime": {
+        "imageId": "sha256:29842897887f1a63fa3d3fa81348d6a081d45b23a6b3fc2ceaa3a45294352c2e",
+        "name": "node",
+        "network": "none",
+        "readOnly": true,
+        "version": "24.22.3"
+      },
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:29842897887f1a63fa3d3fa81348d6a081d45b23a6b3fc2ceaa3a45294352c2e",
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true
+    },
+    {
+      "highCriticalCount": 0,
+      "imageId": "sha256:51360a2a69231c8c4316523e06e191e18ae95178d8ceba1f0935f64f37261cc0",
+      "imageIdModel": "containerd-manifest-digest",
+      "inventoryPackageCount": 38,
+      "languagePackageCount": 19,
+      "localOwnedAlias": "accesslobby-web:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:f1a06e8c76291bb5722ac27a36e3784aa9667ae82d6bc9f01bc8a9fb62efd8af",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:51360a2a69231c8c4316523e06e191e18ae95178d8ceba1f0935f64f37261cc0"
+      },
+      "osPackageCount": 19,
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:415d60acbcf9bc3043c2129631c3fbef3ee85935559ff48dcf5b10db7db86a44",
+      "role": "web",
+      "runtime": {
+        "imageId": "sha256:51360a2a69231c8c4316523e06e191e18ae95178d8ceba1f0935f64f37261cc0",
+        "name": "node",
+        "network": "none",
+        "readOnly": true,
+        "version": "24.22.3"
+      },
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:51360a2a69231c8c4316523e06e191e18ae95178d8ceba1f0935f64f37261cc0",
+      "unknownVersionCount": 0,
+      "vulnerabilityCoverageComplete": true
+    }
+  ],
+  "wordpressPlugin": {
+    "archiveLayoutSafe": true,
+    "archiveSha256": "257b8b700c2912bece80311a0950917310b37a9a72af66842b7e95589f716310",
+    "artifactId": 15520641794,
+    "contract": "accesslobby.round13-wordpress-package-read.v1",
+    "files": [
+      {
+        "bytes": 5960,
+        "path": "integrations/wordpress/CHANGELOG.md",
+        "sha256": "03de531d3894149da8095624a83916675fea75cb8cfd10f6b275cb78e1b18f42"
+      },
+      {
+        "bytes": 17984,
+        "path": "integrations/wordpress/LICENSE",
+        "sha256": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6"
+      },
+      {
+        "bytes": 832,
+        "path": "integrations/wordpress/accesslobby-sso.php",
+        "sha256": "a4d3602fb2b1b603fc26c4338e0aa49a83a7d61208db9f4e4557cd86b87c8032"
+      },
+      {
+        "bytes": 394,
+        "path": "integrations/wordpress/assets/login.css",
+        "sha256": "01d79c634118a941b1cb18e779404366c0437bce148767d78b4b357a673c5575"
+      },
+      {
+        "bytes": 2202,
+        "path": "integrations/wordpress/assets/login.js",
+        "sha256": "1660bc9efa0b4c1212a2f75ca1fa1220dda2490cc21fcb5a92a37795062c04e7"
+      },
+      {
+        "bytes": 656,
+        "path": "integrations/wordpress/autoload.php",
+        "sha256": "8f1e57ff0e558fca59db7eb46c2ea0bc2669b854dba399b7ddddc664e875c7e6"
+      },
+      {
+        "bytes": 371,
+        "path": "integrations/wordpress/blocks/login/block.json",
+        "sha256": "e12f995fef1b243b8d3bb761ff40fc48f38e0b6d28c444a98b88c3bdd25f9689"
+      },
+      {
+        "bytes": 813,
+        "path": "integrations/wordpress/blocks/login/editor.js",
+        "sha256": "b37938bd03f122ea8db28b5f68784395fb67dbbb15e9457adaa27ebc80686a66"
+      },
+      {
+        "bytes": 2458,
+        "path": "integrations/wordpress/docs/administrator.md",
+        "sha256": "acd965a00117e9fc477c17c1d5be2fd22f739135075ba14d8a5d4f7a90efb217"
+      },
+      {
+        "bytes": 7509,
+        "path": "integrations/wordpress/docs/compatibility.md",
+        "sha256": "009ee1d29e7b0bac66260a727d376537cfc61c791540b119b432d5bcf833ff6a"
+      },
+      {
+        "bytes": 8284,
+        "path": "integrations/wordpress/docs/contract-v0.1.md",
+        "sha256": "f0ac9743e885eae5859d2d0513dbfdf017b6a1598228374b447cda5feadfeb22"
+      },
+      {
+        "bytes": 7994,
+        "path": "integrations/wordpress/docs/developer.md",
+        "sha256": "67b94ab8ad15e525e3464313ade56fc9b2cb2367ab2066e4274b2253ce297697"
+      },
+      {
+        "bytes": 1454,
+        "path": "integrations/wordpress/docs/external.md",
+        "sha256": "8f5898b6fc5d5d934bc7203d7971ec90db08e4ddefb7737acd33f6714677a748"
+      },
+      {
+        "bytes": 2052,
+        "path": "integrations/wordpress/docs/frontend.md",
+        "sha256": "24c91d9dfce584413efc52b36b0222330b014f8310d9e0872d89da8163b40aa5"
+      },
+      {
+        "bytes": 3520,
+        "path": "integrations/wordpress/docs/logout.md",
+        "sha256": "54b8966b662fc8a020a205bc2ac4da5e03c424203e18522c9b0d4c7dbd3c1d7a"
+      },
+      {
+        "bytes": 2352,
+        "path": "integrations/wordpress/docs/migration.md",
+        "sha256": "56f6d3647839f900821a5f154a235d32eea59adf188133222a217ea8d0a07dbf"
+      },
+      {
+        "bytes": 2689,
+        "path": "integrations/wordpress/docs/recovery.md",
+        "sha256": "0c522d9bd8dba3efc4a3e1aaae0b859cb9ba2f78d74a3585c3e87cb505ec372a"
+      },
+      {
+        "bytes": 4940,
+        "path": "integrations/wordpress/docs/security.md",
+        "sha256": "e4b85cc74ec3708bfa4e95175da4b0477ad1fd2f3ae7f31a65f6953a5e2f8de7"
+      },
+      {
+        "bytes": 4077,
+        "path": "integrations/wordpress/docs/setup.md",
+        "sha256": "ff2db22857259b1732fbc8723f6f28483eb000dab2f186cc7fa34db63a08cddb"
+      },
+      {
+        "bytes": 4445,
+        "path": "integrations/wordpress/docs/site-qualification.md",
+        "sha256": "38d9e4f964e153a6c5bc6b0d185321858fdf617558ce0f77f2dde783ba802968"
+      },
+      {
+        "bytes": 8386,
+        "path": "integrations/wordpress/docs/source-acceptance.md",
+        "sha256": "910fa5b8ea1f9f5cd068d28fa7dce13b8b6895fcb77964e810975cda467b312f"
+      },
+      {
+        "bytes": 2095,
+        "path": "integrations/wordpress/docs/troubleshooting.md",
+        "sha256": "184daecbeec837072f9950096dc8d5810bb1d8305537d1e2f8df034451a39372"
+      },
+      {
+        "bytes": 662,
+        "path": "integrations/wordpress/functions.php",
+        "sha256": "b37ca4dd4c6143ce54484d204d13998f339ce3f353ceb94fb79e4a5b38a07df5"
+      },
+      {
+        "bytes": 2808,
+        "path": "integrations/wordpress/readme.txt",
+        "sha256": "9faa62d239a72eeba55c1cace13938dcc28d69ef53f3a6587095a9710f8ce89c"
+      },
+      {
+        "bytes": 10818,
+        "path": "integrations/wordpress/src/Admin.php",
+        "sha256": "7c78fe1ee470f183f0ad288b39f2eb01b38c8b928579a0c8937c9b37c20981f8"
+      },
+      {
+        "bytes": 1272,
+        "path": "integrations/wordpress/src/Cli.php",
+        "sha256": "cb7cd900b19381a0ab9384c2d4d2b537ffea81870bddd3ad944f445850531ebf"
+      },
+      {
+        "bytes": 3605,
+        "path": "integrations/wordpress/src/Config.php",
+        "sha256": "b1291f1e82e912fe1d2d01f708934c09a6f6ebb908e44974ae1eeddf35ab8899"
+      },
+      {
+        "bytes": 10437,
+        "path": "integrations/wordpress/src/Controller.php",
+        "sha256": "95712a461c1981468146c33ffc6f2eddc23bac6ecb314e0d56905a550d20cd1b"
+      },
+      {
+        "bytes": 2882,
+        "path": "integrations/wordpress/src/Emergency.php",
+        "sha256": "e7d109b62435e82269ee7d70f791b355e9de8e160b8acf93c67900dd77afdf01"
+      },
+      {
+        "bytes": 167,
+        "path": "integrations/wordpress/src/Failure.php",
+        "sha256": "6421337a8703a0a9473670dabef51be2768799cc5e67b4ccea3e21be76bd98a4"
+      },
+      {
+        "bytes": 1682,
+        "path": "integrations/wordpress/src/Http.php",
+        "sha256": "d63d7c977413c7ebdc9850eaf6e41be5a640708b6cabeb34a1f6f7a0e3a653b2"
+      },
+      {
+        "bytes": 6671,
+        "path": "integrations/wordpress/src/Oidc.php",
+        "sha256": "72b924b8aa0e8539217a381b9b7f9c12c6e4a3838cd7315667cdbb01920f7163"
+      },
+      {
+        "bytes": 4026,
+        "path": "integrations/wordpress/src/Plugin.php",
+        "sha256": "1939f415cc2845a7ed11b3493077a5e13ec39470c2cd1f9ccbfaba3d34c582be"
+      },
+      {
+        "bytes": 5677,
+        "path": "integrations/wordpress/src/Reconciler.php",
+        "sha256": "53196a0b84155778dd50b98d315d8e78f5599b442973cf9eb7d4641ecf05fe32"
+      },
+      {
+        "bytes": 3774,
+        "path": "integrations/wordpress/src/Security.php",
+        "sha256": "9a71ee24f7c2e86522df5a4d0a7e45b4c677fecb2663f77fbc5d301ea20adbaf"
+      },
+      {
+        "bytes": 5306,
+        "path": "integrations/wordpress/src/Sessions.php",
+        "sha256": "d828d1ba9cf01c49cb7295f2b2ae6cd3259ba918aa88c7040561cca0c72b19ef"
+      },
+      {
+        "bytes": 16072,
+        "path": "integrations/wordpress/src/Store.php",
+        "sha256": "90a36210a528ae557c8d1120c14b16c23ffd3053f4a4ec99985452eb1ff860af"
+      },
+      {
+        "bytes": 11108,
+        "path": "integrations/wordpress/src/Surfaces.php",
+        "sha256": "9a1eb36c2511c4270c2fb61ec789a0fa0dd2a38c36a2767dc148dbf94c838163"
+      },
+      {
+        "bytes": 2919,
+        "path": "integrations/wordpress/src/TokenValidator.php",
+        "sha256": "2ed5625221b593a69b33e6ff12fac0da8e83dba86c4e053d55078f7efba5e7e3"
+      },
+      {
+        "bytes": 381,
+        "path": "integrations/wordpress/uninstall.php",
+        "sha256": "2e1ab5b64cbc2e160a0f4fac5e97a28f0756d0fa93e36f7d68462cc35976914f"
+      },
+      {
+        "bytes": 377,
+        "path": "integrations/wordpress/vendor-prefixed/jwt/BeforeValidException.php",
+        "sha256": "74fb3c5a7c4492071807693ee55a5da74608bbb671ea2b88ed31c5eab3bc1441"
+      },
+      {
+        "bytes": 7340,
+        "path": "integrations/wordpress/vendor-prefixed/jwt/CachedKeySet.php",
+        "sha256": "a9f467f8865a056bc8fb4fc26c59afa478477a303c6e671ca10a9aceeb3972bc"
+      },
+      {
+        "bytes": 604,
+        "path": "integrations/wordpress/vendor-prefixed/jwt/ExpiredException.php",
+        "sha256": "b1564ef7df87d1c89a6f2c1427f140e24f446c20e8266c60599972f8956d9f70"
+      },
+      {
+        "bytes": 12936,
+        "path": "integrations/wordpress/vendor-prefixed/jwt/JWK.php",
+        "sha256": "69062648b7d50c8d12c4049c565170bc5f9e678889bab32448e9cb6d5d954140"
+      },
+      {
+        "bytes": 30483,
+        "path": "integrations/wordpress/vendor-prefixed/jwt/JWT.php",
+        "sha256": "e0e1d8eb180f40c547cd68875188fbe8533d3ed56c33516fe565ecca2ce9639f"
+      },
+      {
+        "bytes": 416,
+        "path": "integrations/wordpress/vendor-prefixed/jwt/JWTExceptionWithPayloadInterface.php",
+        "sha256": "3f96b8134e16e480d5da0fb30d0ff8e57441c487aa3b3c4e459881808db8e876"
+      },
+      {
+        "bytes": 1304,
+        "path": "integrations/wordpress/vendor-prefixed/jwt/Key.php",
+        "sha256": "2c9db28a6e7e4f94f4529bf204a71e28db196a17170a72d29a9210955b3e91d4"
+      },
+      {
+        "bytes": 1529,
+        "path": "integrations/wordpress/vendor-prefixed/jwt/LICENSE",
+        "sha256": "00e641cb185172e752bb3ab744925502c099dca06c9ecf53ea6fba941a65910c"
+      },
+      {
+        "bytes": 122,
+        "path": "integrations/wordpress/vendor-prefixed/jwt/SignatureInvalidException.php",
+        "sha256": "79979f488497a8092327e2374b887f0c2c3eb1ae0ce7d825bf7dfa00105a9a7b"
+      },
+      {
+        "bytes": 1023,
+        "path": "integrations/wordpress/vendor-prefixed/jwt/provenance.json",
+        "sha256": "632e558784732689f9794cc0005efc8058e138a10e1fe1682c227e2d098f4a96"
+      }
+    ],
+    "installed": false,
+    "liveChanges": false,
+    "packageFilename": "accesslobby-sso-0.1.0-alpha.9.zip",
+    "packageSha256": "70c520dae6871c046f6267343a345be83c1521538d8883bf35d5d9dbaf7f6b86",
+    "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+    "sourceFileBytesMatched": true,
+    "sourceFileCount": 50,
+    "version": "0.1.0-alpha.9",
+    "workflowRunId": 46708660739
+  },
+  "operatorInventory": "docs/releases/round13-operator-tools-2026-12-01.json",
+  "operatorInventorySource": "2795be81c28a62c8c39436eedbf24271e3d93a3e",
+  "operatorInventoryTreeEqualsPackageTree": true,
+  "priorQualifiedAd84HeldForSubsequentCorrections": true,
+  "qualificationSummary": {
+    "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+    "head": "2795be81c28a62c8c39436eedbf24271e3d93a3e",
+    "tree": "66ca1d620444fd6dfff90902dac381110f4c3471",
+    "pr": 106,
+    "workLaneCount": 12,
+    "correctionCount": 12,
+    "cursorAgentNumber": 13,
+    "mainSourceJobsPassed": 14,
+    "publisherJobsPassed": 3,
+    "artifactsQualified": true,
+    "applicationReleaseSelected": false,
+    "hostRolloutAccepted": false,
+    "operationsReady": false,
+    "productionReady": false,
+    "productionPromoted": false,
+    "liveChangesByCoordinator": false
+  },
+  "target": "existing controlled staging after fresh protected baseline and deliberate compatible source/pin selection",
+  "applicationReleaseSelected": false,
+  "hostRolloutAccepted": false,
+  "operationsReady": false,
+  "productionReady": false,
+  "productionPromoted": false,
+  "liveChangesByCoordinator": false
+}

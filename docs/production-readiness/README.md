@@ -1,8 +1,11 @@
 # AccessLobby readiness handoff
 
+Latest source/artifact checkpoint:PR106main `a83b74073b2013ea8a19f75f0c6ad21bc271a425`, same66catree as2795head;14main source/3publisher jobs and8independent archive reads pass. Use [the current package](../releases/round13-qualified-2026-12-01.json), [proof](../qa/round13-2026-12-01/main-publication-verification.json) and [Cursor Agent13](cursor-agent-13-2026-12-01.md). Production remainsNO_GO; committedf724ec3 is still blocked before SMTP. Host installation/rollout is unselected.
+
 Continue the existing deployment under the owner's standing authorization. The scope is to finalize the available AccessLobby setup. A separate production target is deferred.
 
-- [Current successor and twelve protected continuation steps](cursor-batch-07.md)
+- [Current twelve-lane qualified successor and Cursor Agent13](cursor-agent-13-2026-12-01.md)
+- [Prior thirteen-correction continuation](cursor-batch-07.md)
 - [Monitoring route recovery and pre-SMTP blocker](cursor-batch-06.md)
 - [Wider corrective/runtime and approved monitoring continuation](cursor-batch-05.md)
 - [Prior post-activation Cursor continuation](cursor-batch-04.md)
@@ -19,29 +22,17 @@ Continue the existing deployment under the owner's standing authorization. The s
 - [Privileged MFA and recovery](../runbooks/privileged-mfa.md)
 - [Backup and monitoring](../runbooks/production-operations.md)
 
+- [Twelve work lanes, runtime follow-up and Cursor13](../qa/round13-2026-12-01/README.md)
+
 ## Current disposition
 
-The thirteen-correction successor `ad84a94` is source and published-artifact
-qualified. All 20 exact-main source jobs and 3 publisher jobs pass; seven archives
-and five immutable published identities were independently checked. The
-[current package](../releases/readiness-thirteen-qualified-2026-12-01.json) and
-[round evidence](../qa/readiness-twelve-2026-12-01/README.md) bind that scope.
-Earlier 48765/00f/b1ad rollout remains held pending a fresh protected baseline
-and deliberate source selection. No new application rollout is selected.
+The qualified twelve-lane successor is main`a83b74073b2013ea8a19f75f0c6ad21bc271a425`, head`2795be81c28a62c8c39436eedbf24271e3d93a3e`, same tree`66ca1d620444fd6dfff90902dac381110f4c3471`, PR106. Twelve grouped corrections in10changed lanes and two verified no-change lanes have local/independent evidence. R6.07 is PASS within source/published-artifact scope. All14head/14main source jobs,3publishers and8actual-archive reads pass; the [round record](../qa/round13-2026-12-01/README.md) retains every failure and follow-up.
 
-Committed f724ec3 records a blocked monitoring test before any SMTP session on
-1 December. No configuration, outbox, message or operation ID exists. Native
-host monitoring remains NOT RUN. The privately approved destination is preserved.
-Batch 06 addresses restoration of the established operator route; batch 07 is
-the current wider protected-work handoff. Existing standing authorization applies.
+The [Cursor Agent13 handoff](cursor-agent-13-2026-12-01.md) binds the qualified images,53-file/5-support-tree tool inventory and50-file WordPress bundle. Its private companion retains the already approved inbox. Cursor first restores the established operator route and reads the actual protected baseline, then deliberately selects compatible source/pins under the standing authorization. Keep any IAM engine transition separate. Earlierad84/48765/00f/b1adproof remains historical and held for affected rollout. No new application/engine rollout or host tool installation is selected by this source checkpoint.
 
-Exact source, image digests, qualification runs and limitations come from the selection manifest and evidence index. Neither moving main nor an older published tag is a deployment selection. Cursor alone serializes protected live changes; the coordinator has made no live changes.
+Committedf724ec3 remains blocked before any SMTP session. No real monitoring test message, private live outbox or operationID exists; native host login monitoring remains NOT RUN. The approved destination stays private. Actual provider/inbox/human/installed-device acceptance remains in its open tasks. Production remainsNO_GO; no coordinator live change occurred.
 
-The implementation covers account/organization actions, application review and activation, current-authority enforcement, participating sessions/history, grants and audit exports, the private IAM path, delivered recovery support, MFA and operations tooling. Each task records code, CI and environment results separately. Source qualification does not establish that these changes are running or accepted on the existing host.
-
-Actual deployment and affected signed-in journeys, the coordinated IAM/helper transition, human MFA and independent recovery, off-host scheduled recovery and monitoring response remain separate acceptance gates. Existing mail, DNS, WordPress, owner grants and historical qualified results retain their recorded scope. Keep legitimate newer user activity.
-
-Batch 07 preserves Cursor's accepted activation and separate consumer callback failure without repeating activation. Batches 02–05 retain their dated selection and fixture history; their older rollout packages remain held. [Batch 01](cursor-batch-01.md) is historical preparation. A blocked prerequisite stops only its dependent lane.
+The shared72hours count the union of observed active intervals. This packet closes and synchronizes every clock row; unattended/user waits stay excluded. Consume the actual dedicated canonical handoff Actions result for this commit before accepting the metadata checkpoint.
 
 ## Continuation evidence
 

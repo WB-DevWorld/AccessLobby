@@ -1,0 +1,85 @@
+{
+  "actualOffhostAccepted": false,
+  "apiMainSha256": "979368d42290247b534930da2d6e7d40b86ceccff8ec788d1bf619f70b7ee82a",
+  "applicationReleaseSelected": false,
+  "archivesIndependentlyVerified": true,
+  "artifactRecords": [
+    {
+      "apiDigestAndSizeMatched": true,
+      "archiveBytes": 2620,
+      "archiveSha256": "93b6d500012286b2106ae0c7b0fb5fb2042bfaacb4f7a7de67cec58fc8049eae",
+      "artifactId": 15521791937,
+      "name": "accesslobby-iam-database-recovery",
+      "reportMemberSha256": {
+        "baseline.json": "19d1e8d0fd2f32d73f8901f7f233f6c07d79ac185ca8c009266324ae5a06beb2",
+        "report.json": "2cdcf4f1235e19108a4ccaa4d6e979fdd2f824f677ad2b30794f1f6e19144b51"
+      },
+      "workflowRunAndSourceMatched": true
+    },
+    {
+      "apiDigestAndSizeMatched": true,
+      "archiveBytes": 1021,
+      "archiveSha256": "c0a6e0ea683704bdb8d84a482aa0bb014642d0b74910b6a4120b87be853eb8f1",
+      "artifactId": 15523456112,
+      "name": "accesslobby-private-iam-console",
+      "reportMemberSha256": {
+        "report.json": "ed0546309e6aca5c43953b51893991a4b0465c8c9e9e758bf3171e0fec163995"
+      },
+      "workflowRunAndSourceMatched": true
+    }
+  ],
+  "calibrationOnly": false,
+  "clientCreated": false,
+  "compiledApiLocalBytesMatched": null,
+  "contract": "accesslobby.offline-native-semantics.v1",
+  "engineVersions": [
+    "26.7.4",
+    "26.8.2",
+    "26.7.4"
+  ],
+  "fixedMonitorSqlSha256": "fa99ca3a3f9c53b141dd1e86156b142d1a6491b6575e09c19c3c6322e028a812",
+  "identityMigrations": 15,
+  "isolatedRecoveryMilliseconds": 58265,
+  "liveChanges": false,
+  "liveDatabaseUpgradeAccepted": false,
+  "migrationManifestSha256": "22319a9de0b5ff6fea991523263dd3f033270ce730f5c3a5a9f6de6ee60cbfd1",
+  "migrationVersion": "017",
+  "nativeLoginCounters": [
+    {
+      "after": 1,
+      "before": 0,
+      "stage": "before"
+    },
+    {
+      "after": 2,
+      "before": 1,
+      "stage": "after"
+    }
+  ],
+  "ownedCleanupPassed": true,
+  "passed": true,
+  "performsScanningOrExecution": false,
+  "privateConsolePositiveChecks": 16,
+  "productionReady": false,
+  "productionRtoAccepted": false,
+  "realmCreated": false,
+  "recoveryChecks": 18,
+  "restoredPreupgradeTwoStores": true,
+  "restrictedGrantControlsPerStage": 8,
+  "scope": "disposable native CI fixture semantics only",
+  "source": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
+  "sourceFileSha256": {
+    ".github/workflows/ci.yml": "923f83ecbd9703d059d7b1c4c0345dc5670493557444fa6a29f1c016f8cbb8e0",
+    "apps/api/src/main.ts": "cb614c3d13db292aa1c266f68aba1e7c7ffbe7132cc5c1a7b936aa51104ceab3",
+    "apps/api/src/migration-files.ts": "c9d71316e081727a6d85f384bf0c65f08b57c8c56b0fe0969fda6d29369476ca",
+    "infra/operations/monitor.py": "6cced21c09b493a389b937ad9eca612eada51eb0ea37057a53e702b1af4bb70a",
+    "infra/private-iam/connect-proxy.mjs": "3a5854966c95bb7a3c6b3be2176f67a59e548ea09c05e0b931f6b6839f03d055",
+    "infra/private-iam/loopback-https.mjs": "635af341f85d7883a69f42c5037e9f70e0ceaed3c156b7c62c9082716b7f09e9",
+    "infra/private-iam/runtime-assertions.mjs": "406959d31aacfc9432f8a6ef1236d374e4316a106e6f4af3dc0370f0b26c129a",
+    "infra/scripts/iam-database-recovery-storage.py": "aae739c0935acdf2af542352e276ee2ee48e388c21d8f798fd6f96fe244fd796",
+    "infra/scripts/iam-database-recovery.mjs": "474dd66cc52e3dd89392fa0407a4ce2ac1362f7ea082d4fa1eb6ffe8e1592ba3",
+    "infra/scripts/monitor-native-login.mjs": "832a54e584669be6428848e67ff9e8262699e0a4f6834b32fcc0aa10e2c317b1",
+    "infra/scripts/private-iam-console-live-smoke.mjs": "09d6de5e1dd042e2bec3e957585cef3e3eef09636e24a59c26c5f29a4c759a4e"
+  },
+  "tree": "66ca1d620444fd6dfff90902dac381110f4c3471"
+}

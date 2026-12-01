@@ -1,0 +1,71 @@
+{
+  "contract": "accesslobby.offline-native-semantics.v1",
+  "source": "ad84a9474e74671cb464751e23993d1abb7c954e",
+  "tree": "c802c8164c91e83258d8d82d903720baa9e87fb2",
+  "sourceFileSha256": {
+    ".github/workflows/ci.yml": "923f83ecbd9703d059d7b1c4c0345dc5670493557444fa6a29f1c016f8cbb8e0",
+    "infra/scripts/iam-database-recovery.mjs": "474dd66cc52e3dd89392fa0407a4ce2ac1362f7ea082d4fa1eb6ffe8e1592ba3",
+    "infra/scripts/monitor-native-login.mjs": "832a54e584669be6428848e67ff9e8262699e0a4f6834b32fcc0aa10e2c317b1",
+    "infra/scripts/iam-database-recovery-storage.py": "aae739c0935acdf2af542352e276ee2ee48e388c21d8f798fd6f96fe244fd796",
+    "infra/operations/monitor.py": "db9050412ce86a395187a9e25c99e0839506bd8ed83bb61dac50fd24b2784a4e",
+    "apps/api/src/migration-files.ts": "c9d71316e081727a6d85f384bf0c65f08b57c8c56b0fe0969fda6d29369476ca",
+    "apps/api/src/main.ts": "cb614c3d13db292aa1c266f68aba1e7c7ffbe7132cc5c1a7b936aa51104ceab3",
+    "infra/scripts/private-iam-console-live-smoke.mjs": "09d6de5e1dd042e2bec3e957585cef3e3eef09636e24a59c26c5f29a4c759a4e",
+    "infra/private-iam/runtime-assertions.mjs": "406959d31aacfc9432f8a6ef1236d374e4316a106e6f4af3dc0370f0b26c129a",
+    "infra/private-iam/loopback-https.mjs": "635af341f85d7883a69f42c5037e9f70e0ceaed3c156b7c62c9082716b7f09e9",
+    "infra/private-iam/connect-proxy.mjs": "3a5854966c95bb7a3c6b3be2176f67a59e548ea09c05e0b931f6b6839f03d055"
+  },
+  "passed": true,
+  "recoveryChecks": 18,
+  "identityMigrations": 15,
+  "migrationVersion": "017",
+  "migrationManifestSha256": "22319a9de0b5ff6fea991523263dd3f033270ce730f5c3a5a9f6de6ee60cbfd1",
+  "fixedMonitorSqlSha256": "fa99ca3a3f9c53b141dd1e86156b142d1a6491b6575e09c19c3c6322e028a812",
+  "apiMainSha256": "979368d42290247b534930da2d6e7d40b86ceccff8ec788d1bf619f70b7ee82a",
+  "compiledApiLocalBytesMatched": null,
+  "engineVersions": [
+    "26.7.4",
+    "26.8.2",
+    "26.7.4"
+  ],
+  "nativeLoginCounters": [
+    {
+      "stage": "before",
+      "before": 0,
+      "after": 1
+    },
+    {
+      "stage": "after",
+      "before": 1,
+      "after": 2
+    }
+  ],
+  "restrictedGrantControlsPerStage": 8,
+  "restoredPreupgradeTwoStores": true,
+  "privateConsolePositiveChecks": 16,
+  "realmCreated": false,
+  "clientCreated": false,
+  "ownedCleanupPassed": true,
+  "isolatedRecoveryMilliseconds": 61766,
+  "actualOffhostAccepted": false,
+  "liveDatabaseUpgradeAccepted": false,
+  "productionRtoAccepted": false,
+  "applicationReleaseSelected": false,
+  "productionReady": false,
+  "liveChanges": false,
+  "scope": "disposable native CI fixture semantics only",
+  "performsScanningOrExecution": false,
+  "calibrationOnly": true,
+  "archivesIndependentlyVerified": false,
+  "negativeCalibrationCasesRefused": [
+    "one-extra-login-error",
+    "fake-policy-false",
+    "counterfeit-loopback-boolean",
+    "created-realm",
+    "missing-rollback-check",
+    "wrong-query-hash",
+    "foreign-source"
+  ],
+  "foreignSourceCalibration": "c375e9b14df458f4263dc5ced7fa04d7ee9732c2",
+  "readerSha256": "23d5d64d220133b02c5ebba6fe219653b38c224ef66e39ef981d410ab4849278"
+}

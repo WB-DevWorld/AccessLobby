@@ -1,0 +1,62 @@
+{
+  "contract": "accesslobby.round13-original-ci-failure.v1",
+  "candidateHead": "2e9f5c58b3303bb11bb181f7b9ba1ca4196cd402",
+  "candidateTree": "39854f14f3e844e454b3a0fbbf027e3c7079878e",
+  "wordpressRun": 46683388334,
+  "analyzerJob": 142770602985,
+  "nativeJob": 142770602734,
+  "nativeArtifact": 15507946348,
+  "nativeArchiveSha256": "8d7d1563053524cd8ee82676997fd00b1acdb3f4b0b5f0adb22f3baedf4ad2b0",
+  "nativeArtifactMembersSha256": {
+    "build.json": "9a97590e93ffd47d10bedd3925c4afdba51ec9d41016f3604159c99a4d7723d1",
+    "integration-a.json": "3a54400f4bea6ba23d6ecf80a5e512366907d946755573bec9a35b76c2305900",
+    "security-a.json": "80a6ffbf742ae8f89629e75349c694718b75ed86459825661057ed659218f1db"
+  },
+  "nativeSyntheticMerge": "3f494b6b5dba9d454b91c8b0a631bb23b97003a4",
+  "phpUnit": {
+    "version": "11.5.58",
+    "phpVersionsObserved": [
+      "8.3.37",
+      "8.5"
+    ],
+    "testsPassed": 56,
+    "assertions": 124,
+    "result": "PASS_BEFORE_ANALYZER_FAILURE"
+  },
+  "analyzer": {
+    "result": "FAIL",
+    "errors": [
+      {
+        "line": 87,
+        "code": "booleanNot.alwaysFalse"
+      },
+      {
+        "line": 96,
+        "code": "booleanNot.alwaysFalse"
+      },
+      {
+        "line": 111,
+        "code": "booleanAnd.rightAlwaysTrue"
+      }
+    ],
+    "diagnosis": "A helper with an implicit internal clock was memoized as pure; actual completion-time observations must remain explicit, not be removed."
+  },
+  "native": {
+    "result": "FAIL",
+    "assertion": "report.siteUrl.rstrip(/) == site.base",
+    "configuredSiteUrlEqualityBeforeSteps": "PASS",
+    "expectedSiteBase": "https://127.0.0.1:8441",
+    "observedSiteUrlInPriorIntegrationReport": "http://127.0.0.1:8441",
+    "integrationAssertionsPassed": 48,
+    "securityAssertionsPassed": 33,
+    "diagnosis": "Native WP-CLI helper omitted the exact HTTPS request --url context; stored option equality was already verified. Inventory equality remains required.",
+    "whyEarlierInputProjectedDifferentSchemeEstablished": false
+  },
+  "primaryReferences": [
+    "https://developer.wordpress.org/reference/functions/get_site_url/",
+    "https://make.wordpress.org/cli/handbook/references/config/"
+  ],
+  "originalFailuresPreserved": true,
+  "rerunWithoutCorrectionRequested": false,
+  "liveChanges": false
+}
