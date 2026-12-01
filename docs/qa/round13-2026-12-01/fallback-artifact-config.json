@@ -2,36 +2,36 @@
   "main": "a83b74073b2013ea8a19f75f0c6ad21bc271a425",
   "expectedTree": "66ca1d620444fd6dfff90902dac381110f4c3471",
   "ci": {
-    "runId": 0,
+    "runId": 46708660897,
     "attempt": 1
   },
   "wordpress": {
-    "runId": 0,
+    "runId": 46708660739,
     "attempt": 1
   },
   "iamPublisher": {
-    "runId": 0,
+    "runId": 46710789768,
     "attempt": 1
   },
   "appPublisher": {
-    "runId": 0,
+    "runId": 46713340191,
     "attempt": 1
   },
   "expectedSourceJobCount": 14,
   "artifacts": {
-    "localAudit": 0,
-    "publishedAudit": 0,
-    "iamInputs": 0,
-    "iamBuild": 0,
-    "iamPublication": 0,
-    "nativeRecovery": 0,
-    "privateConsole": 0,
-    "wordpress": 0
+    "localAudit": 15521932825,
+    "publishedAudit": 15524156188,
+    "iamInputs": 15522136023,
+    "iamBuild": 15521672500,
+    "iamPublication": 15523052203,
+    "nativeRecovery": 15521791937,
+    "privateConsole": 15523456112,
+    "wordpress": 15520641794
   },
   "appDigests": {
-    "api": "sha256:__API_DIGEST__",
-    "web": "sha256:__WEB_DIGEST__",
-    "iam-gateway": "sha256:__GATEWAY_DIGEST__",
-    "reference-consumer": "sha256:__CONSUMER_DIGEST__"
+    "api": "sha256:4958286f1fe6376a54f4c2f3893d37acba82102142375ea291c6a592ea4c4a26",
+    "web": "sha256:415d60acbcf9bc3043c2129631c3fbef3ee85935559ff48dcf5b10db7db86a44",
+    "iam-gateway": "sha256:fa8f845b00ee7502916948e6248c0a2e5d4c529eff133daa9395e482c06e554b",
+    "reference-consumer": "sha256:d828231298b879911f7ba45b7971eb8860528eb178dc7c1b238b2d3c441d1f98"
   }
 }

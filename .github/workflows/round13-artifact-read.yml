@@ -2,6 +2,10 @@ name: Read fixed round13 qualification artifacts
 on:
   push:
     branches: [evidence/round13-artifact-read-20261201]
+    paths:
+      - .github/workflows/round13-artifact-read.yml
+      - docs/qa/round13-2026-12-01/fallback-collector.py
+      - docs/qa/round13-2026-12-01/fallback-artifact-config.json
 permissions:
   contents: read
   actions: read

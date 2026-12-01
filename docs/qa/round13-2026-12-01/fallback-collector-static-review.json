@@ -1,0 +1,24 @@
+{
+  "sourceCommit": "fde4365553f3a571665a6246ac8e9c97872e9a56",
+  "collectorSha256": "e68a463dc4c6dade4cfb76b846dabfc1a8fc069a9d90fa346a5b0d721355cf06",
+  "reviewer": "/root/round13_06_operations",
+  "result": "CLEAR_WITHIN_STATIC_SCOPE",
+  "compileOrExecutionObserved": false,
+  "fixedIdsAndDigestsPending": true,
+  "helperArchiveLimitUnchanged": 65536,
+  "largeArchiveTransportSeparate": true,
+  "comments": "Exact helper/reader APIs,21IAMbuild members, native archive/calibration flags and50file WP result match. Source/repository/run/attempt/job-time/size/SHA bound; storage redirects unauthenticated; packet/chunk/token boundaries bounded. Root only adds3file workflow push paths.",
+  "activeIntervals": [
+    {
+      "start": "2026-12-01T17:58:41Z",
+      "end": "2026-12-01T17:59:05Z",
+      "seconds": 24
+    },
+    {
+      "start": "2026-12-01T18:04:09Z",
+      "end": "2026-12-01T18:06:15Z",
+      "seconds": 126
+    }
+  ],
+  "excludedWaitSeconds": 304
+}
