@@ -62,7 +62,7 @@ def deployment():
               'configBytesReadBack': False, 'applicationProgramBehaviorVerified': False,
               'durableStateReadbackAccepted': False, 'hostRolloutAccepted': False, 'liveChanges': False,
               'productionReady': False, 'cleanup': {'passed': True, 'containersRemoved': 5,
-              'newImageReferencesRemoved': 0, 'privateInputsRemoved': True}}
+              'newImageReferencesRemoved': 0, 'privateInputsRemoved': True, 'privateInputsCleanupFailed': False}}
     result['positive'] = {'contract': 'accesslobby.deployment-inspection.v1', 'observedAt': AT,
                           'passed': True, 'readOnly': True, 'candidateSource': SOURCE, 'candidateTree': TREE,
                           'observationsAtomic': False, 'configBytesReadBack': False,
@@ -141,6 +141,16 @@ class ReaderControls(unittest.TestCase):
             value = deployment(); value[name] = False
             self.refused('deployment-inspection', value)
         value = deployment(); value['cleanup']['containersRemoved'] = 4
+        self.refused('deployment-inspection', value)
+
+    def test_deployment_requires_explicit_false_private_input_cleanup_failure_and_exact_fields(self):
+        self.assertEqual(self.read('deployment-inspection', deployment())['componentCount'], 5)
+        for bad in (True, 0, None, 'false'):
+            value = deployment(); value['cleanup']['privateInputsCleanupFailed'] = bad
+            self.refused('deployment-inspection', value)
+        value = deployment(); del value['cleanup']['privateInputsCleanupFailed']
+        self.refused('deployment-inspection', value)
+        value = deployment(); value['cleanup']['unqualifiedCleanupClaim'] = False
         self.refused('deployment-inspection', value)
 
     def test_deployment_does_not_promote_supplied_durable_or_preserved_identity(self):

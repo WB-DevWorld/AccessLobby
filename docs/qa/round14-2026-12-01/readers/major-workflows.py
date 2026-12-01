@@ -194,8 +194,8 @@ def report_semantics(kind, report, source, tree, context=None):
         start, end = when(report['startedAt']), when(report['completedAt'])
         need(start <= end, 'deployment time order')
         cleanup = report['cleanup']
-        keys(cleanup, ('passed', 'containersRemoved', 'newImageReferencesRemoved', 'privateInputsRemoved'))
-        flags(cleanup, ('passed', 'privateInputsRemoved'))
+        keys(cleanup, ('passed', 'containersRemoved', 'newImageReferencesRemoved', 'privateInputsRemoved', 'privateInputsCleanupFailed'))
+        flags(cleanup, ('passed', 'privateInputsRemoved'), ('privateInputsCleanupFailed',))
         equal(cleanup['containersRemoved'], 5, 'all five owned containers removed')
         integer(cleanup['newImageReferencesRemoved'], 0, 5)
         positive = report['positive']
