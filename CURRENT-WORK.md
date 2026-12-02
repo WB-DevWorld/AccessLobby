@@ -1,3 +1,21 @@
+## Round16 actual-main fixture correction — exact successor qualification pending
+
+PR111 merged as `d4c361a5e39594f293c1c5ff0f996964772a7865` after all15 head
+checks passed. Actual-main CI `46942544019`, verify `143680953198`, stopped in
+the owner-registry browser fixture: re-enabling scripts mid-redirect stream
+reproduced three undefined `push` and four undefined `$RC` errors. The native
+POST now uses a separate context that stays script-disabled through redirect
+and closes; the parent context stays enabled. A controlled real Next stream
+gate passes all6 groups, including independent review. An intentional child
+runtime error remains refused and produces a failed artifact. No runtime
+error assertion, security gate or product code was loosened.
+
+[Exact failure and correction](docs/qa/round16-main-2026-12-02/README.md) retain
+source/run IDs and the causal/negative proof. The Alpine pin repair is unchanged.
+New exact-head CI and actual-main/published five-image qualification are required;
+no host installation, unchanged operator retry, mail or provider action occurred.
+Production remains NO_GO. Earlier source results below retain their dated scope.
+
 ## Exact-head image audit for PR111 — 2 December 2026
 
 Head `a92b42e9b16d4b47a8ad3b90b1fa773d6ed090b0`. CI run `46916600620` failed in verify job `143586192350` at the immutable local image audit, reason `high_critical_vulnerability`. API, web, IAM gateway and reference consumer each contain CVE-2026-140044 in BusyBox `1.37.0-r31` and CVE-2026-107494 in `libcrypto3`/`libssl3` `3.5.9-r2`. The IAM image had no high finding. Earlier verify steps, including the operator console, completed; WordPress run `46916599831` and theme run `46916599894` passed. No image was published and nothing was installed. The four runtime Dockerfiles now pin the downloaded Alpine v3.24 rebuilds `libcrypto3`/`libssl3` `3.5.10-r0` and `busybox`/`busybox-binsh`/`ssl_client` `1.37.0-r32`. That pin is not a qualified image. Production remains NO-GO.
