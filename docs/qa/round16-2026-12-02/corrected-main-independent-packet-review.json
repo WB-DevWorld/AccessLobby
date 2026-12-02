@@ -1,0 +1,173 @@
+{
+  "contract": "accesslobby.corrected-main-independent-full-packet-review.v1",
+  "startedAt": "2026-12-02T22:04:50Z",
+  "completedAt": "2026-12-02T22:08:57Z",
+  "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+  "head": "d8e44e9cb04d4e5cd9e250044850f64a29195483",
+  "tree": "efd835e37d0cf9a19c384f99f674cef321654752",
+  "guardSha256": "6f6e0497dcb3f49099e8f797c0e953a28851ff364b993cb8bc215922a920b6cf",
+  "guardResult": {
+    "contract": "accesslobby.round16-qualified-packet-guard.v1",
+    "passed": true,
+    "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+    "tree": "efd835e37d0cf9a19c384f99f674cef321654752",
+    "archiveCount": 12,
+    "primaryToolFiles": 75,
+    "uniqueToolFiles": 158,
+    "newContradictionsRefused": 56,
+    "historicalControlsModifiedByThisGuard": false,
+    "hostAccepted": false,
+    "productionReady": false
+  },
+  "selectedArchiveBytesAndEveryMemberIndependentlyRehashed": [
+    {
+      "role": "localFiveImageAudit",
+      "artifactId": 15658219902,
+      "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+      "zipBytes": 12540,
+      "zipSha256": "cf476545baebafc2ed047cfa36242af41422f28d90f40a336296360e3cd360c2",
+      "allMembersMatched": true
+    },
+    {
+      "role": "nativeRecovery",
+      "artifactId": 15656513689,
+      "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+      "zipBytes": 2619,
+      "zipSha256": "fec6f5dc7b09aacad48a355745c97e0f92eba0264e5365355a28d06f95082847",
+      "allMembersMatched": true
+    },
+    {
+      "role": "privateConsole",
+      "artifactId": 15656808778,
+      "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+      "zipBytes": 1021,
+      "zipSha256": "da974ec40f6bcc6bb7178c9b4f817ff25279695741ab4e11356014fa680db7d9",
+      "allMembersMatched": true
+    },
+    {
+      "role": "privilegedMfa",
+      "artifactId": 15656113916,
+      "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+      "zipBytes": 3025,
+      "zipSha256": "738a3f36296d1401a05d64c98427734b89f21d859c34f0d7ffb7dad444d0f285",
+      "allMembersMatched": true
+    },
+    {
+      "role": "nativeHumanRecovery",
+      "artifactId": 15658162880,
+      "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+      "zipBytes": 2349,
+      "zipSha256": "bbe40acba5c78e576685bb5db7432f6ff2902ea1c60e7c0702c9afd824ee485e",
+      "allMembersMatched": true
+    },
+    {
+      "role": "nativeSmtpTls",
+      "artifactId": 15657962817,
+      "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+      "zipBytes": 1036,
+      "zipSha256": "0aefe87b8edc10e0e0b3bed7d9e313751a380602097e5cf68595fba7cfcfcd1f",
+      "allMembersMatched": true
+    },
+    {
+      "role": "iamPublisherInputs",
+      "artifactId": 15655384040,
+      "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+      "zipBytes": 13924,
+      "zipSha256": "b7854b89bd214b58cf968752045c64b948e25da93bb844ea9fd1810c7ff72fca",
+      "allMembersMatched": true
+    },
+    {
+      "role": "iamPublisherSourceBuild",
+      "artifactId": 15656548943,
+      "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+      "zipBytes": 210989,
+      "zipSha256": "38f97adf20a9859816a3f7409c858200f571bc26a74d6f6b71882d35806fb17b",
+      "allMembersMatched": true
+    },
+    {
+      "role": "iamPublicationManifest",
+      "artifactId": 15655534888,
+      "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+      "zipBytes": 663,
+      "zipSha256": "c85fc2c22123d88c37b034e375f035ec2863604162fa2f7ff7aa5ddf0601a7b2",
+      "allMembersMatched": true
+    },
+    {
+      "role": "wordpressInstallablePackage",
+      "artifactId": 15640396184,
+      "source": "d4c361a5e39594f293c1c5ff0f996964772a7865",
+      "zipBytes": 89357,
+      "zipSha256": "6b85fd46891ed3269fab103e69603130084c968d9918422a3b30b2f234227a66",
+      "allMembersMatched": true
+    },
+    {
+      "role": "publishedFiveImageAudit",
+      "artifactId": 15659511224,
+      "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+      "zipBytes": 13875,
+      "zipSha256": "f05e4aba08b236e3e5595d1b6105259f90903510830b5079629d63f4df9b811c",
+      "allMembersMatched": true
+    },
+    {
+      "role": "deploymentInspectionFixture",
+      "artifactId": 15658802880,
+      "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+      "zipBytes": 1574,
+      "zipSha256": "ae01bec6bd49e60f138faf3e7ba6f9608b73a959e3f4729bfa04e92a2a2e94a5",
+      "allMembersMatched": true
+    }
+  ],
+  "readerOutputCount": 9,
+  "fiveActualPositiveComponents": [
+    {
+      "role": "api",
+      "model": "containerd-index-with-resolved-manifest",
+      "configuredIndexAndResolvedChildMatched": true
+    },
+    {
+      "role": "web",
+      "model": "containerd-index-with-resolved-manifest",
+      "configuredIndexAndResolvedChildMatched": true
+    },
+    {
+      "role": "iam",
+      "model": "containerd-index-with-resolved-manifest",
+      "configuredIndexAndResolvedChildMatched": true
+    },
+    {
+      "role": "iam-gateway",
+      "model": "containerd-index-with-resolved-manifest",
+      "configuredIndexAndResolvedChildMatched": true
+    },
+    {
+      "role": "reference-consumer",
+      "model": "containerd-index-with-resolved-manifest",
+      "configuredIndexAndResolvedChildMatched": true
+    }
+  ],
+  "allSixFixtureChecksPassed": true,
+  "strictFiveContainerFiveReferencePrivateInputCleanupPassed": true,
+  "allScopeFlagsFalse": true,
+  "operatorPrimaryFiles": 75,
+  "operatorUniqueFiles": 158,
+  "supportTreeFiles": 110,
+  "actualPublishedHistoricalObjectAndApiBound": true,
+  "wordpressException": {
+    "artifactSource": "d4c361a5e39594f293c1c5ff0f996964772a7865",
+    "unchangedComponentTrees": 6,
+    "packagedFiles": 50,
+    "newB3WordPressRunClaimed": false
+  },
+  "sourceCheckoutClean": true,
+  "canonicalMirrorsWritten": false,
+  "scopeLimitations": [
+    "Five deployment-inspection containers are deliberately inert; real application deployment/program behavior is not established.",
+    "WordPress package/runtime exception is genuine unchanged D4 source, not a new B3 WordPress run or estate acceptance.",
+    "Current tool custody and hosted artifacts do not select installation or prove host compatibility; native engine/tool26.8.2 must not be blindly paired with observed host26.7.4.",
+    "Canonical reader outputs and original API snapshot are retained evidence; no new live service, mail, browser-human, device, off-host, backup or production journey was performed by this review."
+  ],
+  "hostAcceptance": false,
+  "productionReady": false,
+  "networkPerformed": false,
+  "clockEdited": false
+}

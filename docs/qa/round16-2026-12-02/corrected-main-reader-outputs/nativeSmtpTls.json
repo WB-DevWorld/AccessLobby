@@ -1,0 +1,106 @@
+{
+  "contract": "accesslobby.native-smtp-tls.v1",
+  "disposable": true,
+  "scope": "isolated_native_smtp_starttls_name_and_chain_validation",
+  "fixtureCaOnly": true,
+  "jreDefaultTrustBundleQualified": false,
+  "actualLiveMailProviderTested": false,
+  "actualMailboxDeliveryTested": false,
+  "stagingQualified": false,
+  "productionQualified": false,
+  "startedAt": "2026-12-02T21:37:05.273Z",
+  "checks": {
+    "onlyNewFixtureAdminRecipientConfiguredWithoutVerificationClaim": true,
+    "trusted_matching_host": true,
+    "trusted_wrong_host": true,
+    "untrusted_matching_host": true,
+    "nativeStoredSmtpAndVerificationTokenPolicyUnchanged": true,
+    "fixturePublicCaInputUnchanged": true,
+    "noCredentialOrMessageAfterRejectedCertificate": true
+  },
+  "cases": [
+    {
+      "case": "trusted_matching_host",
+      "smtpHost": "localhost",
+      "nativeHttpStatus": 204,
+      "peer": {
+        "connections": 1,
+        "greetings": 2,
+        "starttls": 1,
+        "encryptedGreetings": 1,
+        "auth": 1,
+        "authenticationAccepted": 1,
+        "mail": 1,
+        "rcpt": 1,
+        "rejectedRecipients": 0,
+        "data": 1,
+        "messages": 1,
+        "messageBytes": 772,
+        "tlsErrors": 0,
+        "tlsProtocols": [
+          "TLSv1.3"
+        ]
+      }
+    },
+    {
+      "case": "trusted_wrong_host",
+      "smtpHost": "localhost",
+      "nativeHttpStatus": 500,
+      "peer": {
+        "connections": 1,
+        "greetings": 1,
+        "starttls": 1,
+        "encryptedGreetings": 0,
+        "auth": 0,
+        "authenticationAccepted": 0,
+        "mail": 0,
+        "rcpt": 0,
+        "rejectedRecipients": 0,
+        "data": 0,
+        "messages": 0,
+        "messageBytes": 0,
+        "tlsErrors": 1,
+        "tlsProtocols": []
+      }
+    },
+    {
+      "case": "untrusted_matching_host",
+      "smtpHost": "localhost",
+      "nativeHttpStatus": 500,
+      "peer": {
+        "connections": 1,
+        "greetings": 1,
+        "starttls": 1,
+        "encryptedGreetings": 0,
+        "auth": 0,
+        "authenticationAccepted": 0,
+        "mail": 0,
+        "rcpt": 0,
+        "rejectedRecipients": 0,
+        "data": 0,
+        "messages": 0,
+        "messageBytes": 0,
+        "tlsErrors": 1,
+        "tlsProtocols": []
+      }
+    }
+  ],
+  "passed": true,
+  "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+  "dirtyWorktree": false,
+  "imageId": "sha256:814d79522f3c5845d8b4b58fff76b81c8e7e592ef7ca75832acf78fb2596de3c",
+  "certificateFacts": {
+    "trustedMatchingName": true,
+    "trustedWrongName": true,
+    "configuredDnsName": "localhost",
+    "unrelatedUntrustedCa": true,
+    "privateKeysProtected": true
+  },
+  "engineVersion": "26.8.2",
+  "javaVersion": "21.0.13.1",
+  "cleanup": {
+    "passed": true,
+    "failedSteps": []
+  },
+  "finishedAt": "2026-12-02T21:37:35.692Z"
+}

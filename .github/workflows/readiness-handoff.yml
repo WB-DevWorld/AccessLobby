@@ -795,6 +795,9 @@ jobs:
               need(payload.is_file() and not payload.is_symlink()
                    and len(payload.read_bytes()) == descriptor["bytes"]
                    and hashlib.sha256(payload.read_bytes()).hexdigest() == descriptor["sha256"])
+          # The current B3 packet is independent of preserved historical contracts.
+          qualified_guard = runpy.run_path("docs/qa/round16-2026-12-02/readers/qualified-packet.py")
+          qualified_packet = qualified_guard["verify"](Path.cwd(), tasks, verdict)
           need(all(item["end"] is not None and item["state"] != "active" for item in clock["workers"]))
           calculated = parse(subprocess.check_output(["python3","infra/scripts/project_active_clock.py",
               "docs/production-readiness/active-work.json","report"], timeout=30))
@@ -810,7 +813,7 @@ jobs:
           need(not git("status","--porcelain","--untracked-files=normal"))
           print(json.dumps({"contract":"accesslobby.readiness-handoff-check.v1",
               "passed":True,"source":SOURCE,"sourceTree":TREE,"runtimeSourceUnchanged":True,
-              "operatorToolFilesVerified":45,"correctiveToolFilesVerified":53,"latestToolFilesVerified":53,"thirteenOutcomesPreserved":13,"latestQualifiedSource":ROUND13_MAIN,"previousQualifiedSource":THIRTEEN_MAIN,"round13WorkLanes":12,"round13Corrections":12,"cursorAgent":13,"round13ToolFilesVerified":53,"wordpressPackageSourceVerified":True,"taskDefinitionsPreserved":60,"allClockRowsClosed":True,
+              "operatorToolFilesVerified":45,"correctiveToolFilesVerified":53,"latestToolFilesVerified":75,"thirteenOutcomesPreserved":13,"latestQualifiedSource":qualified_packet["source"],"previousQualifiedSource":ROUND13_MAIN,"earlierQualifiedSource":THIRTEEN_MAIN,"round13WorkLanes":12,"round13Corrections":12,"cursorAgent":13,"round13ToolFilesVerified":53,"wordpressPackageSourceVerified":True,"taskDefinitionsPreserved":60,"allClockRowsClosed":True,
               "sourceDependencyGatesConsistent":5,"sourceTaskStatesConsistent":3,
               "reportedLiveSourceVerified":LIVE_REPORT,"routeAdmissionBoundaryConsistent":True,
               "correctiveRolloutHoldPreserved":True,"approvedRecipientKeptPrivate":True,
@@ -820,6 +823,10 @@ jobs:
               "historicalD4MainVerifyFailed":True,"historicalD4PublicationPending":True,"round16CandidateNotSelected":True,
               "round16CandidateContradictionsRefused":len(round16_negative_cases),"cursorLatestAttributedReturnPreserved":True,
               "latestProtectedReadbackCheck":protected_readback,
+              "round16QualifiedPacketCheck":qualified_packet,
+              "round16PublishedArtifactsQualified":True,"round16InstallationSelected":False,
+              "round16QualifiedContradictionsRefused":qualified_packet["newContradictionsRefused"],
+              "totalContradictionsRefused":len(negative_cases) + len(image_negative_cases) + len(round13_image_negative_cases) + len(round13_archive_negative_cases) + 1 + len(round16_negative_cases) + protected_readback["newContradictionsRefused"] + qualified_packet["newContradictionsRefused"],
               "f5PublishedAuditPassedButInspectionFailed":True,"f5NotInstallationQualified":True,
               "hostAcceptanceNotInferred":True,"verdictClockConsistent":True,
               "projectActiveSeconds":calculated["project_active_seconds"],

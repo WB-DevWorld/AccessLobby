@@ -1,0 +1,166 @@
+{
+  "applicationReleaseSelected": false,
+  "canonicalLedgerOrClockEdited": false,
+  "canonicalMirrorsApplied": false,
+  "contract": "accesslobby.corrected-main-docs-overlay-assembly.v1",
+  "docsFileDescriptors": [
+    {
+      "bytes": 15316,
+      "path": "docs/qa/round13-2026-12-01/readers/iam-publication.py",
+      "sha256": "9dd7c0c2ae58e14e3d7924377f736da774f45fb0a50835b35359901e3cbffa60"
+    },
+    {
+      "bytes": 13374,
+      "path": "docs/qa/round13-2026-12-01/readers/image-audit.py",
+      "sha256": "bb1c2088f7ba59e90a253e507409658a2443bd4551c790652f946e1c0b28ae26"
+    },
+    {
+      "bytes": 15714,
+      "path": "docs/qa/round13-2026-12-01/readers/native-recovery-console.py",
+      "sha256": "23d5d64d220133b02c5ebba6fe219653b38c224ef66e39ef981d410ab4849278"
+    },
+    {
+      "bytes": 3884,
+      "path": "docs/qa/round13-2026-12-01/readers/wordpress-package.py",
+      "sha256": "b2d6c802a5ee60f9da292aeecf84a0323e78f7a6363ae72458ee7dbd00cd6005"
+    },
+    {
+      "bytes": 10009,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-additional-archive-corroboration.json",
+      "sha256": "c627e5b55c8e2729a4d470b9475b5e68de1a466ce89b154ffb61cb3c5ca79d37"
+    },
+    {
+      "bytes": 528,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-historical-inventory-public-read.json",
+      "sha256": "b26059cb4f2f60fe66b05860fca6b478928daa495a44c426b273d7ebfefa0673"
+    },
+    {
+      "bytes": 28450,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-main-publication-verification.json",
+      "sha256": "e18a1b445c58e4d0573726b8b223a528f786108a1be6d447d8673f252ba91990"
+    },
+    {
+      "bytes": 16851,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-native-artifact-validation.json",
+      "sha256": "a7a99fcfe8dde57589a46c8a7f877952b95b94c949a88ffdaea61c74afd358c8"
+    },
+    {
+      "bytes": 7853,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-native-private-input-build-validation.json",
+      "sha256": "432702f284af09839517b9ab3e6a11ef68dd5fd9f6cde15e524bb8c98771866e"
+    },
+    {
+      "bytes": 151503,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-original-api-metadata.json",
+      "sha256": "1a85fea72a1bca00f3f688072788656c40d57098b19970b83f089f12250a6738"
+    },
+    {
+      "bytes": 134717,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-original-published-audit-report.json",
+      "sha256": "91f7ff7aca1e3ec1d7d14cf2ef9863fd5e7b50b03e5ee537ce27d1cb035dd965"
+    },
+    {
+      "bytes": 1235,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-qualified-summary.json",
+      "sha256": "83a10447e07d5ef4cffdbf618324c42f9c7cd329324deb8c3aa78a3ebee8f233"
+    },
+    {
+      "bytes": 6592,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-reader-outputs/deploymentInspection.json",
+      "sha256": "8bc730b806ebce1874cd7ebcc89c1d7538577650dd2b010d0f643b2cc0652a7f"
+    },
+    {
+      "bytes": 2957,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-reader-outputs/iamPublication.json",
+      "sha256": "81769007d708510fd0ed7b94062c40fa9cfa5862a6d02e1df3076d1aae5e6484"
+    },
+    {
+      "bytes": 19580,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-reader-outputs/localImageAudit.json",
+      "sha256": "f610fe5fa381fcf1ac9302ec09f8caeda8aa0e2af2bab50ae2e1b705cb2bcbf5"
+    },
+    {
+      "bytes": 30568,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-reader-outputs/nativeHumanRecovery.json",
+      "sha256": "434926d42ce8d74ccb1d190d955599c41afaf0fc9b6ee2b9705993e3e74eccdc"
+    },
+    {
+      "bytes": 3191,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-reader-outputs/nativeRecoveryAndConsole.json",
+      "sha256": "537da5a77a976ce0061dce223ee5874b36959e868f5d8eac4887c6dc8de96d0f"
+    },
+    {
+      "bytes": 2831,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-reader-outputs/nativeSmtpTls.json",
+      "sha256": "533f9e42ac0712bd45a5e9da299d804d9c1b26e70ff65dcb42427be9ae5b5473"
+    },
+    {
+      "bytes": 39395,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-reader-outputs/privilegedMfa.json",
+      "sha256": "29def39e5b6a1a624a3f93a4e8bc1f04b1043220324330f5075f7b03fe7c3649"
+    },
+    {
+      "bytes": 23313,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-reader-outputs/publishedImageAudit.json",
+      "sha256": "cb7c342d40d0aaa544ed51314903855874edf17d2587ff6db3086c6342da0ec2"
+    },
+    {
+      "bytes": 9510,
+      "path": "docs/qa/round16-2026-12-02/corrected-main-reader-outputs/wordpressPackage.json",
+      "sha256": "3fa32c9e4d1cf35f4b18a953fa3c671922633f9b34b4bdd4b62190ceb87876e1"
+    },
+    {
+      "bytes": 730,
+      "path": "docs/qa/round16-2026-12-02/readers/corrected-main-selection.json",
+      "sha256": "dcfc74ca6c42174b5752d7323f34515872c663fe877c4d13378939aaa54e475d"
+    },
+    {
+      "bytes": 48463,
+      "path": "docs/qa/round16-2026-12-02/readers/qualified-packet.py",
+      "sha256": "6f6e0497dcb3f49099e8f797c0e953a28851ff364b993cb8bc215922a920b6cf"
+    },
+    {
+      "bytes": 16349,
+      "path": "docs/releases/operator-source-files.sha256",
+      "sha256": "8f250225cd7f9fd9cc1cc0731ebeb73e9af37f0cc1b966d277214aac68e1cbde"
+    },
+    {
+      "bytes": 202212,
+      "path": "docs/releases/round16-operator-tools-2026-12-02.json",
+      "sha256": "56a36af6e3fa9a98e9b7e1e75f8b4ec6da89a49a6a55486e101afc6bdaa318c9"
+    },
+    {
+      "bytes": 2563,
+      "path": "docs/releases/round16-qualified-2026-12-02.json",
+      "sha256": "82da794bfbdbd0e5ea3f6a5ed3d54da4b68c4ab82e01cc7560a33627e3c56237"
+    }
+  ],
+  "guard": {
+    "archiveCount": 12,
+    "contract": "accesslobby.round16-qualified-packet-guard.v1",
+    "historicalControlsModifiedByThisGuard": false,
+    "hostAccepted": false,
+    "newContradictionsRefused": 56,
+    "passed": true,
+    "primaryToolFiles": 75,
+    "productionReady": false,
+    "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+    "tree": "efd835e37d0cf9a19c384f99f674cef321654752",
+    "uniqueToolFiles": 158
+  },
+  "hostAcceptance": false,
+  "liveChanges": false,
+  "operatorToolsSelectedForInstallation": false,
+  "passed": true,
+  "productionReady": false,
+  "scope": "Complete guarded source/artifact docs overlay only; root must independently integrate mirrored summary. No installation selection or host acceptance.",
+  "selectedArchiveCount": 12,
+  "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+  "sourceCheckoutEdited": false,
+  "summaryForRootIntegration": {
+    "bytes": 1235,
+    "path": "docs/qa/round16-2026-12-02/corrected-main-qualified-summary.json",
+    "sha256": "83a10447e07d5ef4cffdbf618324c42f9c7cd329324deb8c3aa78a3ebee8f233"
+  },
+  "tree": "efd835e37d0cf9a19c384f99f674cef321654752"
+}
