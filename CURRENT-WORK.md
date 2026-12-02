@@ -1,4 +1,40 @@
-## Round16 canonical continuation — 2 December 2026
+## Current protected baseline and F5 inspection hold — 2 December 2026
+
+Owner-forwarded local3bc6f890b90531a81e211cea801b697a6d7a8a2c confirms authenticated
+read-only private SSH-agent access and matching durable/running pins at20:25UTC.
+Local77fa is preserved underneath; both remain unpushed and are attributed, not
+independently fetched. Packages1/2 are read. API/web remain8f63578, engine26.7.4;
+OPERATOR_MFA_REQUIRED is absent. No host was changed. Preserve the20:22:44
+compose-search exit1 and successful following pin-file read separately.
+
+PR112/mainf5c86cfbea3b36bca16be7e75dd076d540cfe9cb passes actual-main CI46957700440
+and theme46957700474; IAMpublisher46959166866 passes. Apppublisher46962236809
+built its images and the real five-image vulnerability audit passed with complete
+coverage, zero unknown/HIGH/CRITICAL and53MEDIUM/6LOW retained. Its following
+five-owned-container inspection FAILED actual_positive_comparison_failed. All5
+containers/images/private inputs were cleaned. Later diagnostic5023dfac/run46965702592
+collected all5runtime_identity_mismatch failures: Docker29.4.2/containerd returned
+the published top-level index imageIds, while the inspector expected child/config
+identity. Other runtime/source/platform fields matched. Its comparison remains
+false; actual resolved child identity must be established before a correction.
+No complete package/tool/image/plugin install or host acceptance is selected.
+Source proof, vulnerability audit and actual inspection remain separate.
+
+Current Agent13 handoff: docs/production-readiness/cursor-agent-13-round16-2026-12-02.md.
+Current attributed read: docs/qa/round16-2026-12-02/cursor-owner-forwarded-2025.json.
+F5 observation: docs/qa/round16-2026-12-02/f5-main-publication-observation.json.
+Use the working private route; the earlier public denial is historical. Current
+26.8.2 helpers must not be paired with the freshly observed26.7.4 host without
+qualified deliberate compatibility and current backup/isolated restore/rollback.
+
+Closed shared checkpoint 2026-12-02T20:44:58Z: 86548 active seconds,
+172652 remaining. The new420-second20:18–20:25 return is imported once,
+fully overlapping active coordinator work (union delta0). Prior900/420/450 imports
+remain once. The verdict and clock are paired. Production remainsNO_GO.
+
+Earlier entries below are retained dated history.
+
+## Historical round16 checkpoint — 19:12 UTC, 2 December 2026
 
 PR111 merged `d4c361a5e39594f293c1c5ff0f996964772a7865` with the same `78c058e372b3b5b6a1b17497ecece22ac98b606d` tree
 as exact head `cd0896a9e9206bd0ad1faf5b167d3e4187fb187d`. All15head checks pass. Actual-main
