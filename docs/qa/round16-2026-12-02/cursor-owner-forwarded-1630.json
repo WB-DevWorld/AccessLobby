@@ -1,0 +1,154 @@
+{
+  "contract": "accesslobby.cursor-owner-forwarded-return.v1",
+  "attribution": "Owner-forwarded Cursor return from the current conversation; workstation and host observations are reported, not independently re-read by the coordinator.",
+  "reportedAt": "2026-12-02T16:30:30Z",
+  "fetchedHead": "a92b42e9b16d4b47a8ad3b90b1fa773d6ed090b0",
+  "pathsRead": [
+    "docs/production-readiness/cursor-agent-13-round16-2026-12-02.md",
+    "docs/production-readiness/round16-major-workflows.md",
+    "docs/production-readiness/cursor-prompt-reconciliation-2026-12-02.md",
+    "docs/qa/round16-2026-12-02/README.md"
+  ],
+  "localQualification": {
+    "branch": "feat/wordpress-estate-qualification",
+    "commit": "77fa7f0896311703ee73225bd09ca938785e0f34",
+    "unchanged": true,
+    "commitsAheadOfRemote": 1,
+    "pushed": false,
+    "independentlyReadByCoordinator": false
+  },
+  "activeInterval": {
+    "start": "2026-12-02T16:23:00Z",
+    "end": "2026-12-02T16:30:30Z",
+    "seconds": 450
+  },
+  "clockAccounting": "Reported new observed interval only. The coordinator imports it once into the existing union clock; this receipt does not alter active-work.json or create a second ledger.",
+  "imageAuditAtFetchedHead": {
+    "run": 46916600620,
+    "job": 143586192350,
+    "result": "FAIL",
+    "reason": "high_critical_vulnerability",
+    "affectedImages": [
+      "api",
+      "web",
+      "iam-gateway",
+      "reference-consumer"
+    ],
+    "findings": [
+      {
+        "cve": "CVE-2026-140044",
+        "packages": [
+          "busybox"
+        ],
+        "installedVersion": "1.37.0-r31"
+      },
+      {
+        "cve": "CVE-2026-107494",
+        "packages": [
+          "libcrypto3",
+          "libssl3"
+        ],
+        "installedVersion": "3.5.9-r2"
+      }
+    ],
+    "iamImageHadHighFinding": false,
+    "earlierVerifyStepsIncludingOperatorConsoleCompleted": true,
+    "wordpressRun": 46916599831,
+    "wordpressResult": "PASS",
+    "themeRun": 46916599894,
+    "themeResult": "PASS",
+    "published": false,
+    "installed": false
+  },
+  "patchReportedAtReturn": {
+    "commit": "cd0896a9e9206bd0ad1faf5b167d3e4187fb187d",
+    "branch": "feat/readiness-round16-20261202",
+    "pr": 111,
+    "pushed": true,
+    "opensslVersion": "3.5.10-r0",
+    "busyboxVersion": "1.37.0-r32",
+    "listedCheckRunsAtReportedAt": 0,
+    "qualifiedImageAtReportedAt": false
+  },
+  "packages": [
+    {
+      "number": 1,
+      "package": "Operator route through existing custody",
+      "status": "FAIL",
+      "observation": "TCP open; both existing principals denied publickey; no retry"
+    },
+    {
+      "number": 2,
+      "package": "Protected container, runtime, pin, schema, worker, and backup readback",
+      "status": "BLOCKED",
+      "observation": ""
+    },
+    {
+      "number": 3,
+      "package": "Exact qualified package and tool inventory before install",
+      "status": "BLOCKED",
+      "observation": "a92b42e image audit failed; cd0896a not yet audited"
+    },
+    {
+      "number": 4,
+      "package": "Activation 9057fab6-36be-4ece-a58b-85fd8666f72b; admission and Code+PKCE",
+      "status": "BLOCKED",
+      "observation": "activation retained; callback 502, no local account"
+    },
+    {
+      "number": 5,
+      "package": "Account, sign-in, HEAD, no-JavaScript, and action behavior",
+      "status": "NOT RUN",
+      "observation": ""
+    },
+    {
+      "number": 6,
+      "package": "Owned session and history controls",
+      "status": "NOT RUN",
+      "observation": ""
+    },
+    {
+      "number": 7,
+      "package": "Organization, invitation, grant, audit, and bounded CSV",
+      "status": "NOT RUN",
+      "observation": ""
+    },
+    {
+      "number": 8,
+      "package": "WordPress estate, issue 59",
+      "status": "NOT RUN",
+      "observation": "training read is not estate acceptance"
+    },
+    {
+      "number": 9,
+      "package": "Private IAM console and human recovery/MFA",
+      "status": "BLOCKED",
+      "observation": ""
+    },
+    {
+      "number": 10,
+      "package": "Provider, schedules, and isolated restore",
+      "status": "BLOCKED",
+      "observation": ""
+    },
+    {
+      "number": 11,
+      "package": "Monitoring test with qualified monitor and ops_core bytes",
+      "status": "BLOCKED",
+      "observation": ""
+    },
+    {
+      "number": 12,
+      "package": "Installed Android, iOS, offline, reconnect, update, and signed-in journeys",
+      "status": "NOT RUN",
+      "observation": ""
+    }
+  ],
+  "fixtureApplied": false,
+  "hostChanged": false,
+  "cleanupRequired": false,
+  "productionReady": false,
+  "productionVerdict": "NO_GO",
+  "nextDependencyReported": "Exact-head CI and five-image inspection of cd0896a, then authenticated operator access.",
+  "unchangedLoginRetryPerformed": false
+}

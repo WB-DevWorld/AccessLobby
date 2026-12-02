@@ -1,0 +1,30 @@
+{
+  "contract": "accesslobby.round16.canonical-clock-pair-repair.v1",
+  "failedClockCommits": [
+    "5f153a2f5b55624f1f5441e81c34da50b97e90fa",
+    "93cb99209394204e3ecd58c80b283c65406e2cf9"
+  ],
+  "failedRuns": [
+    46917488463,
+    46918305338
+  ],
+  "failedJobs": [
+    143589416985,
+    143592366983
+  ],
+  "cause": "VERDICT_CLOCK_CHECKPOINT_WAS_NOT_UPDATED_WITH_THE_CLOSED_CLOCK",
+  "unchangedHistoricalVerifierPassedAfterThreeFieldRepair": true,
+  "originalContradictionControlsRetained": 96,
+  "additionalCandidateContradictionControls": 44,
+  "oldRowsPreserved": 542,
+  "newClockAsOf": "2026-12-02T19:12:41Z",
+  "newActiveSeconds": 81399,
+  "newRemainingSeconds": 177801,
+  "cursorIntervalsImportedOnce": [
+    900,
+    420,
+    450
+  ],
+  "publicationAndHostQualificationNotInferred": true,
+  "allClockRowsClosed": true
+}

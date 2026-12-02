@@ -3589,7 +3589,7 @@
       "reason": "GitHub account verification required before saving; API readback still0",
       "evidence": "docs/qa/production-readiness-2026-11-28/repository-review-policy-2026-11-29.json"
     },
-    "current_execution_batch": "docs/production-readiness/cursor-agent-13-2026-12-01.md",
+    "current_execution_batch": "docs/production-readiness/cursor-agent-13-round16-2026-12-02.md",
     "selected_release_batch": "docs/production-readiness/cursor-batch-02.md",
     "current_runtime_continuation_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json",
     "current_runtime_scope": "Preserve8f while completing version-matched current private-worker/browser/recovery/backup lanes; no selected00f rollout inferred.",
@@ -3726,7 +3726,54 @@
       "productionPromoted": false,
       "liveChangesByCoordinator": false
     },
-    "prior_qualified_ad84_held_for_subsequent_corrections": true
+    "prior_qualified_ad84_held_for_subsequent_corrections": true,
+    "round16_candidate": {
+      "contract": "accesslobby.round16-candidate.v1",
+      "status": "MERGED_HEAD_CI_PASSED_MAIN_VERIFY_FAILED_PUBLICATION_PENDING",
+      "source": "d4c361a5e39594f293c1c5ff0f996964772a7865",
+      "head": "cd0896a9e9206bd0ad1faf5b167d3e4187fb187d",
+      "tree": "78c058e372b3b5b6a1b17497ecece22ac98b606d",
+      "pr": 111,
+      "sourceMerged": true,
+      "headCI": "PASS_ALL15_EXACT_HEAD",
+      "headChecksPassed": 15,
+      "actualMainSourceCI": "FAIL",
+      "actualMainRuns": {
+        "ci": 46942544019,
+        "wordpress": 46942544015,
+        "theme": 46942544095
+      },
+      "actualMainFailure": {
+        "run": 46942544019,
+        "job": 143680953198,
+        "scope": "owner_registry_browser_step40",
+        "reportedPageErrors": [
+          "undefined.push",
+          "$RC not defined"
+        ],
+        "cause": "NATIVE_POST_FIXTURE_SCRIPT_REENABLED_DURING_STREAMED_REDIRECT",
+        "causeEstablished": true,
+        "originalFailureRetained": true
+      },
+      "publication": "PENDING",
+      "fiveImagePublishedAudit": "PENDING",
+      "artifactArchiveVerification": "PENDING",
+      "operatorToolCustody": "CANDIDATE_ONLY",
+      "operatorToolsSelectedForInstallation": false,
+      "applicationReleaseSelected": false,
+      "hostAcceptance": "PENDING",
+      "hostRolloutAccepted": false,
+      "stagingAccepted": false,
+      "operationsReady": false,
+      "productionReady": false,
+      "productionPromoted": false,
+      "liveChanges": false,
+      "published": {},
+      "cursorAgent": 13,
+      "currentExecutionBatch": "docs/production-readiness/cursor-agent-13-round16-2026-12-02.md",
+      "latestCursorReturn": "docs/qa/round16-2026-12-02/cursor-owner-forwarded-1630.json"
+    },
+    "latest_cursor_return": "docs/qa/round16-2026-12-02/cursor-owner-forwarded-1630.json"
   },
   "execution_dependency_catalog": {
     "ACTIVE_FIXTURE_APP": {

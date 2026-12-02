@@ -398,10 +398,93 @@ jobs:
           pending_host_gates = ("selectedHostRollout", "affectedSignedInHostJourneys",
               "actualPrivateIamRoute", "humanMfaAndIndependentRecovery", "postEngineForwardEmailRecovery",
               "offhostAndScheduledRecovery", "approvedMonitoringDeliveryAndResponse", "installedAndroidAndIos")
+          # A merged/head-passing candidate does not replace the frozen selected
+          # runtime, qualified R13 artifacts or their exact historical tool bytes.
+          ROUND16_HEAD = "cd0896a9e9206bd0ad1faf5b167d3e4187fb187d"
+          ROUND16_MAIN = "d4c361a5e39594f293c1c5ff0f996964772a7865"
+          ROUND16_TREE = "78c058e372b3b5b6a1b17497ecece22ac98b606d"
+          ROUND16_BATCH = "docs/production-readiness/cursor-agent-13-round16-2026-12-02.md"
+          ROUND16_RETURN = "docs/qa/round16-2026-12-02/cursor-owner-forwarded-1630.json"
+          round16 = read("docs/releases/round16-candidate-2026-12-02.json")
+          need(git("rev-parse", ROUND16_HEAD + "^{tree}") == ROUND16_TREE
+               and git("rev-parse", ROUND16_MAIN + "^{tree}") == ROUND16_TREE)
+          round16_fields = {"contract", "status", "source", "head", "tree", "pr", "sourceMerged",
+              "headCI", "headChecksPassed", "actualMainSourceCI", "actualMainRuns", "actualMainFailure",
+              "publication", "fiveImagePublishedAudit", "artifactArchiveVerification", "operatorToolCustody",
+              "operatorToolsSelectedForInstallation", "applicationReleaseSelected", "hostAcceptance",
+              "hostRolloutAccepted", "stagingAccepted", "operationsReady", "productionReady",
+              "productionPromoted", "liveChanges", "published", "cursorAgent", "currentExecutionBatch",
+              "latestCursorReturn"}
+          round16_false = ("operatorToolsSelectedForInstallation", "applicationReleaseSelected",
+              "hostRolloutAccepted", "stagingAccepted", "operationsReady", "productionReady",
+              "productionPromoted", "liveChanges")
+          def valid_round16_candidate(package):
+              need(type(package) is dict and set(package) == round16_fields)
+              need(package["contract"] == "accesslobby.round16-candidate.v1"
+                   and package["status"] == "MERGED_HEAD_CI_PASSED_MAIN_VERIFY_FAILED_PUBLICATION_PENDING"
+                   and package["source"] == ROUND16_MAIN and package["head"] == ROUND16_HEAD
+                   and package["tree"] == ROUND16_TREE
+                   and type(package["pr"]) is int and package["pr"] == 111
+                   and package["sourceMerged"] is True
+                   and package["headCI"] == "PASS_ALL15_EXACT_HEAD"
+                   and type(package["headChecksPassed"]) is int and package["headChecksPassed"] == 15
+                   and package["actualMainSourceCI"] == "FAIL")
+              runs = package["actualMainRuns"]
+              need(type(runs) is dict and runs == {
+                  "ci":46942544019, "wordpress":46942544015, "theme":46942544095}
+                  and all(type(value) is int for value in runs.values()))
+              failure = package["actualMainFailure"]
+              need(type(failure) is dict and set(failure) == {"run", "job", "scope", "reportedPageErrors",
+                  "cause", "causeEstablished", "originalFailureRetained"}
+                  and type(failure["run"]) is int and failure["run"] == runs["ci"]
+                  and type(failure["job"]) is int and failure["job"] == 143680953198
+                  and failure["scope"] == "owner_registry_browser_step40"
+                  and failure["reportedPageErrors"] == ["undefined.push", "$RC not defined"]
+                  and failure["cause"] == "NATIVE_POST_FIXTURE_SCRIPT_REENABLED_DURING_STREAMED_REDIRECT" and failure["causeEstablished"] is True
+                  and failure["originalFailureRetained"] is True)
+              need(all(package[key] == "PENDING" for key in ("publication", "fiveImagePublishedAudit",
+                  "artifactArchiveVerification", "hostAcceptance"))
+                  and package["operatorToolCustody"] == "CANDIDATE_ONLY"
+                  and all(package[key] is False for key in round16_false)
+                  and type(package["published"]) is dict and not package["published"]
+                  and type(package["cursorAgent"]) is int and package["cursorAgent"] == 13
+                  and package["currentExecutionBatch"] == ROUND16_BATCH
+                  and package["latestCursorReturn"] == ROUND16_RETURN)
+          def consistent_round16(package, ledger, decision):
+              for observed in (package, ledger["current_disposition"]["round16_candidate"],
+                      decision["latestRound16Candidate"]):
+                  valid_round16_candidate(observed)
+                  need(observed == package)
+              need(ledger["current_disposition"]["latest_cursor_return"] == ROUND16_RETURN
+                   and decision["latestCursorReturn"] == ROUND16_RETURN)
+          round16_prompt = (Path.cwd() / ROUND16_BATCH).read_text()
+          need(all(value in round16_prompt for value in
+              (ROUND16_HEAD, ROUND16_MAIN, ROUND16_TREE, "26.8.2", "26.7.4", "450", "NO_GO")))
+          cursor_return = read(ROUND16_RETURN)
+          need(cursor_return["contract"] == "accesslobby.cursor-owner-forwarded-return.v1"
+               and cursor_return["fetchedHead"] == "a92b42e9b16d4b47a8ad3b90b1fa773d6ed090b0"
+               and cursor_return["reportedAt"] == "2026-12-02T16:30:30Z"
+               and cursor_return["pathsRead"] == [ROUND16_BATCH,
+                   "docs/production-readiness/round16-major-workflows.md",
+                   "docs/production-readiness/cursor-prompt-reconciliation-2026-12-02.md",
+                   "docs/qa/round16-2026-12-02/README.md"]
+               and cursor_return["activeInterval"] == {
+                   "start":"2026-12-02T16:23:00Z", "end":"2026-12-02T16:30:30Z", "seconds":450}
+               and type(cursor_return["activeInterval"]["seconds"]) is int
+               and cursor_return["localQualification"]["commit"] == "77fa7f0896311703ee73225bd09ca938785e0f34"
+               and cursor_return["localQualification"]["unchanged"] is True
+               and cursor_return["localQualification"]["pushed"] is False
+               and cursor_return["localQualification"]["independentlyReadByCoordinator"] is False
+               and len(cursor_return["packages"]) == 12
+               and [item["status"] for item in cursor_return["packages"]] == ["FAIL", "BLOCKED", "BLOCKED",
+                   "BLOCKED", "NOT RUN", "NOT RUN", "NOT RUN", "NOT RUN", "BLOCKED", "BLOCKED", "BLOCKED", "NOT RUN"]
+               and all(cursor_return[key] is False for key in
+                   ("fixtureApplied", "hostChanged", "cleanupRequired", "productionReady", "unchangedLoginRetryPerformed")))
           def consistent_status(selection, ledger, decision, tool_inventory=latest_tools, current_tools=round13_tools):
               # This checkpoint qualifies source/artifacts only. Later host acceptance
               # needs its own evidence and a deliberately revised checkpoint contract.
               current = ledger["current_disposition"]
+              consistent_round16(round16, ledger, decision)
               successor = current["current_successor"]
               need(selection["source"] == current["merged_source"] == successor["source"] ==
                    decision["selectedReleaseSource"] == SOURCE)
@@ -483,8 +566,8 @@ jobs:
               need(selection["rolloutHoldForCorrectiveSuccessor"]["held"] is True
                    and current["rollout_hold_for_corrective_successor"] is True
                    and decision["rolloutHoldForCorrectiveSuccessor"] is True
-                   and current["current_execution_batch"] == "docs/production-readiness/cursor-agent-13-2026-12-01.md"
-                   and decision["currentExecutionBatch"] == "docs/production-readiness/cursor-agent-13-2026-12-01.md"
+                   and current["current_execution_batch"] == "docs/production-readiness/cursor-agent-13-round16-2026-12-02.md"
+                   and decision["currentExecutionBatch"] == "docs/production-readiness/cursor-agent-13-round16-2026-12-02.md"
                    and current["alert_destination_approval"]["result"] == "APPROVED_EXISTING_INBOX"
                    and current["alert_destination_approval"]["destinationRetainedPrivately"] is True
                    and current["alert_destination_approval"]["destinationPublished"] is False
@@ -627,6 +710,66 @@ jobs:
               pass
           else:
               raise ValueError("stale_security_task_accepted")
+          # Keep the 96 existing contradiction controls above unchanged. These
+          # additional cases protect only the new candidate/qualification boundary.
+          round16_negative_cases = [
+              (0, ("contract",), "unversioned"),
+              (0, ("status",), "QUALIFIED"),
+              (0, ("source",), ROUND13_MAIN),
+              (0, ("head",), ROUND13_HEAD),
+              (0, ("tree",), "0" * 40),
+              (0, ("pr",), True),
+              (0, ("sourceMerged",), False),
+              (0, ("headCI",), "PENDING"),
+              (0, ("headChecksPassed",), True),
+              (0, ("headChecksPassed",), 14),
+              (0, ("actualMainSourceCI",), "PASS"),
+              (0, ("actualMainRuns", "ci"), 46930140418),
+              (0, ("actualMainFailure", "job"), 143636155798),
+              (0, ("actualMainFailure", "cause"), "RESOLVED"),
+              (0, ("actualMainFailure", "causeEstablished"), False),
+              (0, ("actualMainFailure", "originalFailureRetained"), False),
+              (0, ("publication",), "PASS"),
+              (0, ("fiveImagePublishedAudit",), "PASS"),
+              (0, ("artifactArchiveVerification",), "PASS"),
+              (0, ("operatorToolCustody",), "QUALIFIED"),
+              (0, ("operatorToolsSelectedForInstallation",), True),
+              (0, ("applicationReleaseSelected",), True),
+              (0, ("hostAcceptance",), "PASS"),
+              (0, ("hostRolloutAccepted",), True),
+              (0, ("stagingAccepted",), True),
+              (0, ("operationsReady",), 0),
+              (0, ("productionReady",), True),
+              (0, ("productionPromoted",), True),
+              (0, ("liveChanges",), 0),
+              (0, ("published",), {"api":"ghcr.io/wb-devworld/accesslobby-api@sha256:" + "0" * 64}),
+              (0, ("cursorAgent",), 12),
+              (0, ("currentExecutionBatch",), "docs/production-readiness/cursor-agent-13-2026-12-01.md"),
+              (0, ("latestCursorReturn",), "docs/qa/monitoring-route-2026-12-01/blocked-monitor-test.json"),
+              (0, ("unexpectedQualification",), True),
+              (1, ("current_disposition", "round16_candidate", "source"), ROUND13_MAIN),
+              (1, ("current_disposition", "round16_candidate", "actualMainSourceCI"), "PASS"),
+              (1, ("current_disposition", "round16_candidate", "hostRolloutAccepted"), 0),
+              (1, ("current_disposition", "round16_candidate", "applicationReleaseSelected"), True),
+              (1, ("current_disposition", "latest_cursor_return"), "missing"),
+              (2, ("latestRound16Candidate", "head"), ROUND13_HEAD),
+              (2, ("latestRound16Candidate", "publication"), "PASS"),
+              (2, ("latestRound16Candidate", "liveChanges"), 0),
+              (2, ("latestRound16Candidate", "productionReady"), True),
+              (2, ("latestCursorReturn",), "missing"),
+          ]
+          for document, path, value in round16_negative_cases:
+              copies = copy.deepcopy([round16, tasks, verdict])
+              parent = copies[document]
+              for key in path[:-1]:
+                  parent = parent[key]
+              parent[path[-1]] = value
+              try:
+                  consistent_round16(*copies)
+              except (ValueError, KeyError, TypeError):
+                  pass
+              else:
+                  raise ValueError("contradictory_round16_candidate_accepted")
           clock = read("docs/production-readiness/active-work.json")
           need(all(item["end"] is not None and item["state"] != "active" for item in clock["workers"]))
           calculated = parse(subprocess.check_output(["python3","infra/scripts/project_active_clock.py",
@@ -649,6 +792,9 @@ jobs:
               "correctiveRolloutHoldPreserved":True,"approvedRecipientKeptPrivate":True,
               "contradictoryStatusCasesRefused":len(negative_cases) + len(image_negative_cases) + len(round13_image_negative_cases) + len(round13_archive_negative_cases) + 1,
               "blockedBeforeSmtpBoundaryPreserved":True,"monitoringReportSourceVerified":MONITOR_REPORT,
+              "round16CandidateSourceBound":True,"round16Head":ROUND16_HEAD,"round16MergedSource":ROUND16_MAIN,
+              "round16MainVerifyFailed":True,"round16PublicationPending":True,"round16CandidateNotSelected":True,
+              "round16CandidateContradictionsRefused":len(round16_negative_cases),"cursorLatestAttributedReturnPreserved":True,
               "hostAcceptanceNotInferred":True,"verdictClockConsistent":True,
               "projectActiveSeconds":calculated["project_active_seconds"],
               "remainingSeconds":calculated["remaining_seconds"],"asOf":clock["as_of"],
