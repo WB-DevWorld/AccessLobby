@@ -1,0 +1,63 @@
+{
+  "contract": "accesslobby.round16.owner-registry-streaming-fixture-correction.v1",
+  "failedMain": "d4c361a5e39594f293c1c5ff0f996964772a7865",
+  "reviewedMainTree": "78c058e372b3b5b6a1b17497ecece22ac98b606d",
+  "failedRun": 46942544019,
+  "failedJob": 143680953198,
+  "failedStep": "Verify production owner registry presentation and native actions",
+  "originalLog": {
+    "algorithm": "SHA-256",
+    "sha256": "46794fd9a6c47ca6e6960eb26d6f9ec84635ad4cc6281ebeec59124353557807",
+    "characters": 371848
+  },
+  "symptom": {
+    "undefinedPushErrors": 3,
+    "undefinedReactStreamFunctionErrors": 4,
+    "finalAssertion": "all parent and native browser pageErrors must be empty"
+  },
+  "causalReproduction": {
+    "realExactMainNextBuild": true,
+    "controlledNativeRedirectGrantsReadGate": true,
+    "observedDocumentLoadingWithSkippedBootstrap": true,
+    "sameSevenErrorsReproduced": true,
+    "allErrorStacksOnGrantRedirectDocument": true,
+    "recordSha256": "8d3aad4f4582836ac81d50d45682411fb73483e8fd0124f80c465b8021c9c914"
+  },
+  "fix": {
+    "separateNativePostBrowserContext": true,
+    "scriptsEnabledUntilFormRendered": true,
+    "scriptsDisabledForNativePostAndRedirect": true,
+    "scriptsNeverReenabledInNativeContext": true,
+    "parentContextNeverToggled": true,
+    "realRedirectChildDataHeldUntilDocumentCommit": true,
+    "bothContextPageErrorsRetained": true,
+    "failureReportWrittenBeforeCleanup": true,
+    "coldNoJavaScriptAccountRenderingQualified": false,
+    "applicationRuntimeChanged": false
+  },
+  "green": {
+    "productionGroupsPassed": 6,
+    "pageErrors": [],
+    "nativeRedirectStreamHeld": true,
+    "independentReviewerGroupsPassed": 6,
+    "reviewedFixtureSha256": "f2f39be815e36738a74edfc85b8b8963532335f4d3559f0fccb3c46c9fa9b909"
+  },
+  "negativeControl": {
+    "intentionalOwnedChildPageErrorRefused": true,
+    "errorRetained": [
+      "Error: owned_registry_pageerror_negative_control"
+    ],
+    "failureArtifactRetained": true,
+    "priorGroupsPassed": 5,
+    "reportSha256": "22baf75e0c22c5b35d788c401c2c631bf5afc657e42eec05158faf58c73cc5b5"
+  },
+  "newHeadCI": "PENDING",
+  "actualMainPublication": "NOT_QUALIFIED",
+  "hostChanges": false,
+  "realMailOrProviderChanges": false,
+  "productionReady": false,
+  "fixHead": "b27dcb2cce7291566b1e8d01ada0df56a85675ba",
+  "fixTree": "5e9b63caf8aa6677524bdd80a27b832dd16e888e",
+  "fixPr": 112,
+  "actualMainFailureCause": "NATIVE_POST_FIXTURE_SCRIPT_REENABLED_DURING_STREAMED_REDIRECT"
+}
