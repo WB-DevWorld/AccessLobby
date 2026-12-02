@@ -23,6 +23,7 @@ const applications = Array.from({ length: 31 }, (_, i) => ({ id: id(i + 1), clie
   platform: 'web', status: i === 0 ? 'requested' : i === 1 ? 'active' : 'cancelled', visibility: 'hidden', admission: 'grant_required', createdAt: at }));
 let mode = 'domain', unavailable = false, legacyReads = 0;
 const mutations = [], results = [], pageErrors = [];
+let heldGrantRead = null, nativeRedirectStreamHeld = false, passed = false, activeCheck = null;
 const appDetail = app => ({ ...app, trustClass: app.status === 'active' ? 'first_party' : 'unreviewed',
   redirectUri: 'https://progress.invalid/callback', logoutUri: 'https://progress.invalid/', backchannelLogoutUri: null,
   originVerificationHost: '_accesslobby-verify.progress.invalid', originVerificationValue: 'accesslobby-verify=' + 'p'.repeat(43),
@@ -63,8 +64,11 @@ const api = createServer(async (req, res) => {
       approvalCurrent: current, activation: mode === 'queued' && app.id === id(1) ? { state: 'queued', configurationMatches: true, current: true } : null,
       canManageEntry: app.status === 'active', freshDnsChecked: false, consumerUsabilityChecked: false });
   }
-  if (path.endsWith('/grants')) return json({ contract: 'accesslobby.application-grants.v0.1', application: {
-    id: app.id, clientId: app.clientId, name: app.name, status: 'active', trustClass: 'first_party', admission: 'grant_required' }, grants: [], nextCursor: null });
+  if (path.endsWith('/grants')) {
+    if (heldGrantRead) { heldGrantRead.started(); await heldGrantRead.released; }
+    return json({ contract: 'accesslobby.application-grants.v0.1', application: {
+      id: app.id, clientId: app.clientId, name: app.name, status: 'active', trustClass: 'first_party', admission: 'grant_required' }, grants: [], nextCursor: null });
+  }
   return json({ contract: 'accesslobby.application-lifecycle.v0.1', application: appDetail(app) });
 });
 api.listen(3237, '127.0.0.1'); await once(api, 'listening');
@@ -76,7 +80,7 @@ const server = spawn(process.execPath, [resolve(output, 'server.js')], { cwd: ro
   SESSION_SECRET: key.toString('base64url'), PUBLIC_REGISTRATION_ENABLED: 'false', HOSTNAME: '127.0.0.1', PORT: '3437' }, stdio: ['ignore', 'pipe', 'pipe'] });
 let diagnostic = ''; server.stdout.on('data', chunk => { diagnostic += chunk; }); server.stderr.on('data', chunk => { diagnostic += chunk; });
 let browser;
-async function check(name, fn) { await fn(); results.push({ name, passed: true }); console.log(`PASS ${name}`); }
+async function check(name, fn) { activeCheck = name; await fn(); results.push({ name, passed: true }); activeCheck = null; console.log(`PASS ${name}`); }
 try {
   let ready = false;
   for (let i = 0; i < 100; i++) {
@@ -138,14 +142,44 @@ try {
     mode = 'review'; await page.goto(`${origin}/apps/manage/${id(2)}`);
     await page.getByText('Registration active', { exact: true }).waitFor();
     await page.getByRole('link', { name: 'Manage entry grants', exact: true }).click();
-    await page.getByLabel('Person ID', { exact: true }).fill(targetPerson);
-    const button = page.getByRole('button', { name: 'Grant or renew entry', exact: true }); await button.scrollIntoViewIfNeeded();
-    const box = await button.boundingBox(), protocol = await context.newCDPSession(page);
-    await protocol.send('Emulation.setScriptExecutionDisabled', { value: true });
-    const before = mutations.length; await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForURL(`**/apps/manage/${id(2)}/grants?notice=granted`, { waitUntil: 'commit' });
-    assert.equal(mutations.length, before + 1); assert.deepEqual(mutations.at(-1), { path: `/v1/applications/${id(2)}/grants`, method: 'POST', body: { personId: targetPerson } });
-    await protocol.send('Emulation.setScriptExecutionDisabled', { value: false });
+    await page.getByLabel('Person ID', { exact: true }).waitFor();
+    // Native POST is exercised after rendering, in its own browser context.
+    // Keep scripts disabled until that context closes: enabling them at the
+    // redirect commit can execute later chunks after skipping Next's bootstrap.
+    const nativeContext = await browser.newContext({ serviceWorkers: 'block' });
+    let releaseGrantRead;
+    try {
+      await nativeContext.addCookies(await context.cookies(origin));
+      const nativePage = await nativeContext.newPage(); nativePage.setDefaultTimeout(8000);
+      nativePage.on('pageerror', error => pageErrors.push(String(error)));
+      await nativePage.goto(`${origin}/apps/manage/${id(2)}/grants`);
+      await nativePage.getByLabel('Person ID', { exact: true }).fill(targetPerson);
+      const button = nativePage.getByRole('button', { name: 'Grant or renew entry', exact: true }); await button.scrollIntoViewIfNeeded();
+      const box = await button.boundingBox(), protocol = await nativeContext.newCDPSession(nativePage);
+      let grantReadStarted;
+      const started = new Promise(resolve => { grantReadStarted = resolve; });
+      const released = new Promise(resolve => { releaseGrantRead = resolve; });
+      heldGrantRead = { started: grantReadStarted, released };
+      await protocol.send('Emulation.setScriptExecutionDisabled', { value: true });
+      const before = mutations.length;
+      const committed = nativePage.waitForURL(`**/apps/manage/${id(2)}/grants?notice=granted`, { waitUntil: 'commit' });
+      await nativePage.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await committed;
+      // Hold the real Next redirect stream's child data until its document has
+      // committed, reproducing the scheduling boundary without a timed sleep.
+      await Promise.race([started, new Promise((_, reject) => {
+        const timer = setTimeout(() => reject(new Error('native_grant_read_not_observed')), 8000); timer.unref();
+        started.finally(() => clearTimeout(timer));
+      })]);
+      nativeRedirectStreamHeld = true;
+      assert.equal(mutations.length, before + 1); assert.deepEqual(mutations.at(-1), { path: `/v1/applications/${id(2)}/grants`, method: 'POST', body: { personId: targetPerson } });
+      releaseGrantRead(); heldGrantRead = null;
+      await nativePage.waitForLoadState('load');
+      await nativePage.getByText('Some account pages need JavaScript to finish loading. Turn it on and reload to use all account controls.', { exact: true }).waitFor();
+    } finally {
+      releaseGrantRead?.(); heldGrantRead = null;
+      await nativeContext.close();
+    }
   });
   await check('new owner views remain usable at mobile widths without hydration errors', async () => {
     mode = 'stale';
@@ -156,9 +190,14 @@ try {
     }
     assert.deepEqual(pageErrors, []); assert.equal(legacyReads, 0);
   });
-  const target = resolve(root, 'artifacts/round14-registry'); mkdirSync(target, { recursive: true });
-  writeFileSync(resolve(target, 'report.json'), JSON.stringify({ contract: 'accesslobby.round14-registry-ui.v1', passed: true,
-    checks: results, scope: 'production Next presentation and native POST with synthetic loopback API; no live IAM/host evidence', liveChanges: false }, null, 2) + '\n');
+  passed = true;
 } finally {
-  if (browser) await browser.close(); server.kill('SIGTERM'); api.close();
+  try {
+    const target = resolve(root, 'artifacts/round14-registry'); mkdirSync(target, { recursive: true });
+    writeFileSync(resolve(target, 'report.json'), JSON.stringify({ contract: 'accesslobby.round14-registry-ui.v1', passed,
+      checks: results, failedCheck: activeCheck, pageErrors: pageErrors.slice(0, 20), nativeRedirectStreamHeld,
+      scope: 'production Next presentation and native POST after rendering with synthetic loopback API; initial no-JavaScript account rendering is not qualified', liveChanges: false }, null, 2) + '\n');
+  } finally {
+    if (browser) await browser.close(); server.kill('SIGTERM'); api.close();
+  }
 }
