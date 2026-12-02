@@ -1,0 +1,76 @@
+{
+  "contract": "accesslobby.round16-main-f5-observation.v1",
+  "source": "f5c86cfbea3b36bca16be7e75dd076d540cfe9cb",
+  "head": "b27dcb2cce7291566b1e8d01ada0df56a85675ba",
+  "tree": "5e9b63caf8aa6677524bdd80a27b832dd16e888e",
+  "sourcePr": 112,
+  "actualMain": {
+    "ci": 46957700440,
+    "theme": 46957700474,
+    "applicableJobsPassed": 4
+  },
+  "mainSourceCi": "PASS",
+  "iamPublisher": {
+    "run": 46959166866,
+    "job": 143741951361,
+    "attempt": 1,
+    "result": "PASS"
+  },
+  "appPublisher": {
+    "run": 46962236809,
+    "imagesJob": 143753202406,
+    "auditJob": 143754372119,
+    "attempt": 1,
+    "result": "FAIL"
+  },
+  "publishedVulnerabilityAudit": {
+    "artifact": 15650336367,
+    "result": "PASS",
+    "sourceInputsMatched": 16,
+    "rolesVerified": 5,
+    "highCritical": 0,
+    "unknownVersions": 0,
+    "medium": 53,
+    "low": 6,
+    "originalReport": {
+      "path": "docs/qa/round16-2026-12-02/f5-original-published-audit-report.json",
+      "bytes": 134717,
+      "sha256": "6ae7bd9eb90fe73ed2853f211b3f963c715c53c30b5c41d04698e9fdcc1a7f59"
+    },
+    "independentReaderOutput": {
+      "path": "docs/qa/round16-2026-12-02/f5-published-audit-reader-output.json",
+      "bytes": 23313,
+      "sha256": "db03f0d51043489c5b9fe7af5ad4aae265670cdc0da558dada4e3a1a52695fdb"
+    }
+  },
+  "publishedImageInspection": {
+    "artifact": 15651370087,
+    "result": "FAIL",
+    "phase": "positive-comparison",
+    "reason": "actual_positive_comparison_failed",
+    "causeEstablished": false,
+    "innerPositiveComparisonRetainedByOriginalFixture": false,
+    "originalReport": {
+      "path": "docs/qa/round16-2026-12-02/f5-original-failed-inspection-report.json",
+      "bytes": 942,
+      "sha256": "876a3ef4c655c4bc827439b26a3160beb27752c87fadd51b66b4a7414b17a28d"
+    },
+    "cleanupContainersRemoved": 5,
+    "cleanupNewImagesRemoved": 5,
+    "privateInputsRemoved": true
+  },
+  "published": {
+    "api": "ghcr.io/wb-devworld/accesslobby-api@sha256:e06d9734bcb38145d48a2cf4054ed6b7b6992b50eed9b72fb79e84c7a2a4218d",
+    "iam": "ghcr.io/wb-devworld/accesslobby-iam@sha256:864116f0c64c54ba60fd48c44535d9e5c937f087fa5b2ee271795e38c661808f",
+    "iam-gateway": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:b82914fce651e7296f12aba063acfd5bc837174caff3ea54b629c6f84c329982",
+    "reference-consumer": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:2404594aa3412623115befee6d011448c483431bcd66b88654875de5bd4b8969",
+    "web": "ghcr.io/wb-devworld/accesslobby-web@sha256:a62331d3ebf622e72a78abbbd5b092b6b38e69a69e65a21d2a0fb34b9a709380"
+  },
+  "completeArtifactQualification": false,
+  "operatorToolsSelectedForInstallation": false,
+  "applicationReleaseSelected": false,
+  "hostRolloutAccepted": false,
+  "liveChanges": false,
+  "productionReady": false,
+  "production": "NO_GO"
+}

@@ -405,6 +405,7 @@ jobs:
           ROUND16_TREE = "78c058e372b3b5b6a1b17497ecece22ac98b606d"
           ROUND16_BATCH = "docs/production-readiness/cursor-agent-13-round16-2026-12-02.md"
           ROUND16_RETURN = "docs/qa/round16-2026-12-02/cursor-owner-forwarded-1630.json"
+          NEW_LATEST_RETURN = "docs/qa/round16-2026-12-02/cursor-owner-forwarded-2025.json"
           round16 = read("docs/releases/round16-candidate-2026-12-02.json")
           need(git("rev-parse", ROUND16_HEAD + "^{tree}") == ROUND16_TREE
                and git("rev-parse", ROUND16_MAIN + "^{tree}") == ROUND16_TREE)
@@ -455,8 +456,8 @@ jobs:
                       decision["latestRound16Candidate"]):
                   valid_round16_candidate(observed)
                   need(observed == package)
-              need(ledger["current_disposition"]["latest_cursor_return"] == ROUND16_RETURN
-                   and decision["latestCursorReturn"] == ROUND16_RETURN)
+              need(ledger["current_disposition"]["latest_cursor_return"] == NEW_LATEST_RETURN
+                   and decision["latestCursorReturn"] == NEW_LATEST_RETURN)
           round16_prompt = (Path.cwd() / ROUND16_BATCH).read_text()
           need(all(value in round16_prompt for value in
               (ROUND16_HEAD, ROUND16_MAIN, ROUND16_TREE, "26.8.2", "26.7.4", "450", "NO_GO")))
@@ -771,6 +772,29 @@ jobs:
               else:
                   raise ValueError("contradictory_round16_candidate_accepted")
           clock = read("docs/production-readiness/active-work.json")
+          import runpy
+          protected_guard = runpy.run_path("docs/qa/round16-2026-12-02/readers/protected-readback.py")
+          protected_readback = protected_guard["verify"](read(NEW_LATEST_RETURN),
+              Path(NEW_LATEST_RETURN).read_bytes(), tasks, verdict, clock)
+          f5_path = "docs/qa/round16-2026-12-02/f5-main-publication-observation.json"
+          need(hashlib.sha256(Path(f5_path).read_bytes()).hexdigest() ==
+              "de49cf9225018f3241fe2217984bbb422cde9cc55dad2b454042ea46861bf088")
+          f5 = read(f5_path)
+          need(f5["source"] == "f5c86cfbea3b36bca16be7e75dd076d540cfe9cb"
+               and f5["tree"] == git("rev-parse", f5["source"] + "^{tree}")
+               and f5["mainSourceCi"] == "PASS" and f5["appPublisher"]["result"] == "FAIL"
+               and f5["publishedVulnerabilityAudit"]["result"] == "PASS"
+               and f5["publishedImageInspection"]["result"] == "FAIL"
+               and all(f5[key] is False for key in ("completeArtifactQualification",
+                   "operatorToolsSelectedForInstallation", "applicationReleaseSelected",
+                   "hostRolloutAccepted", "liveChanges", "productionReady")))
+          for descriptor in (f5["publishedVulnerabilityAudit"]["originalReport"],
+                  f5["publishedVulnerabilityAudit"]["independentReaderOutput"],
+                  f5["publishedImageInspection"]["originalReport"]):
+              payload = Path(descriptor["path"])
+              need(payload.is_file() and not payload.is_symlink()
+                   and len(payload.read_bytes()) == descriptor["bytes"]
+                   and hashlib.sha256(payload.read_bytes()).hexdigest() == descriptor["sha256"])
           need(all(item["end"] is not None and item["state"] != "active" for item in clock["workers"]))
           calculated = parse(subprocess.check_output(["python3","infra/scripts/project_active_clock.py",
               "docs/production-readiness/active-work.json","report"], timeout=30))
@@ -793,8 +817,10 @@ jobs:
               "contradictoryStatusCasesRefused":len(negative_cases) + len(image_negative_cases) + len(round13_image_negative_cases) + len(round13_archive_negative_cases) + 1,
               "blockedBeforeSmtpBoundaryPreserved":True,"monitoringReportSourceVerified":MONITOR_REPORT,
               "round16CandidateSourceBound":True,"round16Head":ROUND16_HEAD,"round16MergedSource":ROUND16_MAIN,
-              "round16MainVerifyFailed":True,"round16PublicationPending":True,"round16CandidateNotSelected":True,
+              "historicalD4MainVerifyFailed":True,"historicalD4PublicationPending":True,"round16CandidateNotSelected":True,
               "round16CandidateContradictionsRefused":len(round16_negative_cases),"cursorLatestAttributedReturnPreserved":True,
+              "latestProtectedReadbackCheck":protected_readback,
+              "f5PublishedAuditPassedButInspectionFailed":True,"f5NotInstallationQualified":True,
               "hostAcceptanceNotInferred":True,"verdictClockConsistent":True,
               "projectActiveSeconds":calculated["project_active_seconds"],
               "remainingSeconds":calculated["remaining_seconds"],"asOf":clock["as_of"],

@@ -190,7 +190,7 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Compare only the fixture person’s current grants/deadlines and eligible launch navigation; expire/revoke owned access and verify denied navigation cannot authorize entry.",
+      "next_action": "Compare only the fixture person\u2019s current grants/deadlines and eligible launch navigation; expire/revoke owned access and verify denied navigation cannot authorize entry.",
       "active_worker_interval_ids": [],
       "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun",
       "next_execution_owner": "Cursor",
@@ -216,7 +216,7 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Use the existing grants without rebootstrap; inspect current/revoked filters and actual paging. Use separate disposable authority for denial cases, never revoke the owner’s three grants.",
+      "next_action": "Use the existing grants without rebootstrap; inspect current/revoked filters and actual paging. Use separate disposable authority for denial cases, never revoke the owner\u2019s three grants.",
       "active_worker_interval_ids": [],
       "state_scope": "reconciled prior source delivery; affected live acceptance remains unrun",
       "next_execution_owner": "Cursor",
@@ -268,7 +268,7 @@
       "environment_result": "NOT RUN: newly delivered affected features",
       "observation": "Reconciled existing evidence in Issue90 and PR91; no rebuilding or repeated acceptance.",
       "remaining_defect": null,
-      "next_action": "Root binds final checks/publication to exact source; Cursor downloads the owner’s actual nine-field grant CSV and tests ownership/current-auth denial. Keep source/local limit tests distinct from live row counts.",
+      "next_action": "Root binds final checks/publication to exact source; Cursor downloads the owner\u2019s actual nine-field grant CSV and tests ownership/current-auth denial. Keep source/local limit tests distinct from live row counts.",
       "active_worker_interval_ids": [
         "root-0001"
       ],
@@ -392,7 +392,7 @@
     {
       "id": "R2.04",
       "title": "Ordinary-person suspension",
-      "required_action": "Use the existing separate ordinary status fixture for active → suspended → re-enabled and fresh sign-in; implement missing denial/freshness protections.",
+      "required_action": "Use the existing separate ordinary status fixture for active \u2192 suspended \u2192 re-enabled and fresh sign-in; implement missing denial/freshness protections.",
       "acceptance": "Old bearer/receipt stays unusable after resume; new authentication succeeds; real owner and shared WordPress identity are never suspension targets.",
       "lead_lane": "API + Cursor",
       "owner": "Cursor",
@@ -1237,7 +1237,7 @@
       "id": "R4.09",
       "title": "PWA, accessibility and devices",
       "required_action": "Fix installed updates, dirty/multiple windows, offline/reconnect, keyboard/focus/touch, narrow viewports and supported device failures.",
-      "acceptance": "Real supported-device evidence; safe A→B and no private offline authority; absent physical-device results stay unqualified, never relabeled as passes.",
+      "acceptance": "Real supported-device evidence; safe A\u2192B and no private offline authority; absent physical-device results stay unqualified, never relabeled as passes.",
       "lead_lane": "Web + QA",
       "owner": "Cursor",
       "dependency": [],
@@ -3773,7 +3773,55 @@
       "currentExecutionBatch": "docs/production-readiness/cursor-agent-13-round16-2026-12-02.md",
       "latestCursorReturn": "docs/qa/round16-2026-12-02/cursor-owner-forwarded-1630.json"
     },
-    "latest_cursor_return": "docs/qa/round16-2026-12-02/cursor-owner-forwarded-1630.json"
+    "latest_cursor_return": "docs/qa/round16-2026-12-02/cursor-owner-forwarded-2025.json",
+    "latestProtectedReadback": {
+      "contract": "accesslobby.latest-protected-readback.v1",
+      "evidence": "docs/qa/round16-2026-12-02/cursor-owner-forwarded-2025.json",
+      "attribution": "OWNER_FORWARDED_CURSOR_RETURN_NOT_INDEPENDENTLY_FETCHED",
+      "reportedAt": "2026-12-02T20:25:00Z",
+      "localCommit": "3bc6f890b90531a81e211cea801b697a6d7a8a2c",
+      "preservedQualificationCommit": "77fa7f0896311703ee73225bd09ca938785e0f34",
+      "localCommitPublished": false,
+      "privateOperatorRoute": "AUTHENTICATED_READ_ONLY_VIA_EXISTING_SSH_AGENT",
+      "durablePinsMatchedRunningContainers": true,
+      "apiAndWebSource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "iamEngine": "26.7.4",
+      "serviceDigests": {
+        "api": "sha256:0b9f19a0dfe2698308f21b80f2414a64aca30a1e65cf9af6f4512091dd556ada",
+        "web": "sha256:f6d9fce02f4d21a5dfd7528fefe8d4211c829b0870c95e005aa8dc1ffe0db7fb",
+        "iam": "sha256:e0e92a6697f8d022a8e96dbff6966f272687c32ff8637fa331a0fa8ec984653f",
+        "staging-and-private-console-gateways": "sha256:0596f93a8bf4662f811645aedae7c28e4c5a5bebdce48fe94eefd531974d1558",
+        "qualification-consumer": "sha256:b0017c89b6ba004c90ca3eb027964a1201f6bc125429cd01a6bad3010cc21d5f"
+      },
+      "identityCounts": {
+        "persons": 15,
+        "applications": 7,
+        "organizations": 2
+      },
+      "activeOwnerBootstrap20261127Grants": 3,
+      "acceptedActivationJob": "9057fab6-36be-4ece-a58b-85fd8666f72b",
+      "packageStatuses": [
+        "AUTHENTICATED_READ_ONLY_ACCESS_WORKING",
+        "PROTECTED_BASELINE_READ_PINS_MATCH",
+        "BLOCKED_PENDING_QUALIFIED_SOURCE_AND_FIVE_IMAGE_INSPECTION",
+        "BLOCKED",
+        "NOT_RUN",
+        "NOT_RUN",
+        "NOT_RUN",
+        "NOT_RUN",
+        "BLOCKED",
+        "BLOCKED",
+        "BLOCKED",
+        "NOT_RUN"
+      ],
+      "evidenceScope": "ATTRIBUTED_PROTECTED_READ_ONLY_BASELINE_NO_NEW_INSTALLATION_OR_JOURNEY_ACCEPTANCE",
+      "hostChanged": false,
+      "installationSelected": false,
+      "hostRolloutAccepted": false,
+      "realMailOrProviderChanged": false,
+      "productionReady": false,
+      "production": "NO_GO"
+    }
   },
   "execution_dependency_catalog": {
     "ACTIVE_FIXTURE_APP": {
