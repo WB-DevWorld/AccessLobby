@@ -1,3 +1,7 @@
+## Exact-head CI for PR110 — 2 December 2026
+
+Head `448d5abf73c82d1bd8f7dc9d745a903aa6e04888`. CI run `46903618462` failed in verify job `143539628923` at “Verify operator console with real API and PostgreSQL”: `/v1/admin/access` returned 429 where the revocation check expects 403. Earlier checks in that step passed. Later missing-artifact uploads are the stopped job, not separate product failures. WordPress run `46903618190` and theme run `46903618276` passed. `iam-smoke` and `private-iam-console` passed. No image publisher ran for this head. The operator fixture now gives that process a larger auth-resolution and private-read budget so the same revocation check can observe 403. Production budget defaults are unchanged. No image is qualified and no host rollout is selected. Production remains NO-GO.
+
 ## Complete December2 Cursor return: TCP recovered, authenticated access blocked
 
 Owner-forwarded local77fa7f0 supplies the prompt register, twelve package
