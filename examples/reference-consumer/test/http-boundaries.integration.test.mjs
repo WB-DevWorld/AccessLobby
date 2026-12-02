@@ -145,3 +145,75 @@ test('a streamed site-only logout leaves a newer independent sign-in usable', as
     f.assertPrivate(previous, fresh);
   } finally { body?.close(); await f.close(); }
 });
+
+test('an expired setup response cannot erase a newer account-choice handle on arrival', async () => {
+  const f = await notesFixture({ controlledClock: true, receiptVariant: 'absent', tokenSeconds: 1800, expiresIn: 1800 });
+  try {
+    const previous = await f.callback('alice');
+    const oldPending = previous.headers.getSetCookie().find(value => value.startsWith('ref-pending=')).split(';')[0];
+    await f.advanceClock(301000);
+    const expired = await get(f, '/account-choice', oldPending);
+    assert.equal(expired.status, 401);
+    const fresh = await f.callback('bob');
+    const currentPending = fresh.headers.getSetCookie().find(value => value.startsWith('ref-pending=')).split(';')[0];
+    assert.equal((await get(f, '/account-choice', applyCookies(currentPending, expired))).status, 200,
+      'An older response delivered last must preserve the newer setup cookie');
+    assert.equal((await get(f, '/account-choice', oldPending)).status, 401, 'The copied old handle remains expired');
+    f.assertPrivate(await expired.text(), oldPending, currentPending);
+  } finally { await f.close(); }
+});
+
+test('an older callback completion cannot erase a newer in-progress sign-in flow', async () => {
+  const f = await notesFixture({ receiptVariant: 'valid' });
+  const pause = f.pauseEntryCheck(1);
+  try {
+    const oldFlow = await f.beginCallback('alice');
+    const completing = fetch(oldFlow.url, { redirect: 'manual', headers: { cookie: oldFlow.cookie } });
+    await pause.whenEntered;
+    const freshFlow = await f.beginCallback('bob');
+    pause.release();
+    const older = await completing;
+    assert.equal(older.status, 303);
+    const fresh = await fetch(freshFlow.url, { redirect: 'manual', headers: { cookie: applyCookies(freshFlow.cookie, older) } });
+    assert.equal(fresh.status, 303, 'The newer one-shot flow must remain usable after the older callback completes');
+    assert.equal(fresh.headers.get('location'), '/account-choice');
+    assert.equal((await fetch(oldFlow.url, { redirect: 'manual', headers: { cookie: oldFlow.cookie } })).status, 400,
+      'Retaining an opaque cookie must not revive its consumed server-side flow');
+    f.assertPrivate(await fresh.text());
+  } finally { pause.release(); await f.close(); }
+});
+
+test('a rejected callback response cannot erase a separately started sign-in flow', async () => {
+  const f = await notesFixture({ receiptVariant: 'valid' });
+  try {
+    const oldFlow = await f.beginCallback('alice');
+    const rejectedUrl = new URL(oldFlow.url); rejectedUrl.searchParams.set('state', 'wrong-state');
+    const rejected = await fetch(rejectedUrl, { redirect: 'manual', headers: { cookie: oldFlow.cookie } });
+    assert.equal(rejected.status, 400);
+    const freshFlow = await f.beginCallback('bob');
+    const fresh = await fetch(freshFlow.url, { redirect: 'manual', headers: { cookie: applyCookies(freshFlow.cookie, rejected) } });
+    assert.equal(fresh.status, 303);
+    assert.equal((await fetch(oldFlow.url, { redirect: 'manual', headers: { cookie: oldFlow.cookie } })).status, 400);
+    f.assertPrivate(await rejected.text());
+  } finally { await f.close(); }
+});
+
+test('a delayed account-creation response cannot erase a newer account-choice handle', async () => {
+  const f = await notesFixture({ receiptVariant: 'valid' });
+  let pause;
+  try {
+    const previous = await f.callback('alice');
+    const oldPending = previous.headers.getSetCookie().find(value => value.startsWith('ref-pending=')).split(';')[0];
+    pause = f.pauseEntryCheck(f.entryChecks + 1);
+    const completing = fetch(`${f.origin}/join`, { method: 'POST', redirect: 'manual', headers: { cookie: oldPending, origin: f.origin } });
+    await pause.whenEntered;
+    const fresh = await f.callback('bob');
+    const currentPending = fresh.headers.getSetCookie().find(value => value.startsWith('ref-pending=')).split(';')[0];
+    pause.release();
+    const older = await completing;
+    assert.equal(older.status, 303);
+    assert.equal((await get(f, '/account-choice', applyCookies(currentPending, older))).status, 200);
+    assert.equal((await get(f, '/account-choice', oldPending)).status, 401, 'The completed setup handle stays consumed');
+    f.assertPrivate(oldPending, currentPending);
+  } finally { pause?.release(); await f.close(); }
+});

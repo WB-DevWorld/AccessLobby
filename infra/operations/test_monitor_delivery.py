@@ -1,4 +1,5 @@
 """Offline SMTP ambiguity regressions; no real connections, recipients or mail."""
+import datetime as dt
 import json
 from pathlib import Path
 import smtplib
@@ -70,6 +71,48 @@ class MonitorDeliveryAmbiguityTests(unittest.TestCase):
         self.assertEqual(len(files), 1)
         self.assertEqual(files[0].stat().st_mode & 0o777, 0o600)
         return read_json(files[0])
+
+    def test_duplicate_receipt_keys_cannot_discard_known_acceptance_and_resubmit(self):
+        self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted')
+        path = next((self.root / 'outbox').glob('*.json'))
+        original = path.read_bytes()
+        # A copied/edited protected receipt must not choose a second delivery
+        # state through JSON's default last-key-wins behavior.
+        duplicate = original.rstrip().removesuffix(b'}') + b',"delivery":"pending"}'
+        path.write_bytes(duplicate)
+        with self.assertRaisesRegex(OpsError, '^invalid_protected_json$'):
+            monitor.deliver_alert(self.config, self.event)
+        self.assertEqual(path.read_bytes(), duplicate)
+        self.assertEqual(OfflineSMTP.submitted, 1)
+
+    def test_nonfinite_protected_receipt_json_is_refused_without_rewriting_evidence(self):
+        self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted')
+        path = next((self.root / 'outbox').glob('*.json'))
+        original = path.read_bytes()
+        for value in [b'NaN', b'Infinity', b'-Infinity', b'1e400', b'-1e400']:
+            with self.subTest(value=value):
+                malformed = original.rstrip().removesuffix(b'}') + b',"operatorRepair":' + value + b'}'
+                path.write_bytes(malformed)
+                with self.assertRaisesRegex(OpsError, '^invalid_protected_json$'):
+                    monitor.deliver_alert(self.config, self.event)
+                self.assertEqual(path.read_bytes(), malformed)
+                self.assertEqual(OfflineSMTP.submitted, 1)
+
+    def test_duplicate_backup_success_state_is_not_reported_as_current_integrity(self):
+        now = dt.datetime(2026, 12, 2, 15, 0, tzinfo=dt.timezone.utc)
+        receipt = {'contract': CONTRACT, 'task': 'backup-identity', 'status': 'fail',
+                   'remoteVerified': True, 'privateAclVerified': True,
+                   'ciphertextSha256': 'a' * 64, 'completedAt': '2026-12-02T15:00:00Z',
+                   'runId': 'b' * 32}
+        success = self.root / 'backup-identity-last-success.json'
+        raw = json.dumps(receipt).encode().removesuffix(b'}') + b',"status":"pass"}'
+        success.write_bytes(raw); success.chmod(0o600)
+        latest = self.root / 'backup-identity-latest.json'
+        latest.write_text(json.dumps({'contract': CONTRACT, 'task': 'backup-identity', 'status': 'pass'}))
+        latest.chmod(0o600)
+        with self.assertRaisesRegex(OpsError, '^invalid_protected_json$'):
+            monitor.assess_backup(self.root, 'identity', 300, now)
+        self.assertEqual(success.read_bytes(), raw)
 
     def test_transport_loss_or_deadline_during_submission_retains_uncertainty(self):
         errors = [smtplib.SMTPServerDisconnected('PRIVATE-fixture-response'), TimeoutError('PRIVATE-fixture-response'),
@@ -238,6 +281,46 @@ class MonitorDeliveryAmbiguityTests(unittest.TestCase):
         self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted-deduplicated')
         self.assertEqual(OfflineSMTP.submitted, 1, 'A duplicate observation must not erase the prior ACK before its dedup decision')
         self.assertEqual(self.receipt()['smtpAcceptedAt'], original['smtpAcceptedAt'])
+
+    def test_invalid_or_future_acceptance_time_cannot_erase_ack_or_resubmit(self):
+        now = dt.datetime(2026, 12, 2, 13, 0, tzinfo=dt.timezone.utc)
+        invalid_times = [None, 'invalid', '2026-12-02T12:59:00',
+                         (now + dt.timedelta(seconds=1)).isoformat().replace('+00:00', 'Z')]
+        for index, invalid in enumerate(invalid_times):
+            with self.subTest(time=invalid):
+                state = self.root / ('acceptance-time-' + str(index))
+                state.mkdir(mode=0o700)
+                self.config['state_dir'] = str(state)
+                OfflineSMTP.submitted = 0
+                with patch.object(monitor, 'utc_now', return_value=now):
+                    self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted')
+                    path = next((state / 'outbox').glob('*.json'))
+                    accepted = self.receipt()
+                    if invalid is None:
+                        del accepted['deliveredAt']
+                    else:
+                        accepted['deliveredAt'] = invalid
+                    monitor.atomic_json(path, accepted)
+                    with self.assertRaisesRegex(OpsError, '^alert_acceptance_receipt_invalid$'):
+                        monitor.deliver_alert(self.config, self.event)
+                self.assertEqual(OfflineSMTP.submitted, 1, 'Invalid receipt time cannot authorize another submission')
+                self.assertEqual(self.receipt(), accepted, 'Known acceptance must remain durable and unchanged')
+
+    def test_valid_acceptance_keeps_the_existing_one_hour_renewal_boundary(self):
+        now = dt.datetime(2026, 12, 2, 13, 0, tzinfo=dt.timezone.utc)
+        with patch.object(monitor, 'utc_now', return_value=now), \
+             patch.object(monitor, 'timestamp', return_value='2026-12-02T13:00:00Z'):
+            self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted')
+        with patch.object(monitor, 'utc_now', return_value=now + dt.timedelta(seconds=3599)):
+            self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted-deduplicated')
+        self.assertEqual(OfflineSMTP.submitted, 1)
+        with patch.object(monitor, 'utc_now', return_value=now + dt.timedelta(seconds=3600)), \
+             patch.object(monitor, 'timestamp', return_value='2026-12-02T14:00:00Z'):
+            self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted')
+        self.assertEqual(OfflineSMTP.submitted, 2)
+        self.assertTrue(self.receipt()['smtpAcceptanceObserved'])
+        self.assertFalse(self.receipt()['inboxDeliveryVerified'])
+        self.assertFalse(self.receipt()['humanResponseVerified'])
 
 
 if __name__ == '__main__':

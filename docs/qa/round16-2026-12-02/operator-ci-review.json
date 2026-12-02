@@ -1,0 +1,98 @@
+{
+  "contract": "accesslobby.round16.operator-ci-review.v1",
+  "baseline": "448d5abf73c82d1bd8f7dc9d745a903aa6e04888",
+  "reviewedCursorFix": "62a2cbdd2bd0fef3ffae170ddada8a56668e06a1",
+  "originalWorkflowRun": 46903618462,
+  "originalJob": 143539628923,
+  "originalFailure": {
+    "method": "GET",
+    "route": "/v1/admin/access",
+    "expectedStatus": 403,
+    "actualStatus": 429,
+    "successfulGroupsBeforeFailure": 86,
+    "failedGroups": 1,
+    "failureGroup": "reader cannot submit reviews and operator revocation takes effect with the same bearer",
+    "unloggedBudgetClassNotInferred": true
+  },
+  "originalArtifact": {
+    "id": 15619080276,
+    "bytes": 327381,
+    "sha256": "eb356b705608230ecb1c55902f110c16c0950f64d8ac7f588c16f1b4060af578",
+    "independentlyDownloaded": true,
+    "reportBytes": 27968,
+    "reportSha256": "09ba13dda442061a7320a290e221f5ced2c45df9a33715eef657b2cbc2170e6a",
+    "fixtureSourceCommit": "e3d58e4a9f89adf7b8dc8f0d6f37758b70b8ce95",
+    "fixtureTree": "f6cd102ff21d6493b979e23d17cecd1bf4cc153a",
+    "treeMatchesPrHead": true
+  },
+  "sourceReview": {
+    "productionBudgetSourceUnchanged": true,
+    "productionComposeUnchanged": true,
+    "authorizationAnd403AssertionsUnchanged": true,
+    "sameBearerRevocationRetained": true,
+    "tokenLifetimesUnchanged": true,
+    "alternativeCompetingRepairWritten": false,
+    "fixtureOverrides": {
+      "REQUEST_BUDGET_AUTH_RESOLUTION_CAPACITY": "10000",
+      "REQUEST_BUDGET_AUTH_RESOLUTION_REFILL_PER_MINUTE": "10000",
+      "REQUEST_BUDGET_PRIVATE_READ_CAPACITY": "10000",
+      "REQUEST_BUDGET_PRIVATE_READ_REFILL_PER_MINUTE": "10000"
+    },
+    "fixtureOverrideScope": [
+      "main console API process",
+      "separate capacity API process via captured apiEnvironment"
+    ],
+    "capacityObservationsMustNotClaimDefaultBudgets": true,
+    "separateSmallLimitHttpBudgetFixtureUnchanged": true
+  },
+  "localVerification": {
+    "requestBudgetComponentCases": 16,
+    "requestBudgetComponentFailures": 0,
+    "effectiveConfigParserChecks": "PASS",
+    "joinedApiProductionNextChromium": {
+      "result": "PASS",
+      "passedGroups": 87,
+      "failed": 0,
+      "dirtySourceAtStart": false,
+      "source": "62a2cbdd2bd0fef3ffae170ddada8a56668e06a1",
+      "reportSha256": "ed0e5e84b5c47d705b551054798e6814d09e62f07ef6902edb0d8f3a37691c4e",
+      "postgresVersion": "17.11",
+      "nodeVersion": "24.22.3",
+      "effectiveBudgetProfile": "console and separate capacity children both use10000auth/private limits; not default-budget capacity"
+    },
+    "actualSmallLimitHttpBudgetFixture": {
+      "result": "PASS",
+      "passedGroups": 5,
+      "requests": 18,
+      "limits": {
+        "capacity": 2,
+        "refillPerMinute": 1
+      },
+      "cleanup": {
+        "apiChildrenExited": true,
+        "issuerClosed": true,
+        "schemaAbsent": true,
+        "poolsClosed": true
+      },
+      "reportSha256": "d32c72889a0de5da36d48e57ad15d0ff33ee41f355ae506715f258c1af1c0ae2",
+      "dirtySourceAtStart": true,
+      "dirtyScopeNote": "Only this QA directory was untracked; no tracked source changed. The fixture independently verifies its source stays unchanged."
+    }
+  },
+  "independentPwaReview": {
+    "path": "apps/web/components/pwa-lifecycle.tsx",
+    "sourceWorktree": "coordinator round16 working tree",
+    "change": "Permit one local update check on negative wall-clock elapsed time, then resume60-second throttle",
+    "testCases": 4,
+    "failed": 0,
+    "skipped": 0,
+    "blockersFound": false,
+    "authorityOrActivationBoundaryChanged": false,
+    "scope": "actual component transpilation/event behavior; no installed device or native IAM",
+    "sourceSha256": "94422647d34245d3d528115369a17b0dd4321bd2f88e620571d07b009d4b35ca",
+    "testSha256": "83f4e85b7ff1d50b315c1b498551e65d5d6ed461eab8b62b5059125de635c16c"
+  },
+  "liveChange": false,
+  "productionQualified": false,
+  "hostedSuccessorCiAccepted": false
+}

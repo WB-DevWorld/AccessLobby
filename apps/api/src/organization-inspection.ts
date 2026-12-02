@@ -124,7 +124,7 @@ export class OrganizationInspectionStore {
       const result = await db.query<{ id: string; invited_person_id: string; invited_by: string; role: 'administrator' | 'member';
         status: 'pending' | 'accepted' | 'declined' | 'revoked'; expires_at: Date; created_at: Date; decided_at: Date | null; pending_expired: boolean }>(`SELECT id,
         invited_person_id, invited_by, role, status, expires_at, created_at, decided_at,
-        (status = 'pending' AND expires_at <= now()) AS pending_expired FROM organization_invitations
+        (status = 'pending' AND expires_at <= clock_timestamp()) AS pending_expired FROM organization_invitations
         WHERE organization_id = $1 AND ($2::uuid IS NULL OR id > $2::uuid) ORDER BY id LIMIT $3`, [organizationId, next, pageSize + 1]);
       const rows = result.rows.slice(0, pageSize);
       return { contract: operatorContract, organizationId, invitations: rows.map(row => ({ id: row.id, personId: row.invited_person_id,

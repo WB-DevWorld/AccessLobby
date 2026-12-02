@@ -125,6 +125,53 @@ test('invitation paging preserves pending expiry, recorded decisions and revocat
   } finally { await f.close(); }
 });
 
+test('queued invitation inspection evaluates expiry when its records become readable rather than at transaction start', live, async () => {
+  const f = await fixture(), blocker = await f.pool.connect();
+  let held = false;
+  try {
+    const recipients = [randomUUID(), randomUUID(), randomUUID()];
+    await f.pool.query("INSERT INTO persons(id,status) SELECT unnest($1::uuid[]),'active'", [recipients]);
+    const [expiring, future, accepted] = [randomUUID(), randomUUID(), randomUUID()];
+    for (const [index, id] of [expiring, future, accepted].entries()) {
+      await f.pool.query(`INSERT INTO organization_invitations(id,organization_id,invited_person_id,invited_by,role,status,expires_at,decided_at)
+        VALUES($1,$2,$3,$4,'member',$5,clock_timestamp()+interval '1 day',
+          CASE WHEN $5='accepted' THEN clock_timestamp() END)`,
+      [id, f.organization.id, recipients[index], f.owner, index === 2 ? 'accepted' : 'pending']);
+    }
+    await blocker.query('BEGIN'); held = true;
+    const pid = (await blocker.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]!.pid;
+    await blocker.query('LOCK TABLE organization_invitations IN ACCESS EXCLUSIVE MODE');
+    const pending = f.store.invitations(f.actor, f.organization.id, undefined, f.auth);
+    let waiting = false;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      waiting = (await f.pool.query<{ waiting: boolean }>(`SELECT EXISTS(SELECT 1 FROM pg_stat_activity
+        WHERE $1::int=ANY(pg_blocking_pids(pid))) AS waiting`, [pid])).rows[0]!.waiting;
+      if (waiting) break;
+      await delay(5);
+    }
+    assert.equal(waiting, true, 'The actual invitation SELECT must wait on its source table');
+    // This deadline is after the waiting reader's BEGIN and before its SELECT
+    // can read the rows. No simulated clock or arbitrary sleep is involved.
+    await blocker.query('UPDATE organization_invitations SET expires_at=clock_timestamp() WHERE id=ANY($1::uuid[])', [[expiring, accepted]]);
+    await blocker.query('COMMIT'); held = false;
+    const result = await pending;
+    const rows = new Map(result.invitations.map(row => [row.id, row]));
+    assert.equal(rows.get(expiring!)?.pendingExpired, true);
+    assert.equal(rows.get(expiring!)?.status, 'pending');
+    assert.equal(rows.get(future!)?.pendingExpired, false);
+    assert.equal(rows.get(accepted!)?.pendingExpired, false);
+    assert.equal(rows.get(accepted!)?.status, 'accepted');
+    const stored = await f.pool.query<{ id: string; status: string }>('SELECT id,status FROM organization_invitations ORDER BY id');
+    assert.equal(stored.rows.length, 3, 'The inspection creates no invitation or membership');
+    assert.equal(stored.rows.find(row => row.id === expiring)?.status, 'pending', 'Expiry remains a read projection');
+    assert.equal((await f.pool.query('SELECT 1 FROM organization_memberships WHERE organization_id=$1 AND person_id=ANY($2::uuid[])',
+      [f.organization.id, recipients])).rowCount, 0);
+  } finally {
+    if (held) await blocker.query('ROLLBACK');
+    blocker.release(); await f.close();
+  }
+});
+
 test('organization event paging is newest-first, scoped and safely labels unknown stored event types', live, async () => {
   const f = await fixture();
   try {

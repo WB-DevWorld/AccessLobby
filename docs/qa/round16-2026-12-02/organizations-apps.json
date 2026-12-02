@@ -1,0 +1,121 @@
+{
+  "contract": "accesslobby.round16.owner-organization-source.v1",
+  "baseline": "448d5abf73c82d1bd8f7dc9d745a903aa6e04888",
+  "correctedBoundaries": [
+    "owner_grant_csv_declared_length",
+    "owner_portfolio_filter_and_cursor_validation",
+    "owner_projection_enum_shape"
+  ],
+  "apiProductSourceChanged": false,
+  "migrationsChanged": false,
+  "dependenciesChanged": false,
+  "runtimePinsChanged": false,
+  "hostChanged": false,
+  "mailChanged": false,
+  "productionReady": false,
+  "records": [
+    {
+      "file": "red-web-regressions.log",
+      "sha256": "71781c75ff642b717cbc081399248cce2c086a0013572e0ba4fa2c300365664f",
+      "bytes": 6270,
+      "tests": 18,
+      "pass": 15,
+      "fail": 3,
+      "skipped": 0
+    },
+    {
+      "file": "green-web-regressions.log",
+      "sha256": "adbc14f1907e117d005963770609e8e643f2fd98b2accab8b18e23e75859cf41",
+      "bytes": 2348,
+      "tests": 18,
+      "pass": 18,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "file": "web-focused.log",
+      "sha256": "61176653c38105978809f48f88f92ab83f0922139daab21bcb5086f399a1b493",
+      "bytes": 4689,
+      "tests": 38,
+      "pass": 38,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "file": "web-all.log",
+      "sha256": "52e72987555e5c9276d17300c8063adf9ebe299af7fcd26a549447b933f6dbcd",
+      "bytes": 26490,
+      "tests": 256,
+      "pass": 256,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "file": "native-focused-tests.log",
+      "sha256": "a8fb1f3e7a6f7912d685775cd63ee6504a1ec4e17507902813e7905aae7b3872",
+      "bytes": 6846,
+      "tests": 51,
+      "pass": 50,
+      "fail": 1,
+      "skipped": 0
+    },
+    {
+      "file": "native-complete-tests.log",
+      "sha256": "ef102a913a20a06e3dbf828aa00734c2dd0ed03c0f335ab0f2bbd591e562b0a8",
+      "bytes": 6441,
+      "tests": 54,
+      "pass": 54,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "file": "red-compression.log",
+      "sha256": "44d8022c105ae30db6e4c6cc84bd02b64c8c6ccd2c1de81ddbb587ec669b37a3",
+      "bytes": 2535,
+      "tests": 13,
+      "pass": 12,
+      "fail": 1,
+      "skipped": 0
+    },
+    {
+      "file": "green-compression.log",
+      "sha256": "7e796bb82502a66f3eba6a6ca6b78c6414eecfe0b30ad43c4c1a83e75f77e162",
+      "bytes": 1755,
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "file": "web-compression-all.log",
+      "sha256": "5b22fc375829064315c2b530700736b0f4603ce908a2e7d9dab35ea2bb8b6105",
+      "bytes": 26616,
+      "tests": 257,
+      "pass": 257,
+      "fail": 0,
+      "skipped": 0
+    }
+  ],
+  "webTypecheck": "PASS",
+  "nativePostgresVersion": "17.11",
+  "nativePostgresSeparateOwnedLoopbackPort": 56873,
+  "nativePostgresShutdown": "completed after tests",
+  "compressionCompatibilityCorrection": {
+    "priorSource": "c23e90165a6c4897587c5f34df7d3816453b4879",
+    "nativeFetchVerified": true,
+    "validNativeEncodings": [
+      "absent",
+      "identity",
+      "gzip",
+      "br"
+    ],
+    "missingLengthNativeChunkedAccepted": true,
+    "decodedEqualityOnlyForIdentity": true,
+    "nativeFetchAlreadyRejectsIncompleteFrames": true,
+    "constructedResponseTests": "adapter_defense_only_not_transport_bypass",
+    "compressedDecodedByteCap": 1048576,
+    "finalWebTests": 257,
+    "finalWebTypecheck": "PASS",
+    "apiValidationUnchanged": true
+  }
+}

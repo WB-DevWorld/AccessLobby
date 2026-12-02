@@ -1,0 +1,34 @@
+{
+  "contract": "accesslobby.round16-web-auth.v1",
+  "productionNextRuntime": true,
+  "signedLoopbackOidc": true,
+  "syntheticApi": true,
+  "nativeIamQualified": false,
+  "hostQualified": false,
+  "liveChanges": false,
+  "startedAt": "2026-12-02T15:00:14.342Z",
+  "checks": [
+    {
+      "name": "HEAD callbacks cannot exchange a valid code or write cookies",
+      "result": "FAIL",
+      "failureKind": "AssertionError"
+    },
+    {
+      "name": "a delayed restricted callback cannot delete a newer session or pending flow",
+      "result": "FAIL",
+      "failureKind": "AssertionError"
+    },
+    {
+      "name": "an invalid older callback leaves the current session and fresh challenge untouched",
+      "result": "FAIL",
+      "failureKind": "AssertionError"
+    },
+    {
+      "name": "a native private mutation cannot forward its body to a redirected origin",
+      "result": "FAIL",
+      "failureKind": "AssertionError"
+    }
+  ],
+  "passed": false,
+  "finishedAt": "2026-12-02T15:00:15.519Z"
+}

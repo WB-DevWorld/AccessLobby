@@ -31,7 +31,7 @@ DIAGNOSTIC_STAGES = frozenset({
     'apply_add_strong_level', 'apply_strong_condition', 'apply_strong_otp', 'apply_verify_primary_copy',
     'apply_bind_client', 'apply_readback', 'recover',
 })
-HTTP_CATEGORIES = frozenset({'success', 'http_refused', 'transport', 'invalid_json', 'response_limit', 'not_recorded'})
+HTTP_CATEGORIES = frozenset({'success', 'http_refused', 'transport', 'invalid_json', 'response_limit', 'response_framing', 'not_recorded'})
 
 
 class Refusal(ValueError):
@@ -187,10 +187,21 @@ class Admin:
             if response.status not in {200, 201, 204}:
                 self.last_http_category = 'http_refused'
                 raise Refusal('private_admin_operation_refused')
+            declared = response.getheader('Content-Length')
+            if declared is not None:
+                if not re.fullmatch(r'[0-9]+', declared):
+                    self.last_http_category = 'response_framing'
+                    raise Refusal('private_response_framing_invalid')
+                if int(declared) > 2 * 1024 * 1024:
+                    self.last_http_category = 'response_limit'
+                    raise Refusal('private_response_limit')
             content = response.read(2 * 1024 * 1024 + 1)
             if len(content) > 2 * 1024 * 1024:
                 self.last_http_category = 'response_limit'
                 raise Refusal('private_response_limit')
+            if declared is not None and len(content) != int(declared):
+                self.last_http_category = 'response_framing'
+                raise Refusal('private_response_truncated')
             value = json.loads(content) if content else None
             self.last_http_category = 'success'
             return value

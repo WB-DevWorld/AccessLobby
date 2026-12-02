@@ -32,18 +32,38 @@ validate_boolean IAM_RESET_PASSWORD_ENABLED "$reset_password"
 validate_nonempty IAM_LOGIN_THEME "$login_theme"
 validate_nonempty IAM_DISPLAY_NAME "$display_name"
 
-export HOME=/tmp/accesslobby-kcadm
-mkdir -p "$HOME"
 kcadm=/opt/keycloak/bin/kcadm.sh
+umask 077
+kcadm_config_dir=$(mktemp -d /tmp/accesslobby-kcadm.XXXXXX)
+trap 'rm -rf -- "$kcadm_config_dir"' EXIT
+kcadm_run() {
+  "$kcadm" "$@" --config "$kcadm_config_dir/config"
+}
+
+# Inspect configured brokers, including hidden, disabled and organization ones,
+# and external user storage. Never remove providers or migrate existing users.
+require_own_authentication() {
+  local providers storage empty_array='^[[:space:]]*\[[[:space:]]*\][[:space:]]*$'
+  if ! providers=$(kcadm_run get identity-provider/instances -r "$realm" -q first=0 -q max=1 2>/dev/null) ||
+     [[ ! "$providers" =~ $empty_array ]]; then
+    echo 'Own-authentication policy refused: identity-provider inventory is not empty or unavailable' >&2
+    exit 1
+  fi
+  if ! storage=$(kcadm_run get components -r "$realm" -q type=org.keycloak.storage.UserStorageProvider 2>/dev/null) ||
+     [[ ! "$storage" =~ $empty_array ]]; then
+    echo 'Own-authentication policy refused: user-storage inventory is not empty or unavailable' >&2
+    exit 1
+  fi
+}
 
 ready=false
 for _ in $(seq 1 60); do
-  if "$kcadm" config credentials \
+  if kcadm_run config credentials \
       --server "$server" \
       --realm master \
       --user "$IAM_ADMIN_USERNAME" \
       --password "$IAM_ADMIN_PASSWORD" >/dev/null 2>&1 && \
-     "$kcadm" get "realms/$realm" >/dev/null 2>&1; then
+     kcadm_run get "realms/$realm" >/dev/null 2>&1; then
     ready=true
     break
   fi
@@ -55,7 +75,9 @@ if [[ "$ready" != true ]]; then
   exit 1
 fi
 
-"$kcadm" update "realms/$realm" \
+require_own_authentication
+
+kcadm_run update "realms/$realm" \
   -s "displayName=$display_name" \
   -s "displayNameHtml=$display_name" \
   -s "loginTheme=$login_theme" \
@@ -66,7 +88,7 @@ fi
   -s duplicateEmailsAllowed=false \
   -s bruteForceProtected=true >/dev/null
 
-settings=$("$kcadm" get "realms/$realm" \
+settings=$(kcadm_run get "realms/$realm" \
   --fields realm,displayName,displayNameHtml,loginTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,duplicateEmailsAllowed,bruteForceProtected)
 
 expect_boolean() {
@@ -97,5 +119,6 @@ expect_boolean resetPasswordAllowed "$reset_password"
 expect_boolean loginWithEmailAllowed true
 expect_boolean duplicateEmailsAllowed false
 expect_boolean bruteForceProtected true
+require_own_authentication
 
 echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password"

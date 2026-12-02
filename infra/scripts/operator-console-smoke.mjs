@@ -158,8 +158,14 @@ try {
   browserApp = await fixtureApp(actors.owner.id, 'Browser application review fixture', 'browser');
   reviewerToken = await mint(actors.reviewer); readerToken = await mint(actors.reader); ownerToken = await mint(actors.owner);
   operatorToken = await mint(actors.fullOperator);
+  // Production defaults stay 600 auth-resolution credits per socket and 600
+  // private reads per person. This one fixture process serves the whole
+  // console journey from loopback, so those defaults turn the final
+  // revocation read into 429 before the role check can return 403.
   const apiEnvironment = { ...process.env, DATABASE_URL: database.href,
-    OIDC_ISSUER: issuer, OIDC_API_AUDIENCE: 'accesslobby-api', ALLOWED_CLIENT_IDS: 'accesslobby-web,console-peer', GIT_SHA: 'operator-console-fixture' };
+    OIDC_ISSUER: issuer, OIDC_API_AUDIENCE: 'accesslobby-api', ALLOWED_CLIENT_IDS: 'accesslobby-web,console-peer', GIT_SHA: 'operator-console-fixture',
+    REQUEST_BUDGET_AUTH_RESOLUTION_CAPACITY: '10000', REQUEST_BUDGET_AUTH_RESOLUTION_REFILL_PER_MINUTE: '10000',
+    REQUEST_BUDGET_PRIVATE_READ_CAPACITY: '10000', REQUEST_BUDGET_PRIVATE_READ_REFILL_PER_MINUTE: '10000' };
   const apiChild = start(process.execPath, ['dist/main.js'], apiDirectory, { ...apiEnvironment, PORT: String(apiPort) });
   await ready(`${apiOrigin}/health/ready`, apiChild);
   await check('real API rejects absent, expired and tampered authentication', async () => {

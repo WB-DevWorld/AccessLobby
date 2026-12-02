@@ -1,0 +1,278 @@
+{
+  "contract": "accesslobby.publication-source-framing-regression.v1",
+  "compilerArchiveSha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840",
+  "compilerBinarySha256": "de0ae3e082ce7599eae4fb69fa2ef1e43b8f31ffd3fce62cdf81930aa9005050",
+  "compilerAcquisition": "official pinned URL via environment HTTPS proxy; exact size/hash verified; unchanged guarded extraction; no CI profile asserted",
+  "legacyExit": 1,
+  "legacy": {
+    "cases": [
+      {
+        "name": "legacy-control-omitted",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-omitted",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "legacy-control-null",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "actual-null",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "legacy-control-healthy",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "actual-healthy",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "legacy-control-unhealthy",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "actual-unhealthy",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "legacy-control-starting",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "actual-starting",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "actual-missing-required-state",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-missing-health-status",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-single-value",
+        "passed": false,
+        "refused": true
+      },
+      {
+        "name": "actual-source-lookalike-keys",
+        "passed": false,
+        "refused": true
+      },
+      {
+        "name": "actual-source-missing-value",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-duplicate-same",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-duplicate-other",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-empty-value",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-bare-key",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-uppercase-value",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-trailing-equals",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-trailing-newline",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-trailing-carriage-return",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-embedded-newline",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "legacy-source-double-newline-control",
+        "passed": true,
+        "refused": true
+      }
+    ],
+    "contract": "accesslobby.deployment-projection-template.v1",
+    "goVersion": "go1.27.4",
+    "passed": false,
+    "realDockerRuntime": false,
+    "scope": "actual Go strict template evaluation on owned JSON fixtures"
+  },
+  "correctedExit": 0,
+  "corrected": {
+    "cases": [
+      {
+        "name": "legacy-control-omitted",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-omitted",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "legacy-control-null",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "actual-null",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "legacy-control-healthy",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "actual-healthy",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "legacy-control-unhealthy",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "actual-unhealthy",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "legacy-control-starting",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "actual-starting",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "actual-missing-required-state",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-missing-health-status",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-single-value",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "actual-source-lookalike-keys",
+        "passed": true,
+        "refused": false
+      },
+      {
+        "name": "actual-source-missing-value",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-duplicate-same",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-duplicate-other",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-empty-value",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-bare-key",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-uppercase-value",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-trailing-equals",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-trailing-newline",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-trailing-carriage-return",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "actual-source-embedded-newline",
+        "passed": true,
+        "refused": true
+      },
+      {
+        "name": "legacy-source-double-newline-control",
+        "passed": true,
+        "refused": true
+      }
+    ],
+    "contract": "accesslobby.deployment-projection-template.v1",
+    "goVersion": "go1.27.4",
+    "passed": true,
+    "realDockerRuntime": false,
+    "scope": "actual Go strict template evaluation on owned JSON fixtures"
+  },
+  "realDockerRuntime": false,
+  "source": "7ba0d4f42f162aef6a132c91c0077bf4b0a09609"
+}

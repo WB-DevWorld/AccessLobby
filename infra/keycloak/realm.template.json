@@ -13,6 +13,8 @@
   "bruteForceProtected": true,
   "eventsEnabled": true,
   "eventsExpiration": 604800,
+  "identityProviders": [],
+  "identityProviderMappers": [],
   "clients": [
     {
       "clientId": "accesslobby-web",

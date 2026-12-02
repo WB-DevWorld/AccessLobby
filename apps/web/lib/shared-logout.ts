@@ -2,7 +2,7 @@
 export async function recordSharedSessionEnd(accessToken: string, apiBase: string, fetcher: typeof fetch = fetch) {
   const response = await fetcher(`${apiBase.replace(/\/$/, '')}/v1/session/end`, {
     method: 'POST', headers: { authorization: `Bearer ${accessToken}` },
-    cache: 'no-store', signal: AbortSignal.timeout(5000),
+    cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000),
   });
   if (response.status === 404) return 'legacy' as const;
   if (!response.ok) throw new Error('shared_logout_marker_unavailable');

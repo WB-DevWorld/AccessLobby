@@ -25,17 +25,37 @@ test('portfolio native filters and paging retain search/status while first-page 
 });
 
 test('portfolio parser accepts only bounded ordered results for the requested filters and strips undeclared fields', () => {
+  const pageFilters = { q: 'Owned app', status: 'active' as const, after: id(0) };
   const applications = Array.from({ length: 25 }, (_, n) => ({ id: id(n + 1), clientId: `owned-${n + 1}`, name: `Owned app ${n + 1}`,
     platform: 'web', status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: '2026-12-01T19:00:00.123Z',
     providerSubject: 'private-provider', token: 'private-token' }));
-  const value = { contract: ownedApplicationPageContract, applications, nextCursor: id(25), query: { q: filters.q, status: filters.status } };
-  const parsed = parseOwnedApplicationPage(value, filters); assert.equal(parsed?.applications.length, 25);
+  const value = { contract: ownedApplicationPageContract, applications, nextCursor: id(25), query: { q: pageFilters.q, status: pageFilters.status } };
+  const parsed = parseOwnedApplicationPage(value, pageFilters); assert.equal(parsed?.applications.length, 25);
   assert.equal(JSON.stringify(parsed).includes('private-provider'), false); assert.equal(JSON.stringify(parsed).includes('private-token'), false);
   for (const invalid of [{ ...value, contract: 'legacy' }, { ...value, applications: [...applications, applications[0]] },
     { ...value, applications: [applications[0], applications[0]], nextCursor: null }, { ...value, applications: [...applications].reverse() },
     { ...value, nextCursor: id(24) }, { ...value, query: { q: 'another search', status: 'active' } },
     { ...value, applications: [{ ...applications[0], status: 'approved' }], nextCursor: null }]) {
-    assert.equal(parseOwnedApplicationPage(invalid, filters), null);
+    assert.equal(parseOwnedApplicationPage(invalid, pageFilters), null);
+  }
+});
+
+test('portfolio refuses rows outside the requested status and continuation even with a matching filter echo', () => {
+  const pageFilters = { q: '', status: 'active' as const, after: id(10) };
+  const row = { id: id(11), clientId: 'owned-next', name: 'Next owned app', platform: 'web',
+    status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: '2026-12-01T19:00:00.123Z' };
+  const response = (item: object) => ({ contract: ownedApplicationPageContract, applications: [item],
+    nextCursor: null, query: { q: '', status: 'active' } });
+  assert.equal(parseOwnedApplicationPage(response(row), pageFilters)?.applications[0]?.id, row.id);
+  for (const item of [{ ...row, status: 'requested' }, { ...row, status: 'suspended' }, { ...row, status: 'cancelled' },
+    { ...row, id: id(10) }, { ...row, id: id(9) }, { ...row, platform: ['web'] }, { ...row, platform: ['wordpress'] },
+    { ...row, visibility: ['hidden'] }, { ...row, admission: ['grant_required'] }]) {
+    assert.equal(parseOwnedApplicationPage(response(item), pageFilters), null);
+  }
+  const unfiltered = { q: '', status: '' as const };
+  for (const status of ['requested', 'active', 'suspended', 'cancelled']) {
+    assert.equal(parseOwnedApplicationPage({ ...response({ ...row, status }), query: { q: '', status: null } },
+      unfiltered)?.applications[0]?.status, status);
   }
 });
 
@@ -63,4 +83,17 @@ test('owner progress refuses cross-request snapshots, invented health checks and
   const app: Pick<OwnerApplication, 'id' | 'configurationHash' | 'status' | 'trustClass' | 'admission'> = { ...application, status: 'active', trustClass: 'first_party' };
   assert.equal(parseOwnerApplicationProgress(active, app)?.phase, 'active');
   assert.match(ownerProgressCopy.active.description, /Test its sign-in/);
+});
+
+test('owner progress rejects array-shaped review and activation states without coercing them to enum strings', () => {
+  for (const decision of [['approved'], ['rejected']]) {
+    const value = { ...approved, phase: 'review_required', approvalCurrent: false,
+      review: { ...approved.review, recordedDecision: decision } };
+    assert.equal(parseOwnerApplicationProgress(value, application), null);
+  }
+  for (const state of [['queued'], ['running'], ['failed'], ['succeeded']]) {
+    const value = { ...approved, phase: 'activation_attention',
+      activation: { state, current: true, configurationMatches: true } };
+    assert.equal(parseOwnerApplicationProgress(value, application), null);
+  }
 });

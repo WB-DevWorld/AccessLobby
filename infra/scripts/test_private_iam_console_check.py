@@ -199,7 +199,8 @@ class LoopbackTLSTests(unittest.TestCase):
                 self.send_response(200)
                 self.send_header("content-type", "application/json")
                 body = b'x' * 100 if self.path == "/large" else b'{"status":"fixture"}'
-                self.send_header("content-length", str(len(body)))
+                declared = len(body) + 100 if self.path == "/truncated" else len(body)
+                self.send_header("content-length", str(declared))
                 self.send_header("set-cookie", "private-do-not-record")
                 self.end_headers()
                 self.wfile.write(body)
@@ -252,6 +253,13 @@ class LoopbackTLSTests(unittest.TestCase):
             check.get_reply(f"https://console.example.test:{self.port}/metadata", context=insecure,
                             timeout=2, max_body=100, connect_loopback="127.0.0.1")
         self.assertEqual(result.exception.code, "tls_verification_required")
+
+    def test_valid_json_from_a_truncated_real_https_response_is_refused(self):
+        context = ssl.create_default_context(cafile=str(self.cert))
+        with self.assertRaises(check.ProbeFailure) as result:
+            check.get_reply(f"https://console.example.test:{self.port}/truncated", context=context,
+                            timeout=2, max_body=1024, connect_loopback="127.0.0.1")
+        self.assertEqual(result.exception.code, "response_truncated")
 
 
 if __name__ == "__main__":

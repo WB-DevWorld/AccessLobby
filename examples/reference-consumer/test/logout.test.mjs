@@ -55,3 +55,13 @@ test('logout replay retention covers signed age, allowed clock skew and whole-se
   t.mock.timers.setTime(epoch + 311000);
   await assert.rejects(verifyLogoutToken(token, publicKey, issuer, client));
 });
+
+test('signed malformed logout event values cannot end a local session', async () => {
+  const { publicKey, privateKey } = await generateKeyPair('RS256');
+  for (const value of [[], ['unexpected'], { unexpected: true }]) {
+    const token = await new SignJWT({ events: { [BACKCHANNEL_EVENT]: value }, sid: 's1', sub: 'user-1' })
+      .setProtectedHeader({ alg: 'RS256' }).setIssuer(issuer).setAudience(client)
+      .setIssuedAt().setExpirationTime('2m').setJti('malformed-event').sign(privateKey);
+    await assert.rejects(verifyLogoutToken(token, publicKey, issuer, client));
+  }
+});

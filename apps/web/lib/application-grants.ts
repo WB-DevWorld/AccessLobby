@@ -143,13 +143,18 @@ export function validApplicationGrantsCsv(csv: string, count: number): boolean {
 
 async function boundedGrantCsv(response: Response): Promise<string | null> {
   const declared = response.headers.get('content-length');
-  if (declared && (!/^\d{1,8}$/.test(declared) || Number(declared) > grantExportByteLimit)) return null;
+  if (declared !== null && (!/^\d{1,8}$/.test(declared) || Number(declared) > grantExportByteLimit)) return null;
+  const encoding = response.headers.get('content-encoding')?.trim().toLowerCase();
+  const identityBytes = !encoding || encoding === 'identity';
   const reader = response.body?.getReader();
   if (!reader) return null;
   let length = 0; const chunks: Uint8Array[] = [];
   try {
     while (true) { const part = await reader.read(); if (part.done) break; length += part.value.byteLength;
       if (length > grantExportByteLimit) { await reader.cancel(); return null; } chunks.push(part.value); }
+    // Fetch decodes gzip/br but retains the encoded Content-Length. Its transport
+    // validates raw framing; only identity bytes can be compared here.
+    if (identityBytes && declared !== null && length !== Number(declared)) return null;
     const bytes = new Uint8Array(length); let offset = 0;
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);

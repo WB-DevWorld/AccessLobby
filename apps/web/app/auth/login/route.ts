@@ -6,7 +6,9 @@ import { accountLoginReturn, invitationLoginReturn, operatorLoginReturn } from '
 export async function GET(request: Request) {
   // Starting OIDC changes the one pending flow cookie. Router/background
   // fetches must not replace an intentional sign-in that is already in flight.
-  if (request.headers.get('rsc') === '1' || request.headers.get('next-router-prefetch') === '1' ||
+  // Next also invokes GET for an automatic HEAD handler. A metadata probe
+  // must not create a challenge or replace a pending native sign-in flow.
+  if (request.method !== 'GET' || request.headers.get('rsc') === '1' || request.headers.get('next-router-prefetch') === '1' ||
       ['purpose', 'sec-purpose'].some(name => (request.headers.get(name) ?? '').toLowerCase().split(/[;,\s]+/).includes('prefetch'))) {
     return new NextResponse(null, { status: 204, headers: { 'cache-control': 'private, no-store, max-age=0' } });
   }

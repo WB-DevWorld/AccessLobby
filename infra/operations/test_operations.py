@@ -453,12 +453,15 @@ class OperationsTests(unittest.TestCase):
                 self.assertNotIn(b'fixture-password', server.messages[0])
                 receipt_path = next((self.state / 'outbox').glob('*.json'))
                 prior = read_json(receipt_path)
-                atomic_json(receipt_path, {**prior, 'deliveredAt': timestamp(utc_now() + dt.timedelta(days=1))})
-                self.assertEqual(monitor.deliver_alert(self.config, event), 'smtp-accepted')
-                self.assertEqual(len(server.messages), 2, 'A future delivery time must never suppress an alert')
+                future = {**prior, 'deliveredAt': timestamp(utc_now() + dt.timedelta(days=1))}
+                atomic_json(receipt_path, future)
+                with self.assertRaisesRegex(OpsError, '^alert_acceptance_receipt_invalid$'):
+                    monitor.deliver_alert(self.config, event)
+                self.assertEqual(len(server.messages), 1, 'A backward clock must fail visibly without duplicating accepted mail')
+                self.assertEqual(read_json(receipt_path), future, 'The known SMTP acceptance must remain available for reconciliation')
                 self.config['smtp']['recipient'] = 'new-approved-fixture@example.invalid'
                 self.assertEqual(monitor.deliver_alert(self.config, event), 'smtp-accepted')
-                self.assertEqual(len(server.messages), 3, 'A changed approved destination needs its own delivery')
+                self.assertEqual(len(server.messages), 2, 'A changed approved destination needs its own delivery')
                 server.refuse_recipient = True
                 failed = {**event, 'failures': [{'check': 'api-ready', 'error': 'unexpected_http_status'}]}
                 with self.assertRaisesRegex(OpsError, 'alert_delivery_failed'):

@@ -273,6 +273,79 @@ class PrivilegedMfaTests(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+    def test_actual_http_incomplete_ambiguous_and_oversized_framing_never_acknowledges_native_reply(self):
+        class Handler(BaseHTTPRequestHandler):
+            headers_to_send = []
+            content = b'{"enabled":false}'
+            def do_GET(self):
+                self.send_response(200)
+                for name, value in self.headers_to_send:
+                    self.send_header(name, value)
+                self.send_header('Connection', 'close')
+                self.end_headers()
+                self.wfile.write(self.content)
+            def log_message(self, *args):
+                pass
+        server = HTTPServer(('127.0.0.1', 0), Handler)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            admin = mfa.Admin('http://127.0.0.1:' + str(server.server_port), 'master', 'a' * 24)
+            policy = mfa.Policy(NativeApiFixture().config, admin)
+            for headers, category in [
+                ([('Content-Length', str(len(Handler.content) + 10))], 'response_framing'),
+                ([('Content-Length', '-1')], 'response_framing'),
+                ([('Content-Length', 'private-length-canary')], 'response_framing'),
+                ([('Content-Length', str(len(Handler.content))), ('Content-Length', '999')], 'response_framing'),
+                ([('Content-Length', str(2 * 1024 * 1024 + 1))], 'response_limit'),
+            ]:
+                with self.subTest(headers=headers):
+                    Handler.headers_to_send = headers
+                    with self.assertRaises(mfa.Refusal):
+                        admin.call('/users/' + str(uuid.uuid4()))
+                    diagnostic = mfa.failure_diagnostic(policy)
+                    self.assertEqual(diagnostic['httpStatus'], 200)
+                    self.assertEqual(diagnostic['httpCategory'], category)
+                    self.assertNotIn('private-length-canary', json.dumps(diagnostic))
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
+    def test_actual_http_complete_json_and_native_empty_creation_deletion_replies_remain_supported(self):
+        class Handler(BaseHTTPRequestHandler):
+            status, content, declared = 200, b'{"enabled":false}', True
+            def do_GET(self):
+                self.send_response(self.status)
+                self.send_header('Connection', 'close')
+                if self.declared:
+                    self.send_header('Content-Length', str(len(self.content)))
+                self.end_headers()
+                self.wfile.write(self.content)
+            do_POST = do_GET
+            do_DELETE = do_GET
+            def log_message(self, *args):
+                pass
+        server = HTTPServer(('127.0.0.1', 0), Handler)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            admin = mfa.Admin('http://127.0.0.1:' + str(server.server_port), 'master', 'a' * 24)
+            for method, status, content, declared, expected in [
+                ('GET', 200, b'{"enabled":false}', True, {'enabled': False}),
+                ('GET', 200, b'{"enabled":false}', False, {'enabled': False}),
+                ('POST', 201, b'', True, None),
+                ('DELETE', 204, b'', True, None),
+            ]:
+                with self.subTest(status=status, declared=declared):
+                    Handler.status, Handler.content, Handler.declared = status, content, declared
+                    self.assertEqual(admin.call('/owned-fixture', method), expected)
+                    self.assertEqual(admin.last_http_category, 'success')
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
             thread.join(timeout=2)
             self.assertFalse(thread.is_alive())
 

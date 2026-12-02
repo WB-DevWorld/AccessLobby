@@ -1,0 +1,143 @@
+"""Exercise the actual reconciliation process before/after its only realm write."""
+import json
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import tempfile
+import unittest
+import uuid
+
+ROOT = Path(__file__).resolve().parents[2]
+FAKE = r'''#!/usr/bin/env python3
+import json, os, pathlib, sys
+args = sys.argv[1:]
+fixture = pathlib.Path(os.environ["POLICY_FIXTURE"])
+state = json.loads((fixture / "state.json").read_text())
+command = args[0]
+path = args[1] if len(args) > 1 else ""
+config = args[args.index("--config") + 1] if "--config" in args else None
+with (fixture / "calls.jsonl").open("a") as stream:
+    stream.write(json.dumps({"command": command, "path": path, "config": config,
+        "homePreserved": os.environ.get("HOME") == state["home"]}) + "\n")
+if command == "config":
+    if config:
+        pathlib.Path(config).write_text("private-fixture-state")
+    sys.exit(0)
+if command == "update":
+    (fixture / "updated").touch()
+    sys.exit(0)
+if command != "get":
+    sys.exit(3)
+after = (fixture / "updated").exists()
+if path == "identity-provider/instances":
+    # A one-row unfiltered read proves emptiness without enumerating providers.
+    if any(value not in args for value in ["first=0", "max=1"]):
+        sys.exit(3)
+    key = "providersAfter" if after else "providers"
+elif path == "components":
+    if "type=org.keycloak.storage.UserStorageProvider" not in args:
+        sys.exit(3)
+    key = "storageAfter" if after else "storage"
+else:
+    print(json.dumps({"realm": "accesslobby-first-party", "displayName": "AccessLobby",
+        "displayNameHtml": "AccessLobby", "loginTheme": "accesslobby",
+        "registrationAllowed": False, "verifyEmail": False,
+        "resetPasswordAllowed": False, "loginWithEmailAllowed": True,
+        "duplicateEmailsAllowed": False, "bruteForceProtected": True}, indent=2))
+    sys.exit(0)
+response = state[key]
+if response == "ERROR":
+    print("private-provider-details", file=sys.stderr)
+    sys.exit(1)
+print(response)
+'''
+
+
+class OwnAuthenticationPolicyTests(unittest.TestCase):
+    def run_reconciliation(self, **changes):
+        with tempfile.TemporaryDirectory(prefix="own-auth-policy-") as directory:
+            fixture = Path(directory)
+            state = {"providers": "[]", "providersAfter": "[]", "storage": "[]",
+                     "storageAfter": "[]", "home": os.environ.get("HOME")}
+            state.update(changes)
+            (fixture / "state.json").write_text(json.dumps(state))
+            fake = fixture / "kcadm"
+            fake.write_text(FAKE)
+            fake.chmod(0o700)
+            # Replace only the executable location; execute all production logic.
+            original = (ROOT / "infra/keycloak/reconcile-realm.sh").read_text()
+            script = fixture / "reconcile.sh"
+            script.write_text(original.replace("kcadm=/opt/keycloak/bin/kcadm.sh",
+                                               "kcadm=" + shlex.quote(str(fake))))
+            environment = dict(os.environ, POLICY_FIXTURE=str(fixture),
+                               IAM_ADMIN_USERNAME="fixture-admin",
+                               IAM_ADMIN_PASSWORD=uuid.uuid4().hex,
+                               PUBLIC_REGISTRATION_ENABLED="false",
+                               IAM_VERIFY_EMAIL="false", IAM_RESET_PASSWORD_ENABLED="false")
+            result = subprocess.run(["bash", str(script)], env=environment, text=True,
+                                    capture_output=True, timeout=15)
+            calls = [json.loads(line) for line in (fixture / "calls.jsonl").read_text().splitlines()]
+            for call in calls:
+                if call["config"]:
+                    self.assertFalse(Path(call["config"]).parent.exists(),
+                                     "private admin CLI state must be removed")
+                self.assertTrue(call["homePreserved"], "caller home must not be reassigned")
+            self.assertNotIn("private-provider-details", result.stdout + result.stderr)
+            return result, calls
+
+    def test_empty_realm_is_reconciled_then_both_inventories_are_rechecked(self):
+        result, calls = self.run_reconciliation(providers=" [ \n\t ] \n", storage="\n[]\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([row["command"] for row in calls].count("update"), 1)
+        self.assertEqual([row["path"] for row in calls].count("identity-provider/instances"), 2)
+        self.assertEqual([row["path"] for row in calls].count("components"), 2)
+
+    def test_hidden_disabled_link_only_or_organization_provider_refuses_before_write(self):
+        for provider in [
+            {"alias": "external", "enabled": True},
+            {"alias": "hidden", "enabled": True, "hideOnLogin": True},
+            {"alias": "disabled", "enabled": False},
+            {"alias": "link-only", "linkOnly": True},
+            {"alias": "organization", "organizationId": str(uuid.uuid4())},
+        ]:
+            with self.subTest(provider=provider["alias"]):
+                result, calls = self.run_reconciliation(providers=json.dumps([provider]))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("update", [row["command"] for row in calls])
+                self.assertNotIn(provider["alias"], result.stderr)
+
+    def test_external_user_storage_refuses_before_write(self):
+        result, calls = self.run_reconciliation(storage='[{"providerId":"ldap","enabled":false}]')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("update", [row["command"] for row in calls])
+
+    def test_missing_malformed_or_unavailable_inventories_fail_closed(self):
+        for response in ["", "null", "{}", "[] []", "[", "ERROR", "[null]"]:
+            for key in ["providers", "storage"]:
+                with self.subTest(response=response, key=key):
+                    result, calls = self.run_reconciliation(**{key: response})
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertNotIn("update", [row["command"] for row in calls])
+
+    def test_provider_added_during_reconciliation_prevents_success(self):
+        result, calls = self.run_reconciliation(providersAfter='[{"alias":"late-provider"}]')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual([row["command"] for row in calls].count("update"), 1)
+        self.assertNotIn("Realm reconciled:", result.stdout)
+        self.assertNotIn("delete", [row["command"] for row in calls])
+
+    def test_user_storage_added_during_reconciliation_prevents_success(self):
+        result, calls = self.run_reconciliation(storageAfter='[{"providerId":"late-storage"}]')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("Realm reconciled:", result.stdout)
+        self.assertNotIn("delete", [row["command"] for row in calls])
+
+    def test_fresh_import_has_no_provider_or_mapper_configuration(self):
+        realm = json.loads((ROOT / "infra/keycloak/realm.template.json").read_text())
+        self.assertEqual(realm["identityProviders"], [])
+        self.assertEqual(realm["identityProviderMappers"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

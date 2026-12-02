@@ -14,6 +14,8 @@ export async function verifyLogoutToken(token, keys, issuer, clientId) {
       !Object.hasOwn(payload.events, BACKCHANNEL_EVENT) ||
       payload.events[BACKCHANNEL_EVENT] === null ||
       typeof payload.events[BACKCHANNEL_EVENT] !== 'object' ||
+      Array.isArray(payload.events[BACKCHANNEL_EVENT]) ||
+      Object.keys(payload.events[BACKCHANNEL_EVENT]).length !== 0 ||
       Object.keys(payload.events).length !== 1 ||
       typeof payload.jti !== 'string' || !payload.jti ||
       typeof payload.iat !== 'number' ||

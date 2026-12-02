@@ -1,0 +1,50 @@
+{
+  "contract": "accesslobby.round16.sessions-directories-source.v1",
+  "baseline": "448d5abf73c82d1bd8f7dc9d745a903aa6e04888",
+  "apiSourceChanged": false,
+  "auditAdapterHardened": true,
+  "baselineFocusedConstructedResponseResult": {
+    "groups": 2,
+    "passed": 0,
+    "failed": 2,
+    "actualStatus": 200,
+    "requiredStatus": 502,
+    "scope": "constructed Response boundary; not a native Fetch bypass"
+  },
+  "final": {
+    "nativePostgresqlVersion": "17.11",
+    "apiGroupsPassed": 76,
+    "webGroupsPassed": 256,
+    "auditFocusedPassedIncludedInWeb": 9,
+    "nativeLoopbackFetchIdentityGzipBrotliPass": true,
+    "nativeTransportTruncationRefused": true,
+    "apiTypecheck": true,
+    "webTypecheck": true,
+    "skips": 0
+  },
+  "logDigests": {
+    "native-summary.log": {
+      "bytes": 9132,
+      "sha256": "23b78148a4eb52f0666abed95deaf81d50f4695d7a93b040af133f62e9c6559a"
+    },
+    "full-web.log": {
+      "bytes": 26478,
+      "sha256": "e9dbe1f41c542185bbd45c76115a4fde6c65d47f66f9c790df8a67f335a77d6a"
+    },
+    "audit-native-fetch.log": {
+      "bytes": 1171,
+      "sha256": "3f73c7ce77f7eb1b2cc8ae8cc109ced0ef63d278b6ab75914f786df14b02b551"
+    },
+    "web-tsc-final.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "api-tsc.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "liveChanges": false,
+  "productionReady": false,
+  "hostedQualification": "REQUIRED"
+}

@@ -1,0 +1,103 @@
+{
+  "contract": "accesslobby.round15-account-pwa-corrections.v1",
+  "baselineSource": "7ba0d4f42f162aef6a132c91c0077bf4b0a09609",
+  "relatedIssues": [
+    48,
+    52,
+    85
+  ],
+  "sourceScope": "Account native sign-in metadata refusal and optional PWA coordination resilience",
+  "reproducedBeforeFix": [
+    {
+      "test": "HEAD metadata requests cannot start OIDC or replace a pending sign-in flow",
+      "observedStatus": 307,
+      "requiredStatus": 204,
+      "observation": "The handler contacted discovery and created an al-flow cookie for HEAD."
+    },
+    {
+      "test": "optional update channel constructor cannot prevent worker registration or lifecycle cleanup",
+      "observedFailure": "SecurityError: Synthetic channel storage denial",
+      "observation": "The actual component mount effect threw before registration and before it could return its cleanup."
+    },
+    {
+      "test": "optional update channel post cannot prevent worker registration or lifecycle cleanup",
+      "observedUpdates": 0,
+      "requiredUpdates": 1,
+      "observation": "The optional announcement exception interrupted the register continuation before local worker checks."
+    }
+  ],
+  "fixedBehavior": [
+    "The existing login GET handler refuses automatic HEAD and other non-GET invocations before discovery or challenge creation.",
+    "Optional BroadcastChannel construction/post failures leave local worker registration, waiting-worker detection, safety listeners and teardown usable."
+  ],
+  "validation": [
+    {
+      "command": "cd apps/web && node --import tsx --test test/auth-navigation.test.ts test/pwa-lifecycle-resilience.test.ts",
+      "before": {
+        "pass": 4,
+        "fail": 3
+      },
+      "after": {
+        "pass": 7,
+        "fail": 0
+      }
+    },
+    {
+      "command": "cd apps/web && node --import tsx --test test/*.test.ts",
+      "pass": 253,
+      "fail": 0
+    },
+    {
+      "command": "cd apps/web && node node_modules/typescript/bin/tsc --noEmit",
+      "exitCode": 0
+    },
+    {
+      "command": "cd apps/web && node node_modules/next/dist/bin/next build --webpack",
+      "exitCode": 0,
+      "scopeNote": "Local build reused unchanged workspace dependencies by symlink; 27 outside-tracing-root warnings retained. This is not a standalone archive or image qualification."
+    },
+    {
+      "command": "UI_BROWSER_EXECUTABLE=<available Chromium executable> node infra/scripts/round15-account-pwa-browser.mjs",
+      "pass": 4,
+      "fail": 0,
+      "report": "account-pwa-browser.json"
+    },
+    {
+      "command": "UI_BROWSER_EXECUTABLE=<available Chromium executable> ROUND14_EXPERIENCE_WEB_PORT=3350 node infra/scripts/round14-experience-browser.mjs",
+      "pass": 25,
+      "fail": 0,
+      "report": "account-pwa-experience-browser.json"
+    },
+    {
+      "command": "UI_BROWSER_EXECUTABLE=<available Chromium executable> node infra/scripts/round14-account-browser-smoke.mjs",
+      "pass": 5,
+      "fail": 0,
+      "report": "account-pwa-continuation-browser.json"
+    }
+  ],
+  "retainedEnvironmentFailure": {
+    "report": "account-pwa-browser-launch-failure.json",
+    "cause": "The system chromium launcher referenced a missing /usr/lib/chromium/chromium executable. A separately available existing Chromium binary ran the same unchanged fixture successfully."
+  },
+  "files": {
+    "apps/web/app/auth/login/route.ts": "22b67265d07faee322372a5634c401f8ecf0f4cb6bb28be1b9188353d6197987",
+    "apps/web/components/pwa-lifecycle.tsx": "7ea70fa1be77758c3847814dd36126b87d065d8c9ebed7ca5d44c3b72d91ce2f",
+    "apps/web/test/auth-navigation.test.ts": "f92d5e704ad01a4da5a5fde73340a876d98989101cda4296d4a68ee0d7d7a4d0",
+    "apps/web/test/pwa-lifecycle-resilience.test.ts": "e11d260b40edcd9c20fbd3e0ff539815f26e4e57a2169af0e080efa538400314",
+    "infra/scripts/round15-account-pwa-browser.mjs": "c726a2e086d6cf37fc50817caa099f6f34dec7b0af212bc6993e8ba04023ce74"
+  },
+  "authorityOrIdentityPolicyChanged": false,
+  "serviceWorkerCacheAuthorityChanged": false,
+  "runtimePinsChanged": false,
+  "liveChanges": false,
+  "nativeIamQualified": false,
+  "installedDeviceQualified": false,
+  "hostQualified": false,
+  "productionReady": false,
+  "remainingGates": [
+    "Final integrated source CI and source-bound image/archive qualification",
+    "Existing protected-host and native-IAM journeys",
+    "Physical Android/iOS/PWA device acceptance",
+    "Confirmed pointer submission remains unqualified by the keyboard-only account fixture"
+  ]
+}

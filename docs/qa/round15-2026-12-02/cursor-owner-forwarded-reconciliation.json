@@ -1,0 +1,195 @@
+{
+  "contract": "accesslobby.cursor-reconciliation-receipt.v1",
+  "receivedDate": "2026-12-02",
+  "provenance": "complete owner-forwarded Cursor prompt-reconciliation and12-package return; commit remains local-only",
+  "reportedLocalCommit": "77fa7f0896311703ee73225bd09ca938785e0f34",
+  "branch": "feat/wordpress-estate-qualification",
+  "searchedLocations": [
+    "Desktop",
+    "Downloads",
+    "Documents",
+    "Learning 2026"
+  ],
+  "searchedItems": [
+    "December 2 audit",
+    "prompt reconciliation note",
+    "round15 patch"
+  ],
+  "reportedResult": "NO_FILENAME_MATCHES",
+  "alreadyRecordedLocally": true,
+  "repeatedSearchRequired": false,
+  "remoteCommitFetch": "NOT_FOUND",
+  "remoteQualificationHead": "f724ec32e28440e37e8ca1da9c28f5652c4a3d08",
+  "completeHostPackagesAccepted": false,
+  "liveChangeInferred": false,
+  "mailSendInferred": false,
+  "sourcePublicationOwnerApproved": true,
+  "cursorActiveInterval": {
+    "start": "2026-12-02T14:08:00Z",
+    "end": "2026-12-02T14:23:00Z",
+    "seconds": 900,
+    "importOnce": true
+  },
+  "authenticatedOperatorAccess": "UNAVAILABLE",
+  "operatorTcpPortsReached": [
+    22,
+    443
+  ],
+  "operatorAuthentication": "PUBLIC_KEY_DENIED_FOR_BOTH_EXISTING_PRINCIPALS",
+  "originalDec1TcpTimeoutPreserved": true,
+  "publicApiReportedSource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+  "engineVersionReread": false,
+  "reportedProductionVerdict": "NO_GO",
+  "reportedHostStateChanged": false,
+  "reportedMailOrBackupStateChanged": false,
+  "reportedRound15AppliedInstalledPushedOrPrOpened": false,
+  "missingFilesAlsoAbsentFromFetchedRefs": [
+    "main7ba0d4f",
+    "evidence/production-readiness-20261129",
+    "feat/round14-canonical-20261201"
+  ],
+  "missingFilesAbsentFromLocalTranscripts": true,
+  "suppliedPatchHashReverifiedByCursor": false,
+  "packages": [
+    {
+      "id": 1,
+      "reportedStatus": "FAIL",
+      "observation": "TCP22/443 reached; one authentication attempt per existing principal refused public key, host-key checks preserved; no retry.",
+      "liveMutation": false
+    },
+    {
+      "id": 2,
+      "reportedStatus": "BLOCKED",
+      "observation": "Public live/ready/web/discovery200 and admin404; no protected pins, stores or engine read.",
+      "liveMutation": false
+    },
+    {
+      "id": 3,
+      "reportedStatus": "BLOCKED",
+      "observation": "Published7ba0d4f image job succeeded and aggregate audit job failed; candidate not installed. Prior owner-approval dependency is now resolved by the owner.",
+      "liveMutation": false
+    },
+    {
+      "id": 4,
+      "reportedStatus": "BLOCKED",
+      "observation": "Existing consumer public/private/health200/401/200; accepted activation not repeated, earlier callback502/no local account retained; intended entry/Code+PKCE unfinished.",
+      "liveMutation": false
+    },
+    {
+      "id": 5,
+      "reportedStatus": "NOT RUN",
+      "observation": "No selected artifact journey, login, invitation or stored-state read.",
+      "liveMutation": false
+    },
+    {
+      "id": 6,
+      "reportedStatus": "NOT RUN",
+      "observation": "No session ended or new session fixture.",
+      "liveMutation": false
+    },
+    {
+      "id": 7,
+      "reportedStatus": "NOT RUN",
+      "observation": "No organization grant, foreign refusal or CSV.",
+      "liveMutation": false
+    },
+    {
+      "id": 8,
+      "reportedStatus": "NOT RUN",
+      "observation": "Training route/configuration observed only; current alpha.9/hybrid/JIT-off cohort retained. Other estate sites not searched; no fresh feature acceptance.",
+      "liveMutation": false
+    },
+    {
+      "id": 9,
+      "reportedStatus": "BLOCKED",
+      "observation": "Public admin404 only; no master login attempted.",
+      "liveMutation": false
+    },
+    {
+      "id": 10,
+      "reportedStatus": "BLOCKED",
+      "observation": "No host schedule read, backup capture or isolated restore.",
+      "liveMutation": false
+    },
+    {
+      "id": 11,
+      "reportedStatus": "BLOCKED",
+      "observation": "No SMTP, operationID, outbox, message or failed login; no local mail receipt found.",
+      "liveMutation": false
+    },
+    {
+      "id": 12,
+      "reportedStatus": "NOT RUN",
+      "observation": "No physical Android/iOS/offline/reconnect journey available.",
+      "liveMutation": false
+    }
+  ],
+  "promptFamilies": [
+    {
+      "family": "WordPress implementation23Nov",
+      "state": "RUN_SOURCE_ONLY",
+      "remaining": "Estate acceptance"
+    },
+    {
+      "family": "Estate24-25Nov",
+      "state": "RUN_ACCEPTED_COHORT_PRESERVED",
+      "remaining": "Issue59"
+    },
+    {
+      "family": "Work-Hub26Nov",
+      "state": "RUN_CONSOLIDATED_NO_LIVE_PROBE"
+    },
+    {
+      "family": "Five-feature rollout28Nov",
+      "state": "RUN_ROLLOUT_RECORDED",
+      "remaining": "Five journeys"
+    },
+    {
+      "family": "Batch01",
+      "state": "RUN",
+      "evidence": "6f85786",
+      "remaining": "Master browser console"
+    },
+    {
+      "family": "Batch02",
+      "state": "PARTIAL",
+      "remaining": "00f rollout and multi-package return"
+    },
+    {
+      "family": "Batch03",
+      "state": "UNKNOWN_EXECUTION_AS_SEPARATE_PASTE",
+      "acceptedEvidence": "a0f7ff1; do not reactivate"
+    },
+    {
+      "family": "Batch04",
+      "state": "UNKNOWN_EXECUTION_AS_SEPARATE_PASTE",
+      "remaining": "Consumer admission"
+    },
+    {
+      "family": "Batch05",
+      "state": "RUN_BLOCKED_BEFORE_SMTP",
+      "evidence": "f724ec3"
+    },
+    {
+      "family": "Batch06",
+      "state": "PRIOR_UNKNOWN_DIAGNOSED_THIS_SESSION",
+      "evidence": "77fa7f0",
+      "remaining": "Authorized principal"
+    },
+    {
+      "family": "Batch07",
+      "state": "PRIOR_UNKNOWN_DEPENDENT_WORK_BLOCKED_THIS_SESSION",
+      "remaining": "Route and qualified selection"
+    },
+    {
+      "family": "Agent13-Dec1",
+      "state": "UNKNOWN_PRIOR_EXECUTION_SUPERSEDED_BY_DEC2_PASTE"
+    },
+    {
+      "family": "Agent13-Dec2",
+      "state": "RUN_RETURN_RECEIVED",
+      "evidence": "77fa7f0",
+      "remaining": "Authenticated route and source/artifact qualification"
+    }
+  ]
+}

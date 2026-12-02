@@ -33,6 +33,15 @@ test('background RSC and speculative requests cannot start sign-in or replace a 
   assert.equal(calls(), 0, 'Background navigation must not even contact the issuer');
 }));
 
+test('HEAD metadata requests cannot start OIDC or replace a pending sign-in flow', async () => usingLogin(async calls => {
+  const response = await GET(new Request('http://localhost:3000/auth/login?intent=switch&returnTo=%2Fsecurity', { method: 'HEAD' }));
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get('location'), null);
+  assert.equal(response.headers.get('set-cookie'), null);
+  assert.match(response.headers.get('cache-control') ?? '', /private, no-store/);
+  assert.equal(calls(), 0, 'A metadata probe is not a deliberate native sign-in');
+}));
+
 test('a deliberate document sign-in still seals its native challenge and requested invitation continuation', async () => usingLogin(async () => {
   const returnTo = '/invitations/b81b1db0-98b3-4e61-9922-e1bedfefba11';
   const response = await GET(new Request(`http://localhost:3000/auth/login?intent=switch&returnTo=${encodeURIComponent(returnTo)}`,

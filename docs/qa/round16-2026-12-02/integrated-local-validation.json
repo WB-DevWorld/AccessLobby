@@ -1,0 +1,85 @@
+{
+  "contract": "accesslobby.round16.integrated-local-evidence.v1",
+  "sourceBase": "62a2cbdd2bd0fef3ffae170ddada8a56668e06a1",
+  "componentPasses": 1152,
+  "componentSkips": 1,
+  "suites": [
+    {
+      "suite": "api",
+      "pass": 264,
+      "skip": 0,
+      "logSha256": "b88650fdb031b310955dd75142c40c7557e272c9fa4dc8c72c5a871bffb6d4e6"
+    },
+    {
+      "suite": "web",
+      "pass": 264,
+      "skip": 0,
+      "logSha256": "8f340cfeeb42a90773eac05a54a5ad90bcc509f0e1d7dad851a6729ab5acfbe2"
+    },
+    {
+      "suite": "consumer",
+      "pass": 77,
+      "skip": 0,
+      "logSha256": "f368149d5cb68ea34d4f021947c0f262823c0651c64dc8d5e25b16dfd0e31071"
+    },
+    {
+      "suite": "operations",
+      "pass": 124,
+      "skip": 0,
+      "logSha256": "8a3cb7c898b5529e7aa98a9da8e380cfd55c7568917efb572796a3d1e80404d9"
+    },
+    {
+      "suite": "private-iam",
+      "pass": 78,
+      "skip": 0,
+      "logSha256": "43fbb38015d6a567cbb21e246329af8ba3ca9c0e23e5a06e6e880831c63c4919"
+    },
+    {
+      "suite": "scripts",
+      "pass": 231,
+      "skip": 0,
+      "logSha256": "d475b580e4957627d558e82f205b112540130f8db1904f2021656706577081e5"
+    },
+    {
+      "suite": "source-build",
+      "pass": 75,
+      "skip": 1,
+      "logSha256": "3e36fcf3fcd2abeccc45cfe73e1dee66efa9bee4f34a7e7f3d7902a3fd1ebbf3"
+    },
+    {
+      "suite": "runtime",
+      "pass": 39,
+      "skip": 0,
+      "logSha256": "af230e63c6142aad3424f154c59876cd3dc5afa13067ae2d9bf77dc40922eaf7"
+    }
+  ],
+  "productionBuildsAndTypechecks": true,
+  "joinedApiPgBrowserGroups": 87,
+  "joinedSource": "fb7c5fbb7dd4b5bd10b86ec46e20da47235e800b",
+  "joinedWorkingTreeNote": "Workflow-only uncommitted HTTP-check condition during local run; application files unchanged through the later freeze. Exact hosted-head qualification remains required.",
+  "joinedAuthResolutionAndPrivateReadLimits": {
+    "capacity": 10000,
+    "refillPerMinute": 10000,
+    "scope": "Console and capacity fixture API children only; no default-budget capacity claim"
+  },
+  "pwaProductionBrowser": {
+    "passed": true,
+    "groups": 5
+  },
+  "webAuthProductionHttp": {
+    "passed": true,
+    "groups": 4
+  },
+  "privateNativeMfaAssertions": 8,
+  "authorAndReviewerNativePhpProcessCases": 18,
+  "nativePhpSimulatesWordPressCoreBoundaries": true,
+  "realPhysicalDeviceQualified": false,
+  "realHostQualified": false,
+  "liveMailOrHostChanges": false,
+  "productionReady": false,
+  "retainedOriginalFailures": [
+    "Initial API263/264 due100ms positive scheduling assumption",
+    "Original ownerc23 gzip/br transport incompatibility corrected before publication",
+    "Original448d hosted429 vs403 operator fixture; Cursor62a fix preserved"
+  ]
+}

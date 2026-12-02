@@ -157,6 +157,8 @@ The checker assesses:
 
 An OIDC redirect to public master is classified without following or logging its transient query. Arbitrary origins, unsafe references, insecure schemes, excessive bodies, untrusted TLS and unexpected environment data fail closed. Output contains categorical checks/statuses rather than target addresses, response bodies, cookies, usernames or exception strings. It always reports `authenticatedConsoleQualified:false` and `loginAttempted:false`. An overall deadline and bounded per-request timeout prevent indefinite probing.
 
+A declared response body must arrive completely. Valid JSON or HTML followed by an early connection close is refused as `response_truncated`; a partial response cannot qualify metadata, console routing or an asset.
+
 `passed:true` means these credential-free routing prerequisites passed. It does not prove the host listener is private from every network, browser name resolution, every lazy-loaded asset, IAM permissions, successful login, writes or recovery. Those remain protected acceptance steps. A blank/changed console environment fails as unconfirmed rather than inventing compatibility with an unknown Keycloak build.
 
 ## Authenticated acceptance and rollback gate

@@ -53,7 +53,12 @@ type ExportDependencies = { getAccess: () => Promise<AccessResult>; api: (path: 
 
 async function boundedCsv(response: Response): Promise<string | null> {
   const declared = response.headers.get('content-length');
-  if (declared && (!/^\d{1,8}$/.test(declared) || Number(declared) > byteLimit)) return null;
+  if (declared !== null && (!/^\d{1,8}$/.test(declared) || Number(declared) > byteLimit)) return null;
+  // Fetch decodes Content-Encoding but retains the encoded Content-Length.
+  // Compare only identity bodies; decoded bodies still have the same byte cap
+  // while Fetch enforces their encoded transport framing.
+  const encoding = response.headers.get('content-encoding')?.trim().toLowerCase();
+  const expectedLength = declared === null || (encoding && encoding !== 'identity') ? null : Number(declared);
   const reader = response.body?.getReader();
   if (!reader) return null;
   const chunks: Uint8Array[] = []; let length = 0;
@@ -62,9 +67,10 @@ async function boundedCsv(response: Response): Promise<string | null> {
       const { done, value } = await reader.read();
       if (done) break;
       length += value.byteLength;
-      if (length > byteLimit) { await reader.cancel(); return null; }
+      if (length > byteLimit || (expectedLength !== null && length > expectedLength)) { await reader.cancel(); return null; }
       chunks.push(value);
     }
+    if (expectedLength !== null && length !== expectedLength) return null;
     const bytes = new Uint8Array(length); let offset = 0;
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);

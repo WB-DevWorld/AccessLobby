@@ -116,6 +116,30 @@ jobs:
           path: artifacts/round14-account/
           if-no-files-found: error
           retention-days: 7
+      - name: Verify production metadata probes and denied optional browser channels
+        if: ${{ !cancelled() && steps.production_build.outcome == 'success' && steps.chromium_setup.outcome == 'success' }}
+        timeout-minutes: 15
+        run: node infra/scripts/round15-account-pwa-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 3
+        with:
+          name: accesslobby-round15-account-pwa
+          path: artifacts/round15-account-pwa/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify production callback probes and captured-cookie safety
+        if: ${{ !cancelled() && steps.production_build.outcome == 'success' }}
+        timeout-minutes: 15
+        run: node infra/scripts/round16-web-auth-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 3
+        with:
+          name: accesslobby-round16-web-auth
+          path: artifacts/round16-web-auth/
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify production owner registry presentation and native actions
         if: ${{ !cancelled() && steps.production_build.outcome == 'success' && steps.chromium_setup.outcome == 'success' }}
         timeout-minutes: 15
@@ -415,7 +439,7 @@ jobs:
           from ops_core import run_tool
           with tempfile.TemporaryDirectory(prefix='accesslobby-template-go-', dir=os.environ['RUNNER_TEMP']) as cache:
               result = run_tool([os.environ['ACCESSLOBBY_AUDIT_GO'], 'run',
-                  'infra/operations/check_deployment_projection.go', inspect_deployment.INSPECT], timeout=180,
+                  'infra/operations/check_deployment_projection.go', inspect_deployment.INSPECT, inspect_deployment.SOURCE], timeout=180,
                   env={'GOTOOLCHAIN': 'local', 'GOWORK': 'off', 'GOENV': 'off', 'GOPROXY': 'off', 'GOSUMDB': 'off',
                        'GOROOT': os.environ['GOROOT'], 'GOCACHE': cache, 'GOMODCACHE': cache + '/modules'})
               print(result.decode(), end='')
