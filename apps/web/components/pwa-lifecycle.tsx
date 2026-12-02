@@ -81,7 +81,9 @@ export function PwaLifecycle() {
       if (!cancelled && worker && navigator.serviceWorker.controller) {
         setWaiting(true);
         setDeferred(false);
-        if (announce) channel?.postMessage({ type: 'update-ready' });
+        // Cross-window announcements are optional; a denied or closed channel
+        // must not interrupt local update detection or worker registration.
+        if (announce) try { channel?.postMessage({ type: 'update-ready' }); } catch { /* Keep the local update usable. */ }
       }
     };
     const check = async (force = false) => {
@@ -95,10 +97,12 @@ export function PwaLifecycle() {
     const onReconnect = () => { void check(); };
     const timer = window.setInterval(() => void check(), UPDATE_INTERVAL_MS);
     if ('BroadcastChannel' in window) {
-      channel = new BroadcastChannel('accesslobby-pwa-update');
-      channel.onmessage = (event: MessageEvent) => {
-        if (event.data?.type === 'update-ready') showWaiting(registration.current?.waiting, false);
-      };
+      try {
+        channel = new BroadcastChannel('accesslobby-pwa-update');
+        channel.onmessage = (event: MessageEvent) => {
+          if (event.data?.type === 'update-ready') showWaiting(registration.current?.waiting, false);
+        };
+      } catch { /* Optional browser coordination may be unavailable even when its API exists. */ }
     }
     navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
     navigator.serviceWorker.addEventListener('message', onSafetyCheck);

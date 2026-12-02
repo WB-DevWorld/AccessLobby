@@ -1,4 +1,5 @@
 """Offline SMTP ambiguity regressions; no real connections, recipients or mail."""
+import datetime as dt
 import json
 from pathlib import Path
 import smtplib
@@ -238,6 +239,46 @@ class MonitorDeliveryAmbiguityTests(unittest.TestCase):
         self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted-deduplicated')
         self.assertEqual(OfflineSMTP.submitted, 1, 'A duplicate observation must not erase the prior ACK before its dedup decision')
         self.assertEqual(self.receipt()['smtpAcceptedAt'], original['smtpAcceptedAt'])
+
+    def test_invalid_or_future_acceptance_time_cannot_erase_ack_or_resubmit(self):
+        now = dt.datetime(2026, 12, 2, 13, 0, tzinfo=dt.timezone.utc)
+        invalid_times = [None, 'invalid', '2026-12-02T12:59:00',
+                         (now + dt.timedelta(seconds=1)).isoformat().replace('+00:00', 'Z')]
+        for index, invalid in enumerate(invalid_times):
+            with self.subTest(time=invalid):
+                state = self.root / ('acceptance-time-' + str(index))
+                state.mkdir(mode=0o700)
+                self.config['state_dir'] = str(state)
+                OfflineSMTP.submitted = 0
+                with patch.object(monitor, 'utc_now', return_value=now):
+                    self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted')
+                    path = next((state / 'outbox').glob('*.json'))
+                    accepted = self.receipt()
+                    if invalid is None:
+                        del accepted['deliveredAt']
+                    else:
+                        accepted['deliveredAt'] = invalid
+                    monitor.atomic_json(path, accepted)
+                    with self.assertRaisesRegex(OpsError, '^alert_acceptance_receipt_invalid$'):
+                        monitor.deliver_alert(self.config, self.event)
+                self.assertEqual(OfflineSMTP.submitted, 1, 'Invalid receipt time cannot authorize another submission')
+                self.assertEqual(self.receipt(), accepted, 'Known acceptance must remain durable and unchanged')
+
+    def test_valid_acceptance_keeps_the_existing_one_hour_renewal_boundary(self):
+        now = dt.datetime(2026, 12, 2, 13, 0, tzinfo=dt.timezone.utc)
+        with patch.object(monitor, 'utc_now', return_value=now), \
+             patch.object(monitor, 'timestamp', return_value='2026-12-02T13:00:00Z'):
+            self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted')
+        with patch.object(monitor, 'utc_now', return_value=now + dt.timedelta(seconds=3599)):
+            self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted-deduplicated')
+        self.assertEqual(OfflineSMTP.submitted, 1)
+        with patch.object(monitor, 'utc_now', return_value=now + dt.timedelta(seconds=3600)), \
+             patch.object(monitor, 'timestamp', return_value='2026-12-02T14:00:00Z'):
+            self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted')
+        self.assertEqual(OfflineSMTP.submitted, 2)
+        self.assertTrue(self.receipt()['smtpAcceptanceObserved'])
+        self.assertFalse(self.receipt()['inboxDeliveryVerified'])
+        self.assertFalse(self.receipt()['humanResponseVerified'])
 
 
 if __name__ == '__main__':

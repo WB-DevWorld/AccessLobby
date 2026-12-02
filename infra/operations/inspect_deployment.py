@@ -32,7 +32,8 @@ INSPECT = ('{"id":{{json .Id}},"project":{{json (index .Config.Labels "com.docke
            '"health":{{with index .State "Health"}}{{json .Status}}{{else}}null{{end}}}')
 IMAGE = '{"id":{{json .Id}},"os":{{json .Os}},"architecture":{{json .Architecture}}}'
 # This projection emits only GIT_SHA, never the complete Config.Env array.
-SOURCE = '{{range .Config.Env}}{{if eq (index (split . "=") 0) "GIT_SHA"}}{{println .}}{{end}}{{end}}'
+SOURCE = '{{range .Config.Env}}{{if eq (index (split . "=") 0) "GIT_SHA"}}{{print .}}{{end}}{{end}}'
+SOURCE_RESULT = re.compile(rb'GIT_SHA=([0-9a-f]{40})\n\Z')
 PROJECTIONS = frozenset({'container-list', 'container-state', 'image-platform', 'source-revision',
                          'container-list-recheck', 'container-state-recheck'})
 
@@ -179,6 +180,16 @@ def docker_read(tool, *arguments):
     return run_tool([tool, *arguments], timeout=20, output_limit=32768)
 
 
+def source_revision(raw):
+    # Docker TemplateInspector adds exactly one newline after this fixed
+    # projection. Do not trim or omit empty rows: duplicates and value
+    # whitespace/newlines must remain invalid, without exporting them.
+    match = SOURCE_RESULT.fullmatch(raw)
+    if match is None:
+        raise OpsError('source_readback_invalid')
+    return match.group(1).decode('ascii')
+
+
 def observe(tool, project, service, role):
     def read(projection, *arguments):
         try:
@@ -207,10 +218,7 @@ def observe(tool, project, service, role):
         raise OpsError('local_image_observation_mismatch')
     found.update(os=image['os'], architecture=image['architecture'], observedSource=None)
     if role in {'api', 'web'}:
-        values = read('source-revision', 'container', 'inspect', '--format', SOURCE, ids[0]).decode().splitlines()
-        if len(values) != 1 or not values[0].startswith('GIT_SHA=') or not SHA.fullmatch(values[0][8:]):
-            raise OpsError('source_readback_invalid')
-        found['observedSource'] = values[0][8:]
+        found['observedSource'] = source_revision(read('source-revision', 'container', 'inspect', '--format', SOURCE, ids[0]))
     if (read('container-list-recheck', *listing).decode().split() != ids
             or parse(read('container-state-recheck', 'container', 'inspect', '--format', INSPECT, ids[0])) != first):
         raise OpsError('component_changed_during_observation')

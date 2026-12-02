@@ -6,6 +6,18 @@ The September 29 [current-state audit](docs/ACCESSLOBBY-CURRENT-STATE-AUDIT.md) 
 
 Runtime truth comes from committed SHA, CI, migration state and observed deployment. Historical suggestions do not prove implementation. A disagreement is recorded as SOURCE EXPECTATION / LIVE FACT / CONFLICT / RESOLUTION before altering product truth.
 
+## Accepted own-authentication policy — 29 November 2026
+
+AccessLobby accounts authenticate through AccessLobby's own identity service.
+External upstream identity providers, including hidden, disabled or link-only
+broker configurations, are excluded. Earlier optional social-provider and
+implicit enterprise-federation suggestions are superseded. This does not
+change the accepted WordPress migration modes or authorize removing existing
+identity data. [ADR021](docs/adr/021-own-authentication-policy.md) records the
+reconciliation guard and its limits. The default cross-ecosystem SSO direction
+remains accepted product intent; it does not prove a global realm topology has
+been implemented.
+
 ## Current PWA decision — 2026-09-30
 
 The owner explicitly decided that AccessLobby **is a Progressive Web App**. Installability, safe service-worker updates, an offline/degraded shell and installed-device acceptance are required product work. An offline shell never authenticates or authorizes a person, and no browser cache becomes identity, membership or application-access truth. The current implementation standard is [docs/standards/PWA.md](docs/standards/PWA.md); issue #48 tracks exact-artifact staging and device qualification. Older “PWA where appropriate” language is historical, not current intent.

@@ -123,6 +123,8 @@ def get_reply(url, *, context, timeout, max_body, connect_loopback=None):
         body = response.read(max_body + 1)
         if len(body) > max_body:
             raise ProbeFailure("response_too_large")
+        if length is not None and len(body) != int(length):
+            raise ProbeFailure("response_truncated")
         # Set-Cookie, authorization and all other response headers are discarded.
         return Reply(response.status, {"content-type": response.getheader("content-type", ""),
                                       "location": response.getheader("location", "")}, body)

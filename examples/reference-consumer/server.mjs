@@ -274,7 +274,7 @@ async function handle(request, response) {
         title: 'We could not complete sign-in',
         message: 'The sign-in request may have expired or already been used.',
         content: '<div class="actions"><a class="button button-primary" href="/login">Try signing in again</a><a class="button" href="/">Return home</a></div>',
-      }, { 'set-cookie': [cookie(flowName, '', 0)] });
+      });
     }
     const attempt = { flowId: jar[flowName], logouts: [], closed: false, cancelled: false };
     callbackAttempts.add(attempt);
@@ -353,22 +353,27 @@ async function handle(request, response) {
       localUserId = links.find(issuer, identity.sub, result.person.id);
       if (!localUserId) {
         const pendingId = random();
+        pendingAccounts.delete(jar[pendingName]);
         pendingAccounts.set(pendingId, { ...authenticated,
           setupExpires: Math.min(authenticated.expires, Date.now() + 300000) });
-        return redirect(response, '/account-choice', [cookie(flowName, '', 0), cookie(pendingName, pendingId, 300)]);
+        return redirect(response, '/account-choice', [cookie(pendingName, pendingId, 300)]);
       }
     }
+    pendingAccounts.delete(jar[pendingName]);
     const sessionId = createConsumerSession(authenticated, localUserId);
-    return redirect(response, '/', [cookie(flowName, '', 0), cookie(pendingName, '', 0), cookie(sessionName, sessionId, 3600)]);
+    // Consume captured server handles without deleting cookies that another
+    // sign-in may have replaced while this callback awaited its dependencies.
+    return redirect(response, '/', [cookie(sessionName, sessionId, 3600)]);
   }
 
   if (path.pathname === '/account-choice' && request.method === 'GET') {
     if (!activePending) {
+      pendingAccounts.delete(jar[pendingName]);
       return sendPage(response, 401, {
         title: 'Start sign-in again',
         message: 'The temporary account setup window has expired.',
         content: '<div class="actions"><a class="button button-primary" href="/login">Sign in</a><a class="button" href="/">Return home</a></div>',
-      }, { 'set-cookie': [cookie(pendingName, '', 0)] });
+      });
     }
     if (!await checkSession(response, pendingAccounts, jar[pendingName], activePending)) return;
     const existingAccount = activeLegacy
@@ -410,7 +415,7 @@ async function handle(request, response) {
     catch { return sendPage(response, 409, { title: 'This app account already exists', message: 'Return home and sign in again.' }); }
     pendingAccounts.delete(jar[pendingName]);
     const sessionId = createConsumerSession(activePending, localUserId);
-    return redirect(response, '/', [cookie(pendingName, '', 0), cookie(sessionName, sessionId, 3600)]);
+    return redirect(response, '/', [cookie(sessionName, sessionId, 3600)]);
   }
 
   if (path.pathname === '/logout-accesslobby' && request.method === 'POST') {

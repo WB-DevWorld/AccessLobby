@@ -185,6 +185,18 @@ class DeploymentInspectionTests(unittest.TestCase):
         with patch.object(inspector, 'docker_read', side_effect=lambda *_: next(values)):
             with self.assertRaisesRegex(OpsError, '^source_readback_invalid$'): inspector.observe('docker', 'owned', 'api', 'api')
 
+    def test_source_projection_requires_one_exact_value_and_one_cli_newline(self):
+        valid = ('GIT_SHA=' + self.source + '\n').encode()
+        self.assertEqual(inspector.source_revision(valid), self.source)
+        bad = [valid[:-1], valid + b'\n', valid + valid, b'\n', b'',
+               b'GIT_SHA=\n', valid.replace(b'\n', b'\r\n'),
+               valid.replace(b'\n', b'\r'), valid.replace(b'a', b'A'),
+               valid[:-1] + b'=\n', valid[:-1] + b' \n', b'GIT_SHA=\xff\n',
+               valid[:-1] + valid, b'PRIVATE_VALUE=unexported\n' + valid]
+        for number, raw in enumerate(bad):
+            with self.subTest(case=number), self.assertRaisesRegex(OpsError, '^source_readback_invalid$'):
+                inspector.source_revision(raw)
+
     def test_container_replacement_or_restart_during_collection_refuses(self):
         fields = ['id','project','service','imageRef','imageId','state','health','startedAt','restartCount']
         first = {k: v for k, v in self.observed['iam'].items() if k in fields}
@@ -204,7 +216,7 @@ class DeploymentInspectionTests(unittest.TestCase):
         first['id'] = '1' * 64
         replies = [b'1' * 64, json.dumps(first).encode(),
                    json.dumps({'id': first['imageId'], 'os': 'linux', 'architecture': 'amd64'}).encode(),
-                   ('GIT_SHA=' + self.source).encode(), b'1' * 64, json.dumps(first).encode()]
+                   ('GIT_SHA=' + self.source + '\n').encode(), b'1' * 64, json.dumps(first).encode()]
         stages = ['container-list', 'container-state', 'image-platform', 'source-revision',
                   'container-list-recheck', 'container-state-recheck']
         for index, stage in enumerate(stages):

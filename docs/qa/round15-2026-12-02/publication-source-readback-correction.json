@@ -1,0 +1,66 @@
+{
+  "contract": "accesslobby.publication-source-readback-correction.v1",
+  "source": "7ba0d4f42f162aef6a132c91c0077bf4b0a09609",
+  "tree": "174c4c9e83a494f45edf681d635b24467c9534a3",
+  "original": {
+    "run": 46773081692,
+    "job": 143092397969,
+    "conclusion": "failure",
+    "phase": "positive-comparison",
+    "component": "api",
+    "reason": "source_readback_invalid",
+    "cleanup": {
+      "passed": true,
+      "containersRemoved": 5,
+      "newImageReferencesRemoved": 5,
+      "privateInputsRemoved": true,
+      "privateInputsCleanupFailed": false
+    },
+    "artifact": {
+      "id": 15554085452,
+      "name": "accesslobby-round14-deployment-inspection",
+      "zipBytes": 665,
+      "zipSha256": "7638b2c4dba6cd952f1531f541cad3f8e017c779f03e4a2a502bab8c6573ffc3",
+      "zipDownloadedAndHashVerifiedByAuthor": false
+    },
+    "publishedAuditArtifact": {
+      "id": 15553524650,
+      "zipSha256": "b9c6c8b72224c9cf4b7ab01792d5bc5d25159d5dce90047108f73025176c620e"
+    },
+    "rawSourceProjectionLogged": false
+  },
+  "reproducedDefect": {
+    "templateInnerNewline": true,
+    "dockerAddsFinalNewline": true,
+    "resultSourceLineCount": 2,
+    "oldParserRefusesValidRevision": true,
+    "scope": "actual exact-Go template evaluation plus Docker upstream newline framing; no local Docker daemon",
+    "causalLimit": "Consistent with the categorical hosted failure; its raw source projection was not captured.",
+    "dockerCliPrimarySourceBlob": "1f154c088ffae815d805ba4cc6710480f23798e0",
+    "dockerCliPrimarySource": "https://github.com/docker/cli/blob/master/cli/command/inspect/inspector.go"
+  },
+  "correction": {
+    "templateUsesPrint": true,
+    "exact40LowercaseHexRevision": true,
+    "exactOneCliNewline": true,
+    "duplicateSourceValuesRefused": true,
+    "privateEnvironmentNeverProjected": true,
+    "sameCiJobAndCompiler": true,
+    "existingHealthAndIdentityGuardsPreserved": true
+  },
+  "validation": {
+    "pythonDeploymentTests": 25,
+    "pythonDeploymentTestsPassed": 25,
+    "goTemplateCases": 25,
+    "goTemplateCasesPassed": 25,
+    "legacySourcePositiveCasesFail": 2,
+    "goVersion": "go1.27.4",
+    "goBinarySha256": "de0ae3e082ce7599eae4fb69fa2ef1e43b8f31ffd3fce62cdf81930aa9005050"
+  },
+  "exactCorrectedHeadCiAccepted": false,
+  "actualMainPublisherAccepted": false,
+  "realFiveImageFixtureAccepted": false,
+  "hostRolloutAccepted": false,
+  "liveChanges": false,
+  "productionReady": false
+}

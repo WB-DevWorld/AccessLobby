@@ -157,9 +157,16 @@ def deliver_alert(config, event):
     age = None
     if prior and prior.get('delivery') == 'smtp-accepted':
         try:
-            age = (utc_now() - dt.datetime.fromisoformat(prior['deliveredAt'].replace('Z', '+00:00'))).total_seconds()
+            delivered_at = prior['deliveredAt']
+            if not isinstance(delivered_at, str):
+                raise ValueError
+            age = (utc_now() - dt.datetime.fromisoformat(delivered_at.replace('Z', '+00:00'))).total_seconds()
+            if age < 0:
+                raise ValueError
         except (KeyError, TypeError, ValueError):
-            pass
+            # A missing timestamp or backward clock cannot authorize another
+            # submission or replace a known acceptance with pending evidence.
+            raise OpsError('alert_acceptance_receipt_invalid') from None
     if age is not None and 0 <= age < 3600:
         # Preserve the earlier ACK in the first durable update. A stopped
         # duplicate observation must never turn accepted back into pending.

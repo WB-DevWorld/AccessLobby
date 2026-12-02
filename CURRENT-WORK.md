@@ -1,6 +1,74 @@
+## Complete December2 Cursor return: TCP recovered, authenticated access blocked
+
+Owner-forwarded local77fa7f0 supplies the prompt register, twelve package
+statuses and an exact900-second Cursor interval14:08:00–14:23:00UTC. That
+interval is imported once into the existing working canonical union clock;
+no remote clock update is inferred. The active December2 paste now has feedback.
+Prior separate batch execution can remain unknown. TCP22/443 recovered; both
+existing principals refused public-key authentication with host-key checks on.
+No host/IAM/WordPress/mail/backup mutation or round15 installation occurred.
+The [structured attributed return](docs/qa/round15-2026-12-02/cursor-owner-forwarded-reconciliation.json)
+preserves all package statuses. Source publication is owner-approved; exact
+CI/native/image and authenticated-host gates remain separate. ProductionNO_GO.
+
+## Owner-approved round15 publication and local Cursor reconciliation — 2 December 2026
+
+The owner approved publishing the reviewed patch and opening its PR. The prior
+publication block is resolved. [Cursor Agent13](docs/production-readiness/cursor-agent-13-2026-12-02.md)
+is now tracked alongside the audit and twelve-area record, avoiding reliance
+on missing workstation downloads. The owner forwarded local evidence
+77fa7f0896311703ee73225bd09ca938785e0f34: a completed filename sweep found
+no December2 audit/reconciliation/patch files. Preserve that attributed result;
+it is not a complete host-package return and does not prove execution absent.
+The commit was not retrievable from GitHub; fetched remote qualification still
+ends atf724ec3. No new protected read, mail or rollout is inferred.
+
+Core source remains the reviewed round15 correction. Exact immutable-head
+CI/native checks and actual source-bound publication remain required. The
+owner-approved source publication selects no host installation or production
+acceptance. Earlier source and blocker entries below retain their dated scope.
+
+## Round15 — twelve areas, reconciled Cursor prompts, corrective source candidate
+
+The [twelve-area record](docs/production-readiness/round15-major-workflows.md)
+and [QA](docs/qa/round15-2026-12-02/README.md) record eight reproduced defect
+classes and the accepted own-authentication reconciliation guard. Integrated
+local validation passes1133component cases with1Docker-only skip; API/web
+build/typecheck,4production browser groups and25actual checked Go template
+cases pass. Finite independent cross-reviews found no remaining blocker.
+
+[Prompt reconciliation](docs/production-readiness/cursor-prompt-reconciliation-2026-12-02.md)
+finds no later Cursor return for batches06/07/latest Agent13 in the retrieved
+record; execution is unknown, not proved absent. Older accepted work stays
+accepted. The fetched qualification head is stillf724ec3; no mail/operation or
+new protected-host readback is inferred. The previous main publisher's real
+API source-readback failure is retained; the framing defect is reproduced and
+corrected. New exact-head/main CI and real source-bound publication remain
+required before new installation/rollout. Cursor remains Agent13 for serialized
+host work. No live mutation or production acceptance; production remainsNO_GO.
+
+Earlier checkpoints below are historical.
+
+## Round15 account/PWA source correction — 2 December 2026
+
+Automatic HEAD login requests now leave the pending sign-in flow untouched, and optional BroadcastChannel denial cannot abort worker registration or local update checks. Three original regressions were reproduced before the scoped fixes. The full web suite passes253tests; typecheck/build and4new,25existing experience and5existing account production-Next/browser groups pass. The original missing-system-browser failure and local dependency-tracing limits are retained in the [scoped evidence](docs/qa/round15-2026-12-02/account-pwa.md). Native host/IAM, pointer completion and installed-device gates remain separate. No authority, runtime pin or live state changed; production remains NO_GO.
+
 ## Round14 collector correction — new candidate required
 
 The twelve major packages from PR108 remain implemented. Main9a63bbc passed all three primary CI jobs and IAM theme; its WordPress6.9 acknowledgement checkbox timed out after34 browser passes. The new published-image collector also failed before its positive comparison. The inspector now handles omitted optional health data, records categorical failure stages and reads actual private cleanup independently of primary failures. WordPress gains bounded diagnostic categories with unchanged actions/assertions. [Evidence and independent review](docs/qa/round14-2026-12-01/collector-correction.json) retain both failures. New exact-head/main CI and actual publication qualification remain required; production stays NO_GO.
+
+## Round15 organization, registry and operator source review — 2 December 2026
+
+Three major areas reviewed against7ba0d4f: organization/invitation mutation
+controls and owner registry/progress pass without new feature changes; operator
+invitation inspection has one reproduced read-projection defect. PostgreSQL
+transaction-start time could leave a queued read's expired pending invitation
+marked unexpired. The scoped query now uses the database's current clock;
+stored status, response authority and seven-day expiry are unchanged. The real
+lock/clock regression fails before the fix and passes after it;62nativePG17.11
+API groups,31web groups and API typecheck pass. [Evidence and open gates](docs/qa/round15-org-registry-2026-12-02/README.md)
+keep exact-headCI/publication and actual host/human acceptance separate. No live
+change, new dependency, migration, identity policy, grant or message occurred.
 
 Earlier checkpoints below are retained history.
 
