@@ -1,0 +1,54 @@
+{
+  "contract": "accesslobby.round16.resolved-image-identity-independent-source-review.v1",
+  "reviewResult": "NO_MATERIAL_FINDINGS_IN_REVIEWED_DIFF",
+  "reviewedBase": "f5c86cfbea3b36bca16be7e75dd076d540cfe9cb",
+  "reviewedDiffSha256": "dad111b2a0043ca38f38a268bd9c81b7db26d26cf79d1ae179ab92ecbd7ad649",
+  "reviewedFiles": {
+    "infra/operations/inspect_deployment.py": "857a610ce654927105085d5a8fd6eab2fe482e482721f42be0b578e2883a0b64",
+    "infra/operations/check_deployment_projection.go": "cc207480d5f589c30498ad3ccc05d707433431779b85e2830eeb29f6cb1888d2",
+    "infra/operations/ci_deployment_inspection.py": "60f2192be0cf899c5e1908c250099b3c2872446e7a3393ec2b851d4b99274bb4",
+    "infra/operations/test_inspect_deployment.py": "5eb81090465cca3bd0ca1e13376562cad53e100919399b19c10e101fe6502ab1",
+    "infra/operations/test_ci_deployment_inspection.py": "351c92b000a44897915ff1c120cc842da18fb40fdcc1adbcdd7a22552ddb7973"
+  },
+  "filesStableDuringReview": true,
+  "originalDiagnostic": {
+    "run": 46967405258,
+    "artifact": 15654191228,
+    "reportSha256": "450da7d311a76e71b451b9d24d31df98ec1da4e791a052f70ec8511df2b6a799",
+    "originalComparisonRetained": "FAIL",
+    "cleanupPassed": true
+  },
+  "offlineReplay": {
+    "fiveActualCapturedIndexAndResolvedChildPairsMatched": true,
+    "model": "containerd-index-with-resolved-manifest",
+    "negativeComparisonsRefused": 48,
+    "compatibility": [
+      {
+        "model": "classic-config-digest",
+        "roles": 5,
+        "passed": true
+      },
+      {
+        "model": "containerd-manifest-digest",
+        "roles": 5,
+        "passed": true
+      }
+    ]
+  },
+  "sourceReview": {
+    "bareIndexNeverSufficient": true,
+    "conflictingOrPartialDescriptorRefused": true,
+    "containerStateRecheckIncludesAllThreeDescriptorFields": true,
+    "sourcePinPlatformHealthAndDurableChecksRetained": true,
+    "preservedComponentsRemainIdentityUnqualified": true,
+    "positiveFailureReportRetainedBeforeFinalCleanup": true,
+    "cleanupImplementationUnchanged": true,
+    "projectionExcludesDescriptorAnnotationsAndFullEnvironment": true
+  },
+  "materialFindings": [],
+  "scope": "Source review and offline replay of previously verified CI captures only; no Docker rerun, new source qualification or host acceptance",
+  "hostChanges": false,
+  "realDockerRerun": false,
+  "newArtifactQualified": false,
+  "productionReady": false
+}

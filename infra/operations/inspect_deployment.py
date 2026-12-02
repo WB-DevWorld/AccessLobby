@@ -27,6 +27,9 @@ CONTAINER = re.compile(r'[0-9a-f]{64}\Z')
 INSPECT = ('{"id":{{json .Id}},"project":{{json (index .Config.Labels "com.docker.compose.project")}},'
            '"service":{{json (index .Config.Labels "com.docker.compose.service")}},'
            '"imageRef":{{json .Config.Image}},"imageId":{{json .Image}},'
+           '"manifestDigest":{{with index . "ImageManifestDescriptor"}}{{json (index . "digest")}}{{else}}null{{end}},'
+           '"manifestOs":{{with index . "ImageManifestDescriptor"}}{{with index . "platform"}}{{json (index . "os")}}{{else}}null{{end}}{{else}}null{{end}},'
+           '"manifestArchitecture":{{with index . "ImageManifestDescriptor"}}{{with index . "platform"}}{{json (index . "architecture")}}{{else}}null{{end}}{{else}}null{{end}},'
            '"state":{{json .State.Status}},"startedAt":{{json .State.StartedAt}},'
            '"restartCount":{{json .RestartCount}},'
            '"health":{{with index .State "Health"}}{{json .Status}}{{else}}null{{end}}}')
@@ -130,6 +133,7 @@ def validate_release(value):
         else:
             raise OpsError('qualified_release_identity_invalid')
         identities[role] = {'reference': ref, 'platformDigest': child,
+                            'indexDigest': ref.split('@', 1)[1] if manifest['kind'] == 'single-runtime-platform-index' else None,
                             'configDigest': manifest['configDigest']}
     return value, identities
 
@@ -204,11 +208,17 @@ def observe(tool, project, service, role):
     if len(ids) != 1 or not CONTAINER.fullmatch(ids[0]):
         raise OpsError('exactly_one_component_container_required')
     found = exact(parse(read('container-state', 'container', 'inspect', '--format', INSPECT, ids[0])),
-                  ['id', 'project', 'service', 'imageRef', 'imageId', 'state', 'health', 'startedAt', 'restartCount'])
+                  ['id', 'project', 'service', 'imageRef', 'imageId', 'manifestDigest', 'manifestOs',
+                   'manifestArchitecture', 'state', 'health', 'startedAt', 'restartCount'])
     if (found['id'] != ids[0] or found['project'] != project or found['service'] != service
             or not isinstance(found['imageId'], str) or not DIGEST.fullmatch(found['imageId'])
             or not isinstance(found['startedAt'], str) or not found['startedAt'] or len(found['startedAt']) > 64
-            or type(found['restartCount']) is not int or found['restartCount'] < 0):
+            or type(found['restartCount']) is not int or found['restartCount'] < 0
+            or (found['manifestDigest'] is not None and
+                (not isinstance(found['manifestDigest'], str) or not DIGEST.fullmatch(found['manifestDigest'])))
+            or any(found[key] is not None and (not isinstance(found[key], str) or
+                   not re.fullmatch(r'[a-z0-9][a-z0-9._-]{0,63}', found[key]))
+                   for key in ('manifestOs', 'manifestArchitecture'))):
         raise OpsError('component_observation_mismatch')
     preserved_reference(found['imageRef'])
     first = dict(found)
@@ -251,10 +261,21 @@ def assess(plan, release, identities, durable, observed):
         model = None
         if candidate:
             identity = identities[role]
-            if found['imageId'] == identity['platformDigest']:
+            descriptor = (found.get('manifestDigest'), found.get('manifestOs'), found.get('manifestArchitecture'))
+            missing_descriptor = descriptor == (None, None, None)
+            matching_descriptor = descriptor == (identity['platformDigest'], 'linux', 'amd64')
+            # A containerd image store may retain the published index as Image.
+            # Only the container's actual resolved child establishes its runtime
+            # identity. A conflicting descriptor also invalidates older ID models.
+            if not (missing_descriptor or matching_descriptor):
+                failures.append('runtime_identity_mismatch')
+            elif found['imageId'] == identity['platformDigest']:
                 model = 'containerd-manifest-digest'
             elif found['imageId'] == identity['configDigest']:
                 model = 'classic-config-digest'
+            elif (identity['indexDigest'] is not None and found['imageId'] == identity['indexDigest']
+                  and matching_descriptor):
+                model = 'containerd-index-with-resolved-manifest'
             else:
                 failures.append('runtime_identity_mismatch')
         if role in {'api', 'web'}:
@@ -265,9 +286,13 @@ def assess(plan, release, identities, durable, observed):
         report['components'].append({'role': role, 'selection': choice['selection'],
             'expectedReference': expected, 'observedReference': found['imageRef'], 'observedImageId': found['imageId'],
             'observedSource': found['observedSource'], 'imageIdModel': model,
+            'observedManifestDigest': found.get('manifestDigest'),
+            'observedManifestOs': found.get('manifestOs'),
+            'observedManifestArchitecture': found.get('manifestArchitecture'),
             'qualifiedManifestConfigBindingSupplied': candidate,
             'configDigestObservedAsImageId': model == 'classic-config-digest',
             'platformDigestObservedAsImageId': model == 'containerd-manifest-digest',
+            'indexDigestObservedWithResolvedManifest': model == 'containerd-index-with-resolved-manifest',
             'candidateRuntimeIdentityMatched': candidate and model is not None,
             'preservedPinMatched': not candidate and found['imageRef'] == expected,
             'preservedRegistryDigestPinned': not candidate and '@sha256:' in expected,

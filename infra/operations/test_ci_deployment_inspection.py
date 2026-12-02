@@ -97,6 +97,12 @@ class OwnedDeploymentFixtureTests(unittest.TestCase):
             self.assertFalse(workspace.removed())
 
     def test_failed_positive_comparison_reports_actual_cleanup_without_becoming_a_pass(self):
+        self.failed_positive_fixture(comparison=False)
+
+    def test_failed_comparison_is_retained_before_private_inputs_are_removed(self):
+        self.failed_positive_fixture(comparison=True)
+
+    def failed_positive_fixture(self, comparison):
         # Controlled Docker command responses exercise orchestration/refusal only.
         # The real TemporaryDirectory and removal readback are not mocked.
         with tempfile.TemporaryDirectory() as directory:
@@ -136,16 +142,29 @@ class OwnedDeploymentFixtureTests(unittest.TestCase):
                 raise AssertionError('Unexpected controlled fixture command')
             error = fixture.inspection.ProjectionReadError(OpsError('operation_command_failed'), 'container-state')
             error.component_role = 'api'
+            positive = {'passed': False, 'configBytesReadBack': False,
+                        'components': [{'role': 'api', 'candidateRuntimeIdentityMatched': False,
+                                        'failures': ['runtime_identity_mismatch']}],
+                        'failures': [{'role': 'api', 'code': 'runtime_identity_mismatch'}]}
             with patch.object(fixture, 'ROOT', root), patch.object(fixture, 'context', return_value='b' * 40), \
                  patch.object(fixture.shutil, 'which', return_value=str(docker)), \
                  patch.dict(os.environ, {'RUNNER_TEMP': str(root), 'DOCKER_CONFIG': str(root / 'absent')}), \
                  patch.object(fixture, 'run_tool', side_effect=command), \
-                 patch.object(fixture.inspection, 'inspect', side_effect=error):
+                 patch.object(fixture.inspection, 'inspect', side_effect=None if comparison else error,
+                              return_value=positive):
                 report = fixture.execute(source, audit, root / 'artifacts/deployment-inspection')
             self.assertFalse(report['passed'])
             self.assertFalse(report['positiveComparisonPassed'])
-            self.assertEqual(report['reason'], 'operation_command_failed')
-            self.assertEqual(report['failure'], {'phase': 'positive-comparison', 'component': 'api', 'projection': 'container-state'})
+            if comparison:
+                self.assertEqual(report['reason'], 'actual_positive_comparison_failed')
+                self.assertEqual(report['failure'], {'phase': 'positive-comparison'})
+                self.assertEqual(report['positive'], positive)
+                retained = json.loads((root / 'artifacts/deployment-inspection/report.json').read_text())
+                self.assertEqual(retained['positive'], positive)
+            else:
+                self.assertEqual(report['reason'], 'operation_command_failed')
+                self.assertEqual(report['failure'], {'phase': 'positive-comparison', 'component': 'api', 'projection': 'container-state'})
+                self.assertNotIn('positive', report)
             self.assertEqual(report['cleanup'], {'passed': True, 'containersRemoved': 5, 'newImageReferencesRemoved': 5,
                                                 'privateInputsRemoved': True, 'privateInputsCleanupFailed': False})
             self.assertEqual(list(root.glob('al-deployment-inputs-*')), [])

@@ -9,6 +9,9 @@ from unittest.mock import patch
 import inspect_deployment as inspector
 from ops_core import OpsError
 
+STATE_FIELDS = ('id', 'project', 'service', 'imageRef', 'imageId', 'manifestDigest', 'manifestOs',
+                'manifestArchitecture', 'state', 'health', 'startedAt', 'restartCount')
+
 
 class DeploymentInspectionTests(unittest.TestCase):
     def setUp(self):
@@ -38,6 +41,7 @@ class DeploymentInspectionTests(unittest.TestCase):
                 'project': self.plan['consumer_project'] if role == 'reference-consumer' else self.plan['main_project'],
                 'service': 'consumer' if role == 'reference-consumer' else role,
                 'imageRef': self.release['published'][role], 'imageId': self.identities[role]['platformDigest'],
+                'manifestDigest': None, 'manifestOs': None, 'manifestArchitecture': None,
                 'state': 'running', 'health': 'healthy', 'os': 'linux', 'architecture': 'amd64',
                 'startedAt': '2026-12-01T12:00:00.000000000Z', 'restartCount': 0,
                 'observedSource': self.source if role in {'api', 'web'} else None}
@@ -77,6 +81,89 @@ class DeploymentInspectionTests(unittest.TestCase):
         preserved = [r for r in report['components'] if r['selection'] == 'preserve']
         self.assertTrue(all(r['preservedPinMatched'] and not r['preservedRuntimeIdentityVerified'] for r in preserved))
         self.assertEqual(len(preserved), 3)
+
+    def use_index_identity(self, role):
+        self.observed[role].update(imageId=self.identities[role]['indexDigest'],
+            manifestDigest=self.identities[role]['platformDigest'], manifestOs='linux', manifestArchitecture='amd64')
+
+    def test_index_identity_requires_the_actual_qualified_child_and_platform(self):
+        for role in inspector.ROLES:
+            self.use_index_identity(role)
+        result = self.assess()
+        self.assertTrue(result['passed'])
+        self.assertEqual({r['imageIdModel'] for r in result['components']}, {'containerd-index-with-resolved-manifest'})
+        self.assertTrue(all(r['indexDigestObservedWithResolvedManifest'] for r in result['components']))
+        for role in inspector.ROLES:
+            initial = dict(self.observed[role])
+            for change in [dict(manifestDigest=None, manifestOs=None, manifestArchitecture=None),
+                           dict(manifestDigest=None), dict(manifestDigest='sha256:' + '0' * 64),
+                           dict(manifestOs=None), dict(manifestOs='windows'),
+                           dict(manifestArchitecture=None), dict(manifestArchitecture='arm64'),
+                           dict(imageId=self.identities['web' if role == 'api' else 'api']['indexDigest'])]:
+                with self.subTest(role=role, change=change):
+                    self.observed[role].update(change)
+                    refused = self.assess()
+                    self.assertFalse(refused['passed'])
+                    self.assertIn({'role': role, 'code': 'runtime_identity_mismatch'}, refused['failures'])
+                    self.observed[role] = dict(initial)
+        for flag in ['durableStateReadbackAccepted', 'releaseProvenanceIndependentlyVerified',
+                     'sourceSelectionMade', 'deploymentAccepted', 'hostRolloutAccepted', 'liveChanges', 'productionReady']:
+            self.assertIs(result[flag], False)
+
+    def test_conflicting_child_descriptor_cannot_be_ignored_for_older_identity_models(self):
+        for key in ['platformDigest', 'configDigest']:
+            for change in [dict(manifestDigest='sha256:' + '0' * 64, manifestOs='linux', manifestArchitecture='amd64'),
+                           dict(manifestDigest=self.identities['api']['platformDigest'], manifestOs='linux', manifestArchitecture='arm64')]:
+                with self.subTest(model=key, change=change):
+                    self.observed['api'].update(imageId=self.identities['api'][key], **change)
+                    result = self.assess()
+                    self.assertFalse(result['passed'])
+                    self.assertIn({'role': 'api', 'code': 'runtime_identity_mismatch'}, result['failures'])
+
+    def test_index_child_proof_does_not_bypass_pins_source_health_or_image_platform(self):
+        self.use_index_identity('api')
+        for key, value, code in [('imageRef', self.release['published']['web'], 'runtime_pin_mismatch'),
+                                 ('observedSource', self.old, 'runtime_source_mismatch'),
+                                 ('state', 'exited', 'component_not_healthy_running'),
+                                 ('health', 'unhealthy', 'component_not_healthy_running'),
+                                 ('architecture', 'arm64', 'runtime_platform_mismatch')]:
+            before = self.observed['api'][key]
+            with self.subTest(field=key):
+                self.observed['api'][key] = value
+                self.assertIn({'role': 'api', 'code': code}, self.assess()['failures'])
+            self.observed['api'][key] = before
+        self.durable['images']['api'] = self.release['published']['web']
+        self.durable['sources']['api'] = self.old
+        result = self.assess()
+        self.assertIn({'role': 'api', 'code': 'supplied_durable_pin_mismatch'}, result['failures'])
+        self.assertIn({'role': 'api', 'code': 'supplied_durable_source_mismatch'}, result['failures'])
+
+    def test_actual_docker_29_containerd_index_and_child_projection(self):
+        # Exact sanitized API identity captured by diagnostic run46967405258,
+        # artifact15654191228 on Docker29.4.2. This is artifact replay, not Docker.
+        root = 'sha256:e06d9734bcb38145d48a2cf4054ed6b7b6992b50eed9b72fb79e84c7a2a4218d'
+        child = 'sha256:90204d49f9f53877320d33e01ffd03294e8c6621d8d67cdd63ca73a4d96537b9'
+        config = 'sha256:a4a7f96d871f0df6171ed33786f0ce8da1ca17954ad367ffffe78bef6da192b8'
+        ref = 'ghcr.io/wb-devworld/accesslobby-api@' + root
+        self.release['published']['api'] = self.durable['images']['api'] = ref
+        item = self.release['imageIdentities'][0]
+        item['publishedReference'] = ref
+        item['manifest'].update(platformManifestDigest=child, configDigest=config)
+        self.identities = inspector.validate_release(self.release)[1]
+        self.observed['api'].update(imageRef=ref, imageId=root, manifestDigest=child,
+                                    manifestOs='linux', manifestArchitecture='amd64', health=None)
+        self.assertTrue(self.assess()['passed'])
+        self.observed['api']['manifestDigest'] = None
+        self.assertFalse(self.assess()['passed'])
+
+    def test_preserved_index_and_descriptor_remain_unqualified(self):
+        self.use_index_identity('iam')
+        self.plan['components']['iam'] = {'selection': 'preserve', 'expected_image': self.release['published']['iam']}
+        row = next(r for r in self.assess()['components'] if r['role'] == 'iam')
+        self.assertTrue(row['preservedPinMatched'])
+        self.assertFalse(row['preservedRuntimeIdentityVerified'])
+        self.assertFalse(row['candidateRuntimeIdentityMatched'])
+        self.assertIsNone(row['imageIdModel'])
 
     def test_preserved_upstream_tag_is_observed_without_claiming_immutable_runtime_proof(self):
         old = 'quay.io/keycloak/keycloak:26.7.4'
@@ -157,7 +244,7 @@ class DeploymentInspectionTests(unittest.TestCase):
             if args[:2] == ('container', 'inspect'):
                 role = by_id[args[-1]]
                 if args[3] == inspector.SOURCE: return ('GIT_SHA=' + self.source + '\n').encode()
-                data = {k: v for k, v in self.observed[role].items() if k in ['id', 'project', 'service', 'imageRef', 'imageId', 'state', 'health', 'startedAt', 'restartCount']}
+                data = {k: v for k, v in self.observed[role].items() if k in STATE_FIELDS}
                 data['id'] = args[-1]
                 return json.dumps(data).encode()
             if args[:2] == ('image', 'inspect'):
@@ -179,7 +266,7 @@ class DeploymentInspectionTests(unittest.TestCase):
     def test_collection_refuses_duplicate_container_and_invalid_source_without_echoing_it(self):
         with patch.object(inspector, 'docker_read', return_value=(('1' * 64 + '\n') * 2).encode()):
             with self.assertRaisesRegex(OpsError, 'exactly_one_component'): inspector.observe('docker', 'owned', 'api', 'api')
-        values = iter([b'1' * 64, json.dumps({**{k:v for k,v in self.observed['api'].items() if k in ['id','project','service','imageRef','imageId','state','health','startedAt','restartCount']}, 'id':'1'*64, 'project':'owned', 'service':'api'}).encode(),
+        values = iter([b'1' * 64, json.dumps({**{k:v for k,v in self.observed['api'].items() if k in STATE_FIELDS}, 'id':'1'*64, 'project':'owned', 'service':'api'}).encode(),
                        json.dumps({'id':self.identities['api']['platformDigest'],'os':'linux','architecture':'amd64'}).encode(),
                        b'GIT_SHA=secret-that-must-not-be-exported\n'])
         with patch.object(inspector, 'docker_read', side_effect=lambda *_: next(values)):
@@ -198,7 +285,7 @@ class DeploymentInspectionTests(unittest.TestCase):
                 inspector.source_revision(raw)
 
     def test_container_replacement_or_restart_during_collection_refuses(self):
-        fields = ['id','project','service','imageRef','imageId','state','health','startedAt','restartCount']
+        fields = STATE_FIELDS
         first = {k: v for k, v in self.observed['iam'].items() if k in fields}
         first.update(id='1'*64, project='owned', service='iam')
         image = {'id': first['imageId'], 'os': 'linux', 'architecture': 'amd64'}
@@ -210,9 +297,33 @@ class DeploymentInspectionTests(unittest.TestCase):
                 with self.assertRaisesRegex(OpsError, 'component_changed_during_observation'):
                     inspector.observe('docker', 'owned', 'iam', 'iam')
 
+    def test_resolved_descriptor_cannot_change_between_state_reads(self):
+        self.use_index_identity('iam')
+        first = {k: self.observed['iam'][k] for k in STATE_FIELDS}
+        first.update(id='1' * 64, project='owned', service='iam')
+        image = {'id': first['imageId'], 'os': 'linux', 'architecture': 'amd64'}
+        for key, value in [('manifestDigest', 'sha256:' + '0' * 64), ('manifestOs', 'windows'),
+                           ('manifestArchitecture', 'arm64')]:
+            changed = {**first, key: value}
+            replies = [b'1' * 64, json.dumps(first).encode(), json.dumps(image).encode(),
+                       b'1' * 64, json.dumps(changed).encode()]
+            with self.subTest(field=key), patch.object(inspector, 'docker_read', side_effect=replies):
+                with self.assertRaisesRegex(OpsError, 'component_changed_during_observation'):
+                    inspector.observe('docker', 'owned', 'iam', 'iam')
+
+    def test_resolved_projection_refuses_unbounded_or_non_digest_values(self):
+        first = {k: self.observed['iam'][k] for k in STATE_FIELDS}
+        first.update(id='1' * 64, project='owned', service='iam')
+        for key, value in [('manifestDigest', 'private-unexported'), ('manifestDigest', {}),
+                           ('manifestOs', 'x' * 65), ('manifestArchitecture', {'unexpected': True})]:
+            changed = {**first, key: value}
+            with self.subTest(field=key, value=value), patch.object(inspector, 'docker_read',
+                    side_effect=[b'1' * 64, json.dumps(changed).encode()]):
+                with self.assertRaisesRegex(OpsError, 'component_observation_mismatch'):
+                    inspector.observe('docker', 'owned', 'iam', 'iam')
+
     def test_command_failures_keep_categorical_projection_and_component_without_arguments(self):
-        first = {key: value for key, value in self.observed['api'].items() if key in
-                 ['id', 'project', 'service', 'imageRef', 'imageId', 'state', 'health', 'startedAt', 'restartCount']}
+        first = {key: value for key, value in self.observed['api'].items() if key in STATE_FIELDS}
         first['id'] = '1' * 64
         replies = [b'1' * 64, json.dumps(first).encode(),
                    json.dumps({'id': first['imageId'], 'os': 'linux', 'architecture': 'amd64'}).encode(),
