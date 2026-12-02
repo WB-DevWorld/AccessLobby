@@ -1,0 +1,47 @@
+name: Diagnose F5 resolved platform descriptor
+on:
+  push:
+    branches: [diagnose/round16-resolved-platform-20261202]
+    paths:
+      - .github/workflows/diagnose-published-inspection.yml
+      - infra/operations/diagnose_published_inspection.py
+permissions:
+  contents: read
+  actions: read
+  packages: read
+jobs:
+  diagnose:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.event_name == 'push' && github.ref == 'refs/heads/diagnose/round16-resolved-platform-20261202'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          repository: WB-DevWorld/AccessLobby
+          run-id: 46962236809
+          name: accesslobby-published-container-image-audit
+          path: ${{ runner.temp }}/original-f5-published-audit
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Collect resolved child descriptor and original F5 comparison
+        run: |
+          python3 infra/operations/diagnose_published_inspection.py \
+            --audit "$RUNNER_TEMP/original-f5-published-audit/report.json" \
+            --output "$GITHUB_WORKSPACE/artifacts/f5-resolved-platform-diagnostic"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-f5-resolved-platform-diagnostic
+          path: artifacts/f5-resolved-platform-diagnostic/
+          if-no-files-found: error
+          retention-days: 7
