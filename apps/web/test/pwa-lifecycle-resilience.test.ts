@@ -11,6 +11,8 @@ import { safeUpdateBoundary } from '../lib/pwa-update-policy';
 function lifecycle(channelFault: 'constructor' | 'post' | 'none', waiting = false) {
   const effects: Array<() => void | (() => void)> = [];
   const states: unknown[] = [], listeners = new Set<string>();
+  const callbacks = new Map<string, () => void>();
+  let now = Date.UTC(2026, 11, 2, 12);
   let registrations = 0, updates = 0, closes = 0, intervals = 0;
   const worker = { addEventListener() {}, state: 'installed' };
   const registration = { waiting: waiting ? worker : null, installing: null,
@@ -41,15 +43,15 @@ function lifecycle(channelFault: 'constructor' | 'post' | 'none', waiting = fals
   };
   const window = { BroadcastChannel, location: { pathname: '/', origin: 'https://account.example.test' },
     setInterval() { intervals++; return 1; }, clearInterval() { intervals--; },
-    addEventListener(name: string) { listeners.add('window:' + name); },
-    removeEventListener(name: string) { listeners.delete('window:' + name); },
+    addEventListener(name: string, action: () => void) { listeners.add('window:' + name); callbacks.set(name, action); },
+    removeEventListener(name: string) { listeners.delete('window:' + name); callbacks.delete(name); },
   };
   const source = readFileSync(new URL('../components/pwa-lifecycle.tsx', import.meta.url), 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
   } }).outputText;
   const exports: { PwaLifecycle?: () => unknown } = {};
-  vm.runInNewContext(compiled, { exports, document, window, BroadcastChannel,
+  vm.runInNewContext(compiled, { exports, document, window, BroadcastChannel, Date: { now: () => now },
     navigator: { serviceWorker }, process: { env: { NODE_ENV: 'production' } },
     require(name: string) {
       if (name === 'react') return {
@@ -69,8 +71,31 @@ function lifecycle(channelFault: 'constructor' | 'post' | 'none', waiting = fals
     mount() { for (const effect of effects) { const cleanup = effect(); if (cleanup) cleanups.push(cleanup); } },
     unmount() { for (const cleanup of cleanups.reverse()) cleanup(); },
     observations: () => ({ registrations, updates, closes, intervals }),
+    clock: () => now,
+    setClock(value: number) { now = value; },
+    focus() { callbacks.get('focus')?.(); },
   };
 }
+
+test('browser clock rollback cannot indefinitely suppress local update checks and ordinary throttling resumes', async () => {
+  const component = lifecycle('none');
+  const settle = () => new Promise<void>(resolve => setImmediate(resolve));
+  try {
+    component.mount(); await settle();
+    assert.equal(component.observations().updates, 1);
+    const initial = component.clock();
+    component.setClock(initial + 10000); component.focus(); await settle();
+    assert.equal(component.observations().updates, 1, 'A normal early focus stays throttled');
+    component.setClock(initial - 60000); component.focus(); await settle();
+    assert.equal(component.observations().updates, 2, 'A backward wall clock permits one fresh local worker check');
+    component.setClock(initial - 1000); component.focus(); await settle();
+    assert.equal(component.observations().updates, 2, 'Ordinary throttling resumes from the new observation');
+    component.setClock(initial); component.focus(); await settle();
+    assert.equal(component.observations().updates, 3, 'The exact sixty-second boundary permits the next check');
+  } finally { component.unmount(); }
+  assert.equal(component.observations().intervals, 0);
+  assert.equal(component.listeners.size, 0);
+});
 
 for (const fault of ['constructor', 'post', 'none'] as const) {
   test(`optional update channel ${fault} cannot prevent worker registration or lifecycle cleanup`, async () => {

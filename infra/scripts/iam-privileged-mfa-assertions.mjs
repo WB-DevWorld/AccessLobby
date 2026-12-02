@@ -13,6 +13,7 @@ const toolRefusals = new Set([
   'bounded_client_scopes_required', 'bounded_scope_mappers_required', 'bounded_flow_inventory_required',
   'bounded_execution_inventory_required', 'current_browser_flow_required', 'exact_target_not_found', 'bounded_target_state_required',
   'private_admin_operation_refused', 'private_admin_unavailable', 'private_response_limit', 'invalid_private_resource',
+  'private_response_framing_invalid', 'private_response_truncated',
   'private_operation_deadline', 'private_bearer_required', 'noninteractive_private_token_pipe_required',
   'private_policy_writer_already_running', 'stale_privileged_policy_plan', 'partial_managed_flow_requires_inspection',
   'primary_flow_copy_mismatch', 'existing_acr_mapping_conflict', 'realm_binding_changed_during_apply',
@@ -30,7 +31,7 @@ const policyStages = new Set(['inspect', 'apply_inspect', 'apply_copy_primary', 
   'apply_add_authentication', 'apply_add_primary_level', 'apply_primary_condition', 'apply_link_primary',
   'apply_add_strong_level', 'apply_strong_condition', 'apply_strong_otp', 'apply_verify_primary_copy',
   'apply_bind_client', 'apply_readback', 'recover']);
-const httpCategories = new Set(['success', 'http_refused', 'transport', 'invalid_json', 'response_limit', 'not_recorded']);
+const httpCategories = new Set(['success', 'http_refused', 'transport', 'invalid_json', 'response_limit', 'response_framing', 'not_recorded']);
 
 /** Only reviewed fixed tool codes may enter a fixture artifact. Never copy an
  * exception message, token, path, reference, target or arbitrary stdout field.

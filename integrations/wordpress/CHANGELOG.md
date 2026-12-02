@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased source correction — 2026-12-02
+
+- Automatic receipt retirement destroys only its captured WordPress token and connector association. It sends no cookie deletion that could erase a newer concurrent login. Explicit site/all-app logout keeps its existing cookie-clearing behavior.
+- Existing receipt expiry, strict less-than-90-second outage grace, configuration checks and no-revival rules remain unchanged. The installed alpha.9 cohort is not modified by this source correction.
+
 ## 0.1.0-alpha.9 — 2026-11-24
 
 - Canonicalize trailing slashes in the WordPress configuration fingerprint. A request-phase `home_url` filter that only adds or removes that slash no longer ends a valid AccessLobby session.

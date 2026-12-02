@@ -1,3 +1,19 @@
+The current round16 handoff is on `feat/readiness-round16-20261202`.
+PR110 and its original branch remain historical source/scan evidence; the
+successor preserves Cursor's `62a2cbd` and all received returns. Read the
+[tracked handoff](cursor-agent-13-round16-2026-12-02.md) from the successor.
+
+# Round16 update — current continuation
+
+The complete December2 feedback is received. Cursor's62a2cbd fixture-only
+correction is pushed and preserved; replacement CI must be consumed as actual
+results. Its new420second interval14:51–14:58UTC is imported once and overlaps
+coordinator coverage, adding only77seconds to the union. Prior900seconds is not
+added again. Local77fa7f0 remains preserved/unpushed, no repeat operator login
+or host/mail/backup/estate mutation is inferred, and authenticated access stays
+blocked by public-key denial. Use [round16 Agent13](cursor-agent-13-round16-2026-12-02.md).
+The dated initial audit and subsequent receipts below retain their own scope.
+
 # Cursor prompt and feedback reconciliation — 2 December 2026
 
 The initial audit found no complete later return for the Cursor Agent13

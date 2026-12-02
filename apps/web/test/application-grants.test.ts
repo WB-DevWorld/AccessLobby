@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import test from 'node:test';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { applicationGrantsContract, applicationGrantsHref, grantExpiry, handleApplicationGrantAction, parseApplicationGrants,
   applicationGrantsCsvFilename, applicationGrantsCsvHeader, applicationGrantsExportHref, handleApplicationGrantsExport, validApplicationGrantsCsv } from '../lib/application-grants';
 import { applicationLifecycleContract } from '../lib/application-lifecycle';
@@ -222,4 +224,84 @@ test('grant CSV validation bounds upstream bytes and checks row shape, formulas,
   const unavailable = await handleApplicationGrantsExport(exportRequest(), applicationId, { getIdentity: async () => exportIdentity,
     api: async () => { throw new Error('private-network-value'); } });
   assert.equal(unavailable.status, 503); assert(!(await unavailable.text()).includes('private-network-value'));
+});
+
+test('grant CSV adapter refuses inconsistent identity byte declarations while absent or exact lengths remain valid', async () => {
+  const bytes = new TextEncoder().encode(grantCsv);
+  const upstream = (length: string | null) => new Response(new ReadableStream<Uint8Array>({
+    start(controller) { controller.enqueue(bytes.subarray(0, 17)); controller.enqueue(bytes.subarray(17)); controller.close(); },
+  }), { headers: { 'content-type': 'text/csv; charset=utf-8', 'x-accesslobby-export-count': '1',
+    'x-accesslobby-export-truncated': 'false', ...(length === null ? {} : { 'content-length': length }) } });
+  for (const length of ['', '0', String(bytes.byteLength - 1), String(bytes.byteLength + 1)]) {
+    const result = await handleApplicationGrantsExport(exportRequest(), applicationId, {
+      getIdentity: async () => exportIdentity, api: async () => upstream(length),
+    });
+    assert.equal(result.status, 502);
+    assert.equal(result.headers.get('content-disposition'), null);
+    assert.match(result.headers.get('cache-control')!, /private.*no-store/);
+    assert.deepEqual(await result.json(), { error: 'grant_export_unavailable' });
+  }
+  for (const length of [null, String(bytes.byteLength), '0' + bytes.byteLength]) {
+    const result = await handleApplicationGrantsExport(exportRequest(), applicationId, {
+      getIdentity: async () => exportIdentity, api: async () => upstream(length),
+    });
+    assert.equal(result.status, 200);
+    assert.equal(await result.text(), grantCsv);
+  }
+});
+
+test('native Fetch preserves compressed grant exports and rejects incomplete transport frames and decoded oversize bodies', async () => {
+  const bytes = Buffer.from(grantCsv), gzip = gzipSync(bytes), brotli = brotliCompressSync(bytes);
+  const oversized = gzipSync(Buffer.alloc(1024 * 1024 + 1, 120));
+  const server = createServer((request, response) => {
+    const mode = request.url!.slice(1);
+    const content = mode === 'gzip' || mode === 'gzip-truncated' ? gzip : mode === 'br' ? brotli :
+      mode === 'oversized' ? oversized : bytes;
+    response.writeHead(200, {
+      'content-type': 'text/csv; charset=utf-8', 'x-accesslobby-export-count': '1',
+      'x-accesslobby-export-truncated': 'false', connection: 'close',
+      ...(mode === 'br' ? { 'content-encoding': 'br' } : mode.startsWith('gzip') || mode === 'oversized' ?
+        { 'content-encoding': 'gzip' } : mode === 'identity' ? { 'content-encoding': 'identity' } : {}),
+      ...(mode === 'chunked' ? {} : { 'content-length': String(content.byteLength + (mode.endsWith('truncated') ? 1 : 0)) }),
+    });
+    if (mode === 'chunked') response.write(content.subarray(0, 17));
+    response.end(mode === 'chunked' ? content.subarray(17) : content);
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  assert(address && typeof address !== 'string');
+  const upstreamOrigin = `http://127.0.0.1:${address.port}`;
+  try {
+    for (const [mode, compressedLength] of [['gzip', gzip.byteLength], ['br', brotli.byteLength]] as const) {
+      assert.notEqual(compressedLength, bytes.byteLength);
+      const native = await fetch(`${upstreamOrigin}/${mode}`);
+      assert.equal(native.headers.get('content-length'), String(compressedLength));
+      assert.equal(await native.text(), grantCsv); // Fetch decodes the bytes and retains the wire length header.
+    }
+    for (const mode of ['plain', 'identity', 'chunked', 'gzip', 'br']) {
+      const result = await handleApplicationGrantsExport(exportRequest(), applicationId, {
+        getIdentity: async () => exportIdentity, api: async () => fetch(`${upstreamOrigin}/${mode}`),
+      });
+      assert.equal(result.status, 200, mode);
+      assert.equal(await result.text(), grantCsv);
+      assert.equal(result.headers.get('content-disposition'), `attachment; filename="${applicationGrantsCsvFilename}"`);
+    }
+    for (const mode of ['plain-truncated', 'gzip-truncated']) {
+      const native = await fetch(`${upstreamOrigin}/${mode}`);
+      await assert.rejects(native.arrayBuffer()); // Native Fetch already enforces the raw HTTP framing.
+      const result = await handleApplicationGrantsExport(exportRequest(), applicationId, {
+        getIdentity: async () => exportIdentity, api: async () => fetch(`${upstreamOrigin}/${mode}`),
+      });
+      assert.equal(result.status, 502, mode);
+      assert.equal(result.headers.get('content-disposition'), null);
+    }
+    const oversizedResult = await handleApplicationGrantsExport(exportRequest(), applicationId, {
+      getIdentity: async () => exportIdentity, api: async () => fetch(`${upstreamOrigin}/oversized`),
+    });
+    assert.equal(oversizedResult.status, 502);
+    assert.equal(oversizedResult.headers.get('content-disposition'), null);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
 });

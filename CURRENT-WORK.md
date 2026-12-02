@@ -1,3 +1,42 @@
+## Round16 source delivery — explicit log fingerprints, successor branch
+
+The current candidate is published from `feat/readiness-round16-20261202`.
+PR110 retains the prior source and Cursor history. Its security scan flagged
+three SHA-256 log digests under ambiguous old labels in commit `8d74731`.
+All eight author log fingerprints were rehashed against retained bytes; they
+are log content digests, not credentials. The evidence now identifies each
+path, SHA-256 algorithm, digest and byte length explicitly. A successor based
+on preserved Cursor `62a2cbd` avoids rewriting PR110 or its branch. Security
+checks remain mandatory; this is not a scanner waiver or a qualification result.
+See [fingerprint proof](docs/qa/round16-2026-12-02/publication-fingerprint-proof.json)
+and the [current tracked Cursor handoff](docs/production-readiness/cursor-agent-13-round16-2026-12-02.md).
+
+## Round16 — twelve major areas integrated, new exact-head qualification required
+
+The [twelve-area map](docs/production-readiness/round16-major-workflows.md) and
+[QA](docs/qa/round16-2026-12-02/README.md) record callback/cookie continuity,
+private/consumer redirect refusal, owner DTO scope, encoding-aware CSV defense,
+WordPress captured-token custody, strict privileged/operation replies and PWA
+clock recovery. Existing org/session/authority controls verify without API
+product changes. Cursor's 62a2cbd fixture-only repair is preserved, including the
+10000/10000 effective limits of both console and capacity API children; separate
+small-budget controls remain unchanged. No production-budget capacity claim.
+
+Integrated local1152 component checks pass with 1 Docker-only skip; builds and
+typechecks, 87 joined PG/API/Next/Chromium groups,5 PWA browser and4 signed-loopback
+HTTP groups pass. Original100 ms fixture failure and corrected native gzip/br
+compatibility regression are retained. Independent finite reviews are complete.
+This new source requires its own immutable-head/native/image qualification;
+earlier 62a results do not qualify the new corrections or select installation.
+
+[Cursor Agent13](docs/production-readiness/cursor-agent-13-round16-2026-12-02.md)
+preserves local 77fa7f0, accepted activation and the actual public-key-denial
+blocker. The 900 seconds was imported once; the new 420 seconds adds only 77 seconds
+outside coordinator coverage. No new operator login, live host/mail/provider/
+WordPress estate change or physical-device acceptance. Production NO_GO.
+
+Earlier dated entries below are retained history.
+
 ## Exact-head CI for PR110 — 2 December 2026
 
 Head `448d5abf73c82d1bd8f7dc9d745a903aa6e04888`. CI run `46903618462` failed in verify job `143539628923` at “Verify operator console with real API and PostgreSQL”: `/v1/admin/access` returned 429 where the revocation check expects 403. Earlier checks in that step passed. Later missing-artifact uploads are the stopped job, not separate product failures. WordPress run `46903618190` and theme run `46903618276` passed. `iam-smoke` and `private-iam-console` passed. No image publisher ran for this head. The operator fixture now gives that process a larger auth-resolution and private-read budget so the same revocation check can observe 403. Production budget defaults are unchanged. No image is qualified and no host rollout is selected. Production remains NO-GO.
@@ -319,3 +358,15 @@ Private master-browser access, current-provider backup execution/restore, real r
 ## Historical record
 
 The prior main-00f143a CURRENT-WORK content is preserved byte-for-byte in [the historical snapshot](docs/history/CURRENT-WORK-through-main-00f143a.md). Its older “current” paragraphs are historical evidence, not the latest disposition.
+
+
+## Round16 sessions/directories source review — 2 December 2026
+
+The [scoped review](docs/qa/round16-sessions-directories-2026-12-02/README.md)
+verifies existing recorded-session, history and directory authority/privacy
+controls with76nativePG17.11 groups. Audit CSV adds defensive identity-body
+framing agreement without comparing compressed Content-Length with decoded
+bytes; native identity/gzip/Brotli/truncation controls preserve valid Fetch
+behavior. Full web256 and API/web typechecks pass. Constructed-Response
+regressions are adapter defense, not a proved native transport bypass.
+No live change or production acceptance; final hosted qualification remains.

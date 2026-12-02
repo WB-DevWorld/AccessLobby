@@ -124,7 +124,8 @@ final class Reconciler {
 	private function retire( int $user, string $token ): int {
 		\WP_Session_Tokens::get_instance( $user )->destroy( $token );
 		$this->store->remove_session( Security::fingerprint( $token ) );
-		wp_clear_auth_cookie();
+		// Retire only the captured token. An older automatic check may finish
+		// after a fresh login response, so deleting cookies could erase it.
 		$this->store->audit( 'session_reconciled_ended', $user );
 		return 0;
 	}

@@ -1,0 +1,20 @@
+{
+  "contract": "accesslobby.round16.cursor-interval-receipt.v1",
+  "reportedSourceCommit": "62a2cbdd2bd0fef3ffae170ddada8a56668e06a1",
+  "preservedLocalEvidenceCommit": "77fa7f0896311703ee73225bd09ca938785e0f34",
+  "interval": {
+    "start": "2026-12-02T14:51:00Z",
+    "end": "2026-12-02T14:58:00Z",
+    "seconds": 420
+  },
+  "coordinatorObservedStart": "2026-12-02T14:52:17Z",
+  "outsideCoordinatorCoverageSeconds": 77,
+  "insideCoordinatorCoverageSeconds": 343,
+  "importedOnceIntoExistingWorkingCanonicalLedger": true,
+  "prior900SecondIntervalNotAddedAgain": true,
+  "remoteLedgerUpdated": false,
+  "operatorAuthentication": "PUBLIC_KEY_DENIED_PREVIOUS_RESULT_NO_NEW_ATTEMPT",
+  "hostChanges": false,
+  "realMailOrBackupChanges": false,
+  "productionReady": false
+}

@@ -70,7 +70,7 @@ async function resolveAccount(
     try {
       response = await fetcher(`${apiUrl}${path}`, {
         headers: { authorization: `Bearer ${accessToken}`,
-          ...(receiptPolicy && path === '/v1/me' ? { 'x-accesslobby-session-receipt': '1' } : {}) }, cache: 'no-store',
+          ...(receiptPolicy && path === '/v1/me' ? { 'x-accesslobby-session-receipt': '1' } : {}) }, cache: 'no-store', redirect: 'error',
         signal: AbortSignal.timeout(5000),
       });
     } catch { throw new AccountResolutionError('account_unavailable'); }

@@ -72,6 +72,48 @@ class MonitorDeliveryAmbiguityTests(unittest.TestCase):
         self.assertEqual(files[0].stat().st_mode & 0o777, 0o600)
         return read_json(files[0])
 
+    def test_duplicate_receipt_keys_cannot_discard_known_acceptance_and_resubmit(self):
+        self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted')
+        path = next((self.root / 'outbox').glob('*.json'))
+        original = path.read_bytes()
+        # A copied/edited protected receipt must not choose a second delivery
+        # state through JSON's default last-key-wins behavior.
+        duplicate = original.rstrip().removesuffix(b'}') + b',"delivery":"pending"}'
+        path.write_bytes(duplicate)
+        with self.assertRaisesRegex(OpsError, '^invalid_protected_json$'):
+            monitor.deliver_alert(self.config, self.event)
+        self.assertEqual(path.read_bytes(), duplicate)
+        self.assertEqual(OfflineSMTP.submitted, 1)
+
+    def test_nonfinite_protected_receipt_json_is_refused_without_rewriting_evidence(self):
+        self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted')
+        path = next((self.root / 'outbox').glob('*.json'))
+        original = path.read_bytes()
+        for value in [b'NaN', b'Infinity', b'-Infinity', b'1e400', b'-1e400']:
+            with self.subTest(value=value):
+                malformed = original.rstrip().removesuffix(b'}') + b',"operatorRepair":' + value + b'}'
+                path.write_bytes(malformed)
+                with self.assertRaisesRegex(OpsError, '^invalid_protected_json$'):
+                    monitor.deliver_alert(self.config, self.event)
+                self.assertEqual(path.read_bytes(), malformed)
+                self.assertEqual(OfflineSMTP.submitted, 1)
+
+    def test_duplicate_backup_success_state_is_not_reported_as_current_integrity(self):
+        now = dt.datetime(2026, 12, 2, 15, 0, tzinfo=dt.timezone.utc)
+        receipt = {'contract': CONTRACT, 'task': 'backup-identity', 'status': 'fail',
+                   'remoteVerified': True, 'privateAclVerified': True,
+                   'ciphertextSha256': 'a' * 64, 'completedAt': '2026-12-02T15:00:00Z',
+                   'runId': 'b' * 32}
+        success = self.root / 'backup-identity-last-success.json'
+        raw = json.dumps(receipt).encode().removesuffix(b'}') + b',"status":"pass"}'
+        success.write_bytes(raw); success.chmod(0o600)
+        latest = self.root / 'backup-identity-latest.json'
+        latest.write_text(json.dumps({'contract': CONTRACT, 'task': 'backup-identity', 'status': 'pass'}))
+        latest.chmod(0o600)
+        with self.assertRaisesRegex(OpsError, '^invalid_protected_json$'):
+            monitor.assess_backup(self.root, 'identity', 300, now)
+        self.assertEqual(success.read_bytes(), raw)
+
     def test_transport_loss_or_deadline_during_submission_retains_uncertainty(self):
         errors = [smtplib.SMTPServerDisconnected('PRIVATE-fixture-response'), TimeoutError('PRIVATE-fixture-response'),
                   OpsError('operation_timed_out')]

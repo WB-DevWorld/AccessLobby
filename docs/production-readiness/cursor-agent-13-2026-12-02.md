@@ -1,3 +1,11 @@
+# Current continuation: round16
+
+Use [the round16 Agent13 handoff](cursor-agent-13-round16-2026-12-02.md) and
+[twelve-area source map](round16-major-workflows.md). Cursor's62a2cbd repair and
+new420second interval are preserved. New source/native/image qualification and
+authenticated operator access remain required. Earlier handoff below is dated
+history; it is not a queue of instructions to repeat.
+
 # Cursor Agent 13 — reconcile missing returns, then finish authorized AccessLobby work
 
 Paste this whole prompt into the existing AccessLobby Cursor session.

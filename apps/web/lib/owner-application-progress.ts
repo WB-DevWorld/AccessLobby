@@ -22,9 +22,9 @@ export function parseOwnerApplicationProgress(value: unknown, app: Pick<OwnerApp
       typeof value.approvalCurrent !== 'boolean' || typeof value.canManageEntry !== 'boolean' || typeof value.configurationValid !== 'boolean' ||
       value.freshDnsChecked !== false || value.consumerUsabilityChecked !== false) return null;
   const r = value.review, a = value.activation;
-  if (!(r === null || (record(r) && ['approved', 'rejected'].includes(String(r.recordedDecision)) &&
+  if (!(r === null || (record(r) && (r.recordedDecision === 'approved' || r.recordedDecision === 'rejected') &&
       ['configurationMatches', 'independent', 'authorizationCurrent'].every(key => typeof r[key] === 'boolean'))) ||
-      !(a === null || (record(a) && ['queued', 'running', 'failed', 'succeeded'].includes(String(a.state)) &&
+      !(a === null || (record(a) && typeof a.state === 'string' && ['queued', 'running', 'failed', 'succeeded'].includes(a.state) &&
       typeof a.configurationMatches === 'boolean' && typeof a.current === 'boolean'))) return null;
   const review = r as OwnerApplicationProgress['review'], activation = a as OwnerApplicationProgress['activation'];
   const approvalCurrent = review?.recordedDecision === 'approved' && review.configurationMatches && review.independent && review.authorizationCurrent;

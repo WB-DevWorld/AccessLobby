@@ -92,6 +92,10 @@ export async function notesFixture(options = {}) {
       }
       if (path.pathname === '/v1/me') {
         identityRequests++;
+        if (options.identityRedirect) {
+          response.writeHead(307, { location: options.identityRedirect });
+          return response.end();
+        }
         const requestedReceipt = request.headers['x-accesslobby-session-receipt'] === '1';
         if (requestedReceipt) negotiations++;
         else receiptlessRequests++;

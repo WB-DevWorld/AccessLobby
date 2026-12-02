@@ -18,6 +18,7 @@ export async function getCurrentIdentity(): Promise<CurrentIdentityResult> {
     const response = await fetch(`${process.env.API_INTERNAL_URL}/v1/me`, {
       headers: { authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
+      redirect: 'error',
       signal: AbortSignal.timeout(IDENTITY_TIMEOUT_MS),
     });
 
@@ -61,6 +62,7 @@ export async function identityApi(path: string, init?: { method?: string; body?:
       headers: { authorization: `Bearer ${accessToken}`, ...(init?.body ? { 'content-type': 'application/json' } : {}) },
       ...(init?.body ? { body: JSON.stringify(init.body) } : {}),
       cache: 'no-store',
+      redirect: 'error',
       signal: AbortSignal.timeout(IDENTITY_TIMEOUT_MS),
     });
   } catch { throw new Error('identity_unavailable'); }

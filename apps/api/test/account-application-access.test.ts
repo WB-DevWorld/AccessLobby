@@ -105,9 +105,15 @@ test('app access requires active current first-party person authentication and c
     const app = await f.app(1, { link: 'https://access.example.test/open' });
     for (const actor of [{ ...f.actor, sid: undefined }, { ...f.actor, expiresAt: 0 }, { ...f.actor, client: 'another-app' },
       { ...f.actor, subject: 'wrong-subject' }, { ...f.actor, issuer: 'https://foreign.invalid' }]) await assert.rejects(f.store.list(f.person, actor), denied(401, 'account_unauthorized'));
-    await f.pool.query("UPDATE application_grants SET expires_at=clock_timestamp()+interval '100 milliseconds' WHERE application_id=$1", [app.id]);
+    // Positive admission must not depend on a database round-trip completing
+    // within100ms while the rest of the integration suite is running.
+    await f.pool.query("UPDATE application_grants SET expires_at=clock_timestamp()+interval '1 hour' WHERE application_id=$1", [app.id]);
     assert.equal((await f.store.list(f.person, f.actor)).grants[0]!.admitted, true);
-    await new Promise(resolve => setTimeout(resolve, 150));
+    await f.pool.query("UPDATE application_grants SET expires_at=clock_timestamp()+interval '100 milliseconds' WHERE application_id=$1", [app.id]);
+    await f.pool.query('SELECT pg_sleep(0.15)');
+    const elapsed = await f.pool.query('SELECT expires_at <= clock_timestamp() AS expired FROM application_grants WHERE application_id=$1 AND person_id=$2',
+      [app.id, f.person]);
+    assert.equal(elapsed.rows[0].expired, true, 'The same stored deadline has genuinely passed on the database clock');
     assert.equal((await f.store.list(f.person, f.actor)).grants[0]!.admitted, false);
     await f.pool.query("UPDATE persons SET status='suspended' WHERE id=$1", [f.person]);
     await assert.rejects(f.store.list(f.person, f.actor), denied(403, 'identity_suspended'));

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createServer } from 'node:http';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { auditExportHref, auditListApiPath, auditPageHref, handleAuditExport, parseAuditFilters, validAuditCsv } from '../lib/audit-tools';
 
 const origin = 'https://accesslobby.example.test';
@@ -121,4 +123,70 @@ test('revocation after the page, malformed MIME/CSV/metadata, oversized streams 
   }
   const fault = await handleAuditExport(request(), { getAccess: ready, api: async () => { throw new Error('private network details'); } });
   assert.equal(fault.status, 503); assert.equal((await fault.text()).includes('private network details'), false);
+});
+
+test('audit export refuses inconsistent or empty declared framing even when the CSV and count are valid', async () => {
+  const bytes = Buffer.byteLength(csv, 'utf8');
+  for (const declared of ['', '0', String(bytes - 1), String(bytes + 1)]) {
+    const response = await handleAuditExport(request(), {
+      getAccess: ready,
+      api: async () => csvResponse(csv, 1, { 'content-length': declared }),
+    });
+    assert.equal(response.status, 502, 'declared bytes: ' + JSON.stringify(declared));
+    assert.equal(response.headers.has('content-disposition'), false);
+    assert.equal((await response.text()).includes('change-ref'), false);
+  }
+});
+
+test('audit export checks UTF8 bytes while retaining complete declared and undeclared CSV streams', async () => {
+  const unicodeCsv = csv.replace('change-ref', 'review-café');
+  assert.notEqual(Buffer.byteLength(unicodeCsv, 'utf8'), unicodeCsv.length);
+  const complete: Record<string, string>[] = [{}, { 'content-length': String(Buffer.byteLength(unicodeCsv, 'utf8')) }];
+  for (const extra of complete) {
+    const response = await handleAuditExport(request(), { getAccess: ready,
+      api: async () => csvResponse(unicodeCsv, 1, extra) });
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), unicodeCsv);
+  }
+  const invalid = await handleAuditExport(request(), { getAccess: ready,
+    api: async () => csvResponse(unicodeCsv, 1, { 'content-length': String(unicodeCsv.length) }) });
+  assert.equal(invalid.status, 502);
+});
+
+test('native Fetch audit exports preserve gzip and br decoding while incomplete transport never downloads', async () => {
+  const unicodeCsv = csv.replace('change-ref', 'review-café');
+  const encoded = Buffer.from(unicodeCsv);
+  const server = createServer((incoming, outgoing) => {
+    const coding = incoming.url === '/gzip' ? 'gzip' : incoming.url === '/br' ? 'br' : null;
+    const body = coding === 'gzip' ? gzipSync(encoded) : coding === 'br' ? brotliCompressSync(encoded) : encoded;
+    outgoing.writeHead(200, { 'content-type': 'text/csv; charset=utf-8',
+      'content-length': String(body.length + (incoming.url === '/truncated' ? 1 : 0)),
+      ...(coding ? { 'content-encoding': coding } : {}), 'connection': 'close',
+      'x-accesslobby-export-count': '1', 'x-accesslobby-export-truncated': 'false' });
+    outgoing.end(body);
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject); server.listen(0, '127.0.0.1', resolve);
+  });
+  const address = server.address(); assert(address && typeof address !== 'string');
+  const url = 'http://127.0.0.1:' + address.port;
+  try {
+    for (const path of ['/identity', '/gzip', '/br']) {
+      const response = await handleAuditExport(request(), { getAccess: ready,
+        api: async () => fetch(url + path, { signal: AbortSignal.timeout(2000) }) });
+      assert.equal(response.status, 200, path);
+      assert.equal(await response.text(), unicodeCsv);
+      // The download is regenerated as identity bytes; encoded upstream
+      // headers must never be copied onto the decoded response.
+      assert.equal(response.headers.get('content-encoding'), null);
+    }
+    const truncated = await handleAuditExport(request(), { getAccess: ready,
+      api: async () => fetch(url + '/truncated', { signal: AbortSignal.timeout(2000) }) });
+    assert.equal(truncated.status, 502);
+    assert.equal(truncated.headers.has('content-disposition'), false);
+    assert.equal((await truncated.text()).includes('review-café'), false);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
 });

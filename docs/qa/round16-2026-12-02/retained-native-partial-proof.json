@@ -1,0 +1,252 @@
+{
+  "contract": "accesslobby.round16.retained-native-partial-proof.v1",
+  "run": 46903618462,
+  "head": "448d5abf73c82d1bd8f7dc9d745a903aa6e04888",
+  "executedMerge": "e3d58e4a9f89adf7b8dc8f0d6f37758b70b8ce95",
+  "verifiedCommonTree": "f6cd102ff21d6493b979e23d17cecd1bf4cc153a",
+  "overallRunAccepted": false,
+  "overallFailure": "operator-console429instead-of403",
+  "newRound16SourceQualified": false,
+  "hostQualified": false,
+  "productionReady": false,
+  "archives": [
+    {
+      "id": 15619146053,
+      "name": "accesslobby-private-iam-console",
+      "bytes": 1022,
+      "sha256": "1c07b7d8b93882d8814bb96a4ec646a2776c4cd8c190b7cd74f797a9dae6172c",
+      "members": [
+        "report.json"
+      ],
+      "reports": {
+        "report.json": {
+          "sha256": "22996fbc8c90e9abf72ac1a045809b2203f745528cfca617d641e228b5b8e891",
+          "bytes": 3023,
+          "keys": [
+            "contract",
+            "disposable",
+            "stagingQualified",
+            "productionQualified",
+            "startedAt",
+            "checks",
+            "passed",
+            "composeVersion",
+            "source",
+            "dirtyWorktree",
+            "lastPublicProbe",
+            "publicBoundaries",
+            "privateRuntimeBindings",
+            "privateHardening",
+            "lastPrivateProbe",
+            "privateResponses",
+            "privateWorkerIdentity",
+            "browserVersion",
+            "completedAt"
+          ]
+        }
+      },
+      "head": "448d5abf73c82d1bd8f7dc9d745a903aa6e04888"
+    },
+    {
+      "id": 15619200842,
+      "name": "accesslobby-private-iam-manager-source",
+      "bytes": 819,
+      "sha256": "b2641239339ce1bc20064a8704fb49636b69a4006b26f45243f2a0c8c9982295",
+      "members": [
+        "report.json"
+      ],
+      "reports": {
+        "report.json": {
+          "sha256": "35c41e9751960bd1edca5fff7fbd428e2c3e2dde097a1d9c67714b1f93e3db0f",
+          "bytes": 2121,
+          "keys": [
+            "checks",
+            "cleanup",
+            "completedAt",
+            "contract",
+            "disposable",
+            "passed",
+            "productionQualified",
+            "stagingQualified",
+            "syntheticManagerProcess"
+          ]
+        }
+      },
+      "head": "448d5abf73c82d1bd8f7dc9d745a903aa6e04888"
+    },
+    {
+      "id": 15618176718,
+      "name": "accesslobby-iam-human-recovery",
+      "bytes": 2352,
+      "sha256": "52f394f9b42d9df830492b51dd963f8c2d57135cf40977227fcdf67cdde90344",
+      "members": [
+        "report.json"
+      ],
+      "reports": {
+        "report.json": {
+          "sha256": "0fd66c69eb890273e2632280142c0046e1c78671598085352176aec78c7374a4",
+          "bytes": 30569,
+          "keys": [
+            "contract",
+            "disposable",
+            "scope",
+            "deployedMailProviderTested",
+            "protectedPilotRecoveryTested",
+            "stagingQualified",
+            "productionQualified",
+            "startedAt",
+            "checks",
+            "browserDiagnostics",
+            "callbackDiagnostics",
+            "passed",
+            "imageId",
+            "source",
+            "dirtyWorktree",
+            "engineVersion",
+            "smtpStarttlsRefusalEvidence",
+            "cleanup",
+            "finishedAt"
+          ]
+        }
+      },
+      "head": "448d5abf73c82d1bd8f7dc9d745a903aa6e04888"
+    },
+    {
+      "id": 15618017491,
+      "name": "accesslobby-iam-database-recovery",
+      "bytes": 2619,
+      "sha256": "f9259774e28f6fdb29417f0f08a34b2315f075dc1ca16ea79f4766686726e38c",
+      "members": [
+        "baseline.json",
+        "report.json"
+      ],
+      "reports": {
+        "baseline.json": {
+          "sha256": "83df5975b5871881575a007ba8a8bf73bee96b8f3656bc04d9d854f9ed9f8ad8",
+          "bytes": 436,
+          "keys": [
+            "contract",
+            "passed",
+            "reference",
+            "source",
+            "liveTested",
+            "imageId",
+            "platform",
+            "privateRegistryInputsRemoved"
+          ]
+        },
+        "report.json": {
+          "sha256": "d8e0cbca1cad13186b2eff4364fdcc37736fa30a8817a8d1e636d091be441f72",
+          "bytes": 7016,
+          "keys": [
+            "contract",
+            "scope",
+            "disposable",
+            "actualOffhostServiceTested",
+            "productionRecoveryTested",
+            "stagingQualified",
+            "productionQualified",
+            "actualLiveDatabaseUpgradeTested",
+            "startedAt",
+            "checks",
+            "engineReadbacks",
+            "passed",
+            "source",
+            "dirtyWorktree",
+            "iamImageId",
+            "engines",
+            "upgradeRequested",
+            "baselineImageId",
+            "postgresImageId",
+            "serverVersionNum",
+            "identityMigrations",
+            "apiMainSha256",
+            "nativeMonitoring",
+            "sourceQuiescedAt",
+            "storage",
+            "restoredAuthenticationAt",
+            "recoveryMeasurement",
+            "cleanup",
+            "completedAt"
+          ]
+        }
+      },
+      "head": "448d5abf73c82d1bd8f7dc9d745a903aa6e04888"
+    },
+    {
+      "id": 15617522120,
+      "name": "accesslobby-iam-privileged-mfa",
+      "bytes": 3026,
+      "sha256": "8568b3581bd4385c0b4051c8a884816895866d8bf9a2a35ea8fbbafeb4ce791f",
+      "members": [
+        "report.json"
+      ],
+      "reports": {
+        "report.json": {
+          "sha256": "a8ae557dbde138de344b9a229582631605e7ac8b88894b979a2ea03b4054cfbd",
+          "bytes": 39395,
+          "keys": [
+            "contract",
+            "disposable",
+            "scope",
+            "productionQualified",
+            "applicationApiPolicyTested",
+            "humanEnrollmentPerformed",
+            "independentProductionRecoveryTested",
+            "startedAt",
+            "checks",
+            "passed",
+            "signedTokenEvidence",
+            "refreshEvidence",
+            "browserDiagnostics",
+            "callbackDiagnostics",
+            "nativeConsoleAuthorityEvidence",
+            "imageId",
+            "source",
+            "dirtyWorktree",
+            "engineVersion",
+            "platformPolicyReadbackHash",
+            "iamConsoleNativeScopeFacts",
+            "nativeConsoleProfile",
+            "iamConsolePolicyReadbackHash",
+            "signedCallbackCount",
+            "api",
+            "cleanup",
+            "finishedAt"
+          ]
+        }
+      },
+      "head": "448d5abf73c82d1bd8f7dc9d745a903aa6e04888"
+    },
+    {
+      "id": 15618830429,
+      "name": "accesslobby-round15-account-pwa",
+      "bytes": 770,
+      "sha256": "186d165bac135d0f8fc6c5aeda550e7bbe406f97b851b794cf028a5e4b62e86f",
+      "members": [
+        "report.json",
+        "server.log"
+      ],
+      "reports": {
+        "report.json": {
+          "sha256": "58c8471bc86c0bc1479c834efdef156bb7b074925750db73b2b8de3c1792dc4d",
+          "bytes": 893,
+          "keys": [
+            "contract",
+            "productionNextRuntime",
+            "syntheticLoopbackDiscovery",
+            "browserFaultInjection",
+            "nativeIamQualified",
+            "installedDeviceQualified",
+            "liveChanges",
+            "startedAt",
+            "checks",
+            "passed",
+            "finishedAt"
+          ]
+        }
+      },
+      "head": "448d5abf73c82d1bd8f7dc9d745a903aa6e04888"
+    }
+  ]
+}

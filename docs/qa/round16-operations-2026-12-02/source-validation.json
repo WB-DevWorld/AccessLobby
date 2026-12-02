@@ -1,0 +1,32 @@
+{
+  "contract": "accesslobby.round16.operations-source-review.v1",
+  "baseline": "448d5abf73c82d1bd8f7dc9d745a903aa6e04888",
+  "reproducedClasses": [
+    "privileged_mfa_incomplete_or_ambiguous_native_http_body",
+    "ambiguous_protected_json_can_discard_smtp_acceptance_or_assert_backup_success"
+  ],
+  "legacyExpectedFailures": {
+    "nativeHttpFramingSubcases": 5,
+    "protectedJsonSubcases": 7
+  },
+  "validation": {
+    "operationsPasses": 124,
+    "privateIamPasses": 78,
+    "nativeMfaAssertionNodePasses": 8,
+    "skips": 0,
+    "pyCompile": true,
+    "diffCheck": true
+  },
+  "evidenceLogs": {
+    "red-private-mfa.log": "d5c838a7a54699afe55da0d2e6f7361fcc75eb284aaf2af4bf8d0c19df9b851e",
+    "red-complete-protected-json.log": "ad781884031c9936b42586a8d713b30bbc516d78987d478ed89bb98430b26ccd",
+    "green-operations.log": "b0a5eea0cd35efbfbcbb3c2cc658964a392853ea038e3c6cb438aa0f16247f4f",
+    "green-private-iam.log": "ade07df90ced3be0e09f3c475060fbd11e4e9fb02689a204922204f3460a66bb",
+    "green-native-mfa-assertions.log": "5fd0889c01956af519794fe23716c7c92f9f87581c0b275aab444ca0acfdb0b0"
+  },
+  "externalProviderConnected": false,
+  "realMailAttempted": false,
+  "hostStateChanged": false,
+  "exactHeadNativeCiQualified": false,
+  "productionReady": false
+}

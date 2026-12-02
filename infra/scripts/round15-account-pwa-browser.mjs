@@ -127,6 +127,43 @@ try {
       await context.close(); contexts.splice(contexts.indexOf(context), 1);
     });
   }
+  await check('browser clock rollback permits a fresh real worker check and restores throttling', async () => {
+    const context = await browser.newContext({ serviceWorkers: 'allow' });
+    contexts.push(context);
+    await context.addInitScript(() => {
+      const physicalNow = Date.now;
+      window.__round16ClockOffset = 0;
+      window.__round16WorkerUpdates = 0;
+      Date.now = () => physicalNow() + window.__round16ClockOffset;
+      const actualUpdate = ServiceWorkerRegistration.prototype.update;
+      ServiceWorkerRegistration.prototype.update = function (...args) {
+        window.__round16WorkerUpdates++;
+        return actualUpdate.apply(this, args);
+      };
+    });
+    const page = await context.newPage(), errors = [];
+    page.on('pageerror', error => errors.push(String(error)));
+    await page.goto(origin);
+    await page.waitForFunction(() => window.__round16WorkerUpdates >= 1, undefined, { timeout: 15000 });
+    const initial = await page.evaluate(() => window.__round16WorkerUpdates);
+    await page.evaluate(() => {
+      window.__round16ClockOffset = -86400000;
+      window.dispatchEvent(new Event('focus'));
+    });
+    await page.waitForFunction(count => window.__round16WorkerUpdates > count, initial, { timeout: 15000 });
+    const afterRollback = await page.evaluate(() => window.__round16WorkerUpdates);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    assert.equal(await page.evaluate(() => window.__round16WorkerUpdates), afterRollback,
+      'An ordinary immediate focus remains throttled after the fresh check');
+    await page.evaluate(() => {
+      window.__round16ClockOffset += 60000;
+      window.dispatchEvent(new Event('focus'));
+    });
+    await page.waitForFunction(count => window.__round16WorkerUpdates > count, afterRollback, { timeout: 15000 });
+    assert.equal((await context.cookies()).length, 0);
+    assert.deepEqual(errors, []);
+    await context.close(); contexts.splice(contexts.indexOf(context), 1);
+  });
   report.passed = true;
 } catch (error) {
   report.failure = String(error); console.error(error);
