@@ -1,3 +1,30 @@
+## Resolved image identity correction — new exact-source qualification pending
+
+F5 main f5c86cfbea3b36bca16be7e75dd076d540cfe9cb passed actual-main CI46957700440
+and real five-image vulnerability auditing, but publisher46962236809's following
+owned-container inspection failed. Two bounded diagnostics established that
+Docker29.4.2/containerd reports the configured top-level index as container.Image;
+the actual ImageManifestDescriptor matches each qualified child and linux/amd64.
+The original comparisons remain false. This source correction requires that
+resolved proof when accepting an index; bare-index/descriptor/source/pin/health/
+platform refusals and classic/child compatibility remain enforced. Failed positive
+comparisons are retained before cleanup. Application/runtime source, dependencies,
+Dockerfiles and pins are unchanged. No acceptance gate is waived.
+
+132 operations tests and32 Go-template cases pass, plus real-capture replay and
+independent refusal review. The fixed helper has not yet run in real Docker;
+new exact-head/main CI, publication and actual inspection are required. No
+installation or rollout is selected. [Proof](docs/qa/round16-main-2026-12-02/resolved-image-identity/README.md).
+
+Owner-forwarded local3bc6f89 confirms working private SSH-agent read-only access
+and packages1/2 matching pins at20:25UTC, preserving77fa beneath it. Both remain
+local/unpublished. API/web remain8f63578 and the host is freshly26.7.4; candidate
+helpers target26.8.2. Current compatibility, backup/isolated restore/rollback,
+human/monitoring/device acceptance remain open. Use canonical evidence
+2d50e7dc2f87e459fdb4650ed3bcd24cb5bd1c1f and its tracked Agent13 handoff; do not
+repeat the access question or earlier public-principal attempts. Production
+remainsNO_GO. Earlier source/evidence checkpoints below preserve dated history.
+
 ## Round16 actual-main fixture correction — exact successor qualification pending
 
 PR111 merged as `d4c361a5e39594f293c1c5ff0f996964772a7865` after all15 head

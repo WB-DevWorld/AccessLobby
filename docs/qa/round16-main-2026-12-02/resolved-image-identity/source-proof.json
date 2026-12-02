@@ -1,0 +1,72 @@
+{
+  "contract": "accesslobby.round16.resolved-image-identity-source-proof.v1",
+  "baseSource": "f5c86cfbea3b36bca16be7e75dd076d540cfe9cb",
+  "baseTree": "5e9b63caf8aa6677524bdd80a27b832dd16e888e",
+  "reviewedOperationFiles": {
+    "infra/operations/check_deployment_projection.go": {
+      "mode": "100644",
+      "bytes": 7742,
+      "sha256": "cc207480d5f589c30498ad3ccc05d707433431779b85e2830eeb29f6cb1888d2"
+    },
+    "infra/operations/ci_deployment_inspection.py": {
+      "mode": "100644",
+      "bytes": 17055,
+      "sha256": "60f2192be0cf899c5e1908c250099b3c2872446e7a3393ec2b851d4b99274bb4"
+    },
+    "infra/operations/inspect_deployment.py": {
+      "mode": "100644",
+      "bytes": 19528,
+      "sha256": "857a610ce654927105085d5a8fd6eab2fe482e482721f42be0b578e2883a0b64"
+    },
+    "infra/operations/test_ci_deployment_inspection.py": {
+      "mode": "100644",
+      "bytes": 10986,
+      "sha256": "351c92b000a44897915ff1c120cc842da18fb40fdcc1adbcdd7a22552ddb7973"
+    },
+    "infra/operations/test_inspect_deployment.py": {
+      "mode": "100644",
+      "bytes": 24291,
+      "sha256": "5eb81090465cca3bd0ca1e13376562cad53e100919399b19c10e101fe6502ab1"
+    }
+  },
+  "operationPatch": {
+    "algorithm": "SHA-256",
+    "sha256": "dad111b2a0043ca38f38a268bd9c81b7db26d26cf79d1ae179ab92ecbd7ad649",
+    "bytes": 26901
+  },
+  "originalF5Publisher": {
+    "run": 46962236809,
+    "publishedVulnerabilityAuditPassed": true,
+    "followingDeploymentInspectionPassed": false,
+    "failureRetained": true
+  },
+  "actualDiagnostic": {
+    "runId": 46967405258,
+    "jobId": 143772144227,
+    "artifactId": 15654191228,
+    "diagnosticSource": "df657fc0782c41a8583ca19946decc79574ef8a3",
+    "archiveSha256": "46214c7ea7bd56e53627e591615daeb6158374ea681cad6675f25ab4f099e7f0",
+    "reportSha256": "450da7d311a76e71b451b9d24d31df98ec1da4e791a052f70ec8511df2b6a799",
+    "independentReviewSha256": "c910fe68fc28c00f199cd43cee0b6c28cbb10616a04e3b204ef3a2e30db87c64",
+    "actualResolvedChildrenAndPlatformsMatched": 5
+  },
+  "verification": {
+    "wholeOperationsPythonTests": 132,
+    "focusedPythonTests": 33,
+    "strictGoTemplateCases": 32,
+    "goVersion": "go1.27.4",
+    "actualCapturedOriginalFailedRoles": 5,
+    "capturedCorrectedMatchedRoles": 5,
+    "authorNegativeReplays": 20,
+    "independentNegativeReplays": 48,
+    "olderIdentityModelsPreserved": 2
+  },
+  "capturedDataReplayOnly": true,
+  "fixedHelperExecutedInRealDocker": false,
+  "newExactHeadCI": "PENDING",
+  "newMainPublicationAndActualInspection": "PENDING",
+  "installationSelected": false,
+  "hostRolloutAccepted": false,
+  "liveChanges": false,
+  "productionReady": false
+}

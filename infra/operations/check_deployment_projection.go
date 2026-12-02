@@ -89,7 +89,7 @@ func main() {
 			if !refused {
 				passed = passed && decoded["health"] == expected
 				if !control {
-					passed = passed && len(decoded) == 9 && decoded["id"] == value["Id"] && decoded["state"] == "running"
+					passed = passed && len(decoded) == 12 && decoded["id"] == value["Id"] && decoded["state"] == "running"
 				}
 			}
 			results = append(results, result{name, passed, refused})
@@ -104,6 +104,45 @@ func main() {
 		}
 		_, refused := execute(actual, value)
 		results = append(results, result{"actual-" + name, refused, refused})
+	}
+	// Actual Docker29.4.2 containerd projection, run46967405258 artifact15654191228.
+	// The index in Image alone is insufficient; retain its resolved OCI child.
+	root := "sha256:e06d9734bcb38145d48a2cf4054ed6b7b6992b50eed9b72fb79e84c7a2a4218d"
+	child := "sha256:90204d49f9f53877320d33e01ffd03294e8c6621d8d67cdd63ca73a4d96537b9"
+	for _, name := range []string{"omitted", "null", "actual-containerd-child", "no-platform", "wrong-child", "wrong-platform", "wrong-case"} {
+		value := fixture()
+		value["Image"] = root
+		var digest, platformOS, architecture any
+		if name == "null" {
+			value["ImageManifestDescriptor"] = nil
+		} else if name != "omitted" {
+			digest = child
+			platformOS, architecture = "linux", "amd64"
+			descriptor := map[string]any{"digest": child, "platform": map[string]any{"os": "linux", "architecture": "amd64"},
+				"annotations": map[string]any{"private": "unexported-descriptor-annotation"}}
+			switch name {
+			case "no-platform":
+				delete(descriptor, "platform")
+				platformOS, architecture = nil, nil
+			case "wrong-child":
+				digest = "sha256:" + strings.Repeat("0", 64)
+				descriptor["digest"] = digest
+			case "wrong-platform":
+				architecture = "arm64"
+				descriptor["platform"].(map[string]any)["architecture"] = architecture
+			case "wrong-case":
+				descriptor = map[string]any{"Digest": child, "Platform": map[string]any{"OS": "linux", "Architecture": "amd64"}}
+				digest, platformOS, architecture = nil, nil, nil
+			}
+			value["ImageManifestDescriptor"] = descriptor
+		}
+		raw, refused := rendered(actual, value)
+		var decoded map[string]any
+		passed := !refused && json.Unmarshal(raw, &decoded) == nil
+		passed = passed && len(decoded) == 12 && decoded["imageId"] == root && decoded["manifestDigest"] == digest &&
+			decoded["manifestOs"] == platformOS && decoded["manifestArchitecture"] == architecture &&
+			!bytes.Contains(raw, []byte("unexported-descriptor-annotation"))
+		results = append(results, result{"actual-manifest-" + name, passed, refused})
 	}
 	source := strings.Repeat("a", 40)
 	sourceFormat := os.Args[2]
@@ -143,7 +182,7 @@ func main() {
 	raw, failed := rendered(legacySource, value)
 	legacyFramingReproduced := !failed && string(raw) == "GIT_SHA="+source+"\n\n"
 	results = append(results, result{"legacy-source-double-newline-control", legacyFramingReproduced, !wirePattern.Match(raw)})
-	passed := len(results) == 25
+	passed := len(results) == 32
 	for _, row := range results {
 		passed = passed && row.Passed
 	}

@@ -210,11 +210,13 @@ def execute(source, audit_path, output):
                     'durable_pins': str(pins), 'output': str(work / 'positive.json')}
             phase = 'positive-comparison'
             positive = inspection.inspect(plan)
+            # Retain the sanitized comparison even when the assertion below
+            # fails; private inputs and owned containers are still cleaned up.
+            report['positive'] = positive
             if (positive['passed'] is not True or positive['configBytesReadBack'] is not False
                     or any(row['candidateRuntimeIdentityMatched'] is not True for row in positive['components'])):
                 raise OpsError('actual_positive_comparison_failed')
             report['positiveComparisonPassed'] = True
-            report['positive'] = positive
             pin_value['sources']['web'] = '0' * 40
             pins.unlink(); write(pins, pin_value); plan['output'] = str(work / 'durable-drift.json')
             phase = 'durable-drift-comparison'
