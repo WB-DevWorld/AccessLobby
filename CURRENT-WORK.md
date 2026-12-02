@@ -1,3 +1,7 @@
+## Exact-head image audit for PR111 — 2 December 2026
+
+Head `a92b42e9b16d4b47a8ad3b90b1fa773d6ed090b0`. CI run `46916600620` failed in verify job `143586192350` at the immutable local image audit, reason `high_critical_vulnerability`. API, web, IAM gateway and reference consumer each contain CVE-2026-140044 in BusyBox `1.37.0-r31` and CVE-2026-107494 in `libcrypto3`/`libssl3` `3.5.9-r2`. The IAM image had no high finding. Earlier verify steps, including the operator console, completed; WordPress run `46916599831` and theme run `46916599894` passed. No image was published and nothing was installed. The four runtime Dockerfiles now pin the downloaded Alpine v3.24 rebuilds `libcrypto3`/`libssl3` `3.5.10-r0` and `busybox`/`busybox-binsh`/`ssl_client` `1.37.0-r32`. That pin is not a qualified image. Production remains NO-GO.
+
 ## Round16 source delivery — explicit log fingerprints, successor branch
 
 The current candidate is published from `feat/readiness-round16-20261202`.
