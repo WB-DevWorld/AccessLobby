@@ -1,0 +1,11 @@
+{
+  "contract": "accesslobby.published-historical-inventory-read.v1",
+  "publishedCommit": "2d50e7dc2f87e459fdb4650ed3bcd24cb5bd1c1f",
+  "publishedTree": "337d0a6127fb65d2a780372a47d20952916979cc",
+  "path": "docs/releases/round13-operator-tools-2026-12-01.json",
+  "bytes": 17450,
+  "sha256": "a3ac09af813dbfef71428d44dc90dfc0d650491547347b0e0a83733d60e7c307",
+  "gitBlobSha1": "43c6968a2820be15b76c65555dfc8989d249142a",
+  "source": "COORDINATOR_AUTHORIZED_CONNECTOR_READ_OF_SINGLE_PUBLIC_FILE",
+  "agentNetworkUsed": false
+}

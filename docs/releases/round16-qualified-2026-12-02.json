@@ -1,0 +1,75 @@
+{
+  "apiMetadata": {
+    "bytes": 151503,
+    "path": "docs/qa/round16-2026-12-02/corrected-main-original-api-metadata.json",
+    "sha256": "1a85fea72a1bca00f3f688072788656c40d57098b19970b83f089f12250a6738"
+  },
+  "applicationReleaseSelected": false,
+  "contract": "accesslobby.round16-qualified-packet.v1",
+  "head": "d8e44e9cb04d4e5cd9e250044850f64a29195483",
+  "hostRolloutAccepted": false,
+  "liveChanges": false,
+  "operationsReady": false,
+  "operatorToolsSelectedForInstallation": false,
+  "pr": 115,
+  "productionPromoted": false,
+  "productionReady": false,
+  "proof": {
+    "bytes": 28450,
+    "path": "docs/qa/round16-2026-12-02/corrected-main-main-publication-verification.json",
+    "sha256": "e18a1b445c58e4d0573726b8b223a528f786108a1be6d447d8673f252ba91990"
+  },
+  "published": {
+    "api": "ghcr.io/wb-devworld/accesslobby-api@sha256:32bfaa3a919ff375f3fe2fd9d59dc3c5af4ac566010f54a8224123e0d7bc74b4",
+    "iam": "ghcr.io/wb-devworld/accesslobby-iam@sha256:81c4766d37cc7af54cd2418845e846e3b49c297338455a4a7cca4fde3bc698eb",
+    "iam-gateway": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:24930b1835ed1d36ade150da0a651caa83f97697a40098e6bcd4c4ed55b24629",
+    "reference-consumer": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:7b6a996d6d587377102471d370efccb71d162b60c12087b4702c43bfeed8a8d1",
+    "web": "ghcr.io/wb-devworld/accesslobby-web@sha256:0686835be767dbc1eb521127872254d7f4293f45e20d6b45e4c7fef5840f73c0"
+  },
+  "publisherUpstreams": {
+    "app": {
+      "attempt": 1,
+      "id": 46974945375
+    },
+    "iam": {
+      "attempt": 1,
+      "id": 46974945403
+    }
+  },
+  "runs": {
+    "app": {
+      "attempt": 1,
+      "id": 46978640630
+    },
+    "ci": {
+      "attempt": 1,
+      "id": 46974945375
+    },
+    "iam": {
+      "attempt": 1,
+      "id": 46976257049
+    },
+    "theme": {
+      "attempt": 1,
+      "id": 46974945403
+    },
+    "wordpress": {
+      "attempt": 1,
+      "id": 46942544015
+    }
+  },
+  "selection": {
+    "bytes": 730,
+    "path": "docs/qa/round16-2026-12-02/readers/corrected-main-selection.json",
+    "sha256": "dcfc74ca6c42174b5752d7323f34515872c663fe877c4d13378939aaa54e475d"
+  },
+  "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+  "stagingAccepted": false,
+  "status": "SOURCE_AND_PUBLISHED_ARTIFACT_QUALIFIED_HOST_ACCEPTANCE_PENDING",
+  "tools": {
+    "bytes": 202212,
+    "path": "docs/releases/round16-operator-tools-2026-12-02.json",
+    "sha256": "56a36af6e3fa9a98e9b7e1e75f8b4ec6da89a49a6a55486e101afc6bdaa318c9"
+  },
+  "tree": "efd835e37d0cf9a19c384f99f674cef321654752"
+}

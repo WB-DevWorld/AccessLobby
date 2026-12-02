@@ -1,0 +1,382 @@
+{
+  "contract": "accesslobby.corrected-main-native-artifact-validation.v1",
+  "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+  "tree": "efd835e37d0cf9a19c384f99f674cef321654752",
+  "runId": 46974945375,
+  "status": "NATIVE_PRODUCING_JOBS_AND_REPORTS_VERIFIED",
+  "nativeComponentArtifactsPassed": true,
+  "records": [
+    {
+      "artifactId": 15658162880,
+      "name": "accesslobby-iam-human-recovery",
+      "archivePath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-human-recovery/archive.zip",
+      "metadataPath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-human-recovery/metadata.json",
+      "archiveBytes": 2349,
+      "archiveSha256": "bbe40acba5c78e576685bb5db7432f6ff2902ea1c60e7c0702c9afd824ee485e",
+      "members": {
+        "report.json": {
+          "bytes": 30568,
+          "sha256": "434926d42ce8d74ccb1d190d955599c41afaf0fc9b6ee2b9705993e3e74eccdc"
+        }
+      },
+      "jobId": 143799696031,
+      "producerCompletedSuccessfully": true,
+      "producerStartAndArtifactTimeJoined": true,
+      "producerCompletionTimeJoined": true
+    },
+    {
+      "artifactId": 15658068019,
+      "name": "accesslobby-iam-source-build-private",
+      "archivePath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-source-build-private/archive.zip",
+      "metadataPath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-source-build-private/metadata.json",
+      "archiveBytes": 197572,
+      "archiveSha256": "6729e853f4d2c69cafeeb7e4843ecf25507c7d796eb2354a93abc43dc0b6740b",
+      "members": {
+        "baseline-dependency-trees.log": {
+          "bytes": 36795,
+          "sha256": "845116f369a514bcf96aa95717c493e6fa3a79dcc27239041c98bb4b8493eb8e"
+        },
+        "baseline-deployment-dependencies.txt": {
+          "bytes": 891,
+          "sha256": "6fef252a3f5a9824e66d6efd67b61d6078a35345e9f343d1a57e7a3a82266ea4"
+        },
+        "baseline-deployment-effective-pom.log": {
+          "bytes": 798,
+          "sha256": "46441dad22819b3aba99d9eaf4870849ebf996a56b2e6f4e7e887bbcf768a124"
+        },
+        "baseline-deployment-effective-pom.xml": {
+          "bytes": 501218,
+          "sha256": "37b4c51acc6823b3e2616a4d9e768270b1b15fffaf471091953502971bfcddf7"
+        },
+        "baseline-runtime-dependencies.txt": {
+          "bytes": 493,
+          "sha256": "dbe8c49c8acc040b0b5a1a5065cd5c443aee57a097f7ffce2ce0658a29131979"
+        },
+        "baseline-runtime-effective-pom.log": {
+          "bytes": 784,
+          "sha256": "f729bb38bdc237ee21df80563485791c8fc055cba01e44babab101621e57fe4a"
+        },
+        "baseline-runtime-effective-pom.xml": {
+          "bytes": 520918,
+          "sha256": "edab66ef8553ecd9547fb8e886f842df08a7a68a3bdafc95934975ccd4f834c4"
+        },
+        "extract-source.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "patched-dependency-trees.log": {
+          "bytes": 36747,
+          "sha256": "698247d8ce0b8c81d6baf1daf0c2a0e2cb11d32b2f89a87950c1d955fe7298c2"
+        },
+        "patched-deployment-dependencies.txt": {
+          "bytes": 891,
+          "sha256": "743810c24b0bac84a19495faec8a85f4408a640965f8ed3cfb4e005ad33d719d"
+        },
+        "patched-deployment-effective-pom.log": {
+          "bytes": 797,
+          "sha256": "405f929de9a191fa57ff273d7a3863319a3f1fa2f56bfc3c6b7f586bf7067fd5"
+        },
+        "patched-deployment-effective-pom.xml": {
+          "bytes": 501218,
+          "sha256": "3519fa157171735a983f42caf7392e04a3846287bfa4c337a98e21de99b118fb"
+        },
+        "patched-runtime-dependencies.txt": {
+          "bytes": 493,
+          "sha256": "66ae25c110a1d0ba1157d73195d366acc62abd86c10f68ecdd934b9e61f964b3"
+        },
+        "patched-runtime-effective-pom.xml": {
+          "bytes": 520918,
+          "sha256": "1b2530c82915cca8d31fa8555c90f9ddcad9845b1f49f9f3afe25bd1777a299f"
+        },
+        "server-build-tests-enabled.log": {
+          "bytes": 562757,
+          "sha256": "decf5ff3314f973854c42a1d8b76c2a9d4d4fe300bf790b3314eaa5e8f47f271"
+        },
+        "patched-runtime-effective-pom.log": {
+          "bytes": 782,
+          "sha256": "be91b796069d1138607ba40fe4592f8ca5b0a0609e6afa03b3c7465f2482dc4d"
+        },
+        "source-build.properties": {
+          "bytes": 3499,
+          "sha256": "a673816ee66487780ef23fd8df408b803146074b1148ebcb725e3ca483531ef2"
+        },
+        "upstream-extensions.xml": {
+          "bytes": 980,
+          "sha256": "efcae43ba803e0472761209a166d0eb50e6042a1fe3ee928ed592d6d2fd8b3f2"
+        },
+        "upstream-root-pom.xml": {
+          "bytes": 83840,
+          "sha256": "c547dbbab3c84dd12747b98f04241879d1bbc36a2ea8f76b8369ab6e5f3e00ef"
+        },
+        "wrapper-version.log": {
+          "bytes": 349,
+          "sha256": "9145151173da68d3c8efadd8f260904a35f63d302b5f7364bc719b9c1c7b4a78"
+        }
+      },
+      "jobId": 143799695502,
+      "producerCompletedSuccessfully": true,
+      "producerStartAndArtifactTimeJoined": true,
+      "producerCompletionTimeJoined": true
+    },
+    {
+      "artifactId": 15657962817,
+      "name": "accesslobby-iam-smtp-tls",
+      "archivePath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-smtp-tls/archive.zip",
+      "metadataPath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-smtp-tls/metadata.json",
+      "archiveBytes": 1036,
+      "archiveSha256": "0aefe87b8edc10e0e0b3bed7d9e313751a380602097e5cf68595fba7cfcfcd1f",
+      "members": {
+        "report.json": {
+          "bytes": 2831,
+          "sha256": "533f9e42ac0712bd45a5e9da299d804d9c1b26e70ff65dcb42427be9ae5b5473"
+        }
+      },
+      "jobId": 143799696031,
+      "producerCompletedSuccessfully": true,
+      "producerStartAndArtifactTimeJoined": true,
+      "producerCompletionTimeJoined": true
+    },
+    {
+      "artifactId": 15657927731,
+      "name": "accesslobby-iam-source-build-native",
+      "archivePath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-source-build-native/archive.zip",
+      "metadataPath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-source-build-native/metadata.json",
+      "archiveBytes": 197653,
+      "archiveSha256": "309271f66ed1712b65c3ceabad527cf9659feb6b9294a29dbe8a95f44495096d",
+      "members": {
+        "baseline-dependency-trees.log": {
+          "bytes": 36795,
+          "sha256": "ab6ab592e0c9c7364b4424924932e46d5161176797932ca5871bcea380acbd18"
+        },
+        "baseline-deployment-dependencies.txt": {
+          "bytes": 891,
+          "sha256": "6fef252a3f5a9824e66d6efd67b61d6078a35345e9f343d1a57e7a3a82266ea4"
+        },
+        "baseline-deployment-effective-pom.log": {
+          "bytes": 798,
+          "sha256": "6f2671ac596f4600404dc6468ea784935ad845b6ac6dc0d60b46c3f8c00ce78b"
+        },
+        "baseline-deployment-effective-pom.xml": {
+          "bytes": 501218,
+          "sha256": "37b4c51acc6823b3e2616a4d9e768270b1b15fffaf471091953502971bfcddf7"
+        },
+        "baseline-runtime-dependencies.txt": {
+          "bytes": 493,
+          "sha256": "dbe8c49c8acc040b0b5a1a5065cd5c443aee57a097f7ffce2ce0658a29131979"
+        },
+        "baseline-runtime-effective-pom.log": {
+          "bytes": 784,
+          "sha256": "b5504414fc5e5c2ae9d729a93c3abc97c5731fa702f99431ce2b5bb4d6efa93a"
+        },
+        "baseline-runtime-effective-pom.xml": {
+          "bytes": 520918,
+          "sha256": "edab66ef8553ecd9547fb8e886f842df08a7a68a3bdafc95934975ccd4f834c4"
+        },
+        "extract-source.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "patched-dependency-trees.log": {
+          "bytes": 36747,
+          "sha256": "f60e223f5482b966d3c99b33f6bb9e9b70d02249f29a93294bb9c7a4b86ddb67"
+        },
+        "patched-deployment-dependencies.txt": {
+          "bytes": 891,
+          "sha256": "743810c24b0bac84a19495faec8a85f4408a640965f8ed3cfb4e005ad33d719d"
+        },
+        "patched-deployment-effective-pom.log": {
+          "bytes": 797,
+          "sha256": "4777cec4a52cf14c150902d41c7b2a01c3caba4ae4ac9276d2f9ddbb0ab59fa3"
+        },
+        "patched-deployment-effective-pom.xml": {
+          "bytes": 501218,
+          "sha256": "3519fa157171735a983f42caf7392e04a3846287bfa4c337a98e21de99b118fb"
+        },
+        "patched-runtime-dependencies.txt": {
+          "bytes": 493,
+          "sha256": "66ae25c110a1d0ba1157d73195d366acc62abd86c10f68ecdd934b9e61f964b3"
+        },
+        "patched-runtime-effective-pom.log": {
+          "bytes": 782,
+          "sha256": "66ad1783001896fcc02bffb3d9fba2d3ea503da5f8da25069dedac85c1062575"
+        },
+        "patched-runtime-effective-pom.xml": {
+          "bytes": 520918,
+          "sha256": "1b2530c82915cca8d31fa8555c90f9ddcad9845b1f49f9f3afe25bd1777a299f"
+        },
+        "server-build-tests-enabled.log": {
+          "bytes": 563105,
+          "sha256": "5126b987924a895f298476847c6824fa3867d938a4a45a64153eb76edabe7c44"
+        },
+        "source-build.properties": {
+          "bytes": 3499,
+          "sha256": "1b7121274457ccdb402fc9c41ab694d8fae87b232a971d0ede1065f4bd0d76aa"
+        },
+        "upstream-extensions.xml": {
+          "bytes": 980,
+          "sha256": "efcae43ba803e0472761209a166d0eb50e6042a1fe3ee928ed592d6d2fd8b3f2"
+        },
+        "upstream-root-pom.xml": {
+          "bytes": 83840,
+          "sha256": "c547dbbab3c84dd12747b98f04241879d1bbc36a2ea8f76b8369ab6e5f3e00ef"
+        },
+        "wrapper-version.log": {
+          "bytes": 349,
+          "sha256": "9145151173da68d3c8efadd8f260904a35f63d302b5f7364bc719b9c1c7b4a78"
+        }
+      },
+      "jobId": 143799696031,
+      "producerCompletedSuccessfully": true,
+      "producerStartAndArtifactTimeJoined": true,
+      "producerCompletionTimeJoined": true
+    },
+    {
+      "artifactId": 15657837239,
+      "name": "accesslobby-iam-inputs-private-iam-console",
+      "archivePath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-inputs-private-iam-console/archive.zip",
+      "metadataPath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-inputs-private-iam-console/metadata.json",
+      "archiveBytes": 13924,
+      "archiveSha256": "b3b82268357f41e11e51e4ab98e4b995dd2498ad70986e60115b6e8a7e24ddfd",
+      "members": {
+        "accesslobby-iam-source-input-manifest.json": {
+          "bytes": 70243,
+          "sha256": "a38576d27e56d8ccf142b52a24db6e77bee9ab2bb4f177fd71a6ea2014eba1ba"
+        }
+      },
+      "jobId": 143799695502,
+      "producerCompletedSuccessfully": true,
+      "producerStartAndArtifactTimeJoined": true,
+      "producerCompletionTimeJoined": true
+    },
+    {
+      "artifactId": 15656808778,
+      "name": "accesslobby-private-iam-console",
+      "archivePath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-private-iam-console/archive.zip",
+      "metadataPath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-private-iam-console/metadata.json",
+      "archiveBytes": 1021,
+      "archiveSha256": "da974ec40f6bcc6bb7178c9b4f817ff25279695741ab4e11356014fa680db7d9",
+      "members": {
+        "report.json": {
+          "bytes": 3023,
+          "sha256": "a0c215518ba8c2d18baa7041015371570a7add538adf2806a4b0b846528b0c3b"
+        }
+      },
+      "jobId": 143799695502,
+      "producerCompletedSuccessfully": true,
+      "producerStartAndArtifactTimeJoined": true,
+      "producerCompletionTimeJoined": true
+    },
+    {
+      "artifactId": 15655997600,
+      "name": "accesslobby-iam-inputs-iam-smoke",
+      "archivePath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-inputs-iam-smoke/archive.zip",
+      "metadataPath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-inputs-iam-smoke/metadata.json",
+      "archiveBytes": 13924,
+      "archiveSha256": "2fcbb856aa6dac0cda23f329bd47e34cb02f97cee2ea144585706b6872ff2456",
+      "members": {
+        "accesslobby-iam-source-input-manifest.json": {
+          "bytes": 70243,
+          "sha256": "a38576d27e56d8ccf142b52a24db6e77bee9ab2bb4f177fd71a6ea2014eba1ba"
+        }
+      },
+      "jobId": 143799696031,
+      "producerCompletedSuccessfully": true,
+      "producerStartAndArtifactTimeJoined": true,
+      "producerCompletionTimeJoined": true
+    },
+    {
+      "artifactId": 15656513689,
+      "name": "accesslobby-iam-database-recovery",
+      "archivePath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-database-recovery/archive.zip",
+      "metadataPath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-database-recovery/metadata.json",
+      "archiveBytes": 2619,
+      "archiveSha256": "fec6f5dc7b09aacad48a355745c97e0f92eba0264e5365355a28d06f95082847",
+      "members": {
+        "baseline.json": {
+          "bytes": 436,
+          "sha256": "87028f2a189cdf33149b55145485343ef5fc9ec46d84b0deed6f74bd9dffb2ae"
+        },
+        "report.json": {
+          "bytes": 7016,
+          "sha256": "4610e216d7e9e20e3ace55b7bc346201fc52f17f065bacf9d01f7b3781c56e20"
+        }
+      },
+      "jobId": 143799696031,
+      "producerCompletedSuccessfully": true,
+      "producerStartAndArtifactTimeJoined": true,
+      "producerCompletionTimeJoined": true
+    },
+    {
+      "artifactId": 15656113916,
+      "name": "accesslobby-iam-privileged-mfa",
+      "archivePath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-privileged-mfa/archive.zip",
+      "metadataPath": "/workspace/scratch/8c5c3668458c/working/r16-corrected-main-proof/native/accesslobby-iam-privileged-mfa/metadata.json",
+      "archiveBytes": 3025,
+      "archiveSha256": "738a3f36296d1401a05d64c98427734b89f21d859c34f0d7ffb7dad444d0f285",
+      "members": {
+        "report.json": {
+          "bytes": 39395,
+          "sha256": "29def39e5b6a1a624a3f93a4e8bc1f04b1043220324330f5075f7b03fe7c3649"
+        }
+      },
+      "jobId": 143799696031,
+      "producerCompletedSuccessfully": true,
+      "producerStartAndArtifactTimeJoined": true,
+      "producerCompletionTimeJoined": true
+    }
+  ],
+  "missingArtifacts": [],
+  "incompleteProducingJobs": [],
+  "canonicalReaderSha256": "23d5d64d220133b02c5ebba6fe219653b38c224ef66e39ef981d410ab4849278",
+  "canonicalPairedReaderMode": "ARCHIVE_PROVENANCE_REQUIRED",
+  "canonicalPairedReaderPassed": true,
+  "canonicalConsoleStatementSubsetPassed": true,
+  "canonicalConsoleStatementSubsetSha256": "60cedd8143ce07adb8ded9301cd66fa31839afdeccde6853125a658ef91fa040",
+  "privateConsolePositiveChecks": 16,
+  "privateConsoleRealmAndClientCreated": false,
+  "supplemental": {
+    "accesslobby-iam-privileged-mfa": {
+      "passed": true,
+      "reportSha256": "29def39e5b6a1a624a3f93a4e8bc1f04b1043220324330f5075f7b03fe7c3649",
+      "reportBytes": 39395,
+      "nativeChecks": 14,
+      "compiledApiChecks": 9,
+      "signedCallbacks": 16,
+      "apiMainSha256": "c0fa435a6907566e6fcb7a02cd322a0711f74ef39ac3e1b79807753c155971d4",
+      "cutoffCliSha256": "56399121d10ff3a237b3bfb04fc618431eaa4cad55cc7c77bb624c7419d9ed35",
+      "nativeLightweightProfilePreserved": true
+    },
+    "accesslobby-iam-human-recovery": {
+      "passed": true,
+      "reportSha256": "434926d42ce8d74ccb1d190d955599c41afaf0fc9b6ee2b9705993e3e74eccdc",
+      "reportBytes": 30568,
+      "nativeChecks": 14,
+      "starttlsDowngradeRefusedBeforeAuthentication": true,
+      "actualProviderAccepted": false,
+      "pilotHumanRecoveryAccepted": false
+    },
+    "accesslobby-iam-smtp-tls": {
+      "passed": true,
+      "reportSha256": "533f9e42ac0712bd45a5e9da299d804d9c1b26e70ff65dcb42427be9ae5b5473",
+      "reportBytes": 2831,
+      "nativeChecks": 7,
+      "actualCertificateCases": 3,
+      "rejectedCertificatesPreventAuthenticationAndMail": true,
+      "fixtureCaOnly": true,
+      "actualProviderAccepted": false,
+      "actualMailboxAccepted": false
+    }
+  },
+  "inputBuildValidationSha256": "432702f284af09839517b9ab3e6a11ef68dd5fd9f6cde15e524bb8c98771866e",
+  "wholeCiConclusion": null,
+  "wholeCiPassed": false,
+  "completedAt": "2026-12-02T21:48:26Z",
+  "firstMeasuredEvidenceWriteAt": "2026-12-02T21:48:03Z",
+  "idleWaitingPerformed": false,
+  "activeStartBeforeFirstEvidenceWriteIndependentlyMeasured": false,
+  "sourceOrCanonicalOrClockEdited": false,
+  "liveChanges": false,
+  "hostAcceptance": false,
+  "applicationReleaseSelected": false,
+  "productionReady": false
+}

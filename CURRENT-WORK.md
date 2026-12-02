@@ -1,4 +1,48 @@
-## Current protected baseline and F5 inspection hold — 2 December 2026
+## Current qualified source and artifacts — 2 December 2026
+
+PR115/main `b3e6ac1b03f130a8701e689464a87805925e5ffd`, tree
+`efd835e37d0cf9a19c384f99f674cef321654752`, matches reviewed headd8e44e9.
+Actual-main CI46974945375 (three jobs), theme46974945403, IAMpublisher46976257049
+and application publisher46978640630 all pass. Both five-image audits pass all16
+source inputs with complete coverage, zero unknown/HIGH/CRITICAL and53MEDIUM/6LOW
+retained. The corrected real inert-container inspection passes all five exact
+resolved linux/amd64 manifest bindings and all six controls; cleanup passes.
+
+Current source/artifact authority: docs/releases/round16-qualified-2026-12-02.json.
+Twelve original archive roles and nine reader outputs are bound to actual run,
+attempt, job, repository, source, times and bytes. Eleven are genuinelyB3; the
+WordPress archive preserves original D4 provenance with all50 packaged files and
+six complete component trees unchanged. An additional seven archives corroborate
+the selected roles;19 original unique archives were read. The exact inventory
+binds75 primary/158 unique files and five complete support trees (110 files).
+Installation remainsNOT_SELECTED; no tool, image, timer, plugin or migration is
+automatically installed by this qualification.
+
+Private SSH-agent access and packages1/2 readback are received in attributed
+local3bc6f89, preserving77fa; neither local commit is pushed. At20:25UTC API/web
+were8f63578 and engine26.7.4, with OPERATOR_MFA_REQUIRED absent. Current26.8.2
+helpers require a fresh baseline and deliberate compatible selection, current
+two-store backups, current-provider isolated restore and rollback before an
+engine transition. The partial20:22:44 search failure and following pin-read
+success remain separate. The historical public-principal denials are not the
+current private access state; do not repeat them or re-ask for a key.
+
+Cursor13: docs/production-readiness/cursor-agent-13-round16-2026-12-02.md.
+Accepted activation9057fab6-36be-4ece-a58b-85fd8666f72b remains once; callback502
+and absent local account remain unresolved. Source/artifact proof does not pass
+host journeys, private human IAM/MFA/recovery, current-provider restore, real
+monitoring, WordPress estate or physical-device acceptance. Production remainsNO_GO.
+
+Closed shared checkpoint 2026-12-02T22:10:20Z: 90981 active seconds,
+168219 remaining. Clock/verdict are paired. Cursor900/420/450/new420
+intervals remain imported once; overlap counts once and unattended waits are
+excluded. No host, IAM, WordPress, mail, provider or backup state was changed.
+
+The historical96+44+24 refusal controls remain intact; the new qualified packet
+adds56 controls. Earlier dated failures and frozen selected runtime/R13 contracts
+remain unchanged. Earlier entries below are retained history.
+
+## Historical protected baseline and F5 inspection hold — 2 December 2026
 
 Owner-forwarded local3bc6f890b90531a81e211cea801b697a6d7a8a2c confirms authenticated
 read-only private SSH-agent access and matching durable/running pins at20:25UTC.

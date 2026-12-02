@@ -3821,6 +3821,40 @@
       "realMailOrProviderChanged": false,
       "productionReady": false,
       "production": "NO_GO"
+    },
+    "latestRound16Qualified": {
+      "applicationReleaseSelected": false,
+      "head": "d8e44e9cb04d4e5cd9e250044850f64a29195483",
+      "hostRolloutAccepted": false,
+      "independentlyVerifiedArchiveCount": 12,
+      "liveChanges": false,
+      "manifest": "docs/releases/round16-qualified-2026-12-02.json",
+      "operationsReady": false,
+      "operatorToolsSelectedForInstallation": false,
+      "pr": 115,
+      "primaryToolFiles": 75,
+      "productionPromoted": false,
+      "productionReady": false,
+      "proof": {
+        "bytes": 28450,
+        "path": "docs/qa/round16-2026-12-02/corrected-main-main-publication-verification.json",
+        "sha256": "e18a1b445c58e4d0573726b8b223a528f786108a1be6d447d8673f252ba91990"
+      },
+      "selection": {
+        "bytes": 730,
+        "path": "docs/qa/round16-2026-12-02/readers/corrected-main-selection.json",
+        "sha256": "dcfc74ca6c42174b5752d7323f34515872c663fe877c4d13378939aaa54e475d"
+      },
+      "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+      "sourceArtifactsQualified": true,
+      "stagingAccepted": false,
+      "tools": {
+        "bytes": 202212,
+        "path": "docs/releases/round16-operator-tools-2026-12-02.json",
+        "sha256": "56a36af6e3fa9a98e9b7e1e75f8b4ec6da89a49a6a55486e101afc6bdaa318c9"
+      },
+      "tree": "efd835e37d0cf9a19c384f99f674cef321654752",
+      "uniqueToolFiles": 158
     }
   },
   "execution_dependency_catalog": {
