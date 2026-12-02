@@ -9,6 +9,12 @@ test('native tool diagnostics allow only fixed refusal codes and never reflect p
   assert.equal(nativeMfaToolFailureCode({ error: 'unsafe_protected_path', token: privateValue, path: privateValue }), 'unsafe_protected_path');
   assert.equal(nativeMfaToolFailureCode({ error: 'safe_browser_client_profile_required' }), 'safe_browser_client_profile_required');
   assert.equal(nativeMfaToolFailureCode({ error: 'managed_subflow_readback_required' }), 'managed_subflow_readback_required');
+  for (const error of ['private_response_framing_invalid', 'private_response_truncated']) {
+    assert.equal(nativeMfaToolFailureCode({ error, body: privateValue }), error);
+    assert.deepEqual(nativeMfaToolDiagnostic({ diagnostic: { stage: 'recover', httpStatus: 200,
+      httpCategory: 'response_framing', body: privateValue } }),
+    { stage: 'recover', httpStatus: 200, httpCategory: 'response_framing' });
+  }
   assert.deepEqual(nativeMfaToolDiagnostic({ diagnostic: { stage: 'apply_add_authentication', httpStatus: 403, httpCategory: 'http_refused', url: privateValue, body: privateValue } }),
     { stage: 'apply_add_authentication', httpStatus: 403, httpCategory: 'http_refused' });
   for (const value of [undefined, null, [], privateValue, { error: privateValue }, { error: { toString: () => privateValue } },

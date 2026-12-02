@@ -1,0 +1,111 @@
+{
+  "contract": "accesslobby.request-budgets-smoke.v1",
+  "result": "PASS",
+  "startedAt": "2026-12-02T15:03:26.384Z",
+  "scope": "small functional local HTTP requests; actual compiled candidate; owned synthetic RS256 issuer and schema",
+  "issuerScope": "loopback discovery/JWKS and directly signed 300-second fixture JWTs; no live issuer or Code+PKCE",
+  "staging": "NOT RUN",
+  "production": "NOT RUN",
+  "iamLoginRegistrationResetDelivery": "NOT RUN",
+  "stress": "NOT RUN",
+  "limitsUnderTest": {
+    "capacity": 2,
+    "refillPerMinute": 1
+  },
+  "checks": [
+    {
+      "name": "public capability allows exactly two then safe429 despite changed forwarding headers",
+      "result": "PASS",
+      "statuses": [
+        200,
+        200,
+        429
+      ],
+      "forwardingHeadersCannotCreateNewBuckets": true,
+      "healthLiveStatus": 200
+    },
+    {
+      "name": "verified person private reads allow two then429 while independent person stays200",
+      "result": "PASS",
+      "statuses": [
+        200,
+        200,
+        429
+      ],
+      "independentPersonStatus": 200
+    },
+    {
+      "name": "authorized audit export allows two CSVs then429JSON without attachment or records",
+      "result": "PASS",
+      "statuses": [
+        200,
+        200,
+        429
+      ],
+      "deniedResponseJsonOnly": true,
+      "healthReadyStatus": 200
+    },
+    {
+      "name": "preverification auth-resolution allows two invalid-token401 then429",
+      "result": "PASS",
+      "statuses": [
+        401,
+        401,
+        429
+      ],
+      "healthLiveStatus": 200
+    },
+    {
+      "name": "all fixture records and sequences unchanged by HTTP budgets and read-only exports",
+      "result": "PASS",
+      "unchanged": true
+    }
+  ],
+  "requests": 18,
+  "cleanup": {
+    "apiChildrenExited": true,
+    "issuerClosed": true,
+    "schemaAbsent": true,
+    "poolsClosed": true
+  },
+  "source": {
+    "commit": "62a2cbdd2bd0fef3ffae170ddada8a56668e06a1",
+    "dirtyCandidate": true,
+    "helperSha256": "2634ff5fa5c93383b80ae991f624f9a04985218bad75f2e0dc48dcd159424a11",
+    "mainSourceSha256": "f1de86c849e0104b764aaf62c6831203fcac9fc71bf019780e147b0f85a20f31",
+    "budgetSourceSha256": "c1d287ec655fb3534b22f8877b3e77aa88269acac179a429ea649f1ee587014e",
+    "mainCompiledSha256": "c0fa435a6907566e6fcb7a02cd322a0711f74ef39ac3e1b79807753c155971d4",
+    "budgetCompiledSha256": "d0f776dfaba5092b14906b3f122c4a3788d39572a11a2d98ff2a0a0da270243c",
+    "apiSourceTreeSha256": "d7ac9fc15637574b2d1aa0caba7eab08dbef55cc1900a1375b3f49efefcf2751",
+    "apiCompiledTreeSha256": "b76dde2fa978d160d2ed8185257de5029b700be766a4fe6ff14ac7e77ece44f8",
+    "lockSha256": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff"
+  },
+  "postgresVersion": "17.11",
+  "migrationsApplied": 15,
+  "fixture": {
+    "prelinkedActivePersons": 2,
+    "supportReaderGrants": 1,
+    "auditRows": 1,
+    "tokenLifetimeSeconds": 300,
+    "operatorAssurance": "synthetic signed acr2; no live MFA qualification"
+  },
+  "records": {
+    "before": {
+      "tableCount": 23,
+      "rowCount": 21,
+      "sha256": "c04d267d5ec1aec90f1ccf3198a428159d3d478671431cc105a9f9d3fe72632c"
+    },
+    "after": {
+      "tableCount": 23,
+      "rowCount": 21,
+      "sha256": "c04d267d5ec1aec90f1ccf3198a428159d3d478671431cc105a9f9d3fe72632c"
+    },
+    "unchanged": true
+  },
+  "issuerRequests": {
+    "discovery": 2,
+    "jwks": 1
+  },
+  "candidateUnchanged": true,
+  "completedAt": "2026-12-02T15:03:28.242Z"
+}

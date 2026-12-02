@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import type { Pool } from 'pg';
 import type { AuthenticatedSubject } from '../src/auth.js';
@@ -11,6 +12,7 @@ import { OperatorStore } from '../src/operators.js';
 import { manageOperatorRole } from '../src/manage-operator.js';
 import { recordFixtureApproval } from './application-review-fixture.js';
 import { openIsolatedDatabase } from './isolated-database.js';
+const { parseOwnedApplicationPage } = createRequire(import.meta.url)('../../web/lib/owned-application-page.ts');
 
 const refused = (status: number, code: string) => (error: unknown) => error instanceof ApplicationError && error.status === status && error.code === code;
 async function ownerFixture(pool: Pool) {
@@ -49,12 +51,19 @@ test('real PostgreSQL owner portfolio pages25rows, matches literal filters and r
     assert.equal(first.applications.length, 25); assert.equal(first.nextCursor, ids[24]);
     const second = await pages.list(f.owner, { after: first.nextCursor }, f.actor);
     assert.equal(second.applications.length, 6); assert.equal(second.nextCursor, null);
+    assert.equal(parseOwnedApplicationPage(first, { q: '', status: '' })?.applications.length, 25);
+    assert.equal(parseOwnedApplicationPage(second, { q: '', status: '', after: first.nextCursor! })?.applications.length, 6);
     assert.deepEqual([...first.applications, ...second.applications].map(row => row.id), ids);
     assert.equal(JSON.stringify(first).includes('private-dns-value'), false);
     assert.equal(JSON.stringify(first).includes(f.actor.subject), false);
     for (const q of ['%', '_', '\\']) assert.deepEqual((await pages.list(f.owner, { q }, f.actor)).applications.map(row => row.id), [ids[4]]);
     const active = await pages.list(f.owner, { status: 'active' }, f.actor);
     assert.equal(active.applications.length, 15); assert(active.applications.every(row => row.status === 'active'));
+    assert.equal(parseOwnedApplicationPage(active, { q: '', status: 'active' })?.applications.length, 15);
+    assert.equal(parseOwnedApplicationPage({ ...active, applications: [{ ...active.applications[0]!, status: 'requested' }] },
+      { q: '', status: 'active' }), null);
+    assert.equal(parseOwnedApplicationPage({ ...second, applications: [first.applications[0]!] },
+      { q: '', status: '', after: first.nextCursor! }), null);
     await assert.rejects(pages.list(f.owner, { after: foreign }, f.actor), refused(400, 'invalid_owned_application_cursor'));
     await assert.rejects(pages.list(f.owner, { after: randomUUID() }, f.actor), refused(400, 'invalid_owned_application_cursor'));
     await assert.rejects(pages.list(f.owner, { after: ids[0], status: 'active' }, f.actor), refused(400, 'invalid_owned_application_cursor'));

@@ -1,0 +1,42 @@
+{
+  "contract": "accesslobby.round16.identity-web-source.v1",
+  "base": "448d5abf73c82d1bd8f7dc9d745a903aa6e04888",
+  "defects": [
+    "HEAD callback exchanged one-time code/changed browser state",
+    "failed callback could delete a newer session/context/challenge",
+    "private API helpers followed redirects, including mutation body retargeting"
+  ],
+  "red": {
+    "productionHttpChecksFailed": 4,
+    "redirectSubcasesFailed": 2,
+    "nodeIncludingParentFailed": 3
+  },
+  "green": {
+    "webComponentPasses": 256,
+    "webComponentSkips": 0,
+    "apiAuthBudgetPasses": 19,
+    "focusedSignedProtocolPasses": 21,
+    "productionHttpChecks": 4,
+    "productionBuild": true,
+    "typecheck": true
+  },
+  "scope": {
+    "realNextProductionRuntime": true,
+    "signedLoopbackOidc": true,
+    "syntheticApi": true,
+    "realNativeIam": false,
+    "realApiPostgres": false,
+    "hostChanges": false,
+    "hostedQualification": false
+  },
+  "logHashes": {
+    "redirect-red.log": "a045210a2f8b5095702572dd1b92d740f82827c7496b3779b16389400f0faca6",
+    "auth-http-red.log": "1cb40f8df3c2553b162a4ac76117a0dc2c08703ba17e82f8295409ad4aa64a6a",
+    "web-suite-green.log": "4796fd22ae5f845e01c2fa3c49cbb1be565dd5274da9b142ec5d6f1c2fb19958",
+    "auth-http-final.log": "ee0a026903a98bc63a0cbd40d7748331f41ea902741d7dff06db70b4b088ca2a",
+    "focused-final.log": "849659835d955654b1e79848f6706362df2151468f5c1030888e5eb9e562da0a",
+    "api-auth-budget.log": "d3cf91346a361f70a919cafe5cff3f2bc59add575fdafa8a5eedc729aa2a6541",
+    "typecheck.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-final.log": "35a4b62addf05d71ec13d4a97d8453a81dd6ba42609e3106e26ec019964f476c"
+  }
+}

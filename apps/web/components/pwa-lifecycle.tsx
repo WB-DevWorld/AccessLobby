@@ -88,8 +88,12 @@ export function PwaLifecycle() {
     };
     const check = async (force = false) => {
       const current = registration.current;
-      if (!current || (!force && Date.now() - lastCheck.current < CHECK_THROTTLE_MS)) return;
-      lastCheck.current = Date.now();
+      const observedAt = Date.now();
+      const elapsed = observedAt - lastCheck.current;
+      if (!current || (!force && elapsed >= 0 && elapsed < CHECK_THROTTLE_MS)) return;
+      // Clock correction after sleep must not suppress checks until the old
+      // wall time returns. Resume ordinary throttling from this observation.
+      lastCheck.current = observedAt;
       try { await current.update(); showWaiting(current.waiting); } catch { setError(true); }
     };
     const onResume = () => { if (!document.hidden) void check(); };

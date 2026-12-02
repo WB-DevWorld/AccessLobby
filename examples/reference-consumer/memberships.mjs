@@ -5,7 +5,7 @@ const roles = new Set(['owner', 'administrator', 'member']);
 export async function loadMemberships(api, session, fetcher = fetch) {
   if (!session.accessToken) throw new Error('No membership credential');
   const response = await fetcher(`${api}/v1/my-organizations`, {
-    headers: { authorization: `Bearer ${session.accessToken}` },
+    redirect: 'error', headers: { authorization: `Bearer ${session.accessToken}` },
     signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw new Error('Membership service unavailable');

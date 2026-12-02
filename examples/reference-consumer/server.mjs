@@ -309,6 +309,7 @@ async function handle(request, response) {
     if (!await checkAppEntry(response, { accessToken: tokens.access_token })) return;
     const requestedAt = Date.now();
     const personResponse = await fetch(`${api}/v1/me`, {
+      redirect: 'error',
       headers: { authorization: `Bearer ${tokens.access_token}`, 'x-accesslobby-session-receipt': '1' }, signal: AbortSignal.timeout(5000),
     });
     if (!personResponse.ok) throw new Error('Identity resolution rejected');

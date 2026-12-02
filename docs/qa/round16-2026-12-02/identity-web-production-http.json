@@ -1,0 +1,30 @@
+{
+  "contract": "accesslobby.round16-web-auth.v1",
+  "productionNextRuntime": true,
+  "signedLoopbackOidc": true,
+  "syntheticApi": true,
+  "nativeIamQualified": false,
+  "hostQualified": false,
+  "liveChanges": false,
+  "startedAt": "2026-12-02T15:04:19.747Z",
+  "checks": [
+    {
+      "name": "HEAD callbacks cannot exchange a valid code or write cookies",
+      "result": "PASS"
+    },
+    {
+      "name": "a delayed restricted callback cannot delete a newer session, context or pending flow",
+      "result": "PASS"
+    },
+    {
+      "name": "an invalid older callback leaves the current session and fresh challenge untouched",
+      "result": "PASS"
+    },
+    {
+      "name": "a native private mutation cannot forward its body to a redirected origin",
+      "result": "PASS"
+    }
+  ],
+  "passed": true,
+  "finishedAt": "2026-12-02T15:04:21.247Z"
+}

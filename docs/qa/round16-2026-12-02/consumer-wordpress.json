@@ -1,0 +1,53 @@
+{
+  "contract": "accesslobby.round16.consumer-wordpress.v1",
+  "baseline": "448d5abf73c82d1bd8f7dc9d745a903aa6e04888",
+  "consumer": {
+    "reproducedFailures": 3,
+    "passedFullSuite": 77,
+    "skipped": 0,
+    "scope": "actual local HTTP/signed OIDC/API fixture; three untrusted redirects refused before destination contact"
+  },
+  "wordpress": {
+    "reproducedAutomaticCookieFailures": 3,
+    "explicitLogoutControlPassedBeforeAndAfter": true,
+    "phpRuntimeVersion": "8.4.27",
+    "nativeProcessCasesPassed": 18,
+    "phpSourceLintFilesPassed": 35,
+    "fixtureSafetyPythonCases": 5,
+    "chromiumDiagnosticNodeCases": 2,
+    "scope": "actual PHP reconciler/store/crypto with simulated WordPress/database/transport boundaries; no real WordPress server or host acceptance"
+  },
+  "runtimeProvenance": {
+    "distribution": "Debian trixie official archive",
+    "releaseUrl": "https://deb.debian.org/debian/dists/trixie/InRelease",
+    "releaseSha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+    "packageIndexUrl": "https://deb.debian.org/debian/dists/trixie/main/binary-amd64/Packages.xz",
+    "packageIndexSha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412",
+    "archiveSignatures": [
+      "4CB50190207B4758A3F73A796ED0E7B82643E131",
+      "B8E5F13176D2A7A75220028078DBA3BC47EF2265",
+      "41587F7DB8C774BCCF131416762F67A0B2C39DE4"
+    ],
+    "phpPackage": "php8.4-cli",
+    "phpPackageVersion": "8.4.27-1~deb13u1",
+    "phpPackageBytes": 1875436,
+    "phpPackageSha256": "111191e9eec53db65198f9a38a15dcbd498935be88e2fa83336ba142fd5ae152",
+    "phpBinarySha256": "c984d1f078b3b0c457520723e36ab0fdf34d53a587495784228e2e52e7e23e44",
+    "allExtractedPackageSizesHashesAndArchitecturesVerified": true,
+    "globalInstall": false
+  },
+  "hostChanged": false,
+  "realMailSent": false,
+  "productionReady": false,
+  "sourceLockOrRuntimePinsChanged": false,
+  "logs": {
+    "consumer-red.log": "ab724160e92d88d2b8dd38c065c442815d1a119d7a44f67646a67b112990480d",
+    "consumer-full.log": "40fd966d582f08c23b690be8a7eb8c489b515dd19f126fd5852647816136d12c",
+    "wp-red.json": "b9512e15a58451f3ef4efab81e74f9f3420a6cbe406c7edf346c1cb544549f90",
+    "wp-green.json": "3ca70b4be3fb5dbde2a522bcff7287e9b1501c9a8133d09197118e7782bc2e32",
+    "php-lint.json": "dd2711df76f9fd1a2e2294e7f0195579649250f4542e28cfef866a4eb2932242",
+    "wp-diagnostics.log": "92064d952fafb5cd0072f3d4bce82db6fd42addeea1278c1859dff47b0971cb5",
+    "wp-fixture-safety.log": "13fe2993ee2b0d4da8866b7a08d3bc7b075ecfe0172b48e9ee4e532553221299",
+    "wp-diagnostics-initial-browser-unavailable.log": "836873d7a92c5d03aa99bd5342c6d1906e941dfaba1f383098a8cdbc1454fb74"
+  }
+}

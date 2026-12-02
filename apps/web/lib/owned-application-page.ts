@@ -40,9 +40,11 @@ export function parseOwnedApplicationPage(value: unknown, filters: OwnedApplicat
   const applications: OwnedApplication[] = [];
   for (const row of value.applications) {
     if (!record(row) || !lifecycleUuid(row.id) || row.id !== row.id.toLowerCase() || !text(row.clientId, 1, 80) || !/^[a-z0-9_-]+$/.test(row.clientId) ||
-        !text(row.name, 2, 120) || !['web', 'wordpress'].includes(String(row.platform)) ||
-        !ownerApplicationStatuses.includes(row.status as Status) || !['discoverable', 'hidden'].includes(String(row.visibility)) ||
-        !['authenticated_open', 'grant_required'].includes(String(row.admission)) || !utc(row.createdAt)) return null;
+        !text(row.name, 2, 120) || (row.platform !== 'web' && row.platform !== 'wordpress') ||
+        !ownerApplicationStatuses.includes(row.status as Status) ||
+        (row.visibility !== 'discoverable' && row.visibility !== 'hidden') ||
+        (row.admission !== 'authenticated_open' && row.admission !== 'grant_required') || !utc(row.createdAt) ||
+        (filters.status && row.status !== filters.status) || (filters.after && row.id <= filters.after)) return null;
     applications.push({ id: row.id, clientId: row.clientId, name: row.name, platform: row.platform as OwnedApplication['platform'],
       status: row.status as Status, visibility: row.visibility as OwnedApplication['visibility'],
       admission: row.admission as OwnedApplication['admission'], createdAt: row.createdAt });

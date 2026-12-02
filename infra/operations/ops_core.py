@@ -7,6 +7,7 @@ import fcntl
 import functools
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -118,8 +119,23 @@ def read_private(path, limit=65536):
 
 
 def read_json(path, limit=65536):
+    def unique_fields(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value:
+                raise ValueError('duplicate field')
+            value[key] = item
+        return value
+    def finite_constant(_value):
+        raise ValueError('nonfinite constant')
+    def finite_float(value):
+        result = float(value)
+        if not math.isfinite(result):
+            raise ValueError('nonfinite number')
+        return result
     try:
-        return json.loads(read_private(path, limit))
+        return json.loads(read_private(path, limit), object_pairs_hook=unique_fields,
+                          parse_constant=finite_constant, parse_float=finite_float)
     except (ValueError, UnicodeError) as error:
         raise OpsError('invalid_protected_json') from error
 

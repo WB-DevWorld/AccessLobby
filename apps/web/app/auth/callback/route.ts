@@ -6,28 +6,28 @@ import { AccountResolutionError, resolveAccountSession } from '@/lib/account-lan
 import { sealedLoginReturn } from '@/lib/auth-return';
 import { webSessionPayload } from '@/lib/session-receipt';
 export async function GET(request: NextRequest) {
+  // Next may dispatch automatic HEAD requests through GET. A metadata probe
+  // must neither exchange a one-time code nor replace existing browser state.
+  if (request.method !== 'GET') return new NextResponse(null, {
+    status: 204, headers: { 'cache-control': 'private, no-store, max-age=0' },
+  });
   const jar = await cookies();
   const flow = jar.get(flowCookie())?.value;
   const state = request.nextUrl.searchParams.get('state');
   const code = request.nextUrl.searchParams.get('code');
-  const failure = (error = 'login_failed', endCurrentSession = false) => {
+  // A failed callback may complete after another sign-in or challenge. It
+  // grants no authority and must not delete those replaceable cookies.
+  const failure = (error = 'login_failed') => {
     const response = NextResponse.redirect(new URL(`/?error=${error}`, origin()));
-    clearCookie(response, flowCookie());
-    if (endCurrentSession) {
-      clearCookie(response, contextCookie());
-      clearCookie(response, sessionCookie());
-    }
     return response;
   };
   if (!flow || !state || !code || request.nextUrl.searchParams.has('error')) return failure();
-  let authenticated = false;
   try {
     const pending = await unseal(flow);
     if (pending.state !== state || typeof pending.verifier !== 'string' || typeof pending.nonce !== 'string') return failure();
     const returnTo = Object.hasOwn(pending, 'returnTo') ? sealedLoginReturn(pending.returnTo) : null;
     if (Object.hasOwn(pending, 'returnTo') && !returnTo) return failure();
     const tokens = await exchange(code, pending.verifier, pending.nonce);
-    authenticated = true;
     const tokenCutoff = tokens.expires_at;
     const account = await resolveAccountSession(tokens.access_token, tokenCutoff);
     const expiresAt = Math.min(tokenCutoff, account.peerSession?.expiresAt ?? tokenCutoff);
@@ -39,6 +39,6 @@ export async function GET(request: NextRequest) {
     });
     return response;
   } catch (error) {
-    return failure(error instanceof AccountResolutionError ? error.code : 'login_failed', authenticated);
+    return failure(error instanceof AccountResolutionError ? error.code : 'login_failed');
   }
 }
