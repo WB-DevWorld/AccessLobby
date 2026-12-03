@@ -1,0 +1,135 @@
+{
+  "contract": "accesslobby.round17-acceptance.v1",
+  "source": {
+    "head": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+    "main": "9f15350436f20d09552cb75c5af2c4fb034db0ef",
+    "tree": "f29787014945cee62ea5f5462b4b0efbe7349e57"
+  },
+  "publication": {
+    "manifestPath": "docs/releases/round17-published-images-2026-12-03.json",
+    "manifestSha256": "304e8d1fb6e4298326f19c6a4cb915be56b9ae34bfe24b55aacb8f2ebe1bf1e0",
+    "artifactScopeQualified": true
+  },
+  "cursorReturn": {
+    "path": "docs/qa/round17-publication-2026-12-03/cursor-return-ce04.json",
+    "sha256": "1c2e65d434528e4767eb20fa5b2a18d73a855562bf40b876d80c4a5ad4978a4f"
+  },
+  "currentExecutionBatch": "docs/production-readiness/cursor-batch-08-round17-2026-12-03.md",
+  "operationalAcceptance": {
+    "installationSelected": false,
+    "hostSelectionAccepted": false,
+    "backupRestoreAccepted": false,
+    "privateHumanIamAccepted": false,
+    "monitoringTestAccepted": false,
+    "wordpressEstateAccepted": false,
+    "physicalDevicesAccepted": false,
+    "operationsReady": false,
+    "productionReady": false,
+    "productionPromoted": false,
+    "liveChanges": false
+  },
+  "clockCheckpoint": {
+    "asOf": "2026-12-03T11:29:48Z",
+    "activeSeconds": 97300,
+    "remainingSeconds": 161900,
+    "sharedAllowanceSeconds": 259200,
+    "allRowsClosed": true,
+    "unattendedWaitsExcluded": true
+  },
+  "clockAccountingScope": "Documented observed interval union only; earlier unmeasured audit/coordinator activity is not invented. Remaining seconds are documented balance, not certification that unmeasured activity never occurred.",
+  "summary": {
+    "source": "9f15350436f20d09552cb75c5af2c4fb034db0ef",
+    "sourceHead": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+    "sourceTree": "f29787014945cee62ea5f5462b4b0efbe7349e57",
+    "status": "SOURCE_AND_PUBLISHED_IMAGES_QUALIFIED_HOST_SELECTION_PENDING",
+    "publishedImagesQualified": true,
+    "publishedImageManifest": "docs/releases/round17-published-images-2026-12-03.json",
+    "latestRound17CursorReturn": {
+      "path": "docs/qa/round17-publication-2026-12-03/cursor-return-ce04.json",
+      "evidenceCommit": "ce04d76a43d81186e5544c7bc77fd98feab40b60",
+      "attribution": "OWNER_FORWARDED_UNPUBLISHED_LOCAL_COMMIT",
+      "localCommitPublished": false,
+      "readAt": "2026-12-03T11:08:11Z"
+    },
+    "reportedInstalledSource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+    "reportedInstalledIamEngine": "26.7.4",
+    "packages": [
+      {
+        "number": 1,
+        "status": "PASS",
+        "scope": "AUTHENTICATED_CUSTODY_ONLY"
+      },
+      {
+        "number": 2,
+        "status": "PASS",
+        "scope": "RUNTIME_INVENTORY_ONLY"
+      },
+      {
+        "number": 3,
+        "status": "BLOCKED",
+        "scope": "COMPATIBLE_SELECTION_NOT_ACCEPTED"
+      },
+      {
+        "number": 4,
+        "status": "BLOCKED",
+        "scope": "HISTORICAL_CALLBACK_FAILURE_NOT_SUPERSEDED"
+      },
+      {
+        "number": 5,
+        "status": "NOT RUN",
+        "scope": "SELECTED_INSTALLED_ARTIFACT_REQUIRED"
+      },
+      {
+        "number": 6,
+        "status": "NOT RUN",
+        "scope": "SELECTED_ARTIFACT_AND_FRESH_OWNED_CLIENT_REQUIRED"
+      },
+      {
+        "number": 7,
+        "status": "NOT RUN",
+        "scope": "SELECTED_INSTALLED_ARTIFACT_REQUIRED"
+      },
+      {
+        "number": 8,
+        "status": "NOT RUN",
+        "scope": "QUALIFIED_INSTALLED_WORDPRESS_CHANGE_REQUIRED"
+      },
+      {
+        "number": 9,
+        "status": "BLOCKED",
+        "scope": "TRUSTED_TLS_HUMAN_MFA_ON_ACTUAL_ENGINE_NOT_ACCEPTED"
+      },
+      {
+        "number": 10,
+        "status": "BLOCKED",
+        "scope": "FRESH_BACKUP_AND_ISOLATED_RESTORE_NOT_ACCEPTED"
+      },
+      {
+        "number": 11,
+        "status": "NOT RUN",
+        "scope": "QUALIFIED_MONITOR_CUSTODY_THEN_ONE_APPROVED_SEND"
+      },
+      {
+        "number": 12,
+        "status": "NOT RUN",
+        "scope": "PHYSICAL_INSTALLED_ANDROID_OR_IOS_REQUIRED"
+      }
+    ],
+    "packageCount": 12,
+    "currentExecutionBatch": "docs/production-readiness/cursor-batch-08-round17-2026-12-03.md",
+    "operationalAcceptance": {
+      "installationSelected": false,
+      "hostSelectionAccepted": false,
+      "backupRestoreAccepted": false,
+      "privateHumanIamAccepted": false,
+      "monitoringTestAccepted": false,
+      "wordpressEstateAccepted": false,
+      "physicalDevicesAccepted": false,
+      "operationsReady": false,
+      "productionReady": false,
+      "productionPromoted": false,
+      "liveChanges": false
+    },
+    "production": "NO_GO"
+  }
+}

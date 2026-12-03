@@ -1,3 +1,50 @@
+## Round17 current acceptance — published artifacts qualified; host selection pending
+
+Actual main `9f15350436f20d09552cb75c5af2c4fb034db0ef` has the reviewed
+`5395602a8df7a08db6aa0c213e2c607e02197fd2` tree
+`f29787014945cee62ea5f5462b4b0efbe7349e57`. All fourteen actual-main jobs and
+three publisher jobs passed. Six original public CI archive ZIPs were downloaded,
+hash matched and retained. The [published-image manifest](docs/releases/round17-published-images-2026-12-03.json)
+binds five full immutable image references, their index/platform/config identities,
+sixteen source input hashes and actual inert CI inspection/cleanup. Complete
+scanner coverage reports zero unknown versions/HIGH/CRITICAL and retains
+53 MEDIUM/6 LOW findings. The separate IAM publisher's 26.8.2 derivative is
+qualified within its reported build/image scope and remains unselected.
+Successful job status does not independently accept every native archive.
+
+The [effective current acceptance](docs/production-readiness/round17-acceptance-2026-12-03.json)
+now supersedes earlier pending-source/publication and readback summaries **within
+its exact scope**. Old frozen contracts/readers remain dated history. The
+[owner-forwarded Cursor return](docs/qa/round17-publication-2026-12-03/cursor-return-ce04.json)
+at 11:08:11 UTC reports the same source8f63578/IAM26.7.4 inventory. Local evidence
+ce04d76 is unpushed and not independently fetched; its ancestry is not inferred.
+Preserve qualification3bc6f89/77fa. Packages1/2 pass custody/inventory only;
+3/4/9/10 remain BLOCKED and5/6/7/8/11/12 are NOT RUN. Matching dated counts
+proves neither no other host activity nor accepted backup/recovery. The reported
+30 November backup directory is not a complete provider inventory. Historical
+consumer callback502/no local account and successful attempt1 activation remain;
+activation is not repeated. No new host/backup/restore/mail/WordPress/install or
+fixture/cleanup result is attributed to that return.
+
+[Cursor batch08](docs/production-readiness/cursor-batch-08-round17-2026-12-03.md)
+provides the twelve-package continuation, seven exact module hashes and executable
+private-input templates. Existing-provider GET/HEAD inspection and the one already
+approved direct SMTP-path test may proceed independently on26.7.4 after their
+specific custody/history checks. Fresh two-store/configuration capture, independent
+format-aware isolated restore, genuine fresh login and an untouched rollback pair
+remain prerequisites for an engine transition. The capture runner's bounded
+retention deletion must match the established policy/scope; no new storage prefix
+or approval bypass is invented. The26.8.2 MFA helper remains refused on26.7.4.
+
+The six-minute Cursor interval is imported exactly once. The earlier322-second
+01:20:27–01:25:49 delivery receipt from issue10 is also recovered once. Parallel
+worker intervals count only by their UTC union. The paired checkpoint records
+observed work; unmeasured earlier audit activity is not charged or claimed absent.
+No live installation, host operation, mail or production acceptance was performed
+by this coordinator. Production remains **NO_GO**.
+
+Earlier checkpoints below retain their dated scope.
+
 ## Round17 source merged — exact head qualified; actual-main/published gates pending
 
 PR117 merged as9f15350436f20d09552cb75c5af2c4fb034db0ef with the exact qualified

@@ -1,0 +1,25 @@
+{
+  "contract": "accesslobby.round17-clock-import.v1",
+  "canonicalBase": "383bd0b2b729265bb2edb7c528e37fb5b7da3e54",
+  "canonicalActiveSeconds": 95555,
+  "previousExactTail": {
+    "id": "/root/round17-final-delivery-0583",
+    "start": "2026-12-03T01:20:27Z",
+    "end": "2026-12-03T01:25:49Z",
+    "seconds": 322,
+    "receiptSource": "https://github.com/WB-DevWorld/AccessLobby/issues/10"
+  },
+  "afterPreviousTail": 95877,
+  "cursorReturnInterval": {
+    "id": "cursor-round17-ce04-read-only-20261203-1104",
+    "start": "2026-12-03T11:04:00Z",
+    "end": "2026-12-03T11:10:00Z",
+    "seconds": 360,
+    "importOnceByIntervalId": true
+  },
+  "cursorUnionIncrement": 360,
+  "afterCursorBeforeCurrentCoordinator": 96237,
+  "remainingAfterCursorBeforeCurrentCoordinator": 162963,
+  "unmeasuredAuditActivityNotInvented": true,
+  "knownTimeIsNotCertifiedFullAccountingOfUnmeasuredWork": true
+}

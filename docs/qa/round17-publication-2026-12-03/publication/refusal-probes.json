@@ -1,0 +1,60 @@
+{
+  "contract": "accesslobby.round17-publication-refusal-probes.v1",
+  "passed": true,
+  "baselinePassed": true,
+  "mutationMethod": "in-memory manifest/file reads only; canonical files and retained archives unchanged",
+  "cases": [
+    {
+      "case": "wrong-source",
+      "refused": true,
+      "reason": "manifest source identity"
+    },
+    {
+      "case": "hostInstallationAccepted-escalation",
+      "refused": true,
+      "reason": "manifest.hostInstallationAccepted must remain false"
+    },
+    {
+      "case": "productionReady-escalation",
+      "refused": true,
+      "reason": "manifest.productionReady must remain false"
+    },
+    {
+      "case": "allNativeArchivesIndependentlyAccepted-escalation",
+      "refused": true,
+      "reason": "manifest.allNativeArchivesIndependentlyAccepted must remain false"
+    },
+    {
+      "case": "IAM-installed-compatibility-escalation",
+      "refused": true,
+      "reason": "manifest IAM.installedCompatibilityAccepted must remain false"
+    },
+    {
+      "case": "wrong-role-publication",
+      "refused": true,
+      "reason": "manifest exact five published references"
+    },
+    {
+      "case": "wrong-child-config-graph",
+      "refused": true,
+      "reason": "manifest exact five identity graphs"
+    },
+    {
+      "case": "missing-source-proof-subject-inventory",
+      "refused": true,
+      "reason": "complete ZIP inventory: iam-source-build"
+    },
+    {
+      "case": "modified-exact-archive",
+      "refused": true,
+      "reason": "byte count: docs/qa/round17-publication-2026-12-03/publication/archives/published-audit.zip"
+    },
+    {
+      "case": "modified-original-report",
+      "refused": true,
+      "reason": "byte count: docs/qa/round17-publication-2026-12-03/publication/original-deployment-inspection.json"
+    }
+  ],
+  "liveChanges": false,
+  "productionReady": false
+}

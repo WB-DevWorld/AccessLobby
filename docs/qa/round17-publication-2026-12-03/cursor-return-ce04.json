@@ -1,0 +1,191 @@
+{
+  "contract": "accesslobby.cursor-round17-return.v1",
+  "attribution": "OWNER_FORWARDED_UNPUBLISHED_LOCAL_COMMIT",
+  "evidenceCommit": "ce04d76a43d81186e5544c7bc77fd98feab40b60",
+  "localCommitPublished": false,
+  "localCommitIndependentlyFetched": false,
+  "qualificationCheckout": "3bc6f890b90531a81e211cea801b697a6d7a8a2c",
+  "preservedQualificationAncestor": "77fa7f0896311703ee73225bd09ca938785e0f34",
+  "evidenceCommitAncestryIndependentlyEstablished": false,
+  "sourceReviewed": {
+    "head": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+    "main": "9f15350436f20d09552cb75c5af2c4fb034db0ef",
+    "tree": "f29787014945cee62ea5f5462b4b0efbe7349e57"
+  },
+  "pathsRead": [
+    "docs/production-readiness/cursor-agent-13-round17-2026-12-03.md",
+    "docs/production-readiness/round17-major-workflows.md",
+    "docs/qa/round17-2026-12-03/README.md",
+    "docs/production-readiness/active-work.json",
+    "docs/production-readiness/round17-continuation.json",
+    "docs/releases/round17-operator-tools-2026-12-03.json"
+  ],
+  "authorityPathsRead": [
+    "AGENTS.md",
+    "PROJECT-CONSTITUTION.md",
+    "SOURCE-OF-TRUTH.md",
+    "CURRENT-WORK.md",
+    "docs/integration-contract-v0.1.md"
+  ],
+  "readAt": "2026-12-03T11:08:11Z",
+  "operatorCustody": "EXISTING_PRIVATE_SSH_AGENT_WORKING",
+  "runtime": {
+    "source": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+    "iamEngine": "26.7.4",
+    "migrations": [
+      "001",
+      "002",
+      "003",
+      "004",
+      "005",
+      "006",
+      "009",
+      "010",
+      "011",
+      "012",
+      "013",
+      "014",
+      "015",
+      "016",
+      "017"
+    ],
+    "reservedMigrationsAbsent": [
+      "007",
+      "008"
+    ],
+    "people": 15,
+    "applications": 7,
+    "organizations": 2,
+    "activeBootstrapGrants": 3,
+    "grantReference": "OWNER-BOOTSTRAP-20261127",
+    "activation": {
+      "id": "9057fab6-36be-4ece-a58b-85fd8666f72b",
+      "status": "succeeded",
+      "attempt": 1
+    },
+    "matchesPriorReportedContainers": true,
+    "scope": "ATTRIBUTED_RUNTIME_BASELINE_READ_ONLY",
+    "noNewerDeploymentEstablished": true,
+    "absenceOfAllUserOrHostActivityProved": false
+  },
+  "actions": {
+    "hostChanged": false,
+    "backupCreated": false,
+    "isolatedRestoreRun": false,
+    "mailSent": false,
+    "wordpressChanged": false,
+    "requeued": false,
+    "installationPerformed": false,
+    "fixtureCreated": false,
+    "hostCleanupPerformed": false
+  },
+  "historicalConsumer": {
+    "httpStatus": 502,
+    "localAccountEstablished": false,
+    "supersededByNewAcceptance": false
+  },
+  "backupObservation": {
+    "newestReportedDirectoryDate": "2026-11-30",
+    "completeProviderInventoryEstablished": false,
+    "freshTwoStoreBackupAccepted": false,
+    "isolatedRestoreAccepted": false,
+    "scope": "REPORTED_DIRECTORY_OBSERVATION_ONLY"
+  },
+  "packages": [
+    {
+      "number": 1,
+      "title": "Operator custody",
+      "status": "PASS",
+      "scope": "AUTHENTICATED_CUSTODY_ONLY",
+      "nextDependency": "Historical public-route denials stay history"
+    },
+    {
+      "number": 2,
+      "title": "Runtime and recovery baseline",
+      "status": "PASS",
+      "scope": "RUNTIME_INVENTORY_ONLY",
+      "nextDependency": "Runtime matches dated baseline; inventory does not prove backup or restore"
+    },
+    {
+      "number": 3,
+      "title": "Qualified compatible selection",
+      "status": "BLOCKED",
+      "scope": "COMPATIBLE_SELECTION_NOT_ACCEPTED",
+      "nextDependency": "Fresh two-store backup and isolated restore before any 26.8.2 transition; no live pin changed"
+    },
+    {
+      "number": 4,
+      "title": "Existing consumer",
+      "status": "BLOCKED",
+      "scope": "HISTORICAL_CALLBACK_FAILURE_NOT_SUPERSEDED",
+      "nextDependency": "Historical callback502 and no local account remain; do not requeue accepted activation"
+    },
+    {
+      "number": 5,
+      "title": "Account and native authentication",
+      "status": "NOT RUN",
+      "scope": "SELECTED_INSTALLED_ARTIFACT_REQUIRED",
+      "nextDependency": "Selected installed artifact"
+    },
+    {
+      "number": 6,
+      "title": "Owned session and history",
+      "status": "NOT RUN",
+      "scope": "SELECTED_ARTIFACT_AND_FRESH_OWNED_CLIENT_REQUIRED",
+      "nextDependency": "Selected installed artifact and fresh owned client"
+    },
+    {
+      "number": 7,
+      "title": "Organizations and operator actions",
+      "status": "NOT RUN",
+      "scope": "SELECTED_INSTALLED_ARTIFACT_REQUIRED",
+      "nextDependency": "Selected installed artifact"
+    },
+    {
+      "number": 8,
+      "title": "WordPress estate",
+      "status": "NOT RUN",
+      "scope": "QUALIFIED_INSTALLED_WORDPRESS_CHANGE_REQUIRED",
+      "nextDependency": "Deliberately qualified installed change"
+    },
+    {
+      "number": 9,
+      "title": "Private human IAM and recovery",
+      "status": "BLOCKED",
+      "scope": "TRUSTED_TLS_HUMAN_MFA_ON_ACTUAL_ENGINE_NOT_ACCEPTED",
+      "nextDependency": "Trusted-TLS human MFA against actual26.7.4 engine"
+    },
+    {
+      "number": 10,
+      "title": "Provider and restore",
+      "status": "BLOCKED",
+      "scope": "FRESH_BACKUP_AND_ISOLATED_RESTORE_NOT_ACCEPTED",
+      "nextDependency": "Newest reported backup directory remains30November; no isolated restore performed"
+    },
+    {
+      "number": 11,
+      "title": "Approved monitoring test",
+      "status": "NOT RUN",
+      "scope": "QUALIFIED_MONITOR_CUSTODY_THEN_ONE_APPROVED_SEND",
+      "nextDependency": "Qualified monitor+ops_core custody then one approved send"
+    },
+    {
+      "number": 12,
+      "title": "Devices and experience",
+      "status": "NOT RUN",
+      "scope": "PHYSICAL_INSTALLED_ANDROID_OR_IOS_REQUIRED",
+      "nextDependency": "Installed Android or iOS"
+    }
+  ],
+  "activeInterval": {
+    "id": "cursor-round17-ce04-read-only-20261203-1104",
+    "start": "2026-12-03T11:04:00Z",
+    "end": "2026-12-03T11:10:00Z",
+    "seconds": 360,
+    "importOnceByIntervalId": true
+  },
+  "inertCiContainerCleanupIsHostCleanup": false,
+  "hostRecoveryAccepted": false,
+  "productionReady": false,
+  "production": "NO_GO"
+}
