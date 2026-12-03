@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.readiness-verdict.v1",
-  "asOf": "2026-12-03T13:42:26Z",
+  "asOf": "2026-12-03T14:19:08Z",
   "verdict": "NO_GO_FOR_PRODUCTION_ACCEPTANCE",
   "sourceArtifactsQualified": true,
   "selectedReleaseSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
@@ -75,9 +75,9 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-12-03T13:42:26Z",
-    "activeSeconds": 103399,
-    "remainingSeconds": 155801,
+    "asOf": "2026-12-03T14:19:08Z",
+    "activeSeconds": 104702,
+    "remainingSeconds": 154498,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true
@@ -502,14 +502,14 @@
     "operatorPrimaryFiles": 80,
     "operatorUniqueFiles": 164,
     "completeSupportTrees": 5,
-    "latestAttributedCursorReturn": "docs/qa/round17-publication-2026-12-03/cursor-return-ce04.json",
+    "latestAttributedCursorReturn": "docs/qa/round18-provider-return-2026-12-03/cursor-return-57d.json",
     "latestReportedRuntime": {
       "source": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
       "iamEngine": "26.7.4",
       "readAt": "2026-12-03T11:08:11Z",
       "attribution": "OWNER_FORWARDED_UNPUBLISHED_LOCAL_COMMIT"
     },
-    "currentExecutionBatch": "docs/production-readiness/cursor-batch-09-round18-2026-12-03.md",
+    "currentExecutionBatch": "docs/production-readiness/cursor-batch-10-provider-return-2026-12-03.md",
     "releaseManifest": "docs/releases/round18-qualified-2026-12-03.json",
     "installationSelected": false,
     "hostAccepted": false,
@@ -517,9 +517,23 @@
     "productionReady": false,
     "productionPromoted": false,
     "liveChanges": false,
-    "asOf": "2026-12-03T13:42:26Z",
-    "clockActiveSeconds": 103399,
-    "documentedRemainingSeconds": 155801
+    "asOf": "2026-12-03T14:19:08Z",
+    "clockActiveSeconds": 104702,
+    "documentedRemainingSeconds": 154498,
+    "latestTargetedRead": {
+      "listingStartedAt": "2026-12-03T11:59:31Z",
+      "listingCompletedAt": "2026-12-03T11:59:32Z",
+      "iamEngine": "26.7.4",
+      "countsRecounted": false,
+      "freshFullRuntimeSourceVerified": false
+    },
+    "providerRecoveryResult": "FAIL",
+    "monitoringTestResult": "BLOCKED_BEFORE_SMTP"
   },
-  "effectiveCurrentReadinessRecord": "docs/production-readiness/round18-continuation.json"
+  "effectiveCurrentReadinessRecord": "docs/production-readiness/round18-continuation.json",
+  "latestOperatorReturn": {
+    "path": "docs/qa/round18-provider-return-2026-12-03/cursor-return-57d.json",
+    "bytes": 10244,
+    "sha256": "018cd778ec817078ad22dd2cafd1e8ffb95c78e9eee29fad4967cd109e1e94aa"
+  }
 }

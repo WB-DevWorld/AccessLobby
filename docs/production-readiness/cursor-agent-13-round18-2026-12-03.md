@@ -2,10 +2,13 @@
 
 Continue the sole serialized protected-host lane through the existing working
 private SSH-agent route. No renewed generic approval is needed. Preserve
-qualification3bc6f89/77fa and unpushed evidencece04d76 without reset/rebase.
-Do not infer ce04 ancestry or repeat historical public-principal denials.
+qualification3bc6f89/77fa and unpushed evidencece04d76/57d68797 without reset/rebase.
+Do not infer unpublished evidence ancestry or repeat historical public-principal denials.
 
-Execute [batch09](cursor-batch-09-round18-2026-12-03.md), which binds the
+Start with [batch10](cursor-batch-10-provider-return-2026-12-03.md) to reconcile
+the two empty-prefix responses and prepare the already approved private test
+only after global never-submitted history/custody checks. Then execute the
+qualified [batch09](cursor-batch-09-round18-2026-12-03.md), which binds the
 qualified actual-main3b source/tree, all seven executing module hashes and the
 same-source published packet. Its first fail-fast qualification gate must pass
 before source-bound commands; it selects no installation. The previously
@@ -26,7 +29,11 @@ operator bytes only after their source/artifact qualification is accepted; sourc
 custody alone selects no installation. Never represent old images or9f monitor
 bytes as the new candidate.
 
-The latest attributed host read remains11:08:11UTC/source8f63578/IAM26.7.4.
+The latest attributed targeted return57d reports11:59:31-11:59:32 scoped
+provider FAIL and IAM26.7.4, with no count recount. The full source8f63578/count
+baseline retains its earlier11:08:11UTC ce04 timestamp. Monitoring is BLOCKED
+before SMTP, not an observed SMTP failure. Dokploy done records do not prove
+stored objects or recovery.
 The26.8.2 helper's compatibility refusal remains. Before a transition, execute
 batch09's actual-format fresh two-store/configuration capture, independent
 recovery, isolated real database restore, fresh Code+PKCE login and untouched

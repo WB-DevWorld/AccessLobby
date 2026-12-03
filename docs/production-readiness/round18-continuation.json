@@ -47,7 +47,7 @@
     "bytes": 1321,
     "sha256": "704b20bc8e870401a24ee224fedc137620a135d3ee064a0d20e3bf6d62fe7296"
   },
-  "currentExecutionBatch": "docs/production-readiness/cursor-batch-09-round18-2026-12-03.md",
+  "currentExecutionBatch": "docs/production-readiness/cursor-batch-10-provider-return-2026-12-03.md",
   "qualifiedIndependentOperationsBatch": "docs/production-readiness/cursor-batch-09-round18-2026-12-03.md",
   "successorRuns": {
     "ci": 47106529704,
@@ -130,14 +130,14 @@
     "operatorPrimaryFiles": 80,
     "operatorUniqueFiles": 164,
     "completeSupportTrees": 5,
-    "latestAttributedCursorReturn": "docs/qa/round17-publication-2026-12-03/cursor-return-ce04.json",
+    "latestAttributedCursorReturn": "docs/qa/round18-provider-return-2026-12-03/cursor-return-57d.json",
     "latestReportedRuntime": {
       "source": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
       "iamEngine": "26.7.4",
       "readAt": "2026-12-03T11:08:11Z",
       "attribution": "OWNER_FORWARDED_UNPUBLISHED_LOCAL_COMMIT"
     },
-    "currentExecutionBatch": "docs/production-readiness/cursor-batch-09-round18-2026-12-03.md",
+    "currentExecutionBatch": "docs/production-readiness/cursor-batch-10-provider-return-2026-12-03.md",
     "releaseManifest": "docs/releases/round18-qualified-2026-12-03.json",
     "installationSelected": false,
     "hostAccepted": false,
@@ -145,9 +145,18 @@
     "productionReady": false,
     "productionPromoted": false,
     "liveChanges": false,
-    "asOf": "2026-12-03T13:42:26Z",
-    "clockActiveSeconds": 103399,
-    "documentedRemainingSeconds": 155801
+    "asOf": "2026-12-03T14:19:08Z",
+    "clockActiveSeconds": 104702,
+    "documentedRemainingSeconds": 154498,
+    "latestTargetedRead": {
+      "listingStartedAt": "2026-12-03T11:59:31Z",
+      "listingCompletedAt": "2026-12-03T11:59:32Z",
+      "iamEngine": "26.7.4",
+      "countsRecounted": false,
+      "freshFullRuntimeSourceVerified": false
+    },
+    "providerRecoveryResult": "FAIL",
+    "monitoringTestResult": "BLOCKED_BEFORE_SMTP"
   },
   "scopedSuccessorBrowserQualification": {
     "path": "docs/qa/round18-2026-12-03/browser-qualification/browser-qualification.json",
@@ -155,12 +164,27 @@
     "sha256": "048f3f884dd5df3bce62812b14aaf2544bd8fecc397398f6498251623807ca0d"
   },
   "clockCheckpoint": {
-    "asOf": "2026-12-03T13:42:26Z",
-    "activeSeconds": 103399,
-    "remainingSeconds": 155801,
+    "asOf": "2026-12-03T14:19:08Z",
+    "activeSeconds": 104702,
+    "remainingSeconds": 154498,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true
   },
-  "clockAccountingScope": "Documented observed UTC union; prior unmeasured audit/activity is not invented, so numeric remaining is documented balance rather than certification of no unmeasured work."
+  "clockAccountingScope": "Documented observed UTC union; prior unmeasured audit/activity is not invented, so numeric remaining is documented balance rather than certification of no unmeasured work.",
+  "operatorReturn": {
+    "path": "docs/qa/round18-provider-return-2026-12-03/cursor-return-57d.json",
+    "bytes": 10244,
+    "sha256": "018cd778ec817078ad22dd2cafd1e8ffb95c78e9eee29fad4967cd109e1e94aa"
+  },
+  "providerReturnBatch": {
+    "path": "docs/production-readiness/cursor-batch-10-provider-return-2026-12-03.md",
+    "bytes": 9961,
+    "sha256": "c926493cfbe802c26350c7e6b17c10c06e89188e1cdfd8e94a56909efa10236f"
+  },
+  "operatorReturnClockProof": {
+    "path": "docs/qa/round18-provider-return-2026-12-03/clock-import-proof.json",
+    "bytes": 3238,
+    "sha256": "f6984e0cc3ef6032ec4ca7c213b54569657f498ffa1614a5ea42f8ab9563fae1"
+  }
 }

@@ -3494,7 +3494,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-12-03T13:42:26Z",
+  "as_of": "2026-12-03T14:19:08Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -4089,8 +4089,8 @@
       "production": "NO_GO"
     },
     "effective_current_round17_record": "docs/production-readiness/round17-acceptance-2026-12-03.json",
-    "effective_current_execution_batch": "docs/production-readiness/cursor-batch-09-round18-2026-12-03.md",
-    "historical_summary_scope": "Earlier source, release, latest_cursor_return and current_execution_batch contracts retain their dated scope. latest_round18_source is the effective current source/artifact qualification; latest attributed host remains ce04 at11:08:11. No installed/human/provider/device acceptance inferred.",
+    "effective_current_execution_batch": "docs/production-readiness/cursor-batch-10-provider-return-2026-12-03.md",
+    "historical_summary_scope": "Earlier release/source/latest_cursor_return and current_execution_batch contracts keep their dated scope. latest_round18_source is effective source/artifact qualification; latest attributed targeted return is57d at11:59:31-11:59:32, while the full runtime/count baseline remains ce04 at11:08:11. No installed/human/provider/device acceptance inferred.",
     "latest_round18_source": {
       "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
       "head": "a22c0ec73e43c9d6a4b97f2ff6b2a96dc71b1c67",
@@ -4106,14 +4106,14 @@
       "operatorPrimaryFiles": 80,
       "operatorUniqueFiles": 164,
       "completeSupportTrees": 5,
-      "latestAttributedCursorReturn": "docs/qa/round17-publication-2026-12-03/cursor-return-ce04.json",
+      "latestAttributedCursorReturn": "docs/qa/round18-provider-return-2026-12-03/cursor-return-57d.json",
       "latestReportedRuntime": {
         "source": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
         "iamEngine": "26.7.4",
         "readAt": "2026-12-03T11:08:11Z",
         "attribution": "OWNER_FORWARDED_UNPUBLISHED_LOCAL_COMMIT"
       },
-      "currentExecutionBatch": "docs/production-readiness/cursor-batch-09-round18-2026-12-03.md",
+      "currentExecutionBatch": "docs/production-readiness/cursor-batch-10-provider-return-2026-12-03.md",
       "releaseManifest": "docs/releases/round18-qualified-2026-12-03.json",
       "installationSelected": false,
       "hostAccepted": false,
@@ -4121,11 +4121,25 @@
       "productionReady": false,
       "productionPromoted": false,
       "liveChanges": false,
-      "asOf": "2026-12-03T13:42:26Z",
-      "clockActiveSeconds": 103399,
-      "documentedRemainingSeconds": 155801
+      "asOf": "2026-12-03T14:19:08Z",
+      "clockActiveSeconds": 104702,
+      "documentedRemainingSeconds": 154498,
+      "latestTargetedRead": {
+        "listingStartedAt": "2026-12-03T11:59:31Z",
+        "listingCompletedAt": "2026-12-03T11:59:32Z",
+        "iamEngine": "26.7.4",
+        "countsRecounted": false,
+        "freshFullRuntimeSourceVerified": false
+      },
+      "providerRecoveryResult": "FAIL",
+      "monitoringTestResult": "BLOCKED_BEFORE_SMTP"
     },
-    "effective_current_readiness_record": "docs/production-readiness/round18-continuation.json"
+    "effective_current_readiness_record": "docs/production-readiness/round18-continuation.json",
+    "latest_operator_return": {
+      "path": "docs/qa/round18-provider-return-2026-12-03/cursor-return-57d.json",
+      "bytes": 10244,
+      "sha256": "018cd778ec817078ad22dd2cafd1e8ffb95c78e9eee29fad4967cd109e1e94aa"
+    }
   },
   "execution_dependency_catalog": {
     "ACTIVE_FIXTURE_APP": {

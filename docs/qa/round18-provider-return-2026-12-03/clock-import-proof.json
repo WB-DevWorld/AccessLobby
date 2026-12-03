@@ -1,0 +1,91 @@
+{
+  "contract": "accesslobby.round18-provider-return-clock-import.v1",
+  "canonicalBase": "7136c459ede5d1575acbc9f38f26835d066d4fa3",
+  "baselineActiveSeconds": 103399,
+  "baselineRemainingSeconds": 155801,
+  "priorReceiptSource": "https://github.com/WB-DevWorld/AccessLobby/issues/10",
+  "priorReceipt": {
+    "contract": "accesslobby.round18-post-checkpoint-receipt.v1",
+    "canonicalCommit": "7136c459ede5d1575acbc9f38f26835d066d4fa3",
+    "canonicalAsOf": "2026-12-03T13:42:26Z",
+    "canonicalActiveSeconds": 103399,
+    "canonicalRemainingSeconds": 155801,
+    "rows": [
+      {
+        "interval_id": "/root/round18-final-delivery-20261203",
+        "worker": "/root/round18-final-delivery",
+        "session": "AL-PROD-20261128-01",
+        "task_ids": [
+          "R6.03",
+          "R6.09",
+          "R6.10"
+        ],
+        "start": "2026-12-03T13:42:26Z",
+        "end": "2026-12-03T13:52:50Z",
+        "last_observed_at": "2026-12-03T13:52:50Z",
+        "state": "paused",
+        "provenance": "Observed active final evidence upload, original receipt checks, PR122 creation/qualified merge, post-merge gate and linked-issue reconciliation. No unobserved gap or wholly unattended CI wait charged."
+      },
+      {
+        "interval_id": "/root/round18-accounts-final-evidence-review-20261203",
+        "worker": "/root/round18_accounts",
+        "session": "AL-PROD-20261128-01",
+        "task_ids": [
+          "R6.03",
+          "R6.09",
+          "R6.10"
+        ],
+        "start": "2026-12-03T13:46:39Z",
+        "end": "2026-12-03T13:48:02Z",
+        "last_observed_at": "2026-12-03T13:48:02Z",
+        "state": "paused",
+        "provenance": "Independent final canonical evidence review: source164/primary80/support5, releasegraphs, summaries, closedclock, batch09boundaries, additiveworkflow; approved no edits. 83seconds fully overlapped by root delivery."
+      }
+    ],
+    "newSharedSeconds": 624,
+    "observedAsOf": "2026-12-03T13:52:50Z",
+    "observedActiveSeconds": 104023,
+    "documentedRemainingSeconds": 155177,
+    "notYetInCanonicalLedger": true,
+    "importOnceOnlyIfIntervalIdAbsent": true,
+    "unmeasuredFinalStatusWriteNotCharged": true
+  },
+  "imports": [
+    {
+      "intervalId": "/root/round18-final-delivery-20261203",
+      "seconds": 624,
+      "sharedUnionIncrement": 624
+    },
+    {
+      "intervalId": "/root/round18-accounts-final-evidence-review-20261203",
+      "seconds": 83,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "cursor-round18-57d-provider-list-20261203-1150",
+      "seconds": 655,
+      "sharedUnionIncrement": 100
+    },
+    {
+      "intervalId": "/root/round18-provider-return-reconcile-20261203",
+      "seconds": 579,
+      "sharedUnionIncrement": 579
+    },
+    {
+      "intervalId": "/root/round18-provider-source-analysis-20261203",
+      "seconds": 205,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round18-provider-return-review-20261203",
+      "seconds": 55,
+      "sharedUnionIncrement": 0
+    }
+  ],
+  "asOf": "2026-12-03T14:19:08Z",
+  "activeSeconds": 104702,
+  "documentedRemainingSeconds": 154498,
+  "overlapCountedByUtcUnion": true,
+  "allRowsClosed": true,
+  "unmeasuredActivityNotInvented": true
+}

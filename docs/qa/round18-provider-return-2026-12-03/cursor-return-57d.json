@@ -1,0 +1,286 @@
+{
+  "contract": "accesslobby.cursor-round18-provider-return.v1",
+  "attribution": "OWNER_FORWARDED_UNPUBLISHED_LOCAL_COMMIT",
+  "evidenceCommit": "57d68797d519021b2ffe2dac609a834675a20484",
+  "localCommitPublished": false,
+  "localCommitIndependentlyFetched": false,
+  "evidenceCommitAncestryIndependentlyEstablished": false,
+  "preservedQualificationCommits": [
+    "77fa7f0896311703ee73225bd09ca938785e0f34",
+    "3bc6f890b90531a81e211cea801b697a6d7a8a2c",
+    "ce04d76a43d81186e5544c7bc77fd98feab40b60"
+  ],
+  "executingTools": {
+    "source": "9f15350436f20d09552cb75c5af2c4fb034db0ef",
+    "tree": "f29787014945cee62ea5f5462b4b0efbe7349e57",
+    "allSevenModuleHashesReportedMatched": true,
+    "modules": [
+      {
+        "path": "infra/operations/inspect_offhost.py",
+        "sha256": "84ab62850e459b3286ec9c98832444bb44e4478fe177cc56b2c95b168ea6484d",
+        "bytes": 25159,
+        "reportedExecutingBytesMatched": true,
+        "executingHostBytesIndependentlyRead": false
+      },
+      {
+        "path": "infra/operations/backup.py",
+        "sha256": "498effb609ec2e2ccfd4d686821b421f06393211d1556b9a774da709c8ccd55a",
+        "bytes": 9122,
+        "reportedExecutingBytesMatched": true,
+        "executingHostBytesIndependentlyRead": false
+      },
+      {
+        "path": "infra/operations/ops_core.py",
+        "sha256": "78fa232b818ad37b0ed9af5fd2a64cf39f4efe9ceddd0c27280346a357e371ad",
+        "bytes": 10081,
+        "reportedExecutingBytesMatched": true,
+        "executingHostBytesIndependentlyRead": false
+      },
+      {
+        "path": "infra/operations/s3_store.py",
+        "sha256": "77788ebab8ff1b2f56da7f32a9f04ce1e53280aea3f6a185caf51c20856e95d7",
+        "bytes": 12761,
+        "reportedExecutingBytesMatched": true,
+        "executingHostBytesIndependentlyRead": false
+      },
+      {
+        "path": "infra/operations/recover_archive.py",
+        "sha256": "ac6dc66b18d55a2060a32fd0fc0a2d82f6648500b9915b3820856f5ce8e779d1",
+        "bytes": 20092,
+        "reportedExecutingBytesMatched": true,
+        "executingHostBytesIndependentlyRead": false
+      },
+      {
+        "path": "infra/operations/monitor.py",
+        "sha256": "920fad09bfef113a2813601d4fd8dfbb85838f0412250d8e5c72153ffdb01019",
+        "bytes": 20650,
+        "reportedExecutingBytesMatched": true,
+        "executingHostBytesIndependentlyRead": false
+      },
+      {
+        "path": "infra/private-iam/privileged_mfa.py",
+        "sha256": "5c08d3b9c18608a7ca924aad5fa1b565c8c2de7229e740fc5b442048548c477f",
+        "bytes": 34302,
+        "reportedExecutingBytesMatched": true,
+        "executingHostBytesIndependentlyRead": false
+      }
+    ],
+    "currentRound18MonitorSubstituted": false
+  },
+  "observedInterval": {
+    "intervalId": "cursor-round18-57d-provider-list-20261203-1150",
+    "start": "2026-12-03T11:50:00Z",
+    "end": "2026-12-03T12:00:55Z",
+    "seconds": 655,
+    "importOnceByIntervalId": true
+  },
+  "providerListing": {
+    "status": "FAIL",
+    "startedAt": "2026-12-03T11:59:31Z",
+    "completedAt": "2026-12-03T11:59:32Z",
+    "boundedPrefixesAttempted": 2,
+    "errors": [
+      "approved_prefix_empty",
+      "approved_prefix_empty"
+    ],
+    "configurationPrefixExcluded": true,
+    "excludedPrefixReportedLength": 1,
+    "excludedPrefixInspected": false,
+    "prefixLengthAloneRejectedByInspector": false,
+    "downloadStarted": false,
+    "privateReportRetained": true,
+    "privateReportIndependentlyFetched": false,
+    "privateReportHashProvided": false,
+    "scope": "ATTRIBUTED_EMPTY_CURRENT_OBJECT_RESPONSES_FOR_TWO_EXACT_PREFIXES_ONLY",
+    "bucketGloballyEmptyEstablished": false,
+    "historicalVersionsInspected": false,
+    "captureProducerCauseEstablished": false,
+    "recoverabilityAccepted": false
+  },
+  "inspectorSourceSemantics": {
+    "source": "9f15350436f20d09552cb75c5af2c4fb034db0ef",
+    "path": "infra/operations/inspect_offhost.py",
+    "http200Required": true,
+    "exactEchoedPrefixRequired": true,
+    "completePaginationRequired": true,
+    "zeroCurrentEntriesBeforeEmptyRefusal": true,
+    "failureLeavesListingCompleteFalse": true,
+    "sameInspectorBytesAtCurrentQualifiedMain": true,
+    "privateRuntimeReportIndependentlyAccepted": false
+  },
+  "dokploy": {
+    "version": "v0.31.1",
+    "enabledBackupJobs": 3,
+    "jobs": [
+      {
+        "kind": "web-server",
+        "timeUtc": "03:00",
+        "keepCopies": 30
+      },
+      {
+        "kind": "iam-postgres",
+        "timeUtc": "03:15",
+        "keepCopies": 30
+      },
+      {
+        "kind": "identity-postgres",
+        "timeUtc": "03:30",
+        "keepCopies": 30
+      }
+    ],
+    "reportedDoneDeployments": 33,
+    "latestDoneAt": "2026-12-03T03:30:00Z",
+    "doneStatusProvesProviderObjects": false,
+    "archiveFormatVerified": false,
+    "encryptionVerified": false,
+    "recoverabilityAccepted": false
+  },
+  "hostPrerequisites": {
+    "pythonVersion": "3.12.3",
+    "opensslVersion": "3.0.13",
+    "hostPgDumpPresent": false,
+    "installedOperationsConfigurationPresent": false,
+    "recipientCertificatePresent": false,
+    "monitorOutboxPresent": false,
+    "containerDumpClientAbsenceEstablished": false
+  },
+  "runtimeObservation": {
+    "scope": "TARGETED_READ_ONLY_NO_COUNTS_RECOUNTED",
+    "iamEngine": "26.7.4",
+    "peopleRecounted": false,
+    "applicationsRecounted": false,
+    "organizationsRecounted": false,
+    "latestFullInventoryReturn": "docs/qa/round17-publication-2026-12-03/cursor-return-ce04.json",
+    "latestFullInventoryAt": "2026-12-03T11:08:11Z",
+    "applicationSourceFreshlyEstablishedByThisReturn": false,
+    "noOtherHostActivityProved": false
+  },
+  "monitoring": {
+    "status": "BLOCKED",
+    "smtpSessionStarted": false,
+    "smtpAcceptanceObserved": false,
+    "inboxArrivalObserved": false,
+    "humanResponseObserved": false,
+    "privateHandoffRecoveredByCoordinator": true,
+    "handoffVersion": 4,
+    "firstOneOffProtectedPreparationAlreadyAuthorized": true,
+    "globalNeverSubmittedHistoryStillRequired": true,
+    "absenceOfOneOutboxProvesGlobalHistory": false,
+    "newSendAuthorizationCreated": false
+  },
+  "actions": {
+    "hostChanged": false,
+    "providerChanged": false,
+    "scheduleChanged": false,
+    "backupCaptureStarted": false,
+    "downloadStarted": false,
+    "decryptionStarted": false,
+    "databaseRestoreStarted": false,
+    "freshLoginVerified": false,
+    "rollbackRun": false,
+    "mailSent": false,
+    "wordpressChanged": false,
+    "activationRequeued": false,
+    "installationSelected": false,
+    "fixtureCreated": false,
+    "isolatedTargetCreated": false,
+    "temporaryCredentialCopyRemoved": true
+  },
+  "historicalConsumer": {
+    "activationId": "9057fab6-36be-4ece-a58b-85fd8666f72b",
+    "activationRequeued": false,
+    "callbackHttpStatus": 502,
+    "localAccountEstablished": false,
+    "newAcceptance": false
+  },
+  "packages": [
+    {
+      "number": 1,
+      "title": "Operator custody",
+      "status": "PASS",
+      "scope": "Existing private custody only; historical public denials unchanged.",
+      "nextDependency": "Existing private route remains usable."
+    },
+    {
+      "number": 2,
+      "title": "Runtime and recovery baseline",
+      "status": "PASS",
+      "scope": "Targeted runtime/recovery read; no new people/application/organization counts.",
+      "nextDependency": "Preserve dated full inventory without inferring absence of other activity."
+    },
+    {
+      "number": 3,
+      "title": "Qualified compatible selection",
+      "status": "BLOCKED",
+      "scope": "No live pin selected; 26.8.2 helper not run.",
+      "nextDependency": "Fresh backup, independent isolated restore and compatible selection."
+    },
+    {
+      "number": 4,
+      "title": "Existing consumer",
+      "status": "BLOCKED",
+      "scope": "No requeue; historical callback502 remains.",
+      "nextDependency": "Selected compatible consumer and genuine callback/local authorization acceptance."
+    },
+    {
+      "number": 5,
+      "title": "Account and native authentication",
+      "status": "NOT RUN",
+      "scope": "No selected installed artifact.",
+      "nextDependency": "Selected installed artifact and native account journey."
+    },
+    {
+      "number": 6,
+      "title": "Owned session and history",
+      "status": "NOT RUN",
+      "scope": "No fresh owned client created.",
+      "nextDependency": "Selected artifact and fresh owned client."
+    },
+    {
+      "number": 7,
+      "title": "Organizations and operator actions",
+      "status": "NOT RUN",
+      "scope": "No selected installation.",
+      "nextDependency": "Selected installed organization/operator journey."
+    },
+    {
+      "number": 8,
+      "title": "WordPress estate",
+      "status": "NOT RUN",
+      "scope": "No estate change selected.",
+      "nextDependency": "Deliberately qualified installed change; preserve current estate."
+    },
+    {
+      "number": 9,
+      "title": "Private human IAM and recovery",
+      "status": "BLOCKED",
+      "scope": "Reported engine remains26.7.4.",
+      "nextDependency": "Trusted-TLS human MFA/recovery on actual compatible engine."
+    },
+    {
+      "number": 10,
+      "title": "Provider and restore",
+      "status": "FAIL",
+      "scope": "Two exact bounded listings failed approved_prefix_empty; no download.",
+      "nextDependency": "Reconcile actual producer destination/object records and exact approved scopes, then capture/recover/restore."
+    },
+    {
+      "number": 11,
+      "title": "Approved monitoring test",
+      "status": "BLOCKED",
+      "scope": "No installed handoff or outbox; no SMTP session.",
+      "nextDependency": "Recover approved private handoff and existing SMTP refs; reconcile history, initialize authorized one-off state only if never submitted, then use batch09 once."
+    },
+    {
+      "number": 12,
+      "title": "Devices and experience",
+      "status": "NOT RUN",
+      "scope": "No physical journey.",
+      "nextDependency": "Installed Android/iOS acceptance."
+    }
+  ],
+  "productionReady": false,
+  "productionPromoted": false,
+  "nextBatch": "docs/production-readiness/cursor-batch-10-provider-return-2026-12-03.md",
+  "qualifiedOperationsBatch": "docs/production-readiness/cursor-batch-09-round18-2026-12-03.md"
+}
