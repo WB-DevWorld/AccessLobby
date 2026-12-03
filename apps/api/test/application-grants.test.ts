@@ -7,6 +7,7 @@ import { ApplicationGrantsStore, applicationGrantCsvCell, applicationGrantRowsCs
   applicationGrantsCsvByteLimit, applicationGrantsExportLimit } from '../src/application-grants.js';
 import { manageOperatorRole } from '../src/manage-operator.js';
 import type { AuthenticatedSubject } from '../src/auth.js';
+import { delayedCommitReply } from './commit-reply-fixture.js';
 
 const enabled = { skip: !process.env.TEST_DATABASE_URL };
 const denied = (code: string, status?: number) => (error: unknown) => error instanceof ApplicationError && error.code === code && (!status || error.status === status);
@@ -270,5 +271,38 @@ test('grant-list expiry reflects a stored deadline passed during the final real 
     assert.equal(page.grants[0]!.expired, true);
     await assert.rejects(f.apps.entry(targetId(0), client), denied('application_entry_denied', 403));
     assert.equal((await f.pool.query('SELECT status FROM application_grants WHERE application_id=$1 AND person_id=$2', [f.appId, targetId(0)])).rows[0].status, 'active');
+  } finally { await f.close(); }
+});
+
+test('grant CSV presents a stored expiry passed during the real commit reply without changing the grant', enabled, async () => {
+  const f = await fixture();
+  try {
+    await f.apps.grant(f.owner, f.appId, targetId(0), undefined, f.auth);
+    const deadline = (await f.pool.query<{ expires_at: Date }>(`UPDATE application_grants
+      SET expires_at=clock_timestamp()+interval '3 seconds' WHERE application_id=$1 AND person_id=$2 RETURNING expires_at`,
+    [f.appId, targetId(0)])).rows[0]!.expires_at;
+    const client = (await f.pool.query('SELECT client_id FROM applications WHERE id=$1', [f.appId])).rows[0].client_id;
+    assert.equal((await f.apps.entry(targetId(0), client)).admitted, true);
+    const observed = delayedCommitReply(f.pool, deadline);
+    const result = await new ApplicationGrantsStore(observed.pool).export(f.owner, f.appId, f.auth);
+    assert.equal(observed.commits(), 1);
+    assert.equal(result.count, 1); assert.equal(result.truncated, false);
+    assert(result.csv.includes(`"${targetId(0)}","active","active","expired"`));
+    assert(result.csv.includes(`"${deadline.toISOString()}","","false"\r\n`));
+    await assert.rejects(f.apps.entry(targetId(0), client), denied('application_entry_denied', 403));
+    assert.equal((await f.pool.query('SELECT status FROM application_grants WHERE application_id=$1', [f.appId])).rows[0].status, 'active');
+  } finally { await f.close(); }
+});
+
+test('grant CSV does not disclose data when its real commit reply crosses the owner bearer deadline', enabled, async () => {
+  const f = await fixture();
+  try {
+    await f.apps.grant(f.owner, f.appId, targetId(0), undefined, f.auth);
+    const auth = { ...f.auth, expiresAt: Math.floor(Date.now() / 1000) + 3 };
+    const observed = delayedCommitReply(f.pool, new Date(auth.expiresAt * 1000));
+    await assert.rejects(new ApplicationGrantsStore(observed.pool).export(f.owner, f.appId, auth), denied('session_ended', 401));
+    assert.equal(observed.commits(), 1);
+    assert.equal((await f.grants.export(f.owner, f.appId, f.auth)).count, 1);
+    assert.equal((await f.pool.query('SELECT status FROM application_grants WHERE application_id=$1', [f.appId])).rows[0].status, 'active');
   } finally { await f.close(); }
 });

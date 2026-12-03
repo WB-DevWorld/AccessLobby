@@ -153,7 +153,7 @@ class MonitorDeliveryAmbiguityTests(unittest.TestCase):
         latest.write_text(json.dumps({'contract': CONTRACT, 'task': 'backup-identity', 'status': 'pass'}))
         latest.chmod(0o600)
         with self.assertRaisesRegex(OpsError, '^invalid_protected_json$'):
-            monitor.assess_backup(self.root, 'identity', 300, now)
+            monitor.assess_backup(self.root, 'identity', 300, now, environment='fixture')
         self.assertEqual(success.read_bytes(), raw)
 
     def test_transport_loss_or_deadline_during_submission_retains_uncertainty(self):

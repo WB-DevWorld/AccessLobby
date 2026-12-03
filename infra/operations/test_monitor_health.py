@@ -80,6 +80,37 @@ class MonitorHealthFramingTests(unittest.TestCase):
                 with self.assertRaisesRegex(OpsError, '^health_response_framing_invalid$'):
                     monitor.probe_https('https://fixture.invalid', '/health/live', expected_json={'status': 'ok'})
 
+    def test_chunked_body_with_content_length_is_ambiguous_even_when_both_sizes_match(self):
+        body = b'{"status":"ok"}'
+        OfflineHTTPS.replies.append(b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Length: ' +
+                                    str(len(body)).encode() + b'\r\n\r\n' +
+                                    format(len(body), 'x').encode() + b'\r\n' + body + b'\r\n0\r\n\r\n')
+        with self.assertRaisesRegex(OpsError, '^health_response_framing_invalid$'):
+            monitor.probe_https('https://fixture.invalid', '/health/live', expected_json={'status': 'ok'})
+
+    def test_conflicting_json_and_nonfinite_values_cannot_be_reported_healthy(self):
+        for body in [b'{"status":"failed","status":"ok"}',
+                     b'{"status":"ok","observed":NaN}', b'{"status":"ok","observed":1e400}']:
+            with self.subTest(body=body):
+                OfflineHTTPS.replies.append(response(body, len(body)))
+                with self.assertRaisesRegex(OpsError, '^https_probe_failed$'):
+                    monitor.probe_https('https://fixture.invalid', '/health/live', expected_json={'status': 'ok'})
+
+    def test_complete_chunked_response_remains_usable(self):
+        body = b'{"status":"ok"}'
+        OfflineHTTPS.replies.append(b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n' +
+                                    format(len(body), 'x').encode() + b'\r\n' + body + b'\r\n0\r\n\r\n')
+        self.assertEqual(monitor.probe_https('https://fixture.invalid', '/health/live', expected_json={'status': 'ok'}),
+                         {'certificateExpiresAt': '2027-12-30T12:00:00Z'})
+
+    def test_unsupported_or_repeated_transfer_codings_do_not_establish_health(self):
+        for header in [b'Transfer-Encoding: gzip\r\n',
+                       b'Transfer-Encoding: chunked\r\nTransfer-Encoding: gzip\r\n']:
+            with self.subTest(header=header):
+                OfflineHTTPS.replies.append(b'HTTP/1.1 200 OK\r\n' + header + b'\r\n{"status":"ok"}')
+                with self.assertRaisesRegex(OpsError, '^health_response_framing_invalid$'):
+                    monitor.probe_https('https://fixture.invalid', '/health/live', expected_json={'status': 'ok'})
+
     def test_complete_declared_and_close_delimited_responses_remain_usable(self):
         body = b'{"status":"ok"}'
         for length in (len(body), None):

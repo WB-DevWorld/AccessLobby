@@ -5,6 +5,7 @@ import { AuditToolsStore, auditCsvCell, auditEventsCsv, auditExportLimit, parseA
 import { OperatorError, OperatorStore } from '../src/operators.js';
 import { manageOperatorRole } from '../src/manage-operator.js';
 import { openIsolatedDatabase } from './isolated-database.js';
+import { delayedCommitReply } from './commit-reply-fixture.js';
 
 const live = { skip: !process.env.TEST_DATABASE_URL };
 const denied = (code: string) => (error: unknown) => error instanceof OperatorError && error.code === code;
@@ -147,5 +148,24 @@ test('export rechecks locked authority after its initial check, closing a concur
     const guarded = new AuditToolsStore(f.pool, gate);
     await assert.rejects(guarded.export(f.reader, {}), denied('operator_access_denied'));
     assert.equal(checked, true);
+  } finally { await f.close(); }
+});
+
+test('private audit reads and CSV refuse a bearer that expires during the real commit reply', live, async () => {
+  const f = await fixture();
+  try {
+    const auth = { issuer: 'https://audit-commit.fixture.invalid', subject: randomUUID(), sid: randomUUID(),
+      client: 'accesslobby-web', issuedAt: Math.floor(Date.now() / 1000), expiresAt: Math.floor(Date.now() / 1000) + 300 };
+    await f.pool.query('INSERT INTO iam_subject_links(issuer,subject,person_id) VALUES($1,$2,$3)', [auth.issuer, auth.subject, f.reader]);
+    const before = (await f.pool.query('SELECT count(*) FROM operator_audit_events')).rows[0].count;
+    for (const operation of ['list', 'export'] as const) {
+      const short = { ...auth, expiresAt: Math.floor(Date.now() / 1000) + 3 };
+      const observed = delayedCommitReply(f.pool, new Date(short.expiresAt * 1000));
+      const store = new AuditToolsStore(observed.pool, new OperatorStore(observed.pool));
+      await assert.rejects(store[operation](f.reader, {}, short), denied('session_ended'));
+      assert.equal(observed.commits(), 1);
+      await f.store[operation](f.reader, {}, auth);
+    }
+    assert.equal((await f.pool.query('SELECT count(*) FROM operator_audit_events')).rows[0].count, before);
   } finally { await f.close(); }
 });

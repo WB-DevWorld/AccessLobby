@@ -60,10 +60,13 @@ export class ApplicationGrantsStore {
       // A table/row wait can outlive a session even while the owner person is
       // locked. Session ending does not need that person lock; recheck it now.
       await currentGrantOwnerAuthentication(db, actor, owner, auth);
-      const result = { csv: applicationGrantRowsCsv(rows), count: rows.length, truncated: found.length > applicationGrantsExportLimit };
       if (!Number.isSafeInteger(auth.expiresAt) || auth.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'session_ended');
       await db.query('COMMIT');
-      return result;
+      // Delivery of the commit reply can cross either the bearer deadline or
+      // a grant deadline. Do not disclose an expired session's export, or
+      // project a now-expired grant as currently permitting entry.
+      if (auth.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'session_ended');
+      return { csv: applicationGrantRowsCsv(rows), count: rows.length, truncated: found.length > applicationGrantsExportLimit };
     } catch (error) { await db.query('ROLLBACK'); throw error; }
     finally { db.release(); }
   }

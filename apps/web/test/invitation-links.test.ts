@@ -40,11 +40,11 @@ test('invitation parsing is recipient-bound, narrows data and rejects nonpending
 });
 
 test('explicit confirmed native invitation actions send only decision and return to their own safe detail', async () => {
-  for (const decision of ['accept', 'decline']) {
+  for (const decision of ['accept', 'decline']) for (const status of [200, 201]) {
     const body = fields(); body.set('decision', decision); let calls = 0;
     const result = await handleInvitationResponse(request(body), origin, id.toUpperCase(), { getIdentity: async () => identity,
       api: async (path, init) => { calls++; assert.equal(path, `/v1/invitations/${id}/respond`);
-        assert.deepEqual(init, { method: 'POST', body: { decision } }); return Response.json({ organizationId: org, accepted: decision === 'accept' }); } });
+        assert.deepEqual(init, { method: 'POST', body: { decision } }); return Response.json({ organizationId: org, accepted: decision === 'accept' }, { status }); } });
     assert.equal(calls, 1); assert.equal(result.status, 303);
     assert.equal(result.headers.get('location'), `${origin}/invitations/${id}?notice=${decision === 'accept' ? 'accepted' : 'declined'}`);
     assert.match(result.headers.get('cache-control')!, /private.*no-store/); assert.equal(result.headers.get('x-content-type-options'), 'nosniff');
@@ -91,4 +91,14 @@ test('auth return is legitimate and uncertain or denied replies never invent suc
     api: async () => Response.json({ error: 'invitation_not_found' }, { status: 404 }) });
   assert.equal(changed.headers.get('location'), `${origin}/invitations/${id}?notice=invitation_not_found`);
   assert.equal((await handleInvitationResponse(request(), origin, id, { getIdentity: async () => identity, api: async () => new Response(null, { status: 403 }) })).status, 403);
+});
+
+
+test('an accepted-but-incomplete invitation reply cannot claim membership or a completed decline', async () => {
+  for (const decision of ['accept', 'decline']) for (const status of [202, 206]) {
+    const body = fields(); body.set('decision', decision);
+    const result = await handleInvitationResponse(request(body), origin, id, { getIdentity: async () => identity,
+      api: async () => Response.json({ organizationId: org, accepted: decision === 'accept' }, { status }) });
+    assert.equal(result.headers.get('location'), `${origin}/invitations/${id}?notice=unavailable`);
+  }
 });

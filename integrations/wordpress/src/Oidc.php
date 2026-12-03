@@ -81,8 +81,9 @@ final class Oidc {
 		if ( '' === $code || strlen( $code ) > 4096 ) {
 			throw new Failure( 'invalid_authorization_response' );
 		}
-		$d    = $this->discovery( $c );
-		$body = array(
+		$started = time();
+		$d       = $this->discovery( $c );
+		$body    = array(
 			'grant_type'    => 'authorization_code',
 			'client_id'     => $c['client_id'],
 			'code'          => $code,
@@ -132,6 +133,13 @@ final class Oidc {
 		if ( 'accesslobby.app-entry.v0.1' !== ( $entry['contract'] ?? null ) || true !== ( $entry['admitted'] ?? null ) ||
 			( $entry['clientId'] ?? null ) !== $c['client_id'] || empty( $entry['applicationId'] ) ) {
 			throw new Failure( 'application_entry_denied' );
+		}
+		// Awaited discovery/token/identity/admission work consumes the original proof.
+		// Refuse before the controller can resolve, link or provision a local account.
+		$completed = time();
+		if ( $completed < $started || $id['exp'] <= $completed || $access['exp'] <= $completed ||
+			( is_array( $peer_session ) && $peer_session['expiresAt'] <= $completed ) ) {
+			throw new Failure( 'authentication_expired' );
 		}
 		return array(
 			'issuer'         => $c['issuer'],

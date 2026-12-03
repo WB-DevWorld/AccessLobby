@@ -86,7 +86,7 @@ export async function handleInvitationResponse(request: Request, expectedOrigin:
     if (response.status === 401) return redirect(invitationLoginPath(id)!, expectedOrigin);
     if (response.status === 403) return error('Account unavailable', 403);
     const value: unknown = await response.json().catch(() => null);
-    if (response.ok && record(value) && invitationId(value.organizationId) && value.accepted === (decision === 'accept')) {
+    if ([200, 201].includes(response.status) && record(value) && invitationId(value.organizationId) && value.accepted === (decision === 'accept')) {
       notice = decision === 'accept' ? 'accepted' : 'declined';
     } else if (!response.ok && record(value) && typeof value.error === 'string' &&
         ['invitation_not_found', 'already_a_member'].includes(value.error)) notice = value.error;

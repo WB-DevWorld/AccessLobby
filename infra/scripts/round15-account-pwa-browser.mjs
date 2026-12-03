@@ -96,6 +96,28 @@ try {
   browser = await chromium.launch({ ...(process.env.UI_BROWSER_EXECUTABLE ? {
     executablePath: process.env.UI_BROWSER_EXECUTABLE, args: ['--no-sandbox', '--disable-dev-shm-usage'],
   } : {}) });
+  await check('initial worker registration failure recovers on online without reloading the document', async () => {
+    const context = await browser.newContext({ serviceWorkers: 'allow' });
+    contexts.push(context);
+    await context.addInitScript(() => {
+      const register = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+      window.__registrationAttempts = 0;
+      navigator.serviceWorker.register = async (...args) => {
+        window.__registrationAttempts++;
+        if (window.__registrationAttempts === 1) throw new TypeError('Owned first-registration network fault');
+        return register(...args);
+      };
+      window.__reconnectDocument = 'same-document';
+    });
+    const page = await context.newPage();
+    await page.goto(origin);
+    await page.waitForFunction(() => window.__registrationAttempts === 1);
+    assert.equal(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)), false);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+    assert.equal(await page.evaluate(() => window.__registrationAttempts), 2);
+    assert.equal(await page.evaluate(() => window.__reconnectDocument), 'same-document');
+  });
   for (const width of [390, 1366]) {
     await check(`denied optional channels/storage preserve actual worker and theme at ${width}px`, async () => {
       const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'allow' });

@@ -41,8 +41,11 @@ export function validateClaims(payload: JWTPayload, settings: Config, allowed?: 
       !(allowed ?? settings.allowedClients.includes(client)) ||
       !Number.isSafeInteger(payload.exp) || payload.exp! <= 0 ||
       (payload.iat !== undefined && (!Number.isSafeInteger(payload.iat) || payload.iat < 0 ||
-        payload.iat > Math.floor(Date.now() / 1000) + 5))) {
-    throw new Error('Invalid subject, client, expiry or issue time');
+        payload.iat > Math.floor(Date.now() / 1000) + 5)) ||
+      (payload.sid !== undefined && (typeof payload.sid !== 'string' || !payload.sid))) {
+    // Genuine legacy absence is supported. A malformed signed session claim
+    // cannot be discarded into that path and skip session-revocation checks.
+    throw new Error('Invalid subject, client, expiry, issue time or session');
   }
   return { issuer: payload.iss, subject: payload.sub, client,
     ...(typeof payload.sid === 'string' ? { sid: payload.sid } : {}),
