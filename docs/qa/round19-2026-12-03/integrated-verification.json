@@ -1,0 +1,167 @@
+{
+  "contract": "accesslobby.round19-source-verification.v1",
+  "baselineSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+  "areaCount": 12,
+  "sourceBeforeDocumentation": "6bf4740da44e313e0cfd3a7962e30e2e9a4a4f85",
+  "runtimeComponents": {
+    "apps/api": "6e07aba7db3b486a9032d056a17417e1246e5b96",
+    "apps/web": "a09dfbd56b51a6f11b24f26f1a15bd1a212448ad",
+    "examples/reference-consumer": "db2cdc534a8caab581431a6a52dd1bc2084978df",
+    "integrations/wordpress": "dc4780e6d2b3db756ac4ca604ad6eeb91e843a1d",
+    "infra/operations": "3910ce6ce4c45bcebc7eb8c17aeef9f699b41e46",
+    "infra/private-iam": "fe2b7c07a7985b4516c897c3996e529e317621ca"
+  },
+  "implementationCommits": [
+    "fc7936b37fdac1e359b86c533a7bdb1d8fd3ba59",
+    "322057e8c3c4fc54eee2b97d1eb9e5c47d7f7756",
+    "b3abbd13dfad4da4eb9e160bd6c29aed523a708c",
+    "1be1b0a343ef99a73ae2496927f84dbe73b857a4",
+    "39eba9d4907dac18f748cd6a9a93575375d5ba1f",
+    "a720b212561624d587d788124fa315093a860166"
+  ],
+  "local": {
+    "api": [
+      {
+        "name": "api-tests",
+        "exitCode": 0,
+        "elapsedSeconds": 29.26,
+        "tap": {
+          "tests": 282,
+          "pass": 282,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "api-typecheck",
+        "exitCode": 0,
+        "elapsedSeconds": 1.952,
+        "tap": {}
+      },
+      {
+        "name": "api-build",
+        "exitCode": 0,
+        "elapsedSeconds": 2.109,
+        "tap": {}
+      }
+    ],
+    "web": [
+      {
+        "name": "web-tests",
+        "exitCode": 0,
+        "elapsedSeconds": 4.522,
+        "tap": {
+          "tests": 301,
+          "pass": 301,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "web-default-build",
+        "exitCode": 0,
+        "elapsedSeconds": 5.274,
+        "tap": {}
+      },
+      {
+        "name": "web-typecheck",
+        "exitCode": 0,
+        "elapsedSeconds": 1.634,
+        "tap": {}
+      }
+    ]
+  },
+  "authorScopedProof": {
+    "consumerTestsPassed": 85,
+    "privateIamTestsPassed": 83,
+    "pwaCasesPassed": 49,
+    "productionChromiumPassed": true,
+    "chromiumVersion": "158.0.8127.0",
+    "threeRuntimeIdsOneCompiledApplication": true,
+    "physicalDeviceAccepted": false,
+    "wordpressLocalPhp": "NOT_RUN",
+    "newMandatoryPhpCases": 6,
+    "hostedPhpMatrixRequired": [
+      "8.3",
+      "8.4",
+      "8.5"
+    ]
+  },
+  "experienceProof": {
+    "path": "docs/qa/round19-2026-12-03/experience-proof.json",
+    "bytes": 4714,
+    "sha256": "4195f6ad44095e628ec227ad6bca854f06637ea61aafe4a0f0897631cf91953b"
+  },
+  "cursorReturn": {
+    "path": "docs/qa/round19-2026-12-03/cursor-provider-return-1632.json",
+    "bytes": 8138,
+    "sha256": "11e0102b6ed1857980035cad065ee6bb1b66cdb174336f5bec4eace500fd8622"
+  },
+  "privateHandoff": {
+    "filename": "AccessLobby_Private_Monitoring_Handoff_2026-12-03.zip",
+    "sha256": "6458672e92d724811acc4556a30541defe1c01d4f6c4fc6192d527863fd30bec",
+    "ownerArtifactAvailable": true,
+    "recipientAndPathsInGit": false,
+    "credentialsIncluded": false,
+    "additionalSendAuthorized": false
+  },
+  "independentReviews": {
+    "auth": "APPROVED",
+    "accounts": "APPROVED",
+    "admin": "APPROVED",
+    "integrations": "APPROVED_HOSTED_PHP_REQUIRED",
+    "experience": "APPROVED_AFTER_READSTALL_CORRECTION"
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "next": "16.4.6",
+    "postgres": "17.11",
+    "typescript": "5.9.3",
+    "defaultBuild": "next build (Turbopack)",
+    "dependencyManifestOrLockChanged": false,
+    "existingExactLockDependencyBytesReusedWithoutPolicyBypass": true
+  },
+  "exactHeadCiQualified": false,
+  "actualMainCiQualified": false,
+  "successorImagesQualified": false,
+  "installationSelected": false,
+  "hostChanged": false,
+  "mailSent": false,
+  "providerRecoveryAccepted": false,
+  "productionReady": false,
+  "productionPromoted": false,
+  "firstIntegratedWebBeforeReadstallCorrection": [
+    {
+      "name": "web-tests",
+      "exitCode": 0,
+      "elapsedSeconds": 7.457,
+      "tap": {
+        "tests": 300,
+        "pass": 300,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "name": "web-default-build",
+      "exitCode": 0,
+      "elapsedSeconds": 10.712,
+      "tap": {}
+    },
+    {
+      "name": "web-typecheck",
+      "exitCode": 0,
+      "elapsedSeconds": 4.393,
+      "tap": {}
+    }
+  ],
+  "experienceCorrectionProof": {
+    "path": "docs/qa/round19-2026-12-03/experience-readstall-correction.json",
+    "bytes": 3147,
+    "sha256": "4e56d9dddae49803cf850a0944af0d5c1536b0735806bf82ecfc35256ecedc9e"
+  },
+  "introducedPwaReadStallRetained": true
+}

@@ -12,7 +12,7 @@ function worker(cached: Map<string, Map<string, string>>) {
   const handlers = new Map<string, (event: any) => void>();
   const lookups: string[] = [], network: string[] = [];
   vm.runInNewContext(serviceWorkerSource('c'.repeat(40)), {
-    URL, Response,
+    URL, Response, setTimeout, clearTimeout,
     self: { location: new URL(origin), addEventListener: (type: string, action: (event: any) => void) => handlers.set(type, action) },
     caches: {
       async open(name: string) {
@@ -25,6 +25,7 @@ function worker(cached: Map<string, Map<string, string>>) {
       async keys() { return [...cached.keys()]; },
       async match(request: { url: string }, options?: { cacheName?: string }) {
         assert(options?.cacheName, 'Retained assets must name a single owned static cache');
+        if (typeof request === 'string') return undefined; // No neutral-shell lineage in this legacy fixture.
         lookups.push(options.cacheName);
         const body = cached.get(options.cacheName)?.get(request.url);
         return body === undefined ? undefined : new Response(body);
@@ -54,6 +55,16 @@ for (const path of ['/_next/static/chunks/old-page-a1b2c3.js', '/_next/static/cs
     ]));
     assert.equal(await (await h.request(path)).text(), 'previous-build-static-asset');
     assert.deepEqual(h.lookups, [currentName, previousName]);
+    assert.deepEqual(h.network, []);
+  });
+  test(`installing a waiting next worker cannot hide retained ${path} from the active worker`, async () => {
+    const url = origin + path;
+    const h = worker(new Map([
+      [previousName, new Map([[url, 'previous-build-static-asset']])],
+      [currentName, new Map()],
+      ['accesslobby-static-' + 'd'.repeat(40), new Map()],
+    ]));
+    assert.equal(await (await h.request(path)).text(), 'previous-build-static-asset');
     assert.deepEqual(h.network, []);
   });
 }

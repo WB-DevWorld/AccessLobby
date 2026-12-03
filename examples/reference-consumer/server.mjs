@@ -163,7 +163,7 @@ async function sharedLogoutDestination(session) {
     const response = await fetch(`${api}/v1/session/end`, { method: 'POST', redirect: 'error',
       headers: { authorization: `Bearer ${session.accessToken}` }, signal: AbortSignal.timeout(5000) });
     if (response.status !== 404) {
-      if (!response.ok) throw new Error('Shared logout marker unavailable');
+      if (response.status !== 200) throw new Error('Shared logout marker unavailable');
       const result = await response.json();
       if (result.contract !== 'accesslobby.browser-session.v0.1' || result.ended !== true) throw new Error('Invalid logout marker');
     }

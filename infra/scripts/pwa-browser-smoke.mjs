@@ -9,7 +9,7 @@ import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const web = resolve(root, 'apps/web');
+const web = resolve(process.env.PWA_SMOKE_WEB_DIR || resolve(root, 'apps/web'));
 const output = resolve(web, '.next/standalone/apps/web');
 const bin = resolve(output, 'server.js');
 const port = 4177;
@@ -194,8 +194,23 @@ try {
     assert.equal(await peer.evaluate(async path => (await fetch(path)).text(), asset.path), asset.body,
       'The unchanged peer document can still load its exact old cached asset through the new worker');
   }
+  await stop(server);
+  server = await start('c'.repeat(40));
+  await peer.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+  await peer.getByText('Update ready', { exact: true }).waitFor();
+  const waitingCacheNames = await peer.evaluate(() => caches.keys());
+  assert(waitingCacheNames.includes('accesslobby-static-' + 'c'.repeat(40)));
+  assert.equal(await peer.evaluate(() => window.pwaSmokeDocument), 'unchanged');
+  for (const asset of retainedAssets) {
+    assert.equal((await fetch(origin + asset.path)).status, 404);
+    // Isolate Cache Storage retention from the browser's separate HTTP cache.
+    assert.equal(await peer.evaluate(async path => (await fetch(path, { cache: 'no-store' })).text(), asset.path), asset.body,
+      'Installing waiting generation C must not hide retained A assets from active B');
+  }
+  assert(await peer.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration()).waiting)),
+    'The third worker remains waiting; this control must not activate it to obtain a pass');
   await priorPeerController.dispose();
-  console.log('PWA_BROWSER_SMOKE_PASS manifest worker offline isolated-offline-cache protected-route update-A-to-B critical-peer dirty-forms unresponsive-peer retry peer-no-reload state-preserved retained-build-assets');
+  console.log('PWA_BROWSER_SMOKE_PASS manifest worker offline isolated-offline-cache protected-route update-A-to-B critical-peer dirty-forms unresponsive-peer retry peer-no-reload state-preserved retained-build-assets waiting-generation-retention');
 } finally {
   await browser?.close();
   await stop(server);

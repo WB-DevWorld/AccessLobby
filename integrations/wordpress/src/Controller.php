@@ -76,6 +76,18 @@ final class Controller {
 		);
 	}
 
+	private function local_proof( array $flow ): void {
+		if ( $flow['local_user'] ) {
+			if ( get_current_user_id() !== $flow['local_user'] ||
+				! hash_equals( $flow['local_session'], Security::fingerprint( wp_get_session_token() ) ) ||
+				! \WP_Session_Tokens::get_instance( $flow['local_user'] )->verify( wp_get_session_token() ) ) {
+				throw new Failure( 'invalid_local_proof' );
+			}
+		} elseif ( is_user_logged_in() ) {
+			throw new Failure( 'local_session_changed' );
+		}
+	}
+
 	public function start( ?string $forced_intent = null ): void {
 		$c      = Config::get();
 		$intent = $forced_intent ?? $this->input( 'intent' );
@@ -137,16 +149,10 @@ final class Controller {
 			( $this->input( 'iss' ) && $this->input( 'iss' ) !== $c['issuer'] ) ) {
 			throw new Failure( 'invalid_authorization_response' );
 		}
-		if ( $flow['local_user'] ) {
-			if ( get_current_user_id() !== $flow['local_user'] ||
-				! hash_equals( $flow['local_session'], Security::fingerprint( wp_get_session_token() ) ) ||
-				! \WP_Session_Tokens::get_instance( $flow['local_user'] )->verify( wp_get_session_token() ) ) {
-				throw new Failure( 'invalid_local_proof' );
-			}
-		} elseif ( is_user_logged_in() ) {
-			throw new Failure( 'local_session_changed' );
-		}
+		$this->local_proof( $flow );
 		$identity = $this->oidc->callback( $c, $flow, $this->input( 'code' ) );
+		// The captured local session may expire or be revoked during upstream I/O.
+		$this->local_proof( $flow );
 		if ( 'unlink' === $flow['intent'] ) {
 			$this->store->unlink( $flow['local_user'], $identity );
 			$this->sessions->invalidate_user_links( $flow['local_user'] );

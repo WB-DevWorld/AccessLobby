@@ -5,7 +5,9 @@ export async function recordSharedSessionEnd(accessToken: string, apiBase: strin
     cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000),
   });
   if (response.status === 404) return 'legacy' as const;
-  if (!response.ok) throw new Error('shared_logout_marker_unavailable');
+  // Only the contract's completed response establishes the durable marker.
+  // An accepted/partial reply must not be treated as a finished session end.
+  if (response.status !== 200) throw new Error('shared_logout_marker_unavailable');
   const value = await response.json() as { contract?: string; ended?: boolean };
   if (value.contract !== 'accesslobby.browser-session.v0.1' || value.ended !== true) throw new Error('invalid_logout_marker_response');
   return 'recorded' as const;

@@ -8,6 +8,7 @@ import fcntl
 import hashlib
 import http.client
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -51,6 +52,32 @@ def failure_diagnostic(policy):
 
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def strict_json(content):
+    """Ambiguous or nonfinite input cannot establish native recovery evidence."""
+    def unique(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value:
+                raise ValueError('duplicate_private_json_field')
+            value[key] = item
+        return value
+
+    def finite(source):
+        value = float(source)
+        if not math.isfinite(value):
+            raise ValueError('nonfinite_private_json_number')
+        return value
+
+    def constant(_source):
+        raise ValueError('nonfinite_private_json_constant')
+
+    try:
+        return json.loads(content, object_pairs_hook=unique, parse_float=finite, parse_constant=constant)
+    except (ValueError, OverflowError) as error:
+        # Do not propagate a private field name, body or configuration value.
+        raise json.JSONDecodeError('invalid_private_json', '', 0) from error
 
 
 @contextlib.contextmanager
@@ -188,6 +215,10 @@ class Admin:
                 self.last_http_category = 'http_refused'
                 raise Refusal('private_admin_operation_refused')
             declared = response.getheader('Content-Length')
+            transfer = response.getheader('Transfer-Encoding')
+            if transfer is not None and (transfer.strip().lower() != 'chunked' or declared is not None):
+                self.last_http_category = 'response_framing'
+                raise Refusal('private_response_framing_invalid')
             if declared is not None:
                 if not re.fullmatch(r'[0-9]+', declared):
                     self.last_http_category = 'response_framing'
@@ -202,7 +233,7 @@ class Admin:
             if declared is not None and len(content) != int(declared):
                 self.last_http_category = 'response_framing'
                 raise Refusal('private_response_truncated')
-            value = json.loads(content) if content else None
+            value = strict_json(content) if content else None
             self.last_http_category = 'success'
             return value
         except (json.JSONDecodeError, UnicodeDecodeError) as error:
@@ -504,7 +535,7 @@ def main(argv=None, input_stream=None):
         old_handler = signal.signal(signal.SIGALRM, expired)
         signal.alarm(120)
         try:
-            config = configuration(json.loads(protected(options.config)))
+            config = configuration(strict_json(protected(options.config)))
             stream = input_stream or sys.stdin.buffer
             if hasattr(stream, 'isatty') and stream.isatty():
                 raise Refusal('noninteractive_private_token_pipe_required')

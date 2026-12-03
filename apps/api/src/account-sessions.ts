@@ -93,6 +93,8 @@ export class AccountSessionsStore {
       const rows = result.rows.slice(0, pageSize);
       await this.person(db, personId, actor, 'share');
       await db.query('COMMIT');
+      // This read may finish after a delayed commit reply crosses the bearer deadline.
+      if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       return { contract: accountSessionsContract, sessions: rows.map(row => ({ handle: row.handle, clientId: row.client_id,
         applicationName: safeApplicationName(row.application_name), createdAt: row.created_at.toISOString(), expiresAt: row.expires_at.toISOString(),
         receiptCount: row.receipt_count, expectedState: snapshot(row.receipts), currentBrowser: row.current_browser })),
@@ -125,6 +127,8 @@ export class AccountSessionsStore {
       const rows = found.rows.slice(0, pageSize);
       await this.person(db, personId, actor, 'share');
       await db.query('COMMIT');
+      // This read may finish after a delayed commit reply crosses the bearer deadline.
+      if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       return { contract: accountSecurityEventsContract, events: rows.map(row => ({ id: row.event_handle, action: row.action,
         clientId: row.client_id, applicationName: safeApplicationName(row.application_name), occurredAt: row.occurred_at.toISOString(), receiptCount: row.receipt_count })),
       nextCursor: found.rows.length > pageSize ? rows.at(-1)!.event_handle : null };

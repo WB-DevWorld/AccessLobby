@@ -63,7 +63,7 @@ export async function handleAdminReview(request: Request, expectedOrigin: string
       notice = body.error;
     } else {
       const body = await response.json().catch(() => ({})) as { contract?: string; decision?: string; applicationId?: string; error?: string };
-      if (response.ok && body.contract === 'accesslobby.admin.v0.1' && body.decision === decision && body.applicationId === applicationId) notice = decision;
+      if ([200, 201].includes(response.status) && body.contract === 'accesslobby.admin.v0.1' && body.decision === decision && body.applicationId === applicationId) notice = decision;
       else if (!response.ok && typeof body.error === 'string' && Object.hasOwn(adminNotices, body.error)) notice = body.error;
     }
   } catch { /* An uncertain result must be checked before retrying. */ }

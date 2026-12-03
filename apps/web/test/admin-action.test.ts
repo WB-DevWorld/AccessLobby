@@ -65,3 +65,16 @@ test('revocation, stale configuration and uncertain writes cannot produce a succ
   const mismatched = await handleAdminReview(request(), origin, { ...deps, api: async () => Response.json({ contract: adminContract, applicationId: id, decision: 'rejected' }) });
   assert.equal(mismatched.headers.get('location'), `${origin}/admin/applications/${id}?notice=unavailable`);
 });
+
+test('independent review acknowledges completed200/201 only and never treats accepted or partial replies as decisions', async () => {
+  for (const status of [200, 201, 202, 206]) {
+    let writes = 0;
+    const response = await handleAdminReview(request(), origin, {
+      getAccess: async () => ({ state: 'ready', access }),
+      api: async () => { writes++; return Response.json({ contract: adminContract, decision: 'approved', applicationId: id }, { status }); },
+    });
+    assert.equal(new URL(response.headers.get('location')!).searchParams.get('notice'),
+      [200, 201].includes(status) ? 'approved' : 'unavailable', `Review status${status}`);
+    assert.equal(writes, 1);
+  }
+});
