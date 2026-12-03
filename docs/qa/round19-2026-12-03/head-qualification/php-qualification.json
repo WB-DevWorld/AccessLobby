@@ -1,0 +1,192 @@
+{
+  "contract": "accesslobby.round19-head-php-qualification.v1",
+  "passed": true,
+  "source": "d2bd7600f0c908ecf1f1dc30d731ac41362672f1",
+  "sourceTree": "821cc5819e11b873939f3a8ae4f94ade5b9c71c4",
+  "actualSyntheticPrCheckout": "483002c68d497b9bc5ccf36157b6f6d8029b56d8",
+  "actualCheckoutTree": "821cc5819e11b873939f3a8ae4f94ade5b9c71c4",
+  "sameTreeVerified": true,
+  "rawPrObject": {
+    "path": "pr-commit-object.txt",
+    "bytes": 1200,
+    "sha256": "5821e1a7d2f1231b710ffb0b16863ca729889f8d38a7f465ba6c2b48f119caec",
+    "gitObjectSha1": "483002c68d497b9bc5ccf36157b6f6d8029b56d8"
+  },
+  "run": 47159530656,
+  "newNativeCases": [
+    "link_valid",
+    "unlink_valid",
+    "link_expires",
+    "unlink_expires",
+    "link_revoked",
+    "unlink_revoked"
+  ],
+  "newNativeExecutionsAcrossMatrix": 18,
+  "testsAcrossMatrix": 252,
+  "assertionsAcrossMatrix": 624,
+  "matrix": [
+    {
+      "job": 144442822757,
+      "name": "PHP 8.3 protocol and package",
+      "phpVersion": "8.3.37",
+      "tests": 84,
+      "assertions": 208,
+      "newProviderCasesIncluded": 6,
+      "individualCasesPrinted": false,
+      "phpstanPassed": true,
+      "mandatoryPhpcsStepPassed": true,
+      "log": {
+        "path": "php-8.3.log",
+        "bytes": 32139,
+        "sha256": "55964e3d98886013c4eb8f732cc679b8df04b17459baba6c2e3450e489eb3824"
+      },
+      "selectedSanitizedEvidence": [
+        {
+          "line": 120,
+          "text": "HEAD is now at 483002c Merge d2bd7600f0c908ecf1f1dc30d731ac41362672f1 into 3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22"
+        },
+        {
+          "line": 308,
+          "text": "##[group]Run composer test"
+        },
+        {
+          "line": 318,
+          "text": "Runtime:       PHP 8.3.37"
+        },
+        {
+          "line": 326,
+          "text": "OK (84 tests, 208 assertions)"
+        },
+        {
+          "line": 340,
+          "text": " [OK] No errors                                                                 "
+        },
+        {
+          "line": 344,
+          "text": "vendor/bin/phpcs --standard=phpcs.xml"
+        }
+      ]
+    },
+    {
+      "job": 144442822681,
+      "name": "PHP 8.4 protocol and package",
+      "phpVersion": "8.4.28",
+      "tests": 84,
+      "assertions": 208,
+      "newProviderCasesIncluded": 6,
+      "individualCasesPrinted": false,
+      "phpstanPassed": true,
+      "mandatoryPhpcsStepPassed": true,
+      "log": {
+        "path": "php-8.4.log",
+        "bytes": 32135,
+        "sha256": "ee5092d934314fb4316e580b457a2b56eba7c1509fc7ee56c322c51c66fae2ce"
+      },
+      "selectedSanitizedEvidence": [
+        {
+          "line": 120,
+          "text": "HEAD is now at 483002c Merge d2bd7600f0c908ecf1f1dc30d731ac41362672f1 into 3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22"
+        },
+        {
+          "line": 308,
+          "text": "##[group]Run composer test"
+        },
+        {
+          "line": 318,
+          "text": "Runtime:       PHP 8.4.28"
+        },
+        {
+          "line": 326,
+          "text": "OK (84 tests, 208 assertions)"
+        },
+        {
+          "line": 340,
+          "text": " [OK] No errors                                                                 "
+        },
+        {
+          "line": 344,
+          "text": "vendor/bin/phpcs --standard=phpcs.xml"
+        }
+      ]
+    },
+    {
+      "job": 144442822937,
+      "name": "PHP 8.5 protocol and package",
+      "phpVersion": "8.5.13",
+      "tests": 84,
+      "assertions": 208,
+      "newProviderCasesIncluded": 6,
+      "individualCasesPrinted": false,
+      "phpstanPassed": true,
+      "mandatoryPhpcsStepPassed": true,
+      "log": {
+        "path": "php-8.5.log",
+        "bytes": 32137,
+        "sha256": "c86a90f06c730209a1108988939acfeeee9f19624cc58651dcdff73228d05509"
+      },
+      "selectedSanitizedEvidence": [
+        {
+          "line": 120,
+          "text": "HEAD is now at 483002c Merge d2bd7600f0c908ecf1f1dc30d731ac41362672f1 into 3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22"
+        },
+        {
+          "line": 308,
+          "text": "##[group]Run composer test"
+        },
+        {
+          "line": 318,
+          "text": "Runtime:       PHP 8.5.13"
+        },
+        {
+          "line": 326,
+          "text": "OK (84 tests, 208 assertions)"
+        },
+        {
+          "line": 340,
+          "text": " [OK] No errors                                                                 "
+        },
+        {
+          "line": 344,
+          "text": "vendor/bin/phpcs --standard=phpcs.xml"
+        }
+      ]
+    }
+  ],
+  "sourceFiles": {
+    "integrations/wordpress/src/Controller.php": {
+      "path": "source/integrations__wordpress__src__Controller.php",
+      "bytes": 10634,
+      "sha256": "0cbb4f0dde1510bc3c7b760318ffde77678a244186b894763e07e69a8380fe71"
+    },
+    "integrations/wordpress/tests/unit/ControllerLocalProofTest.php": {
+      "path": "source/integrations__wordpress__tests__unit__ControllerLocalProofTest.php",
+      "bytes": 1101,
+      "sha256": "d8f3523cb809f5a407d44d9276c5417fe3668726ee0aa4abebe9b0a398e44cbf"
+    },
+    "integrations/wordpress/tests/controller-local-proof.php": {
+      "path": "source/integrations__wordpress__tests__controller-local-proof.php",
+      "bytes": 8416,
+      "sha256": "4ddc38fb3339de97f0074b626d5146911ff26a199a30037f1db520d0efd7a6bd"
+    },
+    "integrations/wordpress/phpunit.xml": {
+      "path": "source/integrations__wordpress__phpunit.xml",
+      "bytes": 291,
+      "sha256": "d03a73a0418aa441c99910e9cf53393b16e6f8286453226d293343868daa28f4"
+    },
+    "integrations/wordpress/composer.json": {
+      "path": "source/integrations__wordpress__composer.json",
+      "bytes": 659,
+      "sha256": "143bbfd173c4bcdd6dcabca6712337bd4ba683424c77232de5bafc4dfd89aade"
+    }
+  },
+  "qualificationBasis": "New exact equal-tree checkout; unfiltered tests/unit suite includes six new ControllerLocalProof cases; each original PHP log reports84tests/208assertions. Individual cases are not printed.",
+  "scope": "Owned PHP process invokes real Controller/OIDC/Store entry with simulated WordPress transport/session state. Positives reach the sentinel mapping boundary; four stale/revoked cases stop before mapping. No actual estate mutation, mapping persistence or live IAM/WordPress acceptance.",
+  "allHeadJobsQualified": false,
+  "headQualified": false,
+  "mainQualified": false,
+  "publishedImagesQualified": false,
+  "hostInstallationAccepted": false,
+  "productionReady": false,
+  "liveChanges": false,
+  "observedAt": "2026-12-03T17:15:04Z"
+}

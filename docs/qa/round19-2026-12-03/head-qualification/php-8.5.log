@@ -1,0 +1,422 @@
+﻿2026-12-03T17:11:40.4885870Z Current runner version: '2.338.2'
+2026-12-03T17:11:40.4908974Z ##[group]Runner Image Provisioner
+2026-12-03T17:11:40.4909902Z Hosted Compute Agent
+2026-12-03T17:11:40.4910579Z Version: 20261111.635
+2026-12-03T17:11:40.4911106Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-03T17:11:40.4911776Z Build Date: 2026-11-11T01:49:01Z
+2026-12-03T17:11:40.4912364Z Worker ID: {be756aff-29f5-4e93-866a-4ba861eb194b}
+2026-12-03T17:11:40.4912927Z Region: westus2
+2026-12-03T17:11:40.4913436Z Cloud: Azure
+2026-12-03T17:11:40.4913887Z ##[endgroup]
+2026-12-03T17:11:40.4915070Z ##[group]Operating System
+2026-12-03T17:11:40.4915621Z Ubuntu
+2026-12-03T17:11:40.4916052Z 26.04.1
+2026-12-03T17:11:40.4916515Z LTS
+2026-12-03T17:11:40.4916982Z ##[endgroup]
+2026-12-03T17:11:40.4917461Z ##[group]Runner Image
+2026-12-03T17:11:40.4918010Z Image: ubuntu-26.04
+2026-12-03T17:11:40.4918476Z Version: 20261122.9.1
+2026-12-03T17:11:40.4919749Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-03T17:11:40.4921042Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+2026-12-03T17:11:40.4921860Z ##[endgroup]
+2026-12-03T17:11:40.4922809Z ##[group]GITHUB_TOKEN Permissions
+2026-12-03T17:11:40.4924385Z Contents: read
+2026-12-03T17:11:40.4924867Z Metadata: read
+2026-12-03T17:11:40.4925427Z ##[endgroup]
+2026-12-03T17:11:40.4927140Z Secret source: Actions
+2026-12-03T17:11:40.4927997Z Cache mode: write
+2026-12-03T17:11:40.4928570Z Prepare workflow directory
+2026-12-03T17:11:40.5244993Z Prepare all required actions
+2026-12-03T17:11:40.5304228Z Getting action download info
+2026-12-03T17:11:40.9915451Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-03T17:11:41.0744850Z Download action repository 'shivammathur/setup-php@v2' (SHA:eb7c497e18156a6bbabfef1d3a82760b9eda3962)
+2026-12-03T17:11:41.3300236Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-03T17:11:41.5741593Z Complete job name: PHP 8.5 protocol and package
+2026-12-03T17:11:41.6501283Z ##[group]Run actions/checkout@v4
+2026-12-03T17:11:41.6502015Z with:
+2026-12-03T17:11:41.6502433Z   repository: WB-DevWorld/AccessLobby
+2026-12-03T17:11:41.6505981Z   token: ***
+2026-12-03T17:11:41.6506371Z   ssh-strict: true
+2026-12-03T17:11:41.6506768Z   ssh-user: git
+2026-12-03T17:11:41.6507159Z   persist-credentials: true
+2026-12-03T17:11:41.6507590Z   clean: true
+2026-12-03T17:11:41.6507994Z   sparse-checkout-cone-mode: true
+2026-12-03T17:11:41.6508465Z   fetch-depth: 1
+2026-12-03T17:11:41.6508848Z   fetch-tags: false
+2026-12-03T17:11:41.6509250Z   show-progress: true
+2026-12-03T17:11:41.6509785Z   lfs: false
+2026-12-03T17:11:41.6510152Z   submodules: false
+2026-12-03T17:11:41.6510546Z   set-safe-directory: true
+2026-12-03T17:11:41.6510981Z   allow-unsafe-pr-checkout: false
+2026-12-03T17:11:41.6511597Z ##[endgroup]
+2026-12-03T17:11:41.9110415Z Syncing repository: WB-DevWorld/AccessLobby
+2026-12-03T17:11:41.9112955Z ##[group]Getting Git version info
+2026-12-03T17:11:41.9114042Z Working directory is '/home/runner/work/AccessLobby/AccessLobby'
+2026-12-03T17:11:41.9114998Z [command]/usr/bin/git version
+2026-12-03T17:11:41.9137853Z git version 2.56.1
+2026-12-03T17:11:41.9155607Z ##[endgroup]
+2026-12-03T17:11:41.9178014Z Temporarily overriding HOME='/home/runner/work/_temp/9138161c-c926-4e33-9b14-3e2c61b03ccc' before making global git config changes
+2026-12-03T17:11:41.9180556Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T17:11:41.9183332Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/AccessLobby/AccessLobby
+2026-12-03T17:11:41.9314898Z Deleting the contents of '/home/runner/work/AccessLobby/AccessLobby'
+2026-12-03T17:11:41.9318683Z ##[group]Initializing the repository
+2026-12-03T17:11:41.9323972Z [command]/usr/bin/git init /home/runner/work/AccessLobby/AccessLobby
+2026-12-03T17:11:41.9443126Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-03T17:11:41.9444777Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-03T17:11:41.9445898Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-03T17:11:41.9446911Z hint: call:
+2026-12-03T17:11:41.9447549Z hint:
+2026-12-03T17:11:41.9448217Z hint: 	git config --global init.defaultBranch <name>
+2026-12-03T17:11:41.9448955Z hint:
+2026-12-03T17:11:41.9449880Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-03T17:11:41.9450901Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-03T17:11:41.9451721Z hint:
+2026-12-03T17:11:41.9452281Z hint: 	git branch -m <name>
+2026-12-03T17:11:41.9453238Z hint:
+2026-12-03T17:11:41.9454196Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-03T17:11:41.9455823Z Initialized empty Git repository in /home/runner/work/AccessLobby/AccessLobby/.git/
+2026-12-03T17:11:41.9475343Z [command]/usr/bin/git remote add origin https://github.com/WB-DevWorld/AccessLobby
+2026-12-03T17:11:41.9551753Z ##[endgroup]
+2026-12-03T17:11:41.9552706Z ##[group]Disabling automatic garbage collection
+2026-12-03T17:11:41.9553407Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-03T17:11:41.9586104Z ##[endgroup]
+2026-12-03T17:11:41.9587170Z ##[group]Setting up auth
+2026-12-03T17:11:41.9591947Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T17:11:41.9624473Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T17:11:42.0076331Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T17:11:42.0109136Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T17:11:42.0353499Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:11:42.0386022Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T17:11:42.0629215Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-03T17:11:42.0667276Z ##[endgroup]
+2026-12-03T17:11:42.0668382Z ##[group]Fetching the repository
+2026-12-03T17:11:42.0675613Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +483002c68d497b9bc5ccf36157b6f6d8029b56d8:refs/remotes/pull/124/merge
+2026-12-03T17:11:43.5905917Z From https://github.com/WB-DevWorld/AccessLobby
+2026-12-03T17:11:43.5906524Z  * [new ref]         483002c68d497b9bc5ccf36157b6f6d8029b56d8 -> pull/124/merge
+2026-12-03T17:11:43.5910714Z ##[endgroup]
+2026-12-03T17:11:43.5911195Z ##[group]Determining the checkout info
+2026-12-03T17:11:43.5912624Z ##[endgroup]
+2026-12-03T17:11:43.5917682Z [command]/usr/bin/git sparse-checkout disable
+2026-12-03T17:11:43.5967895Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-03T17:11:43.6005013Z ##[group]Checking out the ref
+2026-12-03T17:11:43.6005500Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/124/merge
+2026-12-03T17:11:43.6981199Z Note: switching to 'refs/remotes/pull/124/merge'.
+2026-12-03T17:11:43.6981677Z 
+2026-12-03T17:11:43.6981999Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-03T17:11:43.6982475Z changes and commit them, and you can discard any commits you make in this
+2026-12-03T17:11:43.6982994Z state without impacting any branches by switching back to a branch.
+2026-12-03T17:11:43.6983246Z 
+2026-12-03T17:11:43.6983497Z If you want to create a new branch to retain commits you create, you may
+2026-12-03T17:11:43.6984279Z do so (now or later) by using -c with the switch command. Example:
+2026-12-03T17:11:43.6984534Z 
+2026-12-03T17:11:43.6984673Z   git switch -c <new-branch-name>
+2026-12-03T17:11:43.6984862Z 
+2026-12-03T17:11:43.6985003Z Or undo this operation with:
+2026-12-03T17:11:43.6985320Z 
+2026-12-03T17:11:43.6985461Z   git switch -
+2026-12-03T17:11:43.6985619Z 
+2026-12-03T17:11:43.6985844Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-03T17:11:43.6986101Z 
+2026-12-03T17:11:43.6986433Z HEAD is now at 483002c Merge d2bd7600f0c908ecf1f1dc30d731ac41362672f1 into 3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22
+2026-12-03T17:11:43.6992111Z ##[endgroup]
+2026-12-03T17:11:43.7038995Z [command]/usr/bin/git log -1 --format=%H
+2026-12-03T17:11:43.7060688Z 483002c68d497b9bc5ccf36157b6f6d8029b56d8
+2026-12-03T17:11:43.7282303Z ##[group]Run shivammathur/setup-php@v2
+2026-12-03T17:11:43.7282637Z with:
+2026-12-03T17:11:43.7282850Z   php-version: 8.5
+2026-12-03T17:11:43.7283171Z   extensions: sodium, openssl, mbstring, dom, xml, xmlwriter, simplexml
+2026-12-03T17:11:43.7283547Z   tools: composer:v2
+2026-12-03T17:11:43.7283786Z   coverage: none
+2026-12-03T17:11:43.7284010Z   ini-file: production
+2026-12-03T17:11:43.7286244Z   github-token: ***
+2026-12-03T17:11:43.7286479Z ##[endgroup]
+2026-12-03T17:11:43.7645739Z [command]/usr/bin/bash /home/runner/work/_actions/shivammathur/setup-php/v2/src/scripts/run.sh
+2026-12-03T17:11:43.8122605Z 
+2026-12-03T17:11:43.8123420Z [90;1m==> [0m[37;1mSetup PHP[0m
+2026-12-03T17:11:45.5656726Z [32;1m✓ [0m[34;1mPHP [0m[90;1mUpdated to PHP 8.5.13[0m
+2026-12-03T17:11:45.5659133Z 
+2026-12-03T17:11:45.5659980Z [90;1m==> [0m[37;1mSetup Extensions[0m
+2026-12-03T17:11:45.6265554Z [32;1m✓ [0m[34;1msodium [0m[90;1mEnabled[0m
+2026-12-03T17:11:45.6296464Z [32;1m✓ [0m[34;1mopenssl [0m[90;1mEnabled[0m
+2026-12-03T17:11:45.6326084Z [32;1m✓ [0m[34;1mmbstring [0m[90;1mEnabled[0m
+2026-12-03T17:11:45.6355715Z [32;1m✓ [0m[34;1mdom [0m[90;1mEnabled[0m
+2026-12-03T17:11:45.6385433Z [32;1m✓ [0m[34;1mxml [0m[90;1mEnabled[0m
+2026-12-03T17:11:45.6414809Z [32;1m✓ [0m[34;1mxmlwriter [0m[90;1mEnabled[0m
+2026-12-03T17:11:45.6443944Z [32;1m✓ [0m[34;1msimplexml [0m[90;1mEnabled[0m
+2026-12-03T17:11:45.6444442Z 
+2026-12-03T17:11:45.6444653Z [90;1m==> [0m[37;1mSetup Tools[0m
+2026-12-03T17:11:45.9352369Z [32;1m✓ [0m[34;1mcomposer [0m[90;1mAdded composer 2.11.3[0m
+2026-12-03T17:11:45.9352936Z 
+2026-12-03T17:11:45.9353430Z [90;1m==> [0m[37;1mSetup Coverage[0m
+2026-12-03T17:11:46.2365011Z [32;1m✓ [0m[34;1mnone [0m[90;1mDisabled Xdebug and PCOV[0m
+2026-12-03T17:11:46.2365584Z 
+2026-12-03T17:11:46.2366254Z [90;1m==> [0m[37;1mSponsor setup-php[0m
+2026-12-03T17:11:46.2367031Z [32;1m✓ [0m[34;1msetup-php [0m[90;1mhttps://setup-php.com/sponsor[0m
+2026-12-03T17:11:46.2550902Z ##[group]Run composer install --no-interaction --prefer-dist --no-progress
+2026-12-03T17:11:46.2551389Z [36;1mcomposer install --no-interaction --prefer-dist --no-progress[0m
+2026-12-03T17:11:46.2587858Z shell: /usr/bin/bash -e {0}
+2026-12-03T17:11:46.2588102Z env:
+2026-12-03T17:11:46.2588290Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-12-03T17:11:46.2588520Z   COMPOSER_NO_INTERACTION: 1
+2026-12-03T17:11:46.2588721Z   COMPOSER_NO_AUDIT: 1
+2026-12-03T17:11:46.2588909Z ##[endgroup]
+2026-12-03T17:11:46.4075232Z Installing dependencies from lock file (including require-dev)
+2026-12-03T17:11:46.4084741Z Verifying lock file contents can be installed on current platform.
+2026-12-03T17:11:46.5612123Z Package operations: 35 installs, 0 updates, 0 removals
+2026-12-03T17:11:46.5618399Z   - Downloading squizlabs/php_codesniffer (3.13.6)
+2026-12-03T17:11:46.5622468Z   - Downloading dealerdirect/phpcodesniffer-composer-installer (v1.2.1)
+2026-12-03T17:11:46.5625075Z   - Downloading firebase/php-jwt (v7.2.2)
+2026-12-03T17:11:46.5627499Z   - Downloading php-stubs/wordpress-stubs (v7.1.2)
+2026-12-03T17:11:46.5630206Z   - Downloading phpstan/phpstan (2.3.7)
+2026-12-03T17:11:46.5632601Z   - Downloading staabm/side-effects-detector (1.0.5)
+2026-12-03T17:11:46.5634817Z   - Downloading sebastian/version (5.0.2)
+2026-12-03T17:11:46.5636919Z   - Downloading sebastian/type (5.1.3)
+2026-12-03T17:11:46.5638939Z   - Downloading sebastian/recursion-context (6.0.3)
+2026-12-03T17:11:46.5641228Z   - Downloading sebastian/object-reflector (4.0.1)
+2026-12-03T17:11:46.5643231Z   - Downloading sebastian/object-enumerator (6.0.1)
+2026-12-03T17:11:46.5645244Z   - Downloading sebastian/global-state (7.0.2)
+2026-12-03T17:11:46.5647279Z   - Downloading sebastian/exporter (6.3.2)
+2026-12-03T17:11:46.5648366Z   - Downloading sebastian/environment (7.2.1)
+2026-12-03T17:11:46.5649649Z   - Downloading sebastian/diff (6.0.2)
+2026-12-03T17:11:46.5650813Z   - Downloading sebastian/comparator (6.3.3)
+2026-12-03T17:11:46.5652039Z   - Downloading sebastian/code-unit (3.0.3)
+2026-12-03T17:11:46.5653138Z   - Downloading sebastian/cli-parser (3.0.2)
+2026-12-03T17:11:46.5654551Z   - Downloading phpunit/php-timer (7.0.1)
+2026-12-03T17:11:46.5655631Z   - Downloading phpunit/php-text-template (4.0.1)
+2026-12-03T17:11:46.5656691Z   - Downloading phpunit/php-invoker (5.0.1)
+2026-12-03T17:11:46.5657769Z   - Downloading phpunit/php-file-iterator (5.1.1)
+2026-12-03T17:11:46.5659149Z   - Downloading theseer/tokenizer (1.3.1)
+2026-12-03T17:11:46.5660971Z   - Downloading nikic/php-parser (v5.9.0)
+2026-12-03T17:11:46.5662083Z   - Downloading sebastian/lines-of-code (3.0.1)
+2026-12-03T17:11:46.5663152Z   - Downloading sebastian/complexity (4.0.1)
+2026-12-03T17:11:46.5664341Z   - Downloading sebastian/code-unit-reverse-lookup (4.0.1)
+2026-12-03T17:11:46.5665413Z   - Downloading phpunit/php-code-coverage (11.0.12)
+2026-12-03T17:11:46.5666795Z   - Downloading phar-io/version (3.2.1)
+2026-12-03T17:11:46.5667915Z   - Downloading phar-io/manifest (2.0.4)
+2026-12-03T17:11:46.5669551Z   - Downloading myclabs/deep-copy (1.14.0)
+2026-12-03T17:11:46.5670748Z   - Downloading phpunit/phpunit (11.5.58)
+2026-12-03T17:11:46.5672188Z   - Downloading phpcsstandards/phpcsutils (1.2.3)
+2026-12-03T17:11:46.5673281Z   - Downloading phpcsstandards/phpcsextra (1.5.1)
+2026-12-03T17:11:46.5675308Z   - Downloading wp-coding-standards/wpcs (3.4.1)
+2026-12-03T17:11:49.9155407Z   - Installing squizlabs/php_codesniffer (3.13.6): Extracting archive
+2026-12-03T17:11:50.0787491Z   - Installing dealerdirect/phpcodesniffer-composer-installer (v1.2.1): Extracting archive
+2026-12-03T17:11:50.0835439Z   - Installing firebase/php-jwt (v7.2.2): Extracting archive
+2026-12-03T17:11:50.0840068Z   - Installing php-stubs/wordpress-stubs (v7.1.2): Extracting archive
+2026-12-03T17:11:50.0844993Z   - Installing phpstan/phpstan (2.3.7): Extracting archive
+2026-12-03T17:11:50.0854435Z   - Installing staabm/side-effects-detector (1.0.5): Extracting archive
+2026-12-03T17:11:50.0870587Z   - Installing sebastian/version (5.0.2): Extracting archive
+2026-12-03T17:11:50.0900303Z   - Installing sebastian/type (5.1.3): Extracting archive
+2026-12-03T17:11:50.0903547Z   - Installing sebastian/recursion-context (6.0.3): Extracting archive
+2026-12-03T17:11:50.1351205Z   - Installing sebastian/object-reflector (4.0.1): Extracting archive
+2026-12-03T17:11:50.1352142Z   - Installing sebastian/object-enumerator (6.0.1): Extracting archive
+2026-12-03T17:11:50.1357875Z   - Installing sebastian/global-state (7.0.2): Extracting archive
+2026-12-03T17:11:50.1363032Z   - Installing sebastian/exporter (6.3.2): Extracting archive
+2026-12-03T17:11:50.1406122Z   - Installing sebastian/environment (7.2.1): Extracting archive
+2026-12-03T17:11:50.1406775Z   - Installing sebastian/diff (6.0.2): Extracting archive
+2026-12-03T17:11:50.1407415Z   - Installing sebastian/comparator (6.3.3): Extracting archive
+2026-12-03T17:11:50.1407952Z   - Installing sebastian/code-unit (3.0.3): Extracting archive
+2026-12-03T17:11:50.1415149Z   - Installing sebastian/cli-parser (3.0.2): Extracting archive
+2026-12-03T17:11:50.1421679Z   - Installing phpunit/php-timer (7.0.1): Extracting archive
+2026-12-03T17:11:50.1437831Z   - Installing phpunit/php-text-template (4.0.1): Extracting archive
+2026-12-03T17:11:50.1443877Z   - Installing phpunit/php-invoker (5.0.1): Extracting archive
+2026-12-03T17:11:50.1452360Z   - Installing phpunit/php-file-iterator (5.1.1): Extracting archive
+2026-12-03T17:11:50.1453290Z   - Installing theseer/tokenizer (1.3.1): Extracting archive
+2026-12-03T17:11:50.1464927Z   - Installing nikic/php-parser (v5.9.0): Extracting archive
+2026-12-03T17:11:50.1465727Z   - Installing sebastian/lines-of-code (3.0.1): Extracting archive
+2026-12-03T17:11:50.1466469Z   - Installing sebastian/complexity (4.0.1): Extracting archive
+2026-12-03T17:11:50.1467208Z   - Installing sebastian/code-unit-reverse-lookup (4.0.1): Extracting archive
+2026-12-03T17:11:50.1468041Z   - Installing phpunit/php-code-coverage (11.0.12): Extracting archive
+2026-12-03T17:11:50.1468786Z   - Installing phar-io/version (3.2.1): Extracting archive
+2026-12-03T17:11:50.1469650Z   - Installing phar-io/manifest (2.0.4): Extracting archive
+2026-12-03T17:11:50.1470329Z   - Installing myclabs/deep-copy (1.14.0): Extracting archive
+2026-12-03T17:11:50.1471279Z   - Installing phpunit/phpunit (11.5.58): Extracting archive
+2026-12-03T17:11:50.1478562Z   - Installing phpcsstandards/phpcsutils (1.2.3): Extracting archive
+2026-12-03T17:11:50.1479536Z   - Installing phpcsstandards/phpcsextra (1.5.1): Extracting archive
+2026-12-03T17:11:50.1480321Z   - Installing wp-coding-standards/wpcs (3.4.1): Extracting archive
+2026-12-03T17:11:51.0125012Z Generating autoload files
+2026-12-03T17:11:51.1448330Z 31 packages you are using are looking for funding.
+2026-12-03T17:11:51.1448865Z Use the `composer fund` command to find out more!
+2026-12-03T17:11:51.1674150Z ##[group]Run composer audit --no-interaction
+2026-12-03T17:11:51.1674478Z [36;1mcomposer audit --no-interaction[0m
+2026-12-03T17:11:51.1702946Z shell: /usr/bin/bash -e {0}
+2026-12-03T17:11:51.1703164Z env:
+2026-12-03T17:11:51.1703356Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-12-03T17:11:51.1703583Z   COMPOSER_NO_INTERACTION: 1
+2026-12-03T17:11:51.1703799Z   COMPOSER_NO_AUDIT: 1
+2026-12-03T17:11:51.1704012Z ##[endgroup]
+2026-12-03T17:11:51.7902177Z No security vulnerability advisories found.
+2026-12-03T17:11:51.8082814Z ##[group]Run python3 scripts/prefix-jwt.py
+2026-12-03T17:11:51.8083138Z [36;1mpython3 scripts/prefix-jwt.py[0m
+2026-12-03T17:11:51.8111628Z shell: /usr/bin/bash -e {0}
+2026-12-03T17:11:51.8111838Z env:
+2026-12-03T17:11:51.8112021Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-12-03T17:11:51.8112250Z   COMPOSER_NO_INTERACTION: 1
+2026-12-03T17:11:51.8112454Z   COMPOSER_NO_AUDIT: 1
+2026-12-03T17:11:51.8112638Z ##[endgroup]
+2026-12-03T17:11:51.8591088Z Isolated firebase/php-jwt v7.2.2 8 files
+2026-12-03T17:11:51.8985766Z ##[group]Run git diff --exit-code -- vendor-prefixed
+2026-12-03T17:11:51.8986130Z [36;1mgit diff --exit-code -- vendor-prefixed[0m
+2026-12-03T17:11:51.9014549Z shell: /usr/bin/bash -e {0}
+2026-12-03T17:11:51.9014764Z env:
+2026-12-03T17:11:51.9014937Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-12-03T17:11:51.9015156Z   COMPOSER_NO_INTERACTION: 1
+2026-12-03T17:11:51.9015381Z   COMPOSER_NO_AUDIT: 1
+2026-12-03T17:11:51.9015564Z ##[endgroup]
+2026-12-03T17:11:52.0600013Z ##[group]Run find src tests scripts -name '*.php' -print0 | xargs -0 -n1 php -l
+2026-12-03T17:11:52.0600556Z [36;1mfind src tests scripts -name '*.php' -print0 | xargs -0 -n1 php -l[0m
+2026-12-03T17:11:52.0628958Z shell: /usr/bin/bash -e {0}
+2026-12-03T17:11:52.0629179Z env:
+2026-12-03T17:11:52.0629364Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-12-03T17:11:52.0629693Z   COMPOSER_NO_INTERACTION: 1
+2026-12-03T17:11:52.0629896Z   COMPOSER_NO_AUDIT: 1
+2026-12-03T17:11:52.0630082Z ##[endgroup]
+2026-12-03T17:11:52.1324718Z No syntax errors detected in src/Admin.php
+2026-12-03T17:11:52.1810279Z No syntax errors detected in src/Surfaces.php
+2026-12-03T17:11:52.2300564Z No syntax errors detected in src/Store.php
+2026-12-03T17:11:52.2783704Z No syntax errors detected in src/Cli.php
+2026-12-03T17:11:52.3284151Z No syntax errors detected in src/Security.php
+2026-12-03T17:11:52.3779299Z No syntax errors detected in src/Failure.php
+2026-12-03T17:11:52.4296412Z No syntax errors detected in src/Sessions.php
+2026-12-03T17:11:52.4817597Z No syntax errors detected in src/Plugin.php
+2026-12-03T17:11:52.5322445Z No syntax errors detected in src/Http.php
+2026-12-03T17:11:52.5874957Z No syntax errors detected in src/Oidc.php
+2026-12-03T17:11:52.6794939Z No syntax errors detected in src/Controller.php
+2026-12-03T17:11:52.7556132Z No syntax errors detected in src/TokenValidator.php
+2026-12-03T17:11:52.8094874Z No syntax errors detected in src/Emergency.php
+2026-12-03T17:11:52.8627189Z No syntax errors detected in src/Config.php
+2026-12-03T17:11:52.9165914Z No syntax errors detected in src/Reconciler.php
+2026-12-03T17:11:52.9689525Z No syntax errors detected in tests/reconciler-custody.php
+2026-12-03T17:11:53.0208159Z No syntax errors detected in tests/controller-local-proof.php
+2026-12-03T17:11:53.0779090Z No syntax errors detected in tests/unavailable-fixture.php
+2026-12-03T17:11:53.1330885Z No syntax errors detected in tests/integration.php
+2026-12-03T17:11:53.1848692Z No syntax errors detected in tests/security-integration.php
+2026-12-03T17:11:53.2361734Z No syntax errors detected in tests/reconciler-boundaries.php
+2026-12-03T17:11:53.2886411Z No syntax errors detected in tests/setup-fixture.php
+2026-12-03T17:11:53.3403094Z No syntax errors detected in tests/unit/ConfigTest.php
+2026-12-03T17:11:53.3899860Z No syntax errors detected in tests/unit/TokenValidatorTest.php
+2026-12-03T17:11:53.4402197Z No syntax errors detected in tests/unit/ReconcilerCustodyTest.php
+2026-12-03T17:11:53.4930593Z No syntax errors detected in tests/unit/SecurityTest.php
+2026-12-03T17:11:53.5435311Z No syntax errors detected in tests/unit/ControllerLocalProofTest.php
+2026-12-03T17:11:53.5938330Z No syntax errors detected in tests/unit/OidcCompletionTest.php
+2026-12-03T17:11:53.6439637Z No syntax errors detected in tests/unit/ReconcilerBoundaryTest.php
+2026-12-03T17:11:53.6943185Z No syntax errors detected in tests/analysis-stubs.php
+2026-12-03T17:11:53.7440461Z No syntax errors detected in tests/fixture-mu.php
+2026-12-03T17:11:53.7942335Z No syntax errors detected in tests/woocommerce-stubs.php
+2026-12-03T17:11:53.8438420Z No syntax errors detected in tests/bootstrap.php
+2026-12-03T17:11:53.8946536Z No syntax errors detected in tests/oidc-completion.php
+2026-12-03T17:11:53.9450086Z No syntax errors detected in scripts/site-inventory.php
+2026-12-03T17:11:53.9560763Z ##[group]Run composer test
+2026-12-03T17:11:53.9561044Z [36;1mcomposer test[0m
+2026-12-03T17:11:53.9589773Z shell: /usr/bin/bash -e {0}
+2026-12-03T17:11:53.9589987Z env:
+2026-12-03T17:11:53.9590167Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-12-03T17:11:53.9590386Z   COMPOSER_NO_INTERACTION: 1
+2026-12-03T17:11:53.9590590Z   COMPOSER_NO_AUDIT: 1
+2026-12-03T17:11:53.9590777Z ##[endgroup]
+2026-12-03T17:11:54.1810376Z PHPUnit 11.5.58 by Sebastian Bergmann and contributors.
+2026-12-03T17:11:54.1810772Z 
+2026-12-03T17:11:54.1810904Z Runtime:       PHP 8.5.13
+2026-12-03T17:11:54.1811475Z Configuration: /home/runner/work/AccessLobby/AccessLobby/integrations/wordpress/phpunit.xml
+2026-12-03T17:11:54.1812034Z 
+2026-12-03T17:11:56.9935694Z ................................................................. 65 / 84 ( 77%)
+2026-12-03T17:11:57.0360821Z ...................                                               84 / 84 (100%)
+2026-12-03T17:11:57.0361413Z 
+2026-12-03T17:11:57.0361877Z Time: 00:02.854, Memory: 10.00 MB
+2026-12-03T17:11:57.0362293Z 
+2026-12-03T17:11:57.0362484Z OK (84 tests, 208 assertions)
+2026-12-03T17:11:57.0638749Z ##[group]Run composer analyze
+2026-12-03T17:11:57.0639017Z [36;1mcomposer analyze[0m
+2026-12-03T17:11:57.0667339Z shell: /usr/bin/bash -e {0}
+2026-12-03T17:11:57.0667551Z env:
+2026-12-03T17:11:57.0667737Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-12-03T17:11:57.0667958Z   COMPOSER_NO_INTERACTION: 1
+2026-12-03T17:11:57.0668170Z   COMPOSER_NO_AUDIT: 1
+2026-12-03T17:11:57.0668357Z ##[endgroup]
+2026-12-03T17:11:57.8968017Z Note: Using configuration file /home/runner/work/AccessLobby/AccessLobby/integrations/wordpress/phpstan.neon.
+2026-12-03T17:12:06.4002064Z   0/16 [░░░░░░░░░░░░░░░░░░░░░░░░░░░░]   0%
+2026-12-03T17:12:06.4249006Z  16/16 [▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓] 100%
+2026-12-03T17:12:06.4249328Z 
+2026-12-03T17:12:06.4378754Z 
+2026-12-03T17:12:06.4380458Z  [OK] No errors                                                                 
+2026-12-03T17:12:06.4380829Z 
+2026-12-03T17:12:06.4769904Z ##[group]Run vendor/bin/phpcs --config-set installed_paths ../../wp-coding-standards/wpcs,../../phpcsstandards/phpcsutils,../../phpcsstandards/phpcsextra
+2026-12-03T17:12:06.4770775Z [36;1mvendor/bin/phpcs --config-set installed_paths ../../wp-coding-standards/wpcs,../../phpcsstandards/phpcsutils,../../phpcsstandards/phpcsextra[0m
+2026-12-03T17:12:06.4771318Z [36;1mvendor/bin/phpcs --standard=phpcs.xml[0m
+2026-12-03T17:12:06.4800444Z shell: /usr/bin/bash -e {0}
+2026-12-03T17:12:06.4800667Z env:
+2026-12-03T17:12:06.4800861Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-12-03T17:12:06.4801077Z   COMPOSER_NO_INTERACTION: 1
+2026-12-03T17:12:06.4801304Z   COMPOSER_NO_AUDIT: 1
+2026-12-03T17:12:06.4801491Z ##[endgroup]
+2026-12-03T17:12:06.5381045Z Using config file: /home/runner/work/AccessLobby/AccessLobby/integrations/wordpress/vendor/squizlabs/php_codesniffer/CodeSniffer.conf
+2026-12-03T17:12:06.5400044Z 
+2026-12-03T17:12:06.5400411Z Config value "installed_paths" added successfully
+2026-12-03T17:12:06.9476399Z ##[group]Run python3 -m unittest discover -s tests -p 'test_*.py'
+2026-12-03T17:12:06.9476834Z [36;1mpython3 -m unittest discover -s tests -p 'test_*.py'[0m
+2026-12-03T17:12:06.9505744Z shell: /usr/bin/bash -e {0}
+2026-12-03T17:12:06.9505966Z env:
+2026-12-03T17:12:06.9506152Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-12-03T17:12:06.9506372Z   COMPOSER_NO_INTERACTION: 1
+2026-12-03T17:12:06.9506577Z   COMPOSER_NO_AUDIT: 1
+2026-12-03T17:12:06.9506773Z ##[endgroup]
+2026-12-03T17:12:07.1081282Z HTTPS fixture failed: SystemExit
+2026-12-03T17:12:07.1083387Z QUALIFICATION_REPORT /tmp/tmpoyxled9h/plugin/dist/https-qualification-report.json
+2026-12-03T17:12:07.1101386Z FIXTURE HTTPS API ready
+2026-12-03T17:12:07.3060581Z .....
+2026-12-03T17:12:07.3060896Z ----------------------------------------------------------------------
+2026-12-03T17:12:07.3061206Z Ran 5 tests in 0.200s
+2026-12-03T17:12:07.3061340Z 
+2026-12-03T17:12:07.3061424Z OK
+2026-12-03T17:12:07.3230326Z ##[group]Run python3 scripts/package.py --output dist/accesslobby-sso-0.1.0-alpha.9.zip
+2026-12-03T17:12:07.3230879Z [36;1mpython3 scripts/package.py --output dist/accesslobby-sso-0.1.0-alpha.9.zip[0m
+2026-12-03T17:12:07.3260015Z shell: /usr/bin/bash -e {0}
+2026-12-03T17:12:07.3260226Z env:
+2026-12-03T17:12:07.3260407Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-12-03T17:12:07.3260622Z   COMPOSER_NO_INTERACTION: 1
+2026-12-03T17:12:07.3260831Z   COMPOSER_NO_AUDIT: 1
+2026-12-03T17:12:07.3261022Z ##[endgroup]
+2026-12-03T17:12:07.3803124Z dist/accesslobby-sso-0.1.0-alpha.9.zip 671ee63ef6cf6529d04d3c49d07ace11a5314daf007da23ea94a1d196d4fe3c1
+2026-12-03T17:12:07.3955560Z ##[group]Run actions/upload-artifact@v4
+2026-12-03T17:12:07.3955824Z with:
+2026-12-03T17:12:07.3956028Z   name: accesslobby-wordpress-pilot-php-8.5
+2026-12-03T17:12:07.3956291Z   path: integrations/wordpress/dist/
+2026-12-03T17:12:07.3956519Z   retention-days: 14
+2026-12-03T17:12:07.3956718Z   if-no-files-found: warn
+2026-12-03T17:12:07.3956926Z   compression-level: 6
+2026-12-03T17:12:07.3957114Z   overwrite: false
+2026-12-03T17:12:07.3957303Z   include-hidden-files: false
+2026-12-03T17:12:07.3957509Z env:
+2026-12-03T17:12:07.3957684Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-12-03T17:12:07.3957892Z   COMPOSER_NO_INTERACTION: 1
+2026-12-03T17:12:07.3958093Z   COMPOSER_NO_AUDIT: 1
+2026-12-03T17:12:07.3958276Z ##[endgroup]
+2026-12-03T17:12:07.5355455Z (node:2895) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-03T17:12:07.5356341Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-03T17:12:07.5408134Z With the provided path, there will be 2 files uploaded
+2026-12-03T17:12:07.5409305Z Artifact name is valid!
+2026-12-03T17:12:07.5409811Z Root directory input is valid!
+2026-12-03T17:12:07.9979972Z Beginning upload of artifact content to blob storage
+2026-12-03T17:12:08.0221334Z (node:2895) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-03T17:12:08.4524506Z Uploaded bytes 90071
+2026-12-03T17:12:08.5331728Z Finished uploading artifact content to blob storage!
+2026-12-03T17:12:08.5332484Z SHA256 digest of uploaded artifact zip is 99820243f3a07f1067300b2118587de797e92366fe9d71e297b08cadb19acd62
+2026-12-03T17:12:08.5336239Z Finalizing artifact upload
+2026-12-03T17:12:09.0319892Z Artifact accesslobby-wordpress-pilot-php-8.5.zip successfully finalized. Artifact ID 15752937046
+2026-12-03T17:12:09.0321012Z Artifact accesslobby-wordpress-pilot-php-8.5 has been successfully uploaded! Final size is 90071 bytes. Artifact ID is 15752937046
+2026-12-03T17:12:09.0325401Z Artifact download URL: https://github.com/WB-DevWorld/AccessLobby/actions/runs/47159530656/artifacts/15752937046
+2026-12-03T17:12:09.0728320Z Post job cleanup.
+2026-12-03T17:12:09.1440404Z [command]/usr/bin/git version
+2026-12-03T17:12:09.1478099Z git version 2.56.1
+2026-12-03T17:12:09.1510532Z Temporarily overriding HOME='/home/runner/work/_temp/8fbbc2a8-3ec6-4c1b-8c17-f716399076d4' before making global git config changes
+2026-12-03T17:12:09.1511750Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T17:12:09.1514364Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/AccessLobby/AccessLobby
+2026-12-03T17:12:09.1554924Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T17:12:09.1591356Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T17:12:09.1886531Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T17:12:09.1921339Z http.https://github.com/.extraheader
+2026-12-03T17:12:09.1932939Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-03T17:12:09.1968748Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T17:12:09.2253577Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:12:09.2284314Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T17:12:09.2660667Z Cleaning up orphan processes
+2026-12-03T17:12:09.3008288Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

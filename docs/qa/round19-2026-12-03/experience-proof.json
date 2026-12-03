@@ -1,0 +1,112 @@
+{
+  "contract": "accesslobby.round19-experience-proof.v1",
+  "baselineSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+  "sourceFiles": [
+    {
+      "path": "apps/web/lib/pwa-worker.ts",
+      "bytes": 9638,
+      "sha256": "e0111f1ef7307bb5b4169ab1771c31fc48860e98ebb036240343fd3718bf8bc5"
+    },
+    {
+      "path": "apps/web/test/pwa-cache-lineage.test.ts",
+      "bytes": 5457,
+      "sha256": "6bfeacff91059ef88355ff15d97018e924454679ed6d0cdd1fef9aa73ca53a93"
+    },
+    {
+      "path": "apps/web/test/pwa-retained-static.test.ts",
+      "bytes": 4778,
+      "sha256": "2fac12d9e3ab23629b3ea8bb2d3894c9dab0ce72f00ba378ea69a502e5dc596d"
+    },
+    {
+      "path": "infra/scripts/pwa-browser-smoke.mjs",
+      "bytes": 12892,
+      "sha256": "67ea5738934d0b24068a74cf47da0513f004d0fc36a06fc1fa82114e0a910511"
+    }
+  ],
+  "baselineWorkerSha256": "7bd8c78085a109cebe7d0c6ff1427d6bbf25e358f710e5dd932e681f2ce8d4d3",
+  "baselineBrowserScope": "Existing production Next webpack build whose PWA worker source matches the baseline Git object exactly; not a rebuilt complete main artifact. Three runtime IDs use one compiled app.",
+  "before": {
+    "generatedWorkerCases": 7,
+    "passed": 5,
+    "failed": 2,
+    "browserOrdinaryRequest": "PASS; does not isolate separate browser HTTP cache",
+    "isolatedBrowserRequest": "FAIL: activeB chose waitingC and returned real origin404 Not Found for retainedA JavaScript",
+    "httpCacheIsolation": "Same static URL fetched with cache:no-store; Cache Storage matching remains active; origin independently returns404."
+  },
+  "after": {
+    "pwaCases": 48,
+    "pwaPassed": 48,
+    "typecheckPassed": true,
+    "defaultNextBuildPassed": true,
+    "nextVersion": "16.4.6",
+    "chromiumVersion": "158.0.8127.0",
+    "buildId": "z2XviIBBbzPlY1DS4tyLX",
+    "productionBrowserPassed": true,
+    "sourceHeldStableThroughFinalBuildAndBrowser": true,
+    "threeRuntimeIdsOneCompiledApp": true,
+    "waitingThirdWorkerActivated": false
+  },
+  "coverage": [
+    "retained JavaScript and CSS with future waiting cache",
+    "worker restart reloads nonidentity lineage",
+    "rollback to existing cache selects latest activated predecessor",
+    "empty predecessor stays empty despite future waiting cache",
+    "stalled optional lineage write still permits activation",
+    "current/previous/obsolete/unrelated exclusions",
+    "existing explicit update/dirty/critical/unresponsive-window gates",
+    "existing offline-custody and no-private-cache controls"
+  ],
+  "metadataScope": "Version/ordinal/previous-cache name headers on already-allowed neutral offline.html only; no new cache URL, identity snapshot, local authority or store. Reads/writes during activation are optional and separately bounded500ms.",
+  "limits": [
+    "Unavailable Cache Storage/lineage persistence cannot guarantee retained offline assets; online network delivery remains the fallback.",
+    "Physical Android/iOS, OS installation, separately released three-artifact lifecycle and live host authentication are not qualified.",
+    "New exact-head/main hosted qualification and same-source artifacts remain required."
+  ],
+  "logFingerprints": [
+    {
+      "path": "r19-experience-before.log",
+      "bytes": 1649,
+      "sha256": "e24a6778e09251bd9d542c63e924c77318a26e50426db2f49cbb5d50f4466e19"
+    },
+    {
+      "path": "r19-experience-browser-before.log",
+      "bytes": 232,
+      "sha256": "bc2376b41d6202c96dff95b4ad8ef1ce6b9649a6d8ca446a12e772bcb21be72b"
+    },
+    {
+      "path": "r19-experience-browser-before-isolated.log",
+      "bytes": 558,
+      "sha256": "7e11986c159e9abadf90033add92828b61b9ca2416dc841861863d3ab639e0fd"
+    },
+    {
+      "path": "r19-experience-pwa-final.log",
+      "bytes": 4860,
+      "sha256": "f3fd7a2ec494aa940aa179ebc58f6a2fc441b420b7d6b6d714849985914b4cc9"
+    },
+    {
+      "path": "r19-experience-build-final.log",
+      "bytes": 2047,
+      "sha256": "dd957725798286385ed2dada147f707cacd31ec2aee4d59c4660a1464331c891"
+    },
+    {
+      "path": "r19-experience-browser-after.log",
+      "bytes": 232,
+      "sha256": "bc2376b41d6202c96dff95b4ad8ef1ce6b9649a6d8ca446a12e772bcb21be72b"
+    },
+    {
+      "path": "r19-experience-browser-after-final.log",
+      "bytes": 232,
+      "sha256": "bc2376b41d6202c96dff95b4ad8ef1ce6b9649a6d8ca446a12e772bcb21be72b"
+    }
+  ],
+  "observedInterval": {
+    "start": "2026-12-03T16:41:12Z",
+    "end": "2026-12-03T16:53:55Z",
+    "seconds": 763,
+    "scope": "Observed source/reproduction/validation/documentation through this boundary. Root owns union; later packaging is not host observation."
+  },
+  "hostChanged": false,
+  "mailSent": false,
+  "physicalDeviceAccepted": false,
+  "productionReady": false
+}

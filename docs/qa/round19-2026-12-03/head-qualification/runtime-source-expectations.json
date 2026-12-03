@@ -1,0 +1,43 @@
+{
+  "source": "d2bd7600f0c908ecf1f1dc30d731ac41362672f1",
+  "expectations": {
+    "api": {
+      "sourcePath": "apps/api/Dockerfile",
+      "sourceSha256": "f3a8a735a51f093daafdc30284b63a11548a8a83b0d189811095d33f95b76dd5",
+      "fromReferences": [
+        "node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5"
+      ]
+    },
+    "web": {
+      "sourcePath": "apps/web/Dockerfile",
+      "sourceSha256": "978e9c533ab24faf060ba78a608f570b715a4b3187dcb7bb1bb8249b3d7f63a4",
+      "fromReferences": [
+        "node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5"
+      ]
+    },
+    "reference-consumer": {
+      "sourcePath": "examples/reference-consumer/Dockerfile",
+      "sourceSha256": "faf2d113d3317a605425a4deb3e4e3ecd5c2726be2f1ac4f53e5c4209c7fdc0c",
+      "fromReferences": [
+        "node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5"
+      ]
+    },
+    "iam-gateway": {
+      "sourcePath": "infra/iam-gateway/Dockerfile",
+      "sourceSha256": "7c68e7823584280c011dd3ab77fcdef71b87e51b5ee8f31a467eebf0c8277716",
+      "fromReferences": [
+        "nginx:1.31.10-alpine-slim@sha256:c293b28729906d97fa5302fce3bd79bd27a3ea9a5d9604e21c6ff0ebf14549fc"
+      ]
+    },
+    "iam": {
+      "sourcePath": "infra/keycloak/runtime/runtime-inputs.json",
+      "sourceSha256": "2a29ca8bae68c820f626c9ed834aa1cd46a1a3eab2b33b64067007f84120ceaf",
+      "javaRuntimeVersion": "21.0.13.1+2-LTS",
+      "vendor": "Eclipse Adoptium",
+      "jreArchiveSha256": "18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0",
+      "cacertsSha256": "868c92b50f99bcb97b1b84b87850a69623264972b3e18e868646a894535980a5"
+    }
+  },
+  "actualRuntimeObserved": false,
+  "freshAuditStillRequired": true
+}

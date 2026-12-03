@@ -1,0 +1,33 @@
+{
+  "contract": "accesslobby.round19-publication-canonical-copy.v1",
+  "source": "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+  "files": [
+    "README.md",
+    "archives/deployment-inspection.zip",
+    "archives/iam-inputs.zip",
+    "archives/iam-manifest.zip",
+    "archives/iam-source-build.zip",
+    "archives/main-local-image-audit.zip",
+    "archives/published-audit.zip",
+    "canonical-copy-files.json",
+    "final-main-ci-jobs.json",
+    "final-main-runs.json",
+    "final-main-theme-jobs.json",
+    "final-main-wp-jobs.json",
+    "main-final-verification.json",
+    "main-local-audit-metadata.json",
+    "observed-github-metadata.json",
+    "originals/deployment-inspection-report.json",
+    "originals/iam-inputs-accesslobby-iam-source-input-manifest.json",
+    "originals/iam-manifest-iam-publication.json",
+    "originals/iam-source-build-provenance.json",
+    "originals/iam-source-build-source-build.properties",
+    "originals/main-local-image-audit-report.json",
+    "originals/published-audit-report.json",
+    "publication-manifest.json",
+    "publication-verification.json",
+    "verify_main_local.py",
+    "verify_publication.py"
+  ],
+  "allPathsRelativeToEvidenceDirectory": true
+}

@@ -1,3 +1,62 @@
+## Round19 current acceptance — source and published artifacts qualified; installation unselected
+
+[PR124](https://github.com/WB-DevWorld/AccessLobby/pull/124) merged as
+2ef8d757799d0f64acb7ce8b6209649fc17104ce with the qualified D2 head's exact
+821cc5819e11b873939f3a8ae4f94ade5b9c71c4 tree. All14 exact-head jobs,
+all14 actual-main jobs and all3 publisher jobs pass. Strict original head/main
+archives and the six-archive published packet independently replay. The
+[qualified release](docs/releases/round19-qualified-2026-12-03.json) binds five
+full immutable references and their complete index/platform/config graphs,
+16 source inputs, coverage/runtime/scanner/database freshness, seven inspection
+controls, owned5container/5reference/private-input cleanup and separate IAM
+source-build proof. Fresh main/published snapshots retain59MEDIUM/6LOW with
+zero unknown/HIGH/CRITICAL. Not every native archive was independently accepted.
+
+The [twelve-area map](docs/production-readiness/round19-major-workflows.md),
+[QA](docs/qa/round19-2026-12-03/README.md) and [current record](docs/production-readiness/round19-continuation.json)
+cover native/consumer completed logout, account/history final-COMMIT expiry,
+organization/review completion, private-IAM JSON/HTTP ambiguity, WordPress local
+proof after OIDC and PWA retained assets across waiting workers/restart/rollback.
+Root282API/301web, both typechecks/builds, scoped85consumer/83privateIAM/49PWA
+and production Chromium pass. Hosted PHP8.3/8.4/8.5 each pass84tests/208assertions.
+The introduced cold-metadata-read stall was independently reproduced and bounded
+before publication; prior failures and HTTP-cache-confounded pass retain scope.
+Operator custody binds82primary/167unique files and5complete support trees at
+actual main. This selects no installed tool or engine transition.
+
+The latest attributed [Cursor return](docs/qa/round19-2026-12-03/cursor-provider-return-1632.json)
+reports30current objects per database job under the actual writer's compose
+parent, preserving both earlier empty selections. Exact conditional read sizes
+and version metadata match, but anonymous400 keeps inspection refused; no
+object download was retained. Observed SHA256s are not producer-attested capture
+references. Job success lines/done rows do not establish dump/upload receipts,
+format/encryption, recovery, login or rollback. Container/server/dump17.11 is
+reported; no host pg_dump absence inference negates that existing mechanism.
+Counts/full source retain11:08Z; qualification57d and reported ancestors remain
+unpublished/not independently fetched. Activation9057 remains succeeded/attempt1;
+historical callback502 is not superseded by source tests.
+
+[Cursor13](docs/production-readiness/cursor-agent-13-round19-2026-12-03.md) and
+[reviewed batch11](docs/production-readiness/cursor-batch-11-provider-objects-2026-12-03.md)
+continue qualified3b operational bytes independently of this new application
+release: four exact-key/version header-only probes, source-bound actual-format
+investigative recovery, read-only consumer diagnosis and the one approved test.
+The original version4 private authority/recipient and concrete durable test paths
+are restored in the separate owner artifact; no recipient, credentials or private
+paths enter Git. Global never-submitted history, actual credential custody and
+exclusive preparation still gate the one-shot adapter; no message was sent here.
+A missing outbox alone proves no global history. No new send approval exists.
+
+Actual installed IAM remains reported26.7.4; the26.8.2 image/helper is unselected.
+Fresh corresponding two-store/configuration capture, independent actual-format
+restore/fresh login and untouched rollback remain transition gates. No live
+host, provider/schedule/retention, mail, estate, fixture, grant, pin or physical
+device was changed by this coordinator. Production remains **NO_GO**. Canonical
+clock imports the1523-second Cursor return and prior364-second delivery receipt
+once; overlapping workers count by UTC union. Unattended waits and unmeasured
+activity are not invented. Closed canonical checkpoint:111702active/147498documented remaining at2026-12-03T18:30:58Z; all rowsclosed.
+Earlier entries below retain their dated scope.
+
 ## Latest Cursor return57d — scoped provider FAIL; monitoring blocked before SMTP
 
 The owner-forwarded unpublished local57d68797 reports accepted executing tools9f15350,

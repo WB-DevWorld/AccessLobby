@@ -1,0 +1,84 @@
+{
+  "contract": "accesslobby.round19-main-qualification-packet.v1",
+  "source": "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+  "sourceTree": "821cc5819e11b873939f3a8ae4f94ade5b9c71c4",
+  "sourceParents": [
+    "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "d2bd7600f0c908ecf1f1dc30d731ac41362672f1"
+  ],
+  "reviewedHead": "d2bd7600f0c908ecf1f1dc30d731ac41362672f1",
+  "reviewedHeadParent": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+  "runs": {
+    "CI": 47164317304,
+    "WordPress": 47164317406,
+    "theme": 47164317617
+  },
+  "jobsPassed": 14,
+  "mainQualified": true,
+  "publishedImagesQualified": false,
+  "allNativeArchivesIndependentlyAccepted": false,
+  "artifact": {
+    "id": 15757164418,
+    "run": 47164317304,
+    "job": 144460068495,
+    "source": "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+    "metadata": {
+      "path": "main-local-audit-metadata.json",
+      "bytes": 841,
+      "sha256": "6b9babaea41fedcd33483a9bf22b324d9472fbe3c617c293f66b5a45cede689d"
+    },
+    "archive": {
+      "path": "archives/main-local-image-audit.zip",
+      "bytes": 12630,
+      "sha256": "fd621fff78a5f9ae6136cf77756b970283468585e09d2bc21c839716ecf99cdd"
+    },
+    "originalReport": {
+      "path": "originals/main-local-image-audit-report.json",
+      "bytes": 131063,
+      "sha256": "0e6226b3dfcfc861154fe64ddf528ec76adb5b9d123a8d9d568f8c7ae95cf8c9"
+    }
+  },
+  "verification": {
+    "path": "main-final-verification.json",
+    "bytes": 6415,
+    "sha256": "ad81f0e377f994732483a1cd9f49490aa3de945f7c4f4673fdbfa4690a5b403e"
+  },
+  "verifier": {
+    "path": "verify_main_local.py",
+    "bytes": 10176,
+    "sha256": "8d677fd843c7bd3ff70c76a4990fc11b6cb0087820893e247f293beb1d7db95d",
+    "callSignature": "verify(repository,evidence=None) -> dict"
+  },
+  "freshSourceExpectations": {
+    "path": "source-binding.json",
+    "bytes": 4700,
+    "sha256": "3ccaf1ec3cf7c9abff7850f5d533cd1c08ff2ca49c901edffa250b2a43a2a597"
+  },
+  "lowerFindingsAggregate": {
+    "MEDIUM": 59,
+    "LOW": 6,
+    "HIGH": 0,
+    "CRITICAL": 0,
+    "unknownVersions": 0
+  },
+  "hostInstallationAccepted": false,
+  "engineInstalledAccepted": false,
+  "operatorToolsSelectedForInstallation": false,
+  "applicationReleaseSelected": false,
+  "iamImageSelected": false,
+  "productionReady": false,
+  "liveChanges": false,
+  "observationIntervals": [
+    {
+      "startedAt": "2026-12-03T17:39:35Z",
+      "completedAt": "2026-12-03T17:41:04Z"
+    },
+    {
+      "startedAt": "2026-12-03T18:06:23Z",
+      "completedAt": "2026-12-03T18:15:12Z"
+    }
+  ],
+  "sharedWorkerEpisode": "r19-main-and-iam-20261203-180623",
+  "unattendedWaitingIncluded": false,
+  "scope": "Exact actual-main statuses and original local-image audit only. Native job status is not complete unseen archive acceptance and no installed engine/host is accepted."
+}

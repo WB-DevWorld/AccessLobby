@@ -1,0 +1,167 @@
+{
+  "contract": "accesslobby.round19-continuation.v1",
+  "baselineEvidence": "abf1db59d730a3be45b14718b672689af3c949f8",
+  "baselineSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+  "source": {
+    "head": "d2bd7600f0c908ecf1f1dc30d731ac41362672f1",
+    "main": "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+    "tree": "821cc5819e11b873939f3a8ae4f94ade5b9c71c4",
+    "pr": 124,
+    "status": "SOURCE_AND_PUBLISHED_IMAGES_QUALIFIED_HOST_SELECTION_PENDING"
+  },
+  "sourceAreas": 12,
+  "workflowMap": {
+    "path": "docs/production-readiness/round19-major-workflows.md",
+    "bytes": 4165,
+    "sha256": "61a9d9ac8543b266df70300258e889c20bbb92b7c720a7e81167b9c83849b69c"
+  },
+  "sourceProof": {
+    "path": "docs/qa/round19-2026-12-03/integrated-verification.json",
+    "bytes": 4715,
+    "sha256": "1fc0217bb39ec6bfa3feb1cc91f27dc7bbb4570e32d4b3e13095b228e04c4932"
+  },
+  "candidateToolInventory": {
+    "path": "docs/releases/round19-operator-tools-2026-12-03.json",
+    "bytes": 72783,
+    "sha256": "218d017595df3c52b1e257b543da9dceece14784d62ba19160fb6fd0a604e358"
+  },
+  "operatorReturn": {
+    "path": "docs/qa/round19-2026-12-03/cursor-provider-return-1632.json",
+    "bytes": 8138,
+    "sha256": "11e0102b6ed1857980035cad065ee6bb1b66cdb174336f5bec4eace500fd8622"
+  },
+  "providerDiagnosticProof": {
+    "path": "docs/qa/round19-2026-12-03/provider-diagnostic-proof.json",
+    "bytes": 687,
+    "sha256": "77c982dee2bb7f2add24021faf2941e40cef1bbc4b2e6c198174f4bb764c94ca"
+  },
+  "currentExecutionBatch": {
+    "path": "docs/production-readiness/cursor-batch-11-provider-objects-2026-12-03.md",
+    "bytes": 10998,
+    "sha256": "d422e7dd398a734773246b2496dbd5f913086cb21f4e0a748bf9f7a2b49e780c"
+  },
+  "qualifiedIndependentOperationsSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+  "exactHeadRuns": {
+    "ci": 47159530622,
+    "wordpress": 47159530656,
+    "theme": 47159530299
+  },
+  "exactHeadQualified": true,
+  "actualMainQualified": true,
+  "publishedArtifactsQualified": true,
+  "installationSelected": false,
+  "hostChanged": false,
+  "mailSent": false,
+  "providerChanged": false,
+  "wordpressEstateChanged": false,
+  "physicalDeviceAccepted": false,
+  "operationsReady": false,
+  "productionReady": false,
+  "productionPromoted": false,
+  "allNativeArchivesIndependentlyAccepted": false,
+  "engineCompatibilityAccepted": false,
+  "iamImageSelected": false,
+  "summary": {
+    "sourceHead": "d2bd7600f0c908ecf1f1dc30d731ac41362672f1",
+    "sourceMain": "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+    "tree": "821cc5819e11b873939f3a8ae4f94ade5b9c71c4",
+    "pr": 124,
+    "sourceAreas": 12,
+    "status": "SOURCE_AND_PUBLISHED_IMAGES_QUALIFIED_HOST_SELECTION_PENDING",
+    "exactHeadQualified": true,
+    "actualMainQualified": true,
+    "publishedArtifactsQualified": true,
+    "installationSelected": false,
+    "hostAccepted": false,
+    "operationsReady": false,
+    "productionReady": false,
+    "productionPromoted": false,
+    "latestAttributedCursorReturn": "docs/qa/round19-2026-12-03/cursor-provider-return-1632.json",
+    "latestFullInventoryAt": "2026-12-03T11:08:11Z",
+    "latestTargetedProviderReadAt": "2026-12-03T16:27:12Z/2026-12-03T16:27:13Z",
+    "countsReread": false,
+    "currentExecutionBatch": "docs/production-readiness/cursor-batch-11-provider-objects-2026-12-03.md",
+    "qualifiedIndependentOperationsSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "privateHandoffOwnerArtifactAvailable": true,
+    "providerPrivacyAccepted": false,
+    "providerRecoveryAccepted": false,
+    "physicalDeviceAccepted": false,
+    "privateHandoffApplicationObserved": false,
+    "monitoringSubmissionObserved": false,
+    "publishedImageCount": 5,
+    "operatorPrimaryFiles": 82,
+    "operatorUniqueFiles": 167,
+    "completeSupportTrees": 5,
+    "asOf": "2026-12-03T18:30:58Z",
+    "clockActiveSeconds": 111702,
+    "documentedRemainingSeconds": 147498
+  },
+  "scope": "All14 exacthead and14actualmain jobs, strict original head/main audits, six original published archives, five full image graphs, source16 and fullscanner/DB/runtime/inspection/cleanup/IAMbuild evidence qualify. Existing3b operations remain independent; observed objects/private handoff are not privacy/recovery/mail/human/device acceptance.",
+  "headQualification": {
+    "path": "docs/qa/round19-2026-12-03/head-qualification/head-final-verification.json",
+    "bytes": 6424,
+    "sha256": "bd85799e2ae511c3efb84446d084b84d0d6c658ee85cbd5c5aacecee95140554"
+  },
+  "headVerifier": {
+    "path": "docs/qa/round19-2026-12-03/head-qualification/verify_head.py",
+    "bytes": 11086,
+    "sha256": "18d718312449ef6286ebfe8a00e9422a8bcf140a21b332ba28fe664aa20f657d"
+  },
+  "headPhpQualification": {
+    "path": "docs/qa/round19-2026-12-03/head-qualification/php-qualification.json",
+    "bytes": 6518,
+    "sha256": "5f77be1565aefbb552f249ba0e0c72b9d2c55a5cde221765c44c60c459194174"
+  },
+  "actualMainRuns": {
+    "ci": 47164317304,
+    "wordpress": 47164317406,
+    "theme": 47164317617
+  },
+  "mainQualification": {
+    "path": "docs/qa/round19-2026-12-03/main-qualification/main-final-verification.json",
+    "bytes": 6415,
+    "sha256": "ad81f0e377f994732483a1cd9f49490aa3de945f7c4f4673fdbfa4690a5b403e"
+  },
+  "mainVerifier": {
+    "path": "docs/qa/round19-2026-12-03/main-qualification/verify_main_local.py",
+    "bytes": 10176,
+    "sha256": "8d677fd843c7bd3ff70c76a4990fc11b6cb0087820893e247f293beb1d7db95d"
+  },
+  "iamPublicationRun": 47165656476,
+  "iamPublishedReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:2cb971aea321222e74290c290e138301241a921a8a36e4e2dde9165aa2d0ec69",
+  "applicationPublisherRun": 47170853330,
+  "publishedPacket": {
+    "path": "docs/qa/round19-2026-12-03/publication/publication-manifest.json",
+    "bytes": 19085,
+    "sha256": "1606f872cd9aa8f12c369085ec4c4a9617aefc3ad28b684be40f50c02cf83662"
+  },
+  "publishedVerification": {
+    "path": "docs/qa/round19-2026-12-03/publication/publication-verification.json",
+    "bytes": 15134,
+    "sha256": "a77249346ae509b8527ba6d4323b0f83ac9596050716a20f6f3f657e0e687b6b"
+  },
+  "publishedVerifier": {
+    "path": "docs/qa/round19-2026-12-03/publication/verify_publication.py",
+    "bytes": 30575,
+    "sha256": "21b99f3671859bc6f0732b32c988cd3eaaa3a4591b88cf89a65e52d266ebd525"
+  },
+  "qualifiedRelease": {
+    "path": "docs/releases/round19-qualified-2026-12-03.json",
+    "bytes": 7812,
+    "sha256": "43216af5128a48ecfefb911ba4540af2fb2d8c99acbe98ea34acb62e510d0f58"
+  },
+  "clockCheckpoint": {
+    "asOf": "2026-12-03T18:30:58Z",
+    "activeSeconds": 111702,
+    "remainingSeconds": 147498,
+    "sharedAllowanceSeconds": 259200,
+    "allRowsClosed": true,
+    "unattendedWaitsExcluded": true
+  },
+  "clockImportProof": {
+    "path": "docs/qa/round19-2026-12-03/clock-import-proof.json",
+    "bytes": 7407,
+    "sha256": "0a0da403e561c9ec0775bc366a33fb153ff4d46b72edeff8b79c00a070b369c7"
+  },
+  "clockAccountingScope": "Documented observed UTC union. Older unmeasured activity, interrupted-runtime boundaries and post-checkpoint tail are not invented; numeric remaining is a documented balance, not certification of no unmeasured work."
+}

@@ -1,0 +1,30 @@
+{
+  "contract": "accesslobby.round19-head-canonical-copy.v1",
+  "source": "d2bd7600f0c908ecf1f1dc30d731ac41362672f1",
+  "files": [
+    "README.md",
+    "archives/local-image-audit.zip",
+    "audit-metadata.json",
+    "canonical-copy-files.json",
+    "final-ci-jobs.json",
+    "final-runs.json",
+    "final-theme-jobs.json",
+    "final-wp-jobs.json",
+    "head-final-verification.json",
+    "head-manifest.json",
+    "originals/local-image-audit-report.json",
+    "php-8.3.log",
+    "php-8.4.log",
+    "php-8.5.log",
+    "php-qualification.json",
+    "pr-commit-object.txt",
+    "runtime-source-expectations.json",
+    "source/integrations__wordpress__composer.json",
+    "source/integrations__wordpress__phpunit.xml",
+    "source/integrations__wordpress__src__Controller.php",
+    "source/integrations__wordpress__tests__controller-local-proof.php",
+    "source/integrations__wordpress__tests__unit__ControllerLocalProofTest.php",
+    "verify_head.py"
+  ],
+  "allPathsRelativeToEvidenceDirectory": true
+}

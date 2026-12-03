@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.readiness-verdict.v1",
-  "asOf": "2026-12-03T14:19:08Z",
+  "asOf": "2026-12-03T18:30:58Z",
   "verdict": "NO_GO_FOR_PRODUCTION_ACCEPTANCE",
   "sourceArtifactsQualified": true,
   "selectedReleaseSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
@@ -75,9 +75,9 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-12-03T14:19:08Z",
-    "activeSeconds": 104702,
-    "remainingSeconds": 154498,
+    "asOf": "2026-12-03T18:30:58Z",
+    "activeSeconds": 111702,
+    "remainingSeconds": 147498,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true
@@ -535,5 +535,45 @@
     "path": "docs/qa/round18-provider-return-2026-12-03/cursor-return-57d.json",
     "bytes": 10244,
     "sha256": "018cd778ec817078ad22dd2cafd1e8ffb95c78e9eee29fad4967cd109e1e94aa"
+  },
+  "latestRound19Source": {
+    "sourceHead": "d2bd7600f0c908ecf1f1dc30d731ac41362672f1",
+    "sourceMain": "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+    "tree": "821cc5819e11b873939f3a8ae4f94ade5b9c71c4",
+    "pr": 124,
+    "sourceAreas": 12,
+    "status": "SOURCE_AND_PUBLISHED_IMAGES_QUALIFIED_HOST_SELECTION_PENDING",
+    "exactHeadQualified": true,
+    "actualMainQualified": true,
+    "publishedArtifactsQualified": true,
+    "installationSelected": false,
+    "hostAccepted": false,
+    "operationsReady": false,
+    "productionReady": false,
+    "productionPromoted": false,
+    "latestAttributedCursorReturn": "docs/qa/round19-2026-12-03/cursor-provider-return-1632.json",
+    "latestFullInventoryAt": "2026-12-03T11:08:11Z",
+    "latestTargetedProviderReadAt": "2026-12-03T16:27:12Z/2026-12-03T16:27:13Z",
+    "countsReread": false,
+    "currentExecutionBatch": "docs/production-readiness/cursor-batch-11-provider-objects-2026-12-03.md",
+    "qualifiedIndependentOperationsSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "privateHandoffOwnerArtifactAvailable": true,
+    "providerPrivacyAccepted": false,
+    "providerRecoveryAccepted": false,
+    "physicalDeviceAccepted": false,
+    "privateHandoffApplicationObserved": false,
+    "monitoringSubmissionObserved": false,
+    "publishedImageCount": 5,
+    "operatorPrimaryFiles": 82,
+    "operatorUniqueFiles": 167,
+    "completeSupportTrees": 5,
+    "asOf": "2026-12-03T18:30:58Z",
+    "clockActiveSeconds": 111702,
+    "documentedRemainingSeconds": 147498
+  },
+  "latestRound19OperatorReturn": {
+    "path": "docs/qa/round19-2026-12-03/cursor-provider-return-1632.json",
+    "bytes": 8138,
+    "sha256": "11e0102b6ed1857980035cad065ee6bb1b66cdb174336f5bec4eace500fd8622"
   }
 }
