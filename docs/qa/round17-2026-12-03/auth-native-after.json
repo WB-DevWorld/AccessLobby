@@ -1,0 +1,100 @@
+{
+  "contract": "accesslobby.round16-web-auth.v1",
+  "productionNextRuntime": true,
+  "signedLoopbackOidc": true,
+  "syntheticApi": true,
+  "nativeIamQualified": false,
+  "hostQualified": false,
+  "liveChanges": false,
+  "startedAt": "2026-12-03T00:28:11.102Z",
+  "checks": [
+    {
+      "name": "HEAD callbacks cannot exchange a valid code or write cookies",
+      "result": "PASS"
+    },
+    {
+      "name": "speculative callback GETs leave a one-time code and current cookies for deliberate navigation",
+      "result": "PASS"
+    },
+    {
+      "name": "ambiguous callback parameters preserve the pending code and current browser state",
+      "result": "PASS"
+    },
+    {
+      "name": "a delayed restricted callback cannot delete a newer session, context or pending flow",
+      "result": "PASS"
+    },
+    {
+      "name": "an invalid older callback leaves the current session and fresh challenge untouched",
+      "result": "PASS"
+    },
+    {
+      "name": "a native private mutation cannot forward its body to a redirected origin",
+      "result": "PASS"
+    }
+  ],
+  "passed": true,
+  "backgroundCallbackProbes": [
+    {
+      "requestHeaderNames": [
+        "purpose"
+      ],
+      "status": 204,
+      "issuerDiscoveryDelta": 0,
+      "codeExchangeDelta": 0,
+      "wroteCookies": false,
+      "codeStillPending": true,
+      "frameworkRscRedirectFollowed": false,
+      "redirectPathname": null
+    },
+    {
+      "requestHeaderNames": [
+        "rsc"
+      ],
+      "status": 204,
+      "issuerDiscoveryDelta": 0,
+      "codeExchangeDelta": 0,
+      "wroteCookies": false,
+      "codeStillPending": true,
+      "frameworkRscRedirectFollowed": true,
+      "redirectPathname": null
+    },
+    {
+      "requestHeaderNames": [
+        "next-router-prefetch"
+      ],
+      "status": 204,
+      "issuerDiscoveryDelta": 0,
+      "codeExchangeDelta": 0,
+      "wroteCookies": false,
+      "codeStillPending": true,
+      "frameworkRscRedirectFollowed": false,
+      "redirectPathname": null
+    },
+    {
+      "requestHeaderNames": [
+        "sec-purpose"
+      ],
+      "status": 204,
+      "issuerDiscoveryDelta": 0,
+      "codeExchangeDelta": 0,
+      "wroteCookies": false,
+      "codeStillPending": true,
+      "frameworkRscRedirectFollowed": false,
+      "redirectPathname": null
+    },
+    {
+      "requestHeaderNames": [
+        "sec-purpose"
+      ],
+      "status": 204,
+      "issuerDiscoveryDelta": 0,
+      "codeExchangeDelta": 0,
+      "wroteCookies": false,
+      "codeStillPending": true,
+      "frameworkRscRedirectFollowed": false,
+      "redirectPathname": null
+    }
+  ],
+  "finishedAt": "2026-12-03T00:28:12.248Z"
+}

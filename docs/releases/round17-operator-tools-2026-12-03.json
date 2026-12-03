@@ -1,0 +1,1716 @@
+{
+  "contract": "accesslobby.round17-candidate-operator-custody.v1",
+  "repository": "WB-DevWorld/AccessLobby",
+  "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+  "tree": "f29787014945cee62ea5f5462b4b0efbe7349e57",
+  "status": "CANDIDATE_SOURCE_CUSTODY_VERIFIED_HOSTED_SUCCESSOR_QUALIFICATION_PENDING",
+  "priorQualifiedInventory": "docs/releases/round16-operator-tools-2026-12-02.json",
+  "primaryFileCount": 78,
+  "uniqueSourceFileCount": 161,
+  "primaryPaths": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/publish-iam.yml",
+    ".github/workflows/publish.yml",
+    "AGENTS.md",
+    "CURRENT-WORK.md",
+    "PROJECT-CONSTITUTION.md",
+    "SOURCE-OF-TRUTH.md",
+    "apps/api/Dockerfile",
+    "apps/api/package.json",
+    "apps/api/src/activation-worker.ts",
+    "apps/api/src/invalidate-person-authentication-cli.ts",
+    "apps/api/src/manage-operator.ts",
+    "apps/api/src/migrate.ts",
+    "apps/api/src/provision-app.ts",
+    "apps/api/src/suspend-app.ts",
+    "apps/api/tsconfig.json",
+    "compose.dokploy.yaml",
+    "docs/integration-contract-v0.1.md",
+    "docs/production-readiness/cursor-agent-13-round16-2026-12-02.md",
+    "docs/production-readiness/cursor-agent-13-round17-2026-12-03.md",
+    "docs/production-readiness/round14-major-workflows.md",
+    "docs/production-readiness/round16-major-workflows.md",
+    "docs/production-readiness/round17-major-workflows.md",
+    "docs/qa/round14-2026-12-01/operations-tools.md",
+    "docs/qa/round16-2026-12-02/README.md",
+    "docs/qa/round17-2026-12-03/README.md",
+    "docs/runbooks/deployment.md",
+    "docs/runbooks/iam-security-upgrade.md",
+    "docs/runbooks/native-login-monitoring-qualification.md",
+    "docs/runbooks/offhost-object-inspection.md",
+    "docs/runbooks/operator-round-2.md",
+    "docs/runbooks/operator-round-5.md",
+    "docs/runbooks/private-iam-certificate-materialization.md",
+    "docs/runbooks/private-iam-console.md",
+    "docs/runbooks/privileged-mfa.md",
+    "docs/runbooks/production-operations.md",
+    "docs/runbooks/recovery.md",
+    "docs/runbooks/request-budgets.md",
+    "docs/runbooks/reviewed-activation-runner.md",
+    "docs/runbooks/targeted-recovery-email.md",
+    "docs/runbooks/wordpress-cloudflare-qualification.md",
+    "docs/runbooks/wordpress-estate-inventory.md",
+    "infra/compose.production.yaml",
+    "infra/keycloak/reconcile-realm.sh",
+    "infra/operations/accesslobby-backup-configuration.timer",
+    "infra/operations/accesslobby-backup-iam.timer",
+    "infra/operations/accesslobby-backup-identity.timer",
+    "infra/operations/accesslobby-backup@.service",
+    "infra/operations/accesslobby-external-monitor.service",
+    "infra/operations/accesslobby-external-monitor.timer",
+    "infra/operations/accesslobby-monitor.service",
+    "infra/operations/accesslobby-monitor.timer",
+    "infra/operations/backup.py",
+    "infra/operations/inspect_deployment.py",
+    "infra/operations/inspect_offhost.py",
+    "infra/operations/monitor.py",
+    "infra/operations/ops_core.py",
+    "infra/operations/recover_archive.py",
+    "infra/operations/s3_store.py",
+    "infra/private-iam/connect-proxy.mjs",
+    "infra/private-iam/diagnose_manager_source.py",
+    "infra/private-iam/manager_source.py",
+    "infra/private-iam/materialize-certificate.py",
+    "infra/private-iam/privileged_mfa.py",
+    "infra/private-iam/render.py",
+    "infra/scripts/inspect_staging_runtime.py",
+    "infra/scripts/private-client-token.mjs",
+    "infra/scripts/private-iam-console-check.py",
+    "infra/scripts/private-native-admin.mjs",
+    "infra/scripts/pwa_staging_preflight.py",
+    "infra/scripts/request-fixture-recovery-email.mjs",
+    "infra/scripts/run-reviewed-activation.mjs",
+    "infra/scripts/staging_preflight.py",
+    "infra/scripts/wordpress_backchannel_preflight.py",
+    "integrations/wordpress/scripts/site-inventory.php",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "ac97f7522bb93c1c9dba0d794d3cd46160972c5d",
+      "bytes": 59266,
+      "fileSha256": "5087504718bd3b2de09a72375bd4a0bdfb6351bc15ed71ecb6b3cd506a92e2ab",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": ".github/workflows/publish-iam.yml",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "4e46cddc15bf56ce125d0a6f846f48501580b298",
+      "bytes": 5930,
+      "fileSha256": "ee23b8555a08df6553c42539807d65f7069c3b02c66b952debf0210abe2893dd",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": ".github/workflows/publish.yml",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "6ab62f29d80f8c4fc557f396cd1e7b6ac78dfc44",
+      "bytes": 14536,
+      "fileSha256": "07cdacde82c0f0326f5ea446dbd7b37db59613a292b3c643ff7a54c76c4bfd3e",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "AGENTS.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "2b3dda950064136e06c969583b9da0ad028e965e",
+      "bytes": 989,
+      "fileSha256": "c08d56b41b14c2907aee0b998a8b8a2128e8e4eacaabe51458471c06f93b9597",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "CURRENT-WORK.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "21a67db38ad94a9c02181d2f69a6678ddc2d9662",
+      "bytes": 35609,
+      "fileSha256": "3f8eed73456a18235fe4404e20280f358d8cb5d04e28d701ee600cba7cc9a42b",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "PROJECT-CONSTITUTION.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "3679690aff1cbad69e67242635b9215be389e748",
+      "bytes": 541,
+      "fileSha256": "889706b580e827106490845a9d899f7bcae005f0a5ad48be272291e9c6dc1e54",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "SOURCE-OF-TRUTH.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "a1336024b179d051741f95aa4dd2f366c70a53ff",
+      "bytes": 9093,
+      "fileSha256": "9037b0ec4a6264b56e95de338160277d159ed33d964e02c210cd67846246c687",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "apps/api/Dockerfile",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "5f632736f0755ec667ae60477bb40a838a865f50",
+      "bytes": 3387,
+      "fileSha256": "f3a8a735a51f093daafdc30284b63a11548a8a83b0d189811095d33f95b76dd5",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "apps/api/migrations/001_identity.sql",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "16f3274657d68a1cd2d35bb8492f3d171c750772",
+      "bytes": 788,
+      "fileSha256": "14ea6e81f722fb61fe40e386970a563a6684b54cc47d35b2e5e053494319552b",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/migrations/002_session_revocation.sql",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "9e652903c5ca3703508ef1d355adc0bdbb49dab6",
+      "bytes": 636,
+      "fileSha256": "8e9a0a1ded2c11012bc70244a2cfbac46da63d02aa5473c4e39eb743cf6eabe1",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/migrations/003_organizations.sql",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "d46a2d20aafc1188fb94b9ae6754829abcecbdd9",
+      "bytes": 2254,
+      "fileSha256": "3c9f12f3bb4fc13c750ba445b145c1cb72896a4fe3cea737c88ca80b09216aba",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/migrations/004_applications.sql",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "13bae6b0a647938c5c7377667115a2ba3a0a2e9f",
+      "bytes": 2397,
+      "fileSha256": "ef22afbbfcca5e6eb1affe2ce446f05db021b559a73247ad7e5ece7198be2c77",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/migrations/005_peer_session_receipts.sql",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "639d112db72781e2fe102bf9234f2f4cda3d6bd3",
+      "bytes": 672,
+      "fileSha256": "dba199d3f96e82154096d65134160490a796a4af26589a5627ce25441a084ef1",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/migrations/006_wordpress_platform.sql",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "1383555693f5e56a337862a24a02dfc8084f0501",
+      "bytes": 309,
+      "fileSha256": "8e94dda5890d58270ea29831ac0aed0381d40dd5bbc527db2d153715c49267da",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/migrations/009_platform_operators.sql",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "9c77b03fdc7035db7130433a666634ad904a5ed7",
+      "bytes": 1289,
+      "fileSha256": "359ba7b4b4dfb9ec73319e1268a413b12557b67e7b930615e56ee7423f8bac1a",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/migrations/010_application_reviews.sql",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "2709d3a277e37d377bbbbf8f9ab97fb50b443100",
+      "bytes": 2366,
+      "fileSha256": "df7f8facffa693ecdf86bef4bdb5b740d82ce935f7d594c15d83b27e3169d2a8",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/migrations/011_person_controls.sql",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "6430f780781a294acfaa3805d62974233b4d9295",
+      "bytes": 1099,
+      "fileSha256": "1d81fbea09d0cf22251ca7fd9b74965aefd48b6082e786050848dfde5bba5706",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/migrations/012_application_lifecycle.sql",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "7f657aabc1d825cc02dcb2444be997ffa18117cf",
+      "bytes": 2940,
+      "fileSha256": "8fb2bd485213ba14b370fb83a63842ee2d80121f245de2d3fd0272eee36ecbf7",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/migrations/013_activation_jobs.sql",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "9da9bda044df355041b9cde1fb0fb6fcfe5ef865",
+      "bytes": 3000,
+      "fileSha256": "d72f77122b63da922c0c30737b73cb5661f1da99ce301915e9678104075ff0f7",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/migrations/014_application_suspension.sql",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "69fcd31dc11797d90743a41ac2297f5aacd1bb54",
+      "bytes": 2039,
+      "fileSha256": "3d354097a5db9df34aafdf260b2cbaecae1c4e38b11f207170f49a69628eeef2",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/migrations/015_session_inspection.sql",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "087c9fc8f283a331d57ce140d41f426998079869",
+      "bytes": 1276,
+      "fileSha256": "be91692fe5efcd97352bde826268e5d05d76cc256992ca9c24dfd158679ec5c5",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/migrations/016_application_launch.sql",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "4f69394ab1354f33b7d0e0f187c6fadc11664479",
+      "bytes": 1715,
+      "fileSha256": "e1c4870e2d8c916f72d8ed0a1b70d874426169b737f0caf50216d6d0499d3a30",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/migrations/017_account_sessions.sql",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "370f08bf02ae2cfef6bd2cf5cdf5baee508eb268",
+      "bytes": 1538,
+      "fileSha256": "5a67aa045bab9c39ee0167d8ac5fd53d4caf9fdb5d6cd2cd9b2e3eec2b23cdc2",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/package.json",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "bd9f94c8d49ec7ee2ba501ab4c2d3d6965e6cc78",
+      "bytes": 728,
+      "fileSha256": "70da478623354d644dde7e0ae8027918153a6685811ab9a418f56511d2ca83c2",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "apps/api/src/account-application-access.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "a43716b90a41a8140d4d990d201c9b6cc6149e49",
+      "bytes": 6875,
+      "fileSha256": "5285bfb1fe30254d2b5f43881985fdadcf30e0c78985f384b6c6c476b872357c",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/account-session-query.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "21b1fb55005310ec4aa7bca68b543719defdbd89",
+      "bytes": 1694,
+      "fileSha256": "706d26bc534ffeb4be55f3768a4bcf779553285c932246afcc9142cadd6588e3",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/account-sessions.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "842f6a8f9b11fe0c8aa8d8fad31e5434d9c72fc4",
+      "bytes": 13181,
+      "fileSha256": "496f89b93475447310635a6e6f99e2deea5e41176f12a272f99cccaeb2270ab0",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/activation-jobs.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "0be3f9d49798713f65ffd24ea8ff3c34bf2d26af",
+      "bytes": 19343,
+      "fileSha256": "2eaadaa47cdb2233e03056e832f0dd3063f6071a2a4092e0ff411d62aebeb8f7",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/activation-worker.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "38407b6f48e607d3f7350efab0791ddac29f8f16",
+      "bytes": 4757,
+      "fileSha256": "53c75356f4435be25ef2d03044e635c68ca7d9350b2f3ebf0f27db491f508836",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "apps/api/src/admin-directory-query.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "4cb813c8de32511c1ce2f3b47a022c540696ab22",
+      "bytes": 859,
+      "fileSha256": "58f2cfa225d0f42a5525738cdf03d4cca31e27229e6d424e9790bba143e73eda",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/application-grants.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "172c60a19cc153db6f6f90711cc43ca3a7937c77",
+      "bytes": 7970,
+      "fileSha256": "5793a5d6f838e38d184ad1ea9f7b7c75238dcc5271a9e9dd8d0e41d32a7e6e4b",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/application-launch.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "1817b04b476c628de6134b2208e01248741ed7e4",
+      "bytes": 9713,
+      "fileSha256": "292344ff1f596f00089b91bb3f6bd2ecf013813813f024ca8a5ebe94c4eb9fcf",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/application-lifecycle.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "ff482dab167096974d80adc6f8ee373dfe63dba1",
+      "bytes": 11476,
+      "fileSha256": "3b1766a851d9cf31b5d497bbec3387d0b1a9043c3ac80af42d4da76ad38d3e0d",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/application-owner-read.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "9ffcb160c2be4d1033040a740731b31f3650f337",
+      "bytes": 1107,
+      "fileSha256": "459db152e761e378711e7c403dd1d6a5eb50962ae4af65a41d92a4818c1760b8",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/application-readiness.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "98199dd803618ccf33de85137dd45d22949cacf6",
+      "bytes": 8834,
+      "fileSha256": "290d0107c0f491f131f58ec6d2550efe35291ebf981ae6f71176c90f14f0fe4e",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/application-reviews.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "994e057aa40b94626cab6c34850ddb330ffb45b8",
+      "bytes": 12597,
+      "fileSha256": "da1e17721f5b648ad70116120d71fc20dbf38d62fbb5051cee62b4e0a1c3d60b",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/application-suspension.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "17d7a18ec9f3058b58faa477284e3547750dc00f",
+      "bytes": 6847,
+      "fileSha256": "d8ca2073094d3da56ad10261fe39dd7c4d76ab6794ac8c43f9b8a05476d2ccfb",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/applications.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "bf5ec4fe42f98f9c246f3e5c14f371aa161bf901",
+      "bytes": 21960,
+      "fileSha256": "b636e29fd9d7a010513507c4a6a46b4943a95b6ebfdb0df601fc825ac6bc7a61",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/audit-tools.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "bd5fea7df66d7aff1f556ec4d1694499a8c3446f",
+      "bytes": 6472,
+      "fileSha256": "fd8847ec0aa633f4ba9bc3c70747fd9732da7400b8afdc46484acd6ee9fd65d3",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/auth.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "29dd6bc3f87d8c2310399d957521674c953a965e",
+      "bytes": 2798,
+      "fileSha256": "a805a0e0949445c9a372bf8e7f552d7647d52980ff10302683990237273ea8aa",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/config.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "8797599eca2c7cd4285de99cf3ca1c556362e84f",
+      "bytes": 1282,
+      "fileSha256": "c1bdfb0275afc42e747d68163109608157998870b21cf64029fbe8ec26433afd",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/database.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "18c56087b0cd12b54a6e9650e3c1ccff64e230c4",
+      "bytes": 3349,
+      "fileSha256": "fef28ccfaf554a59499e1f5179320004eae3bf4836d4ab66a5d4e40a9ccb807e",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/external-privacy.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "c13cd8f572b22e3ecbb77855fb919e9ba0c0fcd9",
+      "bytes": 3689,
+      "fileSha256": "c65e05fbc365e4b99873045bc068b48a697fc0679bc76d78973f20f5745e6b5f",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/identity.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "92f593191d782d7c8b99f2c4fe1a5d817e2be340",
+      "bytes": 3125,
+      "fileSha256": "85784f866fc07122440d5ca556419583309627bb006dedb82caf4ccda49ec1ad",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/invalidate-person-authentication-cli.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "1aa9ea6490fe2e748394cd4f14d79d9f5ad0e1a2",
+      "bytes": 941,
+      "fileSha256": "3bbf4e5e6d53a24ff0dfaefe35649384e5aa23d439aebf3036f8284bcc7a2382",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "apps/api/src/invalidate-person-authentication.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "98cf226b00d6e8f5ce9456a30465ee34af818d2d",
+      "bytes": 7093,
+      "fileSha256": "19d79ca0a2c0cd17980431ef9dd58de5f8c9a99b36182b987bf64842309bfd2e",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/invitation-links.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "2eb2512a50ea24b905a8a68ec80f4ad8b6e99cbc",
+      "bytes": 6225,
+      "fileSha256": "aeead700ef533b6162a4b6b2d61233ce44e71f6b48eda9148855dd066860e722",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/logout.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "8e016b26d2d428abab25043b1725dd0af45cebd5",
+      "bytes": 4275,
+      "fileSha256": "4234e2fc599d889b7f721f44e9f748d79ead6e142c0362dc278054b9cd94e20b",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/main.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "e2bb8588891a270d9d91cfb7229e29acabb00485",
+      "bytes": 36504,
+      "fileSha256": "f1de86c849e0104b764aaf62c6831203fcac9fc71bf019780e147b0f85a20f31",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/manage-operator.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "d7353a08c71627024a121cf82a5e03b1c8779b1c",
+      "bytes": 3377,
+      "fileSha256": "5dff4293e1fba5e18767faded4f477b18e3f0fd572b0dde1c8a65ea3d681323d",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "apps/api/src/migrate.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "7369c49425a5e792cfaad9f6d5a1360016f1b013",
+      "bytes": 1295,
+      "fileSha256": "71a162d18a7bcada32d4efdc6cb5de8e1c57e216cb866989708cfbe1341cb491",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "apps/api/src/migration-files.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "9a254fe52ebf438f694e559b5db77e9e6cc23c50",
+      "bytes": 588,
+      "fileSha256": "c9d71316e081727a6d85f384bf0c65f08b57c8c56b0fe0969fda6d29369476ca",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/migration-runner.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "6c1ad5b0359400bf47b96618d5319181658bc15b",
+      "bytes": 4142,
+      "fileSha256": "a817c3e5961834613a00c13cfb4f5f2463d5664b635418d370e0c41dc2dfa72c",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/operator-access-directory.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "6fc04cdb46761cc8c27e4c558c9d67239bf65762",
+      "bytes": 5404,
+      "fileSha256": "5d3be9e7950e86a4de968dde0ff1a31ed6a5f2baf551dd595933d62926279ef9",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/operator-assurance.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "43502fae5e9007f14c342b7f4ce4ce2c116e10d4",
+      "bytes": 1195,
+      "fileSha256": "ab8414004d143ebaa2467ec830eca860bc8f64905c50f8da84f18e66df37c729",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/operator-authentication.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "9ebb170ce06f524474914a12a735537e7fba5c58",
+      "bytes": 2651,
+      "fileSha256": "f6951c70e076d8f86bf62a4d8b680e2d549f43a73d5019d778735061b6e4c96f",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/operators.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "3b4a98326c004e9e9eac1a9a8d21a91e124070c5",
+      "bytes": 10570,
+      "fileSha256": "9c17fa49301050e3881d1d15e482205257fd8780d8f73ffd05e9fb0a860b5cab",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/organization-inspection.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "6b24cd3d9f61aab9639c5096ece320a1bfbc7f16",
+      "bytes": 9882,
+      "fileSha256": "775dc829851c7d149061496d28bb329c932dc212b0a2e86bbe7796c3f7a8beff",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/organization-workspace.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "37cceddfe06fe07f7a107c70b6f87be55b2e5740",
+      "bytes": 8314,
+      "fileSha256": "958be400413d4cb50a29888444de5c499132c813e9899974e20673c2c6f9bdf9",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/organizations.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "0fc655a83f44980ebd5204603a89bd390a70fb25",
+      "bytes": 19055,
+      "fileSha256": "3b9960d5ffe3d273a2d14638f75ca87ab4ca2fe36f0cc421aa1b2d0dbb6f6747",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/origin-proof.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "1098948c572690dde56c0bd8ebf26b0ef5d97b74",
+      "bytes": 1323,
+      "fileSha256": "ae5071dedca0c2178190ef8d149995b48c4bfb470a869f5427b3427e42ea4ed3",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/owned-application-page.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "d187dfcbcad8a68a833843fa3989c3dce378e9b4",
+      "bytes": 4280,
+      "fileSha256": "b3009dc503d9ed340e03d94e20b2a8cf4c8f7f8ee9dc9f7239e0f0b76b7cc648",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/owner-application-progress.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "9917df1d99f261f88745fc0f67f4b2e393525a8e",
+      "bytes": 7526,
+      "fileSha256": "9795fce59344b99392cc63a8197ad0d3ab12434033b0ef5b847dda7ac5ceaa3d",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/peer-sessions.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "0c0af3c45229001c72274c9d878fd5d702f784b9",
+      "bytes": 9997,
+      "fileSha256": "aa8825f002a73116e5fe577396fd27e93ecba6889c0ea4ae88fad2a3ca12fffa",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/person-controls.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "b4994121af96f0dde38840cdd04a03d8434e71ba",
+      "bytes": 7212,
+      "fileSha256": "bca9b41b98207287720fdcbe60f808b75db6ebadd6e4b469803b26d84637339a",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/person-relationships.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "48cd046404d6d211ddeade4fe36681a9a7b70f1f",
+      "bytes": 7004,
+      "fileSha256": "29c7b81fff211f5b1d0aa4c5832de5ac5df594460bf1ce1e9b792139c8cbd2fb",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/provision-app.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "5836626ac142ad3cc326617c27b0c600bdfdd722",
+      "bytes": 12386,
+      "fileSha256": "0812beb6e74c074a84f10f0eb2146aeb7babee9fe609ee5e45ec6679e1448321",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "apps/api/src/request-authentication.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "80770c221890da3de0d149d8392719896f9ad615",
+      "bytes": 3419,
+      "fileSha256": "aa89c2583b4b798f6d0c2be61461e4b81959677891e2cd1831aca080028f6c06",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/request-budget.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "5014616b18d599e4c7f05bae1d3c5ffe92a90f4b",
+      "bytes": 10765,
+      "fileSha256": "c1d287ec655fb3534b22f8877b3e77aa88269acac179a429ea649f1ee587014e",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/session-inspection.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "faebfd9242e87f28c0b1db0865eb35600f03c6cc",
+      "bytes": 10044,
+      "fileSha256": "b7ffdb88f1b99c8b70cd5cb43e8c03e972a9a7f1377b0f0be0eb91688aef5d7e",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "apps/api/src/suspend-app.ts",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "70d33f82203d7e0366999e07adb903e63498f839",
+      "bytes": 5122,
+      "fileSha256": "1fc0dd2c364ece0dfb807ee109d9c424fbcb28318ab2b1959d9d2463cec4726c",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "apps/api/tsconfig.json",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "6a561a32f9dc510a1b4a164428368d8abc28b7af",
+      "bytes": 374,
+      "fileSha256": "a4c48e7f60a85a5cc14a73b79f8c971bdf8c39e2f66097d5ddaaa3d666552d4f",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "compose.dokploy.yaml",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "53366ae12a418b690f8502b3120ea4888bebdeb8",
+      "bytes": 4868,
+      "fileSha256": "27520366a2735107ef8423ecaa932d1cb817c0dcb1a5959db0aa51d41d0e31d1",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/integration-contract-v0.1.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "19090738ecd2d35ba715cd7b21fb84ec5e9935e3",
+      "bytes": 31765,
+      "fileSha256": "8f0bf68355631b59aa5af87bdd10d0e270422f7c15c32262eae304a58cfa4dfd",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/production-readiness/cursor-agent-13-round16-2026-12-02.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "072aec95b08dbbff901c5d8d6401d51e1967e550",
+      "bytes": 7051,
+      "fileSha256": "ae2cc6e52d098e28539f6e3da418ebe043ddb9e080f9c667620443d5a92a261b",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/production-readiness/cursor-agent-13-round17-2026-12-03.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "206b346e3a8fc8ea265b781f1b5324243696009f",
+      "bytes": 8704,
+      "fileSha256": "773b62a59b8be7caddae4121889f6faccda9d11eb5ddfd940495c4201d9a8d51",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/production-readiness/round14-major-workflows.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "eb46816023def851514b1adf390832e8416676da",
+      "bytes": 22020,
+      "fileSha256": "660722e3b769e9cc91a89b83f66129dbc40c616d276279f000ddbf44d7efd15a",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/production-readiness/round16-major-workflows.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "a4f4d858cbefdb77bb107ae51dc126dda433c718",
+      "bytes": 4421,
+      "fileSha256": "13567797536044cfdad31c974cf27e77471606cbacc75daaeb3c2008a7aac349",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/production-readiness/round17-major-workflows.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "f523bb3d2381f6bf0c6c431e8f9e3b53a31d4e85",
+      "bytes": 5863,
+      "fileSha256": "0b8eae11ca17f086c0a62818bcc6afa05d06759383160d5a83f4973ed98b3afd",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/qa/round14-2026-12-01/operations-tools.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "31daf5b1c0b8fe11d820da6c57e58d5a9909bc2c",
+      "bytes": 11194,
+      "fileSha256": "658d0213257c2f3cb9807dd94a6c4f189d3bed7fe402f71959b55bcc42cb64df",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/qa/round16-2026-12-02/README.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "f5b6b1bdcc387c4e5f5ff144523e5fb3c99cdc2f",
+      "bytes": 4806,
+      "fileSha256": "77c81f472fb7a5b94daff1784d56647a3f7d16ec3e80936d814cc25805249312",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/qa/round17-2026-12-03/README.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "4d1bf9d2dc6d3a5dd35e3168922370bc5dda9aeb",
+      "bytes": 5171,
+      "fileSha256": "d586779a2f11a74ca44b3a1f877ddeae07d2818e0e34fd2ad87040aa87941a93",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/deployment.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "bf05044027fbe94cc2411e96a9b079f401de4bb0",
+      "bytes": 3748,
+      "fileSha256": "6fdb9afb397b663e39f482613e663f5be41a03b9755c64b27c7a67258d1d3ea2",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/iam-security-upgrade.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "8634bae1a1e3f82b03b620e263749def60f45605",
+      "bytes": 5316,
+      "fileSha256": "a13bc8b9f158c90bcdb585357f00ac1d502220658ef7c5ffd8d60a41bf5d0d3a",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/native-login-monitoring-qualification.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "214e59221b2c3789258791e051bfdf96cb60d26f",
+      "bytes": 4877,
+      "fileSha256": "514c5ef646cecf181e58959802a819a6ad306993fe8f2faf14a71fb4cbd90c87",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/offhost-object-inspection.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "b3d6de23fc6d4867c021c02285609f60a040e424",
+      "bytes": 8327,
+      "fileSha256": "7af45b380a94d077eb3810bf8ebd672e51410ecd8a543b389c935a4787fe779e",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/operator-round-2.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "d653c617524fd895dbc21604073946fc265a3c50",
+      "bytes": 6575,
+      "fileSha256": "4df3bf8c5f31e40de5f809a37e877fb02c4678ab45cad030a444bf24ecfdb7e5",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/operator-round-5.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "4cd77c3214abb5e85cb20d441a171168f3364d51",
+      "bytes": 5102,
+      "fileSha256": "649a4ddc0986fc83dad7f8029645de7fe4db2b8cef1c3e1675b27e6a29d8bb96",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/private-iam-certificate-materialization.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "5543be3098aea022c24ea7cb321c64f7aeef3d5c",
+      "bytes": 13446,
+      "fileSha256": "71940685b11195fc199fbf40b46d16f842b131342d9d724c5c4a2119fa9b221e",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/private-iam-console.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "339ee59d83b247ae8c639a57308571489e1e8df5",
+      "bytes": 27373,
+      "fileSha256": "e1072e996409fcb0852524dbbbe7e770935979223bb5c75fea4e484419007a3c",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/privileged-mfa.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "6ee582e27feaaa5d3b80a78ea7c24e8e6ddbda74",
+      "bytes": 20743,
+      "fileSha256": "9f8f7fa8318cdbbc62683d6efed37447fdf7d23609ce982c6986b386b8714a0a",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/production-operations.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "cfaac878e7d78e3739bce72cb80190ee1ae500da",
+      "bytes": 21540,
+      "fileSha256": "32565b8b96b5e0bda51e1da85bd0e46d4ad54b9be0a49da9f9a7a41d6f229642",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/recovery.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "3335a58927a730042e4c7533b0df739a712691d6",
+      "bytes": 1296,
+      "fileSha256": "5f43ee1cb686153ea415ad44e8333041f59bb16294bfde0559d138dd2c5ec7a1",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/request-budgets.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "bc93012699f320ec65db874a13d93e3eb7e20254",
+      "bytes": 8139,
+      "fileSha256": "01ce6adaf74aae87ca7a25b2e1d4879395ebcbc86dddc624e978108e2ce2658f",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/reviewed-activation-runner.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "f0dc8710e1eb2ef5cafb9b6db6f67c21161aace7",
+      "bytes": 13964,
+      "fileSha256": "140dd1b8fb329246952b02c6c280107bb35e9d7415496fb7df311705cdce9cb8",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/targeted-recovery-email.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "f27cd37460e33096dc4b7cbdc1cfcea7dcc94c5b",
+      "bytes": 9395,
+      "fileSha256": "b9344f4ac86cc63ca8dba6d5959910870960732c7fa788b66e38d4915b7d4ee8",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/wordpress-cloudflare-qualification.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "4b8a52b984c314ad560f2b30835ff4f7374c6355",
+      "bytes": 10039,
+      "fileSha256": "70c2952211a4b603aa2155a9b4306a340276b704440cd1c5739baa17d99ab19a",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "docs/runbooks/wordpress-estate-inventory.md",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "5928ae56fbd32aa6a23e3f51ef439648cda8704a",
+      "bytes": 3034,
+      "fileSha256": "3ae9a54958f2e9b13941e79bf53d4e4b9a6ac4e62685c200f5444db1848d794a",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/compose.production.yaml",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "a4c959f4c15d6079eebad3284f9bfe5f21bfe999",
+      "bytes": 3643,
+      "fileSha256": "4b196547add9bdf99ba89711829394f3f771a68a834169cf340a8830def558ce",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/iam-gateway/Dockerfile",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "e810053c271bc4a8cde2e963e3f625b721492cde",
+      "bytes": 1709,
+      "fileSha256": "7c68e7823584280c011dd3ab77fcdef71b87e51b5ee8f31a467eebf0c8277716",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/iam-gateway/default.conf",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "9055d7adfb94724ef6c86c6523f63f39d59d3397",
+      "bytes": 1326,
+      "fileSha256": "b315ca57f2a09c6fa78af9b3c790b609ef689b1e9e2c771e888035b255a05a01",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/keycloak/reconcile-realm.sh",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100755",
+      "gitBlobSha1": "cc3ba7edace8fcae0b58a2f105a0edec508fb40d",
+      "bytes": 4384,
+      "fileSha256": "6bbb453e94138e606b8fc8ec5ec2e7ce9131aa0d48f711c42f91c19c200612dc",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/accesslobby-backup-configuration.timer",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "23902a2f29222982b68180d67928468d7567722f",
+      "bytes": 229,
+      "fileSha256": "f377d7915d8df42f57350418b6077ddef1d89008e8b5bd8649d4ca21e49c2a01",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/accesslobby-backup-iam.timer",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "45e30dea734024bf9fe5f19657685aa98de15a23",
+      "bytes": 199,
+      "fileSha256": "70dcc618600391f5036ec33567e6811af39bec7d994f298bc136dcd1e753b288",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/accesslobby-backup-identity.timer",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "7cb9dc22edac208b3e2628f34cb4d9741034bdd9",
+      "bytes": 209,
+      "fileSha256": "4fbe7e6d80ddc5a7b2fb81f42e6e22aea24e552ee79f299a09747f7840fe6668",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/accesslobby-backup@.service",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "e2e8f270bbfa39661ec273f70de44f672c31904a",
+      "bytes": 912,
+      "fileSha256": "6aaab262764d32dad917ea2d470c4449958c6d9372ab49332bb7eb9089b9682e",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/accesslobby-external-monitor.service",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "062e5bcdca69eeec322c340d5724d6de9bf855d8",
+      "bytes": 891,
+      "fileSha256": "df118a161ec7e23cb5d79dd4ffe21b3c04a6bf47b57ee3e0c0c97c06c0daaf8e",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/accesslobby-external-monitor.timer",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "10731faccf25789a2a5a0807b5918f79f30078cd",
+      "bytes": 204,
+      "fileSha256": "b038617d71238438369b619fe47444e2b1700f460711b609349d9488d64265ea",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/accesslobby-monitor.service",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "0e93d7bd65cae86476b8e2ad3ad12ec5c3ef3f85",
+      "bytes": 867,
+      "fileSha256": "705557640fad2bb0a69220a79a7167a3c58cb625b1dba1c5bf25a200503a5dd5",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/accesslobby-monitor.timer",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "283994751059cc2e0e313e8e1795e5f263163788",
+      "bytes": 191,
+      "fileSha256": "7c865ae39f7b2c34350102038cd9e0040e4783b2afed24ed8a91b25ae14b506d",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/backup.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "462c11f1b6149196a2498913d726d93aa33c7b30",
+      "bytes": 9122,
+      "fileSha256": "498effb609ec2e2ccfd4d686821b421f06393211d1556b9a774da709c8ccd55a",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/check_deployment_projection.go",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "5249dac9e4d0d9c82d1911459e34ba27255347a2",
+      "bytes": 7742,
+      "fileSha256": "cc207480d5f589c30498ad3ccc05d707433431779b85e2830eeb29f6cb1888d2",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/operations/ci_deployment_inspection.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "a8c22173b44f112859b035c7ce591c8c58577597",
+      "bytes": 17055,
+      "fileSha256": "60f2192be0cf899c5e1908c250099b3c2872446e7a3393ec2b851d4b99274bb4",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/operations/ci_offhost_inspection.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "085ed4ae79ec048e040828bd6fe306e8b9132191",
+      "bytes": 4931,
+      "fileSha256": "297b7fa57ad48e21fd39f4af385ca2e28b29eacb73cd34761ea686061d23db79",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/operations/ci_postgres_backup.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "bbaa2f0f2e8d5577ff96b64161d7118d64bd421d",
+      "bytes": 12039,
+      "fileSha256": "a0995eca74ea410d6dc26b5f3ef7984fd91a8d9e2c151f30c5b984b1df41585d",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/operations/inspect_deployment.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "99aba15868d4c6f5305d9594fe07ca1db2b38532",
+      "bytes": 19528,
+      "fileSha256": "857a610ce654927105085d5a8fd6eab2fe482e482721f42be0b578e2883a0b64",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/inspect_offhost.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "59239fba215f746c75fa83e4cbba6fdc6931d115",
+      "bytes": 25159,
+      "fileSha256": "84ab62850e459b3286ec9c98832444bb44e4478fe177cc56b2c95b168ea6484d",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/monitor.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "85adb289ffd61abdb0c59be532f5a828b4459586",
+      "bytes": 20650,
+      "fileSha256": "920fad09bfef113a2813601d4fd8dfbb85838f0412250d8e5c72153ffdb01019",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/ops_core.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "7c28dd37f75d1dca000fb3452517262e00dfb3ae",
+      "bytes": 10081,
+      "fileSha256": "78fa232b818ad37b0ed9af5fd2a64cf39f4efe9ceddd0c27280346a357e371ad",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/recover_archive.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "2cb60eae1d83b52a2e2cf7b8dbff6f7ef8ef470b",
+      "bytes": 20092,
+      "fileSha256": "ac6dc66b18d55a2060a32fd0fc0a2d82f6648500b9915b3820856f5ce8e779d1",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/s3_store.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "0ac2a839edb1a39380c29613b9327c4e1d0af0cf",
+      "bytes": 12761,
+      "fileSha256": "77788ebab8ff1b2f56da7f32a9f04ce1e53280aea3f6a185caf51c20856e95d7",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/operations/test_backup_boundaries.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "2cb94941acd6c004b202457d367a5167a634b83a",
+      "bytes": 6676,
+      "fileSha256": "175ab4af4fc4e47c57dfd1a30f6052a974aacd382bd57f2db2a0e8f6891a0275",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/operations/test_ci_deployment_inspection.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "5752549958485eda91d6e2f25c1545c9be395250",
+      "bytes": 10986,
+      "fileSha256": "351c92b000a44897915ff1c120cc842da18fb40fdcc1adbcdd7a22552ddb7973",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/operations/test_inspect_deployment.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "f357eed6f177b7c52b800f087ee48324fc074230",
+      "bytes": 24291,
+      "fileSha256": "5eb81090465cca3bd0ca1e13376562cad53e100919399b19c10e101fe6502ab1",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/operations/test_inspect_offhost.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "75894ce7ac76c864c72becf206f466628f73543f",
+      "bytes": 30388,
+      "fileSha256": "bc49107bca25ca8812a4718c0e25d40730f56ed56f62f126e5651bf6d7a879f1",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/operations/test_monitor_delivery.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "501081c2c5416d85d9840c4ec88ffddb4d69a836",
+      "bytes": 21425,
+      "fileSha256": "070423b02e72fda5410331db2aacf8d9d89e033faf44ce3c33dd6bfb56b8904a",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/operations/test_monitor_health.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "959c571176b54f6740c5e8a120bfb819cfddf9af",
+      "bytes": 5099,
+      "fileSha256": "fc853fa01499779057e1e10306108325a10edee4481cc3dd96c95d802fb89c84",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/operations/test_operations.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "6cddb496f0b9fe9cfbe4cc2c573659fa6b3bf115",
+      "bytes": 35276,
+      "fileSha256": "abf4452091a805c07768e31ed51fdb937ddbf8dc4d7147f5f1fa6eb6084ef92c",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/operations/test_recover_archive.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "5d59e0b5aa33d66cdbdcd3c3b8806190a278be40",
+      "bytes": 16613,
+      "fileSha256": "fe0059376c8ad0bfaf17f68b2f5d7b63122643a64dc1162c314c48502111990c",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/operations/test_s3_framing.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "ad8f746c7acaaea9f71b3d4cc627af1e86bf6a8b",
+      "bytes": 8786,
+      "fileSha256": "df86a6fbb79403164dd1a12474dee2abd6a51ec84b0ea6dd6bf570b5d23c641a",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/operations/test_s3_xml.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "67c031ff5da5b26af53848c26a5e5154667672db",
+      "bytes": 2762,
+      "fileSha256": "3b7b473e9c53baa252cbed9c46f86215f2cf57e05285e14c8b2d9571f9356738",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/private-iam/connect-proxy.mjs",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "a30c15934974fe58787d0f8c1fc88f7659fcee98",
+      "bytes": 4002,
+      "fileSha256": "3a5854966c95bb7a3c6b3be2176f67a59e548ea09c05e0b931f6b6839f03d055",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/private-iam/diagnose_manager_source.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "0aa3f92d3db0dc93aedcc9dd830116762bed09a4",
+      "bytes": 12458,
+      "fileSha256": "14cb15e7e49b469e4060e88140ee10b8b83a93f0f02f24a9457e605d00bc1a2d",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/private-iam/diagnostics.mjs",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "44855c2996597e2557603ac415a184cdcfbe8b10",
+      "bytes": 9070,
+      "fileSha256": "a89195b5b03b8849cdfd2c236e001795568b26caab117fd00fba9b395e45be50",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/private-iam/loopback-https.mjs",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "af33b70b638afb925d4a6050f686c167207b8507",
+      "bytes": 1888,
+      "fileSha256": "635af341f85d7883a69f42c5037e9f70e0ceaed3c156b7c62c9082716b7f09e9",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/private-iam/manager_source.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "60451358a21523353aa9744b8badb6ac33adb251",
+      "bytes": 16942,
+      "fileSha256": "19f5fde8416a0431a53942956123d6efb80ab111ab5966a0fa106642497abdd6",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/private-iam/materialize-certificate.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "dca786ccc4ffe9478190acc25d6deff92cb11113",
+      "bytes": 19001,
+      "fileSha256": "207247391a52837247d0eb203a285e9c3829f208a2ecc8b0e55a0a62f82d852a",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/private-iam/privileged_mfa.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "aa75c4bda96e472543237db1838863fb6bfe62ba",
+      "bytes": 34302,
+      "fileSha256": "5c08d3b9c18608a7ca924aad5fa1b565c8c2de7229e740fc5b442048548c477f",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/private-iam/render.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "8ad6276e36d7fe60e608ac411591da94ff1dab85",
+      "bytes": 12754,
+      "fileSha256": "b2c4b5bd42a371aa92a592084bebf6a0a6fbbe3ec6588bc11c4091731a27cc54",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/private-iam/runtime-assertions.mjs",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "1cc9e4f80998cffe5401a798fd578d1184c3d0a0",
+      "bytes": 2435,
+      "fileSha256": "406959d31aacfc9432f8a6ef1236d374e4316a106e6f4af3dc0370f0b26c129a",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/private-iam/test_connect_proxy.mjs",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "9dee8dd966cb610aa8ccb92d752b7ad1501eebd7",
+      "bytes": 14114,
+      "fileSha256": "6fe0e6c9499f5e9f2b7a83cac5e51ddae6ce841b6e023b1e0d8f17064c82cde6",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/private-iam/test_diagnose_manager_source.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "6e10e5bd8e9e540cfe663d9c8c1f3291fb8114be",
+      "bytes": 15188,
+      "fileSha256": "48452c097cf4948d97bc52ad6f555572620fb32825829f4ad69d97307f18b3ef",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/private-iam/test_manager_source.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "7b91c851d69f51a51e3ba9e6e439dc13f4488726",
+      "bytes": 9533,
+      "fileSha256": "78d06468886321c3276792f9860ff9aa1d707a15c3c83185c52fefb625552c9b",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/private-iam/test_manager_source_adversarial.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "7cd1427d9c8395c1c1a850dc4aae6ec5aaccb681",
+      "bytes": 14189,
+      "fileSha256": "834ccff9c6d826dc81ec19d95b9c16b6e119335e28ddbeacf3a7ff3614922f92",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/private-iam/test_materialize_certificate.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "295a5810249fdcf75901eaaeb39341516362840b",
+      "bytes": 17233,
+      "fileSha256": "ff209d28a2747b8cad43bf807671f43af411c6711f3fe25e31b628e59e0b0b05",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/private-iam/test_privileged_mfa.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "35b9fa3116ca8b0f25c2744f05cfdbb5bc8a5c1b",
+      "bytes": 29491,
+      "fileSha256": "9b7b4177a5823a41b908beed170ddd31f1520b23fc170302830ed0d69a27812f",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/private-iam/test_render.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "9926e66d43f7cffd25d306f79396ecb318873d2b",
+      "bytes": 8067,
+      "fileSha256": "88965362115bdd8308b4db55529209f69f16f05f2bd3f7244211a9c06bfabca4",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/private-iam/test_tls_custody.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "0b1e87ca96a5511fc3e27f2b210513781ec6f392",
+      "bytes": 3080,
+      "fileSha256": "4fff9e8ccdad504f7dd3b358e1a1a34a407d7f9d336433ab09ed7b0c8052d72b",
+      "operatorInventoryEntry": false
+    },
+    {
+      "path": "infra/scripts/inspect_staging_runtime.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "50d5c0b87fb37c87348c3d8f980f9f3bc7aa35b5",
+      "bytes": 10896,
+      "fileSha256": "8f48635403f58bdc5117cedfbae42bf064e13aaf0c827729aab13d2af6a0fa27",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/scripts/private-client-token.mjs",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "3c95ce321f592dc2abb193b22829bc8bf46d36de",
+      "bytes": 6371,
+      "fileSha256": "27e4b38b20294b186e9eec99db04d93498923a0c76055adf30a395df8a88170a",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/scripts/private-iam-console-check.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "663caa14aca65a95f12393c90f1169ab915ea45e",
+      "bytes": 17679,
+      "fileSha256": "170bff4aaf44d593e2e6171f98083c62e2b9edecf22881ff81a08f5923a7da53",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/scripts/private-native-admin.mjs",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "0ee9ad8e6753fac948d12e76be0c4a9f74ca7a2a",
+      "bytes": 2853,
+      "fileSha256": "26391db3a66becedf643a7f3c02cb3fa3072ff0166ff05d2dac19a97fae832ad",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/scripts/pwa_staging_preflight.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "92d091b3adddd8fbea7048cd6995e5c05a7a4ba6",
+      "bytes": 7464,
+      "fileSha256": "f41c6c81a5a8bbc16d9938f6e677233350c0b96c2b49e12a7d7c1a5c51ac3d3d",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/scripts/request-fixture-recovery-email.mjs",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "e5988c33099e94964aff3cad6b99ac73f849d702",
+      "bytes": 26374,
+      "fileSha256": "d02608e49b2881b59e47d90cfe98e9e68b12c3e11170d9863303eb52a7da48d5",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/scripts/run-reviewed-activation.mjs",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "4c2d20368fb5c698a2ce89da58a50ba8d0a99a9d",
+      "bytes": 29165,
+      "fileSha256": "479185c06b0f0751ea6d3a1f92d2e7fdec7d6f3544069f1570413b3ed435855a",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/scripts/staging_preflight.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "8f50daf2ee0e8c5f949459a49d98f392e722e8e7",
+      "bytes": 12771,
+      "fileSha256": "f9e0d340eff00dc24067209a562b838276d57ad575c7e570ca5f8385773cc74d",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "infra/scripts/wordpress_backchannel_preflight.py",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "a1a00678a5b909222aa76493cb462af8f224950c",
+      "bytes": 5687,
+      "fileSha256": "9ea30657e327d5636403006578f37edcc5527083ee2fa456078d220e013d902e",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "integrations/wordpress/scripts/site-inventory.php",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "53d3beccdf39ccd9d58d3364aaa2580da77cebe8",
+      "bytes": 4392,
+      "fileSha256": "c03533d457ab65de165616e553c45de9302a298292f3943e981f8a0546e63e7c",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "package.json",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "5e6e99fbacf4f7958cbea0429068dd5e3cf93c34",
+      "bytes": 281,
+      "fileSha256": "036e05ec8ca67e7f2241fc2e2cb496f67d11aaf5c335e2ec4af18467d1307df4",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "8d61e55dd13521ddb1146eb3a7f883435b30d9e3",
+      "bytes": 60765,
+      "fileSha256": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff",
+      "operatorInventoryEntry": true
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "mode": "100644",
+      "gitBlobSha1": "e680256287eede841d16add3b62cd3725190d19e",
+      "bytes": 281,
+      "fileSha256": "23b8adc82fe34846ddc3a822d371ef5407e8f7a4355f1d82be63cdabd74b9dcf",
+      "operatorInventoryEntry": true
+    }
+  ],
+  "supportTrees": [
+    {
+      "path": "infra/private-iam",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "gitTreeSha1": "2c8f5cac47ceb12fecc1b2daca0c873d3775da30",
+      "recursiveFileCount": 17,
+      "filePaths": [
+        "infra/private-iam/connect-proxy.mjs",
+        "infra/private-iam/diagnose_manager_source.py",
+        "infra/private-iam/diagnostics.mjs",
+        "infra/private-iam/loopback-https.mjs",
+        "infra/private-iam/manager_source.py",
+        "infra/private-iam/materialize-certificate.py",
+        "infra/private-iam/privileged_mfa.py",
+        "infra/private-iam/render.py",
+        "infra/private-iam/runtime-assertions.mjs",
+        "infra/private-iam/test_connect_proxy.mjs",
+        "infra/private-iam/test_diagnose_manager_source.py",
+        "infra/private-iam/test_manager_source.py",
+        "infra/private-iam/test_manager_source_adversarial.py",
+        "infra/private-iam/test_materialize_certificate.py",
+        "infra/private-iam/test_privileged_mfa.py",
+        "infra/private-iam/test_render.py",
+        "infra/private-iam/test_tls_custody.py"
+      ]
+    },
+    {
+      "path": "infra/operations",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "gitTreeSha1": "2f3765c14a9388278c7501fb52428f353c4c0929",
+      "recursiveFileCount": 29,
+      "filePaths": [
+        "infra/operations/accesslobby-backup-configuration.timer",
+        "infra/operations/accesslobby-backup-iam.timer",
+        "infra/operations/accesslobby-backup-identity.timer",
+        "infra/operations/accesslobby-backup@.service",
+        "infra/operations/accesslobby-external-monitor.service",
+        "infra/operations/accesslobby-external-monitor.timer",
+        "infra/operations/accesslobby-monitor.service",
+        "infra/operations/accesslobby-monitor.timer",
+        "infra/operations/backup.py",
+        "infra/operations/check_deployment_projection.go",
+        "infra/operations/ci_deployment_inspection.py",
+        "infra/operations/ci_offhost_inspection.py",
+        "infra/operations/ci_postgres_backup.py",
+        "infra/operations/inspect_deployment.py",
+        "infra/operations/inspect_offhost.py",
+        "infra/operations/monitor.py",
+        "infra/operations/ops_core.py",
+        "infra/operations/recover_archive.py",
+        "infra/operations/s3_store.py",
+        "infra/operations/test_backup_boundaries.py",
+        "infra/operations/test_ci_deployment_inspection.py",
+        "infra/operations/test_inspect_deployment.py",
+        "infra/operations/test_inspect_offhost.py",
+        "infra/operations/test_monitor_delivery.py",
+        "infra/operations/test_monitor_health.py",
+        "infra/operations/test_operations.py",
+        "infra/operations/test_recover_archive.py",
+        "infra/operations/test_s3_framing.py",
+        "infra/operations/test_s3_xml.py"
+      ]
+    },
+    {
+      "path": "apps/api/src",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "gitTreeSha1": "cb797c7fbd7126de5f093bd9de19d5120c6d20cf",
+      "recursiveFileCount": 47,
+      "filePaths": [
+        "apps/api/src/account-application-access.ts",
+        "apps/api/src/account-session-query.ts",
+        "apps/api/src/account-sessions.ts",
+        "apps/api/src/activation-jobs.ts",
+        "apps/api/src/activation-worker.ts",
+        "apps/api/src/admin-directory-query.ts",
+        "apps/api/src/application-grants.ts",
+        "apps/api/src/application-launch.ts",
+        "apps/api/src/application-lifecycle.ts",
+        "apps/api/src/application-owner-read.ts",
+        "apps/api/src/application-readiness.ts",
+        "apps/api/src/application-reviews.ts",
+        "apps/api/src/application-suspension.ts",
+        "apps/api/src/applications.ts",
+        "apps/api/src/audit-tools.ts",
+        "apps/api/src/auth.ts",
+        "apps/api/src/config.ts",
+        "apps/api/src/database.ts",
+        "apps/api/src/external-privacy.ts",
+        "apps/api/src/identity.ts",
+        "apps/api/src/invalidate-person-authentication-cli.ts",
+        "apps/api/src/invalidate-person-authentication.ts",
+        "apps/api/src/invitation-links.ts",
+        "apps/api/src/logout.ts",
+        "apps/api/src/main.ts",
+        "apps/api/src/manage-operator.ts",
+        "apps/api/src/migrate.ts",
+        "apps/api/src/migration-files.ts",
+        "apps/api/src/migration-runner.ts",
+        "apps/api/src/operator-access-directory.ts",
+        "apps/api/src/operator-assurance.ts",
+        "apps/api/src/operator-authentication.ts",
+        "apps/api/src/operators.ts",
+        "apps/api/src/organization-inspection.ts",
+        "apps/api/src/organization-workspace.ts",
+        "apps/api/src/organizations.ts",
+        "apps/api/src/origin-proof.ts",
+        "apps/api/src/owned-application-page.ts",
+        "apps/api/src/owner-application-progress.ts",
+        "apps/api/src/peer-sessions.ts",
+        "apps/api/src/person-controls.ts",
+        "apps/api/src/person-relationships.ts",
+        "apps/api/src/provision-app.ts",
+        "apps/api/src/request-authentication.ts",
+        "apps/api/src/request-budget.ts",
+        "apps/api/src/session-inspection.ts",
+        "apps/api/src/suspend-app.ts"
+      ]
+    },
+    {
+      "path": "apps/api/migrations",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "gitTreeSha1": "ce02303222e4334de9a45788b6268ea9df2f3cf6",
+      "recursiveFileCount": 15,
+      "filePaths": [
+        "apps/api/migrations/001_identity.sql",
+        "apps/api/migrations/002_session_revocation.sql",
+        "apps/api/migrations/003_organizations.sql",
+        "apps/api/migrations/004_applications.sql",
+        "apps/api/migrations/005_peer_session_receipts.sql",
+        "apps/api/migrations/006_wordpress_platform.sql",
+        "apps/api/migrations/009_platform_operators.sql",
+        "apps/api/migrations/010_application_reviews.sql",
+        "apps/api/migrations/011_person_controls.sql",
+        "apps/api/migrations/012_application_lifecycle.sql",
+        "apps/api/migrations/013_activation_jobs.sql",
+        "apps/api/migrations/014_application_suspension.sql",
+        "apps/api/migrations/015_session_inspection.sql",
+        "apps/api/migrations/016_application_launch.sql",
+        "apps/api/migrations/017_account_sessions.sql"
+      ]
+    },
+    {
+      "path": "infra/iam-gateway",
+      "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "gitTreeSha1": "547350aa4d3a9f2deecd0e072874c3cd1f0c523a",
+      "recursiveFileCount": 2,
+      "filePaths": [
+        "infra/iam-gateway/Dockerfile",
+        "infra/iam-gateway/default.conf"
+      ]
+    }
+  ],
+  "checksumManifest": {
+    "path": "docs/releases/round17-operator-source-files-2026-12-03.sha256",
+    "bytes": 16701,
+    "sha256": "71d72a73517bc110c4fe4b4eae820a35168690d720de6e38747de18570ec43fb",
+    "records": 161
+  },
+  "actualHostEngineReported": "26.7.4",
+  "candidatePrivilegedHelperEngine": "26.8.2",
+  "engineCompatibilityAccepted": false,
+  "actualInstalledToolBytesVerified": false,
+  "publishedSuccessorImagesQualified": false,
+  "installationSelected": false,
+  "hostAccepted": false,
+  "liveChanges": false,
+  "productionReady": false,
+  "constraints": [
+    "Source bytes are read from the exact immutable Git commit, never the evidence checkout runtime.",
+    "Git source modes are not an installation permission plan; maintain protected custody.",
+    "Candidate source custody does not select a helper, image, timer, plugin, migration or engine transition.",
+    "Preserve accepted activation9057; do not requeue, recreate or repeat accepted work.",
+    "Existing26.7.4 host and26.8.2-only helpers retain a real compatibility gate.",
+    "Read existing outbox/receipt state before any approved delivery; invalid/uncertain acceptance never permits resubmission."
+  ]
+}

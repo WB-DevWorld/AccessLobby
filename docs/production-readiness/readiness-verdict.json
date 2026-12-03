@@ -75,9 +75,9 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-12-02T22:10:20Z",
-    "activeSeconds": 90981,
-    "remainingSeconds": 168219,
+    "asOf": "2026-12-03T01:00:17Z",
+    "activeSeconds": 94345,
+    "remainingSeconds": 164855,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true
@@ -378,5 +378,16 @@
     "tree": "efd835e37d0cf9a19c384f99f674cef321654752",
     "uniqueToolFiles": 158
   },
-  "historicalContractScope": "The unchanged selectedRelease, currentCorrectiveSource, qualified and round16Candidate fields preserve frozen00f/R13/D4 historical contracts. latestRound16Qualified is the current B3 source/artifact authority. notYetAccepted.actualPrivateIamRoute retains the full private human-console gate; authenticated SSH read-only transport is received separately in latestProtectedReadback."
+  "historicalContractScope": "The unchanged selectedRelease, currentCorrectiveSource, qualified and round16Candidate fields preserve frozen00f/R13/D4 historical contracts. latestRound16Qualified is the current B3 source/artifact authority. notYetAccepted.actualPrivateIamRoute retains the full private human-console gate; authenticated SSH read-only transport is received separately in latestProtectedReadback.",
+  "latestRound17Source": {
+    "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+    "tree": "f29787014945cee62ea5f5462b4b0efbe7349e57",
+    "pr": 117,
+    "status": "PUBLISHED_HEAD_CI_PENDING",
+    "sourceAreas": 12,
+    "publishedArtifactsQualified": false,
+    "currentExecutionBatch": "docs/production-readiness/cursor-agent-13-round17-2026-12-03.md",
+    "installationSelected": false,
+    "productionReady": false
+  }
 }
