@@ -836,13 +836,53 @@ jobs:
           for descriptor in (round18_current["headQualification"], round18_current["headVerifier"],
                              round18_current["mainQualification"], round18_current["candidateToolInventory"],
                              round18_current["publishedPacket"], round18_current["publishedVerification"],
-                             round18_current["publishedVerifier"], round18_current["qualifiedRelease"]):
+                             round18_current["publishedVerifier"], round18_current["qualifiedRelease"],
+                             round18_current["operatorReturn"], round18_current["providerReturnBatch"],
+                             round18_current["operatorReturnClockProof"]):
               raw = Path(descriptor["path"]).read_bytes()
               need(len(raw) == descriptor["bytes"] and hashlib.sha256(raw).hexdigest() == descriptor["sha256"])
           need(all(round18_current[key] is False for key in ("installationSelected", "hostChanged", "mailSent",
               "providerChanged", "wordpressEstateChanged", "physicalDeviceAccepted", "operationsReady",
               "productionReady", "productionPromoted")))
+          operator_return = read(round18_current["operatorReturn"]["path"])
+          need(round18_current["operatorReturn"] == tasks["current_disposition"]["latest_operator_return"]
+               == verdict["latestOperatorReturn"]
+               and operator_return["contract"] == "accesslobby.cursor-round18-provider-return.v1"
+               and operator_return["evidenceCommit"] == "57d68797d519021b2ffe2dac609a834675a20484"
+               and operator_return["localCommitPublished"] is False
+               and operator_return["localCommitIndependentlyFetched"] is False
+               and operator_return["evidenceCommitAncestryIndependentlyEstablished"] is False
+               and operator_return["executingTools"]["source"] == "9f15350436f20d09552cb75c5af2c4fb034db0ef"
+               and operator_return["executingTools"]["tree"] == "f29787014945cee62ea5f5462b4b0efbe7349e57")
+          executed_modules = operator_return["executingTools"]["modules"]
+          need(len(executed_modules) == len({item["path"] for item in executed_modules}) == 7)
+          for item in executed_modules:
+              raw = subprocess.check_output(["git", "show", operator_return["executingTools"]["source"] + ":" + item["path"]], timeout=30)
+              need(len(raw) == item["bytes"] and hashlib.sha256(raw).hexdigest() == item["sha256"]
+                   and item["reportedExecutingBytesMatched"] is True
+                   and item["executingHostBytesIndependentlyRead"] is False)
+          need([item["status"] for item in operator_return["packages"]] ==
+               ["PASS", "PASS", "BLOCKED", "BLOCKED", "NOT RUN", "NOT RUN", "NOT RUN", "NOT RUN", "BLOCKED", "FAIL", "BLOCKED", "NOT RUN"]
+               and [item["number"] for item in operator_return["packages"]] == list(range(1, 13)))
+          listing = operator_return["providerListing"]
+          need(listing["status"] == "FAIL" and listing["boundedPrefixesAttempted"] == 2
+               and listing["errors"] == ["approved_prefix_empty", "approved_prefix_empty"]
+               and listing["excludedPrefixInspected"] is False
+               and listing["prefixLengthAloneRejectedByInspector"] is False
+               and listing["bucketGloballyEmptyEstablished"] is False
+               and listing["privateReportIndependentlyFetched"] is False
+               and operator_return["dokploy"]["doneStatusProvesProviderObjects"] is False
+               and operator_return["runtimeObservation"]["applicationSourceFreshlyEstablishedByThisReturn"] is False
+               and operator_return["monitoring"]["smtpSessionStarted"] is False
+               and operator_return["monitoring"]["newSendAuthorizationCreated"] is False
+               and operator_return["monitoring"]["globalNeverSubmittedHistoryStillRequired"] is True
+               and operator_return["productionReady"] is False)
+          need(all(value is False for key, value in operator_return["actions"].items()
+                   if key != "temporaryCredentialCopyRemoved")
+               and operator_return["actions"]["temporaryCredentialCopyRemoved"] is True)
           ids = {item["interval_id"] for item in clock["workers"]}
+          need(sum(item["interval_id"] == operator_return["observedInterval"]["intervalId"] for item in clock["workers"]) == 1
+               and sum(item["interval_id"] == "/root/round18-final-delivery-20261203" for item in clock["workers"]) == 1)
           need(all(set(item.get("active_worker_interval_ids",[])) <= ids for item in tasks["tasks"]))
           need(not git("status","--porcelain","--untracked-files=normal"))
           print(json.dumps({"contract":"accesslobby.readiness-handoff-check.v1",
@@ -863,6 +903,7 @@ jobs:
               "round18QualifiedHeadCheck":round18_head,
               "round18QualifiedMainCheck":round18_main,
               "round18PublishedPacketCheck":round18_publication,
+              "latestOperatorReturnScopedFailurePreserved":True,
               "round16PublishedArtifactsQualified":True,"round16InstallationSelected":False,
               "round16QualifiedContradictionsRefused":qualified_packet["newContradictionsRefused"],
               "totalContradictionsRefused":len(negative_cases) + len(image_negative_cases) + len(round13_image_negative_cases) + len(round13_archive_negative_cases) + 1 + len(round16_negative_cases) + protected_readback["newContradictionsRefused"] + qualified_packet["newContradictionsRefused"] + round17["contradictionsRefused"] + round17_acceptance["contradictionsRefused"],

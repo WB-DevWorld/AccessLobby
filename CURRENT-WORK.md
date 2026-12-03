@@ -1,3 +1,33 @@
+## Latest Cursor return57d — scoped provider FAIL; monitoring blocked before SMTP
+
+The owner-forwarded unpublished local57d68797 reports accepted executing tools9f15350,
+treef297870, with all seven module hashes matching. It is not relabeled as the
+later qualified3b release. Qualification77fa/3bc/ce04 stays preserved;57d ancestry
+and its private report were not independently fetched. [Structured return](docs/qa/round18-provider-return-2026-12-03/cursor-return-57d.json)
+records all twelve packages. The11:59:31–11:59:32 bounded provider listings each
+returned approved_prefix_empty, with no download; package10 is FAIL within that
+exact scope. The excluded configuration prefix remains uninspected. Dokploy0.31.1
+three enabled keep30 jobs and33 done records are control-plane observations,
+not proof of stored objects, archive/encryption integrity or recovery.
+
+[Batch10](docs/production-readiness/cursor-batch-10-provider-return-2026-12-03.md)
+adds exact producer/destination/log reconciliation and the existing private
+handoff's authorized first-time0600 configuration/0700 test state preparation,
+after affirmative all-source/route never-submitted checks. Missing installed
+monitor configuration, host pg_dump or CMS certificate does not itself block
+the independent direct test. Actual SMTP credentials/custody and history remain
+required; no installed timer, full monitor cycle or second test is authorized.
+The qualified batch09 source/hashes and one-shot adapter remain unchanged.
+
+Reported IAM remains26.7.4; counts were not recounted, so full source/counts retain
+the11:08:11 ce04 timestamp. No selected pin,26.8.2 helper, capture/decryption,
+restore, fresh login, rollback, fixture, estate change or SMTP session ran.
+Activation9057 was not requeued; callback502 remains. The temporary credential
+copy was removed. The655-second11:50–12:00:55 interval is imported once by UTC
+union alongside the prior closed624-second delivery receipt and covered83-second
+review. Source/main/published qualification below remains valid in its scope.
+Production remains **NO_GO**. Earlier entries keep their dated scope.
+
 ## Round18 current acceptance — source and published artifacts qualified; host selection pending
 
 PR121 merged as3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22 with the reviewed
