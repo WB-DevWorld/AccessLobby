@@ -29,9 +29,9 @@
     "liveChanges": false
   },
   "clockCheckpoint": {
-    "asOf": "2026-12-03T11:29:48Z",
-    "activeSeconds": 97300,
-    "remainingSeconds": 161900,
+    "asOf": "2026-12-03T13:42:26Z",
+    "activeSeconds": 103399,
+    "remainingSeconds": 155801,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true

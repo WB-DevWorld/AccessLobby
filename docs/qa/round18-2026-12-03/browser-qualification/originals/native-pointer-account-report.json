@@ -1,0 +1,273 @@
+{
+  "contract": "accesslobby.round14-account-browser.v1",
+  "productionNextRuntime": true,
+  "syntheticLoopbackIssuer": true,
+  "syntheticApi": true,
+  "nativeIamQualified": false,
+  "actualApiQualified": false,
+  "confirmedSubmissionInput": "native-keyboard-and-pointer",
+  "confirmedPointerSubmissionQualified": true,
+  "liveChanges": false,
+  "startedAt": "2026-12-03T12:36:55.892Z",
+  "checks": [
+    {
+      "name": "expired account resumes exact history through real local Code+PKCE without JavaScript",
+      "result": "PASS"
+    },
+    {
+      "name": "native app search and browser filter preserve their query across25-row pages",
+      "result": "PASS"
+    },
+    {
+      "name": "native keyboard confirmation ends one record and returns to first matching page without replay",
+      "result": "PASS"
+    },
+    {
+      "name": "native pointer confirmation completes without JavaScript and preserves the remaining session cards",
+      "result": "PASS"
+    },
+    {
+      "name": "expired pagination returns to current matching sessions instead of retrying a stale anchor",
+      "result": "PASS"
+    },
+    {
+      "name": "filtered empty state and hostile continuation have precise safe outcomes",
+      "result": "PASS"
+    }
+  ],
+  "passed": true,
+  "browserVersion": "153.0.8010.12",
+  "pointerObservations": [
+    {
+      "phase": "open-native-details",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scroll": {
+        "x": 0,
+        "y": 861
+      },
+      "documentReady": "complete",
+      "detailsOpen": true,
+      "confirmation": {
+        "x": 56.390625,
+        "y": 424.09375,
+        "width": 17.59375,
+        "height": 17.59375,
+        "focused": false,
+        "hitStack": [
+          {
+            "tag": "INPUT",
+            "target": true,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "LABEL",
+            "target": false,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "FORM",
+            "target": false,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "DETAILS",
+            "target": false,
+            "mobileNavigation": false
+          }
+        ],
+        "checked": false,
+        "required": true,
+        "valueMissing": true,
+        "valid": false
+      },
+      "submit": {
+        "x": 52.390625,
+        "y": 464.28125,
+        "width": 285.21875,
+        "height": 48.578125,
+        "focused": false,
+        "hitStack": [
+          {
+            "tag": "BUTTON",
+            "target": true,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "FORM",
+            "target": false,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "DETAILS",
+            "target": false,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "SECTION",
+            "target": false,
+            "mobileNavigation": false
+          }
+        ],
+        "disabled": false
+      }
+    },
+    {
+      "phase": "submit-without-confirmation",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scroll": {
+        "x": 0,
+        "y": 861
+      },
+      "documentReady": "complete",
+      "detailsOpen": true,
+      "confirmation": {
+        "x": 56.390625,
+        "y": 424.09375,
+        "width": 17.59375,
+        "height": 17.59375,
+        "focused": true,
+        "hitStack": [
+          {
+            "tag": "INPUT",
+            "target": true,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "LABEL",
+            "target": false,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "FORM",
+            "target": false,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "DETAILS",
+            "target": false,
+            "mobileNavigation": false
+          }
+        ],
+        "checked": false,
+        "required": true,
+        "valueMissing": true,
+        "valid": false
+      },
+      "submit": {
+        "x": 52.390625,
+        "y": 464.28125,
+        "width": 285.21875,
+        "height": 48.578125,
+        "focused": false,
+        "hitStack": [
+          {
+            "tag": "BUTTON",
+            "target": true,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "FORM",
+            "target": false,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "DETAILS",
+            "target": false,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "SECTION",
+            "target": false,
+            "mobileNavigation": false
+          }
+        ],
+        "disabled": false
+      }
+    },
+    {
+      "phase": "check-native-confirmation",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scroll": {
+        "x": 0,
+        "y": 861
+      },
+      "documentReady": "complete",
+      "detailsOpen": true,
+      "confirmation": {
+        "x": 56.390625,
+        "y": 424.09375,
+        "width": 17.59375,
+        "height": 17.59375,
+        "focused": true,
+        "hitStack": [
+          {
+            "tag": "INPUT",
+            "target": true,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "LABEL",
+            "target": false,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "FORM",
+            "target": false,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "DETAILS",
+            "target": false,
+            "mobileNavigation": false
+          }
+        ],
+        "checked": true,
+        "required": true,
+        "valueMissing": false,
+        "valid": true
+      },
+      "submit": {
+        "x": 52.390625,
+        "y": 464.0201416015625,
+        "width": 285.21875,
+        "height": 48.578125,
+        "focused": false,
+        "hitStack": [
+          {
+            "tag": "BUTTON",
+            "target": true,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "FORM",
+            "target": false,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "DETAILS",
+            "target": false,
+            "mobileNavigation": false
+          },
+          {
+            "tag": "SECTION",
+            "target": false,
+            "mobileNavigation": false
+          }
+        ],
+        "disabled": false
+      }
+    }
+  ],
+  "ownedCleanupPassed": true,
+  "finishedAt": "2026-12-03T12:36:58.001Z",
+  "runtimeErrors": 0
+}

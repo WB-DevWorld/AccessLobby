@@ -1,3 +1,53 @@
+## Round18 current acceptance — source and published artifacts qualified; host selection pending
+
+PR121 merged as3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22 with the reviewed
+A22 tree06f7836cabe2eb8832e70e32125ebd8017f15cda. All14exact-head jobs and
+all14actual-main jobs pass, followed by all3publisher jobs. The strict original
+head/main image audits and six-archive published packet were independently read.
+[Qualified release](docs/releases/round18-qualified-2026-12-03.json) binds five
+full immutable published references and their index/platform/config graphs,
+16source inputs, actual inert inspection controls/cleanup and separate IAM
+source/publication proof. Complete coverage has0unknown/HIGH/CRITICAL.
+Head retained53MEDIUM/6LOW; newer main/published snapshots retain59MEDIUM/6LOW.
+Not every native archive was independently accepted.
+
+The [twelve-area implementation map](docs/production-readiness/round18-major-workflows.md)
+and [QA](docs/qa/round18-2026-12-03/README.md) record concrete authentication,
+account/history/invitation, owner/operator read/CSV, consumer, WordPress expiry,
+monitoring/backup and PWA corrections plus verified existing own-auth,
+organization, private-IAM and accessible/native behavior. Local280API/285web/
+84consumer,145operations/79private-IAM, default builds/typechecks,87joined
+and6authHTTP groups pass. Hosted PHP8.3/8.4/8.5 each pass78tests/190assertions.
+Initialf0 browser failures remain dated records with unknown causes. The
+diagnostic successor and actualmain pass the unchanged hosted153 gates.
+
+[Current continuation](docs/production-readiness/round18-continuation.json)
+supersedes earlier source/publication summaries within its exact scope; frozen
+historical contracts remain intact. [Operator custody](docs/releases/round18-operator-tools-2026-12-03.json)
+binds80primary/164unique source files and5complete support trees. The
+[Cursor13 handoff](docs/production-readiness/cursor-agent-13-round18-2026-12-03.md)
+and [executable batch09](docs/production-readiness/cursor-batch-09-round18-2026-12-03.md)
+include exact3b pins/hashes, a fail-fast qualification gate, private input
+references and unchanged retention/restore/one-send safeguards. Pending
+publication was actually observed to stop downstream shell actions; no host
+template was executed.
+
+Latest attributed Cursor inventory remains11:08:11UTC/source8f63578/IAM26.7.4.
+Ce04 stays unpushed/not independently fetched; its ancestry is not inferred.
+Preserve3bc/77fa, succeeded activation9057 attempt1, mappings/grants/WordPress
+state. Custody/inventory PASS does not accept recovery. Historical consumer502/
+no local account is not replaced by local tests. Fresh corresponding two-store/
+configuration backup, actual-format independent isolated restore, fresh login
+and untouched rollback remain engine-transition gates.Helpers remain26.8.2-pinned and are not selected against the reported26.7.4. Provider reads and the one approved monitoring
+test remain independent after private prerequisites/history checks.
+
+No live host, mail, provider, schedule, estate, account/grant, installed pin or physical
+device was changed by this coordinator. Installation remains unselected;
+production remains **NO_GO**. The canonical clock imports the prior346-second
+delivery receipt once and counts overlapping agents only by UTC union. Actual
+unattended waits and unmeasured activity are not invented. Earlier entries below
+retain their dated scope.
+
 ## Round17 current acceptance — published artifacts qualified; host selection pending
 
 Actual main `9f15350436f20d09552cb75c5af2c4fb034db0ef` has the reviewed

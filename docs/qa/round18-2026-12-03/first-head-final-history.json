@@ -1,0 +1,114 @@
+{
+  "contract": "accesslobby.round18-first-head-final-history.v1",
+  "source": "f0db7d465d160a49aa315f62668c536b27e83953",
+  "sourceTree": "75efd9f586b813545500935aa3d56477848c8b0b",
+  "jobsObserved": 14,
+  "jobsPassed": 12,
+  "jobsFailed": 2,
+  "jobsPending": 0,
+  "jobs": [
+    {
+      "id": 144242856147,
+      "name": "verify",
+      "run": 47103435276,
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 144242856701,
+      "name": "iam-smoke",
+      "run": 47103435276,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 144242856843,
+      "name": "private-iam-console",
+      "run": 47103435276,
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 144242856238,
+      "name": "Windows installable ZIP",
+      "run": 47103435242,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 144242856542,
+      "name": "Representative HTTPS fixture",
+      "run": 47103435242,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 144242856545,
+      "name": "WP 7.1.4 PHP 8.4 Woo 11.2.1 default SSO",
+      "run": 47103435242,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 144242856635,
+      "name": "PHP 8.3 protocol and package",
+      "run": 47103435242,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 144242856636,
+      "name": "PHP 8.5 protocol and package",
+      "run": 47103435242,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 144242856646,
+      "name": "PHP 8.4 protocol and package",
+      "run": 47103435242,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 144242856775,
+      "name": "WP 7.1.5 PHP 8.4 Woo 11.3.1 default SSO",
+      "run": 47103435242,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 144242856787,
+      "name": "WP 6.9.12 PHP 8.3 Woo none default SSO",
+      "run": 47103435242,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 144242856873,
+      "name": "WP 7.1.1 PHP 8.4 Woo 11.1.1 kadence SSO",
+      "run": 47103435242,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 144242856961,
+      "name": "WP 7.1.5 PHP 8.3 Woo 11.3.1 default SSO",
+      "run": 47103435242,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 144242855878,
+      "name": "iam-theme",
+      "run": 47103435344,
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "localImageAudit": "NOT_RUN_AFTER_EARLIER_FAILURE",
+  "allHeadJobsQualified": false,
+  "headQualified": false,
+  "hostInstallationAccepted": false,
+  "productionReady": false
+}

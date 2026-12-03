@@ -1,0 +1,23 @@
+{
+  "artifacts": [
+    {
+      "id": 15724465912,
+      "name": "accesslobby-container-image-audit",
+      "size_in_bytes": 12637,
+      "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15724465912",
+      "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15724465912/zip",
+      "expired": false,
+      "created_at": "2026-12-03T13:21:06Z",
+      "expires_at": "2026-12-10T13:21:05Z",
+      "updated_at": "2026-12-03T13:21:06Z",
+      "digest": "sha256:590f296a2f76f8e558307b4460cbcc5b6fefe8a8713f42de711179113e536c6a",
+      "workflow_run": {
+        "id": 47110415160,
+        "repository_id": 1385556471,
+        "head_repository_id": 1385556471,
+        "head_branch": "main",
+        "head_sha": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22"
+      }
+    }
+  ]
+}
