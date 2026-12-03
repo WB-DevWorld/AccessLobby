@@ -35,6 +35,60 @@ def validate(root, value, tasks, verdict, clock):
              and r['event'] == 'pull_request' and r['result'] in {'PENDING', 'PASS'} for r in runs.values()))
     if source['status'] != 'PUBLISHED_HEAD_CI_PENDING':
         need(all(r['result'] == 'PASS' for r in runs.values()))
+        descriptor = value['headQualification']
+        raw = (root / descriptor['path']).read_bytes()
+        need(hashlib.sha256(raw).hexdigest() == descriptor['sha256'])
+        qualified = json.loads(raw)
+        need(qualified['head'] == source['sha'] and qualified['tree'] == source['tree']
+             and qualified['headJobsPassed'] == 14)
+        for key, count in (('ci', 3), ('wordpress', 10), ('theme', 1)):
+            recorded = qualified['headRuns'][key]
+            need(recorded['id'] == runs[key]['id'] and recorded['head'] == source['sha']
+                 and recorded['event'] == 'pull_request' and recorded['result'] == 'PASS'
+                 and len(recorded['jobs']) == count and all(j['result'] == 'PASS' for j in recorded['jobs']))
+        tested = qualified['testedSyntheticMerge']
+        commit = qualified['testedSyntheticCommitObject']
+        commit_raw = (root / commit['path']).read_bytes()
+        headers = commit_raw.split(b'\n\n', 1)[0].splitlines()
+        trees = [line[5:].decode() for line in headers if line.startswith(b'tree ')]
+        parents = [line[7:].decode() for line in headers if line.startswith(b'parent ')]
+        need(tested == commit['gitCommitSha1'] == '41d4219811d6912117885edb8580404aeaf2c4a3'
+             and len(commit_raw) == commit['bytes']
+             and hashlib.sha256(commit_raw).hexdigest() == commit['sha256']
+             and hashlib.sha1(b'commit ' + str(len(commit_raw)).encode() + b'\0' + commit_raw).hexdigest() == tested
+             and trees == [source['tree']] and parents == qualified['testedSyntheticMergeParents']
+             and parents[-1] == source['sha'])
+        artifact = qualified['artifact']
+        need(artifact['id'] == 15673722882 and artifact['runId'] == runs['ci']['id']
+             and artifact['sourceHead'] == source['sha']
+             and artifact['archiveSha256'] == '12b68be99cfb98425406608f2370360e1447721dc5157c99b6f0069ca6eda01b')
+        audit_raw = (root / artifact['originalReportPath']).read_bytes()
+        need(hashlib.sha256(audit_raw).hexdigest() == artifact['originalReportSha256'])
+        audit = json.loads(audit_raw)
+        need(audit['sourceCommit'] == tested and audit['passed'] is True and not audit['failures']
+             and audit['vulnerabilityCoverageComplete'] is True and len(audit['inputSha256']) == 16
+             and {i['role'] for i in audit['images']} == {'api', 'web', 'iam', 'iam-gateway', 'reference-consumer'}
+             and len(audit['images']) == 5
+             and all(i['highCriticalCount'] == 0 and i['vulnerabilityCoverageComplete'] is True for i in audit['images']))
+        for path, expected in audit['inputSha256'].items():
+            need(hashlib.sha256(git(root, 'show', source['sha'] + ':' + path)).hexdigest() == expected)
+        need(all(r['unknownVersionPackageCount'] == 0 for i in audit['images'] for r in i['results']))
+        need(qualified['publishedImagesQualified'] is False and qualified['installationSelected'] is False
+             and qualified['hostAccepted'] is False and qualified['productionReady'] is False)
+    if source['merged']:
+        main = source['main']
+        parents = [git(root, 'rev-parse', main['sha'] + '^1').decode().strip(),
+                   git(root, 'rev-parse', main['sha'] + '^2').decode().strip()]
+        need(main['sha'] == '9f15350436f20d09552cb75c5af2c4fb034db0ef'
+             and main['tree'] == source['tree']
+             and git(root, 'rev-parse', main['sha'] + '^{tree}').decode().strip() == source['tree']
+             and git(root, 'rev-parse', main['sha'] + '^2').decode().strip() == source['sha']
+             and main['publishedImagesQualified'] is False)
+        need(qualified['main'] == main['sha'] and qualified['mainTree'] == main['tree']
+             and qualified['mainParents'] == parents == qualified['testedSyntheticMergeParents']
+             and main['ciRuns'] == qualified['postMergeSourceCI'] ==
+             {'ci': 47009273165, 'wordpress': 47009272906, 'theme': 47009272983,
+              'status': 'PENDING_AT_THIS_CHECKPOINT'})
     need(value['publishedArtifactsQualifiedForSuccessor'] is False)
     need(all(value[k] is False for k in FALSE))
     areas = value['areas']
@@ -170,8 +224,17 @@ def verify(root, tasks, verdict, clock):
         except ValueError:
             continue
         raise ValueError('round17_false_task_continuation_not_refused')
+    main_ci_mutations = {'status': 'PASS', 'ci': 1} if value['source']['merged'] else {}
+    for key, replacement in main_ci_mutations.items():
+        altered = copy.deepcopy(value)
+        altered['source']['main']['ciRuns'][key] = replacement
+        try:
+            validate(root, altered, tasks, verdict, clock)
+        except ValueError:
+            continue
+        raise ValueError('round17_false_main_ci_not_refused')
     return {'passed': True, 'source': value['source']['sha'], 'sourceAreas': 12,
             'status': value['source']['status'],
-            'contradictionsRefused': len(mutations) + len(summary_mutations) + len(task_mutations),
+            'contradictionsRefused': len(mutations) + len(summary_mutations) + len(task_mutations) + len(main_ci_mutations),
             'candidatePrimaryToolFiles': 78, 'candidateUniqueSourceFiles': 161, 'candidateSupportTrees': 5,
             'installationSelected': False, 'hostAccepted': False, 'productionReady': False}

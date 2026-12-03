@@ -1,0 +1,24 @@
+{
+  "contract": "accesslobby.round17-head-supplement-review.v1",
+  "reviewer": "round17_operations",
+  "currentHeadAuditAndMainFactsVerified": true,
+  "headJobsPassed": 14,
+  "headAuditUnknownHighCritical": 0,
+  "introducedReaderGap": "Main CI runIDs/status and recorded main metadata lacked exact binding",
+  "gapCorrected": true,
+  "originalFalsePassAndWrongIdReproductionsRefused": true,
+  "headPhaseRefusalControls": 22,
+  "historicalRefusalControlsPreserved": 220,
+  "newTotal": 242,
+  "reviewInterval": [
+    "2026-12-03T01:14:49Z",
+    "2026-12-03T01:15:13Z"
+  ],
+  "finalReplayUtcPoint": "2026-12-03T01:17:25Z",
+  "finalPointIsNotInventedIntervalEffort": true,
+  "syntheticCommitOriginalObjectRetainedAndSha1Verified": true,
+  "actualMainAndPublicationQualified": false,
+  "installationSelected": false,
+  "hostAccepted": false,
+  "productionReady": false
+}

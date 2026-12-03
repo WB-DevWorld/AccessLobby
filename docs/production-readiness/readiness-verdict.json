@@ -75,9 +75,9 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-12-03T01:00:17Z",
-    "activeSeconds": 94345,
-    "remainingSeconds": 164855,
+    "asOf": "2026-12-03T01:20:27Z",
+    "activeSeconds": 95555,
+    "remainingSeconds": 163645,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true
@@ -383,7 +383,7 @@
     "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
     "tree": "f29787014945cee62ea5f5462b4b0efbe7349e57",
     "pr": 117,
-    "status": "PUBLISHED_HEAD_CI_PENDING",
+    "status": "MERGED_MAIN_CI_PENDING",
     "sourceAreas": 12,
     "publishedArtifactsQualified": false,
     "currentExecutionBatch": "docs/production-readiness/cursor-agent-13-round17-2026-12-03.md",
