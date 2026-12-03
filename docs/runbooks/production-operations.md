@@ -20,6 +20,17 @@ Only after all steps succeed does the private `backup-KIND-last-success.json` ad
 
 `monitor.py` checks backup freshness/latest failures, HTTPS service/source/issuer responses, verified certificate lifetime, activation queue failure/staleness, current IAM login-error aggregates and bounded API error-log counters. It selects no provider/session/person values from either database and retains no raw log line. API stderr is included because `identity.unavailable` and `database.connection_failed` are error signals; only fixed aggregate counters survive. Missing data, disabled IAM event storage, command failure, oversized output, stale/failed backup, stale queue or certificate/HTTP/source failure is a failing check. A clear activation queue does not prove a worker is installed/running, and successful discovery does not prove a genuine login or mail delivery.
 
+The latest successful backup and last-success receipt must agree and belong to
+the monitor's configured environment. An interrupted two-file receipt advance,
+unverified latest report or another environment's receipts cannot borrow an
+older run's integrity. A mismatch fails visibly without rewriting either
+private receipt; reconcile the exact capture/run through existing operator
+access. Tool source provenance need not equal the running application's source.
+Health and fixed metric JSON reject duplicate fields and nonfinite values;
+HTTPS probes also refuse unsupported transfer framing or simultaneous
+Transfer-Encoding and Content-Length. Valid bounded chunked and ordinary
+length/close-delimited replies remain supported.
+
 Monitoring writes a private, deduplicated outbox. Sending is disabled until an already approved destination is explicitly configured. Enabled SMTP requires authenticated STARTTLS on 587 or implicit TLS on 465, normal certificate verification, a protected password file and recipient acceptance. `smtp-accepted` means SMTP acceptance, not inbox delivery or human response. The one-hour duplicate bound requires nonnegative age and binds task/environment/source/route as well as failure codes. Clock rollback or a changed approved recipient cannot silently inherit an old delivery. Delivery problems never turn failed checks green.
 
 An accepted receipt with a missing, malformed, timezone-less or future acceptance time fails visibly as `alert_acceptance_receipt_invalid`. Its stored acceptance is preserved unchanged and the same fingerprint is not submitted again. Reconcile the private receipt and clock through the existing operator route. A valid timestamp retains the one-hour renewal boundary; a separately approved changed recipient remains a separate route.

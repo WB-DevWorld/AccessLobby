@@ -88,6 +88,28 @@ try {
   assert(keys.includes('/offline.html'));
   assert(keys.every(path => path === '/offline.html' || path.startsWith('/icons/') || path.startsWith('/_next/static/')));
 
+  // CacheStorage is shared by same-origin applications. A failed owned
+  // precache must never turn another app's document into our offline screen.
+  await page.evaluate(async () => {
+    const owned = await caches.open('accesslobby-static-' + 'a'.repeat(40));
+    await owned.delete('/offline.html');
+    const unrelated = await caches.open('unrelated-pwa-owned-smoke-fixture');
+    await unrelated.put('/offline.html', new Response('<h1>Unrelated cached account fixture</h1>', {
+      headers: { 'content-type': 'text/html' },
+    }));
+  });
+  await context.setOffline(true);
+  const isolatedFallback = await page.goto(`${origin}/account`);
+  assert.equal(isolatedFallback.status(), 503, 'Missing owned shell uses a neutral no-store fallback');
+  await page.getByRole('heading', { name: 'Connection required' }).waitFor();
+  assert.equal(await page.getByText('Unrelated cached account fixture').count(), 0);
+  await context.setOffline(false);
+  await page.goto(origin);
+  await page.evaluate(async () => {
+    await (await caches.open('accesslobby-static-' + 'a'.repeat(40))).add('/offline.html');
+    await caches.delete('unrelated-pwa-owned-smoke-fixture');
+  });
+
   await context.setOffline(true);
   await page.goto(`${origin}/account`);
   await page.getByRole('heading', { name: 'Connection required' }).waitFor();
@@ -173,7 +195,7 @@ try {
       'The unchanged peer document can still load its exact old cached asset through the new worker');
   }
   await priorPeerController.dispose();
-  console.log('PWA_BROWSER_SMOKE_PASS manifest worker offline protected-route update-A-to-B critical-peer dirty-forms unresponsive-peer retry peer-no-reload state-preserved retained-build-assets');
+  console.log('PWA_BROWSER_SMOKE_PASS manifest worker offline isolated-offline-cache protected-route update-A-to-B critical-peer dirty-forms unresponsive-peer retry peer-no-reload state-preserved retained-build-assets');
 } finally {
   await browser?.close();
   await stop(server);

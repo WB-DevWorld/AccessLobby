@@ -1,0 +1,85 @@
+{
+  "contract": "accesslobby.round18-first-head-failures.v1",
+  "head": "f0db7d465d160a49aa315f62668c536b27e83953",
+  "tree": "75efd9f586b813545500935aa3d56477848c8b0b",
+  "actualPrCheckout": "50f3e2ade7c2abb8e9581864149af35af4b3f383",
+  "sourceCiRun": 47103435276,
+  "headQualified": false,
+  "imageAudit": "NOT_RUN_AFTER_EARLIER_FAILURE",
+  "pointer": {
+    "job": 144242856147,
+    "hostedChromium": "153.0.8010.12",
+    "exactOriginalReport": {
+      "contract": "accesslobby.round14-account-browser.v1",
+      "productionNextRuntime": true,
+      "syntheticLoopbackIssuer": true,
+      "syntheticApi": true,
+      "nativeIamQualified": false,
+      "actualApiQualified": false,
+      "confirmedSubmissionInput": "native-keyboard",
+      "confirmedPointerSubmissionQualified": false,
+      "liveChanges": false,
+      "startedAt": "2026-12-03T12:17:56.559Z",
+      "checks": [
+        {
+          "name": "expired account resumes exact history through real local Code+PKCE without JavaScript",
+          "result": "PASS"
+        },
+        {
+          "name": "native app search and browser filter preserve their query across25-row pages",
+          "result": "PASS"
+        },
+        {
+          "name": "native keyboard confirmation ends one record and returns to first matching page without replay",
+          "result": "PASS"
+        }
+      ],
+      "passed": false,
+      "failure": {
+        "phase": "native pointer confirmation completes without JavaScript and preserves the remaining session cards",
+        "type": "TimeoutError",
+        "endedCommands": 1,
+        "sourceLine": 190
+      },
+      "ownedCleanupPassed": true,
+      "finishedAt": "2026-12-03T12:18:13.679Z",
+      "runtimeErrors": 0
+    },
+    "causeEstablished": false,
+    "localUnchanged158PassDoesNotEraseFailure": true
+  },
+  "privateConsole": {
+    "job": 144242856843,
+    "failurePhase": "trusted_browser",
+    "causeEstablished": false,
+    "artifact": {
+      "id": 15719425044,
+      "bytes": 1321,
+      "sha256": "704b20bc8e870401a24ee224fedc137620a135d3ee064a0d20e3bf6d62fe7296"
+    },
+    "publicPrivateTlsAndOwnedCleanupPassed": true
+  },
+  "jobsAtObservedBoundary": [
+    {
+      "id": 144242856147,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 144242856701,
+      "name": "iam-smoke",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 144242856843,
+      "name": "private-iam-console",
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  ],
+  "successorPurpose": "Bounded safe diagnostics preserve all mandatory checks; no causal behavioral correction or hosted successor acceptance is claimed.",
+  "liveChanges": false,
+  "productionReady": false
+}

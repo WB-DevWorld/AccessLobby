@@ -30,6 +30,7 @@ let rows = Array.from({ length: 32 }, (_, i) => ({ handle: randomUUID(), clientI
   .sort((a, b) => a.handle.localeCompare(b.handle));
 let browser, webChild, origin, issuer, apiOrigin, phase = 'setup', exchanges = 0, authorizations = 0, runtimeErrors = 0;
 let lastAuthorization, endedCommands = 0;
+let pointerSubphase;
 const hash = value => createHash('sha256').update(value).digest('base64url');
 function json(response, status, value) {
   response.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'private, no-store' }); response.end(JSON.stringify(value));
@@ -42,6 +43,30 @@ async function body(request) {
 }
 async function check(name, work) { phase = name; await work(); report.checks.push({ name, result: 'PASS' }); }
 function noSecrets(text) { for (const secret of secrets) assert(!text.includes(secret), 'private_fixture_material_rendered'); }
+async function pointerObservation(card) {
+  return card.evaluate(root => {
+    const input = root.querySelector('input[type="checkbox"]');
+    const button = root.querySelector('button[type="submit"]');
+    const rect = element => {
+      const value = element.getBoundingClientRect();
+      const x = value.x + value.width / 2, y = value.y + value.height / 2;
+      return { x: value.x, y: value.y, width: value.width, height: value.height,
+        focused: document.activeElement === element,
+        hitStack: document.elementsFromPoint(x, y).slice(0, 4).map(hit => ({ tag: hit.tagName,
+          target: hit === element || element.contains(hit), mobileNavigation: Boolean(hit.closest('.mobile-nav')) })) };
+    };
+    return { viewport: { width: innerWidth, height: innerHeight }, scroll: { x: scrollX, y: scrollY },
+      documentReady: document.readyState, detailsOpen: root.querySelector('details')?.open,
+      confirmation: { ...rect(input), checked: input.checked, required: input.required,
+        valueMissing: input.validity.valueMissing, valid: input.validity.valid },
+      submit: { ...rect(button), disabled: button.disabled } };
+  });
+}
+function safeFailureDetail(error) {
+  let text = String(error?.message ?? '');
+  for (const secret of secrets) text = text.replaceAll(secret, '[redacted-fixture-material]');
+  return text.slice(0, 2400);
+}
 
 try {
   const { publicKey, privateKey } = await generateKeyPair('RS256');
@@ -132,6 +157,7 @@ try {
   }
   browser = await chromium.launch({ headless: true, executablePath: process.env.UI_BROWSER_EXECUTABLE || undefined,
     args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  report.browserVersion = browser.version();
   const context = await browser.newContext({ serviceWorkers: 'block', javaScriptEnabled: false, viewport: { width: 390, height: 844 } }); contexts.push(context);
   await context.route('**/*', route => ['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
   const page = await context.newPage(); page.setDefaultTimeout(15000); page.on('pageerror', () => runtimeErrors++);
@@ -184,10 +210,28 @@ try {
     const card = page.locator('section[aria-label="Your recorded app sessions"] > .surface-card').first();
     const confirmation = card.getByLabel('Confirm ending this recorded session', { exact: true });
     const submit = card.getByRole('button', { name: 'End recorded session', exact: true });
-    await card.locator('summary').click(); await submit.click();
-    assert.equal(endedCommands, before, 'Pointer submission cannot bypass required native confirmation');
-    assert.equal(await confirmation.evaluate(input => input.validity.valueMissing), true);
-    await confirmation.check(); await submit.click();
+    report.pointerObservations = [];
+    try {
+      pointerSubphase = 'open-native-details';
+      await card.locator('summary').click();
+      report.pointerObservations.push({ phase: pointerSubphase, ...await pointerObservation(card) });
+      pointerSubphase = 'submit-without-confirmation';
+      await submit.click();
+      assert.equal(endedCommands, before, 'Pointer submission cannot bypass required native confirmation');
+      assert.equal(await confirmation.evaluate(input => input.validity.valueMissing), true);
+      report.pointerObservations.push({ phase: pointerSubphase, ...await pointerObservation(card) });
+      pointerSubphase = 'check-native-confirmation';
+      await confirmation.check();
+      assert.equal(await confirmation.isChecked(), true);
+      assert.equal(await confirmation.evaluate(input => input.validity.valid), true);
+      report.pointerObservations.push({ phase: pointerSubphase, ...await pointerObservation(card) });
+      pointerSubphase = 'submit-confirmed-pointer';
+      await submit.click();
+    } catch (error) {
+      report.pointerFailure = { phase: pointerSubphase, detail: safeFailureDetail(error),
+        observation: await pointerObservation(card).catch(() => ({ unavailable: true })) };
+      throw error;
+    }
     await page.getByRole('status').filter({ hasText: 'Recorded session ended.' }).waitFor();
     assert.equal(endedCommands, before + 1);
     assert.equal(await page.locator('section[aria-label="Your recorded app sessions"] > .surface-card').count(), 25);

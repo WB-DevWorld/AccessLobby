@@ -1,0 +1,148 @@
+{
+  "contract": "accesslobby.round18-experience-proof.v1",
+  "baselineSource": "9f15350436f20d09552cb75c5af2c4fb034db0ef",
+  "areas": [
+    11,
+    12
+  ],
+  "sourceFiles": [
+    {
+      "path": "apps/web/components/pwa-lifecycle.tsx",
+      "bytes": 8811,
+      "sha256": "ae1ca509e2092bd85bf975cf12b43a4c821c73b139308b0013b15fd91174a197"
+    },
+    {
+      "path": "apps/web/lib/pwa-worker.ts",
+      "bytes": 6730,
+      "sha256": "7bd8c78085a109cebe7d0c6ff1427d6bbf25e358f710e5dd932e681f2ce8d4d3"
+    },
+    {
+      "path": "apps/web/lib/pwa-update-policy.ts",
+      "bytes": 251,
+      "sha256": "117f2f0315bf7c6243e3dc0b4f0d524568f80ef8bd79ffa5c3542bff19e6a674"
+    },
+    {
+      "path": "infra/scripts/pwa-browser-smoke.mjs",
+      "bytes": 11761,
+      "sha256": "8756251a450f5d4b97b73feb7be9cba5181417e8132dd264ce9ebfcd408e1aa1"
+    },
+    {
+      "path": "infra/scripts/round15-account-pwa-browser.mjs",
+      "bytes": 12703,
+      "sha256": "feedbeb4e24beee83408a17dbedb9e7c6e89a9535f61c92d7a76fe3c5bbe81e1"
+    }
+  ],
+  "reproductions": {
+    "beforeTotal": 8,
+    "beforePass": 4,
+    "beforeFail": 4,
+    "newRegressionFailures": [
+      "registration_not_retried_after_online",
+      "unrelated_cache_wins_over_current_shell",
+      "unrelated_cache_wins_over_retained_shell",
+      "unrelated_cache_replaces_inline_neutral_fallback"
+    ]
+  },
+  "finalValidation": {
+    "typecheckPassed": true,
+    "pwaUnitCases": 42,
+    "pwaUnitPassed": 42,
+    "productionBuild": "next build --webpack",
+    "nextVersion": "16.4.6",
+    "chromiumVersion": "158.0.0",
+    "buildId": "wRo9JnBaeCI-PpBJMkWmH",
+    "pwaBrowserSmokePassed": true,
+    "browserReports": [
+      {
+        "path": "docs/qa/round18-2026-12-03/experience-browser-report.json",
+        "bytes": 3436,
+        "sha256": "36a62404e317f48650085fa21ea82ef0899a6747c0d224661b9b6628588996c8",
+        "checkCount": 25,
+        "passed": true
+      },
+      {
+        "path": "docs/qa/round18-2026-12-03/pwa-recovery-browser-report.json",
+        "bytes": 1166,
+        "sha256": "2d707687ec1b6a6f2eeff78af6c09cf44a0e4736985ca2ebcd3c9109e2f95e84",
+        "checkCount": 6,
+        "passed": true
+      }
+    ],
+    "sourceHeldStableBetweenFinalBuildAndBrowser": true,
+    "defaultTurbopackBuildAccepted": false,
+    "exactHostedSourceBuildAccepted": false
+  },
+  "retainedFailures": [
+    {
+      "phase": "initial_typecheck",
+      "cause": "Introduced nullable registration variable captured by updatefound closure; repaired with const registered."
+    },
+    {
+      "phase": "local_default_build",
+      "cause": "Turbopack rejected dependency symlinks outside worktree; bounded production-browser proof uses webpack. Root owns default-build qualification."
+    },
+    {
+      "phase": "first_browser_recovery",
+      "cause": "Introduced broad in-flight check guard dropped clock-rollback update while earlier update was pending. Guard narrowed to registration only; unchanged clock assertion passes."
+    }
+  ],
+  "logFingerprints": [
+    {
+      "path": "r18-experience-before.log",
+      "bytes": 4060,
+      "sha256": "1ba34d769d8f6b9003139841f4fcecc6c190bcadffb85e36aac5641a5dda85dc"
+    },
+    {
+      "path": "r18-experience-focused.log",
+      "bytes": 991,
+      "sha256": "47796532a4b76608e46dabd61ee881c3024925232f3a8b48f52708bcc3c99a31"
+    },
+    {
+      "path": "r18-experience-pwa-final.log",
+      "bytes": 4131,
+      "sha256": "644d46afafc6e06cb7b12ad8fe3bed42a43f9bb219e0557614f302dd5a32f82d"
+    },
+    {
+      "path": "r18-experience-build.log",
+      "bytes": 1867,
+      "sha256": "5a4e5cfce0f3bc8fac00ed98709ae89f4f89436c1522f9e8f411afa5036d960d"
+    },
+    {
+      "path": "r18-experience-build-webpack-final.log",
+      "bytes": 7349,
+      "sha256": "17569d08d73474aa0bbf554b2dd70969cb28c713350fabe9f6e58db052a583e6"
+    },
+    {
+      "path": "r18-experience-browser-recovery.log",
+      "bytes": 877,
+      "sha256": "c6618612ce8f1e32e77e10e05ab500fa5b3b7926d6c6d6a157dd8285118e5c49"
+    },
+    {
+      "path": "r18-experience-browser-pwa-final.log",
+      "bytes": 203,
+      "sha256": "732f9729c0a407739063f2a4a26cf6deb7d0a4554ab7dca7f73055717861ab6a"
+    },
+    {
+      "path": "r18-experience-browser-recovery-final.log",
+      "bytes": 532,
+      "sha256": "28507ea371dc5e86dce23b14f57fb48608a86e009ec193a3a4cf7268feab1ccc"
+    },
+    {
+      "path": "r18-experience-browser-actions-final.log",
+      "bytes": 1912,
+      "sha256": "84de0f89aa09ae2901a711ac4d0211f16ef1fda252daf2a047a9127669f6e0be"
+    }
+  ],
+  "logRetention": "Raw local execution logs remain outside public Git; SHA256 values identify log bytes, not credentials. Exact sanitized browser reports retained above.",
+  "observedInterval": {
+    "start": "2026-12-03T11:53:45Z",
+    "end": "2026-12-03T12:03:27Z",
+    "seconds": 582,
+    "scope": "Source, bounded local fixture and browser work through final documentation/validation boundary. Later commit packaging is not a host observation; parent owns UTC union."
+  },
+  "nativeIamAccepted": false,
+  "hostChanged": false,
+  "physicalDeviceAccepted": false,
+  "wcagConformanceClaimed": false,
+  "productionReady": false
+}

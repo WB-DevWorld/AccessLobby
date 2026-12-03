@@ -8,12 +8,14 @@ import { safeUpdateBoundary } from '../lib/pwa-update-policy';
 /** Execute the actual component's mount effects with browser API faults. The
  * React hooks only collect effects: the assertions concern worker registration,
  * local update detection and teardown, not a duplicate lifecycle implementation. */
-function lifecycle(channelFault: 'constructor' | 'post' | 'none', waiting = false) {
+function lifecycle(channelFault: 'constructor' | 'post' | 'none', waiting = false, registrationFailures = 0) {
   const effects: Array<() => void | (() => void)> = [];
   const states: unknown[] = [], listeners = new Set<string>();
   const callbacks = new Map<string, () => void>();
   let now = Date.UTC(2026, 11, 2, 12);
   let registrations = 0, updates = 0, closes = 0, intervals = 0;
+  const checkErrors: unknown[] = [];
+  let stateIndex = 0;
   const worker = { addEventListener() {}, state: 'installed' };
   const registration = { waiting: waiting ? worker : null, installing: null,
     addEventListener() {}, async update() { updates++; } };
@@ -23,7 +25,9 @@ function lifecycle(channelFault: 'constructor' | 'post' | 'none', waiting = fals
     async register(path: string, options: unknown) {
       assert.equal(path, '/sw.js');
       assert.deepEqual(JSON.parse(JSON.stringify(options)), { scope: '/', updateViaCache: 'none' });
-      registrations++; return registration;
+      registrations++;
+      if (registrations <= registrationFailures) throw new TypeError('Synthetic worker registration network failure');
+      return registration;
     },
   };
   class BroadcastChannel {
@@ -57,7 +61,10 @@ function lifecycle(channelFault: 'constructor' | 'post' | 'none', waiting = fals
       if (name === 'react') return {
         useEffect: (effect: () => void | (() => void)) => effects.push(effect),
         useRef: (current: unknown) => ({ current }),
-        useState: (value: unknown) => [value, (next: unknown) => states.push(next)],
+        useState: (value: unknown) => {
+          const index = stateIndex++;
+          return [value, (next: unknown) => { states.push(next); if (index === 3) checkErrors.push(next); }];
+        },
       };
       if (name === 'next/navigation') return { usePathname: () => '/' };
       if (name === '@/lib/pwa-update-policy') return { safeUpdateBoundary };
@@ -67,15 +74,36 @@ function lifecycle(channelFault: 'constructor' | 'post' | 'none', waiting = fals
   });
   exports.PwaLifecycle!();
   const cleanups: Array<() => void> = [];
-  return { states, listeners,
+  return { states, listeners, checkErrors,
     mount() { for (const effect of effects) { const cleanup = effect(); if (cleanup) cleanups.push(cleanup); } },
     unmount() { for (const cleanup of cleanups.reverse()) cleanup(); },
     observations: () => ({ registrations, updates, closes, intervals }),
     clock: () => now,
     setClock(value: number) { now = value; },
     focus() { callbacks.get('focus')?.(); },
+    reconnect() { callbacks.get('online')?.(); },
   };
 }
+
+test('a failed initial worker registration retries on reconnection and clears its stale error', async () => {
+  const component = lifecycle('none', false, 1);
+  const settle = () => new Promise<void>(resolve => setImmediate(resolve));
+  try {
+    component.mount(); await settle();
+    assert.equal(component.observations().registrations, 1);
+    assert.equal(component.observations().updates, 0);
+    assert.equal(component.checkErrors.at(-1), true);
+    component.reconnect(); component.reconnect(); component.focus(); await settle();
+    assert.equal(component.observations().registrations, 2, 'Reconnection retries the actual failed registration without a reload');
+    assert.equal(component.observations().updates, 1);
+    assert.equal(component.checkErrors.at(-1), false, 'A successful local check removes the obsolete failure message');
+    component.focus(); await settle();
+    assert.equal(component.observations().registrations, 2, 'Successful registration is reused');
+    assert.equal(component.observations().updates, 1, 'Ordinary focus remains throttled after recovery');
+  } finally { component.unmount(); }
+  assert.equal(component.observations().intervals, 0);
+  assert.equal(component.listeners.size, 0);
+});
 
 test('browser clock rollback cannot indefinitely suppress local update checks and ordinary throttling resumes', async () => {
   const component = lifecycle('none');

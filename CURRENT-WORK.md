@@ -1,3 +1,45 @@
+## Round18 — twelve existing-plan workflows fixed and verified; exact qualification pending
+
+Continued actual main9f15350436f20d09552cb75c5af2c4fb034db0ef and qualified
+round17 publication evidenceb320633. The [twelve-area map](docs/production-readiness/round18-major-workflows.md)
+and [QA](docs/qa/round18-2026-12-03/README.md) record malformed signed SID refusal,
+session/history continuation and completed invitation/action replies, owner CSV
+grant-expiry projection and read-only operator final-reply deadlines, consumer
+duplicate callback refusal, WordPress post-I/O expiry, strict monitor/backup
+receipt truth and PWA initial registration/offline-cache recovery. Existing
+organization, own-auth, private-IAM and accessible/native behavior verifies.
+
+Integrated local verification passes280 API/285 web/84 consumer cases,
+145 operations/79 private-IAM cases, both typechecks and builds including the
+default Turbopack production build,87 joined PostgreSQL17.11/compiled API/
+production Next/Chromium groups and6 signed-loopback authentication HTTP groups.
+Independent finite reviews are clear; the PHP completion fixture now requires
+the exact final rejection stage and identity/admission counters. Local PHP is
+NOT RUN; all8 new cases are mandatory in the existing hosted8.3/8.4/8.5 matrix.
+Original product/setup failures and introduced PWA corrections retain scope.
+
+Initial hostedheadf0db7d4 failed native pointer confirmation on Chrome153 and
+private-IAM trusted-browser login. All10WordPress jobs and theme passed; the
+image audit was skipped after the earlier failure. Original failures remain
+unqualified. The successor adds precise bounded/redacted browser substages,
+without guessing a cause or weakening native/trust/login/timeout/cleanup gates.
+Local unchanged158 passing does not replace hosted acceptance. Fresh CI is required.
+
+New exact-head/main and same-source image/tool qualification are required.
+Changed source never inherits round17 artifact acceptance. No installation,
+IAM transition, native human recovery, approved mail, current-provider restore,
+WordPress estate or physical-device acceptance is implied. Existing qualified
+batch08 can continue its independent operations using exactly its qualified9f
+bytes and concrete private prerequisites; new monitor bytes are not installed.
+Preserve attributed unpushedce04, qualification3bc/77fa, actual8f63578/26.7.4
+baseline and successful attempt1 activation; do not repeat historical denied
+routes, requeue activation or infer a cause for the historical consumer502.
+
+No dependencies, schema, role, realm/mail policy, provider, schedule, installed
+pin or live data changed. The canonical evidence branch owns union-clock
+accounting; previous exact346-second delivery receipt is imported there once.
+Production remains **NO_GO**. Earlier entries below preserve their dated scope.
+
 ## Round17 hosted WordPress follow-up — assignment alignment
 
 PR117 head8fb3fe0 reached70PHP unit tests/166assertions and clean static analysis,

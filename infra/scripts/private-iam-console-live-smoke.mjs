@@ -12,7 +12,7 @@ import { chromium } from 'playwright';
 import { createConnectProxy } from '../private-iam/connect-proxy.mjs';
 import { loopbackHttpsGet } from '../private-iam/loopback-https.mjs';
 import { canonicalCapabilities, nginxProcessIdentity, nginxProcStatusCommand } from '../private-iam/runtime-assertions.mjs';
-import { errorCategory, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic } from '../private-iam/diagnostics.mjs';
+import { errorCategory, browserFailureEvidence, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic } from '../private-iam/diagnostics.mjs';
 
 const execute = promisify(execFile);
 const repository = resolve(new URL('../..', import.meta.url).pathname);
@@ -344,30 +344,64 @@ try {
   await privileged('install', ['-m', '600', '-o', '0', '-g', '0', join(work, 'tls.key'), rootKey]);
   const rootPort = await availablePort();
   await renderAndStart(rootKey, 'root', rootPort, true);
-  phase = 'trusted_browser';
+  phase = 'trusted_browser_nss';
   const browserHome = join(work, 'browser-home');
   const nss = join(browserHome, '.pki/nssdb');
   await mkdir(browserHome, { mode: 0o700 });
   await mkdir(nss, { recursive: true });
   await command('certutil', ['-N', '--empty-password', '-d', `sql:${nss}`]);
   await command('certutil', ['-A', '-d', `sql:${nss}`, '-t', 'C,,', '-n', 'accesslobby-private-fixture', '-i', join(work, 'ca.crt')]);
+  phase = 'trusted_browser_proxy';
   helper = await createConnectProxy({ canonicalOrigin, tunnelPort: rootPort });
+  phase = 'trusted_browser_launch';
   browser = await chromium.launch({ headless: true, env: { ...process.env, HOME: browserHome },
     proxy: { server: `http://127.0.0.1:${helper.port}` } });
+  report.browserVersion = browser.version();
+  phase = 'trusted_browser_page';
   const context = await browser.newContext({ locale: 'en-US' });
   const page = await context.newPage();
-  const observations = { masterAuthentication: false, consoleAsset: false, foreignOrigin: false, tlsFailure: false };
+  const observations = report.browserObservations = { masterAuthentication: false, consoleAsset: false,
+    foreignOrigin: false, tlsFailure: false, sameOriginRequests: 0, foreignOriginRequests: 0,
+    failedRequests: 0, runtimeErrors: 0, pageCrashed: false, firstRequestFailure: null,
+    firstRuntimeFailure: null, consoleAssetFailures: 0, sameOriginHttpErrors: 0,
+    navigationReturned: false, navigationStatus: null, usernameVisible: false, credentialsFilled: false };
   page.on('request', req => {
     const url = new URL(req.url());
-    if (['http:', 'https:'].includes(url.protocol) && url.origin !== canonicalOrigin) observations.foreignOrigin = true;
+    if (['http:', 'https:'].includes(url.protocol)) {
+      if (url.origin !== canonicalOrigin) { observations.foreignOrigin = true; observations.foreignOriginRequests++; }
+      else observations.sameOriginRequests++;
+    }
     if (url.pathname === '/realms/master/protocol/openid-connect/auth') observations.masterAuthentication = true;
   });
-  page.on('requestfailed', req => { if (/CERT|SSL|TLS/.test(req.failure()?.errorText || '')) observations.tlsFailure = true; });
-  page.on('response', res => { const url = new URL(res.url()); if (res.status() === 200 && url.origin === canonicalOrigin && url.pathname.startsWith('/resources/') && /\.(?:js|css)$/.test(url.pathname)) observations.consoleAsset = true; });
-  await page.goto(`${canonicalOrigin}/admin/master/console/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  page.on('requestfailed', req => {
+    const message = req.failure()?.errorText || '';
+    observations.failedRequests++;
+    observations.firstRequestFailure ??= browserFailureEvidence({ message });
+    if (/CERT|SSL|TLS/.test(message)) observations.tlsFailure = true;
+  });
+  page.on('pageerror', error => { observations.runtimeErrors++; observations.firstRuntimeFailure ??= browserFailureEvidence(error); });
+  page.on('crash', () => { observations.pageCrashed = true; });
+  page.on('response', res => {
+    const url = new URL(res.url());
+    if (url.origin !== canonicalOrigin) return;
+    if (res.status() >= 400) observations.sameOriginHttpErrors++;
+    if (url.pathname.startsWith('/resources/') && /\.(?:js|css)$/.test(url.pathname)) {
+      if (res.status() === 200) observations.consoleAsset = true;
+      else if (res.status() >= 400) observations.consoleAssetFailures++;
+    }
+  });
+  phase = 'trusted_browser_console_navigation';
+  const navigation = await page.goto(`${canonicalOrigin}/admin/master/console/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  observations.navigationReturned = true;
+  observations.navigationStatus = navigation?.status() ?? null;
+  phase = 'trusted_browser_login_form';
   await page.locator('#username').waitFor({ state: 'visible', timeout: 60000 });
+  observations.usernameVisible = true;
+  phase = 'trusted_browser_fill_credentials';
   await page.locator('#username').fill('private-fixture-admin');
   await page.locator('#password').fill(adminPassword);
+  observations.credentialsFilled = true;
+  phase = 'trusted_browser_submit_credentials';
   await page.locator('#kc-login').click();
   phase = 'realm_controls';
   const manageRealms = page.getByRole('link', { name: 'Manage realms', exact: true });
@@ -403,12 +437,12 @@ try {
   await page.goto(`${canonicalOrigin}/admin/master/console/`, { waitUntil: 'domcontentloaded' });
   await page.locator('#username').waitFor({ state: 'visible', timeout: 30000 });
   report.checks.consoleSignOut = true;
-  report.browserVersion = browser.version();
   phase = 'public_after';
   await publicBoundary('publicAfter');
   report.passed = true;
 } catch (error) {
   report.failure = { phase, category: errorCategory(error),
+    ...(browser || phase.startsWith('trusted_browser') ? { browser: browserFailureEvidence(error) } : {}),
     ...(error.safeCommandEvidence ? { command: error.safeCommandEvidence } : {}) };
   report.servicesAtFailure = await collectFailureDiagnostics();
   process.exitCode = 1;

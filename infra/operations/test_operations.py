@@ -362,20 +362,21 @@ class OperationsTests(unittest.TestCase):
 
     def test_backup_monitor_refuses_stale_latest_failed_or_unverified_receipts(self):
         report = {'contract': CONTRACT, 'task': 'backup-identity', 'runId': 'a' * 32, 'status': 'pass', 'remoteVerified': True,
-                  'privateAclVerified': True, 'ciphertextSha256': 'b' * 64, 'completedAt': timestamp()}
+                  'environment': self.config['environment'], 'privateAclVerified': True,
+                  'ciphertextSha256': 'b' * 64, 'completedAt': timestamp()}
         for suffix in ['latest', 'last-success']:
             atomic_json(self.state / ('backup-identity-' + suffix + '.json'), report)
-        self.assertLess(monitor.assess_backup(self.state, 'identity', 300, utc_now())['ageSeconds'], 2)
+        self.assertLess(monitor.assess_backup(self.state, 'identity', 300, utc_now(), environment=self.config['environment'])['ageSeconds'], 2)
         atomic_json(self.state / 'backup-identity-latest.json', {**report, 'status': 'fail'})
         with self.assertRaisesRegex(OpsError, 'latest_backup_failed'):
-            monitor.assess_backup(self.state, 'identity', 300, utc_now())
+            monitor.assess_backup(self.state, 'identity', 300, utc_now(), environment=self.config['environment'])
         atomic_json(self.state / 'backup-identity-latest.json', report)
         atomic_json(self.state / 'backup-identity-last-success.json', {**report, 'remoteVerified': False})
         with self.assertRaisesRegex(OpsError, 'backup_integrity_not_observed'):
-            monitor.assess_backup(self.state, 'identity', 300, utc_now())
+            monitor.assess_backup(self.state, 'identity', 300, utc_now(), environment=self.config['environment'])
         atomic_json(self.state / 'backup-identity-last-success.json', {**report, 'completedAt': timestamp(utc_now() - dt.timedelta(days=2))})
         with self.assertRaisesRegex(OpsError, 'backup_stale_or_clock_invalid'):
-            monitor.assess_backup(self.state, 'identity', 300, utc_now())
+            monitor.assess_backup(self.state, 'identity', 300, utc_now(), environment=self.config['environment'])
 
     def test_alert_without_approved_destination_is_private_outbox_only_and_repeated_failure_is_bounded(self):
         event = {'contract': CONTRACT, 'task': 'monitor', 'runId': 'c' * 32, 'environment': 'isolated-test', 'source': 'a' * 40,
@@ -480,7 +481,8 @@ class OperationsTests(unittest.TestCase):
             'backup_max_age_seconds': 300, 'certificate_warning_days': 14, 'login_error_threshold': 5, 'api_error_threshold': 1}
         for kind in ['identity', 'iam', 'configuration']:
             row = {'contract': CONTRACT, 'task': 'backup-' + kind, 'runId': 'e' * 32, 'status': 'pass', 'remoteVerified': True,
-                   'privateAclVerified': True, 'ciphertextSha256': 'b' * 64, 'completedAt': timestamp()}
+                   'environment': self.config['environment'], 'privateAclVerified': True,
+                   'ciphertextSha256': 'b' * 64, 'completedAt': timestamp()}
             for suffix in ['latest', 'last-success']:
                 atomic_json(self.state / ('backup-' + kind + '-' + suffix + '.json'), row)
         probe = monitor.probe_https

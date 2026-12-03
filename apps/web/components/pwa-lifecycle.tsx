@@ -53,6 +53,7 @@ export function PwaLifecycle() {
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
     let cancelled = false;
+    let registering = false;
     let channel: BroadcastChannel | null = null;
     const onControllerChange = () => {
       const requested = activating.current;
@@ -87,18 +88,38 @@ export function PwaLifecycle() {
       }
     };
     const check = async (force = false) => {
-      const current = registration.current;
+      if (cancelled || registering) return;
+      let current = registration.current;
       const observedAt = Date.now();
       const elapsed = observedAt - lastCheck.current;
-      if (!current || (!force && elapsed >= 0 && elapsed < CHECK_THROTTLE_MS)) return;
+      if (!force && elapsed >= 0 && elapsed < CHECK_THROTTLE_MS) return;
       // Clock correction after sleep must not suppress checks until the old
       // wall time returns. Resume ordinary throttling from this observation.
       lastCheck.current = observedAt;
-      try { await current.update(); showWaiting(current.waiting); } catch { setError(true); }
+      try {
+        if (!current) {
+          registering = true;
+          try {
+            const registered = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
+            if (cancelled) return;
+            current = registered;
+            registration.current = registered;
+            showWaiting(registered.waiting);
+            registered.addEventListener('updatefound', () => {
+              const installing = registered.installing;
+              installing?.addEventListener('statechange', () => {
+                if (installing.state === 'installed') showWaiting(registered.waiting || installing);
+              });
+            });
+          } finally { registering = false; }
+        }
+        await current.update();
+        if (!cancelled) { setError(false); showWaiting(current.waiting); }
+      } catch { if (!cancelled) setError(true); }
     };
     const onResume = () => { if (!document.hidden) void check(); };
     const onFocus = () => { void check(); };
-    const onReconnect = () => { void check(); };
+    const onReconnect = () => { void check(!registration.current); };
     const timer = window.setInterval(() => void check(), UPDATE_INTERVAL_MS);
     if ('BroadcastChannel' in window) {
       try {
@@ -113,19 +134,7 @@ export function PwaLifecycle() {
     document.addEventListener('visibilitychange', onResume);
     window.addEventListener('focus', onFocus);
     window.addEventListener('online', onReconnect);
-    void navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
-      .then((current) => {
-        if (cancelled) return;
-        registration.current = current;
-        showWaiting(current.waiting);
-        current.addEventListener('updatefound', () => {
-          const installing = current.installing;
-          installing?.addEventListener('statechange', () => {
-            if (installing.state === 'installed') showWaiting(current.waiting || installing);
-          });
-        });
-        void check(true);
-      }).catch(() => { if (!cancelled) setError(true); });
+    void check(true);
     return () => {
       cancelled = true;
       window.clearInterval(timer);

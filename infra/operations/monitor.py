@@ -9,6 +9,7 @@ from email.utils import parseaddr
 import hashlib
 import http.client
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -41,6 +42,25 @@ class AlertReceiptUnconfirmed(OpsError):
         self.accepted_at = accepted_at
 
 
+def response_json(content):
+    """Contradictory or nonfinite replies never establish a healthy service."""
+    def unique(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value:
+                raise ValueError('duplicate JSON field')
+            value[key] = item
+        return value
+    def nonfinite(_value):
+        raise ValueError('nonfinite JSON number')
+    def finite(value):
+        result = float(value)
+        if not math.isfinite(result):
+            raise ValueError('nonfinite JSON number')
+        return result
+    return json.loads(content, object_pairs_hook=unique, parse_constant=nonfinite, parse_float=finite)
+
+
 @bounded(15)
 def probe_https(origin, path, *, expected_status=200, expected_json=None, context=None):
     target = urlsplit(origin)
@@ -57,6 +77,9 @@ def probe_https(origin, path, *, expected_status=200, expected_json=None, contex
         if response.status != expected_status:
             raise OpsError('unexpected_http_status')
         declared = response.getheader('Content-Length')
+        transfer = response.getheader('Transfer-Encoding')
+        if transfer is not None and (transfer.strip().lower() != 'chunked' or declared is not None):
+            raise OpsError('health_response_framing_invalid')
         if declared is not None:
             if not re.fullmatch(r'[0-9]+', declared):
                 raise OpsError('health_response_framing_invalid')
@@ -68,7 +91,7 @@ def probe_https(origin, path, *, expected_status=200, expected_json=None, contex
         if declared is not None and len(content) != int(declared):
             raise OpsError('health_response_truncated')
         if expected_json is not None:
-            data = json.loads(content)
+            data = response_json(content)
             if not isinstance(data, dict) or any(data.get(key) != value for key, value in expected_json.items()):
                 raise OpsError('health_response_mismatch')
         return {'certificateExpiresAt': timestamp(expires)}
@@ -89,7 +112,7 @@ def postgres_metrics(config, kind, query):
     lines = [line for line in output.decode().splitlines() if line not in {'BEGIN', 'SET', 'COMMIT', ''}]
     if len(lines) != 1:
         raise OpsError('invalid_monitor_metrics')
-    return json.loads(lines[0])
+    return response_json(lines[0])
 
 
 def api_error_counts(config, container):
@@ -108,20 +131,28 @@ def api_error_counts(config, container):
     return counts
 
 
-def assess_backup(state_dir, kind, max_age, now):
+def assess_backup(state_dir, kind, max_age, now, *, environment):
     success = read_json(Path(state_dir) / ('backup-' + kind + '-last-success.json'))
     latest = read_json(Path(state_dir) / ('backup-' + kind + '-latest.json'))
     for value in [success, latest]:
         if value.get('contract') != CONTRACT or value.get('task') != 'backup-' + kind:
             raise OpsError('backup_receipt_invalid')
+        if value.get('environment') != environment:
+            raise OpsError('backup_receipt_scope_mismatch')
     if latest.get('status') != 'pass':
         raise OpsError('latest_backup_failed')
-    if success.get('status') != 'pass' or success.get('remoteVerified') is not True or success.get('privateAclVerified') is not True or not re.fullmatch(r'[0-9a-f]{64}', success.get('ciphertextSha256', '')):
-        raise OpsError('backup_integrity_not_observed')
+    for value in [success, latest]:
+        if value.get('status') != 'pass' or value.get('remoteVerified') is not True or value.get('privateAclVerified') is not True or not re.fullmatch(r'[0-9a-f]{64}', value.get('ciphertextSha256', '')):
+            raise OpsError('backup_integrity_not_observed')
     completed = dt.datetime.fromisoformat(success['completedAt'].replace('Z', '+00:00'))
     age = (now - completed).total_seconds()
     if age < -300 or age > max_age:
         raise OpsError('backup_stale_or_clock_invalid')
+    # The capture runner writes these same two receipts sequentially. A stopped
+    # advance or contradictory latest record cannot borrow an older run's
+    # integrity. Keep both records untouched for private reconciliation.
+    if latest != success:
+        raise OpsError('backup_receipt_pair_mismatch')
     return {'ageSeconds': max(0, int(age)), 'runId': success['runId']}
 
 
@@ -285,7 +316,8 @@ def execute(config, *, external=False):
                 report['checks'].append({'check': name, 'status': 'fail', 'error': code})
                 report['failures'].append({'check': name, 'error': code})
         for kind in ([] if external else ['identity', 'iam', 'configuration']):
-            check('backup-' + kind, lambda kind=kind: assess_backup(config['state_dir'], kind, max_age, utc_now()))
+            check('backup-' + kind, lambda kind=kind: assess_backup(config['state_dir'], kind, max_age, utc_now(),
+                                                                 environment=config['environment']))
         probes = [('api-live', settings['api_origin'], '/health/live', {'status': 'ok', 'version': settings['expected_source']}),
                   ('api-ready', settings['api_origin'], '/health/ready', {'status': 'ready', 'version': settings['expected_source']}),
                   ('web', settings['web_origin'], '/', None),

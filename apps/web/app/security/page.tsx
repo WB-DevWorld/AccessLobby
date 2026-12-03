@@ -23,7 +23,7 @@ export default async function Security({ searchParams }: { searchParams: Promise
   if (path) {
     try {
       const response = await identityApi(path);
-      if (response.ok) result = parseAccountSessions(await response.json());
+      if (response.ok) result = parseAccountSessions(await response.json(), query.after);
       else if (response.status === 400) cursorChanged = (await response.json())?.error === 'invalid_account_session_cursor';
     }
     catch { /* Never fill an unavailable list with cached identity/session data. */ }

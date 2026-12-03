@@ -106,7 +106,8 @@ async function fixture() {
       const authorization = await fetch(start.headers.get('location'), { redirect: 'manual' });
       assert.equal(authorization.status, 303);
       const callback = new URL(authorization.headers.get('location'));
-      if (stateChange) callback.searchParams.set('state', stateChange);
+      if (typeof stateChange === 'function') stateChange(callback);
+      else if (stateChange) callback.searchParams.set('state', stateChange);
       return fetch(callback, { redirect: 'manual', headers: { cookie: flowCookie } });
     },
     async close() {
@@ -148,6 +149,20 @@ test('reference genuine Code+PKCE callback validates ID-token audience and requi
       f.set(); const before = f.exchanges;
       const result = await f.callback('another-flow'); assert.equal(result.status, 400);
       assert.equal(f.exchanges, before);
+    });
+    await t.test('ambiguous repeated state or code never exchanges or establishes a local account', async () => {
+      for (const name of ['state', 'code']) {
+        for (const repeatOriginal of [true, false]) {
+          f.set(); const before = { exchanges: f.exchanges, identityRequests: f.identityRequests };
+          const result = await f.callback(callback => callback.searchParams.append(name,
+            repeatOriginal ? callback.searchParams.get(name) : 'another-value'));
+          assert.equal(result.status, 400, `Repeated ${name} must be rejected even when values agree`);
+          assert.equal(result.headers.get('set-cookie'), null);
+          assert.equal(result.headers.get('location'), null);
+          assert.equal(f.exchanges, before.exchanges);
+          assert.equal(f.identityRequests, before.identityRequests);
+        }
+      }
     });
   } finally { await f.close(); }
 });

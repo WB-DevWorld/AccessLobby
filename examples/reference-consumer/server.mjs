@@ -273,7 +273,9 @@ async function handle(request, response) {
   if (path.pathname === '/callback' && request.method === 'GET') {
     const pendingFlow = flows.get(jar[flowName]);
     flows.delete(jar[flowName]);
-    if (!pendingFlow || pendingFlow.expires < Date.now() || path.searchParams.get('state') !== pendingFlow.state ||
+    if (!pendingFlow || pendingFlow.expires < Date.now() ||
+        path.searchParams.getAll('state').length !== 1 || path.searchParams.getAll('code').length !== 1 ||
+        path.searchParams.get('state') !== pendingFlow.state ||
         !path.searchParams.get('code') || path.searchParams.has('error')) {
       return sendPage(response, 400, {
         title: 'We could not complete sign-in',

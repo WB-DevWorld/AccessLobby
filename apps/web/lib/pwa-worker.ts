@@ -92,8 +92,16 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request, { cache: 'no-store' }).catch(async () => {
       try {
-        const cached = await caches.match(OFFLINE_URL);
+        // Another same-origin app may own a cache with this URL. Only this
+        // worker's neutral shell generations are eligible for offline pages.
+        const cached = await caches.match(OFFLINE_URL, { cacheName: CACHE_NAME });
         if (cached) return cached;
+        const previous = (await caches.keys())
+          .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME).at(-1);
+        if (previous) {
+          const retained = await caches.match(OFFLINE_URL, { cacheName: previous });
+          if (retained) return retained;
+        }
       } catch { /* The same neutral fallback works without browser storage. */ }
       return new Response('<h1>Connection required</h1><p>Reconnect before using AccessLobby.</p>',
         { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });

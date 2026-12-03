@@ -1,0 +1,38 @@
+{
+  "contract": "accesslobby.round15-account-pwa-browser.v1",
+  "productionNextRuntime": true,
+  "syntheticLoopbackDiscovery": true,
+  "browserFaultInjection": true,
+  "nativeIamQualified": false,
+  "installedDeviceQualified": false,
+  "liveChanges": false,
+  "startedAt": "2026-12-03T12:01:53.914Z",
+  "checks": [
+    {
+      "name": "automatic production HEAD has no issuer request, redirect or cookie write",
+      "result": "PASS"
+    },
+    {
+      "name": "deliberate production GET retains PKCE and its sealed finite continuation",
+      "result": "PASS"
+    },
+    {
+      "name": "initial worker registration failure recovers on online without reloading the document",
+      "result": "PASS"
+    },
+    {
+      "name": "denied optional channels/storage preserve actual worker and theme at 390px",
+      "result": "PASS"
+    },
+    {
+      "name": "denied optional channels/storage preserve actual worker and theme at 1366px",
+      "result": "PASS"
+    },
+    {
+      "name": "browser clock rollback permits a fresh real worker check and restores throttling",
+      "result": "PASS"
+    }
+  ],
+  "passed": true,
+  "finishedAt": "2026-12-03T12:01:55.533Z"
+}

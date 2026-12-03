@@ -88,6 +88,10 @@ export class OperatorStore {
       // Reject an expiry/session ending that completed during a queued read.
       await authenticate();
       await db.query('COMMIT');
+      // Read-only work must still refuse disclosure if delivery of the final
+      // database reply outlasted the verified bearer. Mutations use their own
+      // transaction paths and are not retried or reported undone here.
+      if (auth && auth.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'session_ended');
       return result;
     } catch (error) { await db.query('ROLLBACK'); throw error; }
     finally { db.release(); }

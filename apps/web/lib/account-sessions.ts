@@ -16,19 +16,22 @@ export type AccountSecurityEvent = { id: string; action: 'app_session_ended'; cl
   occurredAt: string; receiptCount: number };
 export type AccountSecurityHistory = { events: AccountSecurityEvent[]; nextCursor: string | null };
 
-export function parseAccountSecurityHistory(value: unknown): AccountSecurityHistory | null {
-  if (!record(value) || value.contract !== accountSecurityEventsContract || !Array.isArray(value.events) || value.events.length > 25 ||
+export function parseAccountSecurityHistory(value: unknown, after?: unknown): AccountSecurityHistory | null {
+  if ((after !== undefined && !recordedSessionHandle(after)) || !record(value) || value.contract !== accountSecurityEventsContract ||
+      !Array.isArray(value.events) || value.events.length > 25 ||
       !(value.nextCursor === null || recordedSessionHandle(value.nextCursor))) return null;
   const events: AccountSecurityEvent[] = [];
   for (const item of value.events) {
-    if (!record(item) || !recordedSessionHandle(item.id) || item.action !== 'app_session_ended' || typeof item.clientId !== 'string' ||
+    if (!record(item) || !recordedSessionHandle(item.id) || item.id !== item.id.toLowerCase() ||
+        item.id === (typeof after === 'string' ? after.toLowerCase() : undefined) || item.action !== 'app_session_ended' || typeof item.clientId !== 'string' ||
         !/^[a-z0-9_-]{1,80}$/.test(item.clientId) || !(item.applicationName === null || typeof item.applicationName === 'string' &&
           item.applicationName.length >= 2 && item.applicationName.length <= 120 && !/[\x00-\x1f\x7f]/.test(item.applicationName)) ||
         !date(item.occurredAt) || typeof item.receiptCount !== 'number' || !Number.isSafeInteger(item.receiptCount) || item.receiptCount < 1) return null;
     events.push({ id: item.id, action: item.action, clientId: item.clientId, applicationName: item.applicationName,
       occurredAt: item.occurredAt, receiptCount: item.receiptCount });
   }
-  if (new Set(events.map(event => event.id.toLowerCase())).size !== events.length) return null;
+  if (new Set(events.map(event => event.id)).size !== events.length ||
+      value.nextCursor !== null && (events.length !== 25 || value.nextCursor !== events.at(-1)!.id)) return null;
   return { events, nextCursor: value.nextCursor };
 }
 
@@ -37,12 +40,15 @@ export function accountSecurityEventsPath(after: unknown): string | null {
   return recordedSessionHandle(after) ? `/v1/account/security-events?after=${encodeURIComponent(after.toLowerCase())}` : null;
 }
 
-export function parseAccountSessions(value: unknown): AccountSessions | null {
-  if (!record(value) || value.contract !== accountSessionsContract || !Array.isArray(value.sessions) || value.sessions.length > 25 ||
+export function parseAccountSessions(value: unknown, after?: unknown): AccountSessions | null {
+  if ((after !== undefined && !recordedSessionHandle(after)) || !record(value) || value.contract !== accountSessionsContract ||
+      !Array.isArray(value.sessions) || value.sessions.length > 25 ||
       !(value.nextCursor === null || recordedSessionHandle(value.nextCursor))) return null;
   const sessions: RecordedAppSession[] = [];
+  let previous = typeof after === 'string' ? after.toLowerCase() : '';
   for (const item of value.sessions) {
-    if (!record(item) || !recordedSessionHandle(item.handle) || typeof item.clientId !== 'string' || !/^[a-z0-9_-]{1,80}$/.test(item.clientId) ||
+    if (!record(item) || !recordedSessionHandle(item.handle) || item.handle !== item.handle.toLowerCase() || item.handle <= previous ||
+        typeof item.clientId !== 'string' || !/^[a-z0-9_-]{1,80}$/.test(item.clientId) ||
         !(item.applicationName === null || typeof item.applicationName === 'string' && item.applicationName.length >= 2 && item.applicationName.length <= 120 &&
           !/[\x00-\x1f\x7f]/.test(item.applicationName)) || !date(item.createdAt) || !date(item.expiresAt) ||
         typeof item.receiptCount !== 'number' || !Number.isSafeInteger(item.receiptCount) || item.receiptCount < 1 ||
@@ -50,8 +56,11 @@ export function parseAccountSessions(value: unknown): AccountSessions | null {
     sessions.push({ handle: item.handle, clientId: item.clientId, applicationName: item.applicationName,
       createdAt: item.createdAt, expiresAt: item.expiresAt, receiptCount: item.receiptCount,
       expectedState: item.expectedState, currentBrowser: item.currentBrowser });
+    previous = item.handle;
   }
-  if (new Set(sessions.map(session => session.handle.toLowerCase())).size !== sessions.length) return null;
+  // A continuation must refer to the final row on the full page just inspected.
+  // Handle order follows the API's UUID keyset, including the requested anchor.
+  if (value.nextCursor !== null && (sessions.length !== 25 || value.nextCursor !== sessions.at(-1)!.handle)) return null;
   return { sessions, nextCursor: value.nextCursor };
 }
 
@@ -114,7 +123,7 @@ export async function handleAccountSessionEnd(request: Request, origin: string, 
     if (response.status === 401) return redirect(accountLoginHref('/security'), origin);
     if (response.status === 403) return error('Account unavailable', 403);
     const value = await response.json().catch(() => ({})) as { contract?: string; handle?: string; ended?: boolean; changed?: boolean; error?: string };
-    if (response.ok && value.contract === accountSessionsContract && value.handle === normalizedHandle && value.ended === true && typeof value.changed === 'boolean') {
+    if (response.status === 200 && value.contract === accountSessionsContract && value.handle === normalizedHandle && value.ended === true && typeof value.changed === 'boolean') {
       notice = value.changed ? 'ended' : 'unchanged';
     } else if (!response.ok && typeof value.error === 'string' && Object.hasOwn(accountSessionNotices, value.error)) notice = value.error;
   } catch { /* An uncertain reply does not establish that the action failed. */ }

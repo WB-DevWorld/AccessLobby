@@ -11,7 +11,7 @@ import { randomBytes } from 'node:crypto';
 import { createConnectProxy, parseOrigin } from './connect-proxy.mjs';
 import { loopbackHttpsGet } from './loopback-https.mjs';
 import { canonicalCapabilities, nginxProcessIdentity } from './runtime-assertions.mjs';
-import { errorCategory, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic } from './diagnostics.mjs';
+import { errorCategory, browserFailureEvidence, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic } from './diagnostics.mjs';
 
 test('unsafe origins, browser port substitution and unsafe target ports are refused', async () => {
   for (const value of ['http://iam.example.test', 'https://name:password@iam.example.test', 'https://iam.example.test/admin', 'https://iam.example.test?code=x', 'https://127.0.0.1', 'https://iam.example.test:80', 'https://iam.example.test:443']) assert.throws(() => parseOrigin(value));
@@ -111,6 +111,20 @@ test('failure evidence retains categories and never exception/log contents', () 
   assert.equal(JSON.stringify(categories).includes(secret), false);
   assert.equal(errorCategory({ code: 'ECONNREFUSED', message: secret }), 'econnrefused');
   assert.equal(errorCategory({ code: secret, category: secret, message: secret }), 'assertion_or_prerequisite_failed');
+});
+
+test('browser failures retain only fixed exception and network categories', () => {
+  const secret = 'PRIVATE_BROWSER_AUTH_URL_PASSWORD_DOM_CANARY';
+  const message = `page.goto: net::ERR_CERT_AUTHORITY_INVALID https://fixture.invalid/?code=${secret}\n${secret}`;
+  assert.deepEqual(browserFailureEvidence({ name: 'TimeoutError', message }),
+    { type: 'TimeoutError', networkCodes: ['ERR_CERT_AUTHORITY_INVALID'] });
+  assert.deepEqual(browserFailureEvidence({ name: secret, message: secret, stack: secret, url: secret }),
+    { type: 'unclassified', networkCodes: [] });
+  for (const value of [browserFailureEvidence({ name: 'ReferenceError', message }),
+    browserFailureEvidence({ message: 'net::ERR_TUNNEL_CONNECTION_FAILED ' + secret })]) {
+    const text = JSON.stringify(value);
+    for (const forbidden of [secret, 'https://', '?code=', 'fixture.invalid']) assert.equal(text.includes(forbidden), false);
+  }
 });
 
 test('exact Keycloak26.7.4 import mismatch retains a precise safe cause', () => {

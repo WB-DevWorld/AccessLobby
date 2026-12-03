@@ -41,6 +41,7 @@ final class TokenValidator {
 
 	public function authentication( array $id, array $access, string $client, string $nonce ): void {
 		if ( ! is_int( $id['exp'] ?? null ) || ! is_int( $access['exp'] ?? null ) ||
+			$id['exp'] <= time() || $access['exp'] <= time() ||
 			! is_string( $id['sub'] ?? null ) || '' === $id['sub'] || strlen( $id['sub'] ) > 512 ||
 			( $access['sub'] ?? null ) !== $id['sub'] || ( $access['azp'] ?? null ) !== $client ||
 			( isset( $id['azp'] ) && $id['azp'] !== $client ) ||

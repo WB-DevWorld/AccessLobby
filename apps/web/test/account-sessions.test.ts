@@ -35,6 +35,25 @@ test('recorded-session parsing accepts only bounded safe metadata and generates 
   for (const value of ['', null, [], 'https://foreign.invalid', '0 OR 1=1']) assert.equal(accountSessionsPath(value), null);
 });
 
+test('recorded-session continuation follows only a full inspected page after its requested anchor', () => {
+  const rows = Array.from({ length: 25 }, (_, index) => ({ ...row,
+    handle: `00000000-0000-4000-8000-${(index + 1).toString(16).padStart(12, '0')}` }));
+  const full = { ...payload, sessions: rows, nextCursor: rows.at(-1)!.handle };
+  assert.deepEqual(parseAccountSessions(full), { sessions: rows, nextCursor: full.nextCursor });
+  for (const value of [{ ...payload, sessions: [], nextCursor: handle }, { ...payload, nextCursor: handle },
+    { ...full, nextCursor: person }, { ...full, nextCursor: rows[0]!.handle },
+    { ...full, sessions: [...rows].reverse(), nextCursor: rows[0]!.handle }]) {
+    assert.equal(parseAccountSessions(value), null, 'An uninspected or repeated cursor must not become a navigation link');
+  }
+  const previous = rows[3]!.handle;
+  assert.equal(parseAccountSessions(full, previous), null, 'A response must not replay rows at or before the requested cursor');
+  const following = rows.slice(4);
+  assert.deepEqual(parseAccountSessions({ ...payload, sessions: following }, previous), { sessions: following, nextCursor: null });
+  assert.equal(parseAccountSessions(payload, 'not-an-id'), null);
+  const upper = { ...row, handle: 'abcdefab-abcd-4abc-8abc-abcdefabcdef'.toUpperCase() };
+  assert.equal(parseAccountSessions({ ...payload, sessions: [upper] }), null);
+});
+
 test('an ordinary signed-in person can end a confirmed own record without requesting a person or operator grant', async () => {
   let calls = 0;
   const response = await handleAccountSessionEnd(request(), origin, { getIdentity: async () => identity,
@@ -129,4 +148,28 @@ test('personal history models reject widened scope, invalid rows and non-opaque 
   assert.equal(accountSecurityEventsPath(undefined), '/v1/account/security-events');
   assert.equal(accountSecurityEventsPath(handle.toUpperCase()), `/v1/account/security-events?after=${handle}`);
   for (const after of [null, [], '', '123', 'https://foreign.invalid', '0 OR 1=1']) assert.equal(accountSecurityEventsPath(after), null);
+});
+
+test('session history continuation is the last inspected event and never repeats its requested anchor', () => {
+  const events = Array.from({ length: 25 }, (_, index) => ({ id: `00000000-0000-4000-8000-${(25 - index).toString(16).padStart(12, '0')}`,
+    action: 'app_session_ended', clientId: 'recorded-app', applicationName: 'Recorded app',
+    occurredAt: '2026-11-28T11:00:00.000Z', receiptCount: 1 }));
+  const full = { contract: accountSecurityEventsContract, events, nextCursor: events.at(-1)!.id };
+  assert.deepEqual(parseAccountSecurityHistory(full), { events, nextCursor: full.nextCursor });
+  for (const value of [{ ...full, events: [] }, { ...full, events: events.slice(0, 1) },
+    { ...full, nextCursor: person }, { ...full, nextCursor: events[0]!.id }]) {
+    assert.equal(parseAccountSecurityHistory(value), null, 'History must not accept a cursor outside the full page just inspected');
+  }
+  assert.equal(parseAccountSecurityHistory({ ...full, nextCursor: null }, events[3]!.id), null);
+  assert.deepEqual(parseAccountSecurityHistory({ ...full, events: events.slice(4), nextCursor: null }, events[3]!.id),
+    { events: events.slice(4), nextCursor: null });
+  assert.equal(parseAccountSecurityHistory(full, 'not-an-id'), null);
+});
+
+test('an accepted-but-incomplete recorded-session reply cannot claim that the session ended', async () => {
+  for (const status of [201, 202, 206]) {
+    const result = await handleAccountSessionEnd(request(), origin, { getIdentity: async () => identity,
+      api: async () => Response.json({ contract: accountSessionsContract, handle, ended: true, changed: true, receiptCount: 2 }, { status }) });
+    assert.equal(result.headers.get('location'), `${origin}/security?notice=unavailable`);
+  }
 });
