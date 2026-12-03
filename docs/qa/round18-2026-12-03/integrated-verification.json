@@ -8,7 +8,7 @@
     "examples/reference-consumer": "e2bcf5619c7996fdcc44cfef8953228c694944b0",
     "integrations/wordpress": "69f662f6b75ec1249099da63a7cdcd61bbe9dcc7",
     "infra/operations": "3910ce6ce4c45bcebc7eb8c17aeef9f699b41e46",
-    "infra/private-iam": "2c8f5cac47ceb12fecc1b2daca0c873d3775da30"
+    "infra/private-iam": "a210056e86e0a2aeb62494ddf30c0490c6b13ec4"
   },
   "implementationCommits": [
     "1d82a4d32602a64375ea99e0b2a47c1b09f2f2e8",
@@ -86,7 +86,8 @@
     "privateIam": {
       "pass": 79,
       "fail": 0,
-      "scope": "unchanged engine/custody/recovery guards; no live IAM"
+      "scope": "unchanged engine/custody/recovery guards; no live IAM",
+      "additionalNodeDiagnosticTestsPassed": 12
     },
     "experience": {
       "pwaUnitPass": 42,
@@ -137,13 +138,14 @@
     "typescript": "5.9.3",
     "jose": "6.2.12",
     "postgres": "17.11",
-    "chromium": "158.0.0",
+    "chromium": "158.0.8127.0",
     "declaredHostedPnpm": "11.19.0",
     "availableLocalPnpm": "11.25.0",
     "dependencyManifestsAndLockMatchPriorInstalledCache": true,
     "lockfileSha256": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff",
     "defaultBuild": "next build (Turbopack)",
-    "phpExecutableAvailable": false
+    "phpExecutableAvailable": false,
+    "chromiumPackageVersion": "158.0.0"
   },
   "retainedSetupLimits": [
     "Offline locked install failed missing @borewit/text-codec policy metadata; reused existing exact-lock installed dependency bytes without disabling policy.",
@@ -173,5 +175,24 @@
     "sortedPathAndFileHashSha256": "6d8119e3f446950e8126e810f2a6c7050909b057f8b527369c729b5052333606",
     "apiBuildAwaitedBeforeJoinedRun": true,
     "sourceComponentsUnchangedAcrossFinalBuildAndJoinedRun": true
+  },
+  "initialIntegratedSourceComponentTrees": {
+    "apps/api": "bc562a702e3a30e024cc312375cf1a284551f5f1",
+    "apps/web": "39a7283dfd8a439145272d085c6430462fe13a6c",
+    "examples/reference-consumer": "e2bcf5619c7996fdcc44cfef8953228c694944b0",
+    "integrations/wordpress": "69f662f6b75ec1249099da63a7cdcd61bbe9dcc7",
+    "infra/operations": "3910ce6ce4c45bcebc7eb8c17aeef9f699b41e46",
+    "infra/private-iam": "2c8f5cac47ceb12fecc1b2daca0c873d3775da30"
+  },
+  "diagnosticSuccessor": {
+    "firstHead": "f0db7d465d160a49aa315f62668c536b27e83953",
+    "firstHeadQualified": false,
+    "firstImageAudit": "NOT_RUN_AFTER_EARLIER_FAILURE",
+    "pointerCauseEstablished": false,
+    "privateConsoleCauseEstablished": false,
+    "allOriginalAssertionsAndTimeoutsPreserved": true,
+    "behavioralFixClaimed": false,
+    "freshExactHeadCiRequired": true,
+    "originalFailureRecord": "docs/qa/round18-2026-12-03/first-head-failures.json"
   }
 }

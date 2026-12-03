@@ -18,6 +18,13 @@ the exact final rejection stage and identity/admission counters. Local PHP is
 NOT RUN; all8 new cases are mandatory in the existing hosted8.3/8.4/8.5 matrix.
 Original product/setup failures and introduced PWA corrections retain scope.
 
+Initial hostedheadf0db7d4 failed native pointer confirmation on Chrome153 and
+private-IAM trusted-browser login. All10WordPress jobs and theme passed; the
+image audit was skipped after the earlier failure. Original failures remain
+unqualified. The successor adds precise bounded/redacted browser substages,
+without guessing a cause or weakening native/trust/login/timeout/cleanup gates.
+Local unchanged158 passing does not replace hosted acceptance. Fresh CI is required.
+
 New exact-head/main and same-source image/tool qualification are required.
 Changed source never inherits round17 artifact acceptance. No installation,
 IAM transition, native human recovery, approved mail, current-provider restore,

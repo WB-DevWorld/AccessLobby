@@ -6,6 +6,18 @@ all twelve planned areas; already correct behavior is verified without forced
 product changes. Six scoped source commits and an independent WordPress fixture
 correction are integrated without resetting prior worktrees.
 
+## Initial hosted failures and diagnostic successor
+
+Initial headf0db7d4 failed existing native pointer confirmation on hosted Chrome153
+and private-IAM trusted browser login. The [original failures](first-head-failures.json)
+remain unqualified; its image audit was skipped after the earlier failure. All
+ten WordPress jobs and the theme job passed within their scope. Local unchanged
+Chromium158 passed the pointer gate, which establishes neither its cause nor
+hosted acceptance. The successor adds [bounded pointer diagnostics](native-pointer-diagnostic.md)
+and [private-console substages](private-iam-console-diagnostics.md), retaining
+all trust, login, native-pointer, timeout and cleanup assertions. No behavioral
+correction is guessed. Fresh exact-head CI must provide the next actual result.
+
 | Lane | Evidence |
 |---|---|
 | Native authentication and own identity | [Signed JWT/JWKS and callback checks](auth.md) |

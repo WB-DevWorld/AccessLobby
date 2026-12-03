@@ -8,6 +8,20 @@ export function errorCategory(error) {
   return 'assertion_or_prerequisite_failed';
 }
 
+// Browser exception messages can contain an authenticated URL, selector state
+// or page text. Export only these fixed exception/network categories.
+export function browserFailureEvidence(error) {
+  const types = ['Error', 'TimeoutError', 'TargetClosedError', 'TypeError', 'ReferenceError',
+    'SyntaxError', 'RangeError', 'EvalError', 'URIError'];
+  const networkCodes = ['ERR_CERT_AUTHORITY_INVALID', 'ERR_CERT_COMMON_NAME_INVALID', 'ERR_CERT_DATE_INVALID',
+    'ERR_SSL_PROTOCOL_ERROR', 'ERR_CONNECTION_REFUSED', 'ERR_CONNECTION_RESET', 'ERR_CONNECTION_CLOSED',
+    'ERR_NAME_NOT_RESOLVED', 'ERR_TIMED_OUT', 'ERR_ABORTED', 'ERR_PROXY_CONNECTION_FAILED',
+    'ERR_TUNNEL_CONNECTION_FAILED'];
+  const message = typeof error?.message === 'string' ? error.message : '';
+  return { type: types.includes(error?.name) ? error.name : 'unclassified',
+    networkCodes: networkCodes.filter(code => message.includes(`net::${code}`)) };
+}
+
 export function logCategories(value) {
   return {
     ready: /Listening on:|Keycloak .* started|ready to accept connections|start worker processes/i.test(value),
