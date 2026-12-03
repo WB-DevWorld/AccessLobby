@@ -1,0 +1,51 @@
+{
+  "contract": "accesslobby.round17-independent-reviews.v1",
+  "auth": {
+    "reviewer": "round17_integrations",
+    "result": "SCOPED_CLEAR",
+    "independentFocusedTests": 18,
+    "nativeAuthorHttpProofReviewedNotRerun": 6
+  },
+  "consumer": {
+    "reviewer": "round17_auth",
+    "result": "SCOPED_CLEAR"
+  },
+  "pwa": {
+    "reviewer": "round17_auth",
+    "result": "SCOPED_CLEAR"
+  },
+  "accountsAndAdmin": {
+    "reviewer": "round17_experience",
+    "result": "SCOPED_CLEAR",
+    "suiteRerun": false
+  },
+  "grantCompletionProjection": {
+    "reviewer": "round17_experience",
+    "result": "SCOPED_CLEAR",
+    "interval": [
+      "2026-12-03T00:33:22Z",
+      "2026-12-03T00:33:57Z"
+    ]
+  },
+  "fixtureObserver": {
+    "reviewer": "round17_experience",
+    "result": "SCOPED_CLEAR",
+    "interval": [
+      "2026-12-03T00:40:10Z",
+      "2026-12-03T00:40:25Z"
+    ],
+    "originalAssertionsPreserved": true
+  },
+  "transportAndSharedClientFence": {
+    "reviewer": "round17_operations",
+    "result": "SCOPED_CLEAR",
+    "focusedPublicationTests": 47
+  },
+  "rootIntegration": {
+    "result": "SCOPED_CLEAR",
+    "allNineFrozenComponentTreesMatch": true,
+    "sourceAndTestsReviewedSeparatelyFromHostAcceptance": true
+  },
+  "liveChanges": false,
+  "productionAccepted": false
+}

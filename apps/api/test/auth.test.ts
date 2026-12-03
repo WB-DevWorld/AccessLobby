@@ -16,12 +16,14 @@ test('requires issuer, subject and allowlisted client', () => {
   ]) assert.throws(() => validateClaims(claim, settings));
 });
 
-test('only safe integer token issue times are exposed for lifecycle checks', () => {
+test('only safe current integer token issue times are accepted for lifecycle checks', () => {
   const base = { iss: settings.issuer, sub: 'subject', azp: 'poii', exp: expiresAt };
   assert.equal(validateClaims({ ...base, iat: 1795630000 }, settings).issuedAt, 1795630000);
-  for (const iat of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1, '1795630000']) {
-    assert.equal(validateClaims({ ...base, iat } as any, settings).issuedAt, undefined);
+  for (const iat of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1, '1795630000', null, Math.floor(Date.now() / 1000) + 60]) {
+    assert.throws(() => validateClaims({ ...base, iat } as any, settings));
   }
+  const withinTolerance = Math.floor(Date.now() / 1000) + 2;
+  assert.equal(validateClaims({ ...base, iat: withinTolerance }, settings).issuedAt, withinTolerance);
 });
 
 test('every validated bearer has a finite explicit integer expiry while legacy issue-time absence remains supported', () => {

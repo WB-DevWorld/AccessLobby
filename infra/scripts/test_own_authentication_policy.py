@@ -87,7 +87,7 @@ class OwnAuthenticationPolicyTests(unittest.TestCase):
             return result, calls
 
     def test_empty_realm_is_reconciled_then_both_inventories_are_rechecked(self):
-        result, calls = self.run_reconciliation(providers=" [ \n\t ] \n", storage="\n[]\n")
+        result, calls = self.run_reconciliation(providers=" [ \r\n\t ] \n", storage="\n[]\r\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([row["command"] for row in calls].count("update"), 1)
         self.assertEqual([row["path"] for row in calls].count("identity-provider/instances"), 2)
@@ -113,7 +113,7 @@ class OwnAuthenticationPolicyTests(unittest.TestCase):
         self.assertNotIn("update", [row["command"] for row in calls])
 
     def test_missing_malformed_or_unavailable_inventories_fail_closed(self):
-        for response in ["", "null", "{}", "[] []", "[", "ERROR", "[null]"]:
+        for response in ["", "null", "{}", "[] []", "[", "ERROR", "[null]", "[\v]", "[\f]", "\v[]", "[]\f"]:
             for key in ["providers", "storage"]:
                 with self.subTest(response=response, key=key):
                     result, calls = self.run_reconciliation(**{key: response})

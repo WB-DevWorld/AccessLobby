@@ -1,3 +1,4 @@
+import { lockOperatorClientAuthentication } from './operator-authentication.js';
 import type { Pool } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
@@ -33,7 +34,9 @@ export class OperatorAccessDirectoryStore {
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN');
-      if (!validId(personId) || actor.client !== 'accesslobby-web' || !actor.sid) return fail(403, 'operator_access_denied');
+      await db.query("SET LOCAL statement_timeout = '5000ms'");
+      if (!validId(personId) || !actor || actor.client !== 'accesslobby-web' || !actor.sid) return fail(403, 'operator_access_denied');
+      await lockOperatorClientAuthentication(db, actor);
       const person = await db.query<{ status: string; session_not_before: string }>(
         'SELECT status,session_not_before FROM persons WHERE id=$1 FOR SHARE', [personId]);
       const p = person.rows[0];

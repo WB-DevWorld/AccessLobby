@@ -85,6 +85,48 @@ class MonitorDeliveryAmbiguityTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), duplicate)
         self.assertEqual(OfflineSMTP.submitted, 1)
 
+    def test_unrecognized_existing_receipt_is_preserved_before_any_connection_or_resubmission(self):
+        self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted')
+        path = next((self.root / 'outbox').glob('*.json'))
+        accepted = self.receipt()
+        malformed = [None, False, 0, [], {},
+                     {key: value for key, value in accepted.items() if key != 'delivery'},
+                     {**accepted, 'delivery': 'smtp-accepted '},
+                     {**accepted, 'delivery': 'operator-result-unknown'},
+                     {**accepted, 'contract': 'different-contract'},
+                     {**accepted, 'task': 'external-monitor'},
+                     {**accepted, 'failures': []}]
+        for index, value in enumerate(malformed):
+            with self.subTest(case=index):
+                raw = json.dumps(value).encode()
+                path.write_bytes(raw)
+                with patch.object(monitor.smtplib, 'SMTP') as connection:
+                    with self.assertRaisesRegex(OpsError, '^alert_receipt_invalid$'):
+                        monitor.deliver_alert(self.config, self.event)
+                    connection.assert_not_called()
+                self.assertEqual(path.read_bytes(), raw)
+                self.assertEqual(OfflineSMTP.submitted, 1)
+
+    def test_pending_or_accepted_state_cannot_hide_contradictory_acceptance_evidence(self):
+        self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted')
+        path = next((self.root / 'outbox').glob('*.json'))
+        accepted = self.receipt()
+        malformed = [{**accepted, 'delivery': 'pending'},
+                     {**accepted, 'delivery': 'pending', 'smtpAcceptanceObserved': False},
+                     {**accepted, 'smtpAcceptanceObserved': False},
+                     {**accepted, 'smtpAcceptanceObserved': 1},
+                     {**accepted, 'smtpAcceptedAt': 'different-ack-time'}]
+        for index, value in enumerate(malformed):
+            with self.subTest(case=index):
+                raw = json.dumps(value).encode()
+                path.write_bytes(raw)
+                with patch.object(monitor.smtplib, 'SMTP') as connection:
+                    with self.assertRaisesRegex(OpsError, '^alert_acceptance_receipt_invalid$'):
+                        monitor.deliver_alert(self.config, self.event)
+                    connection.assert_not_called()
+                self.assertEqual(path.read_bytes(), raw)
+                self.assertEqual(OfflineSMTP.submitted, 1)
+
     def test_nonfinite_protected_receipt_json_is_refused_without_rewriting_evidence(self):
         self.assertEqual(monitor.deliver_alert(self.config, self.event), 'smtp-accepted')
         path = next((self.root / 'outbox').glob('*.json'))

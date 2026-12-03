@@ -1,4 +1,4 @@
-import { currentOperatorAuthentication } from './operator-authentication.js';
+import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { createHash } from 'node:crypto';
 import type { Pool } from 'pg';
@@ -63,6 +63,7 @@ export class SessionInspectionStore {
     try {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout = '5000ms'");
+      await lockOperatorClientAuthentication(db, auth);
       // Person-first deterministic locks match person controls/private role CLI.
       // issue() takes a person SHARE lock; new receipts wait until this commits.
       const people = await db.query<{ id: string; status: string }>(

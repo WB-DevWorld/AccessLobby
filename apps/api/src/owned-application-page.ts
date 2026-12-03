@@ -2,7 +2,7 @@ import type { Pool } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { ApplicationError } from './applications.js';
 import { validId } from './organizations.js';
-import { authenticateApplicationOwnerRead } from './application-owner-read.js';
+import { authenticateApplicationOwnerRead, lockApplicationOwnerReadClient } from './application-owner-read.js';
 
 export const ownedApplicationPageContract = 'accesslobby.owned-applications-page.v0.1' as const;
 export const ownedApplicationPageSize = 25;
@@ -40,6 +40,7 @@ export class OwnedApplicationPageStore {
     try {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout='5000ms'");
+      await lockApplicationOwnerReadClient(db, actor);
       await authenticateApplicationOwnerRead(db, owner, actor);
       if (query.after) {
         const anchor = (await db.query<{ id: string }>(`SELECT id FROM applications

@@ -9,6 +9,9 @@ final class ReconcilerBoundaryTest extends TestCase {
 			'clock_rewound', 'attempt_in_future', 'grace_89', 'grace_90', 'grace_91',
 			'expires_during_status', 'expires_during_failed_status', 'expires_during_final_write',
 			'clock_rewinds_during_status',
+			'status_missing_expiry', 'status_string_expiry', 'status_extends_expiry', 'status_expired',
+			'status_missing_interval', 'status_invalid_interval', 'status_boolean_interval',
+			'status_invalid_within_grace', 'status_shortens_expiry', 'status_shortens_interval',
 		) );
 	}
 

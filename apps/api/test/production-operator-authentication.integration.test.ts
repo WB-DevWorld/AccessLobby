@@ -15,6 +15,9 @@ import { ApplicationSuspensionStore } from '../src/application-suspension.js';
 import { SessionInspectionStore } from '../src/session-inspection.js';
 import { ActivationJobStore } from '../src/activation-jobs.js';
 import { PeerSessions } from '../src/peer-sessions.js';
+import { OperatorAccessDirectoryStore } from '../src/operator-access-directory.js';
+import { PersonRelationshipsStore } from '../src/person-relationships.js';
+import { suspendRegistry } from '../src/suspend-app.js';
 
 const ended = (error: unknown) => error instanceof OperatorError && error.status === 401 && error.code === 'session_ended';
 async function waitForBlock(pool: Pool, pid: number) {
@@ -242,4 +245,98 @@ test('legacy operator detail and session/job reads fence current browser authent
       for (const result of await Promise.all(pending)) assert(ended(result));
     } finally { await blocker.query('ROLLBACK'); blocker.release(); }
   } finally { await f.close(); }
+});
+
+async function registerWebClient(f: Awaited<ReturnType<typeof fixture>>) {
+  const id = randomUUID();
+  await f.pool.query(`INSERT INTO applications(id,client_id,name,owner_person_id,redirect_uri,logout_uri,
+    visibility,admission,status,trust_class,origin_challenge,origin_verified_at,activated_at)
+    VALUES($1,'accesslobby-web','First-party account client',$2,'https://web.fixture.invalid/callback',
+      'https://web.fixture.invalid/','hidden','authenticated_open','active','first_party','fixture-proof',now(),now())`,
+  [id, f.owner]);
+  return id;
+}
+
+test('every operator mutation refuses a suspended authenticating client before changing domain records', async () => {
+  const f = await fixture();
+  try {
+    const web = await registerWebClient(f);
+    await suspendRegistry(f.pool, web, 'round17-client-suspended');
+    const before = await f.snapshot();
+    for (const [name, mutate] of Object.entries(f.mutations)) await assert.rejects(mutate(f.auth), ended, name);
+    assert.deepEqual(await f.snapshot(), before);
+  } finally { await f.close(); }
+});
+
+test('operator private reads require the current stored client while missing-row legacy callers remain supported', async () => {
+  const f = await fixture();
+  try {
+    const operators = new OperatorStore(f.pool), directory = new OperatorAccessDirectoryStore(f.pool);
+    const relationships = new PersonRelationshipsStore(f.pool, operators);
+    const reads = [...f.reads,
+      (token: AuthenticatedSubject) => operators.access(f.actor, token),
+      (token: AuthenticatedSubject) => directory.list(f.actor, token),
+      (token: AuthenticatedSubject) => relationships.memberships(f.actor, f.target, {}, token),
+      (token: AuthenticatedSubject) => relationships.applications(f.actor, f.target, {}, token)];
+    // The HTTP signature/allowlist boundary already admitted legacy clients.
+    for (const read of reads) await read(f.auth);
+    const web = await registerWebClient(f);
+    for (const read of reads) await read(f.auth);
+    await suspendRegistry(f.pool, web, 'round17-client-read-suspended');
+    for (const read of reads) await assert.rejects(read(f.auth), ended);
+    await f.pool.query("UPDATE applications SET status='requested',trust_class='unreviewed' WHERE id=$1", [web]);
+    for (const read of reads) await assert.rejects(read(f.auth), ended);
+    // Trusted protected callers without an HTTP bearer retain their explicit role authority.
+    assert.equal((await operators.access(f.actor)).capabilities.read, true);
+  } finally { await f.close(); }
+});
+
+test('a registry suspension winning an actual client-row wait prevents all operator business writes', async () => {
+  const f = await fixture();
+  try {
+    const web = await registerWebClient(f);
+    for (const [name, mutate] of Object.entries(f.mutations)) {
+      const blocker = await f.pool.connect();
+      try {
+        await blocker.query('BEGIN');
+        const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+        await blocker.query("UPDATE applications SET status='suspended' WHERE id=$1", [web]);
+        const pending = mutate(f.auth).then(() => null, error => error as unknown);
+        await waitForBlock(f.pool, pid);
+        const waiting = (await f.pool.query('SELECT query FROM pg_stat_activity WHERE $1::int=ANY(pg_blocking_pids(pid))', [pid])).rows;
+        assert(waiting.some(row => /SELECT status,trust_class FROM applications WHERE client_id=\$1 FOR SHARE/.test(row.query)), name);
+        await blocker.query('COMMIT');
+        const before = await f.snapshot();
+        assert(ended(await pending), name);
+        assert.deepEqual(await f.snapshot(), before, name);
+      } finally { await blocker.query('ROLLBACK'); blocker.release(); }
+      await f.pool.query("UPDATE applications SET status='active' WHERE id=$1", [web]);
+    }
+  } finally { await f.close(); }
+});
+
+test('an authorized operator mutation fences client suspension until its audit and state commit together', async () => {
+  const f = await fixture(), auditBlocker = await f.pool.connect();
+  let pending: Promise<unknown> | undefined, suspended: Promise<unknown> | undefined;
+  try {
+    const web = await registerWebClient(f);
+    await auditBlocker.query('BEGIN');
+    const pid = (await auditBlocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await auditBlocker.query('LOCK TABLE operator_audit_events IN ACCESS EXCLUSIVE MODE');
+    pending = f.mutations.status(f.auth);
+    await waitForBlock(f.pool, pid);
+    const mutation = (await f.pool.query('SELECT pid,query FROM pg_stat_activity WHERE $1::int=ANY(pg_blocking_pids(pid))', [pid])).rows
+      .find(row => row.query.includes('INSERT INTO operator_audit_events'));
+    assert(mutation, 'business mutation reached its controlled audit wait');
+    suspended = suspendRegistry(f.pool, web, 'round17-client-serialized');
+    await waitForBlock(f.pool, mutation.pid);
+    await auditBlocker.query('COMMIT');
+    await pending; await suspended;
+    assert.equal((await f.pool.query('SELECT status FROM persons WHERE id=$1', [f.target])).rows[0].status, 'suspended');
+    assert.equal((await f.pool.query('SELECT status FROM applications WHERE id=$1', [web])).rows[0].status, 'suspended');
+    assert.equal((await f.pool.query("SELECT count(*)::int AS n FROM operator_audit_events WHERE target_id=$1 AND action='person.suspended'", [f.target])).rows[0].n, 1);
+  } finally {
+    await auditBlocker.query('ROLLBACK'); auditBlocker.release();
+    await Promise.allSettled([pending, suspended]); await f.close();
+  }
 });

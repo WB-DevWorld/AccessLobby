@@ -108,7 +108,8 @@ export async function exchange(code: string, verifier: string, nonce: string) {
       (identity.azp !== undefined && identity.azp !== client) ||
       typeof identity.sub !== 'string' || !identity.sub ||
       !Number.isSafeInteger(identity.exp) || identity.exp! <= 0 ||
-      !Number.isSafeInteger(identity.iat) || identity.iat! < 0 || identity.nonce !== nonce) {
+      !Number.isSafeInteger(identity.iat) || identity.iat! < 0 ||
+      identity.iat! > Math.floor(Date.now() / 1000) + 5 || identity.nonce !== nonce) {
     throw new Error('ID token claims rejected');
   }
   const { payload: access } = await jwtVerify(tokens.access_token, keys, {
@@ -117,6 +118,8 @@ export async function exchange(code: string, verifier: string, nonce: string) {
   });
   if (access.azp !== client || access.sub !== identity.sub ||
       !Number.isSafeInteger(access.exp) || access.exp! <= 0 ||
+      (access.iat !== undefined && (!Number.isSafeInteger(access.iat) || access.iat < 0 ||
+        access.iat > Math.floor(Date.now() / 1000) + 5)) ||
       ((identity.sid !== undefined || access.sid !== undefined) &&
         (typeof identity.sid !== 'string' || !identity.sid || access.sid !== identity.sid))) {
     throw new Error('Access token binding rejected');

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -158,6 +159,32 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def read_http_body(response, maximum, scope):
+    """A complete JSON/ZIP prefix is not a complete declared HTTP body."""
+    counts = {}
+    for name, _ in response.getheaders():
+        name = name.lower()
+        counts[name] = counts.get(name, 0) + 1
+    critical = {'content-length', 'transfer-encoding', 'content-encoding'}
+    scanner.require(not any(counts.get(name, 0) > 1 for name in critical), scope + '_response_headers_invalid')
+    declared = response.getheader('content-length')
+    transfer = response.getheader('transfer-encoding')
+    encoding = response.getheader('content-encoding')
+    scanner.require(encoding is None or encoding.lower() == 'identity', scope + '_response_encoding_refused')
+    scanner.require(transfer is None or transfer.lower() == 'chunked' and declared is None,
+                    scope + '_response_headers_invalid')
+    limit_reason = 'artifact_archive_too_large' if scope == 'artifact' else 'github_response_too_large'
+    scanner.require(declared is None or re.fullmatch(r'[0-9]{1,20}', declared) and int(declared) <= maximum,
+                    limit_reason)
+    try:
+        data = response.read(maximum + 1)
+    except http.client.HTTPException:
+        raise scanner.Refusal(scope + '_response_truncated') from None
+    scanner.require(len(data) <= maximum, limit_reason)
+    scanner.require(declared is None or len(data) == int(declared), scope + '_response_truncated')
+    return data
+
+
 def storage_url(value):
     try:
         scanner.require(isinstance(value, str) and len(value) <= 16_384, "artifact_storage_redirect_untrusted")
@@ -198,13 +225,12 @@ class GitHub:
         try:
             with self.opener.open(self._request(path), timeout=self.timeout()) as response:
                 scanner.require(response.status == 200, "github_read_failed")
-                data = response.read(2 * 1024 * 1024 + 1)
+                data = read_http_body(response, 2 * 1024 * 1024, 'github')
         except urllib.error.HTTPError as error:
             error.close()
             raise scanner.Refusal("github_read_failed") from None
         except (OSError, urllib.error.URLError):
             raise scanner.Refusal("github_read_failed") from None
-        scanner.require(len(data) <= 2 * 1024 * 1024, "github_response_too_large")
         return scanner.parse_json(data)
 
     def archive(self, artifact_id):
@@ -226,9 +252,7 @@ class GitHub:
             try:
                 with self.opener.open(request, timeout=self.timeout()) as response:
                     scanner.require(response.status == 200, "artifact_download_failed")
-                    value = response.read(MAX_ARCHIVE + 1)
-                    scanner.require(len(value) <= MAX_ARCHIVE, "artifact_archive_too_large")
-                    return value
+                    return read_http_body(response, MAX_ARCHIVE, 'artifact')
             except urllib.error.HTTPError as error:
                 try:
                     scanner.require(error.code in {301, 302, 303, 307, 308}, "artifact_download_failed")

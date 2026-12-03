@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
-import { cpSync, mkdirSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -16,6 +16,10 @@ const port = 4177;
 const origin = `http://127.0.0.1:${port}`;
 let server;
 let browser;
+const retainedAssets = [
+  { path: '/_next/static/chunks/round17-retained-a1b2c3.js', body: '/* owned previous-build JavaScript */' },
+  { path: '/_next/static/chunks/round17-retained-a1b2c3.css', body: '/* owned previous-build stylesheet */' },
+];
 
 // Match the Dockerfile's runtime filesystem when running the standalone build locally.
 mkdirSync(resolve(output, '.next'), { recursive: true });
@@ -52,6 +56,7 @@ async function stop(child) {
 }
 
 try {
+  for (const asset of retainedAssets) writeFileSync(resolve(output, '.next/static', asset.path.slice('/_next/static/'.length)), asset.body);
   server = await start('a'.repeat(40));
   browser = await chromium.launch({ executablePath: process.env.UI_BROWSER_EXECUTABLE || undefined });
   const context = await browser.newContext({ serviceWorkers: 'allow' });
@@ -66,6 +71,13 @@ try {
   assert.match(await workerResponse.text(), /const BUILD_ID = "a{40}"/);
   await page.goto(origin);
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 15000 });
+  for (const asset of retainedAssets) {
+    assert.equal(await page.evaluate(async path => (await fetch(path)).text(), asset.path), asset.body);
+    await page.waitForFunction(async ({ path, body }) => {
+      const cache = await caches.open('accesslobby-static-' + 'a'.repeat(40));
+      return (await (await cache.match(path))?.text()) === body;
+    }, asset);
+  }
 
   await page.goto(`${origin}/account`);
   assert.match((await page.request.get(`${origin}/account`)).headers()['cache-control'] ?? '', /no-store/);
@@ -87,6 +99,7 @@ try {
   await page.getByRole('heading', { name: 'Your identity. Your apps. One sign-in.', exact: true }).waitFor();
 
   await stop(server);
+  for (const asset of retainedAssets) rmSync(resolve(output, '.next/static', asset.path.slice('/_next/static/'.length)));
   server = await start('b'.repeat(40));
   await page.goto(`${origin}/account`);
   await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
@@ -154,9 +167,15 @@ try {
   await peer.getByText('Update ready', { exact: true }).waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(() => localStorage.getItem('accesslobby-theme')), 'dark');
   assert((await context.cookies()).some(cookie => cookie.name === 'pwa-smoke-state' && cookie.value === 'preserved' && cookie.httpOnly));
+  for (const asset of retainedAssets) {
+    assert.equal((await fetch(origin + asset.path)).status, 404, 'The new deployment no longer serves the previous asset');
+    assert.equal(await peer.evaluate(async path => (await fetch(path)).text(), asset.path), asset.body,
+      'The unchanged peer document can still load its exact old cached asset through the new worker');
+  }
   await priorPeerController.dispose();
-  console.log('PWA_BROWSER_SMOKE_PASS manifest worker offline protected-route update-A-to-B critical-peer dirty-forms unresponsive-peer retry peer-no-reload state-preserved');
+  console.log('PWA_BROWSER_SMOKE_PASS manifest worker offline protected-route update-A-to-B critical-peer dirty-forms unresponsive-peer retry peer-no-reload state-preserved retained-build-assets');
 } finally {
   await browser?.close();
   await stop(server);
+  for (const asset of retainedAssets) rmSync(resolve(output, '.next/static', asset.path.slice('/_next/static/'.length)), { force: true });
 }

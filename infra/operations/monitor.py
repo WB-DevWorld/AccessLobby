@@ -136,6 +136,22 @@ def _smtp_refusal_observed(error):
     return isinstance(error, smtplib.SMTPResponseException) and type(error.smtp_code) is int and 400 <= error.smtp_code <= 599
 
 
+def prior_alert_state(prior, event):
+    """A damaged existing receipt is uncertainty, never permission to submit."""
+    states = {'pending', 'smtp-accepted', 'smtp-acceptance-unconfirmed', 'smtp-acceptance-receipt-unconfirmed'}
+    if not isinstance(prior, dict) or not isinstance(prior.get('delivery'), str) or prior['delivery'] not in states or \
+            any(prior.get(key) != event.get(key) for key in ['contract', 'task', 'failures', 'environment', 'source']):
+        raise OpsError('alert_receipt_invalid')
+    state = prior['delivery']
+    if state == 'pending' and (prior.get('smtpAcceptanceObserved') is not False or
+                               any(key in prior for key in ['smtpAcceptedAt', 'deliveredAt'])):
+        raise OpsError('alert_acceptance_receipt_invalid')
+    if state == 'smtp-accepted' and (prior.get('smtpAcceptanceObserved') is not True or
+                                    prior.get('smtpAcceptedAt', prior.get('deliveredAt')) != prior.get('deliveredAt')):
+        raise OpsError('alert_acceptance_receipt_invalid')
+    return state
+
+
 @bounded(60)
 def deliver_alert(config, event):
     """Always preserve a protected event; no destination is invented."""
@@ -146,16 +162,18 @@ def deliver_alert(config, event):
     fingerprint = hashlib.sha256(json.dumps({'failures': event['failures'], 'task': event['task'], 'environment': config['environment'],
                                            'source': config['source'], 'route': route}, sort_keys=True).encode()).hexdigest()
     destination = outbox / (fingerprint + '.json')
-    prior = read_json(destination) if destination.exists() else None
-    if prior and prior.get('delivery') in {'smtp-acceptance-unconfirmed', 'smtp-acceptance-receipt-unconfirmed'}:
+    prior_exists = destination.exists()
+    prior = read_json(destination) if prior_exists else None
+    state = prior_alert_state(prior, event) if prior_exists else None
+    if state in {'smtp-acceptance-unconfirmed', 'smtp-acceptance-receipt-unconfirmed'}:
         # A retry could duplicate a delivered alert. Keep the private evidence
         # unchanged until the existing protected operator route resolves it.
-        code = 'alert_acceptance_receipt_unconfirmed' if prior['delivery'] == 'smtp-acceptance-receipt-unconfirmed' else 'alert_delivery_unconfirmed'
+        code = 'alert_acceptance_receipt_unconfirmed' if state == 'smtp-acceptance-receipt-unconfirmed' else 'alert_delivery_unconfirmed'
         raise OpsError(code)
     receipt = {**event, 'delivery': 'pending', 'observedAt': timestamp(), 'smtpAcceptanceObserved': False,
                'inboxDeliveryVerified': False, 'humanResponseVerified': False}
     age = None
-    if prior and prior.get('delivery') == 'smtp-accepted':
+    if state == 'smtp-accepted':
         try:
             delivered_at = prior['deliveredAt']
             if not isinstance(delivered_at, str):

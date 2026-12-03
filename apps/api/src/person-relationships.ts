@@ -1,3 +1,4 @@
+import { lockOperatorClientAuthentication } from './operator-authentication.js';
 import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
@@ -65,6 +66,7 @@ export class PersonRelationshipsStore {
     try {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout = '5000ms'");
+      await lockOperatorClientAuthentication(db, auth);
       // Match protected role changes: actor first, then grants, held through selection.
       const actor = await db.query<{ status: PersonStatus; session_not_before: string }>('SELECT status,session_not_before FROM persons WHERE id=$1 FOR SHARE', [actorId]);
       const grants = await db.query<{ role: string }>(`SELECT role FROM platform_operator_roles

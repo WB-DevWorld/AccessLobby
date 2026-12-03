@@ -1,0 +1,231 @@
+{
+  "contract": "accesslobby.round17-integrated-local-verification.v1",
+  "baseline": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+  "localImplementationCheckpoint": "e7c6d71c93b73c1d2b2c2d2edca5d7a59b496cd4",
+  "joinedRuntimeSourceFreeze": "4fde365e0b7c940dcdacc888dcf174f7fe7d4605",
+  "sourceComponentBindings": [
+    {
+      "path": "apps/api/src",
+      "gitTreeSha1": "cb797c7fbd7126de5f093bd9de19d5120c6d20cf",
+      "sameAsJoinedFreeze": true
+    },
+    {
+      "path": "apps/api/migrations",
+      "gitTreeSha1": "ce02303222e4334de9a45788b6268ea9df2f3cf6",
+      "sameAsJoinedFreeze": true
+    },
+    {
+      "path": "apps/web",
+      "gitTreeSha1": "6c4eed2167903ca171dd2539d6c62a3ae76d1b6c",
+      "sameAsJoinedFreeze": true
+    },
+    {
+      "path": "examples/reference-consumer",
+      "gitTreeSha1": "e85b740e8547ff078e24fc486130a7b6f7cb2d05",
+      "sameAsJoinedFreeze": true
+    },
+    {
+      "path": "integrations/wordpress",
+      "gitTreeSha1": "854980020392f67886039a125a12e9e73e96f546",
+      "sameAsJoinedFreeze": true
+    },
+    {
+      "path": "infra/operations",
+      "gitTreeSha1": "2f3765c14a9388278c7501fb52428f353c4c0929",
+      "sameAsJoinedFreeze": true
+    },
+    {
+      "path": "infra/private-iam",
+      "gitTreeSha1": "2c8f5cac47ceb12fecc1b2daca0c873d3775da30",
+      "sameAsJoinedFreeze": true
+    },
+    {
+      "path": "infra/keycloak",
+      "gitTreeSha1": "03db1be9e6d57567eb82267726de33a4988ac936",
+      "sameAsJoinedFreeze": true
+    },
+    {
+      "path": "infra/scripts",
+      "gitTreeSha1": "e00dac5a4ef49fa7fa8603fbf0d9cab43e13052e",
+      "sameAsJoinedFreeze": true
+    }
+  ],
+  "localRuntime": {
+    "node": "24.22.3",
+    "pnpm": "11.25.0",
+    "hostedPnpmRequired": "11.19.0",
+    "postgres": "17.11",
+    "chromium": "158",
+    "dependencyLockUnchanged": true
+  },
+  "suites": {
+    "api": {
+      "pass": 274,
+      "fail": 0,
+      "skip": 0,
+      "realPostgres": true
+    },
+    "web": {
+      "pass": 277,
+      "fail": 0,
+      "skip": 0
+    },
+    "consumer": {
+      "pass": 83,
+      "fail": 0,
+      "skip": 0
+    },
+    "infraPython": {
+      "pass": 235,
+      "fail": 0
+    },
+    "operationsPython": {
+      "pass": 137,
+      "fail": 0
+    },
+    "privateIamPython": {
+      "pass": 79,
+      "fail": 0
+    },
+    "nativePhpBoundaryAndCustody": {
+      "pass": 28,
+      "fail": 0,
+      "attribution": "independent integration lane"
+    },
+    "joinedApiNextPostgresChromium": {
+      "pass": 87,
+      "fail": 0,
+      "syntheticIssuer": true
+    },
+    "productionNextAuthHttp": {
+      "pass": 6,
+      "fail": 0
+    }
+  },
+  "originalIntegratedFailure": {
+    "apiPass": 266,
+    "apiFail": 1,
+    "webPass": 277,
+    "exactWaitingQueryRetained": false,
+    "nativeSnapshotRaceMechanismReproduced": true,
+    "diagnosticRerunBeforeObserverCorrectionPassed": true,
+    "finalObserverRequiresExactBackendAndUngrantedRelationAndExpectedQuery": true,
+    "runtimeSourceChangedByObserverRepair": false
+  },
+  "originalJoinedProof": {
+    "passed": true,
+    "checks": 87,
+    "finalBinaryQualification": false,
+    "reason": "API build overlapped setup; replaced by explicitly awaited-build run"
+  },
+  "originalLogs": [
+    {
+      "role": "initial workspace run; API observer prerequisite failed, web277passed",
+      "algorithm": "SHA-256",
+      "logContentDigest": "68c191ffc5b696eafd36aaad8f3100fe83336dc6872a52afd9a6192b259973e0",
+      "bytes": 78663,
+      "retainedOutsidePublicGit": true
+    },
+    {
+      "role": "final native PostgreSQL17.11 API274passed",
+      "algorithm": "SHA-256",
+      "logContentDigest": "d1bea78cd424a8ee83966133487fdc5f937e1d6e213c5f6a01a7d6859707ffa1",
+      "bytes": 31553,
+      "retainedOutsidePublicGit": true
+    },
+    {
+      "role": "consumer83passed",
+      "algorithm": "SHA-256",
+      "logContentDigest": "f3f2f0dc313caeef7893d0e8f57e23dcfef4421f05e9d373f6a295f3de438270",
+      "bytes": 8718,
+      "retainedOutsidePublicGit": true
+    },
+    {
+      "role": "final API/web TypeScript",
+      "algorithm": "SHA-256",
+      "logContentDigest": "e5172c4c82a8c516d68b38c8d23c3d7699d2450e6c66dbcf831cb11180edb26c",
+      "bytes": 169,
+      "retainedOutsidePublicGit": true
+    },
+    {
+      "role": "production Next/API build",
+      "algorithm": "SHA-256",
+      "logContentDigest": "d587bdf13a77970255a7fa957cb377aba2d7f7a3e65376161e2c1085bfa82e0a",
+      "bytes": 3295,
+      "retainedOutsidePublicGit": true
+    },
+    {
+      "role": "explicit awaited final compiled API build",
+      "algorithm": "SHA-256",
+      "logContentDigest": "29c5ee0f6b0b20dbb259b99d01276198c3d28190090706394608d4deda6d2c0b",
+      "bytes": 23,
+      "retainedOutsidePublicGit": true
+    },
+    {
+      "role": "final87 joined groups",
+      "algorithm": "SHA-256",
+      "logContentDigest": "a1e56a194b89dc9b466a95044f4fa7bcec916987c807373eb28461e1b99bff41",
+      "bytes": 10961,
+      "retainedOutsidePublicGit": true
+    },
+    {
+      "role": "final6 actual HTTP groups",
+      "algorithm": "SHA-256",
+      "logContentDigest": "80126f82a3091d1be35b90791e6782c1c30d64b1353f57349885dd759388b2cc",
+      "bytes": 535,
+      "retainedOutsidePublicGit": true
+    },
+    {
+      "role": "235 infrastructure tests",
+      "algorithm": "SHA-256",
+      "logContentDigest": "b5d27e11bc5696caf8f73074952d23b0f28ee370c94ccc3179d9511718488097",
+      "bytes": 713,
+      "retainedOutsidePublicGit": true
+    },
+    {
+      "role": "137 operations tests",
+      "algorithm": "SHA-256",
+      "logContentDigest": "7ccd5a90783c7bee4da3d57eecc0d0bcc6c72bcc85e3567367a540f171442ffc",
+      "bytes": 237,
+      "retainedOutsidePublicGit": true
+    },
+    {
+      "role": "79 privateIAM tests",
+      "algorithm": "SHA-256",
+      "logContentDigest": "7757920bae4c0e1f2dd34d6c83fbd8849dd9abba5daa334921cd1e055704e0bd",
+      "bytes": 178,
+      "retainedOutsidePublicGit": true
+    }
+  ],
+  "priorBaselineArchiveRecheck": [
+    {
+      "artifactId": 15659511224,
+      "archiveSha256": "f05e4aba08b236e3e5595d1b6105259f90903510830b5079629d63f4df9b811c",
+      "archiveBytes": 13875,
+      "passed": true,
+      "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+      "qualifiesRound17": false
+    },
+    {
+      "artifactId": 15658802880,
+      "archiveSha256": "ae01bec6bd49e60f138faf3e7ba6f9608b73a959e3f4729bfa04e92a2a2e94a5",
+      "archiveBytes": 1574,
+      "passed": true,
+      "source": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+      "qualifiesRound17": false
+    }
+  ],
+  "scope": {
+    "sourceLocalReady": true,
+    "newHostedCIQualified": false,
+    "newPublishedArtifactsQualified": false,
+    "installationSelected": false,
+    "liveIamQualifiedByLocalTests": false,
+    "hostChanged": false,
+    "mailSent": false,
+    "providerChanged": false,
+    "wordpressEstateChanged": false,
+    "physicalDeviceAccepted": false,
+    "productionReady": false
+  }
+}

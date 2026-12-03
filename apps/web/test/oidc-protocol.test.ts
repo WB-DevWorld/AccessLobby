@@ -90,6 +90,19 @@ test('web code exchange validates signed OIDC and bearer claims through real HTT
         (id: JWTPayload) => { id.iat = -1; },
       ]) { f.set(change); await assert.rejects(f.run()); }
     });
+    await t.test('signed issue times reject future or malformed values while preserving clock skew', async () => {
+      for (const change of [
+        (id: JWTPayload) => { id.iat = Math.floor(Date.now() / 1000) + 60; },
+        (id: JWTPayload) => { id.iat = id.exp! + 1; },
+      ]) { f.set(change); await assert.rejects(f.run()); }
+      for (const issuedAt of [Math.floor(Date.now() / 1000) + 60, -1, 'not-a-timestamp']) {
+        f.set(undefined, access => { access.iat = issuedAt as number; });
+        await assert.rejects(f.run());
+      }
+      f.set(id => { id.iat = Math.floor(Date.now() / 1000) + 2; },
+        access => { access.iat = Math.floor(Date.now() / 1000) + 2; });
+      assert.equal((await f.run()).expires_in, 300, 'the existing five-second verification tolerance is retained');
+    });
     await t.test('additional untrusted ID audiences and foreign authorized party reject', async () => {
       for (const change of [
         (id: JWTPayload) => { id.aud = [f.client, 'untrusted-peer']; id.azp = f.client; },

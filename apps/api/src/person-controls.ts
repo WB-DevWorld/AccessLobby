@@ -1,4 +1,4 @@
-import { currentOperatorAuthentication } from './operator-authentication.js';
+import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import type { AuthenticatedSubject } from './auth.js';
 import type { Pool, PoolClient } from 'pg';
 import { OperatorError, OperatorStore, operatorContract, validOperatorReference } from './operators.js';
@@ -50,6 +50,7 @@ export class PersonControlStore {
     try {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout = '5000ms'");
+      await lockOperatorClientAuthentication(db, auth);
       // Order person locks deterministically. The private role CLI locks its
       // target person first, so grants/revocations cannot race this protection.
       const people = await db.query<PersonRow>(`SELECT id,status,created_at,status_version,status_change_reference,status_changed_by

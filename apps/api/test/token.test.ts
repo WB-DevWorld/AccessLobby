@@ -22,10 +22,10 @@ test('cryptographic verification rejects wrong issuer, audience, expiry and sign
     const settings: Config = { databaseUrl: '', issuer: 'https://issuer.example/realms/test',
       audience: 'accesslobby-api', allowedClients: ['pilot'], port: 0, version: 'test', operatorMfaRequired: false };
     const verify = tokenVerifier(settings, `http://127.0.0.1:${address.port}/jwks`);
-    const sign = (claims: { issuer?: string; audience?: string; expiry?: number; key?: typeof privateKey } = {}) =>
+    const sign = (claims: { issuer?: string; audience?: string; expiry?: number; issuedAt?: number; key?: typeof privateKey } = {}) =>
       new SignJWT({ azp: 'pilot' }).setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
         .setIssuer(claims.issuer ?? settings.issuer).setSubject('subject')
-        .setAudience(claims.audience ?? settings.audience).setIssuedAt()
+        .setAudience(claims.audience ?? settings.audience).setIssuedAt(claims.issuedAt)
         .setExpirationTime(claims.expiry ?? '5m').sign(claims.key ?? privateKey);
     assert.equal((await verify(await sign())).subject, 'subject');
     const missingExpiry = await new SignJWT({ azp: 'pilot' }).setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
@@ -34,6 +34,11 @@ test('cryptographic verification rejects wrong issuer, audience, expiry and sign
     const legacyIssueTime = await new SignJWT({ azp: 'pilot' }).setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
       .setIssuer(settings.issuer).setSubject('subject').setAudience(settings.audience).setExpirationTime('5m').sign(privateKey);
     assert.equal((await verify(legacyIssueTime)).issuedAt, undefined);
+    const now = Math.floor(Date.now() / 1000);
+    await assert.rejects(verify(await sign({ issuedAt: now + 60 })),
+      'a signed future issue time must not predate and survive a later person-authentication cutoff');
+    assert.equal((await verify(await sign({ issuedAt: now + 2 }))).issuedAt, now + 2,
+      'the existing five-second issuer clock tolerance remains supported');
     for (const exp of [null, '1795630300', Number.MAX_SAFE_INTEGER + 1, Math.floor(Date.now() / 1000) + 60.5]) {
       const malformedExpiry = await new SignJWT({ azp: 'pilot', exp } as any).setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
         .setIssuer(settings.issuer).setSubject('subject').setAudience(settings.audience).setIssuedAt().sign(privateKey);

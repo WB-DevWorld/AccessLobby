@@ -6,22 +6,27 @@ import { AccountResolutionError, resolveAccountSession } from '@/lib/account-lan
 import { sealedLoginReturn } from '@/lib/auth-return';
 import { webSessionPayload } from '@/lib/session-receipt';
 export async function GET(request: NextRequest) {
-  // Next may dispatch automatic HEAD requests through GET. A metadata probe
-  // must neither exchange a one-time code nor replace existing browser state.
-  if (request.method !== 'GET') return new NextResponse(null, {
+  // Next may dispatch HEAD and background router/speculative requests through
+  // GET. Leave the one-time code and current cookies for document navigation.
+  if (request.method !== 'GET' || request.headers.get('rsc') === '1' || request.headers.get('next-router-prefetch') === '1' ||
+      ['purpose', 'sec-purpose'].some(name => (request.headers.get(name) ?? '').toLowerCase().split(/[;,\s]+/).includes('prefetch'))) return new NextResponse(null, {
     status: 204, headers: { 'cache-control': 'private, no-store, max-age=0' },
   });
   const jar = await cookies();
   const flow = jar.get(flowCookie())?.value;
-  const state = request.nextUrl.searchParams.get('state');
-  const code = request.nextUrl.searchParams.get('code');
+  const query = request.nextUrl.searchParams;
+  const state = query.get('state');
+  const code = query.get('code');
   // A failed callback may complete after another sign-in or challenge. It
   // grants no authority and must not delete those replaceable cookies.
   const failure = (error = 'login_failed') => {
     const response = NextResponse.redirect(new URL(`/?error=${error}`, origin()));
     return response;
   };
-  if (!flow || !state || !code || request.nextUrl.searchParams.has('error')) return failure();
+  // Do not consume a one-time code when different parsers could select
+  // different state/code values, including identical duplicated parameters.
+  if (!flow || !state || !code || query.getAll('state').length !== 1 ||
+      query.getAll('code').length !== 1 || query.has('error')) return failure();
   try {
     const pending = await unseal(flow);
     if (pending.state !== state || typeof pending.verifier !== 'string' || typeof pending.nonce !== 'string') return failure();

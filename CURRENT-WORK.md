@@ -1,3 +1,48 @@
+## Round17 — twelve major workflows integrated, successor qualification pending
+
+Continued from qualified main `b3e6ac1b03f130a8701e689464a87805925e5ffd` and
+canonical evidence `0d96fcc`. The B3 image-identity correction has actual-main
+CI, publication, five-image audit and owned-container inspection acceptance;
+its older pending heading below is historical. It does not qualify changed
+round17 application or helper bytes.
+
+The [twelve-area map](docs/production-readiness/round17-major-workflows.md) and
+[QA](docs/qa/round17-2026-12-03/README.md) record native callback/issue-time
+validation, own-auth inventory, transaction-level client fences for organization,
+invitation, owner and operator work, current grant-expiry presentation, fresh
+captured-session consumer linking, WordPress receipt deadlines, interrupted IAM
+recovery, uncertain alert/transport refusal and retained PWA asset delivery.
+Existing session/history and accessible native/responsive controls verify.
+Five prior completed unpublished source patches are preserved, independently
+reviewed and integrated; original worktrees/history remain intact.
+
+Final local checks pass274 API/277 web/83 consumer cases;235 infrastructure,
+137 operations and79 private-IAM Python cases;28 native PHP boundary/custody
+cases;87 joined PostgreSQL17.11/compiled API/production Next/Chromium groups
+and6 signed-loopback authentication HTTP groups. Builds/typechecks pass.
+Native PWA/25 experience/6 account browser groups preserve their scoped proof.
+Independent reviews are clear. Original aggregate observer failure, introduced
+403-precedence regressions and earlier build-binding limit remain retained;
+the observer now requires exact backend, ungranted relation and query phase,
+and the final joined proof follows an explicitly awaited build. Runtime source
+and compiled bytes were held stable; local fixtures do not qualify the live IAM.
+New exact-head/main CI and same-source publication remain required.
+
+[Cursor13](docs/production-readiness/cursor-agent-13-round17-2026-12-03.md)
+continues serialized protected work using the already working private SSH agent.
+Attributed local3bc6f89/77fa remain preserved; latest reported API/web8f63578,
+engine26.7.4 and accepted activation9057 remain dated protected observations.
+Do not repeat historical denied public-principal attempts. Current candidate
+26.8.2 helper compatibility, actual consumer callback, signed-in administration,
+human recovery, current-provider restore, approved monitoring test, WordPress
+estate and installed-device acceptance remain open. The canonical shared clock
+is continued on the evidence branch; parallel overlap is charged once.
+
+No dependency, migration, runtime pin, live account, grant, IAM/SMTP policy,
+WordPress estate, provider, schedule or device changed. No message was sent.
+Installation is not selected and production remainsNO_GO. Earlier dated entries
+below retain their historical scope.
+
 ## Resolved image identity correction — new exact-source qualification pending
 
 F5 main f5c86cfbea3b36bca16be7e75dd076d540cfe9cb passed actual-main CI46957700440

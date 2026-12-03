@@ -20,13 +20,29 @@ const envelope = (key: 'members' | 'invitations' | 'events', rows: unknown[], ne
 
 test('organization inspection parses only stored metadata and rejects invented statuses and malformed counts', () => {
   assert.deepEqual(parseOrganizationInspection({ contract: adminContract, organization: { ...organization,
-    legalVerification: true, profileEmail: 'private@example.test', providerSubject: 'private-subject' } }), organization);
+    legalVerification: true, profileEmail: 'private@example.test', providerSubject: 'private-subject' } }, id), organization);
   for (const replacement of [{ id: '../other' }, { createdByPersonId: 'not-uuid' }, { status: 'legally_verified' }, { activeMemberCount: -1 },
     { activeOwnerCount: 3 }, { activeMemberCount: 5 }, { totalMembershipCount: 1.2 }, { totalInvitationCount: Number.MAX_SAFE_INTEGER + 1 },
     { createdAt: '2026-02-31T03:04:05.000Z' }, { name: 'bad\nname' }, { name: 'x'.repeat(121) }]) {
-    assert.equal(parseOrganizationInspection({ contract: adminContract, organization: { ...organization, ...replacement } }), null);
+    assert.equal(parseOrganizationInspection({ contract: adminContract, organization: { ...organization, ...replacement } }, id), null);
   }
-  assert.equal(parseOrganizationInspection({ contract: 'another-contract', organization }), null);
+  assert.equal(parseOrganizationInspection({ contract: 'another-contract', organization }, id), null);
+});
+
+test('organization detail and its transport bind stored facts to the requested organization', async () => {
+  const value = { contract: adminContract, organization };
+  assert.deepEqual(parseOrganizationInspection(value, id.toUpperCase()), organization);
+  for (const target of [other, undefined, null, [id], '../organizations']) assert.equal(parseOrganizationInspection(value, target), null);
+  const alphabetic = '31111111-abcd-4000-8000-000000000001';
+  const canonical = { ...value, organization: { ...organization, id: alphabetic } };
+  assert.deepEqual(parseOrganizationInspection(canonical, alphabetic.toUpperCase()), canonical.organization);
+  assert.equal(parseOrganizationInspection({ ...value, organization: { ...organization, id: alphabetic.toUpperCase() } }, alphabetic), null);
+  const paths: string[] = [];
+  const result = await loadOrganizationInspection(id, 'detail', undefined, value => parseOrganizationInspection(value, id), async path => {
+    paths.push(path); return Response.json({ contract: adminContract, organization: { ...organization, id: other } });
+  });
+  assert.deepEqual(paths, [`/v1/admin/organizations/${id}`]);
+  assert.deepEqual(result, { state: 'unavailable' });
 });
 
 test('member inspection preserves separate status facts without exposing extra identity claims', () => {
@@ -92,7 +108,7 @@ test('native inspection links stay on fixed console paths and reject malformed, 
 
 test('inspection transport distinguishes unknown records, access loss and unavailable data without reflecting errors', async () => {
   const paths: string[] = [];
-  const loaded = await loadOrganizationInspection(id, 'detail', undefined, parseOrganizationInspection, async path => {
+  const loaded = await loadOrganizationInspection(id, 'detail', undefined, value => parseOrganizationInspection(value, id), async path => {
     paths.push(path); return Response.json({ contract: adminContract, organization });
   });
   assert.deepEqual(loaded, { state: 'ready', data: organization });
@@ -101,9 +117,9 @@ test('inspection transport distinguishes unknown records, access loss and unavai
     assert.deepEqual(await loadOrganizationInspection(id, 'members', undefined, value => parseOrganizationMembers(value, id),
       async () => Response.json({ error: 'secret-not-to-reflect' }, { status: code })), { state });
   }
-  assert.deepEqual(await loadOrganizationInspection(id, 'detail', undefined, parseOrganizationInspection,
+  assert.deepEqual(await loadOrganizationInspection(id, 'detail', undefined, value => parseOrganizationInspection(value, id),
     async () => Response.json({ contract: 'invalid', organization })), { state: 'unavailable' });
-  assert.deepEqual(await loadOrganizationInspection(id, 'detail', undefined, parseOrganizationInspection,
+  assert.deepEqual(await loadOrganizationInspection(id, 'detail', undefined, value => parseOrganizationInspection(value, id),
     async () => { throw new Error('private transport details'); }), { state: 'unavailable' });
   let calls = 0;
   for (const [org, section, after] of [['../audit', 'detail', undefined], [id, 'members', [personId]], [id, 'events', '0'], [id, 'detail', personId]] as const) {

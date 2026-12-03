@@ -6,6 +6,7 @@ import { OrganizationError, OrganizationStore } from '../src/organizations.js';
 import { InvitationLinksStore } from '../src/invitation-links.js';
 import type { AuthenticatedSubject } from '../src/auth.js';
 import { ApplicationError, ApplicationStore } from '../src/applications.js';
+import type { Pool } from 'pg';
 
 const denied = (status: number, code: string) => (error: unknown) => error instanceof OrganizationError && error.status === status && error.code === code;
 async function fixture() {
@@ -23,14 +24,162 @@ async function fixture() {
     VALUES($1,$2,'administrator','active'),($1,$3,'member','active')`, [organization.id, people.admin, people.member]);
   return { ...db, people, actors, store, links, organization };
 }
-async function blockedOn(pool: Awaited<ReturnType<typeof fixture>>['pool'], pid: number) {
+function observedStore(pool: Pool) {
+  let reportBackend!: (pid: number) => void;
+  const backend = new Promise<number>(resolve => { reportBackend = resolve; });
+  const store = new OrganizationStore({ connect: async () => {
+    const db = await pool.connect();
+    try { reportBackend((await db.query('SELECT pg_backend_pid() AS pid')).rows[0].pid); return db; }
+    catch (error) { db.release(); throw error; }
+  } } as Pool);
+  return { store, backend };
+}
+
+async function blockedOn(pool: Awaited<ReturnType<typeof fixture>>['pool'], pid: number, expectedQuery?: string,
+  waiter?: { pid: number; relation?: string }) {
+  let lastQueries: string[] = [];
   for (let i = 0; i < 200; i++) {
-    const result = await pool.query<{ query: string }>('SELECT query FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))', [pid]);
-    if (result.rows.length) return result.rows.map(row => row.query);
+    const result = await pool.query<{ query: string }>(`SELECT a.query FROM pg_stat_activity a
+      WHERE a.wait_event_type='Lock' AND $1=ANY(pg_blocking_pids(a.pid))
+        AND ($2::int IS NULL OR a.pid=$2)
+        AND ($3::regclass IS NULL OR EXISTS(SELECT 1 FROM pg_locks l WHERE l.pid=a.pid
+          AND l.locktype='relation' AND l.relation=$3::regclass AND NOT l.granted))`,
+    [pid, waiter?.pid ?? null, waiter?.relation ?? null]);
+    lastQueries = result.rows.map(row => row.query);
+    // Activity query text is snapshotted, whereas blocking and wait state are
+    // current. Advance to the expected phase before changing the owned SID;
+    // an earlier statement must not satisfy this completion prerequisite.
+    if (lastQueries.length && (expectedQuery === undefined || lastQueries.some(query => query.includes(expectedQuery)))) return lastQueries;
     await new Promise(resolve => setTimeout(resolve, 10));
   }
-  throw new Error('Expected an actual PostgreSQL organization lock wait');
+  throw new Error('Expected an actual PostgreSQL organization lock wait: ' + JSON.stringify({ expectedQuery, lastQueries }));
 }
+
+test('lock observation waits for its expected phase when native activity query text is snapshotted', async () => {
+  const f = await fixture(), blocker = await f.pool.connect(), reader = await f.pool.connect(), observer = await f.pool.connect();
+  let pending: Promise<unknown> | undefined;
+  try {
+    await blocker.query('BEGIN');
+    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('LOCK TABLE organization_invitations IN ACCESS EXCLUSIVE MODE');
+    const readerPid = (await reader.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    const precedingQuery = 'SELECT 1 AS preceding_native_query';
+    await reader.query(precedingQuery);
+    await observer.query('BEGIN');
+    assert.equal((await observer.query('SELECT query FROM pg_stat_activity WHERE pid=$1', [readerPid])).rows[0].query, precedingQuery);
+    pending = reader.query('SELECT id FROM organization_invitations');
+    let actualWait = false;
+    for (let i = 0; i < 200; i++) {
+      actualWait = !!(await f.pool.query(`SELECT 1 FROM pg_locks WHERE pid=$1
+        AND relation='organization_invitations'::regclass AND NOT granted`, [readerPid])).rowCount;
+      if (actualWait) break;
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.equal(actualWait, true, 'The owned reader must actually wait on the intended relation');
+    const mixed = await observer.query('SELECT query FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))', [pid]);
+    assert.deepEqual(mixed.rows, [{ query: precedingQuery }], 'Current blocking data can coexist with earlier activity query text');
+    let polls = 0;
+    const execute = observer.query.bind(observer) as (...args: any[]) => Promise<any>;
+    const observedPool = { query: async (...args: any[]) => {
+      const result = await execute(...args);
+      if (++polls === 1) {
+        assert.deepEqual(result.rows, [{ query: precedingQuery }]);
+        // Normal pool polls end their statement snapshot automatically. This
+        // native control holds one explicitly and releases it after poll one.
+        await observer.query('SELECT pg_stat_clear_snapshot()');
+      }
+      return result;
+    } } as Pool;
+    const queries = await blockedOn(observedPool, pid, 'organization_invitations', { pid: readerPid, relation: 'organization_invitations' });
+    assert(queries.some(query => query.includes('organization_invitations')));
+    assert.equal(polls, 2, 'A stale query phase must not be accepted as the target SELECT wait');
+  } finally {
+    await blocker.query('ROLLBACK'); await observer.query('ROLLBACK'); await pending;
+    blocker.release(); reader.release(); observer.release(); await f.close();
+  }
+});
+
+test('organization mutations cannot commit after the verified client becomes unavailable before their transaction', async () => {
+  for (const operation of ['create', 'invite', 'revoke', 'respond', 'role', 'remove', 'leave'] as const) {
+    const f = await fixture(), blocker = await f.pool.connect();
+    let pending: Promise<PromiseSettledResult<unknown>[]> | undefined;
+    try {
+      const invitation = operation === 'revoke' || operation === 'respond'
+        ? await f.store.invite(f.people.owner!, f.organization.id, f.people.newcomer, 'member', f.actors.owner) : null;
+      await f.pool.query(`INSERT INTO applications(id,client_id,name,owner_person_id,redirect_uri,logout_uri,visibility,
+        admission,status,trust_class,activated_at,origin_challenge,origin_verified_at)
+        VALUES($1,'accesslobby-web','Owned client-state fixture',$2,'https://client-state.example.test/callback',
+          'https://client-state.example.test/','hidden','authenticated_open','active','first_party',now(),'owned-proof',now())`,
+      [randomUUID(), f.people.owner]);
+      const snapshot = async () => Promise.all(['organizations', 'organization_memberships', 'organization_invitations', 'organization_events']
+        .map(async table => (await f.pool.query(`SELECT * FROM ${table} ORDER BY ${table === 'organization_memberships' ? 'organization_id,person_id' : 'id'}`)).rows));
+      const before = await snapshot();
+      const name = operation === 'respond' ? 'newcomer' : operation === 'leave' ? 'member' : 'owner';
+      const person = f.people[name]!, actor = f.actors[name]!;
+      await blocker.query('BEGIN');
+      const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+      // Model invalidation after the HTTP token/identity preflight. Both the old
+      // organization/person path and the new client fence must really queue.
+      await blocker.query("UPDATE applications SET status='suspended' WHERE client_id='accesslobby-web'");
+      await blocker.query('SELECT id FROM organizations WHERE id=$1 FOR UPDATE', [f.organization.id]);
+      await blocker.query('SELECT id FROM persons WHERE id=$1 FOR UPDATE', [person]);
+      const work = operation === 'create' ? f.store.create(person, 'Client-invalidation fixture', actor) :
+        operation === 'invite' ? f.store.invite(person, f.organization.id, f.people.newcomer, 'member', actor) :
+        operation === 'revoke' ? f.store.revoke(person, f.organization.id, invitation!.id, actor) :
+        operation === 'respond' ? f.store.respond(person, invitation!.id, true, actor) :
+        operation === 'role' ? f.store.changeRole(person, f.organization.id, f.people.member!, 'administrator', actor) :
+        f.store.leaveOrRemove(person, f.organization.id, f.people.member!, actor);
+      pending = Promise.allSettled([work]);
+      await blockedOn(f.pool, pid);
+      await blocker.query('COMMIT');
+      const result = (await pending)[0]!;
+      assert.equal(result.status, 'rejected', `${operation} must not commit with an unavailable client`);
+      if (result.status === 'rejected') assert(denied(401, 'session_ended')(result.reason), operation);
+      assert.deepEqual(await snapshot(), before, `${operation} must leave organization state and events unchanged`);
+    } finally { await blocker.query('ROLLBACK'); blocker.release(); await pending; await f.close(); }
+  }
+});
+
+test('a valid organization transaction holds its client fence until the event and mutation commit', async () => {
+  const f = await fixture(), blocker = await f.pool.connect(), invalidator = await f.pool.connect();
+  let pending: Promise<unknown> | undefined, invalidation: Promise<unknown> | undefined;
+  try {
+    await f.pool.query(`INSERT INTO applications(id,client_id,name,owner_person_id,redirect_uri,logout_uri,visibility,
+      admission,status,trust_class,activated_at,origin_challenge,origin_verified_at)
+      VALUES($1,'accesslobby-web','Owned serialized client fixture',$2,'https://serialized-client.example.test/callback',
+        'https://serialized-client.example.test/','hidden','authenticated_open','active','first_party',now(),'owned-proof',now())`,
+    [randomUUID(), f.people.owner]);
+    await blocker.query('BEGIN');
+    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('LOCK TABLE organization_events IN ACCESS EXCLUSIVE MODE');
+    const observed = observedStore(f.pool);
+    pending = observed.store.invite(f.people.owner!, f.organization.id, f.people.newcomer, 'member', f.actors.owner);
+    assert((await blockedOn(f.pool, pid, 'INSERT INTO organization_events',
+      { pid: await observed.backend, relation: 'organization_events' })).some(query => query.includes('INSERT INTO organization_events')));
+    const invalidatorPid = (await invalidator.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    let invalidationFinished = false;
+    invalidation = invalidator.query("UPDATE applications SET status='suspended' WHERE client_id='accesslobby-web'")
+      .then(value => { invalidationFinished = true; return value; });
+    let clientWaiting = false;
+    for (let i = 0; i < 200 && !invalidationFinished; i++) {
+      clientWaiting = !!(await f.pool.query(`SELECT 1 FROM pg_stat_activity WHERE wait_event_type='Lock'
+        AND cardinality(pg_blocking_pids(pid))>0 AND pid=$1`, [invalidatorPid])).rowCount;
+      if (clientWaiting) break;
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.equal(clientWaiting, true, 'Client invalidation must wait for the already-authorized organization commit');
+    assert.equal(invalidationFinished, false);
+    await blocker.query('COMMIT');
+    const invitation = await pending as { id: string };
+    await invalidation;
+    assert.equal((await f.pool.query('SELECT status FROM organization_invitations WHERE id=$1', [invitation.id])).rows[0].status, 'pending');
+    assert.equal((await f.pool.query("SELECT count(*)::int AS n FROM organization_events WHERE action='invitation.created'")).rows[0].n, 1);
+    await assert.rejects(f.store.list(f.people.owner!, f.actors.owner), denied(401, 'session_ended'));
+  } finally {
+    await blocker.query('ROLLBACK'); blocker.release();
+    await pending; await invalidation; invalidator.release(); await f.close();
+  }
+});
 
 test('organization writes queued behind their organization lock cannot use authentication from before a resumed account cutoff', async () => {
   const f = await fixture(), blocker = await f.pool.connect(); try {
@@ -112,13 +261,15 @@ test('all organization writes roll back when their verified SID ends during an a
       await blocker.query('BEGIN'); const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
       await blocker.query('LOCK TABLE organization_events IN ACCESS EXCLUSIVE MODE');
       const name = operation === 'leave' ? 'member' : 'owner', actor = f.actors[name]!;
-      const work = operation === 'create' ? f.store.create(f.people.owner!, 'SID-ending organization', actor) :
-        operation === 'invite' ? f.store.invite(f.people.owner!, f.organization.id, f.people.newcomer, 'member', actor) :
-        operation === 'revoke' ? f.store.revoke(f.people.owner!, f.organization.id, invitation!.id, actor) :
-        operation === 'role' ? f.store.changeRole(f.people.owner!, f.organization.id, f.people.member!, 'administrator', actor) :
-        f.store.leaveOrRemove(f.people[name]!, f.organization.id, f.people.member!, actor);
+      const observed = observedStore(f.pool), store = observed.store;
+      const work = operation === 'create' ? store.create(f.people.owner!, 'SID-ending organization', actor) :
+        operation === 'invite' ? store.invite(f.people.owner!, f.organization.id, f.people.newcomer, 'member', actor) :
+        operation === 'revoke' ? store.revoke(f.people.owner!, f.organization.id, invitation!.id, actor) :
+        operation === 'role' ? store.changeRole(f.people.owner!, f.organization.id, f.people.member!, 'administrator', actor) :
+        store.leaveOrRemove(f.people[name]!, f.organization.id, f.people.member!, actor);
       const queued = Promise.allSettled([work]);
-      assert((await blockedOn(f.pool, pid)).some(query => query.includes('INSERT INTO organization_events')), operation);
+      assert((await blockedOn(f.pool, pid, 'INSERT INTO organization_events',
+        { pid: await observed.backend, relation: 'organization_events' })).some(query => query.includes('INSERT INTO organization_events')), operation);
       await f.pool.query("INSERT INTO revoked_oidc_sessions(issuer,sid,expires_at) VALUES($1,$2,clock_timestamp()+interval '1 hour')", [actor.issuer, actor.sid]);
       await blocker.query('COMMIT');
       const result = (await queued)[0]!; assert.equal(result.status, 'rejected', operation);
@@ -135,9 +286,11 @@ test('contexts, roster detail and approved peer membership reads reject a SID en
       await blocker.query('BEGIN'); const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
       await blocker.query(`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`);
       const auth = { ...f.actors.owner!, client: operation === 'peer' ? 'approved-peer' : 'accesslobby-web' };
-      const queued = Promise.allSettled([operation === 'contexts' ? f.store.list(f.people.owner!, auth) :
-        operation === 'detail' ? f.store.detail(f.people.owner!, f.organization.id, auth) : f.store.activeMemberships(f.people.owner!, auth)]);
-      assert((await blockedOn(f.pool, pid)).some(query => query.includes(table)));
+      const observed = observedStore(f.pool), store = observed.store;
+      const queued = Promise.allSettled([operation === 'contexts' ? store.list(f.people.owner!, auth) :
+        operation === 'detail' ? store.detail(f.people.owner!, f.organization.id, auth) : store.activeMemberships(f.people.owner!, auth)]);
+      const waitingQueries = await blockedOn(f.pool, pid, table, { pid: await observed.backend, relation: table });
+      assert(waitingQueries.some(query => query.includes(table)), JSON.stringify({ operation, table, waitingQueries }));
       await f.pool.query("INSERT INTO revoked_oidc_sessions(issuer,sid,expires_at) VALUES($1,$2,clock_timestamp()+interval '1 hour')", [auth.issuer, auth.sid]);
       await blocker.query('COMMIT');
       const result = (await queued)[0]!; assert.equal(result.status, 'rejected', operation);
@@ -160,7 +313,9 @@ test('organization authority checks target status under sorted person locks, cur
     const result = (await queued)[0]!; assert.equal(result.status, 'rejected'); if (result.status === 'rejected') assert(denied(404, 'person_not_found')(result.reason));
     await blocker.query('BEGIN'); await blocker.query('LOCK TABLE organization_invitations IN ACCESS EXCLUSIVE MODE');
     const expiring = { ...f.actors.owner!, expiresAt: Math.floor(Date.now() / 1000) + 1 };
-    const expired = Promise.allSettled([f.store.list(f.people.owner!, expiring)]); await blockedOn(f.pool, pid);
+    const observed = observedStore(f.pool);
+    const expired = Promise.allSettled([observed.store.list(f.people.owner!, expiring)]);
+    await blockedOn(f.pool, pid, 'organization_invitations', { pid: await observed.backend, relation: 'organization_invitations' });
     await new Promise(resolve => setTimeout(resolve, Math.max(0, expiring.expiresAt * 1000 - Date.now()) + 30));
     await blocker.query('COMMIT');
     const deadline = (await expired)[0]!; assert.equal(deadline.status, 'rejected'); if (deadline.status === 'rejected') assert(denied(401, 'session_ended')(deadline.reason));
@@ -176,7 +331,7 @@ test('organization person locking does not invert a concurrent sorted status tra
     const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
     await blocker.query('SELECT id FROM persons WHERE id=$1 FOR UPDATE', [target]);
     const queued = Promise.allSettled([f.store.invite(actor, org.id, target, 'member', f.actors[actorName])]);
-    assert((await blockedOn(f.pool, pid)).some(query => query.includes('ORDER BY id FOR SHARE')));
+    assert((await blockedOn(f.pool, pid, 'ORDER BY id FOR SHARE')).some(query => query.includes('ORDER BY id FOR SHARE')));
     // The organization transaction must be waiting on the lower target before
     // locking its higher actor. The status transaction can therefore finish.
     await blocker.query('SELECT id FROM persons WHERE id=$1 FOR UPDATE', [actor]);

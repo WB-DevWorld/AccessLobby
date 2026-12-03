@@ -1,4 +1,4 @@
-import { currentOperatorAuthentication } from './operator-authentication.js';
+import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { createHash } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
@@ -71,6 +71,7 @@ export class ApplicationLaunchStore {
     try {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout = '5000ms'");
+      await lockOperatorClientAuthentication(db, auth);
       // Application-first matches lifecycle/provisioning/suspension. Actor and grant
       // locks retain current write authority until navigation metadata and audit commit.
       const app = (await db.query<AppRow>(`SELECT ${columns} FROM applications WHERE id=$1 FOR UPDATE`, [appId])).rows[0];
