@@ -1,3 +1,31 @@
+## Round17 successor — twelve source areas, exact-head qualification pending
+
+PR117 publishes twelve major AccessLobby workflow fixes/reviews at source
+5395602a8df7a08db6aa0c213e2c607e02197fd2, treef29787014945cee62ea5f5462b4b0efbe7349e57.
+The [current source continuation](docs/production-readiness/round17-continuation.json),
+[twelve-area map](docs/production-readiness/round17-major-workflows.md) and
+[QA](docs/qa/round17-2026-12-03/README.md) preserve274nativeAPI/277web/83consumer,
+87joinedAPI/Next/PostgreSQL/Chromium and6signed-loopback HTTP groups, plus scoped
+PHP/operations/recovery/PWA proof and independent reviews. Five prior completed
+unpublished patches are integrated without resetting their original worktrees.
+
+The original head8fb3fe0 failed four WordPress assignment alignment warnings
+after70unit tests and clean analyzer results. Its failure is retained. The four
+whitespace changes preserve native non-whitespace PHP tokens; no gate was
+removed. Fresh corrected-head CI47006020008, WordPress47006020001 and
+theme47006020046 remain pending here; source merge, actual-main and same-source
+publication are separate. B3 source/artifact qualification below keeps its dated
+scope and does not qualify successor application or helper bytes.
+
+Cursor13 uses the tracked round17 handoff and the already working private agent
+route. Local3bc/77fa, actual8f63578/26.7.4 protected baseline and accepted activation
+remain preserved; no historical denied public-principal retry or key request is
+needed. Installation is not selected. Human/host, current-provider recovery,
+monitoring, WordPress estate and physical-device acceptance remain open.
+Production remainsNO_GO; no host, IAM, mail, estate, provider or schedule changed.
+The paired canonical shared clock below is updated independently of overlapping
+worker effort. Earlier historical acceptance contracts remain intact.
+
 ## Current qualified source and artifacts — 2 December 2026
 
 PR115/main `b3e6ac1b03f130a8701e689464a87805925e5ffd`, tree

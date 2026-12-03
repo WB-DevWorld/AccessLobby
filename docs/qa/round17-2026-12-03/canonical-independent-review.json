@@ -1,0 +1,32 @@
+{
+  "contract": "accesslobby.round17-canonical-independent-review.v1",
+  "reviewer": "round17_operations",
+  "initialActualValuesTruthful": true,
+  "initialReaderBlockers": [
+    "agreeing summary copies were not bound to actual source/scope",
+    "per-task latest continuation was unvalidated"
+  ],
+  "blockersCorrected": true,
+  "replayedOriginalMutationsRefused": true,
+  "newRefusalControls": 20,
+  "historicalRefusalControlsPreserved": 220,
+  "totalContradictionsRefused": 240,
+  "candidateInventoryContentsIndependentReview": "PASS_78_PRIMARY_161_UNIQUE_FIVE_COMPLETE_TREES",
+  "candidateInventoryCoverageFollowup": "Exact five unique roots and files equals primary union complete support membership are enforced",
+  "sourceOrHostAcceptanceExpanded": false,
+  "reviewIntervalsUtc": [
+    [
+      "2026-12-03T00:52:59Z",
+      "2026-12-03T00:53:25Z"
+    ],
+    [
+      "2026-12-03T00:54:33Z",
+      "2026-12-03T00:54:43Z"
+    ],
+    [
+      "2026-12-03T00:58:14Z",
+      "2026-12-03T00:58:38Z"
+    ]
+  ],
+  "newProductionAcceptance": false
+}

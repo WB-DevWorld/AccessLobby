@@ -1,0 +1,203 @@
+{
+  "contract": "accesslobby.round17-continuation.v1",
+  "baselineQualifiedEvidence": "0d96fccd185edb65acb7fc6d12e7e788774e9069",
+  "baselineQualifiedSource": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+  "source": {
+    "sha": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+    "tree": "f29787014945cee62ea5f5462b4b0efbe7349e57",
+    "pr": 117,
+    "branch": "feat/readiness-round17-20261203",
+    "localTreeMatchedRemote": true,
+    "status": "PUBLISHED_HEAD_CI_PENDING",
+    "merged": false,
+    "headRuns": {
+      "ci": {
+        "id": 47006020008,
+        "head": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+        "event": "pull_request",
+        "result": "PENDING"
+      },
+      "wordpress": {
+        "id": 47006020001,
+        "head": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+        "event": "pull_request",
+        "result": "PENDING"
+      },
+      "theme": {
+        "id": 47006020046,
+        "head": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+        "event": "pull_request",
+        "result": "PENDING"
+      }
+    }
+  },
+  "areas": [
+    {
+      "id": "01",
+      "title": "Native sign-in and callback continuity",
+      "taskIds": [
+        "R2.01",
+        "R4.02"
+      ],
+      "localResult": "FIXED_AND_VERIFIED",
+      "hostAccepted": false
+    },
+    {
+      "id": "02",
+      "title": "Own authentication and signed identity",
+      "taskIds": [
+        "R2.02",
+        "R4.02"
+      ],
+      "localResult": "FIXED_AND_VERIFIED",
+      "hostAccepted": false
+    },
+    {
+      "id": "03",
+      "title": "Recorded sessions, ending and history",
+      "taskIds": [
+        "R2.06",
+        "R2.07"
+      ],
+      "localResult": "VERIFIED_EXISTING",
+      "hostAccepted": false
+    },
+    {
+      "id": "04",
+      "title": "Organizations and direct invitations",
+      "taskIds": [
+        "R1.06",
+        "R2.08"
+      ],
+      "localResult": "FIXED_AND_VERIFIED",
+      "hostAccepted": false
+    },
+    {
+      "id": "05",
+      "title": "Owner application lifecycle and grants",
+      "taskIds": [
+        "R3.01",
+        "R3.05"
+      ],
+      "localResult": "FIXED_AND_VERIFIED",
+      "hostAccepted": false
+    },
+    {
+      "id": "06",
+      "title": "Operator directories, actions and export",
+      "taskIds": [
+        "R1.08",
+        "R2.05",
+        "R4.06"
+      ],
+      "localResult": "FIXED_AND_VERIFIED",
+      "hostAccepted": false
+    },
+    {
+      "id": "07",
+      "title": "Independent consumer linking and local authorization",
+      "taskIds": [
+        "R3.04",
+        "R3.10"
+      ],
+      "localResult": "FIXED_AND_VERIFIED",
+      "hostAccepted": false
+    },
+    {
+      "id": "08",
+      "title": "WordPress session deadline and cookie custody",
+      "taskIds": [
+        "R3.08"
+      ],
+      "localResult": "FIXED_AND_VERIFIED",
+      "hostAccepted": false
+    },
+    {
+      "id": "09",
+      "title": "Private IAM and interrupted recovery",
+      "taskIds": [
+        "R2.09",
+        "R4.04"
+      ],
+      "localResult": "FIXED_AND_VERIFIED",
+      "hostAccepted": false
+    },
+    {
+      "id": "10",
+      "title": "Monitoring, backup and publication transport",
+      "taskIds": [
+        "R5.04",
+        "R5.08"
+      ],
+      "localResult": "FIXED_AND_VERIFIED",
+      "hostAccepted": false
+    },
+    {
+      "id": "11",
+      "title": "PWA update and retained static assets",
+      "taskIds": [
+        "R4.09"
+      ],
+      "localResult": "FIXED_AND_VERIFIED",
+      "hostAccepted": false
+    },
+    {
+      "id": "12",
+      "title": "Responsive, accessible native actions",
+      "taskIds": [
+        "R2.10",
+        "R4.09"
+      ],
+      "localResult": "VERIFIED_EXISTING",
+      "hostAccepted": false
+    }
+  ],
+  "localProof": {
+    "path": "docs/qa/round17-2026-12-03/integrated-validation.json",
+    "sha256": "4fefe0be33a4049d79e16f892ad0a1db18d648c9e1d3cdf50527c0569a5231bb"
+  },
+  "priorLocalPatchesPreserved": [
+    "a26ddcc908e80b90cb726fb49ec988b0a355d313",
+    "45fa5370c704a48b3072aa05cff26e4f5d2fbda6",
+    "b0091255352463dba25aa82036567a02ae8e61e6",
+    "7bba1e9adb04fc8671ba11163851c20c21ce59a0",
+    "ca45e2a0c72fd2c30b7dad7d930006d071687c68"
+  ],
+  "precedingHeadFailure": "docs/qa/round17-2026-12-03/head-wordpress-coding-failure.json",
+  "currentExecutionBatch": "docs/production-readiness/cursor-agent-13-round17-2026-12-03.md",
+  "summary": {
+    "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+    "tree": "f29787014945cee62ea5f5462b4b0efbe7349e57",
+    "pr": 117,
+    "status": "PUBLISHED_HEAD_CI_PENDING",
+    "sourceAreas": 12,
+    "publishedArtifactsQualified": false,
+    "currentExecutionBatch": "docs/production-readiness/cursor-agent-13-round17-2026-12-03.md",
+    "installationSelected": false,
+    "productionReady": false
+  },
+  "publishedArtifactsQualifiedForSuccessor": false,
+  "installationSelected": false,
+  "hostChanged": false,
+  "mailSent": false,
+  "providerChanged": false,
+  "wordpressEstateChanged": false,
+  "physicalDeviceAccepted": false,
+  "operationsReady": false,
+  "productionReady": false,
+  "productionPromoted": false,
+  "clockCheckpoint": {
+    "asOf": "2026-12-03T01:00:17Z",
+    "activeSeconds": 94345,
+    "remainingSeconds": 164855,
+    "sharedAllowanceSeconds": 259200,
+    "allRowsClosed": true,
+    "unattendedWaitsExcluded": true
+  },
+  "candidateToolInventory": {
+    "path": "docs/releases/round17-operator-tools-2026-12-03.json",
+    "sha256": "423ceff140316a33199fc9fefc2e55f7b345c51fd67c31d794637b59af91ab36",
+    "sourceCustodyOnly": true,
+    "installationSelected": false
+  }
+}
