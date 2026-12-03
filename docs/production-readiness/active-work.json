@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-12-03T14:19:08Z",
-  "project_active_seconds": 104702,
-  "remaining_seconds": 154498,
+  "as_of": "2026-12-03T18:30:58Z",
+  "project_active_seconds": 111702,
+  "remaining_seconds": 147498,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -9084,6 +9084,426 @@
       "last_observed_at": "2026-12-03T14:17:54Z",
       "state": "paused",
       "provenance": "Independent55second finite review of7sourcehashes, scopes, mirrors, batch10/privatepreparationandonesend; approved no edits."
+    },
+    {
+      "interval_id": "/root/round18-provider-return-delivery-20261203",
+      "worker": "/root/provider-return-delivery",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T14:19:08Z",
+      "end": "2026-12-03T14:25:12Z",
+      "last_observed_at": "2026-12-03T14:25:12Z",
+      "state": "paused",
+      "provenance": "Observed active final checkpoint/guard/originalreceipt checks, PR123 upload and merge, postmergeguard and linkedissue reconciliation. No wholly unattended CI waiting or unobserved idle gap charged."
+    },
+    {
+      "interval_id": "cursor-round19-provider-object-read-20261203-1607",
+      "worker": "cursor-agent-13",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T16:07:00Z",
+      "end": "2026-12-03T16:32:23Z",
+      "last_observed_at": "2026-12-03T16:32:23Z",
+      "state": "paused",
+      "provenance": "Owner-forwardednew1523secondread-onlyprovider/writer/clientqualification andmissingprivatehandoff episode; no newevidencecommitprovided, qualificationHEAD57dunpushed, no restore/mail/install."
+    },
+    {
+      "interval_id": "/root/round19-coordination-20261203-01",
+      "worker": "/root/round19-coordination",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T16:39:05Z",
+      "end": "2026-12-03T17:27:08Z",
+      "last_observed_at": "2026-12-03T17:27:08Z",
+      "state": "paused",
+      "provenance": "Observed active source/review/integration/defaultbuilds/privatehandoffdelivery/providercontinuation/strictcustody and canonicalguard work. Paused now for unattended exact-head CI; all sourceauthor/review overlaps count byunion."
+    },
+    {
+      "interval_id": "/root/round19-coordination-20261203-02",
+      "worker": "/root/round19-coordination",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T17:33:47Z",
+      "end": "2026-12-03T17:42:57Z",
+      "last_observed_at": "2026-12-03T17:42:57Z",
+      "state": "paused",
+      "provenance": "Observed active independentheadreplay/PR124merge/all6linkedissueupdates/canonicalpacketcopy/mainbinding/custody; nowpauseforunattendedactualmainCI. Prior17:27:08-17:33:47unattended/unmeasuredgapexcluded."
+    },
+    {
+      "interval_id": "/root/round19-ci-log-read-20261203-01",
+      "worker": "/root/round19-coordination",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T17:56:21Z",
+      "end": "2026-12-03T17:56:54Z",
+      "last_observed_at": "2026-12-03T17:56:54Z",
+      "state": "paused",
+      "provenance": "Finite readonly attempt to inspect two long-running mainjob logs; both unavailable before completion. No CI failure or cause inferred. Subsequent unattended waiting excluded."
+    },
+    {
+      "interval_id": "/root/round19-ci-command-review-20261203-01",
+      "worker": "/root/round19-coordination",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T18:03:06Z",
+      "end": "2026-12-03T18:04:44Z",
+      "last_observed_at": "2026-12-03T18:04:44Z",
+      "state": "paused",
+      "provenance": "Finite readonlyreview oflongmainIAMstep:labelaggregatesAPIbuild/migrate/Chromiuminstall/fournativefixtures;75minutejoblimit, no stepfailure/bottleneckcause inferred. No workflow/cancel/retry/host mutation; unattendedwaitexcluded."
+    },
+    {
+      "interval_id": "/root/round19-coordination-20261203-03",
+      "worker": "/root/round19-coordination",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T18:05:09Z",
+      "end": "2026-12-03T18:30:58Z",
+      "last_observed_at": "2026-12-03T18:30:58Z",
+      "state": "paused",
+      "provenance": "Observed active mainaudit/sourcepublication discovery/replay/canonical packets/release/operatorinventory/continuation/currentwork/handoff/clock and independentreview reconciliation. All actual unattended waits excluded between closed root segments; unpositioned earlier reasoning/polls not invented."
+    },
+    {
+      "interval_id": "/root/round19-auth-source-20261203",
+      "worker": "/root/round18_auth",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T16:40:26Z",
+      "end": "2026-12-03T16:44:31Z",
+      "last_observed_at": "2026-12-03T16:44:31Z",
+      "state": "paused",
+      "provenance": "fc7936b native shared logout source and actual handler/wire proof"
+    },
+    {
+      "interval_id": "/root/round19-accounts-source-20261203",
+      "worker": "/root/round18_accounts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T16:40:40Z",
+      "end": "2026-12-03T16:45:14Z",
+      "last_observed_at": "2026-12-03T16:45:14Z",
+      "state": "paused",
+      "provenance": "322057e realPG list/history finalreply expiry"
+    },
+    {
+      "interval_id": "/root/round19-admin-source-20261203",
+      "worker": "/root/round18_admin",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T16:40:55Z",
+      "end": "2026-12-03T16:49:10Z",
+      "last_observed_at": "2026-12-03T16:49:10Z",
+      "state": "paused",
+      "provenance": "b3abbd1 org/review completion and strict privateIAM wire/config"
+    },
+    {
+      "interval_id": "/root/round19-integrations-source-20261203",
+      "worker": "/root/round18_integrations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T16:41:15Z",
+      "end": "2026-12-03T16:49:47Z",
+      "last_observed_at": "2026-12-03T16:49:47Z",
+      "state": "paused",
+      "provenance": "1be1b0a consumer completed ending and WordPress postI/O localproof; localPHP NOTRUN"
+    },
+    {
+      "interval_id": "/root/round19-operations-source-20261203",
+      "worker": "/root/round18_operations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T16:40:08Z",
+      "end": "2026-12-03T16:50:24Z",
+      "last_observed_at": "2026-12-03T16:50:24Z",
+      "state": "paused",
+      "provenance": "Provider diagnostic/freshcapture/actualformat path and privatebundle review; ownedfixture0.608s, no liveprovider"
+    },
+    {
+      "interval_id": "/root/round19-experience-source-20261203",
+      "worker": "/root/round18_experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T16:41:12Z",
+      "end": "2026-12-03T16:53:55Z",
+      "last_observed_at": "2026-12-03T16:53:55Z",
+      "state": "paused",
+      "provenance": "39eba9d waiting thirdcache defect/browser proof; later independent review found newmetadata-read stall"
+    },
+    {
+      "interval_id": "/root/round19-accounts-review-20261203",
+      "worker": "/root/round18_auth",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T16:46:29Z",
+      "end": "2026-12-03T16:46:43Z",
+      "last_observed_at": "2026-12-03T16:46:43Z",
+      "state": "paused",
+      "provenance": "Independent accounts review approved14s"
+    },
+    {
+      "interval_id": "/root/round19-auth-review-20261203",
+      "worker": "/root/round18_accounts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T16:46:35Z",
+      "end": "2026-12-03T16:46:58Z",
+      "last_observed_at": "2026-12-03T16:46:58Z",
+      "state": "paused",
+      "provenance": "Independent nativeauth review approved23s"
+    },
+    {
+      "interval_id": "/root/round19-admin-review-20261203",
+      "worker": "/root/round18_auth",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T16:50:34Z",
+      "end": "2026-12-03T16:51:18Z",
+      "last_observed_at": "2026-12-03T16:51:18Z",
+      "state": "paused",
+      "provenance": "Independent admin review approved44s"
+    },
+    {
+      "interval_id": "/root/round19-integrations-review-20261203",
+      "worker": "/root/round18_accounts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T16:50:41Z",
+      "end": "2026-12-03T16:52:04Z",
+      "last_observed_at": "2026-12-03T16:52:04Z",
+      "state": "paused",
+      "provenance": "Independent consumer/WP review approved83s withhostedPHP gate"
+    },
+    {
+      "interval_id": "/root/round19-qualification-preparation-20261203",
+      "worker": "/root/round17_publication_acceptance",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T16:52:33Z",
+      "end": "2026-12-03T16:54:32Z",
+      "last_observed_at": "2026-12-03T16:54:32Z",
+      "state": "paused",
+      "provenance": "Prepared strictreader baseline119s; pausedawaitingactualbindings,no guessedIDs"
+    },
+    {
+      "interval_id": "/root/round19-experience-review-blocker-20261203",
+      "worker": "/root/round18_admin",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T16:54:44Z",
+      "end": "2026-12-03T16:57:11Z",
+      "last_observed_at": "2026-12-03T16:57:11Z",
+      "state": "paused",
+      "provenance": "Independent PWA review147s found introduced unbounded staticmetadata-read stall; sourceheld"
+    },
+    {
+      "interval_id": "/root/round19-operations-continuation-review-20261203",
+      "worker": "/root/round18_operations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T16:58:53Z",
+      "end": "2026-12-03T16:59:55Z",
+      "last_observed_at": "2026-12-03T16:59:55Z",
+      "state": "paused",
+      "provenance": "Batch11/rawreturn/privatebundle review62s, approvedaftercategoricalerrorwrapper"
+    },
+    {
+      "interval_id": "/root/round19-experience-readstall-correction-20261203",
+      "worker": "/root/round18_experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T17:04:18Z",
+      "end": "2026-12-03T17:07:49Z",
+      "last_observed_at": "2026-12-03T17:07:49Z",
+      "state": "paused",
+      "provenance": "a720b212 boundedcoldmetadataread;49PWA/defaultbuild/typecheck/finalChromiumPASS, priorharnessmissingnativeTimersretained"
+    },
+    {
+      "interval_id": "/root/round19-experience-correction-review-20261203",
+      "worker": "/root/round18_admin",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T17:08:24Z",
+      "end": "2026-12-03T17:09:02Z",
+      "last_observed_at": "2026-12-03T17:09:02Z",
+      "state": "paused",
+      "provenance": "38secondexactsourcecounterfactualreview:3bnetwork1/39ebastall/a720network1;focused1/1PASS, approved"
+    },
+    {
+      "interval_id": "/root/round19-head-evidence-read-20261203",
+      "worker": "/root/round17_publication_acceptance",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T17:12:34Z",
+      "end": "2026-12-03T17:16:26Z",
+      "last_observed_at": "2026-12-03T17:16:26Z",
+      "state": "paused",
+      "provenance": "232secondfreshPHP/rawPR/14jobbindings episode; pausedbeforeauditavailable"
+    },
+    {
+      "interval_id": "/root/round19-head-final-qualification-20261203",
+      "worker": "/root/round17_publication_acceptance",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T17:34:28Z",
+      "end": "2026-12-03T17:36:50Z",
+      "last_observed_at": "2026-12-03T17:36:50Z",
+      "state": "paused",
+      "provenance": "142secondoriginalZIP/16inputs/5coverage/runtime/DB/cleanup strictheadqualificationPASS"
+    },
+    {
+      "interval_id": "/root/round19-main-evidence-preparation-20261203",
+      "worker": "/root/round17_publication_acceptance",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T17:39:35Z",
+      "end": "2026-12-03T17:41:04Z",
+      "last_observed_at": "2026-12-03T17:41:04Z",
+      "state": "paused",
+      "provenance": "89secondfreshactualmainparents/tree/jobs/readerpreparation; mainauditnotavailable, qualificationfalse"
+    },
+    {
+      "interval_id": "/root/round19-main-and-iam-qualification-20261203",
+      "worker": "/root/round17_publication_acceptance",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T18:06:23Z",
+      "end": "2026-12-03T18:15:12Z",
+      "last_observed_at": "2026-12-03T18:15:12Z",
+      "state": "paused",
+      "provenance": "Shared529secondactualmainoriginalaudit/14jobqualificationandthreeIAMarchive/sourceproof episode; earlierunobservedruntime-resetgapnotinvented"
+    },
+    {
+      "interval_id": "/root/round19-publication-final-qualification-20261203",
+      "worker": "/root/round17_publication_acceptance",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T18:18:44Z",
+      "end": "2026-12-03T18:23:29Z",
+      "last_observed_at": "2026-12-03T18:23:29Z",
+      "state": "paused",
+      "provenance": "285secondfullsixarchive/fivegraph16inputs/coverage/runtime/DB/inspection/cleanup/IAMsourceproofqualifierPASS"
+    },
+    {
+      "interval_id": "/root/round19-canonical-final-review-20261203",
+      "worker": "/root/round18_accounts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-03T18:27:58Z",
+      "end": "2026-12-03T18:29:04Z",
+      "last_observed_at": "2026-12-03T18:29:04Z",
+      "state": "paused",
+      "provenance": "66secondindependent167files/82primary/fivetrees/graphs/mirrors/60defs/provider/privatehandoff/batch11/workflowreviewAPPROVED; clockclosependingroot"
     }
   ],
   "checkpoints": [
@@ -22098,6 +22518,129 @@
       "worker": "/root/provider-return-reconcile",
       "operation": "closed-provider-return-checkpoint",
       "note": "Import57d655seconds and prior624delivery/83coveredreview exactlyonce; current205/55agentreviews overlap root. Sourcequalification and reportedproviderfailure remain distinct."
+    },
+    {
+      "as_of": "2026-12-03T18:30:58Z",
+      "project_active_seconds": 111702,
+      "remaining_seconds": 147498,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 44999,
+        "/root/account_audit_review": 1251,
+        "/root/activation_review": 2035,
+        "/root/api_production_packaging": 659,
+        "/root/builder_icu_compatibility": 2856,
+        "/root/consumer_review": 922,
+        "/root/final_application_review": 1062,
+        "/root/final_authority_review": 252,
+        "/root/final_operations_review": 2140,
+        "/root/final_receipt_review": 645,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 3643,
+        "/root/handoff_consistency_review": 157,
+        "/root/iam_os_triage_resume": 4201,
+        "/root/iam_patch_compatibility_review": 1077,
+        "/root/iam_vulnerability_patch": 2808,
+        "/root/input_review": 2121,
+        "/root/monitoring-route-reconcile-20261201": 825,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_api_triage": 1395,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 453,
+        "/root/node_runtime_remediation": 725,
+        "/root/offhost_review": 1303,
+        "/root/operator-ci-20261130": 3230,
+        "/root/owned_iam_runtime_review": 1557,
+        "/root/postgres_recovery_clients": 285,
+        "/root/prior-r17-auth": 614,
+        "/root/prior-r17-consumer": 467,
+        "/root/prior-r17-framing": 334,
+        "/root/prior-r17-ops": 270,
+        "/root/provider-return-delivery": 364,
+        "/root/provider-return-reconcile": 579,
+        "/root/published_identity_insertion_review": 2734,
+        "/root/r16_identity_web": 489,
+        "/root/recovery_review": 1052,
+        "/root/release_evidence_handoff": 1087,
+        "/root/repo_readiness_triage": 245,
+        "/root/requirements_reconciliation": 194,
+        "/root/round13-20261201": 8734,
+        "/root/round13_01_organizations": 422,
+        "/root/round13_02_applications": 336,
+        "/root/round13_03_sessions": 267,
+        "/root/round13_04_web_accounts": 401.246,
+        "/root/round13_05_consumer": 225,
+        "/root/round13_06_operations": 572,
+        "/root/round13_07_wordpress": 862,
+        "/root/round13_08_private_iam": 1068,
+        "/root/round13_09_pwa": 1110,
+        "/root/round13_11_directories": 411,
+        "/root/round13_12_web_auth": 402,
+        "/root/round15-20261202": 1625,
+        "/root/round15-publish-20261202": 640,
+        "/root/round16-20261202": 3023,
+        "/root/round16-corrected-main-qualification-20261202": 1633,
+        "/root/round16-delivery-checkpoint-20261202": 821,
+        "/root/round16-evidence-publication-20261202": 427,
+        "/root/round16-final-artifacts-20261202": 3365,
+        "/root/round16-final-packet-20261202": 360,
+        "/root/round16-finalization-20261202": 963,
+        "/root/round16-head-audit-20261202": 288,
+        "/root/round16-qualification-20261202": 2542,
+        "/root/round16-resolved-platform-20261202": 1859,
+        "/root/round17-20261202": 0,
+        "/root/round17-20261203": 1825,
+        "/root/round17-evidence-finalization": 498,
+        "/root/round17-final-delivery": 322,
+        "/root/round17-head-acceptance": 760,
+        "/root/round17-post-merge-reconciliation": 264,
+        "/root/round17-publication": 186,
+        "/root/round17-publication-reconcile-20261203": 1063,
+        "/root/round17-return-publication-tail": 346,
+        "/root/round17_accounts": 963,
+        "/root/round17_admin": 630,
+        "/root/round17_auth": 490,
+        "/root/round17_checkpoint_acceptance": 786,
+        "/root/round17_experience": 488,
+        "/root/round17_integrations": 337,
+        "/root/round17_operations": 448,
+        "/root/round17_operations_unblock": 627,
+        "/root/round17_publication_acceptance": 3948,
+        "/root/round18-20261203": 1538,
+        "/root/round18-a22-readback-20261203": 84,
+        "/root/round18-final-delivery": 624,
+        "/root/round18-final-qualification-20261203": 178,
+        "/root/round18-head-merge-20261203": 1109,
+        "/root/round18-operator-finalization-20261203": 400,
+        "/root/round18-publication-readback-20261203": 723,
+        "/root/round18-published-packet-finalization-20261203": 351,
+        "/root/round18-qualification-20261203": 570,
+        "/root/round18-successor-20261203": 338,
+        "/root/round18_accounts": 1113,
+        "/root/round18_admin": 1381,
+        "/root/round18_auth": 783,
+        "/root/round18_experience": 1800,
+        "/root/round18_integrations": 1118,
+        "/root/round18_operations": 1686,
+        "/root/round19-coordination": 5113,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640,
+        "/root/ten-lanes-20261130": 5274,
+        "/root/twelve-items-20261201": 3699,
+        "Cursor": 5226,
+        "cursor-agent-13": 2178
+      },
+      "worker": "/root/round19-coordination",
+      "operation": "closed-round19-checkpoint",
+      "note": "Source/head/main/publishedqualification accepted, hostselectionunaccepted. Importprior364tail andnew1523Cursoronce, exactclosedrootstagesandfinitepeerintervals, UTCuniononly; excludeunattendedandunmeasuredgaps."
     }
   ],
   "accounting_corrections": [
@@ -22170,6 +22713,7 @@
     "/root/prior-r17-consumer": 467,
     "/root/prior-r17-framing": 334,
     "/root/prior-r17-ops": 270,
+    "/root/provider-return-delivery": 364,
     "/root/provider-return-reconcile": 579,
     "/root/published_identity_insertion_review": 2734,
     "/root/r16_identity_web": 489,
@@ -22218,7 +22762,7 @@
     "/root/round17_integrations": 337,
     "/root/round17_operations": 448,
     "/root/round17_operations_unblock": 627,
-    "/root/round17_publication_acceptance": 2552,
+    "/root/round17_publication_acceptance": 3948,
     "/root/round18-20261203": 1538,
     "/root/round18-a22-readback-20261203": 84,
     "/root/round18-final-delivery": 624,
@@ -22229,12 +22773,13 @@
     "/root/round18-published-packet-finalization-20261203": 351,
     "/root/round18-qualification-20261203": 570,
     "/root/round18-successor-20261203": 338,
-    "/root/round18_accounts": 667,
-    "/root/round18_admin": 701,
-    "/root/round18_auth": 480,
-    "/root/round18_experience": 826,
-    "/root/round18_integrations": 606,
-    "/root/round18_operations": 1008,
+    "/root/round18_accounts": 1113,
+    "/root/round18_admin": 1381,
+    "/root/round18_auth": 783,
+    "/root/round18_experience": 1800,
+    "/root/round18_integrations": 1118,
+    "/root/round18_operations": 1686,
+    "/root/round19-coordination": 5113,
     "/root/round5_acceptance": 2543,
     "/root/round5_directories": 6059,
     "/root/round5_person_relations": 5325,
@@ -22245,6 +22790,6 @@
     "/root/ten-lanes-20261130": 5274,
     "/root/twelve-items-20261201": 3699,
     "Cursor": 5226,
-    "cursor-agent-13": 655
+    "cursor-agent-13": 2178
   }
 }

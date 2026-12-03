@@ -880,7 +880,79 @@ jobs:
           need(all(value is False for key, value in operator_return["actions"].items()
                    if key != "temporaryCredentialCopyRemoved")
                and operator_return["actions"]["temporaryCredentialCopyRemoved"] is True)
+          round19_current = read("docs/production-readiness/round19-continuation.json")
+          round19_head = runpy.run_path(round19_current["headVerifier"]["path"])["verify"](Path.cwd())
+          round19_main = runpy.run_path(round19_current["mainVerifier"]["path"])["verify"](Path.cwd())
+          round19_published = runpy.run_path(round19_current["publishedVerifier"]["path"])["verify"](
+              Path.cwd(), Path(round19_current["publishedPacket"]["path"]).parent)
+          need(round19_current["source"]["head"] == round19_head["source"]
+               and round19_current["source"]["main"] == round19_main["source"] == round19_published["source"]
+               and round19_current["source"]["tree"] == round19_head["sourceTree"]
+                   == round19_main["sourceTree"] == round19_published["sourceTree"]
+               and all(round19_current[key] is True for key in
+                   ("exactHeadQualified", "actualMainQualified", "publishedArtifactsQualified"))
+               and round19_current["clockCheckpoint"] == verdict["clockCheckpoint"]
+               and round19_current["summary"] == tasks["current_disposition"]["latest_round19_source"]
+                   == verdict["latestRound19Source"])
+          for key in ("workflowMap", "sourceProof", "candidateToolInventory", "operatorReturn", "providerDiagnosticProof",
+                      "currentExecutionBatch", "headQualification", "headVerifier", "mainQualification", "mainVerifier",
+                      "publishedPacket", "publishedVerification", "publishedVerifier", "qualifiedRelease", "clockImportProof"):
+              descriptor = round19_current[key]
+              raw = Path(descriptor["path"]).read_bytes()
+              need(len(raw) == descriptor["bytes"] and hashlib.sha256(raw).hexdigest() == descriptor["sha256"])
+          inventory19 = read(round19_current["candidateToolInventory"]["path"])
+          need(inventory19["source"] == round19_main["source"] and inventory19["tree"] == round19_main["sourceTree"]
+               and inventory19["primaryFileCount"] == len(inventory19["primaryPaths"]) == 82
+               and inventory19["uniqueSourceFileCount"] == len(inventory19["files"]) == 167
+               and len(inventory19["supportTrees"]) == 5)
+          inventory19_paths = {item["path"] for item in inventory19["files"]}
+          need(len(inventory19_paths) == 167 and len(set(inventory19["primaryPaths"])) == 82
+               and inventory19_paths == set(inventory19["primaryPaths"]).union(
+                   *(set(item["filePaths"]) for item in inventory19["supportTrees"])))
+          for item in inventory19["files"]:
+              relative = PurePosixPath(item["path"])
+              need(not relative.is_absolute() and ".." not in relative.parts and item["source"] == inventory19["source"])
+              raw = subprocess.check_output(["git", "show", inventory19["source"] + ":" + item["path"]], timeout=30)
+              need(len(raw) == item["bytes"] and hashlib.sha256(raw).hexdigest() == item["fileSha256"]
+                   and hashlib.sha1(b"blob " + str(len(raw)).encode() + bytes([0]) + raw).hexdigest() == item["gitBlobSha1"])
+              need(git("ls-tree", inventory19["source"], "--", item["path"]).split()[0] == item["mode"]
+                   and item["mode"] in {"100644", "100755"})
+          for support in inventory19["supportTrees"]:
+              paths = git("ls-tree", "-r", "--name-only", inventory19["source"], "--", support["path"]).splitlines()
+              need(paths == support["filePaths"] and len(paths) == support["recursiveFileCount"]
+                   and git("rev-parse", inventory19["source"] + ":" + support["path"]) == support["gitTreeSha1"])
+          checksum19 = inventory19["checksumManifest"]
+          raw = Path(checksum19["path"]).read_bytes()
+          need(len(raw) == checksum19["bytes"] and hashlib.sha256(raw).hexdigest() == checksum19["sha256"]
+               and raw == "".join(item["fileSha256"] + "  " + item["path"] + "\n"
+                                 for item in inventory19["files"]).encode())
+          returned19 = read(round19_current["operatorReturn"]["path"])
+          need(round19_current["operatorReturn"] == tasks["current_disposition"]["latest_round19_operator_return"]
+                   == verdict["latestRound19OperatorReturn"]
+               and returned19["contract"] == "accesslobby.cursor-round19-provider-return.v1"
+               and returned19["qualificationHeadReported"] == "57d68797d519021b2ffe2dac609a834675a20484"
+               and returned19["qualificationHeadPublished"] is False
+               and returned19["ancestryIndependentlyEstablished"] is False
+               and returned19["executingTools"]["source"] == "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22"
+               and returned19["currentSelection"]["aggregateCurrentObjects"] == 60
+               and returned19["currentSelection"]["inspectorPassed"] is False
+               and returned19["currentSelection"]["privacyAccepted"] is False
+               and returned19["currentSelection"]["recoverabilityAccepted"] is False)
+          need([(item["currentObjectCount"], item["selectedBytes"], item["conditionalReadBytes"], item["anonymousStatusReported"])
+                for item in returned19["currentSelection"]["jobs"]] == [(30, 94185, 94185, 400), (30, 18610, 18610, 400)]
+               and all(item["trustedIndependentCaptureReference"] is False and item["downloadRetained"] is False
+                       for item in returned19["currentSelection"]["jobs"])
+               and returned19["runtime"]["countsReread"] is False
+               and returned19["monitoring"]["smtpSubmissionStarted"] is False
+               and returned19["monitoring"]["recipientOrPrivatePathsInGit"] is False
+               and returned19["monitoring"]["newSendAuthorized"] is False
+               and returned19["monitoring"]["privateHandoffRestoredByCoordinator"] is True)
+          need(round19_current["qualifiedIndependentOperationsSource"] == "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22"
+               and all(round19_current[key] is False for key in ("installationSelected", "hostChanged", "mailSent",
+                   "providerChanged", "wordpressEstateChanged", "physicalDeviceAccepted", "operationsReady",
+                   "productionReady", "productionPromoted", "engineCompatibilityAccepted", "iamImageSelected")))
           ids = {item["interval_id"] for item in clock["workers"]}
+          need(sum(item["interval_id"] == "cursor-round19-provider-object-read-20261203-1607" for item in clock["workers"]) == 1)
           need(sum(item["interval_id"] == operator_return["observedInterval"]["intervalId"] for item in clock["workers"]) == 1
                and sum(item["interval_id"] == "/root/round18-final-delivery-20261203" for item in clock["workers"]) == 1)
           need(all(set(item.get("active_worker_interval_ids",[])) <= ids for item in tasks["tasks"]))
@@ -904,6 +976,10 @@ jobs:
               "round18QualifiedMainCheck":round18_main,
               "round18PublishedPacketCheck":round18_publication,
               "latestOperatorReturnScopedFailurePreserved":True,
+              "round19QualifiedHeadCheck":round19_head,
+              "round19QualifiedMainCheck":round19_main,
+              "round19PublishedPacketCheck":round19_published,
+              "round19ObjectReadAndNoSubmissionScopePreserved":True,
               "round16PublishedArtifactsQualified":True,"round16InstallationSelected":False,
               "round16QualifiedContradictionsRefused":qualified_packet["newContradictionsRefused"],
               "totalContradictionsRefused":len(negative_cases) + len(image_negative_cases) + len(round13_image_negative_cases) + len(round13_archive_negative_cases) + 1 + len(round16_negative_cases) + protected_readback["newContradictionsRefused"] + qualified_packet["newContradictionsRefused"] + round17["contradictionsRefused"] + round17_acceptance["contradictionsRefused"],

@@ -1,0 +1,329 @@
+{
+  "contract": "accesslobby.round19-publication-verification.v1",
+  "passed": true,
+  "mainQualified": true,
+  "publishedImagesQualified": true,
+  "ownedPublishedInspectionQualified": true,
+  "source": "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+  "sourceHead": "d2bd7600f0c908ecf1f1dc30d731ac41362672f1",
+  "sourceTree": "821cc5819e11b873939f3a8ae4f94ade5b9c71c4",
+  "published": {
+    "api": "ghcr.io/wb-devworld/accesslobby-api@sha256:ccc34b9cb5d7bd2d3d30ee085bc08afac66ccb32de206c0ac5bb75a23d6385ce",
+    "web": "ghcr.io/wb-devworld/accesslobby-web@sha256:dfeafb26d404fd00b463c6a098bf97bed04fe04d3a35242a8832ed9393a53761",
+    "iam": "ghcr.io/wb-devworld/accesslobby-iam@sha256:2cb971aea321222e74290c290e138301241a921a8a36e4e2dde9165aa2d0ec69",
+    "iam-gateway": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:056c6ff410793e953e73ab78481ccd0c3f7ef0904bad69209e35c6f494f07ad5",
+    "reference-consumer": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:a0c9fd96ee1fce371fd2a52288e764458bd19deb73e21c7184db9c75b122d219"
+  },
+  "imageIdentities": [
+    {
+      "imageId": "sha256:db3582b01c4cd48020c9a087a524de0965fdc3a9782032c88133157a5ef21ef9",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-api:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:a7ccb780f7776f91b029886cfacb43c4b69933a632aba9ba9166ef8ca6134a57",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:db3582b01c4cd48020c9a087a524de0965fdc3a9782032c88133157a5ef21ef9"
+      },
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:ccc34b9cb5d7bd2d3d30ee085bc08afac66ccb32de206c0ac5bb75a23d6385ce",
+      "role": "api",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-api@sha256:db3582b01c4cd48020c9a087a524de0965fdc3a9782032c88133157a5ef21ef9"
+    },
+    {
+      "imageId": "sha256:6b2bd1464247ea6c05fae3801ec8c4d425caa29e9241e8b71e9d56c0654467f2",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-web:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:4622dc1106621de939e2cf75f7f9c54d620cb3da2c0eba1f95f7cd703bd5b9e7",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:6b2bd1464247ea6c05fae3801ec8c4d425caa29e9241e8b71e9d56c0654467f2"
+      },
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:dfeafb26d404fd00b463c6a098bf97bed04fe04d3a35242a8832ed9393a53761",
+      "role": "web",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:6b2bd1464247ea6c05fae3801ec8c4d425caa29e9241e8b71e9d56c0654467f2"
+    },
+    {
+      "imageId": "sha256:c4c751a17f8abe0adfa3a3870623597b1e205a436b1c946cc7349fc1b5e32f0c",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-iam:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:14c4b6f1d0b670c8aa8d04e0a87666d404a2335cd3405159068cc9435645aafa",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:c4c751a17f8abe0adfa3a3870623597b1e205a436b1c946cc7349fc1b5e32f0c"
+      },
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:2cb971aea321222e74290c290e138301241a921a8a36e4e2dde9165aa2d0ec69",
+      "role": "iam",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:c4c751a17f8abe0adfa3a3870623597b1e205a436b1c946cc7349fc1b5e32f0c"
+    },
+    {
+      "imageId": "sha256:06f222cd9523039a9cd1d5a061546b0320924b9c12719b290fb943b30decf401",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-iam-gateway:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:112e41073a60705648e86a6fa457c48c75535127399451e8b4473837289dec9b",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:06f222cd9523039a9cd1d5a061546b0320924b9c12719b290fb943b30decf401"
+      },
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:056c6ff410793e953e73ab78481ccd0c3f7ef0904bad69209e35c6f494f07ad5",
+      "role": "iam-gateway",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:06f222cd9523039a9cd1d5a061546b0320924b9c12719b290fb943b30decf401"
+    },
+    {
+      "imageId": "sha256:0eb2c7d48275a805605009d4a49d7edfbda0d5d176e67f81566f0a182cc276b3",
+      "imageIdModel": "containerd-manifest-digest",
+      "localOwnedAlias": "accesslobby-reference-consumer:ci",
+      "manifest": {
+        "attestationDescriptors": 1,
+        "configDigest": "sha256:eebb1de9b3ea8452a460856c545535cdb1889e8719da65999140e62f038edaa3",
+        "kind": "single-runtime-platform-index",
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:0eb2c7d48275a805605009d4a49d7edfbda0d5d176e67f81566f0a182cc276b3"
+      },
+      "publishedReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:a0c9fd96ee1fce371fd2a52288e764458bd19deb73e21c7184db9c75b122d219",
+      "role": "reference-consumer",
+      "runtimeReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:0eb2c7d48275a805605009d4a49d7edfbda0d5d176e67f81566f0a182cc276b3"
+    }
+  ],
+  "sourceInputsSha256": {
+    "apps/api/Dockerfile": "f3a8a735a51f093daafdc30284b63a11548a8a83b0d189811095d33f95b76dd5",
+    "apps/api/package.json": "70da478623354d644dde7e0ae8027918153a6685811ab9a418f56511d2ca83c2",
+    "apps/web/Dockerfile": "978e9c533ab24faf060ba78a608f570b715a4b3187dcb7bb1bb8249b3d7f63a4",
+    "apps/web/package.json": "4f62ae39bfd1bcdb1baac332626e819eaf11d2059778fe15a7dbd55d5b72f640",
+    "examples/reference-consumer/Dockerfile": "faf2d113d3317a605425a4deb3e4e3ecd5c2726be2f1ac4f53e5c4209c7fdc0c",
+    "examples/reference-consumer/package.json": "79cc8cd52d754e74d7cd28c285914882778a05049bcabc9b9a6200f6bbff8e44",
+    "infra/iam-gateway/Dockerfile": "7c68e7823584280c011dd3ab77fcdef71b87e51b5ee8f31a467eebf0c8277716",
+    "infra/keycloak/Dockerfile": "ad4fd1a15cc12190ee22de4234ffc491baea2f6f8ba1b1cdd71a829f41ba02eb",
+    "infra/keycloak/runtime/RuntimeFence.java": "7102c8c5b8c30a3a1d09ee3e4bd933d11ff61e2dccac299b026d7f96abad87c0",
+    "infra/keycloak/runtime/packages.lock.json": "4031833ac5a9d6ca00f0a0fead9821ea211e297774169a3165403ece9c1914ec",
+    "infra/keycloak/runtime/runtime-inputs.json": "2a29ca8bae68c820f626c9ed834aa1cd46a1a3eab2b33b64067007f84120ceaf",
+    "infra/keycloak/source-build/BuildSource.java": "864d1d2158b207a64d439c1732825ac8f371dbbcff5a3a19148e300e796f1af4",
+    "infra/keycloak/source-build/pins.json": "0ef1deadda4fcb6bdf08de26442dc6e2005f3934fe213a2a10ffd73555dc9262",
+    "infra/scripts/container_image_audit.py": "43af055d0ed37fef932326aaada47f6243b2ee6384d349e4ed98f2a2a7fde0d3",
+    "infra/scripts/iam_archive_runtime.py": "cfc3cc6eb7c99c37b523949fb81480f4da46f14bc65918bb8c865ca29a79c212",
+    "pnpm-lock.yaml": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff"
+  },
+  "checks": {
+    "sourceTreeAndReviewedHead": {
+      "passed": true
+    },
+    "sourceFilteredMainJobs": {
+      "passed": true,
+      "count": 14,
+      "archiveContentAcceptance": false
+    },
+    "publisherJobs": {
+      "passed": true,
+      "count": 3
+    },
+    "downloadedArchives": {
+      "passed": true,
+      "count": 6,
+      "items": {
+        "published-audit": {
+          "artifactId": 15758267532,
+          "archiveSha256": "8e090e35f04160eb39184d139085a02a7f6a012f540796c8924f3cc798f3d0bf",
+          "memberCount": 1,
+          "membersVerified": true
+        },
+        "deployment-inspection": {
+          "artifactId": 15758197453,
+          "archiveSha256": "d9641c5fb1a1bd2c3ce4d73547d76edf3270310e7b5b54170a5427baba4d3806",
+          "memberCount": 1,
+          "membersVerified": true
+        },
+        "iam-manifest": {
+          "artifactId": 15756386347,
+          "archiveSha256": "cce1e667829f0e8bf6264c6cab2ebe2f0ce6c4761d9d5b4200b9fb286032227a",
+          "memberCount": 1,
+          "membersVerified": true
+        },
+        "iam-source-build": {
+          "artifactId": 15756945616,
+          "archiveSha256": "04f102fb546762917377324b1ff55c690117456c7699b75911945552664188b4",
+          "memberCount": 21,
+          "membersVerified": true
+        },
+        "iam-inputs": {
+          "artifactId": 15756191078,
+          "archiveSha256": "45ac0fa14e17efc43c53fbb9a2d67e90189fd533b9e18f750b27331365496efb",
+          "memberCount": 1,
+          "membersVerified": true
+        },
+        "main-local-audit": {
+          "artifactId": 15757164418,
+          "archiveSha256": "fd621fff78a5f9ae6136cf77756b970283468585e09d2bc21c839716ecf99cdd",
+          "memberCount": 1,
+          "membersVerified": true
+        }
+      }
+    },
+    "sourceInputs": {
+      "passed": true,
+      "count": 16,
+      "checkedAgainstGitObject": "2ef8d757799d0f64acb7ce8b6209649fc17104ce"
+    },
+    "publishedImageCoverage": {
+      "passed": true,
+      "roles": {
+        "api": {
+          "osPackages": 19,
+          "languagePackages": 114,
+          "unknownVersions": 0,
+          "highCritical": 0,
+          "lowerFindings": {
+            "MEDIUM": 1
+          },
+          "runtime": "24.22.3"
+        },
+        "web": {
+          "osPackages": 19,
+          "languagePackages": 19,
+          "unknownVersions": 0,
+          "highCritical": 0,
+          "lowerFindings": {
+            "MEDIUM": 1
+          },
+          "runtime": "24.22.3"
+        },
+        "iam": {
+          "osPackages": 117,
+          "languagePackages": 515,
+          "unknownVersions": 0,
+          "highCritical": 0,
+          "lowerFindings": {
+            "LOW": 6,
+            "MEDIUM": 55
+          },
+          "runtime": "21.0.13.1+2-LTS"
+        },
+        "iam-gateway": {
+          "osPackages": 21,
+          "languagePackages": 0,
+          "unknownVersions": 0,
+          "highCritical": 0,
+          "lowerFindings": {
+            "MEDIUM": 1
+          },
+          "runtime": "1.31.10"
+        },
+        "reference-consumer": {
+          "osPackages": 19,
+          "languagePackages": 2,
+          "unknownVersions": 0,
+          "highCritical": 0,
+          "lowerFindings": {
+            "MEDIUM": 1
+          },
+          "runtime": "24.22.3"
+        }
+      },
+      "scanner": {
+        "arch": "amd64",
+        "binarySha256": "3a19c3ecc8ec6cadd510256024437419c0c886474515331f38c2fcf039a612e8",
+        "goModSha256": "fd931d9b670a0173e962fef43268ac8ff8b6bbf22bd600d9617e61abae8f1897",
+        "goVersion": "go1.27.4",
+        "os": "linux",
+        "sourceCommit": "3f6334d223b52188324af3b9923b4249cd206652",
+        "sourceModified": false,
+        "version": "0.76.2"
+      },
+      "databases": {
+        "JavaDB": {
+          "downloadedAt": "2026-12-03T18:16:48.365546+00:00",
+          "nextUpdate": "2026-12-06T01:02:28.671617+00:00",
+          "schema": 1,
+          "sha256": "c5cf0decda67a1f7c14b74359e8ed17cde97228e69353a2c106dd9528197ebff",
+          "updatedAt": "2026-12-03T01:02:28.671618+00:00"
+        },
+        "VulnerabilityDB": {
+          "downloadedAt": "2026-12-03T18:16:31.438833+00:00",
+          "nextUpdate": "2026-12-04T13:06:23.121645+00:00",
+          "schema": 2,
+          "sha256": "d3401e1202653d434c913aa483d2e4ab4dc970ea523ef3866ef9660fcc40014b",
+          "updatedAt": "2026-12-03T13:06:23.121645+00:00"
+        }
+      }
+    },
+    "ownedInspection": {
+      "passed": true,
+      "scope": "five owned inert published-image containers in GitHub-hosted CI only",
+      "controls": {
+        "passed": true,
+        "positiveComparisonPassed": true,
+        "durableDriftRefused": true,
+        "runtimeIdentityDriftRefused": true,
+        "wrongPlatformManifestRefused": true,
+        "wrongRolePublicationRefused": true,
+        "preservedScopeRemainsUnqualified": true
+      },
+      "cleanup": {
+        "containersRemoved": 5,
+        "newImageReferencesRemoved": 5,
+        "passed": true,
+        "privateInputsCleanupFailed": false,
+        "privateInputsRemoved": true
+      },
+      "sourceLabelsObservedOnly": [
+        "api",
+        "web"
+      ],
+      "applicationProgramBehaviorVerified": false,
+      "hostRolloutAccepted": false,
+      "productionReady": false
+    },
+    "separateIamManifest": {
+      "passed": true,
+      "run": 47165656476,
+      "upstreamThemeRun": 47164317617,
+      "manifestSha256": "bc3759c5e49edfd1cb79fb3716dc009ba0e17d738a775f9a53cf4c326a28ac90",
+      "liveIamSelected": false
+    },
+    "iamSourceBuild": {
+      "passed": true,
+      "provenanceSubjectsVerified": 20,
+      "successfulCommands": 9,
+      "namedContextInputs": [
+        "apache-maven-3.9.16-bin.zip",
+        "build-inputs.properties",
+        "builder-debs/libicu78_78.2-2ubuntu1_amd64.deb",
+        "dependency-management.xml",
+        "extensions.cold.xml",
+        "keycloak-e514445f9dcdabc5bdcf67cab56c1e49655de067.tar.gz"
+      ],
+      "inputMetadataDescriptors": 125,
+      "packageMetadataDescriptors": 118,
+      "binaryInputsReacquired": false,
+      "upstreamVersion": "26.8.2",
+      "derivativeVersion": "26.8.2-accesslobby.guava1",
+      "upstreamCommit": "e514445f9dcdabc5bdcf67cab56c1e49655de067",
+      "reportedDistributionSha256": "cb1c580f516dccb49220fca0439ec1e6ec4f4d3b990f8b101db0c27b655cb2f0",
+      "runtimeAccepted": false
+    }
+  },
+  "scope": "Actual-main workflow status and exact local-image audit; six downloaded public CI archives; source-input hashes; five exact published image graphs and complete image-audit coverage; inert CI inspection/refusal/cleanup controls; separate IAM source-build and publication context.",
+  "limits": [
+    "This reader has not independently accepted every main/native/WordPress/theme/runtime archive. Successful workflow status is retained separately from archive-content acceptance.",
+    "IAM source-build and builder-input reports bind public metadata and twenty proof subjects; this reader does not reacquire upstream source/package/JDK/Maven binaries or reconstruct the distribution.",
+    "Published IAM26.8.2 remains unselected while the latest reported host uses26.7.4. Fresh two-store backup, isolated restore, explicit compatible selection and installed workflow acceptance remain required.",
+    "The inspection covers five owned inert containers on GitHub-hosted CI. It accepts no application behavior, live configuration bytes, durable live pins, host installation, human MFA, consumer callback, mail delivery, WordPress rollout or mobile experience."
+  ],
+  "applicationReleaseSelected": false,
+  "operatorToolsSelectedForInstallation": false,
+  "iamImageSelected": false,
+  "sourceSelectionMade": false,
+  "hostInstallationAccepted": false,
+  "stagingAccepted": false,
+  "operationsReady": false,
+  "productionReady": false,
+  "productionPromoted": false,
+  "liveChanges": false,
+  "productionPreflightPassed": false,
+  "allNativeArchivesIndependentlyAccepted": false
+}

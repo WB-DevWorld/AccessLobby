@@ -1,0 +1,230 @@
+{
+  "contract": "accesslobby.round19-clock-import.v1",
+  "canonicalBase": "abf1db59d730a3be45b14718b672689af3c949f8",
+  "baselineActiveSeconds": 104702,
+  "baselineRemainingSeconds": 154498,
+  "priorReceiptSource": "https://github.com/WB-DevWorld/AccessLobby/issues/10",
+  "priorReceipt": {
+    "contract": "accesslobby.round18-provider-post-checkpoint-receipt.v1",
+    "canonicalCommit": "abf1db59d730a3be45b14718b672689af3c949f8",
+    "canonicalAsOf": "2026-12-03T14:19:08Z",
+    "canonicalActiveSeconds": 104702,
+    "canonicalRemainingSeconds": 154498,
+    "rows": [
+      {
+        "interval_id": "/root/round18-provider-return-delivery-20261203",
+        "worker": "/root/provider-return-delivery",
+        "session": "AL-PROD-20261128-01",
+        "task_ids": [
+          "R6.03",
+          "R6.09",
+          "R6.10"
+        ],
+        "start": "2026-12-03T14:19:08Z",
+        "end": "2026-12-03T14:25:12Z",
+        "last_observed_at": "2026-12-03T14:25:12Z",
+        "state": "paused",
+        "provenance": "Observed active final checkpoint/guard/originalreceipt checks, PR123 upload and merge, postmergeguard and linkedissue reconciliation. No wholly unattended CI waiting or unobserved idle gap charged."
+      }
+    ],
+    "newSharedSeconds": 364,
+    "observedAsOf": "2026-12-03T14:25:12Z",
+    "observedActiveSeconds": 105066,
+    "documentedRemainingSeconds": 154134,
+    "notYetInCanonicalLedger": true,
+    "importOnceOnlyIfIntervalIdAbsent": true,
+    "unmeasuredFinalStatusWriteNotCharged": true
+  },
+  "cursorReturnInterval": {
+    "interval_id": "cursor-round19-provider-object-read-20261203-1607",
+    "worker": "cursor-agent-13",
+    "session": "AL-PROD-20261128-01",
+    "task_ids": [
+      "R6.03",
+      "R6.09",
+      "R6.10"
+    ],
+    "start": "2026-12-03T16:07:00Z",
+    "end": "2026-12-03T16:32:23Z",
+    "last_observed_at": "2026-12-03T16:32:23Z",
+    "state": "paused",
+    "provenance": "Owner-forwardednew1523secondread-onlyprovider/writer/clientqualification andmissingprivatehandoff episode; no newevidencecommitprovided, qualificationHEAD57dunpushed, no restore/mail/install."
+  },
+  "imports": [
+    {
+      "intervalId": "/root/round18-provider-return-delivery-20261203",
+      "worker": "/root/provider-return-delivery",
+      "seconds": 364,
+      "sharedUnionIncrement": 364
+    },
+    {
+      "intervalId": "cursor-round19-provider-object-read-20261203-1607",
+      "worker": "cursor-agent-13",
+      "seconds": 1523,
+      "sharedUnionIncrement": 1523
+    },
+    {
+      "intervalId": "/root/round19-coordination-20261203-01",
+      "worker": "/root/round19-coordination",
+      "seconds": 2883,
+      "sharedUnionIncrement": 2883
+    },
+    {
+      "intervalId": "/root/round19-coordination-20261203-02",
+      "worker": "/root/round19-coordination",
+      "seconds": 550,
+      "sharedUnionIncrement": 550
+    },
+    {
+      "intervalId": "/root/round19-ci-log-read-20261203-01",
+      "worker": "/root/round19-coordination",
+      "seconds": 33,
+      "sharedUnionIncrement": 33
+    },
+    {
+      "intervalId": "/root/round19-ci-command-review-20261203-01",
+      "worker": "/root/round19-coordination",
+      "seconds": 98,
+      "sharedUnionIncrement": 98
+    },
+    {
+      "intervalId": "/root/round19-coordination-20261203-03",
+      "worker": "/root/round19-coordination",
+      "seconds": 1549,
+      "sharedUnionIncrement": 1549
+    },
+    {
+      "intervalId": "/root/round19-auth-source-20261203",
+      "worker": "/root/round18_auth",
+      "seconds": 245,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-accounts-source-20261203",
+      "worker": "/root/round18_accounts",
+      "seconds": 274,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-admin-source-20261203",
+      "worker": "/root/round18_admin",
+      "seconds": 495,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-integrations-source-20261203",
+      "worker": "/root/round18_integrations",
+      "seconds": 512,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-operations-source-20261203",
+      "worker": "/root/round18_operations",
+      "seconds": 616,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-experience-source-20261203",
+      "worker": "/root/round18_experience",
+      "seconds": 763,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-accounts-review-20261203",
+      "worker": "/root/round18_auth",
+      "seconds": 14,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-auth-review-20261203",
+      "worker": "/root/round18_accounts",
+      "seconds": 23,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-admin-review-20261203",
+      "worker": "/root/round18_auth",
+      "seconds": 44,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-integrations-review-20261203",
+      "worker": "/root/round18_accounts",
+      "seconds": 83,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-qualification-preparation-20261203",
+      "worker": "/root/round17_publication_acceptance",
+      "seconds": 119,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-experience-review-blocker-20261203",
+      "worker": "/root/round18_admin",
+      "seconds": 147,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-operations-continuation-review-20261203",
+      "worker": "/root/round18_operations",
+      "seconds": 62,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-experience-readstall-correction-20261203",
+      "worker": "/root/round18_experience",
+      "seconds": 211,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-experience-correction-review-20261203",
+      "worker": "/root/round18_admin",
+      "seconds": 38,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-head-evidence-read-20261203",
+      "worker": "/root/round17_publication_acceptance",
+      "seconds": 232,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-head-final-qualification-20261203",
+      "worker": "/root/round17_publication_acceptance",
+      "seconds": 142,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-main-evidence-preparation-20261203",
+      "worker": "/root/round17_publication_acceptance",
+      "seconds": 89,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-main-and-iam-qualification-20261203",
+      "worker": "/root/round17_publication_acceptance",
+      "seconds": 529,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-publication-final-qualification-20261203",
+      "worker": "/root/round17_publication_acceptance",
+      "seconds": 285,
+      "sharedUnionIncrement": 0
+    },
+    {
+      "intervalId": "/root/round19-canonical-final-review-20261203",
+      "worker": "/root/round18_accounts",
+      "seconds": 66,
+      "sharedUnionIncrement": 0
+    }
+  ],
+  "asOf": "2026-12-03T18:30:58Z",
+  "activeSeconds": 111702,
+  "documentedRemainingSeconds": 147498,
+  "allRowsClosed": true,
+  "sharedUtcUnionOnly": true,
+  "unattendedWaitsExcluded": true,
+  "unmeasuredActivityNotInvented": true
+}

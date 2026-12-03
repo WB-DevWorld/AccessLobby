@@ -1,0 +1,17 @@
+{
+  "contract": "accesslobby.round19-provider-diagnostic-proof.v1",
+  "scope": "SOURCE_REVIEW_AND_OWNED_FIXTURES_ONLY",
+  "existingAnonymous400RefusalPreserved": true,
+  "originalDownloadCleanupFixturePassed": true,
+  "fourExistingNoRangeVersionCurrentFormsFixturePassed": true,
+  "anonymousBodiesConsumed": 0,
+  "liveProviderCalls": 0,
+  "wrapperBashAndPythonSyntaxPassed": true,
+  "missingPrivateInputNonzeroExit": true,
+  "missingPrivateInputCategoricalErrorOnly": true,
+  "privatePathOrTracebackDisclosed": false,
+  "newRecoveryAccepted": false,
+  "sourcePatchRequired": false,
+  "privateBundleReview": "APPROVED_NO_CREDENTIALS_OR_NEW_SEND",
+  "authorFixtureElapsedSeconds": 0.608
+}

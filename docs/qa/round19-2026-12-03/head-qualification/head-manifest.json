@@ -1,0 +1,110 @@
+{
+  "contract": "accesslobby.round19-head-qualification-packet.v1",
+  "source": "d2bd7600f0c908ecf1f1dc30d731ac41362672f1",
+  "sourceTree": "821cc5819e11b873939f3a8ae4f94ade5b9c71c4",
+  "sourceParent": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+  "pullRequest": 124,
+  "actualSyntheticPrCheckout": "483002c68d497b9bc5ccf36157b6f6d8029b56d8",
+  "actualSyntheticTree": "821cc5819e11b873939f3a8ae4f94ade5b9c71c4",
+  "syntheticParents": [
+    "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "d2bd7600f0c908ecf1f1dc30d731ac41362672f1"
+  ],
+  "rawPrObject": {
+    "path": "pr-commit-object.txt",
+    "bytes": 1200,
+    "sha256": "5821e1a7d2f1231b710ffb0b16863ca729889f8d38a7f465ba6c2b48f119caec"
+  },
+  "syntheticNotRelabeledAsHead": true,
+  "sourceFilteredQuery": {
+    "repo_full_name": "WB-DevWorld/AccessLobby",
+    "commit_sha": "d2bd7600f0c908ecf1f1dc30d731ac41362672f1",
+    "event": "pull_request",
+    "response": "final-runs.json"
+  },
+  "runs": {
+    "CI": 47159530622,
+    "WordPress": 47159530656,
+    "theme": 47159530299
+  },
+  "jobsPassed": 14,
+  "headQualified": true,
+  "mainQualified": false,
+  "publishedImagesQualified": false,
+  "allNativeArchivesIndependentlyAccepted": false,
+  "artifact": {
+    "id": 15753563599,
+    "run": 47159530622,
+    "job": 144442818171,
+    "workflowHead": "d2bd7600f0c908ecf1f1dc30d731ac41362672f1",
+    "actualAuditSource": "483002c68d497b9bc5ccf36157b6f6d8029b56d8",
+    "metadata": {
+      "path": "audit-metadata.json",
+      "bytes": 868,
+      "sha256": "9be64a949048a77b35ba14134e5c4fb4eec2568aa711dff228d3d45b243ae8d9"
+    },
+    "archive": {
+      "path": "archives/local-image-audit.zip",
+      "bytes": 12630,
+      "sha256": "167e2579289c95020974c336da8bdf4d60eccc80479ff318255a91303b36a4b4"
+    },
+    "originalReport": {
+      "path": "originals/local-image-audit-report.json",
+      "bytes": 131063,
+      "sha256": "630790f17903ad7566bea6f1be0120f6afd13752937298caa9e7a0cedac3401e"
+    }
+  },
+  "verification": {
+    "path": "head-final-verification.json",
+    "bytes": 6424,
+    "sha256": "bd85799e2ae511c3efb84446d084b84d0d6c658ee85cbd5c5aacecee95140554"
+  },
+  "verifier": {
+    "path": "verify_head.py",
+    "bytes": 11086,
+    "sha256": "18d718312449ef6286ebfe8a00e9422a8bcf140a21b332ba28fe664aa20f657d",
+    "callSignature": "verify(repository, evidence=None) -> dict"
+  },
+  "nativePhpQualification": {
+    "path": "php-qualification.json",
+    "bytes": 6518,
+    "sha256": "5f77be1565aefbb552f249ba0e0c72b9d2c55a5cde221765c44c60c459194174"
+  },
+  "freshPhpLogCounts": {
+    "testsPerVersion": 84,
+    "assertionsPerVersion": 208,
+    "newCases": 6,
+    "individualCasesPrinted": false
+  },
+  "runtimeSourceExpectations": {
+    "path": "runtime-source-expectations.json",
+    "bytes": 1808,
+    "sha256": "20fe1cfcfd45da944d0217c86a7e3dcd5a54c5658240b0af3cf85aadd514d7f2"
+  },
+  "lowerFindingsAggregate": {
+    "MEDIUM": 59,
+    "LOW": 6,
+    "HIGH": 0,
+    "CRITICAL": 0,
+    "unknownVersions": 0
+  },
+  "hostInstallationAccepted": false,
+  "engineInstalledAccepted": false,
+  "applicationReleaseSelected": false,
+  "iamImageSelected": false,
+  "productionReady": false,
+  "productionPromoted": false,
+  "liveChanges": false,
+  "observationIntervals": [
+    {
+      "startedAt": "2026-12-03T17:12:34Z",
+      "completedAt": "2026-12-03T17:16:26Z"
+    },
+    {
+      "startedAt": "2026-12-03T17:34:28Z",
+      "completedAt": "2026-12-03T17:36:50Z"
+    }
+  ],
+  "unattendedWaitingIncluded": false,
+  "scope": "Fresh hosted head statuses, original local-image audit and scoped PHP process evidence. Separate JVM core is not installed-engine/serverTLS/SMTP acceptance; not every native archive has been independently read."
+}

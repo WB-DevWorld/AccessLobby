@@ -1,0 +1,75 @@
+{
+  "contract": "accesslobby.round19-pwa-readstall-correction.v1",
+  "correctsSource": "39eba9d4907dac18f748cd6a9a93575375d5ba1f",
+  "priorProof": "docs/qa/round19-2026-12-03/experience-proof.json",
+  "priorProofScope": "Dated source qualification at39eba; it does not qualify the subsequent correction bytes.",
+  "finding": "Independent review found previousCache() reading optional neutral-shell lineage without a deadline after worker restart; this could prevent ready network static delivery.",
+  "before": {
+    "lineageCases": 5,
+    "passed": 4,
+    "failed": 1,
+    "failure": "Ready network static response still unavailable at1000ms while only metadata lookup remains pending."
+  },
+  "correction": "Wrap only the newly added cold metadata read in existing500ms optionalMetadata budget; timeout follows existing catch to actual network, with no new predecessor decision.",
+  "after": {
+    "pwaCases": 49,
+    "passed": 49,
+    "typecheckPassed": true,
+    "defaultProductionNextBuildPassed": true,
+    "productionChromiumSmokePassed": true,
+    "buildId": "MWc5kQgy1xELXBP7qzM_f",
+    "sourceHeldStableThroughFinalBuildAndBrowser": true
+  },
+  "fixtureAdjustment": "Legacy retained-static VM now exposes browser-native setTimeout/clearTimeout required by the bounded path; no assertion removed or weakened. The initial combined fixture run stopped before typecheck/build; no exact failed-case count claimed for that setup failure.",
+  "sourceFiles": [
+    {
+      "path": "apps/web/lib/pwa-worker.ts",
+      "bytes": 9660,
+      "sha256": "d5ab4343bf5828621445870b6b4f69f56862efe539aa9e38df656c92455e9da5"
+    },
+    {
+      "path": "apps/web/test/pwa-cache-lineage.test.ts",
+      "bytes": 6442,
+      "sha256": "a8abed9d35afbbaed9792080f8d432a6f88a4871b553ea614f320e4bc34df37d"
+    },
+    {
+      "path": "apps/web/test/pwa-retained-static.test.ts",
+      "bytes": 4804,
+      "sha256": "28ca287f898a3432c327966a7b3c4479be2313662bae634982a21ad5f7491a1e"
+    }
+  ],
+  "logFingerprints": [
+    {
+      "path": "r19-experience-readstall-before.log",
+      "bytes": 1386,
+      "sha256": "52a69c138cd64fb01ec8b27d0856cea454fa7214427c29b98ec23a50268b299a"
+    },
+    {
+      "path": "r19-experience-readstall-pwa-final.log",
+      "bytes": 4974,
+      "sha256": "6ba31f2af7858655220436d2bc696716baf622c8f35df99ca71a8a292933df4a"
+    },
+    {
+      "path": "r19-experience-readstall-build.log",
+      "bytes": 2047,
+      "sha256": "5e3e4d78c0c977dd21509b8f95c7b97302576e3293ab2248cfbf28435bb33bec"
+    },
+    {
+      "path": "r19-experience-readstall-browser.log",
+      "bytes": 232,
+      "sha256": "bc2376b41d6202c96dff95b4ad8ef1ce6b9649a6d8ca446a12e772bcb21be72b"
+    }
+  ],
+  "selectionRollbackAndOwnershipUnchanged": true,
+  "activationMetadataUnchanged": true,
+  "nativeHostAccepted": false,
+  "physicalDeviceAccepted": false,
+  "liveChanges": false,
+  "productionReady": false,
+  "observedInterval": {
+    "start": "2026-12-03T17:04:18Z",
+    "end": "2026-12-03T17:07:49Z",
+    "seconds": 211,
+    "scope": "New corrective work through validation/QA boundary; intervening idle agent time is excluded. Parent owns UTC union."
+  }
+}

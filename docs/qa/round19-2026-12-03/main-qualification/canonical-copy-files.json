@@ -1,0 +1,20 @@
+{
+  "contract": "accesslobby.round19-main-canonical-copy.v1",
+  "source": "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+  "files": [
+    "README.md",
+    "archives/main-local-image-audit.zip",
+    "canonical-copy-files.json",
+    "final-main-ci-jobs.json",
+    "final-main-runs.json",
+    "final-main-theme-jobs.json",
+    "final-main-wp-jobs.json",
+    "main-final-verification.json",
+    "main-local-audit-metadata.json",
+    "main-manifest.json",
+    "originals/main-local-image-audit-report.json",
+    "source-binding.json",
+    "verify_main_local.py"
+  ],
+  "allPathsRelativeToEvidenceDirectory": true
+}
