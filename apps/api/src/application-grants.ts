@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import { ApplicationError, currentGrantOwnerAuthentication } from './applications.js';
+import { ApplicationError, currentGrantOwnerAuthentication, lockApplicationOwnerClientAuthentication } from './applications.js';
 import { validId } from './organizations.js';
 import type { AuthenticatedSubject } from './auth.js';
 
@@ -44,6 +44,7 @@ export class ApplicationGrantsStore {
     try {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout='5000ms'");
+      await lockApplicationOwnerClientAuthentication(db, auth);
       const app = (await db.query<{ owner_person_id: string; status: string; trust_class: string; admission: string }>(
         'SELECT owner_person_id,status,trust_class,admission FROM applications WHERE id=$1 FOR SHARE', [appId])).rows[0];
       if (!app || app.owner_person_id !== actor.toLowerCase()) return fail(404, 'application_not_found');
@@ -73,6 +74,7 @@ export class ApplicationGrantsStore {
     try {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout='5000ms'");
+      await lockApplicationOwnerClientAuthentication(db, auth);
       const app = (await db.query<{ id: string; client_id: string; name: string; status: string; trust_class: string; admission: string; owner_person_id: string }>(
         'SELECT id,client_id,name,status,trust_class,admission,owner_person_id FROM applications WHERE id=$1 FOR SHARE', [appId])).rows[0];
       if (!app || app.owner_person_id !== actor.toLowerCase()) return fail(404, 'application_not_found');
@@ -82,20 +84,23 @@ export class ApplicationGrantsStore {
       if (app.status !== 'active' || app.trust_class !== 'first_party' || app.admission !== 'grant_required') return fail(409, 'application_grants_unavailable');
       if (after !== undefined && !validId(after)) return fail(400, 'invalid_grant_cursor');
       const result = await db.query<{ person_id: string; person_status: 'active' | 'suspended'; status: 'active' | 'revoked';
-        granted_at: Date; granted_by: string; expires_at: Date | null; revoked_at: Date | null; expired: boolean }>(`SELECT g.person_id,p.status AS person_status,
-        g.status,g.granted_at,g.granted_by,g.expires_at,g.revoked_at,
-        (g.status='active' AND g.expires_at IS NOT NULL AND g.expires_at<=clock_timestamp()) AS expired
+        granted_at: Date; granted_by: string; expires_at: Date | null; revoked_at: Date | null }>(`SELECT g.person_id,p.status AS person_status,
+        g.status,g.granted_at,g.granted_by,g.expires_at,g.revoked_at
         FROM application_grants g JOIN persons p ON p.id=g.person_id
         WHERE g.application_id=$1 AND ($2::uuid IS NULL OR g.person_id>$2::uuid)
         ORDER BY g.person_id LIMIT $3`, [appId, after ?? null, pageSize + 1]);
       const rows = result.rows.slice(0, pageSize);
       await currentGrantOwnerAuthentication(db, actor, owner, auth);
       await db.query('COMMIT');
+      // A queued authentication reply or commit can cross the stored deadline.
+      // Present expiry at completion, while leaving recorded status unchanged.
+      const now = Date.now();
       return { contract: applicationGrantsContract, application: { id: app.id, clientId: app.client_id, name: app.name,
         status: 'active' as const, trustClass: 'first_party' as const, admission: 'grant_required' as const },
         grants: rows.map(row => ({ personId: row.person_id, personStatus: row.person_status, status: row.status,
           grantedAt: row.granted_at.toISOString(), grantedByPersonId: row.granted_by, expiresAt: row.expires_at?.toISOString() ?? null,
-          revokedAt: row.revoked_at?.toISOString() ?? null, expired: row.expired })),
+          revokedAt: row.revoked_at?.toISOString() ?? null,
+          expired: row.status === 'active' && row.expires_at !== null && row.expires_at.getTime() <= now })),
         nextCursor: result.rows.length > pageSize ? rows.at(-1)!.person_id : null };
     } catch (error) { await db.query('ROLLBACK'); throw error; }
     finally { db.release(); }

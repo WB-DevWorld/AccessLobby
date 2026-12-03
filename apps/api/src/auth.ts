@@ -33,11 +33,16 @@ export function tokenVerifier(settings: Config, jwksUri: string,
 
 export function validateClaims(payload: JWTPayload, settings: Config, allowed?: boolean): AuthenticatedSubject {
   const client = payload.azp;
+  // jose validates expiry/nbf but does not reject future iat without an age
+  // policy. An unsupported future issue time could outlive a later cutoff.
+  // Keep absent legacy iat distinct from a present invalid claim.
   if (typeof payload.sub !== 'string' || !payload.sub ||
       payload.iss !== settings.issuer || typeof client !== 'string' ||
       !(allowed ?? settings.allowedClients.includes(client)) ||
-      !Number.isSafeInteger(payload.exp) || payload.exp! <= 0) {
-    throw new Error('Invalid subject, client or expiry');
+      !Number.isSafeInteger(payload.exp) || payload.exp! <= 0 ||
+      (payload.iat !== undefined && (!Number.isSafeInteger(payload.iat) || payload.iat < 0 ||
+        payload.iat > Math.floor(Date.now() / 1000) + 5))) {
+    throw new Error('Invalid subject, client, expiry or issue time');
   }
   return { issuer: payload.iss, subject: payload.sub, client,
     ...(typeof payload.sid === 'string' ? { sid: payload.sid } : {}),

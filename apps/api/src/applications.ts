@@ -4,7 +4,7 @@ import { validId } from './organizations.js';
 import { originProofPresent, proofHost, proofValue, verifiableOrigin } from './origin-proof.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
-import { lockRequestAuthentication } from './request-authentication.js';
+import { lockRequestAuthentication, lockRequestClientAuthentication, RequestAuthenticationError } from './request-authentication.js';
 import { applicationLaunchUrl } from './application-launch.js';
 
 export class ApplicationError extends Error {
@@ -53,10 +53,21 @@ export function applicationGrantExpiry(value: unknown, now = Date.now()): string
 }
 
 /** Auth is supplied only by the verified HTTP boundary, never by a request body. */
+export async function lockApplicationOwnerClientAuthentication(db: PoolClient, auth?: AuthenticatedSubject) {
+  if (auth === undefined) return;
+  if (!auth || auth.client !== 'accesslobby-web' || !auth.sid) return fail(401, 'session_ended');
+  try { await lockRequestClientAuthentication(db, auth); }
+  catch (error) {
+    if (error instanceof RequestAuthenticationError) return fail(error.status, error.code);
+    throw error;
+  }
+}
+
 export async function currentGrantOwnerAuthentication(db: PoolClient, owner: string,
   person: { status: string; session_not_before: string }, auth?: AuthenticatedSubject) {
   if (person.status !== 'active') return fail(403, 'application_owner_unavailable');
   if (auth === undefined) return; // Existing trusted internal callers have no browser authentication context.
+  await lockApplicationOwnerClientAuthentication(db, auth);
   if (!auth || auth.client !== 'accesslobby-web' || !auth.sid || !Number.isSafeInteger(auth.expiresAt) ||
       auth.expiresAt! <= Math.floor(Date.now() / 1000) ||
       !isCurrentPersonAuthentication({ sessionNotBefore: Number(person.session_not_before) }, auth)) return fail(401, 'session_ended');
@@ -70,9 +81,21 @@ export class ApplicationStore {
   constructor(private readonly pool: Pool, private readonly legacyClients: string[],
     private readonly lookupTxt?: (host: string) => Promise<string[][]>) {}
 
-  private async transaction<T>(work: (db: PoolClient) => Promise<T>): Promise<T> {
+  private async transaction<T>(auth: AuthenticatedSubject | undefined, work: (db: PoolClient) => Promise<T>): Promise<T> {
     const db = await this.pool.connect();
-    try { await db.query('BEGIN'); await db.query("SET LOCAL statement_timeout='5000ms'"); const result = await work(db); await db.query('COMMIT'); return result; }
+    try {
+      await db.query('BEGIN'); await db.query("SET LOCAL statement_timeout='5000ms'");
+      // Calling-client first keeps later target-app/person locks in one order.
+      // Entry is also used by peer clients, so retain its verified client here.
+      if (auth !== undefined) {
+        try { await lockRequestClientAuthentication(db, auth); }
+        catch (error) {
+          if (error instanceof RequestAuthenticationError) return fail(error.status, error.code);
+          throw error;
+        }
+      }
+      const result = await work(db); await db.query('COMMIT'); return result;
+    }
     catch (error) { await db.query('ROLLBACK'); throw error; }
     finally { db.release(); }
   }
@@ -113,7 +136,7 @@ export class ApplicationStore {
     if (backchannelLogoutUri && new URL(redirectUri).origin !== new URL(backchannelLogoutUri).origin) return fail(400, 'application_origin_mismatch');
     if (input.visibility !== 'discoverable' && input.visibility !== 'hidden') return fail(400, 'invalid_visibility');
     if (input.admission !== 'authenticated_open' && input.admission !== 'grant_required') return fail(400, 'invalid_admission');
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       // Existing client IDs stay reserved through cancellation. Refuse known
       // duplicates before the person lock, avoiding an app/person lock cycle
       // with lifecycle mutations. The unique constraint still guards new races.
@@ -142,7 +165,7 @@ export class ApplicationStore {
   }
 
   async mine(personId: string, auth?: AuthenticatedSubject) {
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       await this.ownerAuthentication(db, personId, auth);
       const result = await db.query(
         `SELECT id, client_id AS "clientId", name, platform, visibility, admission, status, created_at AS "createdAt",
@@ -157,7 +180,7 @@ export class ApplicationStore {
 
   async verifyOrigin(actor: string, appId: string, auth?: AuthenticatedSubject) {
     if (!validId(appId)) return fail(400, 'invalid_id');
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       const result = await db.query<{ owner_person_id: string; status: string; redirect_uri: string; origin_challenge: string }>(
         'SELECT owner_person_id, status, redirect_uri, origin_challenge FROM applications WHERE id = $1 FOR UPDATE', [appId]);
       const app = result.rows[0];
@@ -179,7 +202,7 @@ export class ApplicationStore {
 
   async visible(personId: string, auth?: AuthenticatedSubject, includeLaunch = false) {
     if (auth && auth.client !== 'accesslobby-web') return fail(403, 'first_party_only');
-    const present = await this.transaction(async db => {
+    const present = await this.transaction(auth, async db => {
       type Row = { id: string; clientId: string; name: string; platform: ApplicationPlatform;
         visibility: 'discoverable' | 'hidden'; admission: 'authenticated_open' | 'grant_required';
         redirect_uri: string; grant_status: string | null; grant_expires_at: Date | null };
@@ -220,7 +243,7 @@ export class ApplicationStore {
 
   async entry(personId: string, clientId: string, auth?: AuthenticatedSubject) {
     if (auth && auth.client !== clientId) return fail(401, 'session_ended');
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       const result = await db.query<{ id: string; admission: string; status: string; trust_class: string }>(
         'SELECT id,admission,status,trust_class FROM applications WHERE client_id=$1 FOR SHARE', [clientId]);
       const app = result.rows[0];
@@ -262,7 +285,7 @@ export class ApplicationStore {
   async grant(actor: string, appId: string, personId: string, expiresAt: unknown, auth?: AuthenticatedSubject) {
     if (!validId(appId) || !validId(personId)) return fail(400, 'invalid_id');
     const expiry = applicationGrantExpiry(expiresAt);
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       await this.ownedGrantApp(db, appId, actor);
       await this.grantPeople(db, actor, personId, auth);
       // Recheck the future boundary after waiting for current authority locks.
@@ -280,7 +303,7 @@ export class ApplicationStore {
 
   async revoke(actor: string, appId: string, personId: string, auth?: AuthenticatedSubject) {
     if (!validId(appId) || !validId(personId)) return fail(400, 'invalid_id');
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       await this.ownedGrantApp(db, appId, actor);
       await this.grantPeople(db, actor, undefined, auth);
       const result = await db.query(`UPDATE application_grants SET status = 'revoked', revoked_at = now()

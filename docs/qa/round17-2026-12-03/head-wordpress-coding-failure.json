@@ -1,0 +1,38 @@
+{
+  "contract": "accesslobby.round17-hosted-wordpress-followup.v1",
+  "head": "8fb3fe07f4195f4548e6612557f9b857d7a19df4",
+  "workflowRun": 47005538700,
+  "failedJobs": [
+    143909557672,
+    143909557706,
+    143909557738
+  ],
+  "failureStep": "WordPress coding and security rules",
+  "file": "integrations/wordpress/src/Reconciler.php",
+  "errors": 0,
+  "warnings": 4,
+  "warning": "assignment alignment",
+  "affectedLines": [
+    87,
+    126,
+    128,
+    129
+  ],
+  "priorExecutedChecks": {
+    "syntax": "PASS",
+    "phpUnit": {
+      "pass": 70,
+      "assertions": 166
+    },
+    "phpStan": "PASS"
+  },
+  "correction": "Four assignment whitespace changes only; no rules or gates removed",
+  "nativeNonWhitespacePhpTokenEquality": true,
+  "firstTokenProbe": "tokenizer extension absent; no equality result claimed until explicit trusted module load",
+  "correctedTokenProbe": "PASS with native tokenizer explicitly loaded",
+  "beforeFileSha256": "ab0d1fc855598f82de25cb38b29f611eaae93bc06dbda2528baf4b2deac7d4d4",
+  "afterFileSha256": "29fc7c37993a5e8e06a84ccef0e2801bd01fc0b99986ed21d6475f208e6de05e",
+  "newExactHeadHostedQualificationRequired": true,
+  "hostChanged": false,
+  "productionReady": false
+}

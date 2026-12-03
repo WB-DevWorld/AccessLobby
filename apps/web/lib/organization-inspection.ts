@@ -56,10 +56,10 @@ export function parseOrganizationInspectionQuery(source: unknown): { section: Or
   return filters ? { section, ...(typeof source.after === 'string' ? { after: source.after.toLowerCase() } : {}), filters } : null;
 }
 
-export function parseOrganizationInspection(value: unknown): OrganizationInspection | null {
-  if (!record(value) || value.contract !== adminContract || !record(value.organization)) return null;
+export function parseOrganizationInspection(value: unknown, organizationId: unknown): OrganizationInspection | null {
+  if (!adminUuid(organizationId) || !record(value) || value.contract !== adminContract || !record(value.organization)) return null;
   const item = value.organization;
-  if (!adminUuid(item.id) || typeof item.name !== 'string' || item.name.length < 2 || item.name.length > 120 || /[\x00-\x1f\x7f]/.test(item.name) ||
+  if (!adminUuid(item.id) || item.id !== organizationId.toLowerCase() || typeof item.name !== 'string' || item.name.length < 2 || item.name.length > 120 || /[\x00-\x1f\x7f]/.test(item.name) ||
       !personStatus(item.status) || !adminUuid(item.createdByPersonId) || !date(item.createdAt) || !count(item.activeMemberCount) ||
       !count(item.activeOwnerCount) || !count(item.totalMembershipCount) || !count(item.totalInvitationCount) ||
       item.activeOwnerCount > item.activeMemberCount || item.activeMemberCount > item.totalMembershipCount) return null;

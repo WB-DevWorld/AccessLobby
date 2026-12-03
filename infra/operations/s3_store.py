@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 from ops_core import OpsError, bounded, exact, integer, read_json, secure_path
 
 EMPTY_HASH = hashlib.sha256(b'').hexdigest()
+CRITICAL_RESPONSE_HEADERS = {'content-length', 'transfer-encoding', 'content-encoding'}
 
 
 class _StorageTreeBuilder(ET.TreeBuilder):
@@ -130,8 +131,20 @@ class S3Store:
             expected = {200, 201} if method == 'PUT' else {200, 204} if method == 'DELETE' else {200}
             if response.status not in expected:
                 raise OpsError('storage_request_failed')
+            counts = {}
+            for name, _ in response.getheaders():
+                name = name.lower()
+                counts[name] = counts.get(name, 0) + 1
+            if any(counts.get(name, 0) > 1 for name in CRITICAL_RESPONSE_HEADERS):
+                raise OpsError('ambiguous_storage_headers')
             declared = response.getheader('content-length')
-            if declared is not None and (not declared.isdigit() or int(declared) > response_limit):
+            transfer = response.getheader('transfer-encoding')
+            encoding = response.getheader('content-encoding')
+            if encoding is not None and encoding.lower() != 'identity':
+                raise OpsError('encoded_storage_response_refused')
+            if transfer is not None and (transfer.lower() != 'chunked' or declared is not None):
+                raise OpsError('ambiguous_storage_headers')
+            if declared is not None and (not re.fullmatch(r'[0-9]{1,20}', declared) or int(declared) > response_limit):
                 raise OpsError('storage_response_limit_exceeded')
             body, digest, count = bytearray(), hashlib.sha256(), 0
             while block := response.read1(65536):

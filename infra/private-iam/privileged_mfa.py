@@ -470,10 +470,12 @@ class Policy:
             return {**self.report(self.inspect()), 'state': 'private_recovery_actions_recorded_enrollment_pending',
                     'nativeAuditObserved': True, 'oldIamSessionsEnded': True, 'temporaryPasswordRotated': True,
                     'enrollmentPending': True, 'applicationSessionCutoffRequired': True, 'recoveryQualified': False}
-        except Exception as original:
+        except BaseException as original:
             # The enable request may commit even when its response is lost.
             # Every ambiguous failure after initial disable therefore attempts
-            # and reads back disabled state; no stale boolean can skip this.
+            # and reads back disabled state, including operator interruption;
+            # no stale boolean can skip this. Re-raise the original interruption
+            # after the bounded cleanup rather than continue recovery.
             try:
                 with cleanup_deadline():
                     self.admin.call(path, 'PUT', {'enabled': False})

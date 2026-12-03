@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
+import { lockRequestClientAuthentication, RequestAuthenticationError } from './request-authentication.js';
 
 export type OrganizationRole = 'owner' | 'administrator' | 'member';
 export class OrganizationError extends Error {
@@ -23,7 +24,7 @@ export class OrganizationStore {
     auth: AuthenticatedSubject | undefined, work: (db: PoolClient, role: OrganizationRole) => Promise<T>): Promise<T> {
     if (!auth) return fail(401, 'session_ended');
     if (!validId(orgId)) return fail(404, 'organization_not_found');
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       const role = await this.membership(db, orgId, personId, 'share');
       const { person } = await this.people(db, personId, auth);
       if (managerOnly && role === 'member') return fail(403, 'membership_permission_denied');
@@ -33,11 +34,21 @@ export class OrganizationStore {
     });
   }
 
-  private async transaction<T>(work: (db: PoolClient) => Promise<T>): Promise<T> {
+  private async transaction<T>(auth: AuthenticatedSubject | undefined, work: (db: PoolClient) => Promise<T>): Promise<T> {
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout='5000ms'");
+      // Token/identity preflight belongs to a different transaction. Fence the
+      // calling client before organization/person locks so an invalidated client
+      // cannot commit a mutation and only be rejected by the later HTTP read.
+      if (auth) {
+        try { await lockRequestClientAuthentication(db, auth); }
+        catch (error) {
+          if (error instanceof RequestAuthenticationError) return fail(error.status, error.code);
+          throw error;
+        }
+      }
       const result = await work(db);
       await db.query('COMMIT');
       return result;
@@ -96,7 +107,7 @@ export class OrganizationStore {
   }
 
   async list(personId: string, auth?: AuthenticatedSubject) {
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       const { person } = await this.people(db, personId, auth);
       const memberships = await db.query<{ id: string; name: string; role: OrganizationRole }>(
         "SELECT o.id, o.name, m.role FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id WHERE m.person_id = $1 AND m.status = 'active' AND o.status = 'active' ORDER BY o.name, o.id",
@@ -111,7 +122,7 @@ export class OrganizationStore {
   }
 
   async activeMemberships(personId: string, auth?: AuthenticatedSubject) {
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       const { person } = await this.people(db, personId, auth, [], false);
       const result = await db.query<{ id: string; name: string; role: OrganizationRole }>(
         "SELECT o.id, o.name, m.role FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id WHERE m.person_id = $1 AND m.status = 'active' AND o.status = 'active' ORDER BY o.name, o.id", [personId]);
@@ -123,7 +134,7 @@ export class OrganizationStore {
   async create(personId: string, input: unknown, auth?: AuthenticatedSubject) {
     const name = typeof input === 'string' ? input.trim() : '';
     if (name.length < 2 || name.length > 120 || /[\x00-\x1f\x7f]/.test(name)) return fail(400, 'invalid_organization_name');
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       const { person } = await this.people(db, personId, auth);
       const id = randomUUID();
       await db.query('INSERT INTO organizations (id, name, created_by) VALUES ($1,$2,$3)', [id, name, personId]);
@@ -135,7 +146,7 @@ export class OrganizationStore {
   }
 
   async detail(personId: string, orgId: string, auth?: AuthenticatedSubject) {
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       // Writers lock this row FOR UPDATE before changing membership. Keep the
       // share lock until roster and invitations are read so removal cannot race disclosure.
       const role = await this.membership(db, orgId, personId, 'share');
@@ -153,7 +164,7 @@ export class OrganizationStore {
   async invite(actor: string, orgId: string, target: unknown, role: unknown, auth?: AuthenticatedSubject) {
     if (!validId(target) || !inviteRole(role)) return fail(400, 'invalid_invitation');
     if (actor.toLowerCase() === target.toLowerCase()) return fail(400, 'cannot_invite_self');
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       const actorRole = await this.membership(db, orgId, actor, 'update');
       const { person: currentActor, people } = await this.people(db, actor, auth, [target]);
       if (actorRole === 'member' || (role === 'administrator' && actorRole !== 'owner')) return fail(403, 'membership_permission_denied');
@@ -175,7 +186,7 @@ export class OrganizationStore {
   }
 
   async respond(personId: string, invitationId: string, accept: boolean, auth?: AuthenticatedSubject) {
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       const lookup = await db.query<{ organization_id: string }>(
         'SELECT organization_id FROM organization_invitations WHERE id = $1 AND invited_person_id = $2', [invitationId, personId]);
       if (!lookup.rows[0]) return fail(404, 'invitation_not_found');
@@ -203,7 +214,7 @@ export class OrganizationStore {
   }
 
   async revoke(actor: string, orgId: string, invitationId: string, auth?: AuthenticatedSubject) {
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       const role = await this.membership(db, orgId, actor, 'update');
       const { person } = await this.people(db, actor, auth);
       if (role === 'member') return fail(403, 'membership_permission_denied');
@@ -220,7 +231,7 @@ export class OrganizationStore {
 
   async changeRole(actor: string, orgId: string, target: string, role: unknown, auth?: AuthenticatedSubject) {
     if (!validId(target) || (role !== 'owner' && role !== 'administrator' && role !== 'member')) return fail(400, 'invalid_role');
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       if (await this.membership(db, orgId, actor, 'update') !== 'owner') return fail(403, 'membership_permission_denied');
       const member = await db.query<{ role: OrganizationRole }>(
         "SELECT role FROM organization_memberships WHERE organization_id = $1 AND person_id = $2 AND status = 'active'", [orgId, target]);
@@ -246,7 +257,7 @@ export class OrganizationStore {
 
   async leaveOrRemove(actor: string, orgId: string, target: string, auth?: AuthenticatedSubject) {
     if (!validId(target)) return fail(400, 'invalid_member');
-    return this.transaction(async db => {
+    return this.transaction(auth, async db => {
       const actorRole = await this.membership(db, orgId, actor, 'update');
       const member = await db.query<{ role: OrganizationRole }>(
         "SELECT role FROM organization_memberships WHERE organization_id = $1 AND person_id = $2 AND status = 'active'", [orgId, target]);

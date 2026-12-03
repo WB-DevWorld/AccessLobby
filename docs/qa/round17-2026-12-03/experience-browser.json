@@ -1,0 +1,111 @@
+{
+  "contract": "accesslobby.round14-experience-browser.v1",
+  "passed": true,
+  "checks": [
+    {
+      "name": "three responsive operator placements share one render-local access request",
+      "passed": true
+    },
+    {
+      "name": "operator can discover and keyboard-open the console at 390px",
+      "passed": true
+    },
+    {
+      "name": "ordinary access cannot obtain an operator navigation link at 390px",
+      "passed": true
+    },
+    {
+      "name": "revoked access cannot obtain an operator navigation link at 390px",
+      "passed": true
+    },
+    {
+      "name": "unavailable access cannot obtain an operator navigation link at 390px",
+      "passed": true
+    },
+    {
+      "name": "operator can discover and keyboard-open the console at 768px",
+      "passed": true
+    },
+    {
+      "name": "ordinary access cannot obtain an operator navigation link at 768px",
+      "passed": true
+    },
+    {
+      "name": "revoked access cannot obtain an operator navigation link at 768px",
+      "passed": true
+    },
+    {
+      "name": "unavailable access cannot obtain an operator navigation link at 768px",
+      "passed": true
+    },
+    {
+      "name": "operator can discover and keyboard-open the console at 1366px",
+      "passed": true
+    },
+    {
+      "name": "ordinary access cannot obtain an operator navigation link at 1366px",
+      "passed": true
+    },
+    {
+      "name": "revoked access cannot obtain an operator navigation link at 1366px",
+      "passed": true
+    },
+    {
+      "name": "unavailable access cannot obtain an operator navigation link at 1366px",
+      "passed": true
+    },
+    {
+      "name": "existing step-up remedy remains discoverable from the mobile menu",
+      "passed": true
+    },
+    {
+      "name": "a delayed navigation hint does not hide the account content",
+      "passed": true
+    },
+    {
+      "name": "a visible old navigation link cannot preserve revoked console access",
+      "passed": true
+    },
+    {
+      "name": "blocked preference getter preserves public controls and current theme",
+      "passed": true
+    },
+    {
+      "name": "blocked preference getter preserves account controls and current theme",
+      "passed": true
+    },
+    {
+      "name": "blocked preference writer preserves public controls and current theme",
+      "passed": true
+    },
+    {
+      "name": "blocked preference writer preserves account controls and current theme",
+      "passed": true
+    },
+    {
+      "name": "denied preference writes retain dark over stale light storage on public client navigation",
+      "passed": true
+    },
+    {
+      "name": "denied preference writes retain dark over stale light storage on account client navigation",
+      "passed": true
+    },
+    {
+      "name": "denied preference writes retain system over stale dark storage on public client navigation",
+      "passed": true
+    },
+    {
+      "name": "denied preference writes retain system over stale dark storage on account client navigation",
+      "passed": true
+    },
+    {
+      "name": "without JavaScript the ordinary public sign-in entry remains a native link",
+      "passed": true
+    }
+  ],
+  "pageErrors": [],
+  "scope": "compiled production UI with loopback-only synthetic identity API",
+  "liveChanges": false,
+  "physicalDeviceAccepted": false,
+  "productionAccepted": false
+}

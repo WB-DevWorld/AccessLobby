@@ -18,7 +18,8 @@ export default async function PersonSessions({ params, searchParams }: {
   const { id } = await params; if (!adminUuid(id)) notFound();
   const query = await searchParams;
   const validCursor = query.after === undefined || adminUuid(query.after);
-  const result = validCursor ? await getAdminData(`/v1/admin/people/${id}/sessions${query.after ? `?after=${encodeURIComponent(query.after)}` : ''}`, parseSessionInspection) : null;
+  const result = validCursor ? await getAdminData(`/v1/admin/people/${id}/sessions${query.after ? `?after=${encodeURIComponent(query.after)}` : ''}`,
+    value => parseSessionInspection(value, id, query.after)) : null;
   const notice = typeof query.notice === 'string' && Object.hasOwn(sessionInspectionNotices, query.notice) ? sessionInspectionNotices[query.notice] : null;
   const canEnd = result && context.access.capabilities.managePeople === true && context.personId !== id && !result.person.protectedOperator;
   return <AdminFrame active="people" title="Participating app sessions" description="View this person’s recorded app associations.">

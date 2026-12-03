@@ -254,14 +254,19 @@ async function handle(request, response) {
     const id = random(), state = random(), nonce = random(), verifier = random();
     const challenge = createHash('sha256').update(verifier).digest('base64url');
     const intent = path.pathname === '/connect' ? 'link' : path.pathname === '/register' ? 'join' : 'login';
-    flows.set(id, { state, nonce, verifier, intent, localUserId: activeLegacy?.localUserId, expires: Date.now() + 300000 });
+    flows.set(id, { state, nonce, verifier, intent, localUserId: activeLegacy?.localUserId,
+      legacySessionId: intent === 'link' ? jar[legacyName] : undefined, startedAt: Math.floor(Date.now() / 1000),
+      expires: Date.now() + 300000 });
     const authorization = new URL(doc.authorization_endpoint);
     for (const [name, value] of Object.entries({ client_id: clientId, redirect_uri: callback, response_type: 'code',
       scope: 'openid profile email', state, nonce, code_challenge: challenge, code_challenge_method: 'S256' })) {
       authorization.searchParams.set(name, value);
     }
     if (path.pathname === '/register') authorization.searchParams.set('prompt', 'create');
-    if (path.pathname === '/connect') authorization.searchParams.set('prompt', 'login');
+    if (path.pathname === '/connect') {
+      authorization.searchParams.set('prompt', 'login');
+      authorization.searchParams.set('max_age', '0');
+    }
     return redirect(response, authorization.href, [cookie(flowName, id, 300)]);
   }
 
@@ -297,11 +302,17 @@ async function handle(request, response) {
     if (!identityAudiences.every(audience => audience === clientId) ||
         (identity.azp !== undefined && identity.azp !== clientId) ||
         identity.nonce !== pendingFlow.nonce || typeof identity.sub !== 'string' || !identity.sub ||
-        !Number.isSafeInteger(identity.iat) || identity.iat < 0 || typeof identity.sid !== 'string' || !identity.sid ||
+        !Number.isSafeInteger(identity.iat) || identity.iat < 0 || identity.iat > Math.floor(Date.now() / 1000) + 5 || typeof identity.sid !== 'string' || !identity.sid ||
         !Number.isSafeInteger(identity.exp) || identity.exp * 1000 <= Date.now()) throw new Error('ID token subject/nonce/session rejected');
+    if (pendingFlow.intent === 'link' && (!Number.isSafeInteger(identity.auth_time) ||
+        identity.auth_time < pendingFlow.startedAt - 5 || identity.auth_time > Math.floor(Date.now() / 1000) + 5)) {
+      throw new Error('Fresh authentication required');
+    }
     const { payload: access } = await jwtVerify(tokens.access_token, jwks,
       { issuer, audience: 'accesslobby-api', algorithms: ['RS256'], clockTolerance: 5 });
-    if (access.azp !== clientId || access.sub !== identity.sub || !Number.isSafeInteger(access.exp) || access.exp * 1000 <= Date.now() ||
+    if (access.azp !== clientId || access.sub !== identity.sub ||
+        (access.iat !== undefined && (!Number.isSafeInteger(access.iat) || access.iat < 0 || access.iat > Math.floor(Date.now() / 1000) + 5)) ||
+        !Number.isSafeInteger(access.exp) || access.exp * 1000 <= Date.now() ||
         (access.sid !== undefined && access.sid !== identity.sid)) throw new Error('Access token client/subject/session rejected');
     // Receipt issuance also enforces admission. Check it explicitly first so
     // an authenticated person without entry sees the access-needed response.
@@ -343,7 +354,8 @@ async function handle(request, response) {
     let localUserId;
     if (pendingFlow.intent === 'link') {
       const stillLegacy = legacySessions.get(jar[legacyName]);
-      if (!stillLegacy || stillLegacy.expires < Date.now() || stillLegacy.localUserId !== pendingFlow.localUserId) {
+      if (jar[legacyName] !== pendingFlow.legacySessionId || !stillLegacy || stillLegacy.expires <= Date.now() ||
+          stillLegacy.localUserId !== pendingFlow.localUserId) {
         return sendPage(response, 401, { title: 'The existing-account sign-in expired', message: 'Return to the app and start the connection again.' });
       }
       try { localUserId = links.link(issuer, identity.sub, result.person.id, stillLegacy.localUserId); }

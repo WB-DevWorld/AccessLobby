@@ -228,3 +228,47 @@ test('grant CSV rejects a SID ended while its grant SELECT waits on an actual ta
     assert.equal((await f.pool.query('SELECT count(*) FROM application_grants WHERE application_id=$1', [f.appId])).rows[0].count, '1');
   } finally { await blocker.query('ROLLBACK'); blocker.release(); await f.close(); }
 });
+
+test('grant-list expiry reflects a stored deadline passed during the final real authentication reply', enabled, async () => {
+  const f = await fixture();
+  let revocationReads = 0;
+  try {
+    await f.apps.grant(f.owner, f.appId, targetId(0), undefined, f.auth);
+    const deadline = (await f.pool.query<{ expires_at: Date }>(`UPDATE application_grants
+      SET expires_at=clock_timestamp()+interval '2 seconds' WHERE application_id=$1 AND person_id=$2 RETURNING expires_at`,
+    [f.appId, targetId(0)])).rows[0]!.expires_at;
+    const client = (await f.pool.query('SELECT client_id FROM applications WHERE id=$1', [f.appId])).rows[0].client_id;
+    assert.equal((await f.apps.entry(targetId(0), client)).admitted, true);
+    // Keep every store query real. Only delay the final awaited auth reply in
+    // PostgreSQL until the same stored grant deadline has actually passed.
+    const observedPool = new Proxy(f.pool, {
+      get(target, key) {
+        if (key === 'connect') return async () => {
+          const db = await target.connect();
+          return new Proxy(db, {
+            get(connection, member) {
+              if (member === 'query') return async (...args: unknown[]) => {
+                const result = await Reflect.apply(connection.query, connection, args);
+                if (typeof args[0] === 'string' && args[0].startsWith('SELECT 1 FROM revoked_oidc_sessions') && ++revocationReads === 2) {
+                  await target.query('SELECT pg_sleep(GREATEST(0,extract(epoch FROM ($1::timestamptz-clock_timestamp())))+0.025)', [deadline]);
+                  assert.equal((await target.query('SELECT $1::timestamptz<=clock_timestamp() AS expired', [deadline])).rows[0].expired, true);
+                }
+                return result;
+              };
+              const value = Reflect.get(connection, member);
+              return typeof value === 'function' ? value.bind(connection) : value;
+            },
+          });
+        };
+        const value = Reflect.get(target, key);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    const page = await new ApplicationGrantsStore(observedPool).list(f.owner, f.appId, undefined, f.auth);
+    assert.equal(revocationReads, 2);
+    assert.equal(page.grants[0]!.status, 'active');
+    assert.equal(page.grants[0]!.expired, true);
+    await assert.rejects(f.apps.entry(targetId(0), client), denied('application_entry_denied', 403));
+    assert.equal((await f.pool.query('SELECT status FROM application_grants WHERE application_id=$1 AND person_id=$2', [f.appId, targetId(0)])).rows[0].status, 'active');
+  } finally { await f.close(); }
+});

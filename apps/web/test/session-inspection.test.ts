@@ -13,11 +13,44 @@ const request = (body = new URLSearchParams(fields), from = origin) => new Reque
 
 test('session inspection parser retains bounded facts without private provider or capability values', () => {
   const item = { handle, clientId: 'fixture-app', applicationName: null, createdAt: '2026-11-25T20:00:00Z', expiresAt: '2026-11-25T20:05:00Z', receiptCount: 2, expectedState: fields.expectedState };
-  const parsed = parseSessionInspection({ contract: adminContract, person: { id: person, protectedOperator: false }, sessions: [{ ...item, sid: 'private', receipt: 'private' }], nextCursor: null });
+  const parsed = parseSessionInspection({ contract: adminContract, person: { id: person, protectedOperator: false }, sessions: [{ ...item, sid: 'private', receipt: 'private' }], nextCursor: null }, person);
   assert.deepEqual(parsed?.sessions, [item]);
   assert(!JSON.stringify(parsed).includes('private'));
-  assert.equal(parseSessionInspection({ contract: adminContract, person: { id: person, protectedOperator: false }, sessions: Array(26).fill(item), nextCursor: null }), null);
-  assert.equal(parseSessionInspection({ contract: adminContract, person: { id: person, protectedOperator: false }, sessions: [{ ...item, expectedState: 'raw-session' }], nextCursor: null }), null);
+  assert.equal(parseSessionInspection({ contract: adminContract, person: { id: person, protectedOperator: false }, sessions: Array(26).fill(item), nextCursor: null }, person), null);
+  assert.equal(parseSessionInspection({ contract: adminContract, person: { id: person, protectedOperator: false }, sessions: [{ ...item, expectedState: 'raw-session' }], nextCursor: null }, person), null);
+});
+
+const association = (id: string) => ({ handle: id, clientId: 'fixture-app', applicationName: null,
+  createdAt: '2026-11-25T20:00:00Z', expiresAt: '2026-11-25T20:05:00Z', receiptCount: 2, expectedState: fields.expectedState });
+const inspection = (handles: string[], nextCursor: string | null = null) => ({ contract: adminContract,
+  person: { id: person, protectedOperator: false }, sessions: handles.map(association), nextCursor });
+
+test('operator association facts must belong to the requested person before action forms may use them', () => {
+  const value = inspection([handle]);
+  assert.equal(parseSessionInspection(value, person.toUpperCase())?.person.id, person);
+  for (const target of ['28b72d01-8ac8-4afe-b75b-779c2ec09745', undefined, null, [person], '../people']) {
+    assert.equal(parseSessionInspection(value, target), null);
+  }
+  assert.equal(parseSessionInspection({ ...value, person: { ...value.person, id: person.toUpperCase() } }, person), null);
+});
+
+test('association continuation names the final rendered row on a full ordered page', () => {
+  const handles = Array.from({ length: 25 }, (_, i) => `58b72d01-8ac8-4afe-b75b-${String(i).padStart(12, '0')}`);
+  const last = handles.at(-1)!;
+  assert.equal(parseSessionInspection(inspection(handles, last), person)?.nextCursor, last);
+  assert.equal(parseSessionInspection(inspection([], handle), person), null);
+  assert.equal(parseSessionInspection(inspection([handle], handle), person), null);
+  assert.equal(parseSessionInspection(inspection(handles, handle), person), null);
+  assert.equal(parseSessionInspection(inspection([...handles].reverse()), person), null);
+  assert.equal(parseSessionInspection(inspection([handle, handle]), person), null);
+});
+
+test('association pages cannot repeat the requested cursor or render earlier records', () => {
+  const previous = '48b72d01-8ac8-4afe-b75b-779c2ec09745';
+  assert.equal(parseSessionInspection(inspection([handle]), person, previous.toUpperCase())?.sessions[0]?.handle, handle);
+  assert.equal(parseSessionInspection(inspection([handle]), person, handle), null);
+  assert.equal(parseSessionInspection(inspection([previous, handle]), person, previous), null);
+  for (const after of [null, [], '../session', '']) assert.equal(parseSessionInspection(inspection([handle]), person, after), null);
 });
 
 test('association actions reject origin, revoked/reader authority and injected fields before a write', async () => {

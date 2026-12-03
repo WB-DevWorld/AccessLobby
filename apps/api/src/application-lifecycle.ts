@@ -1,7 +1,7 @@
 import type { AuthenticatedSubject } from './auth.js';
 import { createHash, randomBytes } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
-import { ApplicationError, currentGrantOwnerAuthentication, exactApplicationUrl, type ApplicationPlatform } from './applications.js';
+import { ApplicationError, currentGrantOwnerAuthentication, lockApplicationOwnerClientAuthentication, exactApplicationUrl, type ApplicationPlatform } from './applications.js';
 import { applicationConfigurationHash, type ReviewApplicationRow } from './application-reviews.js';
 import { validId } from './organizations.js';
 import { proofHost, proofValue } from './origin-proof.js';
@@ -59,6 +59,7 @@ export class ApplicationLifecycleStore {
     try {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout='5000ms'");
+      await lockApplicationOwnerClientAuthentication(db, auth);
       const found = await db.query<ReviewApplicationRow>(`SELECT a.* FROM applications a
         JOIN persons p ON p.id = a.owner_person_id
         WHERE a.id = $1 AND a.owner_person_id = $2 AND p.status = 'active' FOR SHARE OF a`, [appId, owner]);
@@ -97,6 +98,7 @@ export class ApplicationLifecycleStore {
     try {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout='5000ms'");
+      await lockApplicationOwnerClientAuthentication(db, auth);
       // Review and private activation also lock the application before its owner.
       const found = await db.query<ReviewApplicationRow>('SELECT * FROM applications WHERE id = $1 FOR UPDATE', [appId]);
       let app = found.rows[0];

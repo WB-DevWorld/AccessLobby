@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID, scryptSync } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -68,7 +68,8 @@ async function fixture() {
       const process = spawn(globalThis.process.execPath, ['server.mjs'], { cwd: fileURLToPath(new URL('..', import.meta.url)),
         env: { ...globalThis.process.env, PORT: String(port), CONSUMER_ORIGIN: origin, OIDC_ISSUER: issuer,
           OIDC_CLIENT_ID: client, ACCESSLOBBY_API_URL: upstreamOrigin, NOTES_ENABLED: 'false', APP_ENTRY_REQUIRED: 'false',
-          PUBLIC_REGISTRATION_ENABLED: 'false', GRANTED_PERSON_IDS: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
+          PUBLIC_REGISTRATION_ENABLED: 'false', GRANTED_PERSON_IDS: '', LEGACY_TEST_USERNAME: 'owned-legacy',
+          LEGACY_TEST_PASSWORD_SCRYPT: `owned-salt:${scryptSync('owned-password', 'owned-salt', 32).toString('base64url')}` }, stdio: ['ignore', 'pipe', 'pipe'] });
       process.stdout.on('data', chunk => { logs += chunk; }); process.stderr.on('data', chunk => { logs += chunk; });
       for (let attempt = 0; attempt < 60; attempt++) {
         try { if ((await fetch(`${origin}/health/live`)).status === 200) return process; } catch { /* bounded startup */ }
@@ -81,6 +82,23 @@ async function fixture() {
   return {
     set(value = () => {}) { change = value; },
     get identityRequests() { return identityRequests; }, get exchanges() { return exchanges; },
+    async legacyLogin() {
+      const result = await fetch(`${origin}/legacy-login`, { method: 'POST', redirect: 'manual',
+        headers: { origin, 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ username: 'owned-legacy', password: 'owned-password' }) });
+      assert.equal(result.status, 303);
+      return result.headers.getSetCookie()[0].split(';')[0];
+    },
+    async beginLink(legacyCookie) {
+      const start = await fetch(`${origin}/connect`, { method: 'POST', redirect: 'manual', headers: { origin, cookie: legacyCookie } });
+      assert.equal(start.status, 303);
+      const authorization = new URL(start.headers.get('location'));
+      const authorized = await fetch(authorization, { redirect: 'manual' });
+      assert.equal(authorized.status, 303);
+      const flowCookie = start.headers.getSetCookie()[0].split(';')[0];
+      return { authorization, complete: (cookie = legacyCookie) => fetch(authorized.headers.get('location'),
+        { redirect: 'manual', headers: { cookie: `${flowCookie}; ${cookie}` } }) };
+    },
     async callback(stateChange) {
       const start = await fetch(`${origin}/login`, { redirect: 'manual' });
       assert.equal(start.status, 303);
@@ -131,5 +149,72 @@ test('reference genuine Code+PKCE callback validates ID-token audience and requi
       const result = await f.callback('another-flow'); assert.equal(result.status, 400);
       assert.equal(f.exchanges, before);
     });
+  } finally { await f.close(); }
+});
+
+
+test('reference explicit linking requires signed fresh authentication and the captured existing-app session', async t => {
+  const f = await fixture();
+  try {
+    await t.test('linking requests mandatory fresh authentication', async () => {
+      const flow = await f.beginLink(await f.legacyLogin());
+      assert.equal(flow.authorization.searchParams.get('prompt'), 'login');
+      assert.equal(flow.authorization.searchParams.get('max_age'), '0');
+    });
+    await t.test('missing, stale, future or noninteger auth_time never links the account', async () => {
+      for (const mutate of [id => { delete id.auth_time; }, id => { id.auth_time = Math.floor(Date.now() / 1000) - 60; },
+        id => { id.auth_time = Math.floor(Date.now() / 1000) + 60; }, id => { id.auth_time = 'now'; }]) {
+        f.set(mutate);
+        const flow = await f.beginLink(await f.legacyLogin());
+        const result = await flow.complete();
+        assert.equal(result.status, 502);
+        assert.equal(result.headers.get('set-cookie'), null);
+      }
+      f.set();
+      assert.equal((await f.callback()).headers.get('location'), '/account-choice', 'Refused fresh-proof attempts must leave the local link absent');
+    });
+    await t.test('another existing-app session cannot complete the captured linking flow', async () => {
+      f.set(id => { id.auth_time = Math.floor(Date.now() / 1000); });
+      const flow = await f.beginLink(await f.legacyLogin());
+      const newer = await f.legacyLogin();
+      const result = await flow.complete(newer);
+      assert.equal(result.status, 401);
+      assert.equal(result.headers.get('set-cookie'), null);
+      f.set();
+      assert.equal((await f.callback()).headers.get('location'), '/account-choice');
+    });
+    await t.test('current signed authentication and unchanged captured local session establish the link', async () => {
+      f.set(id => { id.auth_time = Math.floor(Date.now() / 1000); });
+      const flow = await f.beginLink(await f.legacyLogin());
+      const result = await flow.complete();
+      assert.equal(result.status, 303);
+      assert.equal(result.headers.get('location'), '/');
+      assert.ok(result.headers.getSetCookie().some(cookie => cookie.startsWith('ref-session=')));
+      f.set();
+      assert.equal((await f.callback()).headers.get('location'), '/', 'Later normal login reuses the explicit local link without fresh linking');
+    });
+  } finally { await f.close(); }
+});
+
+test('reference signed issue times reject unsupported future authority while retaining five-second skew and absent access iat', async () => {
+  const f = await fixture();
+  try {
+    for (const mutate of [id => { id.iat = Math.floor(Date.now() / 1000) + 60; },
+      (id, access) => { access.iat = Math.floor(Date.now() / 1000) + 60; },
+      (id, access) => { access.iat = 'future'; }]) {
+      f.set(mutate); const before = f.identityRequests;
+      const result = await f.callback();
+      assert.equal(result.status, 502);
+      assert.equal(result.headers.get('set-cookie'), null);
+      assert.equal(f.identityRequests, before);
+    }
+    for (const mutate of [id => { id.iat = Math.floor(Date.now() / 1000) + 5; },
+      (id, access) => { access.iat = Math.floor(Date.now() / 1000) + 5; },
+      (id, access) => { delete access.iat; }]) {
+      f.set(mutate);
+      const result = await f.callback();
+      assert.equal(result.status, 303);
+      assert.equal(result.headers.get('location'), '/account-choice');
+    }
   } finally { await f.close(); }
 });

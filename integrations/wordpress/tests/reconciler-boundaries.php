@@ -48,9 +48,21 @@ namespace {
 		if ( in_array( $case, array( 'grace_89', 'grace_90', 'grace_91', 'expires_during_failed_status' ), true ) ) {
 			throw new \RuntimeException( 'owned fixture service unavailable' );
 		}
-		return array( 'status' => 200, 'body' => json_encode( array(
-			'contract' => 'accesslobby.peer-session.v0.1', 'active' => true,
-		), JSON_THROW_ON_ERROR ) );
+		$body = array( 'contract' => 'accesslobby.peer-session.v0.1', 'active' => true,
+			'expiresAt' => $GLOBALS['alwp_status_expiry'], 'checkAfterSeconds' => 30 );
+		if ( 'status_missing_expiry' === $case || 'status_invalid_within_grace' === $case ) { unset( $body['expiresAt'] ); }
+		if ( 'status_string_expiry' === $case ) { $body['expiresAt'] = (string) $body['expiresAt']; }
+		if ( 'status_extends_expiry' === $case ) { ++$body['expiresAt']; }
+		if ( 'status_expired' === $case ) { $body['expiresAt'] = $GLOBALS['alwp_clock']; }
+		if ( 'status_missing_interval' === $case ) { unset( $body['checkAfterSeconds'] ); }
+		if ( 'status_invalid_interval' === $case ) { $body['checkAfterSeconds'] = 31; }
+		if ( 'status_boolean_interval' === $case ) { $body['checkAfterSeconds'] = true; }
+		if ( 'status_shortens_expiry' === $case ) { $body['expiresAt'] = $GLOBALS['alwp_clock'] + 2; }
+		if ( 'status_shortens_interval' === $case ) {
+			$body['checkAfterSeconds'] = 1;
+			if ( $GLOBALS['alwp_requests'] > 1 ) { throw new \RuntimeException( 'owned fixture service unavailable' ); }
+		}
+		return array( 'status' => 200, 'body' => json_encode( $body, JSON_THROW_ON_ERROR ) );
 	}
 
 	final class wpdb {
@@ -110,15 +122,47 @@ namespace {
 			$data['peer_session']['expiresAt'] = $now + 4; $requests = 1; break;
 		case 'clock_rewinds_during_status':
 			$requests = 1; break;
+		case 'status_missing_expiry':
+		case 'status_string_expiry':
+		case 'status_extends_expiry':
+		case 'status_expired':
+		case 'status_missing_interval':
+		case 'status_invalid_interval':
+		case 'status_boolean_interval':
+			$data['last_checked'] = $now - 90; $requests = 1; break;
+		case 'status_invalid_within_grace':
+			$data['last_checked'] = $now - 89; $expected = 7; $requests = 1; break;
+		case 'status_shortens_expiry':
+		case 'status_shortens_interval':
+			$expected = 7; $requests = 1; break;
 		default: throw new \RuntimeException( 'Unknown owned fixture case' );
 	}
+	$GLOBALS['alwp_status_expiry'] = $data['peer_session']['expiresAt'] ?? $now + 600;
 	$db = new wpdb();
 	$db->row = array( 'token_key' => Security::fingerprint( wp_get_session_token() ),
 		'user_id' => '7', 'expires' => $now + 600, 'sealed_token' => Security::seal( $data ) );
 	$result = ( new Reconciler( new Store( $db ), new Http() ) )->current_user( 7 );
-	$passed = $expected === $result && $requests === $GLOBALS['alwp_requests'];
+	$initial_requests = $GLOBALS['alwp_requests'];
+	$passed = $expected === $result && $requests === $initial_requests;
+	$followup = null;
+	if ( 'status_invalid_within_grace' === $GLOBALS['alwp_case'] ) {
+		$after = Security::open( $db->row['sealed_token'] );
+		$preserved = $after['last_checked'] === $now - 89;
+		$GLOBALS['alwp_clock'] += 2;
+		$next = ( new Reconciler( new Store( $db ), new Http() ) )->current_user( 7 );
+		$followup = array( 'user' => $next, 'requests' => $GLOBALS['alwp_requests'], 'lastCheckPreserved' => $preserved );
+		$passed = $passed && $preserved && 0 === $next;
+	}
+	if ( in_array( $GLOBALS['alwp_case'], array( 'status_shortens_expiry', 'status_shortens_interval' ), true ) ) {
+		$GLOBALS['alwp_clock'] += 2;
+		$next = ( new Reconciler( new Store( $db ), new Http() ) )->current_user( 7 );
+		$followup = array( 'user' => $next, 'requests' => $GLOBALS['alwp_requests'] );
+		$passed = $passed && ( 'status_shortens_expiry' === $GLOBALS['alwp_case']
+			? 0 === $next && 1 === $GLOBALS['alwp_requests']
+			: 7 === $next && 2 === $GLOBALS['alwp_requests'] );
+	}
 	echo json_encode( array( 'case' => $GLOBALS['alwp_case'], 'expectedUser' => $expected,
-		'actualUser' => $result, 'expectedRequests' => $requests, 'actualRequests' => $GLOBALS['alwp_requests'],
+		'actualUser' => $result, 'expectedRequests' => $requests, 'actualRequests' => $initial_requests, 'followup' => $followup,
 		'passed' => $passed ), JSON_THROW_ON_ERROR ) . "\n";
 	exit( $passed ? 0 : 1 );
 }

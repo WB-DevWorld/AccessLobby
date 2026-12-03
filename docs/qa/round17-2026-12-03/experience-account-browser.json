@@ -1,0 +1,42 @@
+{
+  "contract": "accesslobby.round14-account-browser.v1",
+  "productionNextRuntime": true,
+  "syntheticLoopbackIssuer": true,
+  "syntheticApi": true,
+  "nativeIamQualified": false,
+  "actualApiQualified": false,
+  "confirmedSubmissionInput": "native-keyboard-and-pointer",
+  "confirmedPointerSubmissionQualified": true,
+  "liveChanges": false,
+  "startedAt": "2026-12-03T00:26:00.467Z",
+  "checks": [
+    {
+      "name": "expired account resumes exact history through real local Code+PKCE without JavaScript",
+      "result": "PASS"
+    },
+    {
+      "name": "native app search and browser filter preserve their query across25-row pages",
+      "result": "PASS"
+    },
+    {
+      "name": "native keyboard confirmation ends one record and returns to first matching page without replay",
+      "result": "PASS"
+    },
+    {
+      "name": "native pointer confirmation completes without JavaScript and preserves the remaining session cards",
+      "result": "PASS"
+    },
+    {
+      "name": "expired pagination returns to current matching sessions instead of retrying a stale anchor",
+      "result": "PASS"
+    },
+    {
+      "name": "filtered empty state and hostile continuation have precise safe outcomes",
+      "result": "PASS"
+    }
+  ],
+  "passed": true,
+  "ownedCleanupPassed": true,
+  "finishedAt": "2026-12-03T00:26:03.671Z",
+  "runtimeErrors": 0
+}

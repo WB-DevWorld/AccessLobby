@@ -6,19 +6,27 @@ export type SessionInspection = { person: { id: string; protectedOperator: boole
 export const validSessionSnapshot = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const date = (value: unknown): value is string => typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
-export function parseSessionInspection(value: unknown): SessionInspection | null {
-  if (!record(value) || value.contract !== adminContract || !record(value.person) || !adminUuid(value.person.id) ||
+export function parseSessionInspection(value: unknown, personId: unknown, after?: unknown): SessionInspection | null {
+  if (!adminUuid(personId) || (after !== undefined && !adminUuid(after)) ||
+      !record(value) || value.contract !== adminContract || !record(value.person) || !adminUuid(value.person.id) ||
+      value.person.id !== personId.toLowerCase() ||
       typeof value.person.protectedOperator !== 'boolean' || !Array.isArray(value.sessions) || value.sessions.length > 25 ||
       !(value.nextCursor === null || adminUuid(value.nextCursor))) return null;
   const sessions: AppAssociation[] = [];
+  let previous = typeof after === 'string' ? after.toLowerCase() : '';
   for (const item of value.sessions) {
     if (!record(item) || !adminUuid(item.handle) || typeof item.clientId !== 'string' || !/^[a-z0-9_-]{1,80}$/.test(item.clientId) ||
+        item.handle !== item.handle.toLowerCase() || item.handle <= previous ||
         !(item.applicationName === null || typeof item.applicationName === 'string' && item.applicationName.length >= 2 && item.applicationName.length <= 120) ||
         !date(item.createdAt) || !date(item.expiresAt) || typeof item.receiptCount !== 'number' || !Number.isSafeInteger(item.receiptCount) || item.receiptCount < 1 ||
         !validSessionSnapshot(item.expectedState)) return null;
     sessions.push({ handle: item.handle, clientId: item.clientId, applicationName: item.applicationName,
       createdAt: item.createdAt, expiresAt: item.expiresAt, receiptCount: item.receiptCount, expectedState: item.expectedState });
+    previous = item.handle;
   }
+  // Follow only the last row actually inspected, never an unrelated or repeated
+  // handle. API keyset ordering is canonical UUID order; continuation requires25 rows.
+  if (value.nextCursor !== null && (sessions.length !== 25 || value.nextCursor !== sessions.at(-1)!.handle)) return null;
   return { person: { id: value.person.id, protectedOperator: value.person.protectedOperator }, sessions, nextCursor: value.nextCursor };
 }
 export const sessionInspectionNotices: Record<string, string> = {

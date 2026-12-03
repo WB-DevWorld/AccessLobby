@@ -2,7 +2,7 @@ import type { Pool } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { ApplicationError, exactApplicationUrl } from './applications.js';
 import { applicationConfigurationHash, type ReviewApplicationRow } from './application-reviews.js';
-import { authenticateApplicationOwnerRead } from './application-owner-read.js';
+import { authenticateApplicationOwnerRead, lockApplicationOwnerReadClient } from './application-owner-read.js';
 import { validId } from './organizations.js';
 import { proofHost, verifiableOrigin } from './origin-proof.js';
 
@@ -21,6 +21,7 @@ export class OwnerApplicationProgressStore {
     try {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout='5000ms'");
+      await lockApplicationOwnerReadClient(db, actor);
       const row = (await db.query<ProgressRow>(`SELECT a.*,
         CASE WHEN r.id IS NULL THEN NULL ELSE json_build_object('decision',r.decision,
           'configuration_hash',r.configuration_hash,'independent',r.reviewer_person_id<>a.owner_person_id,

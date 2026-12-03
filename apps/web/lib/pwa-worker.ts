@@ -111,6 +111,17 @@ self.addEventListener('fetch', (event) => {
       const cached = await cache.match(request);
       if (cached) return cached;
     } catch { cache = undefined; }
+    try {
+      // An open page can still request its old content-hashed chunks after
+      // activation. Read only the previous owned static generation retained
+      // above, so a deployment need not keep serving that old build online.
+      const previous = (await caches.keys())
+        .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME).at(-1);
+      if (previous) {
+        const cached = await caches.match(request, { cacheName: previous });
+        if (cached) return cached;
+      }
+    } catch { /* Optional retained storage must not prevent network delivery. */ }
     const network = await fetch(request);
     if (cache && network.ok && network.type === 'basic' && !network.headers.has('set-cookie')) {
       try {

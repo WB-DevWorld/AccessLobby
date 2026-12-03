@@ -1,3 +1,4 @@
+import { lockOperatorClientAuthentication } from './operator-authentication.js';
 import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
@@ -59,6 +60,7 @@ export class OperatorStore {
     try {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout = '5000ms'");
+      await lockOperatorClientAuthentication(db, auth);
       const person = await db.query<{ status: string; session_not_before: string }>(
         'SELECT status,session_not_before FROM persons WHERE id=$1 FOR SHARE', [personId]);
       const grants = await db.query<{ role: string }>(`SELECT role FROM platform_operator_roles

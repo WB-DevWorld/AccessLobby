@@ -1,0 +1,53 @@
+{
+  "contract": "accesslobby.round17-integration-review.v1",
+  "baseline": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+  "startedAt": "2026-12-03T00:21:58Z",
+  "observedAt": "2026-12-03T00:26:45Z",
+  "referenceConsumer": {
+    "changes": [
+      "Require link-only prompt=login and max_age=0 with signed fresh auth_time",
+      "Bind explicit linking to exact captured legacy-session handle through callback completion",
+      "Reject future signed ID/access iat beyond existing five-second tolerance while retaining absent access iat"
+    ],
+    "baselineObservedFailures": [
+      "Missing max_age returned null instead of0",
+      "Absent auth_time linked with303 instead of rejection502",
+      "Replacement legacy session linked with303 instead of401",
+      "Future signed iat returned303 instead of rejection502"
+    ],
+    "focused": {
+      "command": "node --test examples/reference-consumer/test/oidc-protocol.integration.test.mjs",
+      "tests": 11,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    "full": {
+      "command": "pnpm --filter @accesslobby/reference-consumer test",
+      "tests": 83,
+      "passed": 83,
+      "failed": 0,
+      "skipped": 0
+    },
+    "independentReview": "round17_auth: no blocker within linking freshness, captured-session continuity and signed issue-time correction"
+  },
+  "wordpress": {
+    "source": "b0091255352463dba25aa82036567a02ae8e61e6",
+    "newPatchCreated": false,
+    "priorWorkPreserved": true,
+    "independentReview": "Validated complete positive status before renewing last_checked; tighter expiry and cadence persist; invalid positives retain only prior bounded grace; old-state default and captured-cookie custody retained",
+    "nativeProcessCases": {
+      "receiptAndClock": 24,
+      "capturedCookieAndExplicitLogout": 4,
+      "passed": 28,
+      "failed": 0
+    },
+    "runtime": "Previously verified private Debian PHP8.4.27, reused read-only with its private shared-library path",
+    "qualificationLimits": "Real PHP reconciler/store/crypto with simulated WordPress/database/HTTP boundaries; no installed WordPress or estate acceptance"
+  },
+  "rawLogs": "Retained in scratch outside Git; no genuine credentials, source packs or user data committed",
+  "hostMutation": false,
+  "realEmailSent": false,
+  "acceptedActivationRequeued": false,
+  "productionAcceptance": false
+}

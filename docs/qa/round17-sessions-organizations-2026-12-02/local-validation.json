@@ -1,0 +1,57 @@
+{
+  "contract": "accesslobby.round17-inspection-response-custody-review.v1",
+  "baseSource": "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+  "before": {
+    "existingPassed": 14,
+    "newFailed": 4,
+    "total": 18
+  },
+  "after": {
+    "focusedPassed": 19,
+    "fullWebPassed": 269,
+    "skipped": 0,
+    "typecheckPassed": true
+  },
+  "nativeHttp": {
+    "ownedLoopback": true,
+    "mismatchedPersonRefused": true,
+    "mismatchedOrganizationRefused": true,
+    "matchingStoredIdsAccepted": true,
+    "actualLiveApiWrongScopeDemonstrated": false
+  },
+  "sourceScope": [
+    "operator recorded session response person/cursor binding",
+    "operator organization detail response ID binding"
+  ],
+  "apiAuthorizationChanged": false,
+  "clockEdited": false,
+  "liveChanges": false,
+  "hostAccepted": false,
+  "productionReady": false,
+  "logs": [
+    {
+      "path": "working/r17-sessions-orgs-before.log",
+      "algorithm": "sha256",
+      "digest": "934acda24170f9cbd41dcd4b37c7b4b14ed372ce4b0ccd2586e7689e26c8c0f8",
+      "bytes": 8211
+    },
+    {
+      "path": "working/r17-sessions-orgs-after.log",
+      "algorithm": "sha256",
+      "digest": "588deaba49e69e44914567b9ff9e4d081f1f975a87d0d714327e6ecfe9798bad",
+      "bytes": 2220
+    },
+    {
+      "path": "working/r17-sessions-orgs-full-web.log",
+      "algorithm": "sha256",
+      "digest": "9799e7bfce55eb7e7a9ef411045d8b78815be6df990221bac0859f9dc504b95b",
+      "bytes": 27969
+    },
+    {
+      "path": "working/r17-sessions-orgs-typecheck.log",
+      "algorithm": "sha256",
+      "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  ]
+}

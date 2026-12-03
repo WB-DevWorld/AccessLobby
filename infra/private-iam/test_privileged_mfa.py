@@ -427,6 +427,30 @@ class PrivilegedMfaTests(unittest.TestCase):
             policy.recover(policy.inspect()['targetStateHash'], 'r' * 32)
         self.assertFalse(fixture.user['enabled'])
 
+    def test_operator_interruption_during_recovery_disables_target_before_propagating(self):
+        for exception in (KeyboardInterrupt, SystemExit):
+            for phase in ('password-reset', 'enable'):
+                with self.subTest(exception=exception.__name__, phase=phase):
+                    fixture = NativeApiFixture()
+                    policy = mfa.Policy(fixture.config, fixture)
+                    policy.apply(policy.inspect()['baselineHash'])
+                    original = fixture.call
+                    interrupted = []
+                    target = '/users/' + fixture.user['id']
+                    def interrupt(path='', method='GET', body=None, **kwargs):
+                        result = original(path, method, body, **kwargs)
+                        selected = path == target + '/reset-password' if phase == 'password-reset' else path == target and body == {'enabled': True}
+                        if method == 'PUT' and selected and not interrupted:
+                            interrupted.append(True)
+                            raise exception('owned_operator_interrupt')
+                        return result
+                    fixture.call = interrupt
+                    with self.assertRaisesRegex(exception, 'owned_operator_interrupt'):
+                        policy.recover(policy.inspect()['targetStateHash'], 'Recovery-' + 'x' * 32)
+                    self.assertEqual(interrupted, [True])
+                    self.assertIs(fixture.user['enabled'], False)
+                    self.assertEqual(fixture.writes[-1], (target, 'PUT', {'enabled': False}))
+
     def test_ambiguous_enable_response_and_unremoved_factors_cannot_leave_recovery_enabled(self):
         for fault, expected in [('enable_commits_then_fails', 'owned_enable_response_lost'), ('ignore_factor_delete', 'native_recovery_state_not_confirmed')]:
             fixture = NativeApiFixture()

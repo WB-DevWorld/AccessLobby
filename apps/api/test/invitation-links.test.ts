@@ -29,6 +29,36 @@ async function blockedOn(pool: Awaited<ReturnType<typeof fixture>>['pool'], pid:
   throw new Error('Expected the invitation operation to wait on the controlled organization lock');
 }
 
+test('a client invalidated after HTTP preflight cannot read or answer an invitation', async () => {
+  for (const operation of ['get', 'accept', 'decline'] as const) {
+    const f = await fixture(), blocker = await f.pool.connect();
+    let pending: Promise<PromiseSettledResult<unknown>[]> | undefined;
+    try {
+      await f.pool.query(`INSERT INTO applications(id,client_id,name,owner_person_id,redirect_uri,logout_uri,visibility,
+        admission,status,trust_class,activated_at,origin_challenge,origin_verified_at)
+        VALUES($1,'accesslobby-web','Owned invitation client fixture',$2,'https://invitation-client.example.test/callback',
+          'https://invitation-client.example.test/','hidden','authenticated_open','active','first_party',now(),'owned-proof',now())`,
+      [randomUUID(), f.owner]);
+      const before = (await f.pool.query('SELECT * FROM organization_invitations WHERE id=$1', [f.invite.id])).rows;
+      const events = (await f.pool.query('SELECT * FROM organization_events ORDER BY id')).rows;
+      await blocker.query('BEGIN');
+      const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+      await blocker.query("UPDATE applications SET status='suspended' WHERE client_id='accesslobby-web'");
+      await blocker.query('SELECT id FROM organizations WHERE id=$1 FOR UPDATE', [f.org.id]);
+      pending = Promise.allSettled([operation === 'get' ? f.links.get(f.person, f.actor, f.invite.id) :
+        f.links.respond(f.person, f.actor, f.invite.id, { decision: operation })]);
+      await blockedOn(f.pool, pid);
+      await blocker.query('COMMIT');
+      const result = (await pending)[0]!;
+      assert.equal(result.status, 'rejected', operation);
+      if (result.status === 'rejected') assert(denied(401, 'session_ended')(result.reason), operation);
+      assert.deepEqual((await f.pool.query('SELECT * FROM organization_invitations WHERE id=$1', [f.invite.id])).rows, before);
+      assert.deepEqual((await f.pool.query('SELECT * FROM organization_events ORDER BY id')).rows, events);
+      assert.equal((await f.pool.query('SELECT count(*)::int AS n FROM organization_memberships WHERE person_id=$1', [f.person])).rows[0].n, 0);
+    } finally { await blocker.query('ROLLBACK'); blocker.release(); await pending; await f.close(); }
+  }
+});
+
 test('direct invitation reads are recipient-only, disclose safe state and never create membership or change seven-day invitations', async () => {
   const f = await fixture(); try {
     const before = (await f.pool.query('SELECT * FROM organization_invitations WHERE id=$1', [f.invite.id])).rows[0];

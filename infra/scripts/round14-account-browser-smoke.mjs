@@ -179,6 +179,26 @@ try {
     assert.equal(url.searchParams.get('browser'), 'current'); assert.equal(endedCommands, 1);
     await page.reload(); assert.equal(endedCommands, 1); noSecrets(await page.content());
   });
+  await check('native pointer confirmation completes without JavaScript and preserves the remaining session cards', async () => {
+    const before = endedCommands;
+    const card = page.locator('section[aria-label="Your recorded app sessions"] > .surface-card').first();
+    const confirmation = card.getByLabel('Confirm ending this recorded session', { exact: true });
+    const submit = card.getByRole('button', { name: 'End recorded session', exact: true });
+    await card.locator('summary').click(); await submit.click();
+    assert.equal(endedCommands, before, 'Pointer submission cannot bypass required native confirmation');
+    assert.equal(await confirmation.evaluate(input => input.validity.valueMissing), true);
+    await confirmation.check(); await submit.click();
+    await page.getByRole('status').filter({ hasText: 'Recorded session ended.' }).waitFor();
+    assert.equal(endedCommands, before + 1);
+    assert.equal(await page.locator('section[aria-label="Your recorded app sessions"] > .surface-card').count(), 25);
+    assert.equal(new URL(page.url()).searchParams.get('q'), 'Inventory');
+    assert.equal(new URL(page.url()).searchParams.get('browser'), 'current');
+    assert.equal(new URL(page.url()).searchParams.has('after'), false);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await page.reload(); assert.equal(endedCommands, before + 1); noSecrets(await page.content());
+    report.confirmedSubmissionInput = 'native-keyboard-and-pointer';
+    report.confirmedPointerSubmissionQualified = true;
+  });
   await check('expired pagination returns to current matching sessions instead of retrying a stale anchor', async () => {
     const next = page.getByRole('link', { name: 'Next page', exact: true });
     const stale = new URL(await next.getAttribute('href'), origin).searchParams.get('after'); assert(stale);

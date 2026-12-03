@@ -154,6 +154,61 @@ try {
     applyCookies(jar, response); assert.equal(jar.get('al-flow'), flow);
     await complete(jar, callback);
   });
+  await check('speculative callback GETs leave a one-time code and current cookies for deliberate navigation', async () => {
+    const jar = new Map(); await complete(jar, await begin(jar, 'background-existing'));
+    const callback = await begin(jar, 'background-next'), before = new Map(jar);
+    const counts = { exchanges, discoveries };
+    for (const headers of [{ purpose: 'prefetch' }, { rsc: '1' }, { 'next-router-prefetch': '1' },
+      { 'sec-purpose': 'prefetch' }, { 'sec-purpose': 'prefetch;prerender' }]) {
+      let response = await request(callback.pathname + callback.search, jar, { headers });
+      let frameworkRscRedirectFollowed = false;
+      if (headers.rsc === '1' && response.status === 307 && response.headers.has('location')) {
+        const location = new URL(response.headers.get('location'), origin);
+        // Current Next adds the RSC cache-busting query before dispatching the
+        // route. Follow only that exact owned callback, never the login result.
+        if (location.origin === origin && location.pathname === callback.pathname && location.searchParams.has('_rsc') &&
+            ['state', 'code'].every(name => location.searchParams.get(name) === callback.searchParams.get(name))) {
+          assert.equal(response.headers.get('set-cookie'), null);
+          assert.equal(exchanges, counts.exchanges); assert.equal(discoveries, counts.discoveries);
+          response = await request(location.pathname + location.search, jar, { headers });
+          frameworkRscRedirectFollowed = true;
+        }
+      }
+      (report.backgroundCallbackProbes ??= []).push({ requestHeaderNames: Object.keys(headers),
+        status: response.status, issuerDiscoveryDelta: discoveries - counts.discoveries,
+        codeExchangeDelta: exchanges - counts.exchanges, wroteCookies: response.headers.has('set-cookie'),
+        codeStillPending: codes.has(callback.searchParams.get('code')),
+        frameworkRscRedirectFollowed,
+        redirectPathname: response.headers.has('location') ? new URL(response.headers.get('location'), origin).pathname : null });
+      assert.equal(response.status, 204); assert.equal(response.headers.get('set-cookie'), null);
+      assert.equal(response.headers.get('location'), null); assert.equal(await response.text(), '');
+      assert.match(response.headers.get('cache-control') || '', /private, no-store/);
+      applyCookies(jar, response); assert.deepEqual(jar, before);
+      assert.equal(exchanges, counts.exchanges); assert.equal(discoveries, counts.discoveries);
+      assert(codes.has(callback.searchParams.get('code')), 'A background GET must not consume its one-time code');
+    }
+    await complete(jar, callback);
+    assert.equal(exchanges, counts.exchanges + 1);
+    assert.notEqual(jar.get('al-session'), before.get('al-session'));
+    assert.equal(codes.has(callback.searchParams.get('code')), false);
+  });
+  await check('ambiguous callback parameters preserve the pending code and current browser state', async () => {
+    const jar = new Map(); await complete(jar, await begin(jar, 'ambiguous-existing'));
+    for (const [field, value] of [['state', 'different-state'], ['state', null], ['code', 'different-code'], ['code', null]]) {
+      const callback = await begin(jar, 'ambiguous-next'), before = new Map(jar);
+      const counts = { exchanges, discoveries }, ambiguous = new URL(callback);
+      ambiguous.searchParams.append(field, value ?? callback.searchParams.get(field));
+      const response = await request(ambiguous.pathname + ambiguous.search, jar);
+      assert.equal(response.status, 307);
+      assert.equal(new URL(response.headers.get('location')).searchParams.get('error'), 'login_failed');
+      assert.equal(response.headers.get('set-cookie'), null);
+      applyCookies(jar, response); assert.deepEqual(jar, before);
+      assert.equal(exchanges, counts.exchanges); assert.equal(discoveries, counts.discoveries);
+      assert(codes.has(callback.searchParams.get('code')), 'Ambiguous parameters must not consume a valid one-time code');
+      await complete(jar, callback);
+      assert.equal(exchanges, counts.exchanges + 1);
+    }
+  });
   await check('a delayed restricted callback cannot delete a newer session, context or pending flow', async () => {
     const jar = new Map(); oldStarted = deferred(); releaseOld = deferred();
     const old = await begin(jar, 'held-old');

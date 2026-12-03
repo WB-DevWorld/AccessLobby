@@ -2,6 +2,7 @@
 from copy import deepcopy
 from contextlib import redirect_stdout
 import hashlib
+from http.client import HTTPResponse
 import io
 import json
 import os
@@ -174,11 +175,69 @@ class Response:
         pass
     def read(self, limit):
         return self.value[:limit]
+    def getheaders(self):
+        return []
+    def getheader(self, _name):
+        return None
     def close(self):
         pass
 
 
 class HttpTests(unittest.TestCase):
+    def wire_response(self, body, headers=(), *, chunked=False):
+        wire = hex(len(body))[2:].encode() + b'\r\n' + body + b'\r\n0\r\n\r\n' if chunked else body
+        raw = b'HTTP/1.1 200 OK\r\n' + b''.join(name + b': ' + value + b'\r\n' for name, value in headers) + b'Connection: close\r\n\r\n' + wire
+        class Socket:
+            def makefile(self, *_args): return io.BytesIO(raw)
+        response = HTTPResponse(Socket()); response.begin()
+        return response
+
+    def test_complete_json_prefix_cannot_hide_an_incomplete_declared_body(self):
+        body = b'{"id":1}'
+        api = audit.GitHub(SECRET)
+        with patch.object(api.opener, 'open', return_value=self.wire_response(body, [(b'Content-Length', b'111')])):
+            with self.assertRaisesRegex(audit.scanner.Refusal, '^github_response_truncated$'):
+                api.json(audit.API_PREFIX + 'runs/1')
+
+    def test_complete_zip_prefix_cannot_hide_an_incomplete_storage_body(self):
+        data, _ = archive()
+        api = audit.GitHub(SECRET)
+        redirect = urllib.error.HTTPError('https://api.github.com/owned', 302, 'redirect',
+                                         {'Location': 'https://productionresultssa1.blob.core.windows.net/owned'}, io.BytesIO())
+        response = self.wire_response(data, [(b'Content-Length', str(len(data) + 100).encode())])
+        with patch.object(api.opener, 'open', side_effect=[redirect, response]):
+            with self.assertRaisesRegex(audit.scanner.Refusal, '^artifact_response_truncated$'):
+                api.archive(99)
+
+    def test_actual_json_transport_accepts_complete_length_chunked_and_close_delimited(self):
+        body = b'{"id":1}'
+        cases = [([(b'Content-Length', str(len(body)).encode())], False),
+                 ([(b'Transfer-Encoding', b'chunked')], True), ([], False)]
+        for headers, chunked in cases:
+            with self.subTest(headers=headers):
+                api = audit.GitHub(SECRET)
+                with patch.object(api.opener, 'open', return_value=self.wire_response(body, headers, chunked=chunked)):
+                    self.assertEqual(api.json(audit.API_PREFIX + 'runs/1'), {'id': 1})
+
+    def test_ambiguous_encoded_and_truncated_chunked_transport_refuses_before_parse(self):
+        body = b'{"id":1}'
+        cases = [([(b'Transfer-Encoding', b'chunked'), (b'Content-Length', str(len(body)).encode())], True),
+                 ([(b'Transfer-Encoding', b'chunked'), (b'Transfer-Encoding', b'chunked')], True),
+                 ([(b'Transfer-Encoding', b'identity')], False),
+                 ([(b'Content-Encoding', b'gzip')], False),
+                 ([(b'Content-Length', b'8'), (b'Content-Length', b'8')], False)]
+        for headers, chunked in cases:
+            with self.subTest(headers=headers):
+                api = audit.GitHub(SECRET)
+                with patch.object(api.opener, 'open', return_value=self.wire_response(body, headers, chunked=chunked)):
+                    with self.assertRaises(audit.scanner.Refusal): api.json(audit.API_PREFIX + 'runs/1')
+        response = self.wire_response(body, [(b'Transfer-Encoding', b'chunked')], chunked=True)
+        response.fp = io.BytesIO(b'8\r\n{"id":1}')
+        api = audit.GitHub(SECRET)
+        with patch.object(api.opener, 'open', return_value=response):
+            with self.assertRaisesRegex(audit.scanner.Refusal, '^github_response_truncated$'):
+                api.json(audit.API_PREFIX + 'runs/1')
+
     def test_artifact_redirect_never_forwards_api_authorization_to_signed_storage(self):
         api = audit.GitHub(SECRET)
         calls = []

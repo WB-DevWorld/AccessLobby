@@ -43,7 +43,9 @@ kcadm_run() {
 # Inspect configured brokers, including hidden, disabled and organization ones,
 # and external user storage. Never remove providers or migrate existing users.
 require_own_authentication() {
-  local providers storage empty_array='^[[:space:]]*\[[[:space:]]*\][[:space:]]*$'
+  # JSON whitespace is space, horizontal tab, CR and LF only. POSIX [:space:]
+  # additionally accepts form-feed and vertical-tab, which are invalid JSON.
+  local providers storage empty_array=$'^[ \t\r\n]*\\[[ \t\r\n]*\\][ \t\r\n]*$'
   if ! providers=$(kcadm_run get identity-provider/instances -r "$realm" -q first=0 -q max=1 2>/dev/null) ||
      [[ ! "$providers" =~ $empty_array ]]; then
     echo 'Own-authentication policy refused: identity-provider inventory is not empty or unavailable' >&2

@@ -1,4 +1,4 @@
-import { currentOperatorAuthentication } from './operator-authentication.js';
+import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import { createHash } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { OperatorError, OperatorStore, adminDirectoryStatus } from './operators.js';
@@ -118,6 +118,7 @@ export class ApplicationReviewStore {
     try {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout = '5000ms'");
+      await lockOperatorClientAuthentication(db, auth);
       const found = await db.query<ReviewApplicationRow & { owner_active: boolean }>(`
         SELECT a.*, (p.status='active') AS owner_active FROM applications a
         JOIN persons p ON p.id=a.owner_person_id WHERE a.id=$1 FOR UPDATE OF a`, [appId]);

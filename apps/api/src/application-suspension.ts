@@ -1,4 +1,4 @@
-import { currentOperatorAuthentication } from './operator-authentication.js';
+import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import type { AuthenticatedSubject } from './auth.js';
 import type { Pool, PoolClient } from 'pg';
 import { OperatorError, OperatorStore, validOperatorReference } from './operators.js';
@@ -54,6 +54,7 @@ export class ApplicationSuspensionStore {
     try {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout = '5000ms'");
+      await lockOperatorClientAuthentication(db, auth);
       // Same lock order as lifecycle/provisioning: application, then people,
       // then grants. Current authority remains locked through audit commit.
       const result = await db.query<ApplicationRow>(`SELECT ${columns} FROM applications WHERE id=$1 FOR UPDATE`, [target]);

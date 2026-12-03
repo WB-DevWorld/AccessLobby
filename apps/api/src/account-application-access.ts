@@ -4,15 +4,27 @@ import { applicationLaunchUrl } from './application-launch.js';
 import { isCurrentPersonAuthentication } from './identity.js';
 import { OperatorError } from './operators.js';
 import { validId } from './organizations.js';
+import { lockRequestClientAuthentication, RequestAuthenticationError } from './request-authentication.js';
 
 export const accountApplicationAccessContract = 'accesslobby.account-application-access.v0.1' as const;
 const pageSize = 25;
 const fail = (status: number, code: string): never => { throw new OperatorError(status, code); };
 const unexpired = (actor: AuthenticatedSubject) => Number.isSafeInteger(actor.expiresAt) && actor.expiresAt! > Math.floor(Date.now() / 1000);
 
+/** Call before domain/person locks; HTTP preflight cannot fence a later commit. */
+export async function lockSelfServiceClient(db: PoolClient, actor: AuthenticatedSubject) {
+  if (actor.client !== 'accesslobby-web' || !actor.sid || !unexpired(actor)) return fail(401, 'account_unauthorized');
+  try { await lockRequestClientAuthentication(db, actor); }
+  catch (error) {
+    if (error instanceof RequestAuthenticationError) return fail(error.status, error.code);
+    throw error;
+  }
+}
+
 /** Called only with the verified HTTP subject. Keep the person lock through the read/mutation. */
 export async function lockSelfServicePerson(db: PoolClient, personId: string, actor: AuthenticatedSubject) {
-  if (!validId(personId) || actor.client !== 'accesslobby-web' || !actor.sid || !unexpired(actor)) return fail(401, 'account_unauthorized');
+  if (!validId(personId)) return fail(401, 'account_unauthorized');
+  await lockSelfServiceClient(db, actor);
   const person = (await db.query<{ status: string; session_not_before: string }>(
     'SELECT status,session_not_before FROM persons WHERE id=$1 FOR SHARE', [personId])).rows[0];
   if (!person || !unexpired(actor)) return fail(401, 'account_unauthorized');
@@ -42,6 +54,7 @@ export class AccountApplicationAccessStore {
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN');
+      await lockSelfServiceClient(db, actor);
       // Grant and app writers take the app lock before the person lock. Match
       // that order, then recheck current authentication before serializing rows.
       const found = await db.query<AccessRow>(`SELECT a.id,a.client_id,a.name,a.status,a.admission,a.trust_class,a.redirect_uri,

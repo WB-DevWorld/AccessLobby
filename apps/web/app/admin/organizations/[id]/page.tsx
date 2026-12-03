@@ -74,7 +74,7 @@ export default async function AdminOrganization({ params, searchParams }: {
   const parser = (value: unknown): OrganizationInspectionPage<InspectionRow> | null => section === 'members' ? parseOrganizationMembers(value, id, memberFilters, after) :
     section === 'invitations' ? parseOrganizationInvitations(value, id) : parseOrganizationEvents(value, id);
   const [detail, records] = await Promise.all([
-    loadOrganizationInspection(id, 'detail', undefined, parseOrganizationInspection, identityApi),
+    loadOrganizationInspection(id, 'detail', undefined, value => parseOrganizationInspection(value, id), identityApi),
     loadOrganizationInspection(id, section, after, parser, identityApi, memberFilters),
   ]);
   // A revoked grant or ended session between requests must replace the whole inspection view.

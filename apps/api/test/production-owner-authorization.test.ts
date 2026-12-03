@@ -7,6 +7,9 @@ import { ApplicationError, ApplicationStore } from '../src/applications.js';
 import { ApplicationLifecycleStore } from '../src/application-lifecycle.js';
 import { ApplicationGrantsStore } from '../src/application-grants.js';
 import { openIsolatedDatabase } from './isolated-database.js';
+import { OwnedApplicationPageStore } from '../src/owned-application-page.js';
+import { OwnerApplicationProgressStore } from '../src/owner-application-progress.js';
+import { suspendRegistry } from '../src/suspend-app.js';
 
 const fields = { name: 'Production owner fixture', redirectUri: 'https://owner.fixture.invalid/callback',
   logoutUri: 'https://owner.fixture.invalid/', visibility: 'hidden', admission: 'grant_required' };
@@ -120,4 +123,55 @@ test('DNS proof cannot commit after its owner session ended during the actual lo
     assert.equal(app.origin_verified_at, null);
     assert.equal((await f.pool.query("SELECT count(*)::int AS count FROM application_events WHERE action='application.origin_verified'")).rows[0].count, 0);
   } finally { release(); await pending; await f.close(); }
+});
+
+test('all owner mutations and private projections refuse a suspended stored account client', async () => {
+  const f = await fixture();
+  try {
+    const active = await f.apps.request(f.owner, { ...fields, clientId: `granted-${randomUUID()}` });
+    await f.pool.query("UPDATE applications SET status='active',trust_class='first_party',activated_at=now(),origin_verified_at=now() WHERE id=$1", [active.id]);
+    await f.apps.grant(f.owner, active.id, f.target, undefined);
+    const cancelled = await f.apps.request(f.owner, { ...fields, clientId: `cancelled-${randomUUID()}` });
+    const cancelledHash = (await f.lifecycle.detail(f.owner, cancelled.id)).application.configurationHash;
+    await f.lifecycle.cancel(f.owner, cancelled.id, { expectedConfigurationHash: cancelledHash, reference: 'round17-cancelled-fixture' });
+    const resubmitHash = (await f.lifecycle.detail(f.owner, cancelled.id)).application.configurationHash;
+    const hash = (await f.lifecycle.detail(f.owner, f.app.id)).application.configurationHash;
+    const web = randomUUID();
+    await f.pool.query(`INSERT INTO applications(id,client_id,name,owner_person_id,redirect_uri,logout_uri,
+      visibility,admission,status,trust_class,origin_challenge,origin_verified_at,activated_at)
+      VALUES($1,'accesslobby-web','First-party account client',$2,'https://web.fixture.invalid/callback',
+        'https://web.fixture.invalid/','hidden','authenticated_open','active','first_party','fixture-proof',now(),now())`,
+    [web, f.owner]);
+    await suspendRegistry(f.pool, web, 'round17-owner-client-suspended');
+    const before = (await f.pool.query(`SELECT
+      (SELECT json_agg(a ORDER BY a.id) FROM applications a) AS applications,
+      (SELECT json_agg(g ORDER BY g.person_id) FROM application_grants g) AS grants,
+      (SELECT json_agg(e ORDER BY e.id) FROM application_events e) AS events,
+      (SELECT json_agg(c ORDER BY c.id) FROM application_lifecycle_commands c) AS commands`)).rows[0];
+    const actions = {
+      request: () => f.apps.request(f.owner, { ...fields, clientId: `refused-${randomUUID()}` }, f.auth),
+      proof: () => f.apps.verifyOrigin(f.owner, f.app.id, f.auth),
+      cancel: () => f.lifecycle.cancel(f.owner, f.app.id, { expectedConfigurationHash: hash, reference: 'round17-refused-cancel' }, f.auth),
+      edit: () => f.lifecycle.edit(f.owner, f.app.id, { ...fields, platform: 'web', expectedConfigurationHash: hash, reference: 'round17-refused-edit' }, f.auth),
+      resubmit: () => f.lifecycle.resubmit(f.owner, cancelled.id, { expectedConfigurationHash: resubmitHash, reference: 'round17-refused-resubmit' }, f.auth),
+      grant: () => f.apps.grant(f.owner, active.id, f.target, undefined, f.auth),
+      revoke: () => f.apps.revoke(f.owner, active.id, f.target, f.auth),
+      mine: () => f.apps.mine(f.owner, f.auth),
+      detail: () => f.lifecycle.detail(f.owner, f.app.id, f.auth),
+      portfolio: () => new OwnedApplicationPageStore(f.pool).list(f.owner, {}, f.auth),
+      progress: () => new OwnerApplicationProgressStore(f.pool).detail(f.owner, f.app.id, f.auth),
+      grants: () => f.grants.list(f.owner, active.id, undefined, f.auth),
+      export: () => f.grants.export(f.owner, active.id, f.auth),
+    };
+    for (const [name, action] of Object.entries(actions)) await assert.rejects(action(), (error: unknown) =>
+      error instanceof ApplicationError && error.status === 401 && error.code === 'session_ended', name);
+    const after = (await f.pool.query(`SELECT
+      (SELECT json_agg(a ORDER BY a.id) FROM applications a) AS applications,
+      (SELECT json_agg(g ORDER BY g.person_id) FROM application_grants g) AS grants,
+      (SELECT json_agg(e ORDER BY e.id) FROM application_events e) AS events,
+      (SELECT json_agg(c ORDER BY c.id) FROM application_lifecycle_commands c) AS commands`)).rows[0];
+    assert.deepEqual(after, before);
+    // Existing protected callers without browser context still use explicit ownership.
+    assert.equal((await f.apps.mine(f.owner)).length, 4);
+  } finally { await f.close(); }
 });

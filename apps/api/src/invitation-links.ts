@@ -1,6 +1,6 @@
 import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
-import { lockSelfServicePerson } from './account-application-access.js';
+import { lockSelfServiceClient, lockSelfServicePerson } from './account-application-access.js';
 import { OrganizationError, validId } from './organizations.js';
 
 export const invitationLinkContract = 'accesslobby.invitation-link.v0.1' as const;
@@ -14,9 +14,17 @@ interface InvitationRow {
 export class InvitationLinksStore {
   constructor(private readonly pool: Pool) {}
 
-  private async transaction<T>(work: (db: PoolClient) => Promise<T>) {
+  private async transaction<T>(actor: AuthenticatedSubject, work: (db: PoolClient) => Promise<T>) {
     const db = await this.pool.connect();
-    try { await db.query('BEGIN'); const result = await work(db); await db.query('COMMIT'); return result; }
+    try {
+      await db.query('BEGIN');
+      // Acquire the calling-client fence before organization/invitation/person
+      // locks, matching app lifecycle and the other first-party transactions.
+      await lockSelfServiceClient(db, actor);
+      const result = await work(db);
+      await db.query('COMMIT');
+      return result;
+    }
     catch (error) { await db.query('ROLLBACK'); throw error; }
     finally { db.release(); }
   }
@@ -40,7 +48,7 @@ export class InvitationLinksStore {
   }
 
   async get(personId: string, actor: AuthenticatedSubject, id: string) {
-    return this.transaction(async db => {
+    return this.transaction(actor, async db => {
       const row = await this.invitation(db, personId, actor, id, false);
       let alreadyMember = false;
       if (row.organization_status === 'active' && row.status === 'pending') {
@@ -64,7 +72,7 @@ export class InvitationLinksStore {
     if (Object.keys(body).length !== 1 || !Object.hasOwn(body, 'decision') || (body.decision !== 'accept' && body.decision !== 'decline')) {
       return fail(400, 'invalid_invitation_response');
     }
-    return this.transaction(async db => {
+    return this.transaction(actor, async db => {
       const row = await this.invitation(db, personId, actor, id, true);
       if (row.organization_status !== 'active' || row.status !== 'pending' || row.expires_at.getTime() <= Date.now()) return fail(404, 'invitation_not_found');
       const accept = body.decision === 'accept';
