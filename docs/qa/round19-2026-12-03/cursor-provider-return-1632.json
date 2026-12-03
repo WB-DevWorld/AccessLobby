@@ -1,0 +1,264 @@
+{
+  "contract": "accesslobby.cursor-round19-provider-return.v1",
+  "attribution": "OWNER_FORWARDED_UNPUBLISHED_QUALIFICATION_REPORT",
+  "qualificationHeadReported": "57d68797d519021b2ffe2dac609a834675a20484",
+  "qualificationHeadPublished": false,
+  "qualificationHeadIndependentlyFetched": false,
+  "newEvidenceCommitProvided": false,
+  "reportedQualificationAncestors": [
+    "77fa7f0896311703ee73225bd09ca938785e0f34",
+    "3bc6f890b90531a81e211cea801b697a6d7a8a2c",
+    "ce04d76a43d81186e5544c7bc77fd98feab40b60"
+  ],
+  "ancestryIndependentlyEstablished": false,
+  "executingTools": {
+    "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "tree": "06f7836cabe2eb8832e70e32125ebd8017f15cda",
+    "historical1159ListingSource": "9f15350436f20d09552cb75c5af2c4fb034db0ef"
+  },
+  "observedInterval": {
+    "intervalId": "cursor-round19-provider-object-read-20261203-1607",
+    "start": "2026-12-03T16:07:00Z",
+    "end": "2026-12-03T16:32:23Z",
+    "seconds": 1523,
+    "importOnceByIntervalId": true
+  },
+  "writerMapping": {
+    "dokployVersion": "v0.31.1",
+    "composeLookup": "findComposeByBackupId",
+    "orderedKeyComponents": [
+      "compose-parent-name",
+      "backup-service-name",
+      "slash-trimmed-stored-prefix",
+      "timestamped.sql.gz-name"
+    ],
+    "storedPrefixAloneIsFullKeyPrefix": false,
+    "destinationEndpointRegionBucketMatch1159": true,
+    "privateKeysOrFolderNamesPublished": false,
+    "writerSourceIndependentlyFetchedByCoordinator": false
+  },
+  "historicalSelections": [
+    {
+      "selection": "stored-prefix-only",
+      "window": "2026-12-03T11:59:31Z/2026-12-03T11:59:32Z",
+      "result": "FAILED_SELECTION_PRESERVED",
+      "executingSource": "9f15350436f20d09552cb75c5af2c4fb034db0ef"
+    },
+    {
+      "selection": "backup-row-app-name",
+      "window": "2026-12-03T16:23:02Z/2026-12-03T16:23:03Z",
+      "result": "EMPTY_SELECTION_PRESERVED",
+      "executingSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22"
+    }
+  ],
+  "currentSelection": {
+    "selection": "actual-writer-compose-parent-folder",
+    "startedAt": "2026-12-03T16:27:12Z",
+    "completedAt": "2026-12-03T16:27:13Z",
+    "jobs": [
+      {
+        "jobId": "Ytvr_4_tlX_jXebzg8thX",
+        "role": "iam",
+        "timeUtc": "03:15",
+        "newestAt": "2026-12-03T03:15:00Z",
+        "currentObjectCount": 30,
+        "selectedBytes": 94185,
+        "listedTotalBytes": 2698046,
+        "selectedVersionIdPresent": true,
+        "conditionalReadBytes": 94185,
+        "downloadedBytesSha256Observed": "d639d081e165a56e19006b7444d9eef91e7c34f541219e5c8cb0203bb699c2c3",
+        "trustedIndependentCaptureReference": false,
+        "containerIdReported": "9f9a827c5076",
+        "selectedMatchedListing": true,
+        "anonymousStatusReported": 400,
+        "inspectorError": "anonymous_access_unconfirmed",
+        "downloadRetained": false,
+        "keepCopies": 30,
+        "formatVerified": false,
+        "encryptionVerified": false,
+        "cmsVerified": false
+      },
+      {
+        "jobId": "vZ0kRmSBGltxTomKWbt-p",
+        "role": "identity",
+        "timeUtc": "03:30",
+        "newestAt": "2026-12-03T03:30:00Z",
+        "currentObjectCount": 30,
+        "selectedBytes": 18610,
+        "listedTotalBytes": 299573,
+        "selectedVersionIdPresent": true,
+        "conditionalReadBytes": 18610,
+        "downloadedBytesSha256Observed": "97fac7a9fa8653b5c45ba5d0d7aed78f4caa8f69a19a5e56bb6a161e886b99a1",
+        "trustedIndependentCaptureReference": false,
+        "containerIdReported": "d7cc55ee29f9",
+        "selectedMatchedListing": true,
+        "anonymousStatusReported": 400,
+        "inspectorError": "anonymous_access_unconfirmed",
+        "downloadRetained": false,
+        "keepCopies": 30,
+        "formatVerified": false,
+        "encryptionVerified": false,
+        "cmsVerified": false
+      }
+    ],
+    "aggregateCurrentObjects": 60,
+    "inspectorPassed": false,
+    "privacyAccepted": false,
+    "recoverabilityAccepted": false,
+    "universalProviderPrivacyEstablished": false,
+    "anonymous400CauseEstablished": false,
+    "rawPrivateReportIndependentlyFetched": false
+  },
+  "producerLogs": {
+    "sameDayJobsInspected": [
+      "03:15",
+      "03:30"
+    ],
+    "finishOnScriptSuccessLine": true,
+    "meaning": "pipeline did not take its failure branch",
+    "numericExitCodeLogged": false,
+    "objectKeyLogged": false,
+    "sizeLogged": false,
+    "checksumLogged": false,
+    "uploadReceiptLogged": false,
+    "dumpSuccessIndependentlyProved": false,
+    "doneRows": 33,
+    "latestDoneAt": "2026-12-03T03:30:00Z"
+  },
+  "configurationJob": {
+    "jobId": "WlXcBdUVpX9hYTbFBiw0T",
+    "timeUtc": "03:00",
+    "storedPrefixLengthReported": 1,
+    "inspected": false,
+    "keepCopies": 30
+  },
+  "postgresTools": {
+    "hostPgDumpPresent": false,
+    "bothContainerServerVersion": "17.11",
+    "bothContainerPgDumpVersion": "17.11",
+    "imageIdReported": "sha256:212aeeeb8faaef6c46498d86cbec6b9344d8d9492996b174664ff82c562ab685",
+    "newHostClientInstalled": false,
+    "competingJobInstalled": false,
+    "containerCompatibilityIsRecoveryAcceptance": false
+  },
+  "runtime": {
+    "iamEngineReported": "26.7.4",
+    "countsReread": false,
+    "fullInventoryDateRetained": "2026-12-03T11:08:11Z",
+    "freshFullApplicationSourceVerified": false,
+    "livePinSelected": false,
+    "iam2682ImageSelected": false,
+    "privilegedMfa2682HelperRun": false
+  },
+  "consumer": {
+    "activationId": "9057fab6-36be-4ece-a58b-85fd8666f72b",
+    "activationStatusReported": "succeeded",
+    "attemptReported": 1,
+    "requeued": false,
+    "historicalCallbackStatus": 502,
+    "newAcceptance": false
+  },
+  "monitoring": {
+    "status": "BLOCKED",
+    "version4HandoffFoundByCursor": false,
+    "missingInputsReported": [
+      "approved recipient",
+      "authorized private test paths"
+    ],
+    "testConfigurationCreated": false,
+    "testEventCreated": false,
+    "testStateDirectoryCreated": false,
+    "smtpSubmissionStarted": false,
+    "smtpAcceptanceObserved": false,
+    "inboxArrivalObserved": false,
+    "humanResponseObserved": false,
+    "priorNoSubmissionHistory": [
+      "1 December timeout",
+      "ce04d76",
+      "57d6879"
+    ],
+    "privateHandoffRestoredByCoordinator": true,
+    "privateBundleFilename": "AccessLobby_Private_Monitoring_Handoff_2026-12-03.zip",
+    "privateBundleSha256": "6458672e92d724811acc4556a30541defe1c01d4f6c4fc6192d527863fd30bec",
+    "recipientOrPrivatePathsInGit": false,
+    "smtpCredentialsIncluded": false,
+    "newSendAuthorized": false
+  },
+  "actions": {
+    "captureRun": false,
+    "archiveFormatVerified": false,
+    "decryptionRun": false,
+    "databaseRestoreRun": false,
+    "freshLoginRun": false,
+    "rollbackRun": false,
+    "fixtureCreated": false,
+    "wordpressEstateChanged": false,
+    "livePinChanged": false,
+    "mailSent": false,
+    "physicalDeviceAccepted": false
+  },
+  "packages": [
+    {
+      "number": 1,
+      "title": "Private route",
+      "status": "PASS"
+    },
+    {
+      "number": 2,
+      "title": "Protected baseline",
+      "status": "TARGETED_BASELINE_ONLY"
+    },
+    {
+      "number": 3,
+      "title": "Live pin",
+      "status": "BLOCKED"
+    },
+    {
+      "number": 4,
+      "title": "Activation and consumer",
+      "status": "BLOCKED"
+    },
+    {
+      "number": 5,
+      "title": "Account",
+      "status": "NOT RUN"
+    },
+    {
+      "number": 6,
+      "title": "Session",
+      "status": "NOT RUN"
+    },
+    {
+      "number": 7,
+      "title": "Organization and operator",
+      "status": "NOT RUN"
+    },
+    {
+      "number": 8,
+      "title": "WordPress",
+      "status": "NOT RUN"
+    },
+    {
+      "number": 9,
+      "title": "Human IAM and recovery",
+      "status": "BLOCKED"
+    },
+    {
+      "number": 10,
+      "title": "Provider and recovery",
+      "status": "OBJECTS_OBSERVED_INSPECTION_FAILED"
+    },
+    {
+      "number": 11,
+      "title": "Monitoring test",
+      "status": "BLOCKED"
+    },
+    {
+      "number": 12,
+      "title": "Physical device",
+      "status": "NOT RUN"
+    }
+  ],
+  "productionReady": false,
+  "productionPromoted": false
+}

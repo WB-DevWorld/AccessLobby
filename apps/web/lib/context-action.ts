@@ -55,7 +55,7 @@ export async function handleContextAction(request: Request, expectedOrigin: stri
       const result = await dependencies.api('/v1/contexts');
       if (result.status === 401) return redirect('/auth/login', expectedOrigin);
       if (result.status === 403) return error('Current account access required', 403);
-      const contexts = result.ok ? parseAccountContexts(await result.json(), identity.person.id) : null;
+      const contexts = result.status === 200 ? parseAccountContexts(await result.json(), identity.person.id) : null;
       if (!contexts) return redirect('/contexts?error=identity_unavailable', expectedOrigin);
       if (orgId && !contexts.contexts.some(context => context.type === 'organization' && context.id === orgId)) return error('Invalid account action', 400);
       return await dependencies.select(identity.person.id, orgId);
@@ -93,7 +93,9 @@ export async function handleContextAction(request: Request, expectedOrigin: stri
       if (result.status === 403) return error('Current account access required', 403);
       return failure('action_unconfirmed');
     }
-    if (!record(value)) return failure('action_unconfirmed');
+    // A queued/partial reply is not a completed membership action. Native
+    // POST routes can complete with201; existing adapters also return200.
+    if (!(result.status === 200 || method === 'POST' && result.status === 201) || !record(value)) return failure('action_unconfirmed');
     const confirmed = intent === 'create' ? uuid(value.id) && value.name === name && value.role === 'owner' :
       intent === 'invite' ? uuid(value.id) && value.organizationId === orgId && value.personId === personId && value.role === role :
       intent === 'accept' || intent === 'decline' ? uuid(value.organizationId) && value.accepted === (intent === 'accept') :

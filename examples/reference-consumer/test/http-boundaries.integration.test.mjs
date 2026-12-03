@@ -82,6 +82,29 @@ test('shared logout marker refuses redirected replies while retiring only the lo
   } finally { await f.close(); await new Promise(resolve => otherOrigin.close(resolve)); }
 });
 
+test('shared logout requires a completed 200 acknowledgement while retaining absent-only 404 compatibility', async () => {
+  for (const sessionEndStatus of [200, 404, 202, 206]) {
+    const f = await notesFixture({ sessionEndStatus, receiptVariant: 'valid' });
+    try {
+      const previous = await f.login('alice');
+      const independent = await f.login('bob');
+      const logout = await fetch(`${f.origin}/logout`, { method: 'POST', redirect: 'manual',
+        headers: { cookie: previous, origin: f.origin, 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ scope: 'all' }) });
+      assert.equal(logout.status, 303);
+      if (sessionEndStatus === 200 || sessionEndStatus === 404) {
+        assert.equal(new URL(logout.headers.get('location')).origin, new URL(f.issuer).origin);
+      } else {
+        assert.equal(logout.headers.get('location'), '/?error=shared_logout_unavailable',
+          'An accepted or partial reply cannot confirm that the shared session ended');
+      }
+      assert.equal((await get(f, '/notes', previous)).status, 401, 'The captured local session is still retired');
+      assert.equal((await get(f, '/notes', independent)).status, 200, 'Another local session remains independent');
+      f.assertPrivate(previous, independent, await logout.text());
+    } finally { await f.close(); }
+  }
+});
+
 test('delayed AccessLobby sign-out preserves newer account setup and retires its captured flow on the server', async () => {
   const f = await notesFixture({ receiptVariant: 'valid' });
   let pause;

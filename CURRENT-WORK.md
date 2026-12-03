@@ -1,3 +1,47 @@
+## Round19 — twelve existing readiness packages continued; exact successor qualification pending
+
+The [twelve-area map](docs/production-readiness/round19-major-workflows.md) and
+[QA](docs/qa/round19-2026-12-03/README.md) continue actualmain3b54ef5 and the
+existing72-shared-active-hour mission. Native and independent-consumer logout
+now require completed acknowledgements; own-session/history reads recheck expiry
+after the final database reply. Legacy organization/context and independent
+review actions reject pending/partial completion. Private IAM rejects ambiguous
+JSON/HTTP readback while preserving exact26.8.2 compatibility guards. WordPress
+rechecks local captured-session proof after OIDC I/O. The PWA fixes retained
+assets hidden by a waiting third-generation worker, with restart/rollback and
+bounded optional nonidentity cache-lineage metadata.
+
+Integrated realPostgreSQL validation passes282API and301web tests, typechecks
+and both builds, including defaultNext16.4.6 Turbopack. Scoped consumer85,
+privateIAM83 and PWA49 cases plus productionChromium pass. Local PHP is NOT RUN;
+six mandatory native Controller cases and all existing hosted PHP/analyzer/
+coding/real-SSO/HTTPS gates are required before successor acceptance. Original
+failures and the HTTP-cache-confounded PWA result remain explicit history.
+Independent review also found an introduced cold metadata-read stall despite
+300initialweb passes; the correction bounds it to500ms before network fallback.
+
+The attributed16:32 Cursor return establishes60 current database objects under
+the writer's actual compose-parent path; earlier stored-prefix/app-name failures
+remain. Conditional reads match selected bytes/versionmetadata, but anonymous400
+keeps inspection refused and downloads unretained. Observed hashes are not
+producer-attested capture references. Both containers/server/dump report17.11;
+no hostclient absence inference negates that native mechanism. Recovery/login/
+rollback remain unaccepted. Full source/count baseline retains11:08Z; reported
+qualification57d and ancestry remain unpublished/not independently fetched.
+
+The exact version4 private monitoring authority/recipient and selected durable
+private paths are restored in a separate owner artifact, outsideGit. No SMTP
+credentials or second-send approval is supplied. Global never-submitted history,
+actual credential custody and the qualified3b one-shot adapter still gate the
+single test. Its creation here sent no message and changed no host or policy.
+
+Fresh exact-head/main and same-source image/tool qualification remain required;
+source corrections inherit no artifact/installed acceptance. Preserve actual
+26.7.4, successful activation9057attempt1 and historical consumer502. No host,
+mail, estate, provider/schedule/retention, dependency, schema, grant or live pin
+changed. Canonical evidence owns UTC-union clock accounting and exclusion of
+unattended waits. Production remains **NO_GO**. Older entries retain dated scope.
+
 ## Round18 — twelve existing-plan workflows fixed and verified; exact qualification pending
 
 Continued actual main9f15350436f20d09552cb75c5af2c4fb034db0ef and qualified

@@ -9,6 +9,44 @@ const OFFLINE_URL = '/offline.html';
 const STATIC_SHELL = [OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png'];
 const SAFE_UPDATE_PATH = ${JSON.stringify(PWA_UPDATE_SAFE_PATH)};
 let activationInProgress = false;
+let retainedCache;
+let retainedCacheKnown = false;
+const LINEAGE_HEADER = 'X-AccessLobby-Static-Lineage';
+
+function optionalMetadata(work) {
+  let timer;
+  return Promise.race([work, new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('optional_cache_metadata_unavailable')), 500);
+  })]).finally(() => clearTimeout(timer));
+}
+
+function lineage(shell, owner = CACHE_NAME) {
+  try {
+    const raw = shell?.headers?.get(LINEAGE_HEADER);
+    if (!raw || raw.length > 256) return null;
+    const value = JSON.parse(raw);
+    if (value.version !== 1 || !Number.isSafeInteger(value.sequence) || value.sequence < 1 ||
+        !(value.previous === null || (typeof value.previous === 'string' &&
+          value.previous.startsWith(CACHE_PREFIX) && value.previous !== owner))) return null;
+    return value;
+  } catch { return null; }
+}
+
+async function previousCache(shell) {
+  if (retainedCacheKnown) return retainedCache;
+  const record = lineage(shell === undefined
+    ? await optionalMetadata(caches.match(OFFLINE_URL, { cacheName: CACHE_NAME })) : shell);
+  if (record) {
+    retainedCache = record.previous;
+    retainedCacheKnown = true;
+    return retainedCache;
+  }
+  // Legacy generations have no lineage header. Cache insertion order identifies
+  // predecessors without confusing a newly installed, still-waiting generation.
+  const names = (await caches.keys()).filter((name) => name.startsWith(CACHE_PREFIX));
+  const current = names.indexOf(CACHE_NAME);
+  return (current < 0 ? names : names.slice(0, current)).at(-1);
+}
 
 function neutralWindow(client) {
   const url = new URL(client.url);
@@ -42,7 +80,34 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     try {
       const names = (await caches.keys()).filter((name) => name.startsWith(CACHE_PREFIX));
-      const previous = names.filter((name) => name !== CACHE_NAME).at(-1);
+      const records = await optionalMetadata(Promise.all(names.map(async (name) => {
+        try { return { name, record: lineage(await caches.match(OFFLINE_URL, { cacheName: name }), name) }; }
+        catch { return { name, record: null }; }
+      }))).catch(() => []);
+      const activated = records.filter((item) => item.name !== CACHE_NAME && item.record)
+        .sort((left, right) => left.record.sequence - right.record.sequence);
+      const previous = activated.at(-1)?.name || names.filter((name) => name !== CACHE_NAME).at(-1);
+      retainedCache = previous;
+      retainedCacheKnown = true;
+      // This is replaceable, non-identity metadata on an already allowed neutral
+      // cache entry. It survives worker suspension and distinguishes activated
+      // predecessors from later waiting caches, including rollback to an old ID.
+      try {
+        await optionalMetadata((async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const shell = await cache.match(OFFLINE_URL);
+        if (shell) {
+          const sequence = Math.max(0, ...records.map((item) => item.record?.sequence || 0)) + 1;
+          if (Number.isSafeInteger(sequence)) {
+            const headers = new Headers(shell.headers);
+            headers.set(LINEAGE_HEADER, JSON.stringify({ version: 1, sequence, previous: previous || null }));
+            await cache.put(OFFLINE_URL, new Response(shell.body, {
+              status: shell.status, statusText: shell.statusText, headers,
+            }));
+          }
+        }
+        })());
+      } catch { /* Optional lineage storage cannot prevent taking control. */ }
       await Promise.all(names.filter((name) => name !== CACHE_NAME && name !== previous)
         .map((name) => caches.delete(name)));
     } catch { /* Optional old-cache cleanup cannot prevent taking control. */ }
@@ -96,8 +161,7 @@ self.addEventListener('fetch', (event) => {
         // worker's neutral shell generations are eligible for offline pages.
         const cached = await caches.match(OFFLINE_URL, { cacheName: CACHE_NAME });
         if (cached) return cached;
-        const previous = (await caches.keys())
-          .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME).at(-1);
+        const previous = await previousCache(null);
         if (previous) {
           const retained = await caches.match(OFFLINE_URL, { cacheName: previous });
           if (retained) return retained;
@@ -123,8 +187,7 @@ self.addEventListener('fetch', (event) => {
       // An open page can still request its old content-hashed chunks after
       // activation. Read only the previous owned static generation retained
       // above, so a deployment need not keep serving that old build online.
-      const previous = (await caches.keys())
-        .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME).at(-1);
+      const previous = await previousCache();
       if (previous) {
         const cached = await caches.match(request, { cacheName: previous });
         if (cached) return cached;

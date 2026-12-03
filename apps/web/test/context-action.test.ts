@@ -109,3 +109,45 @@ test('changed authority, last-owner failures and uncertain upstream data have sa
   const outage = await handleContextAction(request(fields), origin, { getIdentity: async () => identity, select, api: async () => { throw new Error('private network detail'); } });
   assert.equal(outage.headers.get('location'), `${origin}/organizations/${organizationId}?error=action_unconfirmed`);
 });
+
+test('legacy organization actions require completed replies rather than accepted or partial success', async () => {
+  const actions: Array<{ fields: Record<string, string>; reply: object }> = [
+    { fields: { intent: 'create', name: 'New organization' }, reply: { id: organizationId, name: 'New organization', role: 'owner' } },
+    { fields: { intent: 'invite', organizationId, personId: target, role: 'member' }, reply: { id: invitationId, organizationId, personId: target, role: 'member' } },
+    ...['accept', 'decline'].map(intent => ({ fields: { intent, invitationId }, reply: { organizationId, accepted: intent === 'accept' } })),
+    { fields: { intent: 'revoke', organizationId, invitationId }, reply: { revoked: true } },
+    { fields: { intent: 'role', organizationId, personId: target, role: 'administrator' }, reply: { personId: target, role: 'administrator' } },
+    { fields: { intent: 'remove', organizationId, personId: target }, reply: { personId: target, status: 'removed' } },
+    { fields: { intent: 'leave', organizationId, personId }, reply: { personId, status: 'left' } },
+  ];
+  for (const action of actions) {
+    for (const status of [202, 206]) {
+      let writes = 0;
+      const result = await handleContextAction(request(action.fields), origin, { getIdentity: async () => identity, select,
+        api: async () => { writes++; return Response.json(action.reply, { status }); } });
+      const destination = new URL(result.headers.get('location')!);
+      assert.equal(destination.searchParams.get('notice'), null, `${action.fields.intent}/${status}`);
+      assert.equal(destination.searchParams.get('error'), 'action_unconfirmed');
+      assert.equal(writes, 1, 'An uncertain action is never automatically submitted again');
+    }
+    if (['create', 'invite', 'accept', 'decline'].includes(action.fields.intent!)) {
+      const result = await handleContextAction(request(action.fields), origin, { getIdentity: async () => identity, select,
+        api: async () => Response.json(action.reply, { status: 201 }) });
+      assert.equal(new URL(result.headers.get('location')!).searchParams.get('error'), null, 'Native POST201 is a completed reply');
+    }
+  }
+});
+
+test('context selection requires a completed current read before writing the context cookie', async () => {
+  const context = { person: { id: personId }, contexts: [{ type: 'personal' },
+    { type: 'organization', id: organizationId, name: 'Own organization', role: 'member' }], invitations: [] };
+  for (const status of [202, 206]) {
+    let selections = 0;
+    const response = await handleContextAction(request({ intent: 'select', organizationId }), origin, {
+      getIdentity: async () => identity, api: async () => Response.json(context, { status }),
+      select: async () => { selections++; return new Response(null, { status: 303 }); },
+    });
+    assert.equal(selections, 0);
+    assert.equal(new URL(response.headers.get('location')!).searchParams.get('error'), 'identity_unavailable');
+  }
+});

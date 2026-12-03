@@ -90,6 +90,9 @@ export async function notesFixture(options = {}) {
         await pause.untilReleased;
         return json(response, { contract: 'accesslobby.browser-session.v0.1', ended: true });
       }
+      if (path.pathname === '/v1/session/end' && options.sessionEndStatus !== undefined) {
+        return json(response, { contract: 'accesslobby.browser-session.v0.1', ended: true }, options.sessionEndStatus);
+      }
       if (path.pathname === '/v1/me') {
         identityRequests++;
         if (options.identityRedirect) {
