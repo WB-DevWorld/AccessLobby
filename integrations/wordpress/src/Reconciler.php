@@ -84,7 +84,7 @@ final class Reconciler {
 				! $this->receipt_current( $peer, $now ) ) {
 				return 0;
 			}
-			$age = $now - $checked;
+			$age         = $now - $checked;
 			$check_after = array_key_exists( 'checkAfterSeconds', $peer ) ? $peer['checkAfterSeconds'] : 30;
 			if ( ! is_int( $check_after ) || $check_after < 1 || $check_after > 30 ) {
 				return 0;
@@ -123,10 +123,10 @@ final class Reconciler {
 				$body['checkAfterSeconds'] < 1 || $body['checkAfterSeconds'] > 30 ) {
 				return $this->within_grace( $data, $peer, $now ) ? $user : 0;
 			}
-			$peer['expiresAt'] = $body['expiresAt'];
+			$peer['expiresAt']         = $body['expiresAt'];
 			$peer['checkAfterSeconds'] = min( $check_after, $body['checkAfterSeconds'] );
-			$data['peer_session'] = $peer;
-			$data['last_checked'] = $now;
+			$data['peer_session']      = $peer;
+			$data['last_checked']      = $now;
 			return $this->store->update_session_private( $key, $data ) && $this->receipt_current( $peer, $now ) ? $user : 0;
 		} catch ( \Throwable $error ) {
 			return 0;

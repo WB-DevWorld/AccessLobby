@@ -1,3 +1,13 @@
+## Round17 hosted WordPress follow-up — assignment alignment
+
+PR117 head8fb3fe0 reached70PHP unit tests/166assertions and clean static analysis,
+then three PHP matrix jobs failed their mandatory coding rule on four assignment
+alignment warnings in Reconciler.php. The four whitespace changes preserve every
+non-whitespace native PHP token; no coding/security gate is removed. The
+[original result](docs/qa/round17-2026-12-03/head-wordpress-coding-failure.json)
+is retained. Fresh exact-head qualification remains required; earlier partial
+functional results do not qualify the successor. No live state changed.
+
 ## Round17 — twelve major workflows integrated, successor qualification pending
 
 Continued from qualified main `b3e6ac1b03f130a8701e689464a87805925e5ffd` and
