@@ -1,0 +1,166 @@
+{
+  "contract": "accesslobby.round18-continuation.v1",
+  "baselineQualifiedEvidence": "b32063378a40b7706f521bcf3f00f62881fe59da",
+  "baselineQualifiedSource": "9f15350436f20d09552cb75c5af2c4fb034db0ef",
+  "source": {
+    "head": "a22c0ec73e43c9d6a4b97f2ff6b2a96dc71b1c67",
+    "tree": "06f7836cabe2eb8832e70e32125ebd8017f15cda",
+    "pr": 121,
+    "status": "SOURCE_AND_PUBLISHED_IMAGES_QUALIFIED_HOST_SELECTION_PENDING",
+    "main": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22"
+  },
+  "sourceAreas": 12,
+  "workflowMap": {
+    "path": "docs/production-readiness/round18-major-workflows.md",
+    "bytes": 4904,
+    "sha256": "c3d64c6e9f6dec714ad099e3355df9468130fe2048be85c251513b1f6dfc82fc"
+  },
+  "localProof": {
+    "path": "docs/qa/round18-2026-12-03/integrated-verification.json",
+    "bytes": 6747,
+    "sha256": "cbdbaebe6d987f241277c40cc1836b3d5101c7af1a50828ac3085b005a4cf460"
+  },
+  "candidateToolInventory": {
+    "path": "docs/releases/round18-operator-tools-2026-12-03.json",
+    "bytes": 71508,
+    "sha256": "c5c7cab1c18adbbc40ebebb23a6623b07a3b6ed710deb4ff1d1efb5095b2fbee",
+    "primaryFiles": 80,
+    "uniqueFiles": 164,
+    "completeSupportTrees": 5,
+    "sourceCustodyOnly": true,
+    "installationSelected": false,
+    "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "byteEquivalentQualifiedHead": "a22c0ec73e43c9d6a4b97f2ff6b2a96dc71b1c67"
+  },
+  "firstHeadFailure": {
+    "path": "docs/qa/round18-2026-12-03/first-head-failures.json",
+    "bytes": 2761,
+    "sha256": "237bd3eb8d6746f2353cca0b0863d7132a99d1151a4d778c394e196b7939b619"
+  },
+  "firstHeadPhpQualification": {
+    "path": "docs/qa/round18-2026-12-03/first-head-php-qualification.json",
+    "bytes": 7487,
+    "sha256": "c41b5fe3824c34e6143d5bdfc8c58fd7c8b074a54f9858cabec6ca1114caf65b"
+  },
+  "firstPrivateConsoleOriginalArchive": {
+    "path": "docs/qa/round18-2026-12-03/first-private-console-original.zip",
+    "bytes": 1321,
+    "sha256": "704b20bc8e870401a24ee224fedc137620a135d3ee064a0d20e3bf6d62fe7296"
+  },
+  "currentExecutionBatch": "docs/production-readiness/cursor-batch-09-round18-2026-12-03.md",
+  "qualifiedIndependentOperationsBatch": "docs/production-readiness/cursor-batch-09-round18-2026-12-03.md",
+  "successorRuns": {
+    "ci": 47106529704,
+    "wordpress": 47106529902,
+    "theme": 47106529921
+  },
+  "headSourceQualified": true,
+  "headLocalImageAuditQualified": true,
+  "actualMainQualified": true,
+  "publishedArtifactsQualified": true,
+  "installationSelected": false,
+  "hostChanged": false,
+  "mailSent": false,
+  "providerChanged": false,
+  "wordpressEstateChanged": false,
+  "physicalDeviceAccepted": false,
+  "operationsReady": false,
+  "productionReady": false,
+  "productionPromoted": false,
+  "firstBrowserFailureCausesEstablished": false,
+  "headQualification": {
+    "path": "docs/qa/round18-2026-12-03/head-qualification/head-final-verification.json",
+    "bytes": 6424,
+    "sha256": "63124f4aeeaf9cbd866c1481d1aa643b873f006234304f7879285a2bb24dc66e"
+  },
+  "headVerifier": {
+    "path": "docs/qa/round18-2026-12-03/head-qualification/verify_head.py",
+    "bytes": 11086,
+    "sha256": "d832608fabc90cf8e4a2a6975f888e481ce0f1ce71bd1defdef9875a7add9317"
+  },
+  "actualMainRuns": {
+    "ci": 47110415160,
+    "wordpress": 47110415121,
+    "theme": 47110415120
+  },
+  "headQualificationScope": "All14 exact-head jobs, strict original local-image audit16inputs/fiveroles/runtime/coverage/DB; new published images and actualhost not inferred. Not every native archive independently read.",
+  "mainQualification": {
+    "path": "docs/qa/round18-2026-12-03/main-qualification/main-final-verification.json",
+    "bytes": 6415,
+    "sha256": "152cc818999dadcf496ceb316e8132a23703be073a1d7ec0e9dd2f996ec871c8"
+  },
+  "iamPublishedReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:a380030732240e6f06790ccbb7140fbd6ca681be3b625aeb667963bd02ed70a6",
+  "iamImageSelected": false,
+  "applicationPublisherRun": 47114849568,
+  "publishedPacket": {
+    "path": "docs/qa/round18-2026-12-03/publication/publication-manifest.json",
+    "bytes": 19224,
+    "sha256": "c38198c954b2f11dc1d36730ecbc568cf0922ed07ec990555970b624aebf9d42"
+  },
+  "publishedVerification": {
+    "path": "docs/qa/round18-2026-12-03/publication/publication-verification.json",
+    "bytes": 15134,
+    "sha256": "0ccdf9627f4c535cf7865db5d0cff6923c1fa5a8ad837485ef91e703ff52d556"
+  },
+  "publishedVerifier": {
+    "path": "docs/qa/round18-2026-12-03/publication/verify_publication.py",
+    "bytes": 30575,
+    "sha256": "f4cdd7fe86f91805622aa2860fce24491bbc54f3ca5da4de74af56af370cfab6"
+  },
+  "qualifiedRelease": {
+    "path": "docs/releases/round18-qualified-2026-12-03.json",
+    "bytes": 7812,
+    "sha256": "085664d09482b6e5275c34b5954c66849aed2c6013957430bffaa11ebb77a1a7"
+  },
+  "previousQualifiedIndependentOperationsBatch": "docs/production-readiness/cursor-batch-08-round17-2026-12-03.md",
+  "engineCompatibilityAccepted": false,
+  "actualInstalledToolBytesVerified": false,
+  "summary": {
+    "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "head": "a22c0ec73e43c9d6a4b97f2ff6b2a96dc71b1c67",
+    "tree": "06f7836cabe2eb8832e70e32125ebd8017f15cda",
+    "pr": 121,
+    "status": "SOURCE_AND_PUBLISHED_IMAGES_QUALIFIED_HOST_SELECTION_PENDING",
+    "sourceAreas": 12,
+    "headSourceQualified": true,
+    "actualMainQualified": true,
+    "publishedArtifactsQualified": true,
+    "ownedPublishedInspectionQualified": true,
+    "publishedImageCount": 5,
+    "operatorPrimaryFiles": 80,
+    "operatorUniqueFiles": 164,
+    "completeSupportTrees": 5,
+    "latestAttributedCursorReturn": "docs/qa/round17-publication-2026-12-03/cursor-return-ce04.json",
+    "latestReportedRuntime": {
+      "source": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "iamEngine": "26.7.4",
+      "readAt": "2026-12-03T11:08:11Z",
+      "attribution": "OWNER_FORWARDED_UNPUBLISHED_LOCAL_COMMIT"
+    },
+    "currentExecutionBatch": "docs/production-readiness/cursor-batch-09-round18-2026-12-03.md",
+    "releaseManifest": "docs/releases/round18-qualified-2026-12-03.json",
+    "installationSelected": false,
+    "hostAccepted": false,
+    "operationsReady": false,
+    "productionReady": false,
+    "productionPromoted": false,
+    "liveChanges": false,
+    "asOf": "2026-12-03T13:42:26Z",
+    "clockActiveSeconds": 103399,
+    "documentedRemainingSeconds": 155801
+  },
+  "scopedSuccessorBrowserQualification": {
+    "path": "docs/qa/round18-2026-12-03/browser-qualification/browser-qualification.json",
+    "bytes": 3201,
+    "sha256": "048f3f884dd5df3bce62812b14aaf2544bd8fecc397398f6498251623807ca0d"
+  },
+  "clockCheckpoint": {
+    "asOf": "2026-12-03T13:42:26Z",
+    "activeSeconds": 103399,
+    "remainingSeconds": 155801,
+    "sharedAllowanceSeconds": 259200,
+    "allRowsClosed": true,
+    "unattendedWaitsExcluded": true
+  },
+  "clockAccountingScope": "Documented observed UTC union; prior unmeasured audit/activity is not invented, so numeric remaining is documented balance rather than certification of no unmeasured work."
+}

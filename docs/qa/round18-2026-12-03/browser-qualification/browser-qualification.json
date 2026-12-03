@@ -1,0 +1,98 @@
+{
+  "contract": "accesslobby.round18-successor-browser-artifact-qualification.v1",
+  "source": "a22c0ec73e43c9d6a4b97f2ff6b2a96dc71b1c67",
+  "sourceTree": "06f7836cabe2eb8832e70e32125ebd8017f15cda",
+  "actualSyntheticPrCheckout": "4d3633c9ba388f85596404c6d10afb7aeb7be571",
+  "syntheticTree": "06f7836cabe2eb8832e70e32125ebd8017f15cda",
+  "equalTreeVerified": true,
+  "passed": true,
+  "browserVersion": "153.0.8010.12",
+  "archives": [
+    {
+      "key": "private-console",
+      "artifactId": 15721062769,
+      "run": 47106529704,
+      "source": "a22c0ec73e43c9d6a4b97f2ff6b2a96dc71b1c67",
+      "archive": {
+        "path": "archives/private-console.zip",
+        "bytes": 1221,
+        "sha256": "9d9e19212aabe6f71cb24bfebd91b199596bd23f57c9ced42a5f7e035c05b42e"
+      },
+      "original": {
+        "path": "originals/private-console-report.json",
+        "member": "report.json",
+        "bytes": 3641,
+        "sha256": "96df0b76ac16a829ca181a64e0a73930660db20b2d063cc264042e0f0aaef131"
+      }
+    },
+    {
+      "key": "native-pointer-account",
+      "artifactId": 15719462196,
+      "run": 47106529704,
+      "source": "a22c0ec73e43c9d6a4b97f2ff6b2a96dc71b1c67",
+      "archive": {
+        "path": "archives/native-pointer-account.zip",
+        "bytes": 1188,
+        "sha256": "5442f59e34b77dbffb39579323d97674a28edf0628a3022339f0f9a572c52785"
+      },
+      "original": {
+        "path": "originals/native-pointer-account-report.json",
+        "member": "report.json",
+        "bytes": 6615,
+        "sha256": "942a139c27d40d374875b95c3afa15bf8b18592c1435a02126f07294ea3656b8"
+      }
+    }
+  ],
+  "account": {
+    "passed": true,
+    "groups": 6,
+    "nativePointerAndKeyboardQualified": true,
+    "pointerPhases": [
+      "open-native-details",
+      "submit-without-confirmation",
+      "check-native-confirmation"
+    ],
+    "runtimeErrors": 0,
+    "cleanupPassed": true,
+    "syntheticApi": true,
+    "syntheticIssuer": true,
+    "nativeIamQualified": false,
+    "actualApiQualified": false
+  },
+  "privateConsole": {
+    "passed": true,
+    "trustedTls": true,
+    "authenticatedMasterConsole": true,
+    "consoleSignOut": true,
+    "publicBoundariesBeforeAndAfter": true,
+    "rootAndNonrootHardening": true,
+    "realmCreated": false,
+    "clientCreated": false,
+    "cleanupPassed": true,
+    "recordedRequestFailures": 2,
+    "recordedFirstFailureNetworkCodes": [
+      "ERR_ABORTED"
+    ],
+    "runtimeErrors": 0,
+    "assetFailures": 0,
+    "sameOriginHttpErrors": 0,
+    "disposable": true,
+    "stagingQualified": false,
+    "productionQualified": false
+  },
+  "originalFirstHeadFailures": {
+    "source": "docs/qa/round18-2026-12-03/first-head-failures.json",
+    "retainedPath": "originals/first-head-failures-source.json",
+    "sha256": "237bd3eb8d6746f2353cca0b0863d7132a99d1151a4d778c394e196b7939b619",
+    "failureCauseStillUnknown": true,
+    "passingSuccessorDoesNotEstablishFirstFailureCause": true
+  },
+  "allRequiredHeadJobsQualified": false,
+  "headQualified": false,
+  "localImageAuditQualified": false,
+  "mainQualified": false,
+  "hostInstallationAccepted": false,
+  "productionReady": false,
+  "liveChanges": false,
+  "observedAt": "2026-12-03T12:43:22Z"
+}

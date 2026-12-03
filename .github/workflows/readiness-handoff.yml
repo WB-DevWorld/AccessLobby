@@ -812,6 +812,36 @@ jobs:
           round17 = round17_guard["verify"](Path.cwd(), tasks, verdict, clock)
           round17_acceptance_guard = runpy.run_path("docs/qa/round17-publication-2026-12-03/acceptance-reader.py")
           round17_acceptance = round17_acceptance_guard["verify"](Path.cwd(), tasks, verdict, clock)
+          round18_head_guard = runpy.run_path("docs/qa/round18-2026-12-03/head-qualification/verify_head.py")
+          round18_head = round18_head_guard["verify"](Path.cwd())
+          round18_main_guard = runpy.run_path("docs/qa/round18-2026-12-03/main-qualification/verify_main_local.py")
+          round18_main = round18_main_guard["verify"](Path.cwd())
+          round18_publication_guard = runpy.run_path("docs/qa/round18-2026-12-03/publication/verify_publication.py")
+          round18_publication = round18_publication_guard["verify"](Path.cwd(),
+              Path("docs/qa/round18-2026-12-03/publication"))
+          round18_current = read("docs/production-readiness/round18-continuation.json")
+          need(round18_current["source"]["head"] == round18_head["source"]
+               and round18_current["source"]["tree"] == round18_head["sourceTree"]
+               and round18_current["headSourceQualified"] is True
+               and round18_current["headLocalImageAuditQualified"] is True
+               and round18_current["source"]["main"] == round18_main["source"]
+               and round18_current["source"]["tree"] == round18_main["sourceTree"]
+               and round18_current["actualMainQualified"] is True
+               and round18_current["publishedArtifactsQualified"] is True
+               and round18_current["clockCheckpoint"] == verdict["clockCheckpoint"]
+               and round18_current["source"]["main"] == round18_publication["source"]
+               and round18_current["source"]["tree"] == round18_publication["sourceTree"]
+               and round18_current["summary"] == tasks["current_disposition"]["latest_round18_source"]
+                   == verdict["latestRound18Source"])
+          for descriptor in (round18_current["headQualification"], round18_current["headVerifier"],
+                             round18_current["mainQualification"], round18_current["candidateToolInventory"],
+                             round18_current["publishedPacket"], round18_current["publishedVerification"],
+                             round18_current["publishedVerifier"], round18_current["qualifiedRelease"]):
+              raw = Path(descriptor["path"]).read_bytes()
+              need(len(raw) == descriptor["bytes"] and hashlib.sha256(raw).hexdigest() == descriptor["sha256"])
+          need(all(round18_current[key] is False for key in ("installationSelected", "hostChanged", "mailSent",
+              "providerChanged", "wordpressEstateChanged", "physicalDeviceAccepted", "operationsReady",
+              "productionReady", "productionPromoted")))
           ids = {item["interval_id"] for item in clock["workers"]}
           need(all(set(item.get("active_worker_interval_ids",[])) <= ids for item in tasks["tasks"]))
           need(not git("status","--porcelain","--untracked-files=normal"))
@@ -830,6 +860,9 @@ jobs:
               "round16QualifiedPacketCheck":qualified_packet,
               "round17SourceContinuationCheck":round17,
               "round17CurrentAcceptanceCheck":round17_acceptance,
+              "round18QualifiedHeadCheck":round18_head,
+              "round18QualifiedMainCheck":round18_main,
+              "round18PublishedPacketCheck":round18_publication,
               "round16PublishedArtifactsQualified":True,"round16InstallationSelected":False,
               "round16QualifiedContradictionsRefused":qualified_packet["newContradictionsRefused"],
               "totalContradictionsRefused":len(negative_cases) + len(image_negative_cases) + len(round13_image_negative_cases) + len(round13_archive_negative_cases) + 1 + len(round16_negative_cases) + protected_readback["newContradictionsRefused"] + qualified_packet["newContradictionsRefused"] + round17["contradictionsRefused"] + round17_acceptance["contradictionsRefused"],
