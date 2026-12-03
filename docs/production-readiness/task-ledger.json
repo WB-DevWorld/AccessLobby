@@ -3494,7 +3494,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-12-03T01:00:17Z",
+  "as_of": "2026-12-03T01:20:27Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -3986,7 +3986,7 @@
       "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
       "tree": "f29787014945cee62ea5f5462b4b0efbe7349e57",
       "pr": 117,
-      "status": "PUBLISHED_HEAD_CI_PENDING",
+      "status": "MERGED_MAIN_CI_PENDING",
       "sourceAreas": 12,
       "publishedArtifactsQualified": false,
       "currentExecutionBatch": "docs/production-readiness/cursor-agent-13-round17-2026-12-03.md",

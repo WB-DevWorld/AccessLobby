@@ -1,3 +1,31 @@
+## Round17 source merged — exact head qualified; actual-main/published gates pending
+
+PR117 merged as9f15350436f20d09552cb75c5af2c4fb034db0ef with the exact qualified
+head5395602a8df7a08db6aa0c213e2c607e02197fd2 treef29787014945cee62ea5f5462b4b0efbe7349e57.
+All14corrected-head Actions jobs pass:CI47006020008, WordPress47006020001,
+theme47006020046. The actual audit archive15673722882 matches its recorded
+SHA256 and all16head source inputs; complete five-image coverage,0unknown/
+HIGH/CRITICAL and53MEDIUM/6LOW retained. Its genuine synthetic merge41d4219
+has the exact head/main tree and both expected parents; it is not relabeled as
+an actual-main build. [Original proof](docs/qa/round17-2026-12-03/head-qualification.json).
+
+Actual-mainCI47009273165/WordPress47009272906/theme47009272983 are pending in
+this checkpoint. Same-source image/IAM publication, published audit/inspection
+and independent release-archive qualification remain separate. This selects
+no installation or host/engine transition. The current candidate inventory
+binds78primary/161unique files and five complete support trees at the qualified
+head; compiled/runtime source trees match main, but image source labels must
+match actual publication. Current26.7.4host/26.8.2helper compatibility is open.
+
+CanonicalPR118/c2bed has actual head47008247582 and post-merge47008599905
+handoff PASS:240refusal controls,60definitions, frozen historical proofs and
+complete candidate custody preserved. All six linked release issues remainopen
+with exact progress and their original actual-host gates. Source fixes span all
+12areas in the current map/QA and Cursor13 batch. No real host, IAM, WordPress,
+mail, provider, schedule or device changed; production remainsNO_GO.
+
+Earlier checkpoints below retain their dated scope.
+
 ## Round17 successor — twelve source areas, exact-head qualification pending
 
 PR117 publishes twelve major AccessLobby workflow fixes/reviews at source

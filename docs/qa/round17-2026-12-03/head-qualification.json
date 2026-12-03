@@ -1,0 +1,136 @@
+{
+  "contract": "accesslobby.round17-head-qualification.v1",
+  "head": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+  "tree": "f29787014945cee62ea5f5462b4b0efbe7349e57",
+  "testedSyntheticMerge": "41d4219811d6912117885edb8580404aeaf2c4a3",
+  "testedSyntheticMergeParents": [
+    "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+    "5395602a8df7a08db6aa0c213e2c607e02197fd2"
+  ],
+  "main": "9f15350436f20d09552cb75c5af2c4fb034db0ef",
+  "mainTree": "f29787014945cee62ea5f5462b4b0efbe7349e57",
+  "mainParents": [
+    "b3e6ac1b03f130a8701e689464a87805925e5ffd",
+    "5395602a8df7a08db6aa0c213e2c607e02197fd2"
+  ],
+  "headRuns": {
+    "ci": {
+      "id": 47006020008,
+      "head": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "event": "pull_request",
+      "result": "PASS",
+      "jobs": [
+        {
+          "id": 143911241063,
+          "result": "PASS"
+        },
+        {
+          "id": 143911241515,
+          "result": "PASS"
+        },
+        {
+          "id": 143911241660,
+          "result": "PASS"
+        }
+      ]
+    },
+    "wordpress": {
+      "id": 47006020001,
+      "head": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "event": "pull_request",
+      "result": "PASS",
+      "jobs": [
+        {
+          "id": 143911240345,
+          "result": "PASS"
+        },
+        {
+          "id": 143911240733,
+          "result": "PASS"
+        },
+        {
+          "id": 143911240761,
+          "result": "PASS"
+        },
+        {
+          "id": 143911240773,
+          "result": "PASS"
+        },
+        {
+          "id": 143911240862,
+          "result": "PASS"
+        },
+        {
+          "id": 143911240884,
+          "result": "PASS"
+        },
+        {
+          "id": 143911240927,
+          "result": "PASS"
+        },
+        {
+          "id": 143911240974,
+          "result": "PASS"
+        },
+        {
+          "id": 143911240986,
+          "result": "PASS"
+        },
+        {
+          "id": 143911241000,
+          "result": "PASS"
+        }
+      ]
+    },
+    "theme": {
+      "id": 47006020046,
+      "head": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+      "event": "pull_request",
+      "result": "PASS",
+      "jobs": [
+        {
+          "id": 143911241020,
+          "result": "PASS"
+        }
+      ]
+    }
+  },
+  "headJobsPassed": 14,
+  "artifact": {
+    "id": 15673722882,
+    "name": "accesslobby-container-image-audit",
+    "runId": 47006020008,
+    "jobId": 143911241063,
+    "sourceHead": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
+    "archiveBytes": 12540,
+    "archiveSha256": "12b68be99cfb98425406608f2370360e1447721dc5157c99b6f0069ca6eda01b",
+    "originalReportPath": "docs/qa/round17-2026-12-03/original-head-local-image-audit.json",
+    "originalReportSha256": "bf01253aee36ef2573dc994e9cc8ae22247f2362ca69b0a033eb5d25bf3f6def"
+  },
+  "localImageAudit": {
+    "images": 5,
+    "all16InputsMatchHead": true,
+    "coverageComplete": true,
+    "unknownVersions": 0,
+    "highCritical": 0,
+    "medium": 53,
+    "low": 6,
+    "publishedImageQualification": false
+  },
+  "postMergeSourceCI": {
+    "ci": 47009273165,
+    "wordpress": 47009272906,
+    "theme": 47009272983,
+    "status": "PENDING_AT_THIS_CHECKPOINT"
+  },
+  "publishedImagesQualified": false,
+  "installationSelected": false,
+  "hostAccepted": false,
+  "productionReady": false,
+  "testedSyntheticCommitObject": {
+    "path": "docs/qa/round17-2026-12-03/original-head-audit-source.commit",
+    "bytes": 1200,
+    "sha256": "017d44d725df1adc3dc3cd6a0d03fe4bfe6388e0ef723a022dcab393a1763afb",
+    "gitCommitSha1": "41d4219811d6912117885edb8580404aeaf2c4a3"
+  }
+}

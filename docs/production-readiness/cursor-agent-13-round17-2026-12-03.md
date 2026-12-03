@@ -24,6 +24,14 @@ Return the immutable source SHA and paths actually read. Read `AGENTS.md` and it
 required contract/control documents in an isolated source checkout. Fetch/read
 does not select installation or overwrite the qualification worktree.
 
+## Current source checkpoint
+
+PR117 is merged as`9f15350436f20d09552cb75c5af2c4fb034db0ef`, with the exact
+qualified head5395602/tree f297870. All14head jobs pass. Read the canonical
+round17-continuation.json for actual-main CI and publication disposition;
+they were pending at this checkpoint. No installation or new image pin is
+selected merely by the merge.
+
 ## Source and qualification boundaries
 
 MainB3 `b3e6ac1b03f130a8701e689464a87805925e5ffd` and its artifacts are qualified
