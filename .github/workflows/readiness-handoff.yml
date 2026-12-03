@@ -810,6 +810,8 @@ jobs:
                and verdict["clockCheckpoint"]["allRowsClosed"] is True)
           round17_guard = runpy.run_path("docs/qa/round17-2026-12-03/continuation-reader.py")
           round17 = round17_guard["verify"](Path.cwd(), tasks, verdict, clock)
+          round17_acceptance_guard = runpy.run_path("docs/qa/round17-publication-2026-12-03/acceptance-reader.py")
+          round17_acceptance = round17_acceptance_guard["verify"](Path.cwd(), tasks, verdict, clock)
           ids = {item["interval_id"] for item in clock["workers"]}
           need(all(set(item.get("active_worker_interval_ids",[])) <= ids for item in tasks["tasks"]))
           need(not git("status","--porcelain","--untracked-files=normal"))
@@ -827,9 +829,10 @@ jobs:
               "latestProtectedReadbackCheck":protected_readback,
               "round16QualifiedPacketCheck":qualified_packet,
               "round17SourceContinuationCheck":round17,
+              "round17CurrentAcceptanceCheck":round17_acceptance,
               "round16PublishedArtifactsQualified":True,"round16InstallationSelected":False,
               "round16QualifiedContradictionsRefused":qualified_packet["newContradictionsRefused"],
-              "totalContradictionsRefused":len(negative_cases) + len(image_negative_cases) + len(round13_image_negative_cases) + len(round13_archive_negative_cases) + 1 + len(round16_negative_cases) + protected_readback["newContradictionsRefused"] + qualified_packet["newContradictionsRefused"] + round17["contradictionsRefused"],
+              "totalContradictionsRefused":len(negative_cases) + len(image_negative_cases) + len(round13_image_negative_cases) + len(round13_archive_negative_cases) + 1 + len(round16_negative_cases) + protected_readback["newContradictionsRefused"] + qualified_packet["newContradictionsRefused"] + round17["contradictionsRefused"] + round17_acceptance["contradictionsRefused"],
               "f5PublishedAuditPassedButInspectionFailed":True,"f5NotInstallationQualified":True,
               "hostAcceptanceNotInferred":True,"verdictClockConsistent":True,
               "projectActiveSeconds":calculated["project_active_seconds"],
