@@ -1,0 +1,41 @@
+{
+  "contract": "accesslobby.round22-source-change-scope.v1",
+  "base": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "runtimeFilesChanged": [
+    "apps/web/app/style.css"
+  ],
+  "testFilesChanged": [
+    "infra/scripts/ui-browser-smoke.mjs"
+  ],
+  "runtimeFixes": 1,
+  "newStandaloneTools": 0,
+  "correctedOperationalTopics": [
+    "consumer_receipt_admission_setup",
+    "existing_native_producer_log_association"
+  ],
+  "sourceFilesSha256": {
+    "apps/web/app/style.css": "242dcff889d1a9df66f95cc253b50811ae410a908d496d9bea09b55d502180eb",
+    "infra/scripts/ui-browser-smoke.mjs": "85b16dc876c7493a5c4e7c44226168c54c7aacaffb89ce77af2011584f623642",
+    "docs/consumer-onboarding.md": "6bc3c8f1aca6541264bc3fb14bece0bc0a65712f783ca842bf7842d0b55ae845",
+    "docs/runbooks/reference-consumer-staging.md": "9e64910bc551297e98ffb4200bbc8b8c8e231f06a26cc3340651986e2f32c946",
+    "docs/runbooks/recovery.md": "b6f4b1b782d6bdba199d822ca0878df98022fd37cfab67e86ffa08c505a8bd1e"
+  },
+  "unchangedTrees": {
+    "apps/api": "6e07aba7db3b486a9032d056a17417e1246e5b96",
+    "infra/keycloak": "03db1be9e6d57567eb82267726de33a4988ac936",
+    "infra/iam-gateway": "547350aa4d3a9f2deecd0e072874c3cd1f0c523a",
+    "integrations/wordpress": "dc4780e6d2b3db756ac4ca604ad6eeb91e843a1d",
+    "examples/reference-consumer": "764af399aa77a2d2e2b253e9f3549ae6e0e19cce"
+  },
+  "unchangedFilesSha256": {
+    "package.json": "036e05ec8ca67e7f2241fc2e2cb496f67d11aaf5c335e2ec4af18467d1307df4",
+    "pnpm-workspace.yaml": "23b8adc82fe34846ddc3a822d371ef5407e8f7a4355f1d82be63cdabd74b9dcf",
+    "pnpm-lock.yaml": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff",
+    ".dockerignore": "1f8915c3f54b1d057bd222ef96a1ab7032324db2ae294843c3addbee3a972317"
+  },
+  "hostChanged": false,
+  "installationSelected": false,
+  "iamEngineChanged": false,
+  "smtpSubmitted": false,
+  "productionReady": false
+}

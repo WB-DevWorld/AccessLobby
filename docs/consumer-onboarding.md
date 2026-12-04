@@ -2,7 +2,7 @@
 
 This v0.1 process is application and language independent. The application is an OIDC relying party; AccessLobby owns the issuer configuration and durable identity API. The current IAM engine is Keycloak. No peer repository, shared database, private IAM API or AccessLobby source import is required. POII and DonLoft can use the same process when available.
 
-**Realm boundary:** a new peer normally registers as a client in the existing realm for its environment. Creating an AccessLobby organization or app never creates a new realm. See [ADR 008](adr/008-realm-boundaries-and-automation.md). The operator steps below remain the current pilot process. The first-party app registry, request page and entry-grant API merged in PR42 and their pinned images are published, but are not observed deployed or adopted by pilot peers (#44). Self-service external activation and pairwise identifiers are not implemented; their [decision proposal](external-app-contract-decision.md) records the choices still required. `GRANTED_PERSON_IDS` exists only in the disposable reference consumer.
+**Realm boundary:** a new peer normally registers as a client in the existing realm for its environment. Creating an AccessLobby organization or app never creates a new realm. See [ADR 008](adr/008-realm-boundaries-and-automation.md). The first-party app registry, request page and entry-grant API are implemented and have separately recorded activation evidence; that does not complete consumer conformance (#44). Current receipt-aware first-party consumers use the registry/admission path below. Manual IAM/allowlist steps later in this document retain only the older pilot compatibility scope. Self-service external activation and pairwise identifiers are not implemented; their [decision proposal](external-app-contract-decision.md) records the choices still required. `GRANTED_PERSON_IDS` exists only in the disposable reference consumer.
 
 ## First-party app request and admission path (MVP-PROVISIONAL; staging acceptance open)
 
@@ -18,9 +18,20 @@ For a large customer-facing peer, `authenticated_open` can admit every active si
 
 For a non-mutating topology check before preparing the client, write a private JSON request with `action`, `issuer`, `clientId`, `redirectUri` and `logoutUri` (optional `backchannelLogoutUri`), then run `python3 infra/scripts/plan-onboarding.py --request /path/to/request.json`. The resulting client representation is a plan, not an IAM or app-access grant.
 
-## Operator registration
+## WordPress first-party profile
 
 WordPress uses the platform-specific profile from [ADR010](adr/010-wordpress-registration-and-session-receipts.md). Select **WordPress** in developer tools, include `"platform":"wordpress"` in API/planner requests, or use renderer `--platform wordpress`. Copy exact callback/logout/REST routes from connector settings, including fixed queries and installation subdirectory. Existing `web` requests remain query-free. DNS proof, first-party review, private provisioning/readback and app-entry policy still apply. Deploy migrations005/006 before the matching API revision.
+
+## Legacy operator registration and representation
+
+The following manual IAM/allowlist recipe describes the legacy pilot profile.
+It is not an alternative to current first-party review, registry activation or
+individual application entry. The current reference consumer requests an
+optional receipt on every callback; in the production API a non-web client must
+also satisfy application entry before issuance, even when its token passes the
+legacy allowlist. Do not repair a current callback by creating a replacement
+client, changing the allowlist or removing receipt negotiation. Preserve the
+existing pilot and use the first-party path above for new current consumers.
 
 1. Assign a unique lowercase client ID for this application and environment. Choose exact HTTPS callback and post-logout URLs on the application's own origin (localhost HTTP only for development). Record the AccessLobby environment's exact `OIDC_ISSUER`, API base URL and approved client ID. Do not reuse staging registrations in production.
 2. Render a public interactive client representation, for example:
@@ -36,7 +47,7 @@ WordPress uses the platform-specific profile from [ADR010](adr/010-wordpress-reg
 
    Review the JSON; it allows code flow with PKCE S256, exact redirect/logout, a registered backchannel endpoint, and `accesslobby-api` audience. Pass `--backchannel-logout-uri` only after the application implements and verifies signed logout tokens. This public-client profile works for a backend-for-frontend; treat native client redirect and logout rules separately before production. No secret is generated. Do not commit environment-specific URLs if confidential.
 3. In the target environment, an operator applies the reviewed client to the existing realm through the restricted Keycloak administration channel. Example inside the IAM container after authenticating `kcadm.sh` with operator credentials supplied out of band: `kcadm.sh create clients -r accesslobby-first-party -f /path/to/sample-portal-client.json`. Confirm it is created exactly once; for later edits export/diff/update rather than re-importing the realm. Do not use a browser-only manual change as the sole record. Persist the reviewed client representation in the environment's protected deployment configuration.
-4. Add `sample-portal` to that environment's API `ALLOWED_CLIENT_IDS`, preserve existing entries, deploy the API configuration and verify readiness. The API refuses clients absent from this list. This is an operator grant, not a grant of any application resource.
+4. Add `sample-portal` to that environment's API `ALLOWED_CLIENT_IDS`, preserve existing entries, deploy the API configuration and verify readiness. This fallback applies only when no registry row overrides it. It admits legacy token resolution, not the current non-web receipt admission or any peer resource. Active first-party registry clients are accepted dynamically without adding them here.
 
 The current generator handles public interactive clients only. A confidential server client may be registered with Keycloak, but its client secret and token-exchange method require a separately reviewed configuration stored outside Git. This v0.1 profile does not yet define SAML, machine tokens, federation or organization claims.
 

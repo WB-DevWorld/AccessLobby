@@ -281,6 +281,34 @@ try {
     await page.screenshot({ path: resolve(artifacts, 'account-text-200.png'), fullPage: true });
     await page.evaluate(() => document.documentElement.style.fontSize = '');
     await page.setViewportSize({ width: 1366, height: 900 });
+    // Offscreen skip links are absent from ordinary contrast scans. Measure the
+    // actual focused control in system and explicit themes before leaving it.
+    for (const [scheme, choice] of [['light', 'system'], ['dark', 'system'], ['light', 'dark'], ['dark', 'light']]) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.evaluate(value => localStorage.setItem('accesslobby-theme', value), choice);
+      await page.goto(`${origin}/account`);
+      await page.getByRole('button', { name: `Color theme: ${choice}. Activate to switch theme.`, exact: true }).waitFor();
+      const skip = page.getByRole('link', { name: 'Skip to main content', exact: true });
+      await skip.focus();
+      const focused = await skip.evaluate(link => {
+        const style = getComputedStyle(link), box = link.getBoundingClientRect();
+        const luminance = value => {
+          const rgb = value.match(/[\d.]+/g).slice(0, 3).map(Number).map(channel => {
+            const linear = channel / 255;
+            return linear <= .04045 ? linear / 12.92 : ((linear + .055) / 1.055) ** 2.4;
+          });
+          return rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722;
+        };
+        const foreground = luminance(style.color), background = luminance(style.backgroundColor);
+        return { focused: document.activeElement === link,
+          visible: box.top >= 0 && box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight,
+          contrast: (Math.max(foreground, background) + .05) / (Math.min(foreground, background) + .05) };
+      });
+      assert(focused.focused && focused.visible && focused.contrast >= 4.5,
+        `Focused skip link is unreadable in ${scheme}/${choice}: ${JSON.stringify(focused)}`);
+    }
+    await page.evaluate(() => localStorage.setItem('accesslobby-theme', 'system'));
+    await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(`${origin}/apps/manage`);
     assert(await page.locator('input:not([type="hidden"]), select').evaluateAll(elements => elements.every(el => el.labels.length > 0)), 'unlabelled form control');
   });

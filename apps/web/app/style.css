@@ -152,7 +152,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1.5rem; }
 
 /* Authenticated shell */
-.skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 100; transform: translateY(-160%); border-radius: .6rem; padding: .7rem .9rem; background: var(--text); color: #fff; font-weight: 700; }
+.skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 100; transform: translateY(-160%); border-radius: .6rem; padding: .7rem .9rem; background: var(--text); color: var(--bg); font-weight: 700; }
 .skip-link:focus { transform: translateY(0); }
 .app-frame { min-height: 100vh; display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); }
 .app-sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; border-right: 1px solid var(--border); padding: 1.45rem 1rem 1.2rem; background: var(--sidebar-bg); backdrop-filter: blur(16px); }

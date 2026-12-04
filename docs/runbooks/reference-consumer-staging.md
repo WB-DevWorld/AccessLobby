@@ -1,38 +1,107 @@
 # Separate reference consumer in staging
 
-This example is an independent OIDC client and deployment. It uses its own session and local resource policy. It is a conformance fixture, not a production peer application. Keep `GRANTED_PERSON_IDS` empty for the denial test; sessions and grants are in memory and disappear on restart.
+This independent OIDC consumer owns its local accounts, sessions and resource
+policy. It is a conformance fixture, not proof of production peer adoption.
+Keep `GRANTED_PERSON_IDS` empty for the peer-local denial test; its in-memory
+accounts, links, notes and sessions disappear on restart.
 
-## Prepare the exact client and image
+## Continue the existing installation before preparing a new one
 
-1. After this change merges, wait for successful main CI and the guarded image publisher. Record the main commit and the **reference consumer** `ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:...` reference from that publisher. Do not use an unqualified tag.
-2. Create DNS and a valid HTTPS certificate for a fourth staging origin, for example `https://consumer.accesslobby.realjanelove.com`. Verify the exact origin before client registration. This origin belongs to the consumer service and is distinct from the AccessLobby web origin.
-3. Render the reviewed client representation for the existing staging realm:
+The current mission already has a separate HTTPS consumer and a succeeded
+activation job `9057fab6-36be-4ece-a58b-85fd8666f72b`, attempt1. Its historical
+callback502 did not establish a local account/session and its thrown cause
+remains unknown. Read the actual installed source, digest, client, exact routes,
+registry/admission and current protected logs first. Do not create another client,
+requeue activation, redeploy or change an entry policy merely to repeat setup.
+A current public health or metadata read cannot diagnose that earlier callback.
+Use the latest canonical execution batch; the steps below govern only a
+separately selected compatible installation or a genuinely new approved client.
 
-   ```sh
-   python3 infra/scripts/render-client.py \
-     --client-id reference-consumer \
-     --redirect-uri https://consumer.accesslobby.realjanelove.com/callback \
-     --logout-uri https://consumer.accesslobby.realjanelove.com/ \
-     --backchannel-logout-uri https://consumer.accesslobby.realjanelove.com/backchannel-logout \
-     --output /root/reference-consumer-staging.json
-   ```
+## Select a compatible image and reviewed first-party client
 
-   Run this with the repository checkout on the operator host. Keep the generated environment configuration in protected operator storage, not Git. Inspect the JSON for `publicClient`, code flow, PKCE S256, exact callback/logout URLs and the `accesslobby-api` audience mapper. Through the restricted Keycloak container CLI, confirm `reference-consumer` does not already exist and create it once in `accesslobby-first-party`. The initial realm import is create-only and will not register later clients. Do not expose the Keycloak admin route publicly.
-4. In the existing AccessLobby staging Compose service, set `ALLOWED_CLIENT_IDS=accesslobby-web,reference-consumer` while preserving any other authorized IDs. Redeploy that service and confirm `/health/ready` returns 200 and the existing web login still works. This allowlist permits token resolution; it grants no consumer resource access.
+1. Record the selected qualified application source and the immutable
+   `ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:...` reference from
+   its release record. A newer main commit, operator tool or published image does
+   not select an installation. Preserve the previous digest and rollback scope.
+2. Reuse the existing approved consumer origin/client when continuing that exact
+   fixture. Only a genuinely new approved fixture needs another distinct HTTPS
+   origin and a unique, unreserved client ID. Do not repurpose the working pilot
+   or invent a replacement for the already-activated request.
+3. For a new current-profile client, follow the **first-party app request and
+   admission path** in [consumer onboarding](../consumer-onboarding.md): exact
+   callback `/callback`, return `/` and implemented `/backchannel-logout` on the
+   consumer origin; recorded hostname proof; independent first-party review;
+   protected activation and exact native IAM/registry readback. Read the actual
+   approved admission policy and satisfy the controlled person's entry through
+   the existing owner-managed product controls. Activation grants no person
+   entry automatically. Keep generated environment data and scoped credentials
+   private. An existing matching active request is inspected, not activated again.
+4. Do not substitute a manually created IAM client and `ALLOWED_CLIENT_IDS`
+   change for that registry/admission path. Legacy allowlisting can admit token
+   resolution when no registry row exists, but the current production API also
+   requires application entry for a non-web client's negotiated receipt.
+   The current consumer always requests that receipt and never retries without
+   it after refusal. `APP_ENTRY_REQUIRED=false` does not bypass receipt admission.
+   Registered active first-party clients need no per-app allowlist redeployment.
+   Peer-local `GRANTED_PERSON_IDS` remains a separate resource-denial fixture.
 
-## Deploy in a separate Dokploy Compose service
+The old manual IAM/allowlist recipe is a legacy pilot compatibility procedure,
+not preparation for the current receipt-aware consumer. Preserve an accepted
+older pilot within its exact supported API/session profile; do not change it
+or disable receipt negotiation to make a new client appear compatible.
 
-1. Create a **new** staging Docker Compose service from the same repository, branch `main`, Compose Path `./compose.consumer.dokploy.yaml`, with autodeploy off. Configure GHCR read access as for the AccessLobby service. Set `CONSUMER_IMAGE` to the qualified digest, `CONSUMER_ORIGIN` to the exact HTTPS consumer origin, `OIDC_ISSUER` to the exact staging realm issuer, and `ACCESSLOBBY_API_URL` to the public HTTPS staging API origin. The Compose file fixes `OIDC_CLIENT_ID=reference-consumer`, `PORT=4000` and defaults `GRANTED_PERSON_IDS` to empty.
-2. Add the HTTPS domain to the **consumer** service on container port `4000`, path `/`, with no strip path. Review the generated Compose preview: only the consumer may receive this domain, and there must be no published host port. The consumer connects to OIDC and the API through their public HTTPS endpoints; it needs no database network or credentials. Deploy after the certificate is available.
-3. Check `/` returns 200, `/private` returns 401 before sign-in, and `/callback?state=invalid&code=invalid` returns 400. Verify `/register` adds `prompt=create`; with tested SMTP, complete new-user email verification from the peer and return to it. Use the controlled existing pilot with the sample's optional legacy fixture to prove the old peer account and Connect AccessLobby flow; check its local ID is retained. Verify `/login` redirects to the staging issuer with `client_id=reference-consumer` and the exact consumer callback. A browser sign-in with the controlled pilot should resolve the same AccessLobby person ID as the web client. After sign-in, `/private` must return 403 while grants are empty. For **This app only**, check another connected app stays signed in and this app can re-enter using the issuer session. For **All connected apps**, check both the sample peer and AccessLobby web sessions become unusable, including when shared sign-out begins in the other app. Test a forged or wrong-audience backchannel token cannot clear a session, and test an unregistered callback separately; Keycloak should reject it with 400.
-4. Record the commit, consumer image digest, client registration representation hash, API health/version, browser result, 401/403/400 checks and logout/re-entry outcome without tokens, session cookies or personal identifiers. If any check fails, stop promotion and inspect the consumer and issuer logs through private operator access. The reference consumer does not establish POII or DonLoft adoption.
+## Install only the deliberately selected separate service
 
-Removing the new consumer service leaves the AccessLobby staging application available. If reverting registration, remove its API allowlist entry and Keycloak client through the restricted admin path after ending the pilot; keep the existing `accesslobby-web` registration.
+1. For an authorized new service use `compose.consumer.dokploy.yaml`, automatic
+   deployment off, qualified `CONSUMER_IMAGE`, exact `CONSUMER_ORIGIN`,
+   `OIDC_ISSUER`, `ACCESSLOBBY_API_URL` and the actual approved `OIDC_CLIENT_ID`.
+   The Compose file allows an explicit client ID and only defaults it to
+   `reference-consumer`; it does not fix that ID. Set `APP_ENTRY_REQUIRED=true`
+   for the approved registry consumer. Keep `GRANTED_PERSON_IDS` empty and
+   `PUBLIC_REGISTRATION_ENABLED=false` unless a separate registration case is
+   already authorized and qualified. These are not changes to an existing pilot.
+2. Route only that consumer's HTTPS origin to its container port4000, path `/`,
+   without strip-path or a published host port. It uses public configured HTTPS
+   OIDC/API endpoints and requires no database network or credentials. Read the
+   selected service's preview and actual installed digest before browser tests.
+3. For the selected artifact check home, anonymous private denial, invalid
+   callback refusal and `/login`'s exact approved client/callback. Complete the
+   controlled existing person's genuine Code+PKCE flow; select peer-local account
+   creation only when that exact fixture needs it. Prove stable AccessLobby
+   mapping, explicit older-account linking where applicable and peer-local403
+   despite valid central identity/admission. Public Join/email verification is
+   a separate authorized case, not a reason to enable registration or change
+   realm SMTP/verification policy during consumer diagnosis.
+4. Qualify only the affected sign-out/outage cases. App-only sign-out preserves
+   another valid connected session; shared current-browser sign-out ends the
+   participating matching sessions. Invalid/replayed/unrelated events do not end
+   an independent valid control. Record actual receipt check/grace/expiry bounds
+   and re-entry, without extending a token lifetime or replaying accepted estate
+   tests just to refresh a summary. Preserve distinct peer-local permissions.
+5. Record selected source/digest, actual registered representation hash, API
+   version, UTC bounds, fixture disposition and categorical outcomes privately
+   redacted. Stop promotion on failure. A consumer conformance result does not
+   prove POII/DonLoft adoption, all-device logout or production acceptance.
 
-## Consumer availability diagnostics (prepared, not yet deployed)
+For rollback, preserve the selected prior image, existing app/client, registry
+history, mappings and accepted pilot. Do not delete an existing client or rewind
+other app data as cleanup. A new disposable fixture's suspension/removal needs
+its actual recorded disposition and existing controlled operator procedure.
 
-A later reference-consumer image provides `GET /health/live` for the Node process and `GET /health/ready` for issuer discovery plus AccessLobby API readiness. The responses contain only `{"status":"ok"}`, `{"status":"ready"}` or a 503 `{"status":"unavailable"}`; they do not expose the issuer, token or dependency error. These routes must be checked only after the new consumer image is published by successful main CI and separately deployed by its qualified digest.
+## Diagnose the existing consumer without replacing it
 
-Each consumer response echoes a generated or safe `X-Request-Id`. The application logs a JSON `consumer.request` record with UTC time, request ID, a fixed route label, status, completion and duration. It does not log query strings, cookies, authorization values or raw errors. Failed requests log only an error category and the same request ID. The manual public preflight can request five sequential home samples and, **after this image is deployed**, opt into the two health routes. Compare its `requestId` and UTC time with private consumer and Traefik logs. If the proxy returns 502 without a matching application request record, investigate the proxy/container path; if a matching record exists, inspect the corresponding application status. Neither observation alone identifies the root cause.
+Only health routes and diagnostic records actually present in the installed
+consumer can be used as its application observations. Qualified source may have
+`/health/live`, `/health/ready`, safe `X-Request-Id`/`consumer.request` records and
+fixed uncaught-callback stages that an older installed image lacks. Correlate
+what exists with private proxy/container logs; a missing matching application
+record is not, by itself, proof of the failure's root cause.
 
-Keep the existing five-image runtime manifest as the current baseline. Once the publisher records the new consumer digest, prepare a separate manifest with the unchanged main-service references and the new consumer reference. Use that manifest for the private inventory after the new consumer is deployed; the old manifest remains useful for rollback comparison. The earlier intermittent 502 remains open until repeated public checks and private logs explain or clear it.
+The separately qualified [runtime reader](../qa/round21-2026-12-04/consumer.md)
+can stream pinned standalone bytes to a one-off Node process inside the unchanged
+approved consumer, using inherited environment/trust and protected stdout/stderr
+custody. It makes four bounded unauthenticated metadata/JWKS/API reads, with no
+login, token exchange, callback, account, activation or installation. Unsupported
+runtime/trust/configuration is evidence, not permission to replace the image,
+inject a CA or bypass verification. Current connectivity does not establish the
+cause of the old502 or successful signed-in conformance.
