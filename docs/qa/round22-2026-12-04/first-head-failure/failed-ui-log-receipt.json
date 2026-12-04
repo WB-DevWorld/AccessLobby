@@ -1,0 +1,28 @@
+{
+  "jobId": 145331751285,
+  "source": "edb8e0dcd60a27126f8848d9bba66112bedd7770",
+  "actualUiSource": "960dfd3b05683598f4a577317f3d0091799c53fc",
+  "decodedLogBytes": 447694,
+  "decodedLogSha256": "f89e251a02fe0a0bbf257fb56e8e6cd23eb98177405c3c08cbe62c32deb08ae0",
+  "originalCheckoutLine": "2026-12-04T20:11:39.9189717Z 960dfd3b05683598f4a577317f3d0091799c53fc",
+  "originalStepStartLine": "2026-12-04T20:17:21.3105839Z ##[group]Run node infra/scripts/ui-browser-smoke.mjs",
+  "originalPassLines": [
+    "2026-12-04T20:17:24.6860474Z PASS public landing: responsive, theme, hierarchy, links",
+    "2026-12-04T20:17:25.4477914Z PASS protected routes do not assert identity without a session",
+    "2026-12-04T20:17:25.5424804Z PASS signed-out recovery gives public instructions without asserting a signed-in identity",
+    "2026-12-04T20:17:29.6057382Z PASS route and section skeletons never invent signed-in state",
+    "2026-12-04T20:17:30.3714154Z PASS context selection remains person-bound and membership-rechecked",
+    "2026-12-04T20:17:30.5892921Z PASS apps have a consumer view, search and truthful empty state",
+    "2026-12-04T20:17:31.6592176Z PASS native validation, unsaved guard and request submitter transport",
+    "2026-12-04T20:17:32.3520917Z PASS grant/revoke confirmation preserves the chosen action and prevents duplicate POSTs",
+    "2026-12-04T20:17:33.1427171Z PASS organization role UI and destructive actions retain permission boundaries",
+    "2026-12-04T20:17:33.8678945Z PASS WordPress request transports its platform and exact fixed subdirectory routes",
+    "2026-12-04T20:17:35.0728732Z PASS service failure can retry without re-entering authentication",
+    "2026-12-04T20:17:35.8912895Z PASS both logout choices preserve current-app and shared-browser scope",
+    "2026-12-04T20:17:36.7959915Z PASS native POST survives disabled client scripts; no-script loading is explained; cross-origin writes stay rejected",
+    "2026-12-04T20:17:36.8719765Z PASS no hydration errors; missing-page navigation works"
+  ],
+  "originalFailureLines": [
+    "2026-12-04T20:17:34.9091121Z FAIL keyboard menus, 200% text resize, labels and narrow identity: AssertionError [ERR_ASSERTION]: Focused skip link is unreadable in light/dark: {\"focused\":true,\"visible\":false,\"contrast\":17.13038956829212}"
+  ]
+}

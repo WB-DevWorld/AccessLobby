@@ -290,6 +290,15 @@ try {
       await page.getByRole('button', { name: `Color theme: ${choice}. Activate to switch theme.`, exact: true }).waitFor();
       const skip = page.getByRole('link', { name: 'Skip to main content', exact: true });
       await skip.focus();
+      // focus() can resolve before this document's focused geometry is painted.
+      // Observe the real focus/viewport boundary; never infer it from contrast.
+      await page.waitForFunction(() => {
+        const link = document.querySelector('.skip-link');
+        if (!link || document.activeElement !== link) return false;
+        const box = link.getBoundingClientRect();
+        return box.width > 0 && box.height > 0 && box.top >= 0 && box.left >= 0 &&
+          box.right <= innerWidth && box.bottom <= innerHeight;
+      }, undefined, { polling: 'raf', timeout: 5000 });
       const focused = await skip.evaluate(link => {
         const style = getComputedStyle(link), box = link.getBoundingClientRect();
         const luminance = value => {

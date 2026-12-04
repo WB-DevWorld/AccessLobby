@@ -1,5 +1,13 @@
 # Round22 — focused accessibility fix and operational corrections
 
+First head edb8 failed one of15production UI groups: focus/17.13contrast
+passed, while immediate viewport visibility failed. Original source/API/log/ZIP/
+report bytes are retained without inferring its unlogged geometry or cause.
+The owned full production replay reproduced the same signature before geometry
+settled. A test-only bounded real-focus/viewport wait preserves all4cases,
+visibility and4.5threshold; the corrected local production group set passes15/15.
+Fresh corrected-head/main and published-web qualification remain required.
+
 The dark keyboard skip link reproduced at1.10:1 contrast. Its foreground now
 uses the existing inverse theme token; actual browser checks cover system and
 explicit light/dark. The existing production keyboard group includes the same

@@ -15,7 +15,7 @@
   ],
   "sourceFilesSha256": {
     "apps/web/app/style.css": "242dcff889d1a9df66f95cc253b50811ae410a908d496d9bea09b55d502180eb",
-    "infra/scripts/ui-browser-smoke.mjs": "85b16dc876c7493a5c4e7c44226168c54c7aacaffb89ce77af2011584f623642",
+    "infra/scripts/ui-browser-smoke.mjs": "dfe78b6f219184a34b686363d40c3c388cb6791ad08e0f637a0334e1c099d9b1",
     "docs/consumer-onboarding.md": "6bc3c8f1aca6541264bc3fb14bece0bc0a65712f783ca842bf7842d0b55ae845",
     "docs/runbooks/reference-consumer-staging.md": "9e64910bc551297e98ffb4200bbc8b8c8e231f06a26cc3340651986e2f32c946",
     "docs/runbooks/recovery.md": "b6f4b1b782d6bdba199d822ca0878df98022fd37cfab67e86ffa08c505a8bd1e"
@@ -37,5 +37,9 @@
   "installationSelected": false,
   "iamEngineChanged": false,
   "smtpSubmitted": false,
-  "productionReady": false
+  "productionReady": false,
+  "firstHeadFailurePreserved": true,
+  "firstHeadFailureSource": "edb8e0dcd60a27126f8848d9bba66112bedd7770",
+  "testFollowup": "Bounded observable focus/viewport readiness before unchanged four-theme contrast assertions",
+  "originalCiVisibilityFailureCauseEstablished": false
 }
