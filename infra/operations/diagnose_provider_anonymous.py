@@ -137,7 +137,7 @@ def selected_inputs(config_path, approved_config_sha256, *, probe):
             if not isinstance(selection['trusted_capture_sha256'], str) or not re.fullmatch(r'[0-9a-f]{64}', selection['trusted_capture_sha256']):
                 raise OpsError('invalid_capture_checksum')
             text(selection['trusted_capture_reference'], 256)
-        version = text(selection.get('version_id'))
+        selected_version = text(selection['version_id']) if 'version_id' in selection else None
         rows = [row for row in inventory['roles'] if isinstance(row, dict) and row.get('role') == item['role']]
         observed = [row for row in report['roles'] if isinstance(row, dict) and row.get('role') == item['role']]
         if len(rows) != 1 or len(observed) != 1:
@@ -146,6 +146,7 @@ def selected_inputs(config_path, approved_config_sha256, *, probe):
         if row.get('prefix') != prefix or row.get('selection') != selection:
             raise OpsError('selection_metadata_changed')
         snapshot = exact(row.get('snapshot'), ['size', 'etag', 'last_modified', 'version_id'])
+        version = text(snapshot['version_id'])
         integer(snapshot['size'], 1, limits['max_object_bytes'])
         entity_tag(snapshot['etag'])
         objects = row.get('objects')
@@ -155,7 +156,7 @@ def selected_inputs(config_path, approved_config_sha256, *, probe):
         if len(listed) != 1:
             raise OpsError('unique_current_object_required')
         listed = listed[0]
-        if (snapshot['etag'] != selection['expected_etag'] or snapshot['version_id'] != version
+        if (snapshot['etag'] != selection['expected_etag'] or (selected_version is not None and selected_version != version)
                 or utc(snapshot['last_modified']) != snapshot['last_modified']
                 or any(listed.get(name) != snapshot[name] for name in ['size', 'etag', 'last_modified'])
                 or public.get('listingComplete') is not True or public.get('selectedVersionMatchedCurrentListing') is not True
