@@ -6,6 +6,38 @@ on:
 permissions:
   contents: read
 jobs:
+  native-postgres-inspection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17.11
+        env:
+          POSTGRES_USER: accesslobby
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: accesslobby
+        options: >-
+          --health-cmd "pg_isready -U accesslobby -d accesslobby"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Inspect real native gzip archives without a database connection
+        run: |
+          mkdir -p artifacts/native-postgres-inspection
+          chmod 700 artifacts/native-postgres-inspection
+          python3 infra/operations/ci_native_postgres_inspection.py \
+            --container '${{ job.services.postgres.id }}' \
+            --output artifacts/native-postgres-inspection/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-native-postgres-inspection
+          path: artifacts/native-postgres-inspection/
+          if-no-files-found: error
+          retention-days: 7
   verify:
     runs-on: ubuntu-latest
     services:

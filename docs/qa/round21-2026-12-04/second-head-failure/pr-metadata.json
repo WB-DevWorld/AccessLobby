@@ -1,0 +1,15 @@
+{
+  "url": "https://github.com/WB-DevWorld/AccessLobby/pull/128",
+  "number": 128,
+  "state": "open",
+  "merged": false,
+  "mergeable": true,
+  "draft": true,
+  "title": "Prepare bounded diagnostics for four remaining private readiness gates",
+  "base": "main",
+  "base_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+  "head": "feat/readiness-round21-20261204",
+  "head_sha": "6649c11103746d4cb9fd46a39b0f03fa4a742186",
+  "head_repo_full_name": "WB-DevWorld/AccessLobby",
+  "merge_commit_sha": "050b746e562c08213dc32723b6387d113f0b2d5e"
+}

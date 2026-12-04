@@ -1,3 +1,32 @@
+## Round21 — bounded operator tools and owner-confirmed test arrival
+
+The [twelve-package record](docs/production-readiness/round21-major-workflows.md)
+continues the existing mission. Four standalone CLIs prepare provider diagnosis,
+offline native17.11 TOC inspection, no-send receipt inspection and actual
+consumer-runtime connectivity checks. [QA](docs/qa/round21-2026-12-04/README.md)
+separates local owned fixtures from required full native PostgreSQL hosted CI
+and future protected execution. Tool qualification is separate from installation.
+
+Application runtime files, Dockerfiles, dependencies and WordPress are unchanged.
+Retain qualified Round20 source ebb70ac/tree2b203 and its five exact image refs;
+a new operator-tool source selects no image or IAM transition. No live pin,
+provider request, restore or activation requeue occurred here.
+
+The owner supplied the delivered monitoring test and acknowledged receipt here.
+Its display says09:57 with minute precision; eventcompleted09:55:57/source3b and
+controlled-test fields agree with the existing09:56SMTP acceptance window. The
+mailbox/private receipt was not independently read. Approval stays consumed:
+no resend/reset/new event. Full installed alert coverage and measured incident
+handling remain separate. No formal reply email is required to acknowledge it;
+native IAM recovery is not this direct test.
+
+New-tool reviews corrected introduced import/deadline, copy-bound and child-
+cleanup defects before qualification. Preserve provider400 refusal, unknown
+historical consumer502 cause, activation9057attempt1 and dated host counts.
+Canonical evidence owns latest aliases, exact qualification and the UTC-union
+clock, importing598seconds once and excluding12:23:03–12:44:16 inactivity.
+Production remains **NO_GO**.
+
 ## Round20 — concrete diagnostics and recovery continuation, existing plan preserved
 
 Continue qualified actualmain2ef8d757/tree821cc581 and canonical evidencef9968c4.

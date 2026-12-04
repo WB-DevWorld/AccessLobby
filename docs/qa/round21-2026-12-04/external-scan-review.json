@@ -1,0 +1,17 @@
+{
+  "contract": "accesslobby.round21-external-scan-review.v1",
+  "provider": "GitGuardian",
+  "incidentId": 42705856,
+  "source": "17ad45d2929a9a0e36112c667384152def893fd4",
+  "path": "infra/operations/ci_native_postgres_inspection.py",
+  "line": 100,
+  "detector": "Username Password",
+  "observedCode": "CI psql invocation explicitly uses --no-password and the public disposable service username",
+  "realCredentialFound": false,
+  "classification": "reviewed_fixture_false_positive",
+  "checkActionApplied": false,
+  "checkConclusion": "NOT_YET_OBSERVED",
+  "securityChecksDisabled": false,
+  "historyRewritten": false,
+  "liveCredentialRotated": false
+}
