@@ -1,0 +1,10 @@
+{
+  "fixture": "Loopback-only synthetic identity API; not live IAM acceptance",
+  "failures": [
+    {
+      "name": "keyboard menus, 200% text resize, labels and narrow identity",
+      "message": "AssertionError [ERR_ASSERTION]: Focused skip link is unreadable in light/dark: {\"focused\":true,\"visible\":false,\"contrast\":17.13038956829212}"
+    }
+  ],
+  "consoleErrors": []
+}

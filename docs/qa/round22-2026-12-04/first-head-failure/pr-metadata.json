@@ -1,0 +1,15 @@
+{
+  "url": "https://github.com/WB-DevWorld/AccessLobby/pull/130",
+  "number": 130,
+  "state": "open",
+  "merged": false,
+  "mergeable": true,
+  "draft": true,
+  "title": "Keep keyboard skip links readable and correct operational runbooks",
+  "base": "main",
+  "base_sha": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "head": "feat/readiness-round22-20261204",
+  "head_sha": "edb8e0dcd60a27126f8848d9bba66112bedd7770",
+  "head_repo_full_name": "WB-DevWorld/AccessLobby",
+  "merge_commit_sha": "960dfd3b05683598f4a577317f3d0091799c53fc"
+}

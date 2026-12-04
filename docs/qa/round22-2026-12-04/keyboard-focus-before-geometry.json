@@ -1,0 +1,554 @@
+{
+  "contract": "accesslobby.round22-owned-focus-geometry.v1",
+  "scope": "actual compiled Next full UI fixture; owned synthetic API; no live IAM/device",
+  "appInputTree": "c9697c027d601be72da4952d6998ca412032365f",
+  "browser": "158.0.8127.0",
+  "samples": [
+    {
+      "scheme": "light",
+      "choice": "system",
+      "samples": [
+        {
+          "when": "immediate",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 15.76706339206889
+        },
+        {
+          "when": "frame-pair-1",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 15.76706339206889
+        },
+        {
+          "when": "frame-pair-2",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 15.76706339206889
+        },
+        {
+          "when": "frame-pair-3",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 15.76706339206889
+        },
+        {
+          "when": "frame-pair-4",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 15.76706339206889
+        },
+        {
+          "when": "frame-pair-5",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 15.76706339206889
+        },
+        {
+          "when": "frame-pair-6",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 15.76706339206889
+        }
+      ]
+    },
+    {
+      "scheme": "dark",
+      "choice": "system",
+      "samples": [
+        {
+          "when": "immediate",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 17.13038956829212
+        },
+        {
+          "when": "frame-pair-1",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 17.13038956829212
+        },
+        {
+          "when": "frame-pair-2",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 17.13038956829212
+        },
+        {
+          "when": "frame-pair-3",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 17.13038956829212
+        },
+        {
+          "when": "frame-pair-4",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 17.13038956829212
+        },
+        {
+          "when": "frame-pair-5",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 17.13038956829212
+        },
+        {
+          "when": "frame-pair-6",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 17.13038956829212
+        }
+      ]
+    },
+    {
+      "scheme": "light",
+      "choice": "dark",
+      "samples": [
+        {
+          "when": "immediate",
+          "focused": true,
+          "visible": false,
+          "rect": {
+            "top": -68.75,
+            "left": 8,
+            "right": 203.125,
+            "bottom": -20.78125,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, -76.75)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 17.13038956829212
+        },
+        {
+          "when": "frame-pair-1",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 17.13038956829212
+        },
+        {
+          "when": "frame-pair-2",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 17.13038956829212
+        },
+        {
+          "when": "frame-pair-3",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 17.13038956829212
+        },
+        {
+          "when": "frame-pair-4",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 17.13038956829212
+        },
+        {
+          "when": "frame-pair-5",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 17.13038956829212
+        },
+        {
+          "when": "frame-pair-6",
+          "focused": true,
+          "visible": true,
+          "rect": {
+            "top": 8,
+            "left": 8,
+            "right": 203.125,
+            "bottom": 55.96875,
+            "width": 195.125,
+            "height": 47.96875
+          },
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "transform": "matrix(1, 0, 0, 1, 0, 0)",
+          "pseudoFocus": true,
+          "documentHasFocus": true,
+          "scroll": {
+            "x": 0,
+            "y": 0
+          },
+          "contrast": 17.13038956829212
+        }
+      ]
+    }
+  ],
+  "ciRectObserved": false,
+  "animationCauseEstablished": false,
+  "productionReady": false
+}

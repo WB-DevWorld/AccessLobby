@@ -1,3 +1,39 @@
+# Round22 — focused accessibility fix and operational corrections
+
+First head edb8 failed one of15production UI groups: focus/17.13contrast
+passed, while immediate viewport visibility failed. Original source/API/log/ZIP/
+report bytes are retained without inferring its unlogged geometry or cause.
+The owned full production replay reproduced the same signature before geometry
+settled. A test-only bounded real-focus/viewport wait preserves all4cases,
+visibility and4.5threshold; the corrected local production group set passes15/15.
+Fresh corrected-head/main and published-web qualification remain required.
+
+The dark keyboard skip link reproduced at1.10:1 contrast. Its foreground now
+uses the existing inverse theme token; actual browser checks cover system and
+explicit light/dark. The existing production keyboard group includes the same
+focused-state contrast requirement; no new authentication or PWA behavior is
+introduced. Production head/main/publication qualification is tracked separately
+from component and independent locally compiled Next observations.
+
+Consumer onboarding now requires current registry/entry admission for negotiated
+receipts. It preserves the succeeded9057activation/attempt1 and unknown old502;
+manual IAM/allowlist changes or redeployment are not a diagnostic substitute.
+The recovery runbook adds a bounded existing-Dokploy-stdout association read,
+with five pinned upstream sources; command intent is not a checksum, upload
+receipt, trusted capture, privacy proof or restore result.
+
+All twelve existing workstreams continue. The separately qualified R21nine-file
+operator bundle and R20 application/image qualification retain their exact
+scope. This change selects no installed application or IAM image, sends no mail,
+requeues no activation and changes no WordPress estate. Owner-observed delivery
+and receipt acknowledgement remain complete; approval remains consumed.
+The new public-browser observation is signed-out light-mode keyboard navigation
+with no installed-source identity, private account journey or physical-device
+claim. The protected baseline still requires Cursor's fresh private readback.
+Production remains NO_GO.
+
+Relates to #10, #52, #59, #74, #76, #85, #90.
+
 ## Round21 — bounded operator tools and owner-confirmed test arrival
 
 The [twelve-package record](docs/production-readiness/round21-major-workflows.md)
