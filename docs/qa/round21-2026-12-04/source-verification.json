@@ -106,5 +106,9 @@
   "firstHostedCorrections": [
     "Normalize fixture report output to absolute before protected atomic emission",
     "Keep monitor hash-refusal test independent of other modules already loaded by full test discovery"
-  ]
+  ],
+  "secondHostedHeadFailed": true,
+  "secondHostedHead": "6649c11103746d4cb9fd46a39b0f03fa4a742186",
+  "secondHostedFailure": "Docker cp refused fixture input into read-only rootfs; production reader not exercised; original report and cleanup preserved",
+  "secondHostedCorrection": "One exact synthetic archive mounted read-only; rootfs/network isolation preserved and actual mount verified"
 }

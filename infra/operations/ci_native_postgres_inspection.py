@@ -131,9 +131,12 @@ def main(argv=None):
         temporary = tempfile.TemporaryDirectory(prefix='al-native-toc-ci-')
         private = Path(temporary.name)
         private.chmod(0o700)
-        for name, data in [('owned.dump', archive), ('bindings.json', json.dumps(bindings).encode())]:
-            (private / name).write_bytes(data)
-            (private / name).chmod(0o600)
+        # Only this synthetic archive is mounted. Its enclosing host directory
+        # remains0700;0644 permits the capability-dropped container to read the
+        # file's mounted inode without exposing the host directory to it.
+        archive_path = private / 'owned.dump'
+        archive_path.write_bytes(archive)
+        archive_path.chmod(0o644)
         report['ownedArchiveSha256'] = hashlib.sha256(archive).hexdigest()
         report['ownedArchiveBytes'] = len(archive)
         before_ids = set(command(['docker', 'image', 'ls', '--no-trunc', '--quiet'], 'existing_image_inventory').stdout.decode().split())
@@ -158,6 +161,7 @@ def main(argv=None):
         fixture_container = command(['docker', 'create', '--name', fixture_name, '--label', 'accesslobby.owned-ci-run=' + suffix, '--network=none',
             '--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges', '--pids-limit=64', '--memory=512m',
             '--cpus=1', '--tmpfs', '/private:rw,noexec,nosuid,nodev,mode=0700,size=64m',
+            '--mount', 'type=bind,source=' + str(archive_path) + ',destination=/fixture-inputs/archive.dump,readonly',
             '--entrypoint', '/usr/local/bin/python3.12', image_tag, '-I', '-B', '-c', 'import time; time.sleep(300)'],
             'native_fixture_container_create').stdout.decode().strip()
         if not re.fullmatch(r'[0-9a-f]{64}', fixture_container):
@@ -166,13 +170,18 @@ def main(argv=None):
         isolation = json_command(['docker', 'inspect', fixture_container], 'native_fixture_isolation')[0]
         if isolation['HostConfig']['NetworkMode'] != 'none' or isolation['HostConfig']['ReadonlyRootfs'] is not True:
             raise FixtureFailure('native_fixture_isolation', 'offline_readonly_container_required')
+        mounts = [mount for mount in isolation.get('Mounts', []) if mount.get('Type') == 'bind']
+        if (len(mounts) != 1 or mounts[0].get('Source') != str(archive_path)
+                or mounts[0].get('Destination') != '/fixture-inputs/archive.dump' or mounts[0].get('RW') is not False):
+            raise FixtureFailure('native_fixture_isolation', 'exact_readonly_owned_archive_mount_required')
         report['isolation'] = {'networkMode': 'none', 'readonlyRootfs': True, 'capabilitiesDropped': 'ALL',
-                               'privateTmpfs': True, 'memoryBytes': 512 * 1024 ** 2, 'cpus': 1}
-        for name in ['owned.dump', 'bindings.json']:
-            command(['docker', 'cp', str(private / name), fixture_container + ':/private/' + name], 'native_fixture_input_copy')
+                               'privateTmpfs': True, 'memoryBytes': 512 * 1024 ** 2, 'cpus': 1,
+                               'singleSyntheticArchiveBindObserved': True, 'archiveMountReadOnlyObserved': True,
+                               'archiveMountSourceMatchedOwnedInput': True,
+                               'archiveMountDestination': '/fixture-inputs/archive.dump'}
         result = command(['docker', 'exec', fixture_container, '/usr/local/bin/python3.12', '-I', '-B', '/fixture/run.py',
-            '--archive', '/private/owned.dump', '--archive-sha256', report['ownedArchiveSha256'],
-            '--reader-sha256', native, '--bindings', '/private/bindings.json'], 'full_production_native_runner', timeout=180,
+            '--archive', '/fixture-inputs/archive.dump', '--archive-sha256', report['ownedArchiveSha256'],
+            '--reader-sha256', native, '--bindings', '/fixture-inputs/bindings.json'], 'full_production_native_runner', timeout=180,
             optional=True)
         try:
             native_report = json.loads(result.stdout)
@@ -197,7 +206,7 @@ def main(argv=None):
                     owned = json.loads(present.stdout)[0]
                     if owned['Config'].get('Labels', {}).get('accesslobby.owned-ci-run') != suffix:
                         raise FixtureFailure('cleanup_owned_container', 'owned_container_label_mismatch')
-                    command(['docker', 'rm', '--force', fixture_name], 'cleanup_owned_container')
+                    command(['docker', 'rm', '--force', '--volumes', fixture_name], 'cleanup_owned_container')
                 if command(['docker', 'inspect', fixture_name], 'verify_owned_container_absent', optional=True).returncode == 0:
                     raise FixtureFailure('cleanup_owned_container', 'owned_container_still_exists')
             except Exception:

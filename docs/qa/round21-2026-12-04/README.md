@@ -40,3 +40,9 @@ suite had loaded the sender. Corrected output normalization and module-identity
 assertions retain actual isolated no-import guards. A real same-input before/after
 refusal control now retains the report; the19 monitor cases also pass with the
 sender preloaded. These corrections require a fresh head, not an unchanged retry.
+
+The [second hosted head](second-head-failure/failure-record.json) retained its
+original native report and ZIP. Docker refused input copy into the read-only
+fixture; no production reader/parser result is inferred. Owned cleanup passed.
+The successor uses one verified read-only synthetic-archive bind and keeps the
+read-only root, network isolation and all eight native cases.

@@ -35,6 +35,28 @@ wall/output bounds. The fixture passes explicit CPU10s, address-space256MiB,
 wall30s and TOC4MiB bounds; CPU/address-space/wall exhaustion is not separately
 forced by this fixture.
 
+H2 source `6649c11103746d4cb9fd46a39b0f03fa4a742186`, tree
+`459167b98aae89355c4b034bd1e0f1562ebdad4d`, failed before the production parser at
+`native_fixture_input_copy`: Docker refused cp into the read-only rootfs. The
+original artifact `15846643127` is retained; all recorded owned cleanup passed.
+That failed run establishes no native parser result.
+
+The transport correction preserves the read-only root and binds only the owned
+synthetic archive to `/fixture-inputs/archive.dump`, read-only. Its host parent
+remains0700; this synthetic file alone is0644 so the capability-dropped container
+can read its mounted inode. The image precreates the0755 input parent and frozen
+source bindings from its included production modules. Returned actual source
+hashes must still match the independently computed host hashes. Docker inspect
+must show exactly one bind with the exact owned source/destination and RWfalse;
+the report records those actual comparisons. Production fixture inputs remain
+new0700/0600 files inside private tmpfs. No docker cp, writable bind, writable
+rootfs, adapter or production assertion change is introduced. Owned container
+removal also requests removal of its anonymous volumes. Local Docker execution
+remains NOT RUN; a fresh changed-head hosted eight-case result is required. The
+existing normalized-relative-report refusal regression still passes, as do
+driver syntax and diff checks. The existing username/no-password command fields
+and scanner checks remain unchanged.
+
 Required cases are:
 
 1. A genuine native archive yields a parsed TOC through the full production
