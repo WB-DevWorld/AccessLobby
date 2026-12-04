@@ -1,0 +1,99 @@
+{
+  "artifacts": [
+    {
+      "id": 15837321807,
+      "name": "accesslobby-iam-publication-1",
+      "size_in_bytes": 664,
+      "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837321807",
+      "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837321807/zip",
+      "expired": false,
+      "created_at": "2026-12-04T11:20:39Z",
+      "expires_at": "2026-12-18T11:20:38Z",
+      "updated_at": "2026-12-04T11:20:39Z",
+      "digest": "sha256:6988f7fa780cb6ff23de75cc5a011a2377a31c374cb6bcfdb809a50ecdfbdb6c",
+      "workflow_run": {
+        "id": 47323321724,
+        "repository_id": 1385556471,
+        "head_repository_id": 1385556471,
+        "head_branch": "main",
+        "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+      }
+    },
+    {
+      "id": 15837271771,
+      "name": "WB-DevWorld~AccessLobby~TXYBL2.dockerbuild",
+      "size_in_bytes": 24826,
+      "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837271771",
+      "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837271771/zip",
+      "expired": false,
+      "created_at": "2026-12-04T11:20:41Z",
+      "expires_at": "2027-03-04T11:13:59Z",
+      "updated_at": "2026-12-04T11:20:41Z",
+      "digest": "sha256:425c2de322c2e89315bc9fae7be02a84bf057d701208cdbd897a05e76eb933e9",
+      "workflow_run": {
+        "id": 47323321724,
+        "repository_id": 1385556471,
+        "head_repository_id": 1385556471,
+        "head_branch": "main",
+        "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+      }
+    },
+    {
+      "id": 15837271762,
+      "name": "accesslobby-iam-source-build-publication-1",
+      "size_in_bytes": 211257,
+      "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837271762",
+      "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837271762/zip",
+      "expired": false,
+      "created_at": "2026-12-04T11:20:38Z",
+      "expires_at": "2026-12-18T11:20:36Z",
+      "updated_at": "2026-12-04T11:20:38Z",
+      "digest": "sha256:d435d15da846f9024eac43ff0b1d2171fd86b9e82523c1a95eb369a5fbe8f581",
+      "workflow_run": {
+        "id": 47323321724,
+        "repository_id": 1385556471,
+        "head_repository_id": 1385556471,
+        "head_branch": "main",
+        "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+      }
+    },
+    {
+      "id": 15836516424,
+      "name": "WB-DevWorld~AccessLobby~FMSLZQ.dockerbuild",
+      "size_in_bytes": 190035,
+      "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15836516424",
+      "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15836516424/zip",
+      "expired": false,
+      "created_at": "2026-12-04T11:20:43Z",
+      "expires_at": "2027-03-04T11:13:59Z",
+      "updated_at": "2026-12-04T11:20:43Z",
+      "digest": "sha256:1604244a50e198aef05eb3ef2d258f1ecf1e156e5c147eef5a29385254f4cd36",
+      "workflow_run": {
+        "id": 47323321724,
+        "repository_id": 1385556471,
+        "head_repository_id": 1385556471,
+        "head_branch": "main",
+        "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+      }
+    },
+    {
+      "id": 15835361221,
+      "name": "accesslobby-iam-inputs-iam-image",
+      "size_in_bytes": 13924,
+      "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15835361221",
+      "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15835361221/zip",
+      "expired": false,
+      "created_at": "2026-12-04T11:14:11Z",
+      "expires_at": "2026-12-11T11:14:10Z",
+      "updated_at": "2026-12-04T11:14:11Z",
+      "digest": "sha256:7594c2b4051bf182bc8cef79a045ca2b809ce177314680d789048e4d0a0f2096",
+      "workflow_run": {
+        "id": 47323321724,
+        "repository_id": 1385556471,
+        "head_repository_id": 1385556471,
+        "head_branch": "main",
+        "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+      }
+    }
+  ]
+}

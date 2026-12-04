@@ -1,0 +1,64 @@
+{
+  "contract": "accesslobby.round20-head-private-console-failure.v1",
+  "head": "b20afa7c47212dd8e99328963b3a560eaeaec79b",
+  "sourceTree": "b0877c23cea70792d4a91e3a79cce84e9ef7b082",
+  "actualSyntheticSource": "2fb619e77543d5b0ac564c733698f436f6cbe6d6",
+  "run": 47312587883,
+  "job": 144971424526,
+  "artifact": 15829756961,
+  "archiveBytes": 1524,
+  "archiveSha256": "232eedf36963658d4bcbe90cb23a9ec539950da173be01f996b49be567e6d1cd",
+  "originalReportBytes": 7226,
+  "originalReportSha256": "6321a31070e13bf0801827230c2bfbecc3d84a41c1b6183905e1d037fba64d26",
+  "decodedLogBytes": 1034938,
+  "decodedLogSha256": "5c6f6c605d4cb9f2a7f089fcd7ca74778ec964be257caa339decb29960e57ae3",
+  "decodedLogNotRawZip": true,
+  "failedPhase": "trusted_browser_console_navigation",
+  "failure": {
+    "phase": "trusted_browser_console_navigation",
+    "category": "assertion_or_prerequisite_failed",
+    "browser": {
+      "type": "Error",
+      "networkCodes": []
+    }
+  },
+  "browserObservations": {
+    "masterAuthentication": false,
+    "consoleAsset": false,
+    "foreignOrigin": false,
+    "tlsFailure": false,
+    "sameOriginRequests": 1,
+    "foreignOriginRequests": 0,
+    "failedRequests": 1,
+    "runtimeErrors": 0,
+    "pageCrashed": false,
+    "firstRequestFailure": {
+      "type": "unclassified",
+      "networkCodes": []
+    },
+    "firstRuntimeFailure": null,
+    "consoleAssetFailures": 0,
+    "sameOriginHttpErrors": 0,
+    "navigationReturned": false,
+    "navigationStatus": null,
+    "usernameVisible": false,
+    "credentialsFilled": false
+  },
+  "browserVersion": "153.0.8010.12",
+  "ownedResourcesCleaned": true,
+  "fixtureSourceUnchangedFromQualifiedBase": {
+    "infra/scripts/private-iam-console-live-smoke.mjs": "8f4d9b5095ab8a138689ce5571fc12c7373b2a2e0cc3ec9853fe24bcfe2bf356",
+    "infra/private-iam/diagnostics.mjs": "52563d6c4145941c9697df93e863f565d98b8174b8393566281a7d452eff6396",
+    "infra/private-iam/connect-proxy.mjs": "3a5854966c95bb7a3c6b3be2176f67a59e548ea09c05e0b931f6b6839f03d055",
+    ".github/workflows/ci.yml": "5087504718bd3b2de09a72375bd4a0bdfb6351bc15ed71ecb6b3cd506a92e2ab"
+  },
+  "causeEstablished": false,
+  "credentialRejectionEstablished": false,
+  "unchangedRerunPerformed": false,
+  "headQualified": false,
+  "mainQualified": false,
+  "publishedImagesQualified": false,
+  "hostInstallationAccepted": false,
+  "productionReady": false,
+  "liveChanges": false
+}

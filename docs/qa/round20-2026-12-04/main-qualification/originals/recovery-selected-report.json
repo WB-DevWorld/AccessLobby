@@ -1,0 +1,247 @@
+{
+  "contract": "accesslobby.fixture-recovery-email-native.v1",
+  "sourceSha": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+  "profile": "selected",
+  "passed": true,
+  "runtimeImages": {
+    "iam": "ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791"
+  },
+  "checks": {
+    "nativeEngineAndOwnedTarget": true,
+    "genuineOwnedEmailVerificationSetup": true,
+    "cliReadOnlyPreflightNoDelivery": true,
+    "cliWrongSubjectAndContactRefused": true,
+    "nativePeerBearerRefused": true,
+    "oneNativeRecoveryRequestAndSinkDelivery": true,
+    "repeatedOperationDoesNotResend": true,
+    "targetCredentialAndPolicyPreservedByRequest": true,
+    "nativeUpdatePasswordForm": true,
+    "callerOwnedMasterSessionCleanupObserved": true
+  },
+  "diagnostics": [
+    {
+      "stage": "owned_full_admin_token_setup",
+      "nativeStatus": 200
+    },
+    {
+      "stage": "owned_full_admin_token_setup",
+      "nativeStatus": 204
+    },
+    {
+      "stage": "owned_full_admin_token_setup",
+      "nativeStatus": 200
+    },
+    {
+      "stage": "owned_full_admin_token_setup",
+      "nativeStatus": 200
+    },
+    {
+      "stage": "owned_full_admin_token_setup",
+      "nativeStatus": 204
+    },
+    {
+      "stage": "owned_full_admin_token_setup",
+      "nativeStatus": 200
+    },
+    {
+      "stage": "owned_unverified_fixture_setup",
+      "nativeStatus": 201
+    },
+    {
+      "stage": "owned_unverified_fixture_setup",
+      "nativeStatus": 200
+    },
+    {
+      "stage": "owned_unverified_fixture_setup",
+      "nativeStatus": 200
+    },
+    {
+      "stage": "genuine_native_verification_setup",
+      "nativeStatus": 204
+    },
+    {
+      "stage": "genuine_native_verification_setup",
+      "documentStatus": 200,
+      "messageCaptured": true
+    },
+    {
+      "stage": "genuine_native_verification_setup",
+      "nativeStatus": 200
+    },
+    {
+      "stage": "cli_readonly_preflight",
+      "toolExitCode": 0,
+      "preflightPassed": true,
+      "requestAttempted": false,
+      "requestAccepted": false,
+      "guardedRefusal": false,
+      "refusal": null,
+      "adminSessionFacts": {
+        "signaturesIssuerAndTimeValidated": true,
+        "subjectUuidPresent": true,
+        "nativeSessionIdPresent": true,
+        "humanClientMatched": true,
+        "bearerTypeMatched": true,
+        "timestampsInteger": true,
+        "issuedWithinFiveMinutes": true,
+        "atLeastTenSecondsRemain": true,
+        "lifespanWithinBound": true
+      }
+    },
+    {
+      "stage": "cli_wrong_contact_refusal",
+      "toolExitCode": 2,
+      "preflightPassed": false,
+      "requestAttempted": false,
+      "requestAccepted": false,
+      "guardedRefusal": true,
+      "refusal": "fixture_contact_mismatch",
+      "adminSessionFacts": {
+        "signaturesIssuerAndTimeValidated": true,
+        "subjectUuidPresent": true,
+        "nativeSessionIdPresent": true,
+        "humanClientMatched": true,
+        "bearerTypeMatched": true,
+        "timestampsInteger": true,
+        "issuedWithinFiveMinutes": true,
+        "atLeastTenSecondsRemain": true,
+        "lifespanWithinBound": true
+      }
+    },
+    {
+      "stage": "cli_wrong_subject_refusal",
+      "toolExitCode": 2,
+      "preflightPassed": false,
+      "requestAttempted": false,
+      "requestAccepted": false,
+      "guardedRefusal": true,
+      "refusal": "fixture_identity_mismatch",
+      "adminSessionFacts": {
+        "signaturesIssuerAndTimeValidated": true,
+        "subjectUuidPresent": true,
+        "nativeSessionIdPresent": true,
+        "humanClientMatched": true,
+        "bearerTypeMatched": true,
+        "timestampsInteger": true,
+        "issuedWithinFiveMinutes": true,
+        "atLeastTenSecondsRemain": true,
+        "lifespanWithinBound": true
+      }
+    },
+    {
+      "stage": "genuine_peer_bearer_setup",
+      "nativeStatus": 201
+    },
+    {
+      "stage": "cli_native_peer_bearer_refusal",
+      "toolExitCode": 2,
+      "preflightPassed": false,
+      "requestAttempted": false,
+      "requestAccepted": false,
+      "guardedRefusal": true,
+      "refusal": "private_human_session_required"
+    },
+    {
+      "stage": "cli_valid_recovery_request",
+      "nativeStatus": 200
+    },
+    {
+      "stage": "cli_valid_recovery_request",
+      "toolExitCode": 0,
+      "preflightPassed": true,
+      "requestAttempted": true,
+      "requestAccepted": true,
+      "guardedRefusal": false,
+      "refusal": null,
+      "adminSessionFacts": {
+        "signaturesIssuerAndTimeValidated": true,
+        "subjectUuidPresent": true,
+        "nativeSessionIdPresent": true,
+        "humanClientMatched": true,
+        "bearerTypeMatched": true,
+        "timestampsInteger": true,
+        "issuedWithinFiveMinutes": true,
+        "atLeastTenSecondsRemain": true,
+        "lifespanWithinBound": true
+      }
+    },
+    {
+      "stage": "cli_valid_recovery_request",
+      "borrowedHumanSessionStillPresent": true
+    },
+    {
+      "stage": "cli_idempotency_refusal",
+      "toolExitCode": 2,
+      "preflightPassed": true,
+      "requestAttempted": false,
+      "requestAccepted": false,
+      "guardedRefusal": true,
+      "refusal": "recovery_operation_already_recorded",
+      "adminSessionFacts": {
+        "signaturesIssuerAndTimeValidated": true,
+        "subjectUuidPresent": true,
+        "nativeSessionIdPresent": true,
+        "humanClientMatched": true,
+        "bearerTypeMatched": true,
+        "timestampsInteger": true,
+        "issuedWithinFiveMinutes": true,
+        "atLeastTenSecondsRemain": true,
+        "lifespanWithinBound": true
+      }
+    },
+    {
+      "stage": "cli_idempotency_refusal",
+      "nativeStatus": 200
+    },
+    {
+      "stage": "cli_idempotency_refusal",
+      "nativeStatus": 200
+    },
+    {
+      "stage": "cli_idempotency_refusal",
+      "nativeStatus": 200
+    },
+    {
+      "stage": "genuine_native_update_password_form",
+      "nativePasswordFormVisible": true,
+      "nativePasswordActionMatched": true
+    },
+    {
+      "stage": "caller_owned_master_session_cleanup",
+      "nativeStatus": 200
+    },
+    {
+      "stage": "caller_owned_master_session_cleanup",
+      "nativeStatus": 200
+    }
+  ],
+  "scope": "owned_native_iam_loopback_smtp",
+  "generatedRealm": true,
+  "iamDevelopmentStorage": true,
+  "deployedForwardEmailTested": false,
+  "centralPersonContinuityTested": false,
+  "wordPressContinuityTested": false,
+  "passwordRecoveryComplete": false,
+  "liveChanges": false,
+  "productionReady": false,
+  "cleanup": {
+    "passed": true,
+    "failedSteps": [],
+    "prePulledImagePreserved": true
+  },
+  "startedAt": "2026-12-04T11:08:43.114Z",
+  "nativeAdminTokenShape": {
+    "unsignedShapeOnly": true,
+    "subjectPresent": true,
+    "sessionPresent": true,
+    "issuerMatchesFixture": true
+  },
+  "adminTokenFixture": {
+    "ownedFixtureOnly": true,
+    "fullNativeAdminAccessTokensRequested": true,
+    "standardBasicSubjectMapperAttached": true,
+    "liveConfigurationChanged": false
+  },
+  "engineVersion": "26.8.2",
+  "finishedAt": "2026-12-04T11:09:17.332Z"
+}

@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.readiness-verdict.v1",
-  "asOf": "2026-12-03T18:30:58Z",
+  "asOf": "2026-12-04T12:13:05Z",
   "verdict": "NO_GO_FOR_PRODUCTION_ACCEPTANCE",
   "sourceArtifactsQualified": true,
   "selectedReleaseSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
@@ -75,9 +75,9 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-12-03T18:30:58Z",
-    "activeSeconds": 111702,
-    "remainingSeconds": 147498,
+    "asOf": "2026-12-04T12:13:05Z",
+    "activeSeconds": 120405,
+    "remainingSeconds": 138795,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true
@@ -486,7 +486,7 @@
     "production": "NO_GO"
   },
   "effectiveCurrentRound17Record": "docs/production-readiness/round17-acceptance-2026-12-03.json",
-  "effectiveCurrentExecutionBatch": "docs/production-readiness/cursor-batch-09-round18-2026-12-03.md",
+  "effectiveCurrentExecutionBatch": "docs/production-readiness/cursor-batch-12-independent-recovery-2026-12-04.md",
   "latestRound18Source": {
     "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
     "head": "a22c0ec73e43c9d6a4b97f2ff6b2a96dc71b1c67",
@@ -530,7 +530,7 @@
     "providerRecoveryResult": "FAIL",
     "monitoringTestResult": "BLOCKED_BEFORE_SMTP"
   },
-  "effectiveCurrentReadinessRecord": "docs/production-readiness/round18-continuation.json",
+  "effectiveCurrentReadinessRecord": "docs/production-readiness/round20-continuation.json",
   "latestOperatorReturn": {
     "path": "docs/qa/round18-provider-return-2026-12-03/cursor-return-57d.json",
     "bytes": 10244,
@@ -575,5 +575,62 @@
     "path": "docs/qa/round19-2026-12-03/cursor-provider-return-1632.json",
     "bytes": 8138,
     "sha256": "11e0102b6ed1857980035cad065ee6bb1b66cdb174336f5bec4eace500fd8622"
+  },
+  "latestRound20Source": {
+    "sourceHead": "52fcabbfc9945dce58f28974f2991c82d2fc92ba",
+    "sourceTree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+    "sourceMain": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "pr": 126,
+    "status": "SOURCE_AND_PUBLISHED_IMAGES_QUALIFIED_INSTALLATION_UNSELECTED",
+    "sourceAreas": 12,
+    "changedRuntimeCapabilities": 3,
+    "exactHeadQualified": true,
+    "actualMainQualified": true,
+    "publishedArtifactsQualified": true,
+    "installationSelected": false,
+    "hostAccepted": false,
+    "operationsReady": false,
+    "productionReady": false,
+    "productionPromoted": false,
+    "currentExecutionBatch": "docs/production-readiness/cursor-batch-12-independent-recovery-2026-12-04.md",
+    "qualifiedIndependentOperationsSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "privateHandoffRecovered": true,
+    "privateHandoffApplicationObserved": true,
+    "monitoringSubmissionObserved": true,
+    "actualProviderPrivacyAccepted": false,
+    "actualRecoveryAccepted": false,
+    "physicalDeviceAccepted": false,
+    "asOf": "2026-12-04T12:13:05Z",
+    "clockActiveSeconds": 120405,
+    "documentedRemainingSeconds": 138795,
+    "ciObservabilityCorrections": 1,
+    "latestAttributedOperatorReturn": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+    "monitoringSmtpAccepted": true,
+    "monitoringInboxArrivalObserved": false,
+    "monitoringHumanResponseObserved": false,
+    "monitoringResendAllowed": false,
+    "headApplicableJobsPassed": 10,
+    "publishedImageCount": 5,
+    "boundedAdditionalPublisherAttemptsUsed": 1
+  },
+  "latestRound20OperatorReturn": {
+    "path": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+    "bytes": 4003,
+    "sha256": "1369845f216e2f009eee29a74988a3977d83c0d18d27b53fa3cd3db95cdf91a3"
+  },
+  "effectiveCurrentOperatorReturn": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+  "monitoringCurrent": {
+    "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "operatorReturn": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+    "submissionState": "smtp-accepted",
+    "smtpAcceptedAt": "2026-12-04T09:56:00Z",
+    "receiptReference": "623bc07ca792bc13a293762300af1aabbad1bd314a45132b2be41d40d0aaa55a",
+    "adapterCalls": 1,
+    "approvalConsumed": true,
+    "resendAllowed": false,
+    "inboxArrivalObserved": false,
+    "humanResponseObserved": false,
+    "attribution": "Owner-forwarded operator report; private receipt not independently read by coordinator",
+    "receiptIndependentlyReadByCoordinator": false
   }
 }

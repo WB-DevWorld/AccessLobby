@@ -1,0 +1,26 @@
+{
+  "contract": "accesslobby.round20-bounded-publication-repeat.v1",
+  "source": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+  "run": 47325299909,
+  "originalImagesJob": 145014796114,
+  "originalFailedAuditJob": 145015750019,
+  "requestedJobAndDependents": true,
+  "maxAdditionalPublisherAttempts": 1,
+  "codeOrGuardsChanged": false,
+  "reason": "Unresolved preparation command failure after original archive/report/log/cleanup preservation and successful exact-head/main source qualification. Build and audit must share trusted publisher attempt; repeat measures reproducibility without claiming original cause.",
+  "originalCauseEstablished": false,
+  "originalArchiveRetained": true,
+  "realMonitoringSendAuthorized": false,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "success": true
+    },
+    "isError": false
+  }
+}

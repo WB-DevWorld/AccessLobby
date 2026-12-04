@@ -1,0 +1,93 @@
+{
+  "contract": "accesslobby.round20-integrated-source-verification.v1",
+  "baselineSource": "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+  "areaCount": 12,
+  "changedRuntimeCapabilities": 3,
+  "unchangedControlReviewsNotCountedAsFixes": true,
+  "sourceFileSha256": {
+    "apps/web/app/security/history/page.tsx": "4960729e767b929e1e0095cd403c584f8e4ecc26af686c5461c33686a99efcf3",
+    "examples/reference-consumer/README.md": "05d9753421471527ae641e3677ec9b0801971c0c3cac776f8810e87e7c5cee5d",
+    "examples/reference-consumer/server.mjs": "28b5af9004649f2b6e25017c7df97fdb9be75ae29a86acfbce1c5c02a312bba1",
+    "examples/reference-consumer/test/callback-diagnostics.integration.test.mjs": "deb130c59bdf09c29e49407656bf37fc01991a19108971f1fc51ae7913e66685",
+    "examples/reference-consumer/test/notes-fixture.mjs": "7b9b855c424a2448af113406cb252691afb9b3879e895d461980765a5a99d37b",
+    "infra/operations/inspect_native_gzip.py": "0b13d2ab8f5724f793058aa00c08298c12e8caa66eee84fa0111aedb17d5191f",
+    "infra/operations/test_inspect_native_gzip.py": "570f067d87ba0e6d4b7a7ce6ca0a4f9a285a8fff86803b6361e8e572a613cfb4",
+    "infra/operations/test_inspect_offhost.py": "f15db1f9440f8b8b91bb970015a11456710ac627e2909fd6fec2d69deca2d5e7",
+    "infra/private-iam/connect-proxy.mjs": "bda4b68c7e5df902d74271908609ff30cd03944918a9e971483c166e479fcf8b",
+    "infra/private-iam/diagnostics.mjs": "1b22772ae551bb7379659a3a6318201cf055b0e3818c308de9deca771bfd6010",
+    "infra/private-iam/test_connect_proxy.mjs": "39e6e9db4d76c961434ec7b5c7a56840a6ceb224a3ad8c2598715f003b817312",
+    "infra/scripts/private-iam-console-live-smoke.mjs": "8205a646795e461b23ce4bc12d9c1cb169640985c6bbf7582084af8fa0c62df8"
+  },
+  "rootValidation": {
+    "productionNextBuild": {
+      "exitCode": 0,
+      "node": "24.22.3",
+      "next": "16.4.6",
+      "bundler": "default Turbopack"
+    },
+    "webTypecheck": {
+      "exitCode": 0
+    },
+    "nativeGzipAndActualTlsIntegration": {
+      "tests": 15,
+      "pass": 15,
+      "fail": 0
+    },
+    "signedHttpCallbackDiagnostics": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0
+    },
+    "privateConsoleDiagnosticWire": {
+      "tests": 15,
+      "pass": 15,
+      "fail": 0
+    },
+    "privateConsoleOwnedChromium": {
+      "passed": true,
+      "ownedResourcesCleaned": true,
+      "nativeIamAuthenticated": false,
+      "browserVersion": "158.0.8127.0"
+    }
+  },
+  "authorScopedValidation": {
+    "consumer": {
+      "tests": 92,
+      "pass": 92
+    },
+    "operationsAffected": {
+      "tests": 39,
+      "pass": 39
+    },
+    "accountExistingFocused": {
+      "tests": 12,
+      "pass": 12
+    },
+    "independentGzipBoundaries": 6
+  },
+  "independentReview": {
+    "accounts": "APPROVED",
+    "consumerDiagnostics": "APPROVED",
+    "nativeGzip": "APPROVED_AFTER_VERSION_LABEL_CORRECTION"
+  },
+  "privateAuthorityAbsentFromChangedFiles": true,
+  "privateHandoffOriginalBytes": 7322,
+  "privateHandoffOriginalSha256": "6458672e92d724811acc4556a30541defe1c01d4f6c4fc6192d527863fd30bec",
+  "privateHandoffRestored": true,
+  "privateHandoffApplicationObserved": false,
+  "sourceHeadCiQualified": false,
+  "actualMainQualified": false,
+  "publishedImagesQualified": false,
+  "actualProviderPrivacyAccepted": false,
+  "actualCaptureIntegrityVerified": false,
+  "databaseRestored": false,
+  "humanRecoveryAccepted": false,
+  "smtpSubmitted": false,
+  "physicalDevicesAccepted": false,
+  "hostChanged": false,
+  "productionReady": false,
+  "scope": "Local source/native transport fixtures and scoped unchanged reviews only. Fresh head/main/published evidence required; existing protected observations remain dated. Original B20 native-browser failure is retained; diagnostic-only successor requires fresh qualification with unchanged security/deadline checks.",
+  "ciObservabilityCorrections": 1,
+  "initialPrivateConsoleHeadFailed": true,
+  "initialPrivateConsoleFailureCauseEstablished": false
+}

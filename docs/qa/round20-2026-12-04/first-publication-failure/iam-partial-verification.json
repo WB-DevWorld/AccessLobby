@@ -1,0 +1,43 @@
+{
+  "contract": "accesslobby.round20-iam-publisher-partial-review.v1",
+  "passed": true,
+  "scope": "three_actual_iam_publisher_archives_and_source_build_metadata_only",
+  "source": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+  "tree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+  "run": 47323321724,
+  "job": 145008051531,
+  "publishedReference": "ghcr.io/wb-devworld/accesslobby-iam@sha256:4a80834e06fbe0fb44f82d27a01fa0ca8fa0f9864138b319e95c29f60839a5e2",
+  "archives": {
+    "iam-manifest": {
+      "artifactId": 15837321807,
+      "archiveBytes": 664,
+      "archiveSha256": "6988f7fa780cb6ff23de75cc5a011a2377a31c374cb6bcfdb809a50ecdfbdb6c",
+      "memberCount": 1
+    },
+    "iam-source-build": {
+      "artifactId": 15837271762,
+      "archiveBytes": 211257,
+      "archiveSha256": "d435d15da846f9024eac43ff0b1d2171fd86b9e82523c1a95eb369a5fbe8f581",
+      "memberCount": 21
+    },
+    "iam-inputs": {
+      "artifactId": 15835361221,
+      "archiveBytes": 13924,
+      "archiveSha256": "7594c2b4051bf182bc8cef79a045ca2b809ce177314680d789048e4d0a0f2096",
+      "memberCount": 1
+    }
+  },
+  "frozenSourceBuildRuleReaderSha256": "21b99f3671859bc6f0732b32c988cd3eaaa3a4591b88cf89a65e52d266ebd525",
+  "subjectsVerified": 20,
+  "sourceInputMetadataDescriptors": 125,
+  "packageMetadataDescriptors": 118,
+  "successfulSourceBuildCommands": 9,
+  "binaryInputsReacquired": false,
+  "distributionReconstructedLocally": false,
+  "engineRuntimeAcceptedByThisReader": false,
+  "mainQualified": false,
+  "publishedImagesQualified": false,
+  "iamImageSelected": false,
+  "hostInstallationAccepted": false,
+  "productionReady": false
+}

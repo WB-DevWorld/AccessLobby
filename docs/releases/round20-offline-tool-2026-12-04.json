@@ -1,0 +1,24 @@
+{
+  "contract": "accesslobby.round20-offline-tool-source.v1",
+  "source": "52fcabbfc9945dce58f28974f2991c82d2fc92ba",
+  "tree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+  "files": [
+    {
+      "path": "infra/operations/inspect_native_gzip.py",
+      "mode": "100644",
+      "gitBlobSha1": "74ec9a5670a15a606e687460c9595e0e7ba9ee41",
+      "bytes": 8736,
+      "fileSha256": "0b13d2ab8f5724f793058aa00c08298c12e8caa66eee84fa0111aedb17d5191f"
+    },
+    {
+      "path": "infra/operations/ops_core.py",
+      "mode": "100644",
+      "gitBlobSha1": "7c28dd37f75d1dca000fb3452517262e00dfb3ae",
+      "bytes": 10081,
+      "fileSha256": "78fa232b818ad37b0ed9af5fd2a64cf39f4efe9ceddd0c27280346a357e371ad"
+    }
+  ],
+  "installationSelected": false,
+  "actualExecutedHostBytesVerified": false,
+  "scope": "New offline helper and exact unchanged ops_core only; existing operational batch keeps qualified3b source. Source bytes are not installed by publication."
+}

@@ -1,0 +1,179 @@
+{
+  "contract": "accesslobby.round20-upstream-webserver-writer-review.v1",
+  "scope": "OFFICIAL_PINNED_UPSTREAM_SOURCE_EXPECTATION_ONLY",
+  "repository": "https://github.com/Dokploy/dokploy",
+  "tag": "v0.31.1",
+  "tagObjectType": "commit",
+  "commit": "68dd5fa59d2218dc39c1e732e3c72c426293839c",
+  "tree": "bb20f8bbccf9ab6fd6f0e02f0def9921b93cd74d",
+  "files": [
+    {
+      "path": "packages/server/src/utils/backups/web-server.ts",
+      "gitBlob": "e04a8a05549df0c608e0622a134405ce8558f9de",
+      "sha256": "5a5cc01d239cbb16f4c523276c774bbd78aa0ab208dc5e47e524f1bfb8ed6c46",
+      "sections": {
+        "writerBranch": [
+          31,
+          53
+        ],
+        "captureCoverage": [
+          73,
+          108
+        ],
+        "uploadAndCleanup": [
+          113,
+          135
+        ]
+      },
+      "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/utils/backups/web-server.ts"
+    },
+    {
+      "path": "packages/server/src/utils/backups/utils.ts",
+      "gitBlob": "3bf3d147eafd54e30d094d81d80c03df8a3950ab",
+      "sha256": "e8426eb66d45872cacdb1a04f773cea592e386ee64a5f74918af2e14dd9eeae4",
+      "sections": {
+        "scheduledDispatch": [
+          16,
+          53
+        ],
+        "filenameAndPrefix": [
+          61,
+          75
+        ],
+        "destinationFlags": [
+          78,
+          98
+        ],
+        "postgresProducerFormat": [
+          106,
+          111
+        ],
+        "genericFolderFallback": [
+          313,
+          330
+        ]
+      },
+      "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/utils/backups/utils.ts"
+    },
+    {
+      "path": "packages/server/src/utils/backups/files.ts",
+      "gitBlob": "220b1d2441b4665fbbfc0f66b41cee7717a6f34f",
+      "sha256": "a233bfd1c607fcae8234f4102ab3ae5ef609e59b6e15ae7185d1541374329841",
+      "sections": {
+        "resolvedScope": [
+          43,
+          97
+        ],
+        "jobScopedList": [
+          112,
+          139
+        ]
+      },
+      "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/utils/backups/files.ts"
+    },
+    {
+      "path": "packages/server/src/utils/backups/index.ts",
+      "gitBlob": "4855cfb416fc3822800f1951e0388fa76bbd4c85",
+      "sha256": "dd1a06a52f2face63a58b4653a326c3e94895a4260610f4a1c23da65b1b70d96",
+      "sections": {
+        "retentionScope": [
+          108,
+          139
+        ]
+      },
+      "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/utils/backups/index.ts"
+    },
+    {
+      "path": "packages/server/src/services/backup.ts",
+      "gitBlob": "0e05d40808375d0d12f7ff36b0e287f25df5aea2",
+      "sha256": "0390208ff7baa4c36319cb14a8abc1f167a4c34eabe6e62bb26f1baf438217da",
+      "sections": {
+        "exactJobRead": [
+          28,
+          55
+        ]
+      },
+      "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/services/backup.ts"
+    },
+    {
+      "path": "packages/server/src/db/schema/backups.ts",
+      "gitBlob": "bbfe774d58207831d66cd71fdcf1a87d823ae94f",
+      "sha256": "207e2433d81369d573253f11660e1032b86f1f641e0b5a372fe18ebfc00f386e",
+      "sections": {
+        "jobFields": [
+          24,
+          66
+        ]
+      },
+      "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/db/schema/backups.ts"
+    },
+    {
+      "path": "apps/dokploy/server/api/routers/backup.ts",
+      "gitBlob": "6a8a52bd5b842e66a4ab4357a58b76b1eb28bf24",
+      "sha256": "416b2a7522947ec460bf6d57f13af645f3e92e60913064219c50ec3b031791d4",
+      "sections": {
+        "genericSearchRootFallback": [
+          506,
+          586
+        ],
+        "jobScopedReadRoute": [
+          600,
+          602
+        ]
+      },
+      "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/apps/dokploy/server/api/routers/backup.ts"
+    }
+  ],
+  "targetJobId": "WlXcBdUVpX9hYTbFBiw0T",
+  "expectedScheduledBranch": {
+    "backupType": "database",
+    "databaseType": "web-server",
+    "cloudMode": false
+  },
+  "minimalJobFields": [
+    "backupId",
+    "backupType",
+    "databaseType",
+    "appName",
+    "prefix",
+    "customName",
+    "destinationId"
+  ],
+  "writerFolderComponents": [
+    "backup.appName",
+    "normalizeS3Path(backup.prefix)"
+  ],
+  "composeParentUsedByWebServerWriter": false,
+  "serviceNameUsedByWebServerWriter": false,
+  "filenameComponents": [
+    "webserver-backup",
+    "truthy backup.customName",
+    "execution-time UTC timestamp with milliseconds and colon/period replaced by hyphen",
+    ".zip"
+  ],
+  "scheduleTimeDoesNotDetermineExactFilename": true,
+  "genericSearchWithoutSlashListsBucketRoot": true,
+  "jobSpecificReaderRequiresRelationFallbackAgreement": true,
+  "destinationFieldsForPrivateReconciliation": [
+    "destinationId",
+    "endpoint",
+    "region",
+    "bucket",
+    "provider",
+    "additionalFlags"
+  ],
+  "actualTargetJobFieldsObserved": false,
+  "installedWriterBytesMatchedToUpstream": false,
+  "actualEffectiveFolderSelected": false,
+  "upstreamPostgresFormatExpectation": "gzip-wrapped pg_dump custom archive (-Fc)",
+  "actualArchiveFormatVerified": false,
+  "liveHostReads": 0,
+  "providerLists": 0,
+  "objectGets": 0,
+  "backupExecutions": 0,
+  "liveWrites": 0,
+  "smtpSubmissions": 0,
+  "approvedMonitorAuthorityConsumed": true,
+  "recoveryAccepted": false,
+  "productionReady": false
+}

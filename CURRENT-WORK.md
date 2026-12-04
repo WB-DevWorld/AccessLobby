@@ -1,3 +1,87 @@
+## Round20 — source and published artifacts qualified; SMTP accepted once; production NO_GO
+
+[PR126](https://github.com/WB-DevWorld/AccessLobby/pull/126) merged as main
+ebb70ac2826baac072d079d354ac571eeb3c90dd, exact qualified head52fc tree
+2b203863de042f50feb84f7e4276d10d2d38e8bc.
+The [twelve-area map](docs/production-readiness/round20-major-workflows.md) and
+[QA](docs/qa/round20-2026-12-04/README.md) distinguish three runtime capabilities
+from unchanged reviews: request-local callback diagnostics, stale-history recovery
+navigation and bounded offline native-gzip integrity/marker inspection. Root's
+production build/typecheck,15gzip/TLS and7signedHTTP cases pass. Author affected
+suites pass39operations/92consumer cases. Peer review corrected an introduced
+version-label reporting error; no provider/SQL/recovery claim is substituted.
+
+InitialB20 private-console CI failed before any login form or credential entry;
+its exact archive/report/provenance are retained. The original cause remains
+unknown. A diagnostic-only successor adds fixed browser-operation categories and
+CONNECT outcome counters without changing routing, TLS, deadlines or retries.
+Root15wire/TLS and actual ownedChromium158 checks pass with genuineCA/cleanup;
+this does not accept native IAM, installed access or human authentication.
+
+All10applicable fresh source-head jobs pass; unchanged WordPress triggered no
+fresh run. Three strict readers independently replay the original image audit,
+five operator archives and native private-console archive. Source16/runtime/
+package/freshDB coverage passes, with0unknown/HIGH/CRITICAL and59MEDIUM/6LOW
+retained. All10actual-main jobs and the fresh original audit also pass; three
+main readers independently replay all7original archives with59MEDIUM/6LOW and
+zero unknown/HIGH/CRITICAL. Separate IAM publication passes source-build review.
+The first application publication built its images, then failed an unclassified
+preparation command before image evidence/inspection; originals and cleanup are
+retained, cause unknown. One bounded publisher-pair repeat used unchanged source
+and guards because build/audit provenance requires one attempt. Attempt2 passed;
+the [qualified release](docs/releases/round20-qualified-2026-12-04.json) binds all5
+full immutable image references, complete index/child/config graphs and6original
+archives. Strict verification checks source16, package/runtime/DB freshness,
+7inspection/refusal controls,5container/5reference/private-input cleanup and
+separate IAM20subject/125input/118package/9command provenance. New published
+findings retain59MEDIUM/6LOW with0unknown/HIGH/CRITICAL. Both original failure
+causes remain unknown. No further repeat or installation is selected.
+Existing Round19 main2ef8d757 and its qualified images retain recorded scope;
+this successor does not inherit their qualification or select an installation.
+
+[Batch12](docs/production-readiness/cursor-batch-12-independent-recovery-2026-12-04.md)
+continues established3b operations. Existing targeted password recovery supports
+installed26.7.4 independently of the26.8.2-only privileged-MFA transition. Read-only
+consumer502 diagnosis is independent of a backup/upgrade. The exact approved
+private version4 ZIP was used by Cursor for the single real direct test, now
+SMTP accepted at2026-12-04T09:56:00Z, receipt623bc07c…aaa55a. Preserve its event,
+outbox/state and ACK: no resend or reset. Inbox arrival and human response remain
+unobserved. Realm SMTP was read, not changed. Availability of the ZIP alone was
+not the submission proof; the latest owner-forwarded execution report is separate.
+
+The [latest attributed operator return](docs/qa/round20-2026-12-04/cursor-operator-return-0956.json)
+preserves all four no-Range400 results: privacy unconfirmed, no download/restore
+and no Range cause established. Native metadata has no producer checksum/key/
+upload receipt; configuration coverage remains uninspected. The consumer's own
+log establishes its old callback502/Error; matching callback/discovery and a
+recent proxy sample do not establish the thrown error's cause. Activation9057
+remains succeeded/attempt1, unrequeued. Counts were not reread.
+
+Pinned upstream Dokployv0.31.1 review resolves the configuration writer's row-
+appName/normalized-prefix branch and warns that generic slash-free search lists
+bucket root. Exact installed job/handler/destination fields remain unread, so no
+folder is selected. Upstream PostgreSQL capture uses-Fc|gzip: custom format is
+an expectation only; selected-object format and recoverability remain unverified.
+
+The current task/verdict aliases now agree on Round20/batch12; previously the
+verdict aliases still pointed to Round18 while the task ledger pointed to Round19.
+The new additive reader checks that agreement and exact new source/tool bytes,
+preserving all267 original refusal controls and60task definitions. The prior889s
+final-delivery receipt and new626s Cursor interval are imported once.385seconds
+overlap root work, so the Cursor return adds241shared seconds. The overnight gap
+is not charged; final UTC-union accounting excludes unattended waits.
+The closed checkpoint at2026-12-04T12:13:05Z records120405active seconds and
+138795remaining seconds (38h33m15s). Delivery after that boundary is recorded
+separately by exact closed receipts, with unattended CI waits excluded.
+
+No authenticated protected-host route exists in this workspace; Cursor retains
+its existing private lane. Dated11:08full inventory/16:27provider read, actual26.7.4,
+activation9057attempt1, historicalconsumer502 and anonymous400/no retained downloads
+remain dated. The coordinator performed no host or mail operation. Cursor's one
+approved SMTP submission is recorded separately; no live pin, estate,
+provider/schedule/retention, grant, realm SMTP policy or physical-device change
+is accepted. Production remains **NO_GO**.
+
 ## Round19 current acceptance — source and published artifacts qualified; installation unselected
 
 [PR124](https://github.com/WB-DevWorld/AccessLobby/pull/124) merged as

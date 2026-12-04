@@ -1,0 +1,28 @@
+{
+  "contract": "accesslobby.round20-publication-held-copy.v1",
+  "source": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+  "files": [
+    "README.md",
+    "archives/iam-inputs.zip",
+    "archives/iam-manifest.zip",
+    "archives/iam-source-build.zip",
+    "archives/main-local-audit.zip",
+    "canonical-copy-files.json",
+    "failures/ebb70ac-publisher-47325299909/artifact-metadata.json",
+    "failures/ebb70ac-publisher-47325299909/failure-record.json",
+    "failures/ebb70ac-publisher-47325299909/jobs.json",
+    "failures/ebb70ac-publisher-47325299909/original-report.json",
+    "failures/ebb70ac-publisher-47325299909/original.zip",
+    "failures/ebb70ac-publisher-47325299909/publisher-runs.json",
+    "iam-artifact-metadata.json",
+    "iam-jobs.json",
+    "iam-partial-verification.json",
+    "main-local-audit-metadata.json",
+    "originals/iam-inputs-accesslobby-iam-source-input-manifest.json",
+    "originals/iam-manifest-iam-publication.json",
+    "originals/main-local-audit-report.json",
+    "publication-held.json"
+  ],
+  "decodedLogRemainsOutsideGitWithBoundDigest": true,
+  "allPathsRelativeToEvidenceDirectory": true
+}

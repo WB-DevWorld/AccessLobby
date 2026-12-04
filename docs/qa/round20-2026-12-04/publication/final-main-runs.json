@@ -1,0 +1,34 @@
+{
+  "workflow_runs": [
+    {
+      "id": 47322021360,
+      "name": "Private operator tools",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 18,
+      "jobs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47322021360/jobs",
+      "logs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47322021360/logs",
+      "workflow_id": 435835084
+    },
+    {
+      "id": 47322021484,
+      "name": "Keycloak theme",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 312,
+      "jobs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47322021484/jobs",
+      "logs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47322021484/logs",
+      "workflow_id": 369414555
+    },
+    {
+      "id": 47322021558,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 384,
+      "jobs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47322021558/jobs",
+      "logs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47322021558/logs",
+      "workflow_id": 366132306
+    }
+  ]
+}

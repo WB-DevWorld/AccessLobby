@@ -1,0 +1,67 @@
+{
+  "contract": "accesslobby.round20-native-operator-verification.v1",
+  "passed": true,
+  "source": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+  "run": 47322021360,
+  "archiveCount": 5,
+  "items": {
+    "activation-selected": {
+      "artifactId": 15835220437,
+      "archiveBytes": 1663,
+      "archiveSha256": "e6ddf03949b7a2ce5de45854bfedc61865d1642383c7bed1f72c33c5ecd43906",
+      "reportSha256": "864016899784281f30f73c983880f8ae6e69624fad7abff27472f22434cc88cf",
+      "sidecarSha256": "c5ed6f0d24e9d00903cf5adf97c411b6697b13c467250c50c7cbe3bf8128fb8d",
+      "checks": 9,
+      "profile": "selected",
+      "cleanupPassed": true
+    },
+    "recovery-legacy": {
+      "artifactId": 15834412630,
+      "archiveBytes": 1978,
+      "archiveSha256": "c2d66f1cef77dc9f079d1f39784369523dde62513a97ff88a69607806154f7f3",
+      "reportSha256": "d111178415a93256c7586fac36e388b2c33e3dcfd6cff22c4f032196030096e7",
+      "sidecarSha256": "09e8a91b2e04862e5938512bc223987677d8f33a39055d5f26aa26eca41ee3e0",
+      "checks": 10,
+      "profile": "legacy",
+      "cleanupPassed": true
+    },
+    "activation-legacy": {
+      "artifactId": 15833978396,
+      "archiveBytes": 1659,
+      "archiveSha256": "88619886333624c1409fb1a194d1ea6279e05f58a2f4a76c3561ca7f6009233e",
+      "reportSha256": "e51d2922958e5afc4c73db0cd9705adba220dc6d9d98266e522f65145a791512",
+      "sidecarSha256": "76e3e5dac729689262e27b9ee226da63bed7c548cf621683f4a3cf87b75573ad",
+      "checks": 9,
+      "profile": "legacy",
+      "cleanupPassed": true
+    },
+    "recovery-selected": {
+      "artifactId": 15833879015,
+      "archiveBytes": 1977,
+      "archiveSha256": "fc85bfd4fcebde79f8db9cccea726431351302a495cc98a6f121d9103e583c67",
+      "reportSha256": "5498df8f291748daed8386b157062e09cbc9e780733a1dfd8d10f13e53f3bddc",
+      "sidecarSha256": "f52a629eb605fd1d398e2a27254ccb21ae07bc89438e36ff84724d46fc30997a",
+      "checks": 10,
+      "profile": "selected",
+      "cleanupPassed": true
+    },
+    "offhost-inspection": {
+      "artifactId": 15833833331,
+      "archiveBytes": 1589,
+      "archiveSha256": "19436c7d63a9d42d58a4a6d51075e573e61bbd00dc807b34004d52a58b5701ff",
+      "reportSha256": "d54b89e080f74f596d5b3f1d951dbc325226f871fd88017bf544ca7ebc0ea8d4",
+      "sidecarSha256": "36667a1afbfe90c5bc1b1da4cb75e42a2ad613d1471a10248eeddd255908f625",
+      "checks": 25,
+      "profile": null,
+      "cleanupPassed": true
+    }
+  },
+  "sanitizerSourceSha256": "52952b3cf75dd82527b764e257b03fd1ec2482fb74c894d8f1a6211e25b7d034",
+  "realExistingProviderAccepted": false,
+  "humanRecoveryAccepted": false,
+  "deployedForwardEmailAccepted": false,
+  "hostInstallationAccepted": false,
+  "allNativeArchivesIndependentlyAccepted": false,
+  "productionReady": false,
+  "liveChanges": false
+}

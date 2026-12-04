@@ -1,0 +1,154 @@
+{
+  "contract": "accesslobby.round20-head-qualification-packet.v1",
+  "source": "52fcabbfc9945dce58f28974f2991c82d2fc92ba",
+  "sourceTree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+  "sourceParent": "b20afa7c47212dd8e99328963b3a560eaeaec79b",
+  "sourceBase": "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+  "pullRequest": 126,
+  "actualSyntheticPrCheckout": "470e94d8c8071695922fda79df5e027297e100ac",
+  "actualSyntheticTree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+  "syntheticParents": [
+    "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+    "52fcabbfc9945dce58f28974f2991c82d2fc92ba"
+  ],
+  "rawPrObject": {
+    "path": "pr-commit-object.txt",
+    "bytes": 1200,
+    "sha256": "acdbc6973ad81e57fb8ee1cebaa90112dd48cec6038903d5c9b34c447952cbb9"
+  },
+  "syntheticNotRelabeledAsHead": true,
+  "sourceFilteredQuery": {
+    "repo_full_name": "WB-DevWorld/AccessLobby",
+    "commit_sha": "52fcabbfc9945dce58f28974f2991c82d2fc92ba",
+    "event": "pull_request",
+    "response": "final-runs.json"
+  },
+  "runs": {
+    "CI": 47317077520,
+    "theme": 47317077517,
+    "privateOperatorTools": 47317077523
+  },
+  "jobsPassed": 10,
+  "headQualified": true,
+  "mainQualified": false,
+  "publishedImagesQualified": false,
+  "allNativeArchivesIndependentlyAccepted": false,
+  "wordPress": {
+    "newRunTriggered": false,
+    "completeSubtreeAndWorkflowUnchangedFromQualifiedBase": "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+    "priorQualificationRetainedAsHistoryOnly": true
+  },
+  "artifact": {
+    "id": 15833496385,
+    "run": 47317077520,
+    "job": 144986741642,
+    "workflowHead": "52fcabbfc9945dce58f28974f2991c82d2fc92ba",
+    "actualAuditSource": "470e94d8c8071695922fda79df5e027297e100ac",
+    "metadata": {
+      "path": "audit-metadata.json",
+      "bytes": 868,
+      "sha256": "19fb4cdf5d4dffded3ace3c332edf9c38dc911c2a7e911f62eed2e521bf3f975"
+    },
+    "archive": {
+      "path": "archives/local-image-audit.zip",
+      "bytes": 12631,
+      "sha256": "e70d3ba06b29473c3b07b313a8f216912d388dd6493ec5848e134414cd371c37"
+    },
+    "originalReport": {
+      "path": "originals/local-image-audit-report.json",
+      "bytes": 131063,
+      "sha256": "ad751fd6885bea9e620ae6ef225574cac5bae4b45c371ec0e6229ea2a87a06f7"
+    }
+  },
+  "verification": {
+    "path": "head-final-verification.json",
+    "bytes": 6515,
+    "sha256": "451e55d60b505e29b3c142cebd2be5e210c5b4694e23d52041271d503a9ad0ec"
+  },
+  "verifier": {
+    "path": "verify_head.py",
+    "bytes": 11566,
+    "sha256": "b89487b25e7aaace6b79513ab966b61983bd71be64c677358bf647608693777d",
+    "callSignature": "verify(repository,evidence=None) -> dict"
+  },
+  "nativeOperators": {
+    "verification": {
+      "path": "native-operator-verification.json",
+      "bytes": 2766,
+      "sha256": "b23f6f04b25f8070e02c809886482f2dc86e0bcd3aded0b00a93f41627e88812"
+    },
+    "verifier": {
+      "path": "verify_native_operators.py",
+      "bytes": 6650,
+      "sha256": "20027e779ab75dbd64f83dbde8c8e8acf2a01b2e170b6ad62c29e0fcf654bd54",
+      "callSignature": "verify(repository,evidence=None) -> dict"
+    },
+    "originalArchives": 5,
+    "contractFixtureAcceptanceOnly": true
+  },
+  "nativePrivateConsole": {
+    "verification": {
+      "path": "private-console-verification.json",
+      "bytes": 1877,
+      "sha256": "ecd280f3733e6ff36b65faa3d54b4cdb1cc5ed641b4e85218880cccd3157f017"
+    },
+    "verifier": {
+      "path": "verify_private_console.py",
+      "bytes": 3965,
+      "sha256": "07ec51f4b611e1a41a5a5a3f1db6d9bd9b9eb9b08df1c8157d824d280be02878",
+      "callSignature": "verify(evidence=None) -> dict"
+    },
+    "originalArchive": {
+      "path": "archives/private-console.zip",
+      "bytes": 1457,
+      "sha256": "24ecaa486b1a919ccbc8d4922318b2854a4507aac81fcd0f5a1a93b8c01e42d3"
+    },
+    "originalB20FailureCauseEstablished": false
+  },
+  "runtimeSourceExpectations": {
+    "path": "runtime-source-expectations.json",
+    "bytes": 2065,
+    "sha256": "47b05c13ad93e4796449bd8035790088af91caf8e6744ef32f8adb054e4cfbc1"
+  },
+  "lowerFindingsAggregate": {
+    "MEDIUM": 59,
+    "LOW": 6,
+    "HIGH": 0,
+    "CRITICAL": 0,
+    "unknownVersions": 0
+  },
+  "hostInstallationAccepted": false,
+  "engineInstalledAccepted": false,
+  "operatorToolsSelectedForInstallation": false,
+  "applicationReleaseSelected": false,
+  "iamImageSelected": false,
+  "productionReady": false,
+  "productionPromoted": false,
+  "liveChanges": false,
+  "observationIntervals": [
+    {
+      "startedAt": "2026-12-04T10:34:47Z",
+      "completedAt": "2026-12-04T10:35:54Z"
+    },
+    {
+      "startedAt": "2026-12-04T10:41:14Z",
+      "completedAt": "2026-12-04T10:41:58Z"
+    },
+    {
+      "startedAt": "2026-12-04T10:47:18Z",
+      "completedAt": "2026-12-04T10:48:24Z"
+    },
+    {
+      "startedAt": "2026-12-04T10:56:33Z",
+      "completedAt": "2026-12-04T10:56:46Z"
+    },
+    {
+      "startedAt": "2026-12-04T11:03:37Z",
+      "completedAt": "2026-12-04T11:06:11Z"
+    }
+  ],
+  "finalPacketEpisodeStartedAt": "2026-12-04T11:03:37Z",
+  "unattendedWaitingIncluded": false,
+  "scope": "Fresh applicable hosted head jobs and seven original archives: local five-image audit, five private-tool fixture archives, and actual private-console archive. Separate JVM core and owned native administration are not installed/human acceptance. Not every other native archive independently read; no statement about separately attributed operator actions.",
+  "finalPacketEpisodeCompletedAt": "2026-12-04T11:06:11Z"
+}
