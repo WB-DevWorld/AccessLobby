@@ -1,0 +1,871 @@
+{
+  "contract": "accesslobby.round21-clock-import-proof.v1",
+  "canonicalEvidence": "83db6cb82f00baf666ca834c583e672cde8195be",
+  "baseline": {
+    "asOf": "2026-12-04T12:13:05Z",
+    "activeSeconds": 120405,
+    "remainingSeconds": 138795
+  },
+  "priorDeliveryReceipt": {
+    "contract": "accesslobby.round20-final-delivery-clock-receipt.v1",
+    "canonicalEvidenceMerge": "83db6cb82f00baf666ca834c583e672cde8195be",
+    "canonicalCheckpoint": {
+      "asOf": "2026-12-04T12:13:05Z",
+      "activeSeconds": 120405,
+      "remainingSeconds": 138795
+    },
+    "row": {
+      "interval_id": "/root/round20-final-delivery-20261204",
+      "worker": "/root/round20-final-delivery",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T12:13:05Z",
+      "end": "2026-12-04T12:23:03Z",
+      "last_observed_at": "2026-12-04T12:23:03Z",
+      "state": "paused",
+      "provenance": "Observed evidence/API blob-tree-commit publication, exact-tree lease merge, head and actual-merge gate/log replay, six linked issue reviews/updates, source/evidence PR reconciliation and final private-value scan. No unattended CI-only waiting, protected-host action or real SMTP operation by coordinator."
+    },
+    "activeSeconds": 598,
+    "sharedIncrementSeconds": 598,
+    "nextImportOnce": true,
+    "notYetImportedIntoCanonicalClock": true,
+    "projectedAfterImport": {
+      "as_of": "2026-12-04T12:23:03Z",
+      "project_active_seconds": 121003,
+      "remaining_seconds": 138197,
+      "allowance_exceeded": false,
+      "worker_active_seconds": {
+        "/root": 44999,
+        "/root/account_audit_review": 1251,
+        "/root/activation_review": 2035,
+        "/root/api_production_packaging": 659,
+        "/root/builder_icu_compatibility": 2856,
+        "/root/consumer_review": 922,
+        "/root/final_application_review": 1062,
+        "/root/final_authority_review": 252,
+        "/root/final_operations_review": 2140,
+        "/root/final_receipt_review": 645,
+        "/root/fixture_scanner_triage": 47,
+        "/root/guava_remediation_path": 3643,
+        "/root/handoff_consistency_review": 157,
+        "/root/iam_os_triage_resume": 4201,
+        "/root/iam_patch_compatibility_review": 1077,
+        "/root/iam_vulnerability_patch": 2808,
+        "/root/input_review": 2121,
+        "/root/monitoring-route-reconcile-20261201": 825,
+        "/root/native_console_proof": 784,
+        "/root/native_database_recovery": 926,
+        "/root/native_mfa_api_triage": 1395,
+        "/root/native_mfa_browser": 2341,
+        "/root/native_reset_binding": 1256,
+        "/root/native_scanner_report_probe": 471,
+        "/root/node_image_fix_review": 453,
+        "/root/node_runtime_remediation": 725,
+        "/root/offhost_review": 1303,
+        "/root/operator-ci-20261130": 3230,
+        "/root/owned_iam_runtime_review": 1557,
+        "/root/postgres_recovery_clients": 285,
+        "/root/prior-r17-auth": 614,
+        "/root/prior-r17-consumer": 467,
+        "/root/prior-r17-framing": 334,
+        "/root/prior-r17-ops": 270,
+        "/root/provider-return-delivery": 364,
+        "/root/provider-return-reconcile": 579,
+        "/root/published_identity_insertion_review": 2734,
+        "/root/r16_identity_web": 489,
+        "/root/recovery_review": 1052,
+        "/root/release_evidence_handoff": 1087,
+        "/root/repo_readiness_triage": 245,
+        "/root/requirements_reconciliation": 194,
+        "/root/round13-20261201": 8734,
+        "/root/round13_01_organizations": 422,
+        "/root/round13_02_applications": 336,
+        "/root/round13_03_sessions": 267,
+        "/root/round13_04_web_accounts": 401.246,
+        "/root/round13_05_consumer": 225,
+        "/root/round13_06_operations": 572,
+        "/root/round13_07_wordpress": 862,
+        "/root/round13_08_private_iam": 1068,
+        "/root/round13_09_pwa": 1110,
+        "/root/round13_11_directories": 411,
+        "/root/round13_12_web_auth": 402,
+        "/root/round15-20261202": 1625,
+        "/root/round15-publish-20261202": 640,
+        "/root/round16-20261202": 3023,
+        "/root/round16-corrected-main-qualification-20261202": 1633,
+        "/root/round16-delivery-checkpoint-20261202": 821,
+        "/root/round16-evidence-publication-20261202": 427,
+        "/root/round16-final-artifacts-20261202": 3365,
+        "/root/round16-final-packet-20261202": 360,
+        "/root/round16-finalization-20261202": 963,
+        "/root/round16-head-audit-20261202": 288,
+        "/root/round16-qualification-20261202": 2542,
+        "/root/round16-resolved-platform-20261202": 1859,
+        "/root/round17-20261202": 0,
+        "/root/round17-20261203": 1825,
+        "/root/round17-evidence-finalization": 498,
+        "/root/round17-final-delivery": 322,
+        "/root/round17-head-acceptance": 760,
+        "/root/round17-post-merge-reconciliation": 264,
+        "/root/round17-publication": 186,
+        "/root/round17-publication-reconcile-20261203": 1063,
+        "/root/round17-return-publication-tail": 346,
+        "/root/round17_accounts": 963,
+        "/root/round17_admin": 630,
+        "/root/round17_auth": 490,
+        "/root/round17_checkpoint_acceptance": 786,
+        "/root/round17_experience": 488,
+        "/root/round17_integrations": 337,
+        "/root/round17_operations": 448,
+        "/root/round17_operations_unblock": 627,
+        "/root/round17_publication_acceptance": 3948,
+        "/root/round18-20261203": 1538,
+        "/root/round18-a22-readback-20261203": 84,
+        "/root/round18-final-delivery": 624,
+        "/root/round18-final-qualification-20261203": 178,
+        "/root/round18-head-merge-20261203": 1109,
+        "/root/round18-operator-finalization-20261203": 400,
+        "/root/round18-publication-readback-20261203": 723,
+        "/root/round18-published-packet-finalization-20261203": 351,
+        "/root/round18-qualification-20261203": 570,
+        "/root/round18-successor-20261203": 338,
+        "/root/round18_accounts": 1113,
+        "/root/round18_admin": 1381,
+        "/root/round18_auth": 783,
+        "/root/round18_experience": 1800,
+        "/root/round18_integrations": 1118,
+        "/root/round18_operations": 1686,
+        "/root/round19-coordination": 5113,
+        "/root/round19-final-delivery": 889,
+        "/root/round20-coordination": 6729,
+        "/root/round20-experience-console-final-review": 9,
+        "/root/round20-experience-console-fixture-review": 42,
+        "/root/round20-experience-console-review-01": 69,
+        "/root/round20-experience-console-review-02": 5,
+        "/root/round20-final-delivery": 598,
+        "/root/round20-identity-console-diagnostic": 480,
+        "/root/round20-identity-corrected-head-console": 66,
+        "/root/round20-identity-corrected-head-final": 154,
+        "/root/round20-identity-corrected-head-observe-01": 44,
+        "/root/round20-identity-corrected-head-observe-02": 13,
+        "/root/round20-identity-corrected-head-prep": 67,
+        "/root/round20-identity-failure-review": 100,
+        "/root/round20-identity-iam-publication": 93,
+        "/root/round20-identity-main-native": 108,
+        "/root/round20-identity-main-prep": 82,
+        "/root/round20-identity-main-pub-failure-final": 374,
+        "/root/round20-identity-publication-repeat-prep": 64,
+        "/root/round20-operations-anonymous-serialization": 205,
+        "/root/round20-operations-upstream-writer": 288,
+        "/root/round20-organizations-operator-return-recheck": 3,
+        "/root/round20-organizations-operator-return-review": 64,
+        "/root/round20_accounts": 137,
+        "/root/round20_experience": 293,
+        "/root/round20_experience-operations-review": 182,
+        "/root/round20_identity": 749,
+        "/root/round20_identity-headqualification-01": 124,
+        "/root/round20_identity-headqualification-02": 134,
+        "/root/round20_identity-qualification-preparation": 84,
+        "/root/round20_integrations": 275,
+        "/root/round20_operations": 562,
+        "/root/round20_organizations": 161,
+        "/root/round20_organizations-account-review": 17,
+        "/root/round20_organizations-consumer-review": 33,
+        "/root/round20_organizations-metadata-recheck": 5,
+        "/root/round20_organizations-metadata-review": 74,
+        "/root/round5_acceptance": 2543,
+        "/root/round5_directories": 6059,
+        "/root/round5_person_relations": 5325,
+        "/root/round5_reference_receipts": 6743.831,
+        "/root/round5_self_service": 1760,
+        "/root/round5_web_receipts": 4979,
+        "/root/scanner_report_schema": 640,
+        "/root/ten-lanes-20261130": 5274,
+        "/root/twelve-items-20261201": 3699,
+        "Cursor": 5226,
+        "cursor-agent-13": 2804
+      }
+    },
+    "rootAndWorkerIntervalsOverlapCountedOnce": true,
+    "sourceMain": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "sourceTree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+    "evidenceTree": "a39675d2fcde7a96186648af5d4383de00aba34a",
+    "headGateRun": 47332863665,
+    "actualMergedGateRun": 47333178540,
+    "refusalControls": 267,
+    "originalTaskDefinitions": 60,
+    "allSixLinkedIssuesReviewedAfterMerge": true,
+    "coordinatorHostChanged": false,
+    "coordinatorMailSent": false,
+    "realMonitorSmtpAcceptedOnce": true,
+    "monitorResendAllowed": false,
+    "productionReady": false,
+    "unmeasuredWorkAfterReceiptBoundaryCharged": false
+  },
+  "priorDeliveryImportedExactlyOnce": true,
+  "priorDeliverySharedIncrement": 598,
+  "afterPriorDeliveryActiveSeconds": 121003,
+  "inactiveGapExcluded": {
+    "start": "2026-12-04T12:23:03Z",
+    "end": "2026-12-04T12:44:16Z"
+  },
+  "rootClosedStages": [
+    {
+      "interval_id": "/root/round21-coordination-20261204-01",
+      "worker": "/root/round21-coordination",
+      "start": "2026-12-04T12:44:16Z",
+      "provenance": "First explicit observed tool boundary; 12:23:03\u201312:44:16 idle/unobserved gap excluded. Prior598second delivery receipt imports once.",
+      "end": "2026-12-04T14:28:44Z",
+      "last_observed_at": "2026-12-04T14:28:44Z",
+      "state": "paused",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ]
+    },
+    {
+      "interval_id": "/root/round21-coordination-20261204-02",
+      "worker": "/root/round21-coordination",
+      "start": "2026-12-04T14:29:15Z",
+      "provenance": "Observed canonical head-only positive guard, privacy review and first local checkpoint; unattended main CI waits excluded.",
+      "end": "2026-12-04T14:31:00Z",
+      "last_observed_at": "2026-12-04T14:31:00Z",
+      "state": "paused",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ]
+    },
+    {
+      "interval_id": "/root/round21-coordination-20261204-03",
+      "worker": "/root/round21-coordination",
+      "start": "2026-12-04T14:52:41Z",
+      "provenance": "Observed final evidence assembly, fresh actual-main replay and current qualification/clock review; unattended14:31\u2013resume gap excluded except separately measured worker episodes.",
+      "end": "2026-12-04T14:56:37Z",
+      "last_observed_at": "2026-12-04T14:56:37Z",
+      "state": "paused",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ]
+    }
+  ],
+  "workerReceipts": [
+    {
+      "interval_id": "/root/round20_operations-round21-124754-131016",
+      "worker": "/root/round20_operations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T12:47:54Z",
+      "end": "2026-12-04T13:10:16Z",
+      "last_observed_at": "2026-12-04T13:10:16Z",
+      "state": "paused",
+      "observedSeconds": 1342,
+      "provenance": "Provider author and realcurl TLS; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_operations-round21-131444-131653",
+      "worker": "/root/round20_operations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:14:44Z",
+      "end": "2026-12-04T13:16:53Z",
+      "last_observed_at": "2026-12-04T13:16:53Z",
+      "state": "paused",
+      "observedSeconds": 129,
+      "provenance": "Provider selector cleanup correction; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_accounts-round21-124808-125756",
+      "worker": "/root/round20_accounts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T12:48:08Z",
+      "end": "2026-12-04T12:57:56Z",
+      "last_observed_at": "2026-12-04T12:57:56Z",
+      "state": "paused",
+      "observedSeconds": 588,
+      "provenance": "No-send receipt reader author; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_accounts-round21-130240-131320",
+      "worker": "/root/round20_accounts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:02:40Z",
+      "end": "2026-12-04T13:13:20Z",
+      "last_observed_at": "2026-12-04T13:13:20Z",
+      "state": "paused",
+      "observedSeconds": 640,
+      "provenance": "Full native CI fixture author; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_accounts-round21-133808-134007",
+      "worker": "/root/round20_accounts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:38:08Z",
+      "end": "2026-12-04T13:40:07Z",
+      "last_observed_at": "2026-12-04T13:40:07Z",
+      "state": "paused",
+      "observedSeconds": 119,
+      "provenance": "Readonly native fixture transport correction; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_identity-round21-124815-131316",
+      "worker": "/root/round20_identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T12:48:15Z",
+      "end": "2026-12-04T13:13:16Z",
+      "last_observed_at": "2026-12-04T13:13:16Z",
+      "state": "paused",
+      "observedSeconds": 1501,
+      "provenance": "Archive tool author and process tests; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_identity-round21-131958-132421",
+      "worker": "/root/round20_identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:19:58Z",
+      "end": "2026-12-04T13:24:21Z",
+      "last_observed_at": "2026-12-04T13:24:21Z",
+      "state": "paused",
+      "observedSeconds": 263,
+      "provenance": "Qualification reader preparation; replaces provisional211s; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_identity-round21-132513-132811",
+      "worker": "/root/round20_identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:25:13Z",
+      "end": "2026-12-04T13:28:11Z",
+      "last_observed_at": "2026-12-04T13:28:11Z",
+      "state": "paused",
+      "observedSeconds": 178,
+      "provenance": "First failed head evidence; replaces provisional147s; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_identity-round21-133459-133636",
+      "worker": "/root/round20_identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:34:59Z",
+      "end": "2026-12-04T13:36:36Z",
+      "last_observed_at": "2026-12-04T13:36:36Z",
+      "state": "paused",
+      "observedSeconds": 97,
+      "provenance": "Second native transport failure packet; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_identity-round21-134630-134838",
+      "worker": "/root/round20_identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:46:30Z",
+      "end": "2026-12-04T13:48:38Z",
+      "last_observed_at": "2026-12-04T13:48:38Z",
+      "state": "paused",
+      "observedSeconds": 128,
+      "provenance": "Genuine native H3 original archive and subproof; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_identity-round21-135620-135701",
+      "worker": "/root/round20_identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:56:20Z",
+      "end": "2026-12-04T13:57:01Z",
+      "last_observed_at": "2026-12-04T13:57:01Z",
+      "state": "paused",
+      "observedSeconds": 41,
+      "provenance": "Finite H3 completion observation and three checkout receipts; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_integrations-round21-124817-130044",
+      "worker": "/root/round20_integrations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T12:48:17Z",
+      "end": "2026-12-04T13:00:44Z",
+      "last_observed_at": "2026-12-04T13:00:44Z",
+      "state": "paused",
+      "observedSeconds": 747,
+      "provenance": "Native Node consumer diagnostic author and TLS/stdin cases; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_organizations-round21-124839-124949",
+      "worker": "/root/round20_organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T12:48:39Z",
+      "end": "2026-12-04T12:49:49Z",
+      "last_observed_at": "2026-12-04T12:49:49Z",
+      "state": "paused",
+      "observedSeconds": 70,
+      "provenance": "Monitor/consumer contract review; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_organizations-round21-125410-125753",
+      "worker": "/root/round20_organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T12:54:10Z",
+      "end": "2026-12-04T12:57:53Z",
+      "last_observed_at": "2026-12-04T12:57:53Z",
+      "state": "paused",
+      "observedSeconds": 223,
+      "provenance": "Monitor/consumer independent tests; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_organizations-round21-125818-125826",
+      "worker": "/root/round20_organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T12:58:18Z",
+      "end": "2026-12-04T12:58:26Z",
+      "last_observed_at": "2026-12-04T12:58:26Z",
+      "state": "paused",
+      "observedSeconds": 8,
+      "provenance": "Monitor original final source recheck; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_organizations-round21-125922-125958",
+      "worker": "/root/round20_organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T12:59:22Z",
+      "end": "2026-12-04T12:59:58Z",
+      "last_observed_at": "2026-12-04T12:59:58Z",
+      "state": "paused",
+      "observedSeconds": 36,
+      "provenance": "Consumer final source review; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_organizations-round21-131008-131125",
+      "worker": "/root/round20_organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:10:08Z",
+      "end": "2026-12-04T13:11:25Z",
+      "last_observed_at": "2026-12-04T13:11:25Z",
+      "state": "paused",
+      "observedSeconds": 77,
+      "provenance": "Monitor intermediate snapshot and FIFO defect review; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_organizations-round21-131420-131453",
+      "worker": "/root/round20_organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:14:20Z",
+      "end": "2026-12-04T13:14:53Z",
+      "last_observed_at": "2026-12-04T13:14:53Z",
+      "state": "paused",
+      "observedSeconds": 33,
+      "provenance": "Final stdlib monitor five boundaries; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_organizations-round21-134022-134119",
+      "worker": "/root/round20_organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:40:22Z",
+      "end": "2026-12-04T13:41:19Z",
+      "last_observed_at": "2026-12-04T13:41:19Z",
+      "state": "paused",
+      "observedSeconds": 57,
+      "provenance": "Current guard preparation; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_organizations-round21-134219-135512",
+      "worker": "/root/round20_organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:42:19Z",
+      "end": "2026-12-04T13:55:12Z",
+      "last_observed_at": "2026-12-04T13:55:12Z",
+      "state": "paused",
+      "observedSeconds": 773,
+      "provenance": "Current R21 guard author; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_organizations-round21-135854-135949",
+      "worker": "/root/round20_organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:58:54Z",
+      "end": "2026-12-04T13:59:49Z",
+      "last_observed_at": "2026-12-04T13:59:49Z",
+      "state": "paused",
+      "observedSeconds": 55,
+      "provenance": "Failure packet source-binding correction; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_experience-round21-130230-130456",
+      "worker": "/root/round20_experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:02:30Z",
+      "end": "2026-12-04T13:04:56Z",
+      "last_observed_at": "2026-12-04T13:04:56Z",
+      "state": "paused",
+      "observedSeconds": 146,
+      "provenance": "Archive copy-growth review; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_experience-round21-130456-130734",
+      "worker": "/root/round20_experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:04:56Z",
+      "end": "2026-12-04T13:07:34Z",
+      "last_observed_at": "2026-12-04T13:07:34Z",
+      "state": "paused",
+      "observedSeconds": 158,
+      "provenance": "Provider native TLS and source review; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_experience-round21-131025-131110",
+      "worker": "/root/round20_experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:10:25Z",
+      "end": "2026-12-04T13:11:10Z",
+      "last_observed_at": "2026-12-04T13:11:10Z",
+      "state": "paused",
+      "observedSeconds": 45,
+      "provenance": "Archive boundary review; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_experience-round21-131154-131245",
+      "worker": "/root/round20_experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:11:54Z",
+      "end": "2026-12-04T13:12:45Z",
+      "last_observed_at": "2026-12-04T13:12:45Z",
+      "state": "paused",
+      "observedSeconds": 51,
+      "provenance": "Archive selector cleanup review; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_experience-round21-131606-131614",
+      "worker": "/root/round20_experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:16:06Z",
+      "end": "2026-12-04T13:16:14Z",
+      "last_observed_at": "2026-12-04T13:16:14Z",
+      "state": "paused",
+      "observedSeconds": 8,
+      "provenance": "Provider selector cleanup review; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_experience-round21-135502-140054",
+      "worker": "/root/round20_experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T13:55:02Z",
+      "end": "2026-12-04T14:00:54Z",
+      "last_observed_at": "2026-12-04T14:00:54Z",
+      "state": "paused",
+      "observedSeconds": 352,
+      "provenance": "Canonical provenance and historical adapter peer review; exact worker-reported observed UTC, idle excluded; coordinator union measured separately."
+    },
+    {
+      "interval_id": "/root/round20_identity-round21-140805-141022",
+      "worker": "/root/round20_identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T14:08:05Z",
+      "end": "2026-12-04T14:10:22Z",
+      "last_observed_at": "2026-12-04T14:10:22Z",
+      "state": "paused",
+      "observedSeconds": 137,
+      "provenance": "Closed source qualification episode reported by worker; unattended CI waits excluded; project clock uses interval union."
+    },
+    {
+      "interval_id": "/root/round20_identity-round21-142326-142554",
+      "worker": "/root/round20_identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T14:23:26Z",
+      "end": "2026-12-04T14:25:54Z",
+      "last_observed_at": "2026-12-04T14:25:54Z",
+      "state": "paused",
+      "observedSeconds": 148,
+      "provenance": "Strict final head five-job and original native archive/log qualification; closed worker episode, unattended waits excluded, interval union."
+    },
+    {
+      "interval_id": "/root/round21-source-issue-governance-20261204",
+      "worker": "/root/round20_integrations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-04T14:25:22Z",
+      "end": "2026-12-04T14:27:52Z",
+      "last_observed_at": "2026-12-04T14:27:52Z",
+      "state": "paused",
+      "observedActiveSeconds": 150,
+      "provenance": "Observed after-merge linked-issue reads, exact scope drafts, sequential API body-only updates and exact returned-body/state checks for all six linked open umbrella issues. No CI/user wait charged; elapsed time awaiting merge overlapped active preparation rather than idle. Prior body preserved byte-for-byte as suffix.",
+      "observedSeconds": 150
+    },
+    {
+      "interval_id": "/root/round20_identity-round21-142624-142822",
+      "worker": "/root/round20_identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T14:26:24Z",
+      "end": "2026-12-04T14:28:22Z",
+      "last_observed_at": "2026-12-04T14:28:22Z",
+      "state": "paused",
+      "observedSeconds": 118,
+      "provenance": "Fresh actual-main source binding and original native archive subproof; all8cases independently replayed; other4mainjobs pending; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round20_experience-round21-143009-143131",
+      "worker": "/root/round20_experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T14:30:09Z",
+      "end": "2026-12-04T14:31:31Z",
+      "last_observed_at": "2026-12-04T14:31:31Z",
+      "state": "paused",
+      "observedSeconds": 82,
+      "provenance": "Independent actual committed head-positive guard replay and four critical negative controls; owned worktree removed."
+    },
+    {
+      "interval_id": "/root/round20_identity-round21-143433-143458",
+      "worker": "/root/round20_identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T14:34:33Z",
+      "end": "2026-12-04T14:34:58Z",
+      "last_observed_at": "2026-12-04T14:34:58Z",
+      "state": "paused",
+      "observedSeconds": 25,
+      "provenance": "Fresh main status and newly completed exact-checkout receipts; CI waiting excluded."
+    },
+    {
+      "interval_id": "/root/round20_identity-round21-144320-144344",
+      "worker": "/root/round20_identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T14:43:20Z",
+      "end": "2026-12-04T14:43:44Z",
+      "last_observed_at": "2026-12-04T14:43:44Z",
+      "state": "paused",
+      "observedSeconds": 24,
+      "provenance": "Fresh main IAM-smoke completion and exact-checkout receipt; CI waiting excluded."
+    },
+    {
+      "interval_id": "/root/round20_organizations-round21-144451-144614",
+      "worker": "/root/round20_organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T14:44:51Z",
+      "end": "2026-12-04T14:46:14Z",
+      "last_observed_at": "2026-12-04T14:46:14Z",
+      "state": "paused",
+      "observedSeconds": 83,
+      "provenance": "Final batch13 source selection, seven original task-definition fields and native qualification scope review; no edits/probes/tests."
+    },
+    {
+      "interval_id": "/root/round20_identity-round21-145150-145208",
+      "worker": "/root/round20_identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T14:51:50Z",
+      "end": "2026-12-04T14:52:08Z",
+      "last_observed_at": "2026-12-04T14:52:08Z",
+      "state": "paused",
+      "observedSeconds": 18,
+      "provenance": "Fresh main image-audit stage observation; no failed steps or new image acceptance, all waiting excluded."
+    },
+    {
+      "interval_id": "/root/round20_identity-round21-145340-145533",
+      "worker": "/root/round20_identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T14:53:40Z",
+      "end": "2026-12-04T14:55:33Z",
+      "last_observed_at": "2026-12-04T14:55:33Z",
+      "state": "paused",
+      "observedSeconds": 113,
+      "provenance": "Fresh actual-main complete five-job original-native/log qualification and self-contained final packet; no image/host claims, all waiting excluded."
+    }
+  ],
+  "currentRootSharedSeconds": 6609,
+  "workerSharedIncrementBeyondRoot": 181,
+  "summedWorkerSecondsAreNotProjectSeconds": true,
+  "unattendedWaitsExcluded": true,
+  "projectActiveSeconds": 127793,
+  "remainingSeconds": 131407,
+  "asOf": "2026-12-04T14:56:37Z",
+  "postCheckpointDeliveryMeasuredSeparately": true
+}

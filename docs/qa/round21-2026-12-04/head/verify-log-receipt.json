@@ -1,0 +1,357 @@
+{
+  "contract": "accesslobby.round21-narrow-verify-log.v1",
+  "source": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+  "jobId": 145088547888,
+  "scope": "narrow_new_tool_test_log_observations_only",
+  "decodedLogBytes": 1545749,
+  "decodedLogSha256": "f9892e70d145df363fd2676081da7754df0c9dfa14ef53ef4731f6ad9553cdc2",
+  "operationsDiscoveryGroupsPassed": 209,
+  "operationsOriginalSummaryLine": "2026-12-04T13:45:49.2680949Z Ran 209 tests in 17.416s",
+  "newPythonGroupsPassed": {
+    "monitor": 19,
+    "provider": 19,
+    "archiveOwnedElf": 10
+  },
+  "newFixtureReporterGroupsPassed": 1,
+  "pythonOriginalObservations": {
+    "monitor": [
+      {
+        "method": "test_accepted_receipt_remains_consumed_after_the_old_senders_dedup_window",
+        "originalOutcomeLines": "2026-12-04T13:45:37.7178424Z test_accepted_receipt_remains_consumed_after_the_old_senders_dedup_window (test_inspect_monitor_receipt.ExistingReceiptTests.test_accepted_receipt_remains_consumed_after_the_old_senders_dedup_window) ... ok"
+      },
+      {
+        "method": "test_valid_pending_and_uncertain_states_never_become_send_authority",
+        "originalOutcomeLines": "2026-12-04T13:45:38.0510299Z test_valid_pending_and_uncertain_states_never_become_send_authority (test_inspect_monitor_receipt.ExistingReceiptTests.test_valid_pending_and_uncertain_states_never_become_send_authority) ... ok"
+      },
+      {
+        "method": "test_receipt_binding_uses_the_full_existing_event_without_bool_number_equivalence",
+        "originalOutcomeLines": "2026-12-04T13:45:37.9862661Z test_receipt_binding_uses_the_full_existing_event_without_bool_number_equivalence (test_inspect_monitor_receipt.ExistingReceiptTests.test_receipt_binding_uses_the_full_existing_event_without_bool_number_equivalence) ... ok"
+      },
+      {
+        "method": "test_manifest_config_and_derived_fingerprint_mismatches_are_refused",
+        "originalOutcomeLines": "2026-12-04T13:45:37.9360545Z test_manifest_config_and_derived_fingerprint_mismatches_are_refused (test_inspect_monitor_receipt.ExistingReceiptTests.test_manifest_config_and_derived_fingerprint_mismatches_are_refused) ... ok"
+      },
+      {
+        "method": "test_damaged_or_contradictory_acceptance_is_preserved_and_refused",
+        "originalOutcomeLines": "2026-12-04T13:45:37.8736202Z test_damaged_or_contradictory_acceptance_is_preserved_and_refused (test_inspect_monitor_receipt.ExistingReceiptTests.test_damaged_or_contradictory_acceptance_is_preserved_and_refused) ... ok"
+      },
+      {
+        "method": "test_all_private_json_inputs_reject_duplicate_nonfinite_and_non_utf8_bytes",
+        "originalOutcomeLines": "2026-12-04T13:45:37.7363693Z test_all_private_json_inputs_reject_duplicate_nonfinite_and_non_utf8_bytes (test_inspect_monitor_receipt.ExistingReceiptTests.test_all_private_json_inputs_reject_duplicate_nonfinite_and_non_utf8_bytes) ... ok"
+      },
+      {
+        "method": "test_missing_receipt_never_creates_a_new_receipt_or_send_permission",
+        "originalOutcomeLines": "2026-12-04T13:45:37.9391820Z test_missing_receipt_never_creates_a_new_receipt_or_send_permission (test_inspect_monitor_receipt.ExistingReceiptTests.test_missing_receipt_never_creates_a_new_receipt_or_send_permission) ... ok"
+      },
+      {
+        "method": "test_unsafe_permissions_symlink_ancestry_hardlinks_and_special_files_are_refused",
+        "originalOutcomeLines": "2026-12-04T13:45:38.0444714Z test_unsafe_permissions_symlink_ancestry_hardlinks_and_special_files_are_refused (test_inspect_monitor_receipt.ExistingReceiptTests.test_unsafe_permissions_symlink_ancestry_hardlinks_and_special_files_are_refused) ... ok"
+      },
+      {
+        "method": "test_private_input_changes_between_bound_reads_are_refused",
+        "originalOutcomeLines": "2026-12-04T13:45:37.9435806Z test_private_input_changes_between_bound_reads_are_refused (test_inspect_monitor_receipt.ExistingReceiptTests.test_private_input_changes_between_bound_reads_are_refused) ... ok"
+      },
+      {
+        "method": "test_oversized_private_input_is_not_parsed_or_rewritten",
+        "originalOutcomeLines": "2026-12-04T13:45:37.9421969Z test_oversized_private_input_is_not_parsed_or_rewritten (test_inspect_monitor_receipt.ExistingReceiptTests.test_oversized_private_input_is_not_parsed_or_rewritten) ... ok"
+      },
+      {
+        "method": "test_real_deadline_interrupts_an_owned_stall_without_state_changes",
+        "originalOutcomeLines": "2026-12-04T13:45:37.9759366Z test_real_deadline_interrupts_an_owned_stall_without_state_changes (test_inspect_monitor_receipt.ExistingReceiptTests.test_real_deadline_interrupts_an_owned_stall_without_state_changes) ... ok"
+      },
+      {
+        "method": "test_cli_has_no_sending_import_network_subprocess_or_write_capability",
+        "originalOutcomeLines": "2026-12-04T13:45:37.8538100Z test_cli_has_no_sending_import_network_subprocess_or_write_capability (test_inspect_monitor_receipt.ExistingReceiptTests.test_cli_has_no_sending_import_network_subprocess_or_write_capability) ... ok"
+      },
+      {
+        "method": "test_cli_errors_never_reflect_private_arguments_or_raw_errors",
+        "originalOutcomeLines": "2026-12-04T13:45:37.7925557Z test_cli_errors_never_reflect_private_arguments_or_raw_errors (test_inspect_monitor_receipt.ExistingReceiptTests.test_cli_errors_never_reflect_private_arguments_or_raw_errors) ... ok"
+      },
+      {
+        "method": "test_direct_isolated_cli_checks_qualified_reference_bytes_without_import",
+        "originalOutcomeLines": "2026-12-04T13:45:37.9300614Z test_direct_isolated_cli_checks_qualified_reference_bytes_without_import (test_inspect_monitor_receipt.ExistingReceiptTests.test_direct_isolated_cli_checks_qualified_reference_bytes_without_import) ... ok"
+      },
+      {
+        "method": "test_original_sending_module_bytes_are_verified_without_importing_it",
+        "originalOutcomeLines": "2026-12-04T13:45:37.9402908Z test_original_sending_module_bytes_are_verified_without_importing_it (test_inspect_monitor_receipt.ExistingReceiptTests.test_original_sending_module_bytes_are_verified_without_importing_it) ... ok"
+      },
+      {
+        "method": "test_changed_sibling_core_cannot_execute_before_its_hash_is_checked",
+        "originalOutcomeLines": "2026-12-04T13:45:37.7899666Z test_changed_sibling_core_cannot_execute_before_its_hash_is_checked (test_inspect_monitor_receipt.ExistingReceiptTests.test_changed_sibling_core_cannot_execute_before_its_hash_is_checked) ... ok"
+      },
+      {
+        "method": "test_verified_core_does_not_load_an_unverified_sibling_standard_module",
+        "originalOutcomeLines": "2026-12-04T13:45:38.1071321Z test_verified_core_does_not_load_an_unverified_sibling_standard_module (test_inspect_monitor_receipt.ExistingReceiptTests.test_verified_core_does_not_load_an_unverified_sibling_standard_module) ... ok"
+      },
+      {
+        "method": "test_reference_source_fifo_is_refused_before_any_blocking_read",
+        "originalOutcomeLines": "2026-12-04T13:45:38.0403799Z test_reference_source_fifo_is_refused_before_any_blocking_read (test_inspect_monitor_receipt.ExistingReceiptTests.test_reference_source_fifo_is_refused_before_any_blocking_read) ... ok"
+      },
+      {
+        "method": "test_absolute_deadline_includes_reference_source_checks",
+        "originalOutcomeLines": "2026-12-04T13:45:37.7145561Z test_absolute_deadline_includes_reference_source_checks (test_inspect_monitor_receipt.ExistingReceiptTests.test_absolute_deadline_includes_reference_source_checks) ... ok"
+      }
+    ],
+    "provider": [
+      {
+        "method": "test_prepare_default_reads_existing_metadata_but_never_contacts_storage_or_opens_credentials",
+        "originalOutcomeLines": "2026-12-04T13:45:35.0879007Z test_prepare_default_reads_existing_metadata_but_never_contacts_storage_or_opens_credentials (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_prepare_default_reads_existing_metadata_but_never_contacts_storage_or_opens_credentials) ... ok"
+      },
+      {
+        "method": "test_real_tls_get_current_keys_stops_after_headers_without_waiting_for_advertised_body",
+        "originalOutcomeLines": "2026-12-04T13:45:35.2014829Z test_real_tls_get_current_keys_stops_after_headers_without_waiting_for_advertised_body (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_real_tls_get_current_keys_stops_after_headers_without_waiting_for_advertised_body) ... ok"
+      },
+      {
+        "method": "test_success_denial_and_unknown_statuses_never_accept_privacy_or_restore",
+        "originalOutcomeLines": "2026-12-04T13:45:35.9994636Z test_success_denial_and_unknown_statuses_never_accept_privacy_or_restore (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_success_denial_and_unknown_statuses_never_accept_privacy_or_restore) ... ok"
+      },
+      {
+        "method": "test_redirect_is_observed_once_per_role_and_never_followed",
+        "originalOutcomeLines": "2026-12-04T13:45:35.3148254Z test_redirect_is_observed_once_per_role_and_never_followed (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_redirect_is_observed_once_per_role_and_never_followed) ... ok"
+      },
+      {
+        "method": "test_env_proxy_curlrc_auth_cookie_and_trust_overrides_are_not_inherited",
+        "originalOutcomeLines": "2026-12-04T13:45:35.0625465Z test_env_proxy_curlrc_auth_cookie_and_trust_overrides_are_not_inherited (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_env_proxy_curlrc_auth_cookie_and_trust_overrides_are_not_inherited) ... ok"
+      },
+      {
+        "method": "test_actual_body_bytes_are_never_returned_or_counted_as_download",
+        "originalOutcomeLines": "2026-12-04T13:45:32.3717681Z test_actual_body_bytes_are_never_returned_or_counted_as_download (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_actual_body_bytes_are_never_returned_or_counted_as_download) ... ok"
+      },
+      {
+        "method": "test_untrusted_tls_fails_before_an_http_request_without_raw_error_or_retry",
+        "originalOutcomeLines": "2026-12-04T13:45:37.1381423Z test_untrusted_tls_fails_before_an_http_request_without_raw_error_or_retry (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_untrusted_tls_fails_before_an_http_request_without_raw_error_or_retry) ... ----------------------------------------\n2026-12-04T13:45:37.1562725Z ok"
+      },
+      {
+        "method": "test_duplicate_ambiguous_and_unbounded_headers_are_refused_categorically",
+        "originalOutcomeLines": "2026-12-04T13:45:34.9391301Z test_duplicate_ambiguous_and_unbounded_headers_are_refused_categorically (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_duplicate_ambiguous_and_unbounded_headers_are_refused_categorically) ... ok"
+      },
+      {
+        "method": "test_unstructured_private_correlation_value_is_not_exported",
+        "originalOutcomeLines": "2026-12-04T13:45:37.1165136Z test_unstructured_private_correlation_value_is_not_exported (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_unstructured_private_correlation_value_is_not_exported) ... ok"
+      },
+      {
+        "method": "test_mismatched_current_listing_snapshot_key_or_role_is_refused_before_any_client_call",
+        "originalOutcomeLines": "2026-12-04T13:45:35.0753757Z test_mismatched_current_listing_snapshot_key_or_role_is_refused_before_any_client_call (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_mismatched_current_listing_snapshot_key_or_role_is_refused_before_any_client_call) ... ok"
+      },
+      {
+        "method": "test_missing_native_client_and_unqualified_version_are_preflight_refusals",
+        "originalOutcomeLines": "2026-12-04T13:45:35.0785247Z test_missing_native_client_and_unqualified_version_are_preflight_refusals (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_missing_native_client_and_unqualified_version_are_preflight_refusals) ... ok"
+      },
+      {
+        "method": "test_actual_native_request_timeout_is_bounded_without_a_retry",
+        "originalOutcomeLines": "2026-12-04T13:45:34.4870041Z test_actual_native_request_timeout_is_bounded_without_a_retry (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_actual_native_request_timeout_is_bounded_without_a_retry) ... ok"
+      },
+      {
+        "method": "test_total_deadline_preserves_first_attempt_and_stops_second_role",
+        "originalOutcomeLines": "2026-12-04T13:45:37.0041062Z test_total_deadline_preserves_first_attempt_and_stops_second_role (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_total_deadline_preserves_first_attempt_and_stops_second_role) ... ok"
+      },
+      {
+        "method": "test_endpoint_and_private_input_guards_refuse_before_native_client",
+        "originalOutcomeLines": "2026-12-04T13:45:34.9481217Z test_endpoint_and_private_input_guards_refuse_before_native_client (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_endpoint_and_private_input_guards_refuse_before_native_client) ... ok"
+      },
+      {
+        "method": "test_encoded_authority_and_empty_userinfo_are_not_canonical_endpoints",
+        "originalOutcomeLines": "2026-12-04T13:45:34.9400258Z test_encoded_authority_and_empty_userinfo_are_not_canonical_endpoints (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_encoded_authority_and_empty_userinfo_are_not_canonical_endpoints) ... ok"
+      },
+      {
+        "method": "test_probe_requires_external_approved_config_anchor_and_rejects_mutation_before_requests",
+        "originalOutcomeLines": "2026-12-04T13:45:35.0896161Z test_probe_requires_external_approved_config_anchor_and_rejects_mutation_before_requests (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_probe_requires_external_approved_config_anchor_and_rejects_mutation_before_requests) ... ok"
+      },
+      {
+        "method": "test_selector_construction_failure_kills_and_reaps_actual_owned_child",
+        "originalOutcomeLines": "2026-12-04T13:45:35.3165290Z test_selector_construction_failure_kills_and_reaps_actual_owned_child (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_selector_construction_failure_kills_and_reaps_actual_owned_child) ... ok"
+      },
+      {
+        "method": "test_selector_registration_failure_kills_and_reaps_actual_owned_child",
+        "originalOutcomeLines": "2026-12-04T13:45:35.3180182Z test_selector_registration_failure_kills_and_reaps_actual_owned_child (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_selector_registration_failure_kills_and_reaps_actual_owned_child) ... ok"
+      },
+      {
+        "method": "test_actual_cli_defaults_to_prepare_and_errors_are_categorical",
+        "originalOutcomeLines": "2026-12-04T13:45:32.4586980Z test_actual_cli_defaults_to_prepare_and_errors_are_categorical (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_actual_cli_defaults_to_prepare_and_errors_are_categorical) ... ok"
+      }
+    ],
+    "archiveOwnedElf": [
+      {
+        "method": "test_owned_elf_fd_pin_process_and_private_toc_projection_not_native_archive_proof",
+        "originalOutcomeLines": "2026-12-04T13:45:42.1670137Z test_owned_elf_fd_pin_process_and_private_toc_projection_not_native_archive_proof (test_inspect_native_postgres.NativePostgresInspectionTests.test_owned_elf_fd_pin_process_and_private_toc_projection_not_native_archive_proof) ... ok"
+      },
+      {
+        "method": "test_privacy_refusal_and_failed_or_contradictory_gzip_report_precede_execution",
+        "originalOutcomeLines": "2026-12-04T13:45:42.1795114Z test_privacy_refusal_and_failed_or_contradictory_gzip_report_precede_execution (test_inspect_native_postgres.NativePostgresInspectionTests.test_privacy_refusal_and_failed_or_contradictory_gzip_report_precede_execution) ... ok"
+      },
+      {
+        "method": "test_unknown_reader_bytes_scripts_wrong_profile_and_wrong_version_are_refused",
+        "originalOutcomeLines": "2026-12-04T13:45:42.1910298Z test_unknown_reader_bytes_scripts_wrong_profile_and_wrong_version_are_refused (test_inspect_native_postgres.NativePostgresInspectionTests.test_unknown_reader_bytes_scripts_wrong_profile_and_wrong_version_are_refused) ... ok"
+      },
+      {
+        "method": "test_elf_growth_is_rejected_before_oversized_bytes_are_written",
+        "originalOutcomeLines": "2026-12-04T13:45:42.1234927Z test_elf_growth_is_rejected_before_oversized_bytes_are_written (test_inspect_native_postgres.NativePostgresInspectionTests.test_elf_growth_is_rejected_before_oversized_bytes_are_written) ... ok"
+      },
+      {
+        "method": "test_full_gzip_crc_members_plaintext_limits_and_pg_dump_marker_only_are_refused",
+        "originalOutcomeLines": "2026-12-04T13:45:42.1554474Z test_full_gzip_crc_members_plaintext_limits_and_pg_dump_marker_only_are_refused (test_inspect_native_postgres.NativePostgresInspectionTests.test_full_gzip_crc_members_plaintext_limits_and_pg_dump_marker_only_are_refused) ... ok"
+      },
+      {
+        "method": "test_changed_report_or_object_during_list_and_unsafe_inputs_are_refused",
+        "originalOutcomeLines": "2026-12-04T13:45:42.1115963Z test_changed_report_or_object_during_list_and_unsafe_inputs_are_refused (test_inspect_native_postgres.NativePostgresInspectionTests.test_changed_report_or_object_during_list_and_unsafe_inputs_are_refused) ... ok"
+      },
+      {
+        "method": "test_malformed_duplicate_oversized_or_wrong_version_toc_is_refused_without_names",
+        "originalOutcomeLines": "2026-12-04T13:45:42.1569173Z test_malformed_duplicate_oversized_or_wrong_version_toc_is_refused_without_names (test_inspect_native_postgres.NativePostgresInspectionTests.test_malformed_duplicate_oversized_or_wrong_version_toc_is_refused_without_names) ... ok"
+      },
+      {
+        "method": "test_actual_output_memory_cpu_and_wall_limits_terminate_owned_child_and_leave_no_plain_file",
+        "originalOutcomeLines": "2026-12-04T13:45:42.0897797Z test_actual_output_memory_cpu_and_wall_limits_terminate_owned_child_and_leave_no_plain_file (test_inspect_native_postgres.NativePostgresInspectionTests.test_actual_output_memory_cpu_and_wall_limits_terminate_owned_child_and_leave_no_plain_file) ... ok"
+      },
+      {
+        "method": "test_cli_never_exports_input_paths_reader_stdout_or_errors",
+        "originalOutcomeLines": "2026-12-04T13:45:42.1217527Z test_cli_never_exports_input_paths_reader_stdout_or_errors (test_inspect_native_postgres.NativePostgresInspectionTests.test_cli_never_exports_input_paths_reader_stdout_or_errors) ... ok"
+      },
+      {
+        "method": "test_process_setup_failure_reaps_the_actual_owned_child",
+        "originalOutcomeLines": "2026-12-04T13:45:42.1848314Z test_process_setup_failure_reaps_the_actual_owned_child (test_inspect_native_postgres.NativePostgresInspectionTests.test_process_setup_failure_reaps_the_actual_owned_child) ... ok"
+      }
+    ],
+    "nativeFixtureReporter": [
+      {
+        "method": "test_relative_report_path_preserves_preflight_refusal_without_docker",
+        "originalOutcomeLines": "2026-12-04T13:45:32.1147608Z test_relative_report_path_preserves_preflight_refusal_without_docker (test_ci_native_postgres_inspection.NativeFixtureReportTests.test_relative_report_path_preserves_preflight_refusal_without_docker) ... ok"
+      }
+    ]
+  },
+  "consumerReaderObservedPassed": true,
+  "consumerReaderGroupsPassed": 31,
+  "nodeOriginalObservations": [
+    {
+      "name": "actual Node TLS reader bounds native public endpoints and categorical output",
+      "originalOutcomeLine": "2026-12-04T13:46:55.1159268Z examples/reference-consumer test: \u2714 actual Node TLS reader bounds native public endpoints and categorical output (27994.831801ms)"
+    },
+    {
+      "name": "trusted TLS positive and byte-identical stdin execution perform four public GETs",
+      "originalOutcomeLine": "2026-12-04T13:46:49.9990273Z examples/reference-consumer test:   \u2714 trusted TLS positive and byte-identical stdin execution perform four public GETs (1405.340491ms)"
+    },
+    {
+      "name": "untrusted certificate and disabled verification do not become connectivity success",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0017142Z examples/reference-consumer test:   \u2714 untrusted certificate and disabled verification do not become connectivity success (462.084761ms)"
+    },
+    {
+      "name": "native pre-start trust warnings stay outside the safe JSON report",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0019272Z examples/reference-consumer test:   \u2714 native pre-start trust warnings stay outside the safe JSON report (331.909177ms)"
+    },
+    {
+      "name": "transport code categorization never uses exception messages or invents a DNS cause from timeout",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0021344Z examples/reference-consumer test:   \u2714 transport code categorization never uses exception messages or invents a DNS cause from timeout (4.620936ms)"
+    },
+    {
+      "name": "unsupported runtime guard records observed version without issuing requests",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0023387Z examples/reference-consumer test:   \u2714 unsupported runtime guard records observed version without issuing requests (1.740374ms)"
+    },
+    {
+      "name": "arguments and credential-bearing or ambiguous configuration refuse before any GET",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0025033Z examples/reference-consumer test:   \u2714 arguments and credential-bearing or ambiguous configuration refuse before any GET (609.497661ms)"
+    },
+    {
+      "name": "discovery_redirect",
+      "originalOutcomeLine": "2026-12-04T13:46:49.9991861Z examples/reference-consumer test:   \u2714 discovery_redirect (611.937133ms)"
+    },
+    {
+      "name": "issuer_mismatch",
+      "originalOutcomeLine": "2026-12-04T13:46:49.9992930Z examples/reference-consumer test:   \u2714 issuer_mismatch (523.201001ms)"
+    },
+    {
+      "name": "endpoint_foreign",
+      "originalOutcomeLine": "2026-12-04T13:46:49.9993968Z examples/reference-consumer test:   \u2714 endpoint_foreign (806.118851ms)"
+    },
+    {
+      "name": "endpoint_other_path",
+      "originalOutcomeLine": "2026-12-04T13:46:49.9995627Z examples/reference-consumer test:   \u2714 endpoint_other_path (403.392512ms)"
+    },
+    {
+      "name": "unsupported_metadata",
+      "originalOutcomeLine": "2026-12-04T13:46:49.9996761Z examples/reference-consumer test:   \u2714 unsupported_metadata (639.790831ms)"
+    },
+    {
+      "name": "discovery_malformed",
+      "originalOutcomeLine": "2026-12-04T13:46:49.9998043Z examples/reference-consumer test:   \u2714 discovery_malformed (758.407021ms)"
+    },
+    {
+      "name": "discovery_oversized",
+      "originalOutcomeLine": "2026-12-04T13:46:49.9999180Z examples/reference-consumer test:   \u2714 discovery_oversized (1020.818085ms)"
+    },
+    {
+      "name": "discovery_http",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0000246Z examples/reference-consumer test:   \u2714 discovery_http (692.37825ms)"
+    },
+    {
+      "name": "discovery_transport",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0001349Z examples/reference-consumer test:   \u2714 discovery_transport (703.410996ms)"
+    },
+    {
+      "name": "discovery_truncated",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0002753Z examples/reference-consumer test:   \u2714 discovery_truncated (756.247224ms)"
+    },
+    {
+      "name": "jwks_redirect",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0003873Z examples/reference-consumer test:   \u2714 jwks_redirect (913.236195ms)"
+    },
+    {
+      "name": "jwks_malformed",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0004874Z examples/reference-consumer test:   \u2714 jwks_malformed (686.941925ms)"
+    },
+    {
+      "name": "jwks_oversized",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0005876Z examples/reference-consumer test:   \u2714 jwks_oversized (517.863143ms)"
+    },
+    {
+      "name": "jwks_empty",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0006900Z examples/reference-consumer test:   \u2714 jwks_empty (534.868632ms)"
+    },
+    {
+      "name": "jwks_duplicate",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0008127Z examples/reference-consumer test:   \u2714 jwks_duplicate (252.274083ms)"
+    },
+    {
+      "name": "jwks_private",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0009136Z examples/reference-consumer test:   \u2714 jwks_private (831.039555ms)"
+    },
+    {
+      "name": "jwks_invalid",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0010123Z examples/reference-consumer test:   \u2714 jwks_invalid (652.147135ms)"
+    },
+    {
+      "name": "jwks_unsupported",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0011176Z examples/reference-consumer test:   \u2714 jwks_unsupported (516.359791ms)"
+    },
+    {
+      "name": "health_shape",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0012215Z examples/reference-consumer test:   \u2714 health_shape (608.713013ms)"
+    },
+    {
+      "name": "health_version_missing",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0013317Z examples/reference-consumer test:   \u2714 health_version_missing (422.421108ms)"
+    },
+    {
+      "name": "health_oversized",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0014415Z examples/reference-consumer test:   \u2714 health_oversized (597.24489ms)"
+    },
+    {
+      "name": "version_mismatch",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0015468Z examples/reference-consumer test:   \u2714 version_mismatch (667.363216ms)"
+    },
+    {
+      "name": "discovery_slow_headers",
+      "originalOutcomeLine": "2026-12-04T13:46:50.0026710Z examples/reference-consumer test:   \u2714 discovery_slow_headers (5243.779923ms)"
+    },
+    {
+      "name": "discovery_slow_body",
+      "originalOutcomeLine": "2026-12-04T13:46:55.1156586Z examples/reference-consumer test:   \u2714 discovery_slow_body (5115.045029ms)"
+    }
+  ],
+  "observedNodeVersion": "24.22.3",
+  "originalNodeVersionLine": "2026-12-04T13:45:16.3896636Z node: v24.22.3",
+  "hostInstallationAccepted": false,
+  "databaseRestored": false,
+  "recoverabilityAccepted": false,
+  "productionReady": false,
+  "liveChanges": false
+}

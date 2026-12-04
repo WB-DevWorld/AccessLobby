@@ -951,8 +951,31 @@ jobs:
                and all(round19_current[key] is False for key in ("installationSelected", "hostChanged", "mailSent",
                    "providerChanged", "wordpressEstateChanged", "physicalDeviceAccepted", "operationsReady",
                    "productionReady", "productionPromoted", "engineCompatibilityAccepted", "iamImageSelected")))
-          round20_guard = runpy.run_path("docs/qa/round20-2026-12-04/continuation-reader.py")
-          round20 = round20_guard["verify"](Path.cwd(), tasks, verdict, clock)
+          # R20's reader and its current-at-the-time inputs remain immutable.
+          # R21 advances owner-confirmed delivery/acknowledgement separately.
+          import tempfile
+          ROUND20_CHECKPOINT = "83db6cb82f00baf666ca834c583e672cde8195be"
+          need(git("rev-parse", ROUND20_CHECKPOINT + "^{tree}") == "a39675d2fcde7a96186648af5d4383de00aba34a")
+          with tempfile.TemporaryDirectory(prefix="accesslobby-round20-history-") as owned:
+              historical = Path(owned) / "checkout"
+              try:
+                  subprocess.run(["git", "worktree", "add", "--detach", str(historical), ROUND20_CHECKPOINT],
+                      check=True, capture_output=True, timeout=30)
+                  old_tasks = parse((historical / "docs/production-readiness/task-ledger.json").read_bytes())
+                  old_verdict = parse((historical / "docs/production-readiness/readiness-verdict.json").read_bytes())
+                  old_clock = parse((historical / "docs/production-readiness/active-work.json").read_bytes())
+                  round20_guard = runpy.run_path(str(historical / "docs/qa/round20-2026-12-04/continuation-reader.py"))
+                  round20 = round20_guard["verify"](historical, old_tasks, old_verdict, old_clock)
+              finally:
+                  registered = subprocess.check_output(["git", "worktree", "list", "--porcelain", "-z"], timeout=30)
+                  owned_entry = b"worktree " + str(historical).encode()
+                  if owned_entry in registered.split(bytes([0])):
+                      # Double force handles only this invocation's own partial
+                      # initialization lock; never prune another registration.
+                      subprocess.run(["git", "worktree", "remove", "--force", "--force", str(historical)],
+                          check=True, capture_output=True, timeout=30)
+          round21_guard = runpy.run_path("docs/qa/round21-2026-12-04/continuation-reader.py")
+          round21 = round21_guard["verify"](Path.cwd(), tasks, verdict, clock)
           ids = {item["interval_id"] for item in clock["workers"]}
           need(sum(item["interval_id"] == "cursor-round19-provider-object-read-20261203-1607" for item in clock["workers"]) == 1)
           need(sum(item["interval_id"] == operator_return["observedInterval"]["intervalId"] for item in clock["workers"]) == 1
@@ -982,8 +1005,11 @@ jobs:
               "round19QualifiedMainCheck":round19_main,
               "round19PublishedPacketCheck":round19_published,
               "round19ObjectReadAndNoSubmissionScopePreserved":True,
-              "round20CurrentContinuationCheck":round20,
+              "round20HistoricalCheckpointCheck":round20,
+              "round20HistoricalCheckpointSource":ROUND20_CHECKPOINT,
               "round20AttributedMonitorSmtpAcceptedNoResend":True,
+              "round21CurrentContinuationCheck":round21,
+              "round21OwnerConfirmedInboxAndReceiptAcknowledgement":True,
               "round16PublishedArtifactsQualified":True,"round16InstallationSelected":False,
               "round16QualifiedContradictionsRefused":qualified_packet["newContradictionsRefused"],
               "totalContradictionsRefused":len(negative_cases) + len(image_negative_cases) + len(round13_image_negative_cases) + len(round13_archive_negative_cases) + 1 + len(round16_negative_cases) + protected_readback["newContradictionsRefused"] + qualified_packet["newContradictionsRefused"] + round17["contradictionsRefused"] + round17_acceptance["contradictionsRefused"],

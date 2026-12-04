@@ -1,0 +1,26 @@
+{
+  "contract": "accesslobby.round21-external-scan-action-observation.v1",
+  "recordedAt": "2026-12-04T14:23:46Z",
+  "sourceHead": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+  "checkRunId": 145088539173,
+  "incidentId": 42705856,
+  "findingSource": "17ad45d2929a9a0e36112c667384152def893fd4",
+  "path": "infra/operations/ci_native_postgres_inspection.py",
+  "findingIsRealCredential": false,
+  "reviewReason": "Public disposable CI username paired with psql --no-password, no password supplied.",
+  "action": "Skip: false positive",
+  "requestAcceptedToastObserved": true,
+  "resultConclusionAtLastRead": "skipped",
+  "skipConclusionObserved": true,
+  "repeatActionRequested": false,
+  "page": "https://github.com/WB-DevWorld/AccessLobby/pull/128/checks?check_run_id=145088539173",
+  "authChangesMade": false,
+  "securityChecksDisabled": false,
+  "requestObservationRetained": {
+    "recordedAt": "2026-12-04T14:07:44Z",
+    "resultConclusionAtLastRead": "failure",
+    "skipConclusionObserved": false
+  },
+  "resultHeadingObserved": "You tagged this GitGuardian alert as a false positive",
+  "observationRoute": "existing signed-in GitHub check page via browser; connector has no check classification action"
+}

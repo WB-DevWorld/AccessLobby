@@ -1,0 +1,53 @@
+{
+  "contract": "accesslobby.round21-root-source-proof-replay.v1",
+  "phase": "main",
+  "readerSha256": "e157ef7a56b8d6b8b91b9afda73cb076301251a3fee65df026e89d3a0ed12ba7",
+  "savedProofMatched": true,
+  "result": {
+    "contract": "accesslobby.round21-tool-source-qualification.v1",
+    "passed": true,
+    "phase": "main",
+    "source": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+    "tree": "3372eff6fd33beebc83d6ec75903ddf1e023bd59",
+    "base": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "actualNativeSource": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+    "applicableJobsPassed": 5,
+    "nativeArtifactId": 15852620139,
+    "nativeArchiveSha256": "1a81610656d647aca993b07af7ab3b55cd8e085e7a2b14f39ca3f22833ccbb2a",
+    "nativeOriginalReportSha256": "a036160725dc39e8ce6edf89623ba0f65c324bdb78753e7c6bacb2fd634ab463",
+    "toolSourceSha256": {
+      "examples/reference-consumer/inspect-runtime.mjs": "c4d277e45b71602629d1e1010ac3e992a13dc020308286402403846b7b792f22",
+      "infra/operations/diagnose_provider_anonymous.py": "eb3c88c41a56b647d9a96908cfcefd0008e5ecb7cf4bccf8fa9deff0dada0ded",
+      "infra/operations/inspect_monitor_receipt.py": "12360f65bde168ef90786fab70a44d2aeb3d1de095a7a4c7f4bf0ce1a42ada4e",
+      "infra/operations/inspect_native_postgres.py": "a465178617131349c658dcf011df582931a2efdd3fc618b44c6faf50091a43c8"
+    },
+    "nativeProductionRunnerExercised": true,
+    "eightNativeCasesIndependentlyChecked": true,
+    "retainedRound20ApplicationBytesVerified": true,
+    "newPublishedImagesQualified": false,
+    "scope": "standalone_operator_tool_source_and_owned_ci_only",
+    "headQualified": false,
+    "mainQualified": true,
+    "allNativeArchivesIndependentlyAccepted": false,
+    "privateOperatorSixFreshlyQualified": false,
+    "wordpressFreshlyQualified": false,
+    "hostInstallationAccepted": false,
+    "providerCaptureTrustEstablished": false,
+    "databaseRestored": false,
+    "recoverabilityAccepted": false,
+    "productionReady": false,
+    "liveChanges": false,
+    "evidenceSha256": {
+      "source-binding.json": "f5e1eefb379eb95fe2382cc5f1662f1c4de0218596e54b5e03385106753ee16f",
+      "runs.json": "8520a0b63f4fcec8ab0e3c18c3c7da174a7e16dd85c8e7a206ced36ae68e5de9",
+      "run-query-receipt.json": "7937ac7cefa751f9054218fc2c3d37865db2c72a490fde881bb422c4f43456b9",
+      "ci-jobs.json": "347cf93bb17cc810e72cddd772cfa24f7a5eefad0472ae45887c484066116555",
+      "theme-jobs.json": "ae75999bb9c263d9c50a646410988c2ebdfdf746860bc5fcd4923561a3681255",
+      "job-log-source-receipt.json": "dda40bd893d40d932762efc18cfee06924ade2b0dfdc926fc8f476a8285798c9",
+      "native-artifact-metadata.json": "fa797174f11b1bb23c11ce3ae3082d75cecdd9216ba5b09a62137e6cc39cd827",
+      "archives/native-postgres-inspection.zip": "1a81610656d647aca993b07af7ab3b55cd8e085e7a2b14f39ca3f22833ccbb2a",
+      "originals/native-postgres-inspection-report.json": "a036160725dc39e8ce6edf89623ba0f65c324bdb78753e7c6bacb2fd634ab463",
+      "verify-log-receipt.json": "7e457e09e54452665a0a30377066a4256d85b25655b9a22e10384402b1dc5905"
+    }
+  }
+}

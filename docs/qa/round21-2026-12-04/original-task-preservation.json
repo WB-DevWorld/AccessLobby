@@ -1,0 +1,16 @@
+{
+  "contract": "accesslobby.round21-original-task-definition-preservation.v1",
+  "baselineEvidence": "83db6cb82f00baf666ca834c583e672cde8195be",
+  "originalTasks": 60,
+  "fields": [
+    "id",
+    "title",
+    "required_action",
+    "acceptance",
+    "lead_lane",
+    "owner",
+    "dependency"
+  ],
+  "allPresenceAndValuesPreserved": true,
+  "syntheticReviewClockImported": false
+}
