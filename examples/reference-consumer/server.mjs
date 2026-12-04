@@ -190,7 +190,7 @@ function createConsumerSession(person, localUserId) {
   return id;
 }
 
-async function handle(request, response) {
+async function handle(request, response, trace) {
   const path = new URL(request.url, origin);
   if (request.method === 'GET' && path.pathname === '/health/live') {
     return sendHealth(response, 200, 'ok');
@@ -288,7 +288,9 @@ async function handle(request, response) {
     const finishAttempt = () => { attempt.closed = true; callbackAttempts.delete(attempt); };
     response.once('finish', finishAttempt);
     response.once('close', finishAttempt);
+    trace.callbackStage = 'discovery';
     const doc = await discover();
+    trace.callbackStage = 'token_exchange';
     const body = new URLSearchParams({ grant_type: 'authorization_code', client_id: clientId, redirect_uri: callback,
       code: path.searchParams.get('code'), code_verifier: pendingFlow.verifier });
     const tokenResponse = await fetch(doc.token_endpoint, { method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(5000) });
@@ -296,6 +298,7 @@ async function handle(request, response) {
     if (!tokenResponse.ok) throw new Error('Token exchange rejected');
     const tokens = await tokenResponse.json();
     if (!tokens.id_token || !tokens.access_token) throw new Error('Missing tokens');
+    trace.callbackStage = 'id_token_validation';
     const jwks = createRemoteJWKSet(new URL(doc.jwks_uri));
     const { payload: identity } = await jwtVerify(tokens.id_token, jwks,
       { issuer, audience: clientId, algorithms: ['RS256'], clockTolerance: 5, requiredClaims: ['sub', 'exp', 'iat', 'nonce'] });
@@ -310,6 +313,7 @@ async function handle(request, response) {
         identity.auth_time < pendingFlow.startedAt - 5 || identity.auth_time > Math.floor(Date.now() / 1000) + 5)) {
       throw new Error('Fresh authentication required');
     }
+    trace.callbackStage = 'access_token_validation';
     const { payload: access } = await jwtVerify(tokens.access_token, jwks,
       { issuer, audience: 'accesslobby-api', algorithms: ['RS256'], clockTolerance: 5 });
     if (access.azp !== clientId || access.sub !== identity.sub ||
@@ -319,7 +323,9 @@ async function handle(request, response) {
     // Receipt issuance also enforces admission. Check it explicitly first so
     // an authenticated person without entry sees the access-needed response.
     // Keep the check below too: entry may end while identity/receipt work runs.
+    trace.callbackStage = 'entry_preflight';
     if (!await checkAppEntry(response, { accessToken: tokens.access_token })) return;
+    trace.callbackStage = 'identity_resolution';
     const requestedAt = Date.now();
     const personResponse = await fetch(`${api}/v1/me`, {
       redirect: 'error',
@@ -330,6 +336,7 @@ async function handle(request, response) {
     if (result.contract !== 'accesslobby.identity.v0.1' || !result.person?.id || result.person.status !== 'active') {
       throw new Error('Identity response rejected');
     }
+    trace.callbackStage = 'receipt_validation';
     const peerSession = negotiatePeerSession(result, access.exp, requestedAt);
     if (peerSession && (typeof access.sid !== 'string' || !access.sid || access.sid !== identity.sid)) {
       throw new Error('Receipt token session rejected');
@@ -346,13 +353,16 @@ async function handle(request, response) {
       accessToken: tokens.access_token,
       ...(peerSession ? { peerSession } : {}),
     };
+    trace.callbackStage = 'entry_completion';
     if (!await checkAppEntry(response, authenticated)) return;
+    trace.callbackStage = 'authentication_completion';
     if (!Number.isFinite(authenticated.expires) || authenticated.expires <= Date.now()) throw new Error('Authentication expired');
     if (attempt.closed) return;
     if (attempt.cancelled || attempt.logouts.some(logout => matchesLogout(authenticated, logout))) {
       return sendPage(response, 401, { title: 'Sign-in session ended', message: 'Sign in again to continue using this app.',
         content: '<div class="actions"><a class="button button-primary" href="/login">Sign in</a><a class="button" href="/">Return home</a></div>' });
     }
+    trace.callbackStage = 'local_mapping';
     let localUserId;
     if (pendingFlow.intent === 'link') {
       const stillLegacy = legacySessions.get(jar[legacyName]);
@@ -660,9 +670,13 @@ async function handle(request, response) {
 
 http.createServer((request, response) => {
   const requestId = traceRequest(request, response);
-  return handle(request, response).catch(error => {
+  // This object is private to the request. Only fixed source stages enter it;
+  // upstream errors, URLs, callback fields and credentials never become labels.
+  const trace = {};
+  return handle(request, response, trace).catch(error => {
     // Keep logged errors categorical; callback query strings can contain OIDC codes.
-    console.error(JSON.stringify({ event: 'consumer.failure', requestId, kind: error instanceof Error ? error.name : 'Error' }));
+    console.error(JSON.stringify({ event: 'consumer.failure', requestId, kind: error instanceof Error ? error.name : 'Error',
+      ...(trace.callbackStage ? { callbackStage: trace.callbackStage } : {}) }));
     if (response.headersSent) return response.destroy();
     sendPage(response, 502, {
       title: 'The sign-in service is temporarily unavailable',

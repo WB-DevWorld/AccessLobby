@@ -40,3 +40,15 @@ Token exchange, identity resolution, app admission, membership reads and the sha
 Run `pnpm --filter @accesslobby/reference-consumer test` for deterministic clock/concurrency cases and HTTP callback, timeout, grace, expiry and existing authorization/logout regressions. The HTTP unit fixture uses its own disposable signed OIDC/API server and shorter valid advertised bounds; it does not establish live IAM, current API/database or staging acceptance. Those require the separate joined integration and operator qualification.
 
 Explicit existing-account linking binds the exact older-app session captured when Connect is submitted. Its Code+PKCE request uses `prompt=login` and `max_age=0`; the signed ID-token `auth_time` must be within that linking flow, allowing the existing five-second clock tolerance. A replacement older-app session cannot finish the original link. Ordinary linked sign-in retains SSO without this linking-only fresh-authentication requirement. Present signed ID/access issue times cannot be more than five seconds in the future; older access-token profiles without `iat` remain compatible where the API permits them.
+
+An uncaught callback failure keeps its existing generic browser response and safe request ID.
+The server's `consumer.failure` record additionally identifies a fixed callback
+stage (discovery, token exchange, ID/access-token validation, entry checks,
+identity resolution, receipt validation, authentication completion or local
+mapping). Handled entry403/503 refusals retain their ordinary request/status
+records and do not emit this failure event. Correlate that record with `consumer.request` and the response's
+`x-request-id` before diagnosing an application-generated 502. A proxy-generated
+502 may never reach this process. Labels contain no endpoint, callback field,
+identity, token, response body or exception message. Existing historical failures
+without these records remain undiagnosed; this source change does not explain
+the deployed callback or authorize a new login or code replay.
