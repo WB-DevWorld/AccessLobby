@@ -279,11 +279,12 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         self.assertTrue(json.loads(result.stdout)['receiptAccepted'])
 
     def test_original_sending_module_bytes_are_verified_without_importing_it(self):
-        self.assertNotIn('monitor', sys.modules)
+        absent = object()
+        before = sys.modules.get('monitor', absent)
         with patch.object(reader, 'ORIGINAL_TOOLS', {**reader.ORIGINAL_TOOLS, 'infra/operations/monitor.py': '0' * 64}):
             with self.assertRaisesRegex(reader.InspectionError, '^original_tool_bytes_mismatch$'):
                 reader.inspect(str(self.handoff))
-        self.assertNotIn('monitor', sys.modules)
+        self.assertIs(sys.modules.get('monitor', absent), before)
 
     def test_changed_sibling_core_cannot_execute_before_its_hash_is_checked(self):
         tools = self.root / 'changed-tools'

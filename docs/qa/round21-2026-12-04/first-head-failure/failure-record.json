@@ -1,0 +1,50 @@
+{
+  "contract": "accesslobby.round21-first-head-failure.v1",
+  "source": "17ad45d2929a9a0e36112c667384152def893fd4",
+  "tree": "94a9c1957df2489247db8f0a5c788b6330f5757e",
+  "syntheticCommit": "01a757255f811f09d75143b951bd1de8f598ba87",
+  "base": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+  "ciRunId": 47343487947,
+  "nativeJobId": 145077059746,
+  "verifyJobId": 145077059726,
+  "nativeArtifactAvailable": false,
+  "nativeArtifactFilteredListing": [],
+  "nativeFailureObserved": "report_emission_protected_path_required",
+  "nativeOriginalReportAvailable": false,
+  "underlyingNativeFixtureResult": "UNOBSERVABLE",
+  "nativeParserFailureEstablished": false,
+  "verifyFailureObserved": "monitor_test_assumes_global_sender_module_absence_during_full_discovery",
+  "failedTest": "test_original_sending_module_bytes_are_verified_without_importing_it",
+  "fullOperationsGroupsRun": 208,
+  "fullOperationsFailures": 1,
+  "readerImportOfSendingModuleEstablished": false,
+  "rerunRequested": false,
+  "sourceChangedByQualifier": false,
+  "headQualified": false,
+  "mainQualified": false,
+  "hostInstallationAccepted": false,
+  "databaseRestored": false,
+  "recoverabilityAccepted": false,
+  "productionReady": false,
+  "liveChanges": false,
+  "decodedLogReceipts": {
+    "native-job-decoded.log": {
+      "bytes": 45628,
+      "sha256": "a6053812caed996c9373d258213705630843778325653a4d5c56e5b6cba41004",
+      "custody": "private_runtime_decoded_utf8_original_not_committed"
+    },
+    "verify-job-decoded.log": {
+      "bytes": 155691,
+      "sha256": "cc28dbcf76541719e4f66c7415cd26e746ea9889daa19ecd565709f5e45ebf6f",
+      "custody": "private_runtime_decoded_utf8_original_not_committed"
+    }
+  },
+  "evidenceSha256": {
+    "pr-metadata.json": "604c9a38c54b73b61ccb36ada13c335f5ac0f5cf8b377515b7a2364893a28572",
+    "pr-commit-object.txt": "ab1f0f55a7556a98a6d78e592ab6b73d63c4b4f8da37219629a66733ac5b38b0",
+    "runs-initial.json": "f0540642ff9c12e84f19a690ea3781626bfad0c869e05a839d981558c81e05fe",
+    "ci-jobs-initial.json": "48abc85164edef48b21c9488098f750b9311f87a618b7417a7032383f830e6f6",
+    "theme-jobs-initial.json": "7dc4213df02278bc6eecf7f6991c9620a63f11bbf592620261e52c727522d5e8",
+    "native-artifact-metadata-initial.json": "fb09a9699b26ad536855bb4263ff01baa31a107d9af48b348e96cb4a9eb2b8d9"
+  }
+}

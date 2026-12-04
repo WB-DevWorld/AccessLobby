@@ -66,6 +66,15 @@
       "pass": 31,
       "fail": 0,
       "file": "examples/reference-consumer/inspect-runtime.mjs"
+    },
+    "monitorWithExistingSenderAlreadyLoaded": {
+      "pass": 19,
+      "fail": 0
+    },
+    "fixturePreflightReportRetention": {
+      "pass": 1,
+      "fail": 0,
+      "nativeExecution": false
     }
   },
   "independentReview": {
@@ -90,5 +99,12 @@
   "ownerForwardedInboxArrivalAndReceiptAcknowledgement": true,
   "mailboxIndependentlyAccessed": false,
   "monitorResendAllowed": false,
-  "privateInputsCommitted": false
+  "privateInputsCommitted": false,
+  "firstHostedHeadFailed": true,
+  "firstHostedHead": "17ad45d2929a9a0e36112c667384152def893fd4",
+  "originalNativeResultUnobservableBecauseReportEmissionFailed": true,
+  "firstHostedCorrections": [
+    "Normalize fixture report output to absolute before protected atomic emission",
+    "Keep monitor hash-refusal test independent of other modules already loaded by full test discovery"
+  ]
 }

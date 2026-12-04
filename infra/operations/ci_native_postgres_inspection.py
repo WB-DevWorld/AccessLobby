@@ -56,6 +56,7 @@ def main(argv=None):
     parser.add_argument('--container', required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args(argv)
+    args.output = args.output.absolute()
     args.output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if args.output.exists() or args.output.is_symlink():
         raise OpsError('new_owned_report_required')

@@ -31,3 +31,12 @@ remains opaque. No resend/reset/new event or further mail authority is created.
 Canonical evidence owns exact source/head/main qualification and tool inventory.
 This record selects no host tool, IAM transition, image, provider request,
 restore target or production rollout. Production remains **NO_GO**.
+
+The [first hosted head](first-head-failure/failure-record.json) failed two
+integration boundaries. The native fixture tried to emit its report at a
+relative protected path, so its underlying native result was unobservable and
+no native artifact existed. The monitor hash-refusal test assumed no earlier
+suite had loaded the sender. Corrected output normalization and module-identity
+assertions retain actual isolated no-import guards. A real same-input before/after
+refusal control now retains the report; the19 monitor cases also pass with the
+sender preloaded. These corrections require a fresh head, not an unchanged retry.
