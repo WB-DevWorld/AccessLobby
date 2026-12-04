@@ -1,0 +1,40 @@
+{
+  "contract": "accesslobby.round22-independent-historical-adapter-review.v1",
+  "passed": true,
+  "workflowSha256": "b497308aaa24a90d9f3b758e2dad002f5735df06d17d3b9f7f8f4e0670697a51",
+  "historicalCommit": "8de68f9003fd9a71e85f72909d0e2688f3362914",
+  "historicalTree": "f1b1f2858ccd66239e579ccfa63ea0921fec4577",
+  "priorPredicatePrefixByteUnchanged": true,
+  "prior267ControlDefinitionsUnchanged": true,
+  "sevenTaskDefinitionFieldsOwnerAndDependencyChecksUnchanged": true,
+  "oldAcceptanceSuiteReplayed": false,
+  "nativeFixturesReplayed": false,
+  "cases": [
+    {
+      "mode": "normal",
+      "historicalContextVerified": true,
+      "ownedRegistrationsRetained": 0,
+      "removeOnlyOwnedTarget": true
+    },
+    {
+      "mode": "reader_failure",
+      "historicalContextVerified": true,
+      "ownedRegistrationsRetained": 0,
+      "removeOnlyOwnedTarget": true
+    },
+    {
+      "mode": "partial_add",
+      "historicalContextVerified": false,
+      "ownedRegistrationsRetained": 0,
+      "removeOnlyOwnedTarget": true
+    }
+  ],
+  "historicalReaderSha256": "9840ecc2fabaa426039600bcc07721cb1895e3fdd7469f6b6709badf3803a003",
+  "sharedFilesEdited": false,
+  "productionReady": false,
+  "activeInterval": {
+    "start": "2026-12-04T20:07:18Z",
+    "end": "2026-12-04T20:08:35Z",
+    "seconds": 77
+  }
+}

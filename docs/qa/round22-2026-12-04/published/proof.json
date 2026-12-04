@@ -1,0 +1,112 @@
+{
+  "contract": "accesslobby.round22-web-publication-qualification.v1",
+  "passed": true,
+  "status": "WEB_ARTIFACT_QUALIFIED_INSTALLATION_UNSELECTED",
+  "source": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+  "tree": "2eef6fd5928d4f2847bd7a3bfbf4fa8444a6a805",
+  "base": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "mainSourceQualified": true,
+  "webArtifactQualified": true,
+  "sourceAndWebArtifactQualified": true,
+  "newWebPublishedReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:830e79e43439be7c5dedc883faf956bbabcb287475e709e77bc05659fb6036c7",
+  "webImageIdentity": {
+    "imageId": "sha256:b52e75a772c93351aa3f80187a293a85b73caaa8b53a24e95785494dde0bb386",
+    "imageIdModel": "containerd-manifest-digest",
+    "localOwnedAlias": "accesslobby-web:ci",
+    "manifest": {
+      "attestationDescriptors": 1,
+      "configDigest": "sha256:63822ee9094afc7b51c966e0510dcd8493d5b44add16b33713e82003d3e997cf",
+      "kind": "single-runtime-platform-index",
+      "platform": "linux/amd64",
+      "platformManifestDigest": "sha256:b52e75a772c93351aa3f80187a293a85b73caaa8b53a24e95785494dde0bb386"
+    },
+    "publishedReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:830e79e43439be7c5dedc883faf956bbabcb287475e709e77bc05659fb6036c7",
+    "role": "web",
+    "runtimeReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:b52e75a772c93351aa3f80187a293a85b73caaa8b53a24e95785494dde0bb386"
+  },
+  "allFiveAuditRecordsAndGraphsVerified": true,
+  "freshDatabaseAtLocalAndPublishedAuditCompletion": true,
+  "sevenInspectionControlsVerified": true,
+  "inspectionOwnedCleanupPassed": true,
+  "originalPublicationContextArchivesVerified": 4,
+  "artifactIds": {
+    "published-audit": 15893269214,
+    "inspection": 15893598518,
+    "local-audit": 15892142783,
+    "iam-manifest": 15892496808
+  },
+  "auditSummaries": [
+    {
+      "completedAt": "2026-12-04T21:48:10.414797+00:00",
+      "webLowerFindings": {
+        "MEDIUM": 1
+      },
+      "databases": {
+        "JavaDB": {
+          "downloadedAt": "2026-12-04T21:47:29.834301+00:00",
+          "nextUpdate": "2026-12-07T01:00:32.428471+00:00",
+          "schema": 1,
+          "sha256": "edcee0a5ddc6a69f398a22a9fc90efa461ddb43644dc60bad5dd7ee92d05db38",
+          "updatedAt": "2026-12-04T01:00:32.428471+00:00"
+        },
+        "VulnerabilityDB": {
+          "downloadedAt": "2026-12-04T21:47:10.980053+00:00",
+          "nextUpdate": "2026-12-05T19:09:31.056177+00:00",
+          "schema": 2,
+          "sha256": "22eb8b9ccfd266414493345251b2eb6d3fe91dbd7b52e1341e9f92fb4539da98",
+          "updatedAt": "2026-12-04T19:09:31.056177+00:00"
+        }
+      }
+    },
+    {
+      "completedAt": "2026-12-04T21:39:56.895041+00:00",
+      "webLowerFindings": {
+        "MEDIUM": 1
+      },
+      "databases": {
+        "JavaDB": {
+          "downloadedAt": "2026-12-04T21:39:17.835249+00:00",
+          "nextUpdate": "2026-12-07T01:00:32.428471+00:00",
+          "schema": 1,
+          "sha256": "edcee0a5ddc6a69f398a22a9fc90efa461ddb43644dc60bad5dd7ee92d05db38",
+          "updatedAt": "2026-12-04T01:00:32.428471+00:00"
+        },
+        "VulnerabilityDB": {
+          "downloadedAt": "2026-12-04T21:39:00.149405+00:00",
+          "nextUpdate": "2026-12-05T19:09:31.056177+00:00",
+          "schema": 2,
+          "sha256": "22eb8b9ccfd266414493345251b2eb6d3fe91dbd7b52e1341e9f92fb4539da98",
+          "updatedAt": "2026-12-04T19:09:31.056177+00:00"
+        }
+      }
+    }
+  ],
+  "newIamEngineBuildQualified": false,
+  "newNativeArchivesQualified": false,
+  "otherNewApplicationImagesSelected": false,
+  "applicationReleaseSelected": false,
+  "mixedDeploymentCompatibilityAccepted": false,
+  "liveApi8fCompatibilityAccepted": false,
+  "operatorToolInstallationSelected": false,
+  "iamImageSelected": false,
+  "hostInstallationAccepted": false,
+  "databaseRestored": false,
+  "productionReady": false,
+  "liveChanges": false,
+  "scope": "new_web_source_and_immutable_artifact_only_other_images_unselected_audit_context",
+  "evidenceSha256": {
+    "publication-binding.json": "42bbc20ff27ccc1be23081643726ae4c8d40b31e23b3df8b94a2faa276f6bd63",
+    "source/verify_source.py": "a935a9b42661eec3c247296b07f66808dcfa3267e2c1b6b195cb512555e599ce",
+    "source/proof.json": "1aeac06438106b919d094af6ab18e9c7c7c00459d71d80f0af206a4260995a8d",
+    "publisher-metadata.json": "75609ec6d3e5276f6d98dedf3541a693e05e19c21d76b875f56221ee24765830",
+    "publisher-query-receipt.json": "b01d90dbc10c354e593c1f7f4c31e21f1bb5e0d6777457d83c00150132c11fac",
+    "archives/published-audit.zip": "72c5995a85f1d2e1d7b9889dd066068c41fe53e03c0d7c85b6a7e4b729b63f1e",
+    "originals/published-audit.json": "7109acd5523f749959ac078b9cff6e988615661559351c3478ab19bf8a642cf5",
+    "archives/inspection.zip": "16088e536274f3a1e8d1572df5a55b4e993f8de8062afba3380ce2a6f6311f91",
+    "originals/inspection.json": "933a18374373f3232f4b9ec5c7bce3692405c3f2d0873de5dccebd93f5d3135a",
+    "archives/local-audit.zip": "80afb903389e5621fbe8f10154139a136477503d7b613d141bc492da0175fab9",
+    "originals/local-audit.json": "d120f87f826526c4f2fe9cb178b30b28fb10a8a639aa014c57ec584dfdf44278",
+    "archives/iam-manifest.zip": "7eff7119cdb198e52f776fb4699c755199310f608c704a339735b90f89b87511",
+    "originals/iam-manifest.json": "f8076277e6500f9830a3317a309fb53198316bd47e805ff0cb079c76207612d0"
+  }
+}

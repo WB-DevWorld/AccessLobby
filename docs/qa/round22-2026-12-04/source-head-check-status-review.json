@@ -1,0 +1,13 @@
+{
+  "contract": "accesslobby.round22-source-head-check-status-review.v1",
+  "source": "204f84e38ba637f6d16d0c2d76fb068413ac207a",
+  "allSixCurrentChecksSuccessful": true,
+  "firstPartyApplicableJobCount": 5,
+  "thirdPartyGitGuardian": {
+    "id": 145354299745,
+    "conclusion": "success",
+    "reportedNoSecretsDetected": true
+  },
+  "originalDecodedApiJsonSha256": "4915d92a7aab0c7687f3ae98992ec6e1943f26996a2efeba31cd913b3824f9df",
+  "productionReady": false
+}

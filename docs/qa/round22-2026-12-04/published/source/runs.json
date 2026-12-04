@@ -1,0 +1,24 @@
+{
+  "workflow_runs": [
+    {
+      "id": 47426888528,
+      "name": "Keycloak theme",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 321,
+      "jobs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47426888528/jobs",
+      "logs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47426888528/logs",
+      "workflow_id": 369414555
+    },
+    {
+      "id": 47426888461,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 393,
+      "jobs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47426888461/jobs",
+      "logs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47426888461/logs",
+      "workflow_id": 366132306
+    }
+  ]
+}

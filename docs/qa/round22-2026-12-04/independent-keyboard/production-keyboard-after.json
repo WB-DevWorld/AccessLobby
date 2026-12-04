@@ -1,0 +1,88 @@
+{
+  "contract": "accesslobby.production-keyboard-contrast.v1",
+  "phase": "after",
+  "source": "67dff00fa0988c927989698d1236deef3c38ebb0",
+  "tree": "2f428a41aa5b1a791056119af5401fa80c50ed73",
+  "scope": "actual_default_Next16.4.6_Turbopack_build_standalone_public_home_real_Chromium_Tab_four_themes_owned_loopback",
+  "browser": "158.0.8127.0",
+  "node": "v24.22.3",
+  "defaultNextProductionBuild": true,
+  "syntheticIdentityApiUsed": false,
+  "realIamUsed": false,
+  "lockSha256": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff",
+  "buildId": "Wuo2TsAQIFipp88bP6h71",
+  "sourceFilesSha256": {
+    "apps/web/app/layout.tsx": "eec68443a146ac6a3ab2ae2195a8f394f588b821bd6db44e0328e4fc5e1960bd",
+    "apps/web/app/style.css": "242dcff889d1a9df66f95cc253b50811ae410a908d496d9bea09b55d502180eb",
+    "apps/web/app/alignment.css": "35b5d16fa28a23dfd3d96f8c569310562eef87eb23f3b0c378315f92c6dba9c5",
+    "apps/web/app/refinement.css": "b27c9eb1216856276cd9ecc51338b113e681d306dd24442362602d9f5a8a42ff",
+    "apps/web/components/ui.tsx": "b51c91b6578b0d71ede9be63f83f5f8f20abf3941ceb24a68cda41a54b85e275",
+    "apps/web/components/public-shell.tsx": "5d133094443fca00eb453d820accbad45d28097949be3f5a8822a99ecb0cc55b",
+    "infra/scripts/ui-browser-smoke.mjs": "85b16dc876c7493a5c4e7c44226168c54c7aacaffb89ce77af2011584f623642"
+  },
+  "servedCss": [
+    {
+      "path": "/_next/static/chunks/40rn2woon07b_.css",
+      "sha256": "de79cd34d48461d847185fb3b4a4e5c175319a37c015c76d52e7dac5fb9afe33",
+      "bytes": 47426
+    }
+  ],
+  "checks": [
+    {
+      "scheme": "light",
+      "choice": "system",
+      "keyboardFocused": true,
+      "visibleInViewport": true,
+      "color": "rgb(244, 247, 251)",
+      "backgroundColor": "rgb(16, 28, 53)",
+      "contrastRatio": 15.76706339206889,
+      "actualTheme": null,
+      "enterReachedMainFragment": true,
+      "pass": true
+    },
+    {
+      "scheme": "dark",
+      "choice": "system",
+      "keyboardFocused": true,
+      "visibleInViewport": true,
+      "color": "rgb(8, 17, 31)",
+      "backgroundColor": "rgb(238, 244, 255)",
+      "contrastRatio": 17.13038956829212,
+      "actualTheme": null,
+      "enterReachedMainFragment": true,
+      "pass": true
+    },
+    {
+      "scheme": "light",
+      "choice": "dark",
+      "keyboardFocused": true,
+      "visibleInViewport": true,
+      "color": "rgb(8, 17, 31)",
+      "backgroundColor": "rgb(238, 244, 255)",
+      "contrastRatio": 17.13038956829212,
+      "actualTheme": "dark",
+      "enterReachedMainFragment": true,
+      "pass": true
+    },
+    {
+      "scheme": "dark",
+      "choice": "light",
+      "keyboardFocused": true,
+      "visibleInViewport": true,
+      "color": "rgb(244, 247, 251)",
+      "backgroundColor": "rgb(16, 28, 53)",
+      "contrastRatio": 15.76706339206889,
+      "actualTheme": "light",
+      "enterReachedMainFragment": true,
+      "pass": true
+    }
+  ],
+  "passed": true,
+  "physicalDeviceAccepted": false,
+  "installedAcceptance": false,
+  "productionReady": false,
+  "cleanup": {
+    "browserClosed": true,
+    "ownedServerStopped": true
+  }
+}

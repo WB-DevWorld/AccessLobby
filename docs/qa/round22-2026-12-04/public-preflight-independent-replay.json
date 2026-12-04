@@ -1,0 +1,68 @@
+{
+  "contract": "accesslobby.round22-root-public-preflight-replay.v1",
+  "passed": true,
+  "savedProofMatched": true,
+  "readerSha256": "a1b25ecfa924629f11105eb914c2ec5c9836d07032a1122b7680bdcee5424388",
+  "result": {
+    "contract": "accesslobby.round22-public-preflight-verification.v1",
+    "passed": true,
+    "toolSource": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+    "runId": 47416232669,
+    "attempt": 1,
+    "jobId": 145332578706,
+    "artifactId": 15884446692,
+    "observedApiSource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+    "checksPassed": 11,
+    "expectedSourcePinned": false,
+    "reportedCheckedAt": "2026-12-04T20:12:51.301880+00:00",
+    "publicStepStartedAt": "2026-12-04T20:12:51Z",
+    "publicStepCompletedAt": "2026-12-04T20:12:57Z",
+    "sourceRows": [
+      {
+        "path": ".github/workflows/staging-preflight.yml",
+        "gitBlob": "0e449dfdfb2a2d10aa8ad201d6995c4b9d4b128a",
+        "sha256": "79ea49f96dd3a6d391ab66bc9b84c62d78f1735e8d5edbfab7265338b80a81be"
+      },
+      {
+        "path": "infra/scripts/staging_preflight.py",
+        "gitBlob": "8f50daf2ee0e8c5f949459a49d98f392e722e8e7",
+        "sha256": "f9e0d340eff00dc24067209a562b838276d57ad575c7e570ca5f8385773cc74d"
+      }
+    ],
+    "originalZipSha256": "348726fa49a3316a9483412a699343b9d670608f76239b83ff1d0ce34edceacc",
+    "originalReportSha256": "705c382d47cb2c7a7cb29f97a4c90563309c78735094f11e3153e749ff71f6c4",
+    "originalReturnedLogSha256": "6b577aa85bc0a193b2d40b6d12aab2b328c25354afebda8eacfd6ab23d580276",
+    "separateHttpLogTransferBytesAvailable": false,
+    "publicSourceAttested": false,
+    "webSourceAttested": false,
+    "privateRuntimeInventoryRead": false,
+    "iamEngineVersionRead": false,
+    "humanAuthenticationRun": false,
+    "consumerChecked": false,
+    "consumerHealthChecked": false,
+    "authPagesChecked": false,
+    "pwaChecked": false,
+    "installedCandidateAccepted": false,
+    "imageAttested": false,
+    "privateRuntimeAccepted": false,
+    "mailAction": false,
+    "providerAction": false,
+    "mailOrProviderAction": false,
+    "historicalDenialRecordsModified": false,
+    "productionReady": false
+  },
+  "negativeControls": [
+    {
+      "case": "original_zip_byte_changed",
+      "refused": true,
+      "exception": "ValueError"
+    },
+    {
+      "case": "execution_source_replaced_with_current_candidate",
+      "refused": true,
+      "exception": "ValueError"
+    }
+  ],
+  "ownedTemporaryReviewRemoved": true,
+  "newNetworkRequests": 0
+}

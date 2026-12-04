@@ -1,0 +1,94 @@
+{
+  "contract": "accesslobby.round22-source-packet.v1",
+  "phase": "main",
+  "source": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+  "tree": "2eef6fd5928d4f2847bd7a3bfbf4fa8444a6a805",
+  "base": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "reader": {
+    "path": "verify_source.py",
+    "sha256": "a935a9b42661eec3c247296b07f66808dcfa3267e2c1b6b195cb512555e599ce",
+    "entryPoint": "verify(repository,evidence)"
+  },
+  "proof": {
+    "path": "proof.json",
+    "sha256": "1aeac06438106b919d094af6ab18e9c7c7c00459d71d80f0af206a4260995a8d"
+  },
+  "files": {
+    "README.md": {
+      "sha256": "c15bcfada688e0572294dd9fd61b1769fcf25e29b76c0c89896221733a0e270b",
+      "bytes": 1896
+    },
+    "source-binding.json": {
+      "sha256": "e67c409de46fc2840d838ca9d4eb1982648263b3bb6c8cb216708578b758e860",
+      "bytes": 556
+    },
+    "actual-main-commit-object.txt": {
+      "sha256": "3adcf696d9440377c1d1faeb547bb1ba993790c1ea869b62511a3828f73642ba",
+      "bytes": 1296
+    },
+    "runs.json": {
+      "sha256": "69ea69ea8459ad5cb7516c8d7b040655178d344412e6e2510a7913e6c5571fe2",
+      "bytes": 804
+    },
+    "ci-jobs.json": {
+      "sha256": "ec69ed519886bf528c3562767e1a6993549d809143ee3660db3328f16a3403e1",
+      "bytes": 27870
+    },
+    "theme-jobs.json": {
+      "sha256": "37e26a0cccbebfc6fc6941f55632241c7b9b9c9f7be0e9f0a950039b454d2284",
+      "bytes": 3921
+    },
+    "run-query-receipt.json": {
+      "sha256": "aba8da827ee1d8d59fe9ae07e73b0560b6d4c58ac1dd5add3511d28c56069dd3",
+      "bytes": 299
+    },
+    "ui-artifact-metadata.json": {
+      "sha256": "2c5349348b4ad017af09f6c45adac768d16b5e2f67ef19e216fc0204110e2e5d",
+      "bytes": 835
+    },
+    "archives/ui-refinement.zip": {
+      "sha256": "a62babd4760f72ef2fd744e0c797cca18f7b0db35c98b4007cfab54350e21b1f",
+      "bytes": 1923318
+    },
+    "originals/ui-refinement-report.json": {
+      "sha256": "9446642fcaf6b85c2a0d84673b47ac44605182e77a7fff03f8a273503853a9fb",
+      "bytes": 121
+    },
+    "job-log-source-receipt.json": {
+      "sha256": "2ecf269d8ac06b136dbed7bccdfbbd129ad86c57787225dafd55f5efd9a63ec6",
+      "bytes": 1769
+    },
+    "ui-log-receipt.json": {
+      "sha256": "dedf0630f56261fd9c7dc3632c2bc97a2c1a1be762eb91850459648f95a2b322",
+      "bytes": 2714
+    },
+    "verify_source.py": {
+      "sha256": "a935a9b42661eec3c247296b07f66808dcfa3267e2c1b6b195cb512555e599ce",
+      "bytes": 12770
+    },
+    "proof.json": {
+      "sha256": "1aeac06438106b919d094af6ab18e9c7c7c00459d71d80f0af206a4260995a8d",
+      "bytes": 2792
+    },
+    "build_ui_log_receipt.py": {
+      "sha256": "baaf558090c6dc7a7edff1becfbaa4f1bdebc1520b98238f1fb8af056c5317ad",
+      "bytes": 2793
+    }
+  },
+  "applicableJobsPassed": 5,
+  "sourceUiBrowserGroupsPassed": 15,
+  "headQualified": false,
+  "mainQualified": true,
+  "newNativeArchiveQualificationClaimed": false,
+  "toolBundleRequalified": false,
+  "webPublishedArtifactQualified": false,
+  "applicationReleaseSelected": false,
+  "operatorToolInstallationSelected": false,
+  "iamImageSelected": false,
+  "hostInstallationAccepted": false,
+  "liveApi8fCompatibilityAccepted": false,
+  "mixedDeploymentCompatibilityAccepted": false,
+  "physicalDeviceAccepted": false,
+  "productionReady": false,
+  "liveChanges": false
+}

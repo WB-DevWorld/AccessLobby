@@ -1,0 +1,155 @@
+{
+  "contract": "accesslobby.round22-web-publication-packet.v1",
+  "status": "WEB_ARTIFACT_QUALIFIED_INSTALLATION_UNSELECTED",
+  "source": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+  "tree": "2eef6fd5928d4f2847bd7a3bfbf4fa8444a6a805",
+  "base": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "newWebPublishedReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:830e79e43439be7c5dedc883faf956bbabcb287475e709e77bc05659fb6036c7",
+  "reader": {
+    "path": "verify_publication.py",
+    "sha256": "2353cb1042f470b902ff9185b14fbdc5f23c938755bd24a7dafd6276e5de5111",
+    "entryPoint": "verify(repository,evidence)"
+  },
+  "proof": {
+    "path": "proof.json",
+    "sha256": "6969a0a61554ec894f3594391d3d0270e9c35c296e8160b136c452b756b524b2"
+  },
+  "files": {
+    "README.md": {
+      "bytes": 2060,
+      "sha256": "171a2ef33a0414f611019bffc6f528746462a3dc3f614871babd8428ea6f7b3b"
+    },
+    "publication-binding.json": {
+      "bytes": 1349,
+      "sha256": "42bbc20ff27ccc1be23081643726ae4c8d40b31e23b3df8b94a2faa276f6bd63"
+    },
+    "publisher-metadata.json": {
+      "bytes": 19738,
+      "sha256": "75609ec6d3e5276f6d98dedf3541a693e05e19c21d76b875f56221ee24765830"
+    },
+    "publisher-query-receipt.json": {
+      "bytes": 307,
+      "sha256": "b01d90dbc10c354e593c1f7f4c31e21f1bb5e0d6777457d83c00150132c11fac"
+    },
+    "verify_publication.py": {
+      "bytes": 19074,
+      "sha256": "2353cb1042f470b902ff9185b14fbdc5f23c938755bd24a7dafd6276e5de5111"
+    },
+    "proof.json": {
+      "bytes": 5326,
+      "sha256": "6969a0a61554ec894f3594391d3d0270e9c35c296e8160b136c452b756b524b2"
+    },
+    "archives/published-audit.zip": {
+      "bytes": 13957,
+      "sha256": "72c5995a85f1d2e1d7b9889dd066068c41fe53e03c0d7c85b6a7e4b729b63f1e"
+    },
+    "archives/inspection.zip": {
+      "bytes": 1572,
+      "sha256": "16088e536274f3a1e8d1572df5a55b4e993f8de8062afba3380ce2a6f6311f91"
+    },
+    "archives/local-audit.zip": {
+      "bytes": 12626,
+      "sha256": "80afb903389e5621fbe8f10154139a136477503d7b613d141bc492da0175fab9"
+    },
+    "archives/iam-manifest.zip": {
+      "bytes": 665,
+      "sha256": "7eff7119cdb198e52f776fb4699c755199310f608c704a339735b90f89b87511"
+    },
+    "originals/published-audit.json": {
+      "bytes": 136843,
+      "sha256": "7109acd5523f749959ac078b9cff6e988615661559351c3478ab19bf8a642cf5"
+    },
+    "originals/inspection.json": {
+      "bytes": 6592,
+      "sha256": "933a18374373f3232f4b9ec5c7bce3692405c3f2d0873de5dccebd93f5d3135a"
+    },
+    "originals/local-audit.json": {
+      "bytes": 131063,
+      "sha256": "d120f87f826526c4f2fe9cb178b30b28fb10a8a639aa014c57ec584dfdf44278"
+    },
+    "originals/iam-manifest.json": {
+      "bytes": 897,
+      "sha256": "f8076277e6500f9830a3317a309fb53198316bd47e805ff0cb079c76207612d0"
+    },
+    "source/README.md": {
+      "bytes": 1896,
+      "sha256": "c15bcfada688e0572294dd9fd61b1769fcf25e29b76c0c89896221733a0e270b"
+    },
+    "source/source-binding.json": {
+      "bytes": 556,
+      "sha256": "e67c409de46fc2840d838ca9d4eb1982648263b3bb6c8cb216708578b758e860"
+    },
+    "source/actual-main-commit-object.txt": {
+      "bytes": 1296,
+      "sha256": "3adcf696d9440377c1d1faeb547bb1ba993790c1ea869b62511a3828f73642ba"
+    },
+    "source/runs.json": {
+      "bytes": 804,
+      "sha256": "69ea69ea8459ad5cb7516c8d7b040655178d344412e6e2510a7913e6c5571fe2"
+    },
+    "source/ci-jobs.json": {
+      "bytes": 27870,
+      "sha256": "ec69ed519886bf528c3562767e1a6993549d809143ee3660db3328f16a3403e1"
+    },
+    "source/theme-jobs.json": {
+      "bytes": 3921,
+      "sha256": "37e26a0cccbebfc6fc6941f55632241c7b9b9c9f7be0e9f0a950039b454d2284"
+    },
+    "source/run-query-receipt.json": {
+      "bytes": 299,
+      "sha256": "aba8da827ee1d8d59fe9ae07e73b0560b6d4c58ac1dd5add3511d28c56069dd3"
+    },
+    "source/ui-artifact-metadata.json": {
+      "bytes": 835,
+      "sha256": "2c5349348b4ad017af09f6c45adac768d16b5e2f67ef19e216fc0204110e2e5d"
+    },
+    "source/archives/ui-refinement.zip": {
+      "bytes": 1923318,
+      "sha256": "a62babd4760f72ef2fd744e0c797cca18f7b0db35c98b4007cfab54350e21b1f"
+    },
+    "source/originals/ui-refinement-report.json": {
+      "bytes": 121,
+      "sha256": "9446642fcaf6b85c2a0d84673b47ac44605182e77a7fff03f8a273503853a9fb"
+    },
+    "source/job-log-source-receipt.json": {
+      "bytes": 1769,
+      "sha256": "2ecf269d8ac06b136dbed7bccdfbbd129ad86c57787225dafd55f5efd9a63ec6"
+    },
+    "source/ui-log-receipt.json": {
+      "bytes": 2714,
+      "sha256": "dedf0630f56261fd9c7dc3632c2bc97a2c1a1be762eb91850459648f95a2b322"
+    },
+    "source/verify_source.py": {
+      "bytes": 12770,
+      "sha256": "a935a9b42661eec3c247296b07f66808dcfa3267e2c1b6b195cb512555e599ce"
+    },
+    "source/proof.json": {
+      "bytes": 2792,
+      "sha256": "1aeac06438106b919d094af6ab18e9c7c7c00459d71d80f0af206a4260995a8d"
+    },
+    "source/build_ui_log_receipt.py": {
+      "bytes": 2793,
+      "sha256": "baaf558090c6dc7a7edff1becfbaa4f1bdebc1520b98238f1fb8af056c5317ad"
+    },
+    "source/source-packet.json": {
+      "bytes": 3245,
+      "sha256": "1a0626b9f975a6a051daa6da46c4c2d819f647135037eb8a5f69276cc82609a7"
+    }
+  },
+  "webArtifactQualified": true,
+  "originalPublicationContextArchivesVerified": 4,
+  "allFiveAuditRecordsAndGraphsVerified": true,
+  "newIamEngineBuildQualified": false,
+  "newNativeArchivesQualified": false,
+  "otherNewApplicationImagesSelected": false,
+  "applicationReleaseSelected": false,
+  "operatorToolInstallationSelected": false,
+  "iamImageSelected": false,
+  "hostInstallationAccepted": false,
+  "liveApi8fCompatibilityAccepted": false,
+  "mixedDeploymentCompatibilityAccepted": false,
+  "databaseRestored": false,
+  "physicalDeviceAccepted": false,
+  "productionReady": false,
+  "liveChanges": false
+}

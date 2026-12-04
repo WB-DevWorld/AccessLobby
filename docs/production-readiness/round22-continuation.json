@@ -1,0 +1,250 @@
+{
+  "contract": "accesslobby.round22-continuation.v1",
+  "draft": false,
+  "baselineEvidence": "8de68f9003fd9a71e85f72909d0e2688f3362914",
+  "baseSource": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "source": {
+    "base": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+    "head": "204f84e38ba637f6d16d0c2d76fb068413ac207a",
+    "tree": "2eef6fd5928d4f2847bd7a3bfbf4fa8444a6a805",
+    "main": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+    "pr": 130
+  },
+  "sourceAreas": 12,
+  "newRuntimeFixes": 1,
+  "newStandaloneTools": 0,
+  "headQualified": true,
+  "actualMainQualified": true,
+  "webPublicationQualified": true,
+  "retainedQualifiedApplication": {
+    "source": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "tree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+    "evidenceCommit": "83db6cb82f00baf666ca834c583e672cde8195be",
+    "release": {
+      "path": "docs/releases/round20-qualified-2026-12-04.json",
+      "bytes": 16892,
+      "sha256": "6e70ff6908446b9f3dc6cade9c94e79ed9fe38fdff2adbf716c0eddc5c45f8ea"
+    },
+    "newApplicationImageQualificationClaimed": false,
+    "installationSelected": false,
+    "retainedReleaseBytesUnchanged": true
+  },
+  "retainedQualifiedTools": {
+    "source": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+    "tree": "3372eff6fd33beebc83d6ec75903ddf1e023bd59",
+    "qualifiedMain": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+    "inventory": {
+      "path": "docs/releases/round21-operator-tools-2026-12-04.json",
+      "bytes": 3380,
+      "sha256": "54aecb02645f8b35cc62d76c040c9b95efcc11df1d2ea9615fd9a17a16b5441d"
+    }
+  },
+  "currentExecutionBatch": {
+    "path": "docs/production-readiness/cursor-batch-13-bounded-diagnostics-2026-12-04.md",
+    "bytes": 7337,
+    "sha256": "44a67152ffb85dcd2cd035b8d8bb1a055c15228a99d911820424d56570df1017"
+  },
+  "latestProtectedReturn": {
+    "path": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+    "bytes": 4003,
+    "sha256": "1369845f216e2f009eee29a74988a3977d83c0d18d27b53fa3cd3db95cdf91a3"
+  },
+  "ownerInboxObservation": {
+    "path": "docs/qa/round21-2026-12-04/owner-inbox-observation.json",
+    "bytes": 2159,
+    "sha256": "a87be7709ab26dd71724a96b48809b5aa0a6c13a544b432b4109bb40c8e8bae4"
+  },
+  "monitoring": {
+    "contract": "accesslobby.current-monitoring-observation.v2",
+    "state": "SMTP_ACCEPTED_OWNER_INBOX_AND_RECEIPT_ACK_CONFIRMED",
+    "smtpAcceptedAt": "2026-12-04T09:56:00Z",
+    "receiptReference": "623bc07ca792bc13a293762300af1aabbad1bd314a45132b2be41d40d0aaa55a",
+    "receiptReferenceEstablishedAsFingerprintOrDigest": false,
+    "sendingSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "directAdapterCalls": 1,
+    "approvalConsumed": true,
+    "sendAllowed": false,
+    "resendAllowed": false,
+    "stateResetAllowed": false,
+    "newEventAllowed": false,
+    "inboxArrivalObserved": true,
+    "humanResponseObserved": true,
+    "humanResponseKind": "owner_receipt_acknowledgement_in_this_chat",
+    "mailboxIndependentlyAccessedByCoordinator": false,
+    "receiptIndependentlyReadByCoordinator": false,
+    "fullInstalledMonitoringAccepted": false,
+    "incidentResponseLatencyMeasured": false,
+    "formalReplyEmailRequired": false,
+    "ownerEvidence": {
+      "path": "docs/qa/round21-2026-12-04/owner-inbox-observation.json",
+      "bytes": 2159,
+      "sha256": "a87be7709ab26dd71724a96b48809b5aa0a6c13a544b432b4109bb40c8e8bae4"
+    }
+  },
+  "publicObservation": {
+    "path": "docs/qa/round22-2026-12-04/public-ui-observation.json",
+    "bytes": 983,
+    "sha256": "a4dbd77ee9102478b6d94b4929e0a03ef459a059a8ea42d4e4159834ed9dee62"
+  },
+  "sourceProof": {
+    "path": "docs/qa/round22-2026-12-04/source-change-scope.json",
+    "bytes": 2168,
+    "sha256": "146d1692a67a34d1c994eb761f1c760fe86d14b091653031cfa8e611bb81b6ef"
+  },
+  "workflowMap": {
+    "path": "docs/production-readiness/round22-major-workflows.md",
+    "bytes": 2400,
+    "sha256": "79fa366d152df67baecb8362644dc940efc44c792687f05d62a13f94a101c1bc"
+  },
+  "clockCheckpoint": {
+    "asOf": "2026-12-04T21:59:06Z",
+    "activeSeconds": 134383,
+    "remainingSeconds": 124817,
+    "sharedAllowanceSeconds": 259200,
+    "allRowsClosed": true,
+    "unattendedWaitsExcluded": true
+  },
+  "historicalRound21ReaderSource": "8de68f9003fd9a71e85f72909d0e2688f3362914",
+  "historicalRound21Tree": "f1b1f2858ccd66239e579ccfa63ea0921fec4577",
+  "operatorToolInstallationSelected": false,
+  "webInstallationSelected": false,
+  "actualProviderDiagnosticExecuted": false,
+  "actualNativeArchiveInspected": false,
+  "actualConsumerDiagnosticExecuted": false,
+  "actualPrivateReceiptInspected": false,
+  "actualProviderPrivacyAccepted": false,
+  "actualRecoveryAccepted": false,
+  "physicalDeviceAccepted": false,
+  "coordinatorHostChanged": false,
+  "coordinatorMailSent": false,
+  "wordpressEstateChanged": false,
+  "engineCompatibilityAccepted": false,
+  "iamImageSelected": false,
+  "stagingAccepted": false,
+  "operationsReady": false,
+  "productionReady": false,
+  "productionPromoted": false,
+  "summary": {
+    "sourceHead": "204f84e38ba637f6d16d0c2d76fb068413ac207a",
+    "sourceTree": "2eef6fd5928d4f2847bd7a3bfbf4fa8444a6a805",
+    "sourceMain": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+    "pr": 130,
+    "status": "WEB_ARTIFACT_QUALIFIED_INSTALLATION_UNSELECTED",
+    "sourceAreas": 12,
+    "newRuntimeFixes": 1,
+    "newStandaloneTools": 0,
+    "headQualified": true,
+    "actualMainQualified": true,
+    "webPublicationQualified": true,
+    "webInstallationSelected": false,
+    "qualifiedApplicationSource": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "qualifiedToolsSource": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+    "monitoringSmtpAccepted": true,
+    "monitoringInboxArrivalObserved": true,
+    "monitoringHumanResponseObserved": true,
+    "monitoringResendAllowed": false,
+    "operationsReady": false,
+    "productionReady": false,
+    "currentExecutionBatch": "docs/production-readiness/cursor-batch-13-bounded-diagnostics-2026-12-04.md",
+    "asOf": "2026-12-04T21:59:06Z",
+    "clockActiveSeconds": 134383,
+    "documentedRemainingSeconds": 124817
+  },
+  "independentKeyboardReview": {
+    "path": "docs/qa/round22-2026-12-04/independent-keyboard/independent-review-proof.json",
+    "bytes": 3348,
+    "sha256": "c29499e9599b57575062438c1ead92c5669d76fea3888e2d8df3d9cc0dafdd00"
+  },
+  "independentConsumerDocumentationReview": {
+    "path": "docs/qa/round22-2026-12-04/consumer-doc-independent-review.json",
+    "bytes": 2396,
+    "sha256": "4ef7adc82318d9c00ae0d97126947d0c5357c28d1fb62f7f00ba876af5c775e2"
+  },
+  "identitySecurityReview": {
+    "path": "docs/qa/round22-2026-12-04/identity-security-review.json",
+    "bytes": 5508,
+    "sha256": "802040653c43b428a07cbe90e741fdfc525cba93efc31f32e0627ca32911c0b7"
+  },
+  "publicBaseline": {
+    "verifier": {
+      "path": "docs/qa/round22-2026-12-04/public-preflight/verify_public_preflight.py",
+      "bytes": 10823,
+      "sha256": "a1b25ecfa924629f11105eb914c2ec5c9836d07032a1122b7680bdcee5424388"
+    },
+    "qualification": {
+      "path": "docs/qa/round22-2026-12-04/public-preflight/verification.json",
+      "bytes": 1845,
+      "sha256": "23f02426b47f2072d65ec46540598faa7345eabe8cd8228e3ac056b710a131f1"
+    },
+    "manifest": {
+      "path": "docs/qa/round22-2026-12-04/public-preflight/packet-files.json",
+      "bytes": 2047,
+      "sha256": "7b29fd11337e8afd6578b6a570b425e18d190237ed91795050b9eda60427604b"
+    }
+  },
+  "firstHeadFailure": {
+    "path": "docs/qa/round22-2026-12-04/first-head-failure/failure-record.json",
+    "bytes": 3809,
+    "sha256": "b4594861185082e434226742c7ed8d756aaac317fc056d4ae5220b1fcabb561b"
+  },
+  "firstHeadFailureArchive": {
+    "path": "docs/qa/round22-2026-12-04/first-head-failure/archives/ui-refinement.zip",
+    "bytes": 1923481,
+    "sha256": "2b1a49f4da749a77a954ad779ba3752081939a94efdaf29fcabf719fc9b5144c"
+  },
+  "independentFocusWaitReview": {
+    "path": "docs/qa/round22-2026-12-04/independent-keyboard/independent-focus-wait-review.json",
+    "bytes": 2249,
+    "sha256": "ce9e1fbdfeb8287355fa09177013a3fc2cf9496f2b5ceba4180ac756e9bef9ce"
+  },
+  "clockImportProof": {
+    "path": "docs/qa/round22-2026-12-04/clock-import-proof.json",
+    "bytes": 34890,
+    "sha256": "19352828988fe0dafadd8a5e3774fc02d58056e034698fe70cfd01224480783e"
+  },
+  "headVerifier": {
+    "path": "docs/qa/round22-2026-12-04/head/verify_source.py",
+    "bytes": 12770,
+    "sha256": "a935a9b42661eec3c247296b07f66808dcfa3267e2c1b6b195cb512555e599ce"
+  },
+  "headQualification": {
+    "path": "docs/qa/round22-2026-12-04/head/proof.json",
+    "bytes": 2888,
+    "sha256": "965a4a1c1fe7bba28d2bcb052f78c8ca969677ae17521c124d34b0ccfb2f38e3"
+  },
+  "headPacketManifest": {
+    "path": "docs/qa/round22-2026-12-04/head/source-packet.json",
+    "bytes": 3522,
+    "sha256": "eb162e13ab5ca4a5982d5d7518db89c4aa4d9a77992fd1f759a7251ab4019a03"
+  },
+  "mainVerifier": {
+    "path": "docs/qa/round22-2026-12-04/main/verify_source.py",
+    "bytes": 12770,
+    "sha256": "a935a9b42661eec3c247296b07f66808dcfa3267e2c1b6b195cb512555e599ce"
+  },
+  "mainQualification": {
+    "path": "docs/qa/round22-2026-12-04/main/proof.json",
+    "bytes": 2792,
+    "sha256": "1aeac06438106b919d094af6ab18e9c7c7c00459d71d80f0af206a4260995a8d"
+  },
+  "mainPacketManifest": {
+    "path": "docs/qa/round22-2026-12-04/main/source-packet.json",
+    "bytes": 3245,
+    "sha256": "1a0626b9f975a6a051daa6da46c4c2d819f647135037eb8a5f69276cc82609a7"
+  },
+  "publishedVerifier": {
+    "path": "docs/qa/round22-2026-12-04/published/verify_publication.py",
+    "bytes": 19074,
+    "sha256": "2353cb1042f470b902ff9185b14fbdc5f23c938755bd24a7dafd6276e5de5111"
+  },
+  "publishedQualification": {
+    "path": "docs/qa/round22-2026-12-04/published/proof.json",
+    "bytes": 5326,
+    "sha256": "6969a0a61554ec894f3594391d3d0270e9c35c296e8160b136c452b756b524b2"
+  },
+  "publishedManifest": {
+    "path": "docs/qa/round22-2026-12-04/published/web-publication-packet.json",
+    "bytes": 5758,
+    "sha256": "208b1d6fba442e575451d2a857478167a813c7db7c748cdf4ccfa4f13c2e1c18"
+  }
+}

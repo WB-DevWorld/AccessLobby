@@ -1,0 +1,15 @@
+{
+  "contract": "accesslobby.round22-final-scope-privacy-scan.v1",
+  "changedFiles": 156,
+  "allowedDocsWorkflowScopeOnly": true,
+  "newZipFiles": 9,
+  "zipMemberCrcAndPathChecksPassed": true,
+  "privateKeyOrCommonGitHubTokenPatternsFound": false,
+  "generatedEnvironmentOrKeyMembersFound": false,
+  "otherBinaryFiles": 0,
+  "actualPrivateInputsRead": false,
+  "productionReady": false,
+  "finalChangedFilesIncludingIndependentReviewAndByteRetention": 162,
+  "finalTextCredentialPatternCheckPassed": true,
+  "finalByteRetentionScopedToNewEvidenceDirectory": true
+}

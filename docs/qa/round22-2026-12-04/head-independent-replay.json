@@ -1,0 +1,17 @@
+{
+  "contract": "accesslobby.round22-independent-source-replay.v1",
+  "phase": "head",
+  "source": "204f84e38ba637f6d16d0c2d76fb068413ac207a",
+  "tree": "2eef6fd5928d4f2847bd7a3bfbf4fa8444a6a805",
+  "readerSha256": "a935a9b42661eec3c247296b07f66808dcfa3267e2c1b6b195cb512555e599ce",
+  "savedProofSha256": "965a4a1c1fe7bba28d2bcb052f78c8ca969677ae17521c124d34b0ccfb2f38e3",
+  "replayedProofMatchesSaved": true,
+  "applicableJobsPassed": 5,
+  "sourceUiBrowserGroupsPassed": 15,
+  "uiArchiveSha256": "1a360dfa2ce35642efdb34d80e01836ab31612509a58180e21724b2a340d18d4",
+  "uiReportSha256": "9446642fcaf6b85c2a0d84673b47ac44605182e77a7fff03f8a273503853a9fb",
+  "originalFirstHeadFailurePreserved": true,
+  "originalFirstHeadVisibilityCauseEstablished": false,
+  "productionReady": false,
+  "liveChanges": false
+}

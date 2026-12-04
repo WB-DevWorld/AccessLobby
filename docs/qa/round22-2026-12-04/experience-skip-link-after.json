@@ -1,0 +1,56 @@
+{
+  "contract": "accesslobby.focused-skip-link-browser.v1",
+  "browser": "158.0.8127.0",
+  "scope": "actual_SkipLink_component_and_all_three_actual_CSS_layers_owned_loopback_not_full_Next_or_installed_device",
+  "componentSha256": "b51c91b6578b0d71ede9be63f83f5f8f20abf3941ceb24a68cda41a54b85e275",
+  "cssSha256": {
+    "style.css": "242dcff889d1a9df66f95cc253b50811ae410a908d496d9bea09b55d502180eb",
+    "alignment.css": "35b5d16fa28a23dfd3d96f8c569310562eef87eb23f3b0c378315f92c6dba9c5",
+    "refinement.css": "b27c9eb1216856276cd9ecc51338b113e681d306dd24442362602d9f5a8a42ff"
+  },
+  "checks": [
+    {
+      "scheme": "light",
+      "theme": "system",
+      "keyboardFocused": true,
+      "visibleInViewport": true,
+      "color": "rgb(244, 247, 251)",
+      "backgroundColor": "rgb(16, 28, 53)",
+      "contrastRatio": 15.76706339206889,
+      "pass": true
+    },
+    {
+      "scheme": "dark",
+      "theme": "system",
+      "keyboardFocused": true,
+      "visibleInViewport": true,
+      "color": "rgb(8, 17, 31)",
+      "backgroundColor": "rgb(238, 244, 255)",
+      "contrastRatio": 17.13038956829212,
+      "pass": true
+    },
+    {
+      "scheme": "light",
+      "theme": "dark",
+      "keyboardFocused": true,
+      "visibleInViewport": true,
+      "color": "rgb(8, 17, 31)",
+      "backgroundColor": "rgb(238, 244, 255)",
+      "contrastRatio": 17.13038956829212,
+      "pass": true
+    },
+    {
+      "scheme": "dark",
+      "theme": "light",
+      "keyboardFocused": true,
+      "visibleInViewport": true,
+      "color": "rgb(244, 247, 251)",
+      "backgroundColor": "rgb(16, 28, 53)",
+      "contrastRatio": 15.76706339206889,
+      "pass": true
+    }
+  ],
+  "passed": true,
+  "physicalDeviceAccepted": false,
+  "productionReady": false
+}

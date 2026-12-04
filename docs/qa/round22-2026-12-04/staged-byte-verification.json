@@ -1,0 +1,18 @@
+{
+  "contract": "accesslobby.round22-staged-evidence-byte-verification.v1",
+  "allStagedFilesMatchWorkingBytes": true,
+  "stagedFiles": 161,
+  "rawWhitespaceExceptions": [
+    "docs/qa/round22-2026-12-04/first-head-failure/pr-commit-object.txt",
+    "docs/qa/round22-2026-12-04/head/pr-commit-object.txt",
+    "docs/qa/round22-2026-12-04/independent-keyboard/next-build-before.log",
+    "docs/qa/round22-2026-12-04/independent-keyboard/next-build.log",
+    "docs/qa/round22-2026-12-04/main/actual-main-commit-object.txt",
+    "docs/qa/round22-2026-12-04/public-preflight/job-145332578706-original-returned.log",
+    "docs/qa/round22-2026-12-04/published/source/actual-main-commit-object.txt"
+  ],
+  "allOtherWhitespaceChecksPassed": true,
+  "sourceBoundLogsNormalized": false,
+  "sourceApplicationRuntimeChangedInEvidenceBranch": false,
+  "productionReady": false
+}

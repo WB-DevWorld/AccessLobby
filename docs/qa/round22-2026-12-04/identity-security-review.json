@@ -1,0 +1,120 @@
+{
+  "contract": "accesslobby.round22-identity-security-review.v1",
+  "source": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "tree": "3372eff6fd33beebc83d6ec75903ddf1e023bd59",
+  "canonicalEvidence": "8de68f9003fd9a71e85f72909d0e2688f3362914",
+  "remoteQualification": "f724ec32e28440e37e8ca1da9c28f5652c4a3d08",
+  "packages": [
+    "private_human_iam_and_independent_recovery",
+    "protocol_security_and_abuse"
+  ],
+  "result": "NO_NEW_REPRODUCIBLE_SOURCE_DEFECT_OR_MISSING_IMPLEMENTATION_ESTABLISHED",
+  "reviewedApplicationRuntimeBytesUnchangedFromQualifiedRound20": true,
+  "reviewedChangedRuntimePaths": [],
+  "sourceFilesSha256": {
+    "infra/scripts/request-fixture-recovery-email.mjs": "d02608e49b2881b59e47d90cfe98e9e68b12c3e11170d9863303eb52a7da48d5",
+    "infra/private-iam/privileged_mfa.py": "da973cb0842b43dc09d3d736f746ab8889d7d4da73b9e3e4f8d6439ed00202be",
+    "apps/api/src/auth.ts": "d9e863e3c8e0bd18c8f6a3432e80b1c2dc7bbe8266607113b3f9cc69ede22580",
+    "apps/api/src/main.ts": "f1de86c849e0104b764aaf62c6831203fcac9fc71bf019780e147b0f85a20f31",
+    "apps/api/src/request-authentication.ts": "aa89c2583b4b798f6d0c2be61461e4b81959677891e2cd1831aca080028f6c06",
+    "apps/api/src/operator-authentication.ts": "f6951c70e076d8f86bf62a4d8b680e2d549f43a73d5019d778735061b6e4c96f",
+    "apps/api/src/request-budget.ts": "c1d287ec655fb3534b22f8877b3e77aa88269acac179a429ea649f1ee587014e",
+    "apps/api/src/operator-assurance.ts": "ab8414004d143ebaa2467ec830eca860bc8f64905c50f8da84f18e66df37c729",
+    "infra/keycloak/realm.template.json": "9c00dd8c295464969c835266184636bd4a02ae2c1516b82d8c4e495824b7ef63",
+    "infra/keycloak/reconcile-realm.sh": "6bbb453e94138e606b8fc8ec5ec2e7ce9131aa0d48f711c42f91c19c200612dc"
+  },
+  "existingControls": {
+    "ordinaryPasswordRecovery": {
+      "versionsExplicitlySupported": [
+        "26.7.4",
+        "26.8.2"
+      ],
+      "requiresActualEngineMatch": true,
+      "default": "read_only_preflight",
+      "humanSessionRequired": [
+        "signed_master_issuer_RS256",
+        "native_sub_and_sid",
+        "admin_cli_or_security_admin_console",
+        "enabled_native_client_service_accounts_disabled",
+        "fresh_integer_iat_exp"
+      ],
+      "custodyRequired": [
+        "protected_single_link_config_and_session",
+        "private_existing_state_directory",
+        "exact_existing_target_and_approved_contact",
+        "quiescent_controlled_fixture"
+      ],
+      "sendingBoundary": [
+        "one_native_UPDATE_PASSWORD_request_per_exclusive_operation",
+        "intent_journal_before_request",
+        "no_automatic_retry",
+        "ambiguous_outcome_stays_uncertain",
+        "no_password_contact_realm_SMTP_role_writes"
+      ],
+      "actualForwardEmailProfileRequired": "587_auth_STARTTLS",
+      "upgradeTo2682Required": false
+    },
+    "privilegedMfaRecovery": {
+      "qualifiedEngineRequired": "26.8.2",
+      "versionFenceUnchanged": true,
+      "lastObservedInstalledEngine": "26.7.4",
+      "freshEngineReadPerformed": false,
+      "ordinaryPasswordRecoveryEstablishesIndependentAdministrativeRecovery": false,
+      "nativeEnrollmentAndIndependentHostRecoveryRemainRequired": true
+    },
+    "protocol": [
+      "RS256_signature_issuer_audience_expiry",
+      "verified_client_registry_precedence",
+      "current_person_status_cutoff_provider_link_and_sid_rechecks",
+      "transaction_completion_expiry_fences",
+      "current_database_operator_role_plus_optional_signed_acr_2"
+    ],
+    "abuse": {
+      "apiSubjects": [
+        "actual_server_socket_address",
+        "verified_current_person_plus_client"
+      ],
+      "forwardingHeadersTrustedForBudgetIdentity": false,
+      "boundedPerProcessMemory": true,
+      "perProcessApiBudgetsEstablishNativeIamOrEdgeCoverage": false,
+      "renderedAndReconciledBruteForceProtected": true
+    }
+  },
+  "actualRemainingDependencies": {
+    "ordinaryRecovery": [
+      "approved_private_running26_7_4_operator_environment",
+      "conforming_full_native_human_master_session",
+      "protected_exact_existing_target_contact_and_quiescent_fixture",
+      "genuine_approved_inbox_and_native_password_form",
+      "fresh_old_password_denial_new_password_success_same_durable_person_and_existing_WordPress_mapping",
+      "link_replay_expiry_only_if_actually_exercised"
+    ],
+    "privilegedRecovery": [
+      "trusted_TLS_private_admin_browser_and_genuine_human_login",
+      "independently_authorized_host_database_recovery_custody",
+      "actual_engine_qualified_procedure_or_deliberately_qualified_transition_with_fresh_corresponding_restore_and_rollback",
+      "genuine_native_factor_enrollment_challenge_and_independent_recovery",
+      "application_cutoff_and_current_assurance_before_live_enforcement"
+    ],
+    "abuse": [
+      "actual_current_realm_bruteforce_registration_reset_delivery_policy_readback",
+      "actual_proxy_socket_aggregation_and_edge_limits",
+      "bounded_owned_native_login_signup_reset_enumeration_cases_without_unapproved_mail"
+    ]
+  },
+  "acceptedSuitesRerun": false,
+  "newTestsRun": false,
+  "newFixtureCreated": false,
+  "hostAccessPerformed": false,
+  "credentialReadPerformed": false,
+  "nativeMailRequested": false,
+  "newFactorsOrClientsCreated": false,
+  "mfaEnforcementChanged": false,
+  "sourceRuntimeChanged": false,
+  "currentOrCanonicalFilesEdited": false,
+  "humanMfaAccepted": false,
+  "independentRecoveryAccepted": false,
+  "actualProtocolAndAbuseAccepted": false,
+  "productionReady": false,
+  "liveChanges": false
+}

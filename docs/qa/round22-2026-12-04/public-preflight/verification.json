@@ -1,0 +1,48 @@
+{
+  "artifactId": 15884446692,
+  "attempt": 1,
+  "authPagesChecked": false,
+  "checksPassed": 11,
+  "consumerChecked": false,
+  "consumerHealthChecked": false,
+  "contract": "accesslobby.round22-public-preflight-verification.v1",
+  "expectedSourcePinned": false,
+  "historicalDenialRecordsModified": false,
+  "humanAuthenticationRun": false,
+  "iamEngineVersionRead": false,
+  "imageAttested": false,
+  "installedCandidateAccepted": false,
+  "jobId": 145332578706,
+  "mailAction": false,
+  "mailOrProviderAction": false,
+  "observedApiSource": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+  "originalReportSha256": "705c382d47cb2c7a7cb29f97a4c90563309c78735094f11e3153e749ff71f6c4",
+  "originalReturnedLogSha256": "6b577aa85bc0a193b2d40b6d12aab2b328c25354afebda8eacfd6ab23d580276",
+  "originalZipSha256": "348726fa49a3316a9483412a699343b9d670608f76239b83ff1d0ce34edceacc",
+  "passed": true,
+  "privateRuntimeAccepted": false,
+  "privateRuntimeInventoryRead": false,
+  "productionReady": false,
+  "providerAction": false,
+  "publicSourceAttested": false,
+  "publicStepCompletedAt": "2026-12-04T20:12:57Z",
+  "publicStepStartedAt": "2026-12-04T20:12:51Z",
+  "pwaChecked": false,
+  "reportedCheckedAt": "2026-12-04T20:12:51.301880+00:00",
+  "runId": 47416232669,
+  "separateHttpLogTransferBytesAvailable": false,
+  "sourceRows": [
+    {
+      "gitBlob": "0e449dfdfb2a2d10aa8ad201d6995c4b9d4b128a",
+      "path": ".github/workflows/staging-preflight.yml",
+      "sha256": "79ea49f96dd3a6d391ab66bc9b84c62d78f1735e8d5edbfab7265338b80a81be"
+    },
+    {
+      "gitBlob": "8f50daf2ee0e8c5f949459a49d98f392e722e8e7",
+      "path": "infra/scripts/staging_preflight.py",
+      "sha256": "f9e0d340eff00dc24067209a562b838276d57ad575c7e570ca5f8385773cc74d"
+    }
+  ],
+  "toolSource": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "webSourceAttested": false
+}

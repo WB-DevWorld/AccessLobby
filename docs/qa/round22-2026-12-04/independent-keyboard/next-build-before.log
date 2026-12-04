@@ -1,0 +1,75 @@
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 31ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.5s
+  Running TypeScript ...
+  Finished TypeScript in 5.0s ...
+  Collecting page data using 8 workers ...
+  Generating static pages using 8 workers (0/11) ...
+  Generating static pages using 8 workers (2/11) 
+  Generating static pages using 8 workers (5/11) 
+  Generating static pages using 8 workers (8/11) 
+✓ Generating static pages using 8 workers (11/11) in 184ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /account
+├ ƒ /admin
+├ ƒ /admin/action
+├ ƒ /admin/activations
+├ ƒ /admin/activations/[id]
+├ ƒ /admin/activations/action
+├ ƒ /admin/applications
+├ ƒ /admin/applications/[id]
+├ ƒ /admin/applications/[id]/launch
+├ ƒ /admin/applications/[id]/launch/action
+├ ƒ /admin/applications/[id]/readiness
+├ ƒ /admin/applications/[id]/suspension
+├ ƒ /admin/applications/[id]/suspension/action
+├ ƒ /admin/audit
+├ ƒ /admin/audit/export
+├ ƒ /admin/operators
+├ ƒ /admin/organizations
+├ ƒ /admin/organizations/[id]
+├ ƒ /admin/people
+├ ƒ /admin/people/[id]
+├ ƒ /admin/people/[id]/relationships
+├ ƒ /admin/people/[id]/sessions
+├ ƒ /admin/people/[id]/sessions/action
+├ ƒ /admin/people/action
+├ ƒ /apps
+├ ƒ /apps/access
+├ ƒ /apps/action
+├ ƒ /apps/manage
+├ ƒ /apps/manage/[id]
+├ ƒ /apps/manage/[id]/grants
+├ ƒ /apps/manage/[id]/grants/export
+├ ƒ /auth/callback
+├ ƒ /auth/login
+├ ƒ /auth/logout
+├ ƒ /contexts
+├ ƒ /contexts/action
+├ ○ /help
+├ ƒ /identity
+├ ƒ /invitations/[id]
+├ ƒ /invitations/[id]/action
+├ ○ /manifest.webmanifest
+├ ƒ /organizations/[id]
+├ ƒ /organizations/[id]/invitations/action
+├ ○ /privacy
+├ ƒ /recovery
+├ ƒ /security
+├ ƒ /security/action
+├ ƒ /security/history
+├ ƒ /sign-out
+└ ƒ /sw.js
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

@@ -1,0 +1,24 @@
+{
+  "contract": "accesslobby.round22-independent-web-build-push-observation.v1",
+  "runId": 47430910566,
+  "jobId": 145383629383,
+  "source": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+  "webPublishedReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:830e79e43439be7c5dedc883faf956bbabcb287475e709e77bc05659fb6036c7",
+  "decodedLogBytes": 321667,
+  "decodedLogSha256": "f9e589ff1b2fc230ef7e080de81816aefd684c5558c2d628a78e432fee781ff7",
+  "originalCheckoutAndBuildPushLines": [
+    "2026-12-04T21:40:39.7888483Z [command]/usr/bin/git checkout --progress --force 18b1d0ff636d5b37f3620642babf7f65248ccca7",
+    "2026-12-04T21:41:33.5568411Z #30 exporting manifest list sha256:830e79e43439be7c5dedc883faf956bbabcb287475e709e77bc05659fb6036c7 done",
+    "2026-12-04T21:41:37.3935345Z #30 pushing manifest for ghcr.io/wb-devworld/accesslobby-web:sha-18b1d0ff636d5b37f3620642babf7f65248ccca7@sha256:830e79e43439be7c5dedc883faf956bbabcb287475e709e77bc05659fb6036c7",
+    "2026-12-04T21:41:39.2103189Z #30 pushing manifest for ghcr.io/wb-devworld/accesslobby-web:sha-18b1d0ff636d5b37f3620642babf7f65248ccca7@sha256:830e79e43439be7c5dedc883faf956bbabcb287475e709e77bc05659fb6036c7 1.8s done",
+    "2026-12-04T21:41:39.2523255Z sha256:830e79e43439be7c5dedc883faf956bbabcb287475e709e77bc05659fb6036c7",
+    "2026-12-04T21:41:39.2524748Z sha256:830e79e43439be7c5dedc883faf956bbabcb287475e709e77bc05659fb6036c7",
+    "2026-12-04T21:41:39.2743688Z     \"digest\": \"sha256:830e79e43439be7c5dedc883faf956bbabcb287475e709e77bc05659fb6036c7\",",
+    "2026-12-04T21:41:39.2744520Z   \"containerimage.digest\": \"sha256:830e79e43439be7c5dedc883faf956bbabcb287475e709e77bc05659fb6036c7\",",
+    "2026-12-04T21:42:01.0914903Z \u001b[36;1mecho \"Web: ghcr.io/wb-devworld/accesslobby-web@sha256:830e79e43439be7c5dedc883faf956bbabcb287475e709e77bc05659fb6036c7\" >> \"$GITHUB_STEP_SUMMARY\"\u001b[0m"
+  ],
+  "checkoutAndPublishedIndexDigestCorroborated": true,
+  "independentImagePullClaimed": false,
+  "hostInstallationAccepted": false,
+  "productionReady": false
+}

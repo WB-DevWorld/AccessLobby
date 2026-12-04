@@ -1,0 +1,42 @@
+{
+  "contract": "accesslobby.round22-independent-consumer-doc-review.v1",
+  "passedWithinScope": true,
+  "authorCommit": "e83effbe5e0a52aa0ae06d33f0793ff6ededc605",
+  "observedIntegratedCommit": "67dff00fa0988c927989698d1236deef3c38ebb0",
+  "baselineRuntime": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "reviewedFilesSha256": {
+    "docs/consumer-onboarding.md": "6bc3c8f1aca6541264bc3fb14bece0bc0a65712f783ca842bf7842d0b55ae845",
+    "docs/runbooks/reference-consumer-staging.md": "9e64910bc551297e98ffb4200bbc8b8c8e231f06a26cc3340651986e2f32c946",
+    "docs/qa/round22-2026-12-04/integrations.md": "d84f226e91e1dd59b985bf2fc0485613f192b0cb6927719432658ca308097786",
+    "apps/api/src/main.ts": "f1de86c849e0104b764aaf62c6831203fcac9fc71bf019780e147b0f85a20f31",
+    "apps/api/src/applications.ts": "b636e29fd9d7a010513507c4a6a46b4943a95b6ebfdb0df601fc825ac6bc7a61",
+    "apps/api/src/peer-sessions.ts": "aa8825f002a73116e5fe577396fd27e93ecba6889c0ea4ae88fad2a3ca12fffa",
+    "examples/reference-consumer/server.mjs": "28b5af9004649f2b6e25017c7df97fdb9be75ae29a86acfbce1c5c02a312bba1",
+    "examples/reference-consumer/peer-sessions.mjs": "ea88cc9a904be037982b49bbace84484bf33b5c01b019cae44cd95f721d6158b",
+    "examples/reference-consumer/app-entry.mjs": "610d4c11a2884d2440fa10acccb835741f2b73d31786d7d62ac067f39f492279",
+    "compose.consumer.dokploy.yaml": "f35c7d3f06fbb0625021728f8fcae20ac27bae4c7a99948333ce0c0cd07cdef6"
+  },
+  "docBytesMatchAuthorCommit": true,
+  "runtimeBytesMatchBaseline": true,
+  "actualProductionReceiptAdmissionTraced": true,
+  "nonWebAdmissionCallsApplicationStoreEntry": true,
+  "legacyAllowlistCannotBypassCurrentReceiptAdmission": true,
+  "consumerAlwaysRequestsReceiptAndDoesNotRetryUnnegotiatedOnRefusal": true,
+  "composeClientIdOverrideVerified": true,
+  "existingActivation9057PreservedNoRequeue": true,
+  "noDuplicateClientReviewOrDeployRequiredSolelyForDiagnosis": true,
+  "legacyScopeExplicitlyLabelled": true,
+  "historical502CauseStillUnknown": true,
+  "wordpressAcceptedScopeAndRemainingGatesPreserved": true,
+  "independentPeerResourceAuthorityPreserved": true,
+  "externalPublisherConformanceNotInferred": true,
+  "testsReplayed": false,
+  "sharedFilesEdited": false,
+  "hostOrMailAction": false,
+  "productionReady": false,
+  "activeInterval": {
+    "start": "2026-12-04T20:02:34Z",
+    "end": "2026-12-04T20:04:25Z",
+    "seconds": 111
+  }
+}

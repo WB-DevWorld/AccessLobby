@@ -1,0 +1,34 @@
+{
+  "contract": "accesslobby.round22-independent-current-reader-static-review.v1",
+  "approvedWithinStaticScope": true,
+  "readerSha256": "efd68e7d9312f831b471698c76d87fdc47ba15c4dea313067e77dcda03578e5f",
+  "draftJsonSha256": "d3e19ebd5973bee6d88c3cbd7a2bf517eab23e2c9e444d6798603eeba5772bd3",
+  "draftObserved": true,
+  "actualPositiveReplayed": false,
+  "qualificationPacketsAvailable": false,
+  "mutationsRunAgainstDraft": false,
+  "syntheticAcceptanceClaimed": false,
+  "checkedContracts": [
+    "single_exact_CSS_foreground_diff_and_only_allowed_paths",
+    "unchanged_API_IAM_gateway_WordPress_consumer_dependencies_and_operations_tree",
+    "nine_retained_tool_bytes_bound_to_H3_and_frozen_inventory",
+    "retained_application_release_not_current_runtime_unchanged_claim",
+    "frozen_8de_owner_ACK_monitoring_no_resend_alias_identity",
+    "all_seven_task_definition_fields_owner_dependency",
+    "public_signedout_UNVERSIONED_no_credential_host_installation_acceptance",
+    "head_main_publication_reader_manifest_file_hash_replayed_result_source_tree_bindings",
+    "767_second_tail_three_rows_exact_import_union_no_idle_gap",
+    "strict_boolean_current_aliases_and_all_host_false_flags"
+  ],
+  "concreteStaticBlockers": [],
+  "fullPositiveAndMeaningfulMutationsPendingRealPacketsAndClosedClock": true,
+  "old267ControlsReplayed": false,
+  "nativeFixturesOrUnchangedToolsRerun": false,
+  "sharedFilesEdited": false,
+  "activeInterval": {
+    "start": "2026-12-04T20:19:15Z",
+    "end": "2026-12-04T20:21:38Z",
+    "seconds": 143
+  },
+  "productionReady": false
+}

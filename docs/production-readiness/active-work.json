@@ -6,9 +6,9 @@
   "interpretation": "Union of authorized worker active intervals. Parallel work counts once. Excludes user-response waits, inactivity, and unattended CI/test waiting when every worker is inactive.",
   "mission_start_observed_at": "2026-11-28T19:19:27Z",
   "unmeasured_start_note": "Initial acknowledgement and first attempted brief read preceded the first reliably observed timestamp. That unmeasured interval is not charged. No earlier project history is charged.",
-  "as_of": "2026-12-04T14:56:37Z",
-  "project_active_seconds": 127793,
-  "remaining_seconds": 131407,
+  "as_of": "2026-12-04T21:59:06Z",
+  "project_active_seconds": 134383,
+  "remaining_seconds": 124817,
   "workers": [
     {
       "interval_id": "root-0001",
@@ -10879,6 +10879,818 @@
       "state": "paused",
       "observedSeconds": 113,
       "provenance": "Fresh actual-main complete five-job original-native/log qualification and self-contained final packet; no image/host claims, all waiting excluded."
+    },
+    {
+      "interval_id": "/root/round21-final-delivery-20261204-01",
+      "worker": "/root/round21-final-delivery",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T14:56:37Z",
+      "provenance": "Post-checkpoint delivery: full current/historical guard, exact blob/tree/commit/branch/PR publication, dedicated check and merge, all linked issue governance. CI-only waits excluded through separate closed stages.",
+      "end": "2026-12-04T15:09:24Z",
+      "last_observed_at": "2026-12-04T15:09:24Z",
+      "state": "paused"
+    },
+    {
+      "interval_id": "/root/round20_experience-round21-final-main-current-review-20261204",
+      "worker": "/root/round20_experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T14:57:05Z",
+      "end": "2026-12-04T14:57:41Z",
+      "last_observed_at": "2026-12-04T14:57:41Z",
+      "state": "paused",
+      "observedSeconds": 36,
+      "provenance": "Final independent current-main positive replay and one actual-main ZIP corruption refusal; old controls/native fixtures not rerun; all idle standby excluded."
+    },
+    {
+      "interval_id": "/root/round21-evidence-issue-governance-20261204",
+      "worker": "/root/round20_integrations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-04T15:05:00Z",
+      "end": "2026-12-04T15:07:04Z",
+      "last_observed_at": "2026-12-04T15:07:04Z",
+      "state": "paused",
+      "observedActiveSeconds": 124,
+      "provenance": "Fresh after-evidence-merge inspection, canonical scoped draft preparation, root-confirmed actual-merge-gate dependency, immediate fresh per-issue reads and sequential body-only writes for all six issues. No idle wait occurred: actual gate arrived when draft preparation ended. Exact returned-body hashes and unchanged open states verified; prior body remains exact suffix.",
+      "observedSeconds": 124
+    },
+    {
+      "interval_id": "/root/round22-coordination-20261204-01",
+      "worker": "/root/round22-coordination",
+      "start": "2026-12-04T19:48:46Z",
+      "provenance": "First observed current-turn boundary; inactive15:09:24\u201319:48:46 excluded. Current source/evidence retrieval, six independent two-area lanes, route inventory, source correction integration and review.",
+      "end": "2026-12-04T21:03:12Z",
+      "last_observed_at": "2026-12-04T21:03:12Z",
+      "state": "paused",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.09",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ]
+    },
+    {
+      "interval_id": "/root/round22-accounts-195042-195244",
+      "worker": "/root/round22-accounts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T19:50:42Z",
+      "end": "2026-12-04T19:52:44Z",
+      "last_observed_at": "2026-12-04T19:52:44Z",
+      "state": "paused",
+      "observedSeconds": 122,
+      "provenance": "Account/native-auth and owned-session/history applicability review; unchanged source, no old tests repeated. Observed closed UTC episode; shared project clock uses union and excludes idle/wait gaps."
+    },
+    {
+      "interval_id": "/root/round22-integrations-195059-195630",
+      "worker": "/root/round22-integrations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T19:50:59Z",
+      "end": "2026-12-04T19:56:30Z",
+      "last_observed_at": "2026-12-04T19:56:30Z",
+      "state": "paused",
+      "observedSeconds": 331,
+      "provenance": "Consumer admission/runbook correction and WordPress independent gate review; docs-only source correction. Observed closed UTC episode; shared project clock uses union and excludes idle/wait gaps."
+    },
+    {
+      "interval_id": "/root/round22-identity-195122-195539",
+      "worker": "/root/round22-identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T19:51:22Z",
+      "end": "2026-12-04T19:55:39Z",
+      "last_observed_at": "2026-12-04T19:55:39Z",
+      "state": "paused",
+      "observedSeconds": 257,
+      "provenance": "Native IAM/recovery and protocol/abuse source-hashed applicability review; unchanged runtime. Observed closed UTC episode; shared project clock uses union and excludes idle/wait gaps."
+    },
+    {
+      "interval_id": "/root/round22-organizations-195155-195536",
+      "worker": "/root/round22-organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T19:51:55Z",
+      "end": "2026-12-04T19:55:36Z",
+      "last_observed_at": "2026-12-04T19:55:36Z",
+      "state": "paused",
+      "observedSeconds": 221,
+      "provenance": "Organizations/operator and compatible selection read-only independence review; no runtime change. Observed closed UTC episode; shared project clock uses union and excludes idle/wait gaps."
+    },
+    {
+      "interval_id": "/root/round22-operations-195104-195811",
+      "worker": "/root/round22-operations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T19:51:04Z",
+      "end": "2026-12-04T19:58:11Z",
+      "last_observed_at": "2026-12-04T19:58:11Z",
+      "state": "paused",
+      "observedSeconds": 427,
+      "provenance": "Provider/producer and monitor manifest/schema review, pinned official source/redactor-owned-value proof; no host/provider/mail requests. Observed closed UTC episode; shared project clock uses union and excludes idle/wait gaps."
+    },
+    {
+      "interval_id": "/root/round22-experience-195130-195900",
+      "worker": "/root/round22-experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T19:51:30Z",
+      "end": "2026-12-04T19:59:00Z",
+      "last_observed_at": "2026-12-04T19:59:00Z",
+      "state": "paused",
+      "observedSeconds": 450,
+      "provenance": "Actual focused keyboard dark-theme reproduction/fix and source production-group regression, four theme fixture controls. Observed closed UTC episode; shared project clock uses union and excludes idle/wait gaps."
+    },
+    {
+      "interval_id": "/root/round22-accounts-200133-200748",
+      "worker": "/root/round22-accounts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:01:33Z",
+      "end": "2026-12-04T20:07:48Z",
+      "last_observed_at": "2026-12-04T20:07:48Z",
+      "state": "paused",
+      "observedSeconds": 375,
+      "provenance": "Independent exact CSS/test/doc review plus two actual production Next builds and real Chromium Tab/Enter before/after four-theme checks, owned cleanup. Observed closed UTC episode; shared project clock uses union and excludes idle/wait gaps."
+    },
+    {
+      "interval_id": "/root/round22-experience-200234-200425",
+      "worker": "/root/round22-experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:02:34Z",
+      "end": "2026-12-04T20:04:25Z",
+      "last_observed_at": "2026-12-04T20:04:25Z",
+      "state": "paused",
+      "observedSeconds": 111,
+      "provenance": "Independent consumer runbook source/contract mapping review; no runtime tests repeated. Observed closed UTC episode; shared project clock uses union and excludes idle/wait gaps."
+    },
+    {
+      "interval_id": "/root/round22-operations-200221-200515",
+      "worker": "/root/round22-operations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:02:21Z",
+      "end": "2026-12-04T20:05:15Z",
+      "last_observed_at": "2026-12-04T20:05:15Z",
+      "state": "paused",
+      "observedSeconds": 174,
+      "provenance": "Minimal bounded existing-producer-log recovery runbook addendum and five pinned primary source/hash/privacy validation. Observed closed UTC episode; shared project clock uses union and excludes idle/wait gaps."
+    },
+    {
+      "interval_id": "/root/round22-identity-200159-200632",
+      "worker": "/root/round22-identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:01:59Z",
+      "end": "2026-12-04T20:06:32Z",
+      "last_observed_at": "2026-12-04T20:06:32Z",
+      "state": "paused",
+      "observedSeconds": 273,
+      "provenance": "New scoped source/publication qualification reader preparation; no API/image/old suite replay. Observed closed UTC episode; shared project clock uses union and excludes idle/wait gaps."
+    },
+    {
+      "interval_id": "/root/round22-organizations-200302-200736",
+      "worker": "/root/round22-organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:03:02Z",
+      "end": "2026-12-04T20:07:36Z",
+      "last_observed_at": "2026-12-04T20:07:36Z",
+      "state": "paused",
+      "observedSeconds": 274,
+      "provenance": "Historical R21 adapter and current guard schema preparation; no old acceptance-suite replay. Observed closed UTC episode; shared project clock uses union and excludes idle/wait gaps."
+    },
+    {
+      "interval_id": "/root/round22-experience-200718-200835",
+      "worker": "/root/round22-experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:07:18Z",
+      "end": "2026-12-04T20:08:35Z",
+      "last_observed_at": "2026-12-04T20:08:35Z",
+      "state": "paused",
+      "observedSeconds": 77,
+      "provenance": "Independent historical adapter normal/error/partial-init cleanup with stub reader and exact historical inputs; no old qualification replay. Observed closed UTC episode; shared project clock uses union and excludes idle/wait gaps."
+    },
+    {
+      "interval_id": "/root/round22-organizations-200933-201813",
+      "worker": "/root/round22-organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:09:33Z",
+      "end": "2026-12-04T20:18:13Z",
+      "last_observed_at": "2026-12-04T20:18:13Z",
+      "state": "paused",
+      "observedSeconds": 520,
+      "provenance": "Current Round22 strict continuation guard authored; draft refusal/syntax only, no old tests replayed. Shared clock uses interval union; idle/unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-experience-201915-202138",
+      "worker": "/root/round22-experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:19:15Z",
+      "end": "2026-12-04T20:21:38Z",
+      "last_observed_at": "2026-12-04T20:21:38Z",
+      "state": "paused",
+      "observedSeconds": 143,
+      "provenance": "Independent static current-guard review; no vacuous draft mutation or synthetic acceptance claims. Shared clock uses interval union; idle/unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-identity-201141-201814",
+      "worker": "/root/round22-identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:11:41Z",
+      "end": "2026-12-04T20:18:14Z",
+      "last_observed_at": "2026-12-04T20:18:14Z",
+      "state": "paused",
+      "observedSeconds": 393,
+      "provenance": "Actual source-head graph/checkout metadata plus scoped UI/publication reader preparation; useful active work only. Shared clock uses interval union; idle/unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-operations-201350-202013",
+      "worker": "/root/round22-operations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:13:50Z",
+      "end": "2026-12-04T20:20:13Z",
+      "last_observed_at": "2026-12-04T20:20:13Z",
+      "state": "paused",
+      "observedSeconds": 383,
+      "provenance": "Original public preflight archive/API/log/source collection and strict public-only observation reconciliation; no rerun or new endpoint requests. Shared clock uses interval union; idle/unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-organizations-202521-202544",
+      "worker": "/root/round22-organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:25:21Z",
+      "end": "2026-12-04T20:25:44Z",
+      "last_observed_at": "2026-12-04T20:25:44Z",
+      "state": "paused",
+      "observedSeconds": 23,
+      "provenance": "Public-baseline guard schema preparation; idle excluded. Shared interval union measured independently; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-organizations-202625-202637",
+      "worker": "/root/round22-organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:26:25Z",
+      "end": "2026-12-04T20:26:37Z",
+      "last_observed_at": "2026-12-04T20:26:37Z",
+      "state": "paused",
+      "observedSeconds": 12,
+      "provenance": "Concrete public-baseline offline proof binding added; draft refusal/syntax only. Shared interval union measured independently; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-organizations-202959-203019",
+      "worker": "/root/round22-organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:29:59Z",
+      "end": "2026-12-04T20:30:19Z",
+      "last_observed_at": "2026-12-04T20:30:19Z",
+      "state": "paused",
+      "observedSeconds": 20,
+      "provenance": "Concrete public verifier extra-scope binding plus exact original public replay, no network. Shared interval union measured independently; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-organizations-203751-203846",
+      "worker": "/root/round22-organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:37:51Z",
+      "end": "2026-12-04T20:38:46Z",
+      "last_observed_at": "2026-12-04T20:38:46Z",
+      "state": "paused",
+      "observedSeconds": 55,
+      "provenance": "Immutable first-head failure provenance guard added; no old tests/clock edits. Shared interval union measured independently; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-organizations-205234-205241",
+      "worker": "/root/round22-organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:52:34Z",
+      "end": "2026-12-04T20:52:41Z",
+      "last_observed_at": "2026-12-04T20:52:41Z",
+      "state": "paused",
+      "observedSeconds": 7,
+      "provenance": "Bounded focus-wait/first-failure source qualifier fact checks added. Shared interval union measured independently; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-identity-202554-202740",
+      "worker": "/root/round22-identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:25:54Z",
+      "end": "2026-12-04T20:27:40Z",
+      "last_observed_at": "2026-12-04T20:27:40Z",
+      "state": "paused",
+      "observedSeconds": 106,
+      "provenance": "Original hosted first-head UI failure collection and preservation; no retry/source patch. Shared interval union measured independently; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-identity-204958-205154",
+      "worker": "/root/round22-identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:49:58Z",
+      "end": "2026-12-04T20:51:54Z",
+      "last_observed_at": "2026-12-04T20:51:54Z",
+      "state": "paused",
+      "observedSeconds": 116,
+      "provenance": "Corrected source-head graph and initial five-job metadata/qualifier source closure; native status-only scope. Shared interval union measured independently; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-operations-202242-202937",
+      "worker": "/root/round22-operations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:22:42Z",
+      "end": "2026-12-04T20:29:37Z",
+      "last_observed_at": "2026-12-04T20:29:37Z",
+      "state": "paused",
+      "observedSeconds": 415,
+      "provenance": "Offline public-preflight verifier authored and replayed against original packet; no network or old tests. Shared interval union measured independently; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-accounts-203600-203614",
+      "worker": "/root/round22-accounts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:36:00Z",
+      "end": "2026-12-04T20:36:14Z",
+      "last_observed_at": "2026-12-04T20:36:14Z",
+      "state": "paused",
+      "observedSeconds": 14,
+      "provenance": "Existing build/dependency/browser/settling metadata handoff; no server/test/source action. Shared interval union measured independently; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-experience-203529-204253",
+      "worker": "/root/round22-experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:35:29Z",
+      "end": "2026-12-04T20:42:53Z",
+      "last_observed_at": "2026-12-04T20:42:53Z",
+      "state": "paused",
+      "observedSeconds": 444,
+      "provenance": "Owned actual full production UI geometry reproduction and bounded-observable test correction, fifteen local groups pass; earlier idle not charged. Shared interval union measured independently; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-accounts-204448-204617",
+      "worker": "/root/round22-accounts",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:44:48Z",
+      "end": "2026-12-04T20:46:17Z",
+      "last_observed_at": "2026-12-04T20:46:17Z",
+      "state": "paused",
+      "observedSeconds": 89,
+      "provenance": "Independent exact predicate/options AST extraction and actual compiled browser positive/permanently-offscreen timeout negative; owned cleanup. Shared interval union measured independently; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-experience-205351-205545",
+      "worker": "/root/round22-experience",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:53:51Z",
+      "end": "2026-12-04T20:55:45Z",
+      "last_observed_at": "2026-12-04T20:55:45Z",
+      "state": "paused",
+      "observedSeconds": 114,
+      "provenance": "Independent static review of current reader delta: public scope, original H1 provenance, bounded focus proof; no full positive acceptance yet."
+    },
+    {
+      "interval_id": "/root/round22-identity-205958-210032",
+      "worker": "/root/round22-identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T20:59:58Z",
+      "end": "2026-12-04T21:00:32Z",
+      "last_observed_at": "2026-12-04T21:00:32Z",
+      "state": "paused",
+      "observedSeconds": 34,
+      "provenance": "Finite actual H2 job/artifact observation. Unattended prior CI waiting excluded."
+    },
+    {
+      "interval_id": "/root/round22-coordination-20261204-02",
+      "worker": "/root/round22-coordination",
+      "start": "2026-12-04T21:05:54Z",
+      "provenance": "Observed finite coordinator continuation: canonical preparation and verifier receipt review. Earlier unattended CI wait excluded.",
+      "end": "2026-12-04T21:06:53Z",
+      "last_observed_at": "2026-12-04T21:06:53Z",
+      "state": "paused",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.09",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ]
+    },
+    {
+      "interval_id": "/root/round22-identity-210230-210235",
+      "worker": "/root/round22-identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T21:02:30Z",
+      "end": "2026-12-04T21:02:35Z",
+      "last_observed_at": "2026-12-04T21:02:35Z",
+      "state": "paused",
+      "observedSeconds": 5,
+      "provenance": "Original successful UI artifact capture, not final source qualification; waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-organizations-210416-210530",
+      "worker": "/root/round22-organizations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T21:04:16Z",
+      "end": "2026-12-04T21:05:30Z",
+      "last_observed_at": "2026-12-04T21:05:30Z",
+      "state": "paused",
+      "observedSeconds": 74,
+      "provenance": "Finite independent review of both qualification readers found one UI log hash/size join omission; publication boundaries reviewed without new blocker."
+    },
+    {
+      "interval_id": "/root/round22-coordination-20261204-03",
+      "worker": "/root/round22-coordination",
+      "start": "2026-12-04T21:14:24Z",
+      "provenance": "Observed final corrected-source independent packet qualification, PR readiness/lease/merge and canonical preparation. Unattended CI waits excluded.",
+      "end": "2026-12-04T21:19:58Z",
+      "last_observed_at": "2026-12-04T21:19:58Z",
+      "state": "paused",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.09",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ]
+    },
+    {
+      "interval_id": "/root/round22-identity-210619-210704",
+      "worker": "/root/round22-identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T21:06:19Z",
+      "end": "2026-12-04T21:07:04Z",
+      "last_observed_at": "2026-12-04T21:07:04Z",
+      "state": "paused",
+      "observedSeconds": 45,
+      "provenance": "Finite qualifier correction and actual fourth checkout observation; waiting excluded."
+    },
+    {
+      "interval_id": "/root/round22-identity-211345-211602",
+      "worker": "/root/round22-identity",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T21:13:45Z",
+      "end": "2026-12-04T21:16:02Z",
+      "last_observed_at": "2026-12-04T21:16:02Z",
+      "state": "paused",
+      "observedSeconds": 137,
+      "provenance": "Recovered final-head active completion from announced observation through last durable packet file timestamp; worker ended on environment reconnect. Unattended waiting excluded."
+    },
+    {
+      "interval_id": "/root/round22-coordination-20261204-04",
+      "worker": "/root/round22-coordination",
+      "start": "2026-12-04T21:43:30Z",
+      "provenance": "Finite final check-run review, recovered issue/worker receipts and source/main packet independent replay; unattended waits excluded.",
+      "end": "2026-12-04T21:46:28Z",
+      "last_observed_at": "2026-12-04T21:46:28Z",
+      "state": "paused",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.09",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ]
+    },
+    {
+      "interval_id": "/root/round22_qualification-211804-212010",
+      "worker": "/root/round22_qualification",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T21:18:04Z",
+      "end": "2026-12-04T21:20:10Z",
+      "last_observed_at": "2026-12-04T21:20:10Z",
+      "state": "paused",
+      "observedSeconds": 126,
+      "provenance": "recovered_completed_head_manifest_and_mutations_verified_exact_main_Git_fetch_parent_tree_and_initial_main_native_checkout; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22_qualification-212650-212901",
+      "worker": "/root/round22_qualification",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T21:26:50Z",
+      "end": "2026-12-04T21:29:01Z",
+      "last_observed_at": "2026-12-04T21:29:01Z",
+      "state": "paused",
+      "observedSeconds": 131,
+      "provenance": "main_three_successful_jobs_checkout_custody_and_original_clean_production_UI_archive_capture; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22_qualification-213644-213734",
+      "worker": "/root/round22_qualification",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T21:36:44Z",
+      "end": "2026-12-04T21:37:34Z",
+      "last_observed_at": "2026-12-04T21:37:34Z",
+      "state": "paused",
+      "observedSeconds": 50,
+      "provenance": "main_four_successful_jobs_fourth_checkout_and_automatic_IAM_dependency_manifest_custody; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22_qualification_finish-214012-214037",
+      "worker": "/root/round22_qualification_finish",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T21:40:12Z",
+      "end": "2026-12-04T21:40:37Z",
+      "last_observed_at": "2026-12-04T21:40:37Z",
+      "state": "paused",
+      "observedSeconds": 25,
+      "provenance": "fresh_main_four_passes_near_final_upload_and_automatic_IAM_only_publisher_observation; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-issue-source-governance-20261204",
+      "worker": "/root/round22_issues",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-04T21:18:16Z",
+      "end": "2026-12-04T21:20:50Z",
+      "last_observed_at": "2026-12-04T21:20:50Z",
+      "state": "paused",
+      "observedSeconds": 154,
+      "provenance": "Fresh all-seven linked issue inspection, issue-specific bounded source-merge summaries, immediate per-issue re-read and sequential body-only updates with exact returned-body/state preservation. Two local wrapper/save issues corrected before any write. No unattended waiting, source/test/host/mail changes."
+    },
+    {
+      "interval_id": "/root/round22_qualification_finish-214310-214554",
+      "worker": "/root/round22_qualification_finish",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T21:43:10Z",
+      "end": "2026-12-04T21:45:54Z",
+      "last_observed_at": "2026-12-04T21:45:54Z",
+      "state": "paused",
+      "observedSeconds": 164,
+      "provenance": "actual_main_five_jobs_final_log_full_UI_binding_strict_positive_packet_manifest_and_original_local_audit_archive; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round22-coordination-20261204-05",
+      "worker": "/root/round22-coordination",
+      "start": "2026-12-04T21:53:50Z",
+      "provenance": "Independent final web-publication replay, exact canonical packet integration, current alias/clock validation and publication preparation. Unattended waits excluded.",
+      "end": "2026-12-04T21:59:06Z",
+      "last_observed_at": "2026-12-04T21:59:06Z",
+      "state": "paused",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R4.09",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ]
+    },
+    {
+      "interval_id": "/root/round22_qualification_finish-215242-215421",
+      "worker": "/root/round22_qualification_finish",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T21:52:42Z",
+      "end": "2026-12-04T21:54:21Z",
+      "last_observed_at": "2026-12-04T21:54:21Z",
+      "state": "paused",
+      "observedSeconds": 99,
+      "provenance": "automatic_publication_original_four_archives_full_web_only_strict_verification_and_packet_manifest; unattended waits excluded."
     }
   ],
   "checkpoints": [
@@ -24179,13 +24991,13 @@
     "/root/round20-organizations-operator-return-recheck": 3,
     "/root/round20-organizations-operator-return-review": 64,
     "/root/round20_accounts": 1484,
-    "/root/round20_experience": 1135,
+    "/root/round20_experience": 1171,
     "/root/round20_experience-operations-review": 182,
     "/root/round20_identity": 3540,
     "/root/round20_identity-headqualification-01": 124,
     "/root/round20_identity-headqualification-02": 134,
     "/root/round20_identity-qualification-preparation": 84,
-    "/root/round20_integrations": 1172,
+    "/root/round20_integrations": 1296,
     "/root/round20_operations": 2033,
     "/root/round20_organizations": 1576,
     "/root/round20_organizations-account-review": 17,
@@ -24193,6 +25005,17 @@
     "/root/round20_organizations-metadata-recheck": 5,
     "/root/round20_organizations-metadata-review": 74,
     "/root/round21-coordination": 6609,
+    "/root/round21-final-delivery": 767,
+    "/root/round22-accounts": 600,
+    "/root/round22-coordination": 5353,
+    "/root/round22-experience": 1339,
+    "/root/round22-identity": 1366,
+    "/root/round22-integrations": 331,
+    "/root/round22-operations": 1399,
+    "/root/round22-organizations": 1206,
+    "/root/round22_issues": 154,
+    "/root/round22_qualification": 307,
+    "/root/round22_qualification_finish": 288,
     "/root/round5_acceptance": 2543,
     "/root/round5_directories": 6059,
     "/root/round5_person_relations": 5325,

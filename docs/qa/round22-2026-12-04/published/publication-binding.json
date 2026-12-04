@@ -1,0 +1,51 @@
+{
+  "contract": "accesslobby.round22-web-publication-binding.v1",
+  "source": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+  "tree": "2eef6fd5928d4f2847bd7a3bfbf4fa8444a6a805",
+  "sourceReaderSha256": "a935a9b42661eec3c247296b07f66808dcfa3267e2c1b6b195cb512555e599ce",
+  "runIds": {
+    "app": 47430910566,
+    "iam": 47428363730
+  },
+  "jobIds": {
+    "app": [
+      145383629383,
+      145384561606
+    ],
+    "iam": [
+      145374737105
+    ]
+  },
+  "appImagesJobId": 145383629383,
+  "iamJobId": 145374737105,
+  "mainRunIds": {
+    "ci": 47426888461,
+    "theme": 47426888528
+  },
+  "archives": {
+    "published-audit": {
+      "id": 15893269214,
+      "runId": 47430910566,
+      "bytes": 13957,
+      "sha256": "72c5995a85f1d2e1d7b9889dd066068c41fe53e03c0d7c85b6a7e4b729b63f1e"
+    },
+    "inspection": {
+      "id": 15893598518,
+      "runId": 47430910566,
+      "bytes": 1572,
+      "sha256": "16088e536274f3a1e8d1572df5a55b4e993f8de8062afba3380ce2a6f6311f91"
+    },
+    "local-audit": {
+      "id": 15892142783,
+      "runId": 47426888461,
+      "bytes": 12626,
+      "sha256": "80afb903389e5621fbe8f10154139a136477503d7b613d141bc492da0175fab9"
+    },
+    "iam-manifest": {
+      "id": 15892496808,
+      "runId": 47428363730,
+      "bytes": 665,
+      "sha256": "7eff7119cdb198e52f776fb4699c755199310f608c704a339735b90f89b87511"
+    }
+  }
+}

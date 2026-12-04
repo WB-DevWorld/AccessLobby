@@ -1,0 +1,107 @@
+{
+  "contract": "accesslobby.round22-public-staging-observation.v1",
+  "scope": "FRESH_PUBLIC_CREDENTIAL_FREE_APPLICATION_BOUNDARY_ONLY",
+  "source": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "sourceRows": [
+    {
+      "repositoryPath": ".github/workflows/staging-preflight.yml",
+      "packetPath": "source/staging-preflight.yml",
+      "gitBlob": "0e449dfdfb2a2d10aa8ad201d6995c4b9d4b128a",
+      "sha256": "79ea49f96dd3a6d391ab66bc9b84c62d78f1735e8d5edbfab7265338b80a81be",
+      "bytes": 3299
+    },
+    {
+      "repositoryPath": "infra/scripts/staging_preflight.py",
+      "packetPath": "source/staging_preflight.py",
+      "gitBlob": "8f50daf2ee0e8c5f949459a49d98f392e722e8e7",
+      "sha256": "f9e0d340eff00dc24067209a562b838276d57ad575c7e570ca5f8385773cc74d",
+      "bytes": 12771
+    }
+  ],
+  "run": {
+    "id": 47416232669,
+    "attempt": 1,
+    "event": "workflow_dispatch",
+    "conclusion": "success",
+    "createdAt": "2026-12-04T20:12:38Z",
+    "updatedAt": "2026-12-04T20:13:02Z"
+  },
+  "job": {
+    "id": 145332578706,
+    "name": "preflight",
+    "conclusion": "success",
+    "startedAt": "2026-12-04T20:12:42Z",
+    "completedAt": "2026-12-04T20:13:01Z",
+    "publicStepStartedAt": "2026-12-04T20:12:51Z",
+    "publicStepCompletedAt": "2026-12-04T20:12:57Z"
+  },
+  "artifact": {
+    "id": 15884446692,
+    "name": "accesslobby-staging-preflight",
+    "zipBytes": 497,
+    "zipSha256": "348726fa49a3316a9483412a699343b9d670608f76239b83ff1d0ce34edceacc",
+    "sha256MatchedApiAndOriginalUploadLog": true,
+    "reportBytes": 1541,
+    "reportSha256": "705c382d47cb2c7a7cb29f97a4c90563309c78735094f11e3153e749ff71f6c4",
+    "onlyMember": "report.json",
+    "unpackedBytesExactlyMatchOriginalZip": true
+  },
+  "reportedCheckedAt": "2026-12-04T20:12:51.301880+00:00",
+  "expectedSha": null,
+  "expectedSourcePinProvided": false,
+  "strictChecks": {
+    "exactElevenUniqueChecks": true,
+    "allExpectedStatusesAndPasses": true,
+    "healthVersionsFullLowercase40Hex": true,
+    "liveReadyVersionsEqual": true,
+    "sourceCheckoutAndWorkflowApiMatched": true,
+    "dispatchEnvAndSkippedPwaStepMatched": true
+  },
+  "observedApiHealthVersion": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+  "reportedApiVersionEqualsPreflightToolSource": false,
+  "reportedResults": {
+    "webHomeStatus": 200,
+    "apiLiveStatus": 200,
+    "apiReadyStatus": 200,
+    "anonymousMeStatus": 401,
+    "issuerDiscoveryStatus": 200,
+    "jwksStatus": 200,
+    "jwksReportedKeyCount": 2,
+    "fivePublicGatewayDenialStatuses": [
+      404,
+      404,
+      404,
+      404,
+      404
+    ]
+  },
+  "inputs": {
+    "include_consumer": false,
+    "check_auth_pages": false,
+    "consumer_home_samples": 1,
+    "check_consumer_health": false,
+    "check_pwa": false,
+    "expected_sha": ""
+  },
+  "limits": {
+    "apiHealthVersionIsReportedMetadataNotIndependentImageAttestation": true,
+    "webSourceAttested": false,
+    "iamEngineVersionRead": false,
+    "privateRuntimeInventoryRead": false,
+    "humanAuthenticationRun": false,
+    "consumerChecked": false,
+    "pwaChecked": false,
+    "installedCandidateAccepted": false,
+    "historicalDenialRecordsModified": false,
+    "protectedHostChanged": false,
+    "providerOrMailAction": false,
+    "productionReady": false
+  },
+  "preservation": {
+    "apiJson": "original fetch-returned JSON strings encoded UTF-8 without reformatting",
+    "jobLog": "exact decoded log string returned by dedicated GitHub job-log tool, encoded UTF-8 without added newline",
+    "separateOriginalHttpLogTransferBytesAvailable": false,
+    "separateRawJobLogFetch": "unsupported connector endpoint; no application/public-site failure implied"
+  },
+  "validatedAt": "2026-12-04T20:19:09.878793Z"
+}

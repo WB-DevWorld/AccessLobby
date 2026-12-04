@@ -1,0 +1,31 @@
+{
+  "contract": "accesslobby.round22-independent-current-reader-static-delta-review.v1",
+  "approvedWithinStaticScope": true,
+  "approvedPriorReaderSha256": "efd68e7d9312f831b471698c76d87fdc47ba15c4dea313067e77dcda03578e5f",
+  "readerSha256": "aef87a760a9e433cd81a2e4497a820e0b5c124351d26f1c5eaccb349c8e9a001",
+  "reviewedDelta": [
+    "nested_public_preflight_manifest_reader_and_replayed_result_with_fixed_a90_tool_source_and_8f_observed_version_scope",
+    "fixed_b459_first_failure_record_plus_16_referenced_files_bound_to_corrected_head_Git",
+    "first_head_edb_linear_ancestry_and_original_2b1_ZIP_report_metadata_log_14_pass_1_failure_unknown_cause",
+    "qualified_source_bounded_focus_wait_verified_true_integer5000_original_CI_cause_false"
+  ],
+  "draftObserved": true,
+  "currentHeadObserved": "204f84e38ba637f6d16d0c2d76fb068413ac207a",
+  "mainNotYetQualified": true,
+  "publicationNotYetQualified": true,
+  "noConcreteDataBindingOrAliasGapFoundWithinReviewedDelta": true,
+  "oldOwnerAckAndNoResendGuardPreserved": true,
+  "unversionedPublicKeyboardObservationNotUpgradedToSourceAttestation": true,
+  "actualPositiveReplayed": false,
+  "mutationsRunAgainstDraft": false,
+  "syntheticAcceptanceClaimed": false,
+  "old267ControlsOrNativeFixturesReplayed": false,
+  "sharedFilesEdited": false,
+  "sourceOrJsonPatched": false,
+  "activeInterval": {
+    "start": "2026-12-04T20:53:51Z",
+    "end": "2026-12-04T20:55:45Z",
+    "seconds": 114
+  },
+  "productionReady": false
+}

@@ -1,0 +1,15 @@
+{
+  "jobs": [
+    {
+      "jobId": 145331752000,
+      "runId": 47416001114,
+      "name": "native-postgres-inspection",
+      "decodedLogBytes": 46025,
+      "decodedLogSha256": "e8a0a005ba1fc778d161b0f57703a956a122dd3ccc405b5ad2ac832a48fba13f",
+      "checkoutCommit": "960dfd3b05683598f4a577317f3d0091799c53fc",
+      "originalCheckoutLine": "2026-12-04T20:11:48.1273450Z 960dfd3b05683598f4a577317f3d0091799c53fc"
+    }
+  ],
+  "nativeArchiveQualificationClaimed": false,
+  "headQualified": false
+}

@@ -1,0 +1,102 @@
+{
+  "contract": "accesslobby.round22-first-head-failure.v1",
+  "source": "edb8e0dcd60a27126f8848d9bba66112bedd7770",
+  "tree": "8de45d627584330b14eb2ffaa8b11b40a512a95c",
+  "syntheticCommit": "960dfd3b05683598f4a577317f3d0091799c53fc",
+  "base": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "ciRunId": 47416001114,
+  "verifyJobId": 145331751285,
+  "uiArtifactId": 15883947381,
+  "originalArchiveSha256": "2b1a49f4da749a77a954ad779ba3752081939a94efdaf29fcabf719fc9b5144c",
+  "originalReportSha256": "bb8dc53daa1e26411c8b6e150e6a5a1b2b00eab77adc9dbd737ee196c3aa80fe",
+  "uiGroupsPassed": 14,
+  "uiGroupsFailed": 1,
+  "observedFailedGroup": "keyboard menus, 200% text resize, labels and narrow identity",
+  "observedFailedTheme": "light/dark",
+  "observedFocused": true,
+  "observedVisible": false,
+  "observedContrast": 17.13038956829212,
+  "contrastThresholdPassed": true,
+  "visibilityFailureCauseEstablished": false,
+  "consoleErrors": [],
+  "sourceCodeChangedByQualifier": false,
+  "unchangedRetryRequested": false,
+  "headQualified": false,
+  "mainQualified": false,
+  "webPublishedArtifactQualified": false,
+  "nativeArchiveQualificationClaimed": false,
+  "hostInstallationAccepted": false,
+  "productionReady": false,
+  "liveChanges": false,
+  "decodedLogReceipt": {
+    "bytes": 447694,
+    "sha256": "f89e251a02fe0a0bbf257fb56e8e6cd23eb98177405c3c08cbe62c32deb08ae0",
+    "custody": "private_runtime_decoded_utf8_original_not_committed"
+  },
+  "files": {
+    "runs-initial.json": {
+      "bytes": 798,
+      "sha256": "8f7bf546f303f492de2c720b220fd373980d2bb89a2ea098ae35494cd2437ec4"
+    },
+    "ci-jobs-observed-201717.json": {
+      "bytes": 26874,
+      "sha256": "534b661c89f6a9ebdfd6ec5428b36d8aaf83006da105a4b6a054875c52c4de90"
+    },
+    "ci-jobs-observed-202554.json": {
+      "bytes": 27690,
+      "sha256": "b36e70f25ddc984db2b817dada7195153801107ed7390f0eacbf50778a219fe2"
+    },
+    "theme-jobs-observed-202554.json": {
+      "bytes": 3921,
+      "sha256": "094663b52a833f0feeae790cfe26e43a33b7d9ef40945cb111730155e218e000"
+    },
+    "theme-jobs-initial.json": {
+      "bytes": 3535,
+      "sha256": "b19374e2a2f90c5b233e1ce2ae20cf45eb18fa59c76a76069fb787806cb80aca"
+    },
+    "theme-jobs-observed-201717.json": {
+      "bytes": 3741,
+      "sha256": "63475ceb90c5b544104ee668a8c1d54b37bd27b8c968bcd41d0e468b682add8b"
+    },
+    "pr-metadata.json": {
+      "bytes": 538,
+      "sha256": "7c823c000437785b4e61fd82e1e9d1bf4a101711dccf28039f27bb636d9a42e5"
+    },
+    "runs-observed-202554.json": {
+      "bytes": 801,
+      "sha256": "83d16684d5f67992acf4dd1a3c9276c48d3d835a7a244393b4fd4982e660fcf0"
+    },
+    "source-binding.json": {
+      "bytes": 627,
+      "sha256": "e7c31ce09c6801cdeb921b3e8dbe3ac6c25d34650bc3342a50661ee66cf1f0bc"
+    },
+    "ui-artifact-metadata.json": {
+      "bytes": 862,
+      "sha256": "3cbe7dcae6767b97e9a4b5b1ac9ac272ce916e9eca771dd1cb52e3e31460bdaa"
+    },
+    "pr-commit-object.txt": {
+      "bytes": 1200,
+      "sha256": "fcb9623db915578bf5b633980b875ca5af3e2f1cd21318b989475c607eb2218f"
+    },
+    "completed-job-checkout-receipts.json": {
+      "bytes": 501,
+      "sha256": "c8505907e915a0ca38f1b3dacc260c087b85c89f88851619c8abc72ebac23b84"
+    },
+    "failed-ui-log-receipt.json": {
+      "bytes": 2328,
+      "sha256": "0e9208a77f129488212d0462df9290fdc3e856cd7ffc67d48a45c6b2ee067070"
+    },
+    "ci-jobs-initial.json": {
+      "bytes": 26428,
+      "sha256": "2b1d683f50c9d5ce940e59518df16357b545b503b78bca82569a2bf1170e6777"
+    },
+    "originals/ui-refinement-report.json": {
+      "bytes": 380,
+      "sha256": "bb8dc53daa1e26411c8b6e150e6a5a1b2b00eab77adc9dbd737ee196c3aa80fe"
+    },
+    "archives/ui-refinement.zip": {
+      "bytes": 1923481,
+      "sha256": "2b1a49f4da749a77a954ad779ba3752081939a94efdaf29fcabf719fc9b5144c"
+    }
+  }
+}

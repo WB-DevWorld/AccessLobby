@@ -1,0 +1,27 @@
+{
+  "contract": "accesslobby.round22-source-binding.v1",
+  "phase": "head",
+  "source": "edb8e0dcd60a27126f8848d9bba66112bedd7770",
+  "tree": "8de45d627584330b14eb2ffaa8b11b40a512a95c",
+  "base": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "syntheticCommit": "960dfd3b05683598f4a577317f3d0091799c53fc",
+  "sourceLineage": [
+    "edb8e0dcd60a27126f8848d9bba66112bedd7770"
+  ],
+  "runIds": {
+    "ci": 47416001114,
+    "theme": 47416001172
+  },
+  "jobIds": {
+    "ci": [
+      145331751285,
+      145331751738,
+      145331752000,
+      145331752199
+    ],
+    "theme": [
+      145331751609
+    ]
+  },
+  "uiArtifactId": null
+}
