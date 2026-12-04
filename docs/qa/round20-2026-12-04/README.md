@@ -40,9 +40,9 @@ Production remains **NO_GO**.
 The original signed PR commit object and the two original local browser JSON
 outputs retain their exact bytes, including original trailing whitespace/newlines.
 The scoped whitespace check excludes the original commit objects
-`first-head-failure/pr-commit-object.txt`, `head-qualification/pr-commit-object.txt`
-and `main-qualification/main-commit-object.txt`, plus `console-wire-proof.json`
-and `root-console-wire-proof.json` in this QA directory. Original integrity-bound
+`first-head-failure/pr-commit-object.txt` and `head-qualification/pr-commit-object.txt`,
+plus `console-wire-proof.json` and `root-console-wire-proof.json` in this QA
+directory. Original integrity-bound
 data is not normalized. All other changed files are checked separately.
 
 The [attributed protected-host return](cursor-operator-return-0956.json) records
