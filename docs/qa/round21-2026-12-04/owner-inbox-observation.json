@@ -1,0 +1,54 @@
+{
+  "contract": "accesslobby.round21-owner-inbox-observation.v1",
+  "ownerReportIngestedBy": "coordinator",
+  "firstRecordedAt": "2026-12-04T13:08:47Z",
+  "evidenceMode": "owner_forwarded_message_fields",
+  "mailboxIndependentlyAccessedByCoordinator": false,
+  "inboxArrivalObservedByOwner": true,
+  "inboxArrivalIndependentlyVerifiedByCoordinator": false,
+  "displayedArrival": {
+    "time": "09:57",
+    "dateContext": "2026-12-04",
+    "timezoneInterpretation": "Atlantic/Reykjavik UTC+00:00 client context",
+    "precision": "minute",
+    "headerDateProvided": false,
+    "exactArrivalInstantKnown": false
+  },
+  "messageEvent": {
+    "contract": "accesslobby.operations.v1",
+    "environment": "staging-monitor-test",
+    "task": "monitor",
+    "testOnly": true,
+    "completedAt": "2026-12-04T09:55:57Z",
+    "runId": "43b15e21e32640198a531099f0635798",
+    "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "failures": [
+      {
+        "check": "owner-approved-monitoring-test",
+        "error": "controlled_delivery_test"
+      }
+    ]
+  },
+  "existingSubmission": {
+    "smtpAcceptedAt": "2026-12-04T09:56:00Z",
+    "reportedReceiptReference": "623bc07ca792bc13a293762300af1aabbad1bd314a45132b2be41d40d0aaa55a",
+    "referenceIsEstablishedFingerprintOrDigest": false,
+    "sameSourceEnvironmentTestWindowConsistent": true,
+    "privateReceiptEventBindingIndependentlyRead": false
+  },
+  "ownerAcknowledgedInboxArrival": true,
+  "separateIncidentResponseObserved": false,
+  "responseTimestampProvided": false,
+  "sendAllowed": false,
+  "approvalConsumed": true,
+  "smtpResubmittedByCoordinator": false,
+  "addressesOmitted": true,
+  "rawMessageCommitted": false,
+  "protectedPathsOmitted": true,
+  "humanReceiptAcknowledgementObserved": true,
+  "humanReceiptAcknowledgementEvidence": "Owner replied in this chat with the matching delivered test message after being asked about inbox arrival and recipient acknowledgement.",
+  "humanReceiptAcknowledgementRecordedAt": "2026-12-04T13:08:47Z",
+  "acknowledgementExactArrivalInstantKnown": false,
+  "formalReplyEmailRequiredByOriginalTask": false,
+  "nativeIamPasswordRecoveryExercised": false
+}

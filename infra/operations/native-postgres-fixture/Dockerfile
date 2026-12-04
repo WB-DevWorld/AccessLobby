@@ -1,0 +1,13 @@
+# This is an owned CI reader fixture, separate from every application image.
+# The harness supplies immutable RepoDigests observed for these explicit images.
+ARG PYTHON_IMAGE=python:3.12-slim-bookworm
+ARG POSTGRES_IMAGE=postgres:17.11
+FROM ${PYTHON_IMAGE} AS python
+FROM ${POSTGRES_IMAGE}
+COPY --from=python /usr/local/bin/python3.12 /usr/local/bin/python3.12
+COPY --from=python /usr/local/lib/libpython3.12.so* /usr/local/lib/
+COPY --from=python /usr/local/lib/python3.12 /usr/local/lib/python3.12
+ENV LD_LIBRARY_PATH=/usr/local/lib PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1
+COPY infra/operations/ops_core.py infra/operations/inspect_native_gzip.py infra/operations/inspect_native_postgres.py /fixture/operations/
+COPY infra/operations/native-postgres-fixture/run.py /fixture/run.py
+ENTRYPOINT ["/usr/local/bin/python3.12", "-I", "-B", "/fixture/run.py"]

@@ -1,0 +1,46 @@
+{
+  "contract": "accesslobby.round21-untrusted-import-before-hash-probe.v1",
+  "sourceSha256": "1a1295834f0a40fc2388a812585bc61b1e422c31e5ca402816dab1ea9100df60",
+  "before": {
+    "untrustedSiblingModuleExecuted": true,
+    "exitCode": 1,
+    "stdoutJson": {
+      "approvalConsumed": true,
+      "contract": "accesslobby.monitor-receipt-inspection.v1",
+      "error": "receipt_inspection_unavailable",
+      "existingEventBound": false,
+      "humanResponseVerified": false,
+      "inboxDeliveryVerified": false,
+      "inspectionComplete": false,
+      "networkAttempted": false,
+      "providerAcceptanceIndependentlyVerified": false,
+      "readOnly": true,
+      "receiptAccepted": false,
+      "receiptSmtpAcceptanceObserved": false,
+      "sendAllowed": false,
+      "stateWritten": false
+    },
+    "stderrBytes": 0,
+    "guardCouldNotPreemptSideEffect": true
+  },
+  "ownedFixtureOnly": true,
+  "realMonitorOrPrivateStateTouched": false,
+  "after": {
+    "sourceSha256": "12360f65bde168ef90786fab70a44d2aeb3d1de095a7a4c7f4bf0ce1a42ada4e",
+    "executionMode": "Python_stdlib_only_no_repository_import_or_exec",
+    "newAdversarialBoundaryCases": 4,
+    "untrustedCoreExecuted": false,
+    "untrustedSiblingStdlibExecuted": false,
+    "sourceFifoRefused": true,
+    "deadlineCoversReferenceChecks": true,
+    "originalSendingToolOrCoreChanged": false,
+    "rootCasesPass": 19,
+    "independentNarrowCasesPass": 5
+  },
+  "intermediate": {
+    "sourceSha256": "8ff22c40220383bd79f8e8ac5c2c404464adfad89cef6a1d4f38fabb75777f6a",
+    "tamperedCodeExecutionPrevented": true,
+    "sourceFifoCouldBlockBeforeDeadline": true,
+    "independentlyReproduced": true
+  }
+}

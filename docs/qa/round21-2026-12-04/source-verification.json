@@ -1,0 +1,94 @@
+{
+  "contract": "accesslobby.round21-operator-source-verification.v1",
+  "sourceBase": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+  "baseApplicationTree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+  "qualifiedApplicationEvidence": "83db6cb82f00baf666ca834c583e672cde8195be",
+  "areaCount": 12,
+  "newStandaloneTools": 4,
+  "applicationRuntimeFilesUnchanged": true,
+  "applicationDockerfileInputsUnchanged": true,
+  "bakedSourceStampCanDifferOnRebuild": true,
+  "applicationInputTrees": {
+    "apps/api": "6e07aba7db3b486a9032d056a17417e1246e5b96",
+    "apps/web": "d624f6ce650903071d51c000e190a8e92306e3c7",
+    "infra/keycloak": "03db1be9e6d57567eb82267726de33a4988ac936",
+    "infra/iam-gateway": "547350aa4d3a9f2deecd0e072874c3cd1f0c523a",
+    "integrations/wordpress": "dc4780e6d2b3db756ac4ca604ad6eeb91e843a1d"
+  },
+  "applicationInputFilesSha256": {
+    "package.json": "036e05ec8ca67e7f2241fc2e2cb496f67d11aaf5c335e2ec4af18467d1307df4",
+    "pnpm-workspace.yaml": "23b8adc82fe34846ddc3a822d371ef5407e8f7a4355f1d82be63cdabd74b9dcf",
+    "pnpm-lock.yaml": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff",
+    ".dockerignore": "1f8915c3f54b1d057bd222ef96a1ab7032324db2ae294843c3addbee3a972317",
+    "examples/reference-consumer/Dockerfile": "faf2d113d3317a605425a4deb3e4e3ecd5c2726be2f1ac4f53e5c4209c7fdc0c",
+    "examples/reference-consumer/package.json": "79cc8cd52d754e74d7cd28c285914882778a05049bcabc9b9a6200f6bbff8e44",
+    "examples/reference-consumer/server.mjs": "28b5af9004649f2b6e25017c7df97fdb9be75ae29a86acfbce1c5c02a312bba1",
+    "examples/reference-consumer/policy.mjs": "58c6f68ed34182b5d188fb2355b6f221f33f8ff0ede07f8ad425b3e54b7f13e5",
+    "examples/reference-consumer/logout.mjs": "8fe040351d1c6df69a53f5bdfa81c50ba0704168f921cbfb284251c59a7f3f1e",
+    "examples/reference-consumer/account-links.mjs": "2769d52c6973c7335c07b3ddb3f3485dca2d7abf452b76b249b5771562166172",
+    "examples/reference-consumer/config.mjs": "d319f25746baf581fd3308ae7d7c255d7d8bb51e0662501c980b579e541178e9",
+    "examples/reference-consumer/diagnostics.mjs": "a586ea7aab248de66950e41bed830db5e16a27a33f37e740c30d7918076bd388",
+    "examples/reference-consumer/memberships.mjs": "ae1e25286efe066660520944be380b6f57a66daa1eb040bc95ee2c9c6a2bda39",
+    "examples/reference-consumer/app-entry.mjs": "610d4c11a2884d2440fa10acccb835741f2b73d31786d7d62ac067f39f492279",
+    "examples/reference-consumer/notes.mjs": "830bb724c0955c7798988d8cd19bed0a829107c84cd6ccc150ac53f052802109",
+    "examples/reference-consumer/peer-sessions.mjs": "ea88cc9a904be037982b49bbace84484bf33b5c01b019cae44cd95f721d6158b"
+  },
+  "toolFilesSha256": {
+    "infra/operations/diagnose_provider_anonymous.py": "eb3c88c41a56b647d9a96908cfcefd0008e5ecb7cf4bccf8fa9deff0dada0ded",
+    "infra/operations/inspect_native_postgres.py": "a465178617131349c658dcf011df582931a2efdd3fc618b44c6faf50091a43c8",
+    "infra/operations/inspect_monitor_receipt.py": "12360f65bde168ef90786fab70a44d2aeb3d1de095a7a4c7f4bf0ce1a42ada4e",
+    "examples/reference-consumer/inspect-runtime.mjs": "c4d277e45b71602629d1e1010ac3e992a13dc020308286402403846b7b792f22",
+    "infra/operations/ops_core.py": "78fa232b818ad37b0ed9af5fd2a64cf39f4efe9ceddd0c27280346a357e371ad",
+    "infra/operations/inspect_offhost.py": "84ab62850e459b3286ec9c98832444bb44e4478fe177cc56b2c95b168ea6484d",
+    "infra/operations/s3_store.py": "77788ebab8ff1b2f56da7f32a9f04ce1e53280aea3f6a185caf51c20856e95d7",
+    "infra/operations/inspect_native_gzip.py": "0b13d2ab8f5724f793058aa00c08298c12e8caa66eee84fa0111aedb17d5191f",
+    "infra/operations/monitor.py": "457b40f32e13b74f3caa7d5639b5a55a1feb3ab39d5501cdbec76d77a26163da"
+  },
+  "newApplicationImageQualificationClaimed": false,
+  "newApplicationPublicationRequiredForToolBundle": false,
+  "rootChangedToolChecks": {
+    "monitor": {
+      "pass": 19,
+      "fail": 0,
+      "file": "infra/operations/inspect_monitor_receipt.py"
+    },
+    "provider": {
+      "pass": 19,
+      "fail": 0,
+      "file": "infra/operations/diagnose_provider_anonymous.py"
+    },
+    "archiveOwnedElfGroups": {
+      "pass": 10,
+      "fail": 0,
+      "nativeArchiveParsingProven": false
+    },
+    "consumerNativeNodeTls": {
+      "pass": 31,
+      "fail": 0,
+      "file": "examples/reference-consumer/inspect-runtime.mjs"
+    }
+  },
+  "independentReview": {
+    "monitorFinalNarrowGroups": 5,
+    "providerOriginalTlsGroups": 17,
+    "providerAdditionalCleanupGroups": 2,
+    "archiveOwnedElfGroups": 10,
+    "consumerNativeNodeTls": 31
+  },
+  "hostedUnmodifiedNative17_11QualificationRequired": true,
+  "localNativePgRestorePerformed": false,
+  "existingActualProviderPrivacyAccepted": false,
+  "actualArchiveReaderExecuted": false,
+  "actualConsumerDiagnosticExecuted": false,
+  "actualPrivateReceiptInspected": false,
+  "databaseRestored": false,
+  "genuineIamRecoveryPerformed": false,
+  "coordinatorSmtpSubmitted": false,
+  "physicalDeviceJourneyPerformed": false,
+  "installationSelected": false,
+  "productionReady": false,
+  "ownerForwardedInboxArrivalAndReceiptAcknowledgement": true,
+  "mailboxIndependentlyAccessed": false,
+  "monitorResendAllowed": false,
+  "privateInputsCommitted": false
+}
