@@ -1,0 +1,99 @@
+{
+  "artifacts": [
+    {
+      "id": 15832325058,
+      "name": "private-operator-recovery-selected",
+      "size_in_bytes": 1978,
+      "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15832325058",
+      "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15832325058/zip",
+      "expired": false,
+      "created_at": "2026-12-04T10:37:08Z",
+      "expires_at": "2026-12-11T10:37:07Z",
+      "updated_at": "2026-12-04T10:37:08Z",
+      "digest": "sha256:a5f632997e53a5440e6c4adfe631160c2b942860758d5d16742635af316bc574",
+      "workflow_run": {
+        "id": 47317077523,
+        "repository_id": 1385556471,
+        "head_repository_id": 1385556471,
+        "head_branch": "feat/readiness-round20-20261204",
+        "head_sha": "52fcabbfc9945dce58f28974f2991c82d2fc92ba"
+      }
+    },
+    {
+      "id": 15831885558,
+      "name": "private-operator-offhost-inspection",
+      "size_in_bytes": 1588,
+      "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15831885558",
+      "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15831885558/zip",
+      "expired": false,
+      "created_at": "2026-12-04T10:33:50Z",
+      "expires_at": "2026-12-11T10:33:49Z",
+      "updated_at": "2026-12-04T10:33:50Z",
+      "digest": "sha256:6bc1b82039e211489d1589fbb3b5a7de589260516c5a4d6301281c2cccc374ec",
+      "workflow_run": {
+        "id": 47317077523,
+        "repository_id": 1385556471,
+        "head_repository_id": 1385556471,
+        "head_branch": "feat/readiness-round20-20261204",
+        "head_sha": "52fcabbfc9945dce58f28974f2991c82d2fc92ba"
+      }
+    },
+    {
+      "id": 15831127636,
+      "name": "private-operator-activation-legacy",
+      "size_in_bytes": 1662,
+      "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15831127636",
+      "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15831127636/zip",
+      "expired": false,
+      "created_at": "2026-12-04T10:35:35Z",
+      "expires_at": "2026-12-11T10:35:34Z",
+      "updated_at": "2026-12-04T10:35:35Z",
+      "digest": "sha256:f20cc40ba148bac54eb9e222a46a218f809062805bb38a31e600bc956d9b3a53",
+      "workflow_run": {
+        "id": 47317077523,
+        "repository_id": 1385556471,
+        "head_repository_id": 1385556471,
+        "head_branch": "feat/readiness-round20-20261204",
+        "head_sha": "52fcabbfc9945dce58f28974f2991c82d2fc92ba"
+      }
+    },
+    {
+      "id": 15830728636,
+      "name": "private-operator-activation-selected",
+      "size_in_bytes": 1662,
+      "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15830728636",
+      "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15830728636/zip",
+      "expired": false,
+      "created_at": "2026-12-04T10:35:32Z",
+      "expires_at": "2026-12-11T10:35:31Z",
+      "updated_at": "2026-12-04T10:35:32Z",
+      "digest": "sha256:d6318a88a7baa05ef37b26d3c6b3c8bce40835659b66e34472bbf1262eba0c9a",
+      "workflow_run": {
+        "id": 47317077523,
+        "repository_id": 1385556471,
+        "head_repository_id": 1385556471,
+        "head_branch": "feat/readiness-round20-20261204",
+        "head_sha": "52fcabbfc9945dce58f28974f2991c82d2fc92ba"
+      }
+    },
+    {
+      "id": 15830413756,
+      "name": "private-operator-recovery-legacy",
+      "size_in_bytes": 1976,
+      "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15830413756",
+      "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15830413756/zip",
+      "expired": false,
+      "created_at": "2026-12-04T10:37:21Z",
+      "expires_at": "2026-12-11T10:37:20Z",
+      "updated_at": "2026-12-04T10:37:21Z",
+      "digest": "sha256:3b346e0694028be4b0777107708cc1a5005cd097117d441090471a10df92e959",
+      "workflow_run": {
+        "id": 47317077523,
+        "repository_id": 1385556471,
+        "head_repository_id": 1385556471,
+        "head_branch": "feat/readiness-round20-20261204",
+        "head_sha": "52fcabbfc9945dce58f28974f2991c82d2fc92ba"
+      }
+    }
+  ]
+}

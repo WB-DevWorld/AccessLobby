@@ -1,0 +1,187 @@
+{
+  "contract": "accesslobby.private-iam-native.v1",
+  "disposable": true,
+  "stagingQualified": false,
+  "productionQualified": false,
+  "startedAt": "2026-12-04T10:41:27.819Z",
+  "checks": {
+    "importFilenameMatchesRealm": true,
+    "fixtureDatabaseReady": true,
+    "distinctPublicGatewayLoopbackBinding": true,
+    "publicBefore": true,
+    "nonrootIngressOwnedUnsharedIamUnchanged": true,
+    "nonrootImageConfigAndTrustedTls": true,
+    "rootIngressOwnedUnsharedIamUnchanged": true,
+    "rootImageConfigAndTrustedTls": true,
+    "authenticatedMasterConsole": true,
+    "realmCreationControlVisible": true,
+    "realmCreated": false,
+    "clientCreationControlVisible": true,
+    "clientCreated": false,
+    "browserTlsValidated": true,
+    "canonicalMasterAuthAndAssets": true,
+    "consoleSignOut": true,
+    "publicAfter": true,
+    "ownedResourcesCleaned": true
+  },
+  "passed": true,
+  "composeVersion": "5.1.3",
+  "source": "470e94d8c8071695922fda79df5e027297e100ac",
+  "dirtyWorktree": false,
+  "lastPublicProbe": {
+    "attempt": 42,
+    "status": 200,
+    "trustedTls": true
+  },
+  "publicBoundaries": {
+    "publicBefore": {
+      "discoveryStatus": 200,
+      "exactIssuer": true,
+      "jwksStatus": 200,
+      "adminRoot": 404,
+      "adminConsole": 404,
+      "masterDiscovery": 404,
+      "health": 404,
+      "metrics": 404
+    },
+    "publicAfter": {
+      "discoveryStatus": 200,
+      "exactIssuer": true,
+      "jwksStatus": 200,
+      "adminRoot": 404,
+      "adminConsole": 404,
+      "masterDiscovery": 404,
+      "health": 404,
+      "metrics": 404
+    }
+  },
+  "privateRuntimeBindings": {
+    "nonroot": {
+      "bindingCount": 1,
+      "loopbackOnly": true,
+      "expectedHostPort": true
+    },
+    "root": {
+      "bindingCount": 1,
+      "loopbackOnly": true,
+      "expectedHostPort": true
+    }
+  },
+  "privateHardening": {
+    "nonroot": {
+      "readonlyRootfs": true,
+      "allCapabilitiesDropped": true,
+      "exactAddedCapabilities": true,
+      "noNewPrivileges": true,
+      "readonlyBindMounts": true
+    },
+    "root": {
+      "readonlyRootfs": true,
+      "allCapabilitiesDropped": true,
+      "exactAddedCapabilities": true,
+      "noNewPrivileges": true,
+      "readonlyBindMounts": true
+    }
+  },
+  "lastPrivateProbe": {
+    "nonroot": {
+      "attempt": 1,
+      "status": 200,
+      "trustedTls": true
+    },
+    "root": {
+      "attempt": 1,
+      "status": 200,
+      "trustedTls": true
+    }
+  },
+  "privateResponses": {
+    "nonroot": {
+      "masterStatus": 200,
+      "masterTls": true,
+      "metricsStatus": 404,
+      "wrongHostStatus": 421
+    },
+    "root": {
+      "masterStatus": 200,
+      "masterTls": true,
+      "metricsStatus": 404,
+      "wrongHostStatus": 421
+    }
+  },
+  "privateWorkerIdentity": {
+    "validRecords": true,
+    "masterRoot": true,
+    "workerCount": 1,
+    "workersDirectChildren": true,
+    "workersUnprivileged": true,
+    "passed": true
+  },
+  "browserVersion": "153.0.8010.12",
+  "browserObservations": {
+    "masterAuthentication": true,
+    "consoleAsset": true,
+    "foreignOrigin": false,
+    "tlsFailure": false,
+    "sameOriginRequests": 211,
+    "foreignOriginRequests": 0,
+    "failedRequests": 2,
+    "runtimeErrors": 0,
+    "pageCrashed": false,
+    "firstRequestFailure": {
+      "type": "unclassified",
+      "networkCodes": [
+        "ERR_ABORTED"
+      ]
+    },
+    "firstRuntimeFailure": null,
+    "consoleAssetFailures": 0,
+    "sameOriginHttpErrors": 0,
+    "navigationReturned": true,
+    "navigationStatus": 200,
+    "usernameVisible": true,
+    "credentialsFilled": true
+  },
+  "connectProxyAtOutcome": {
+    "clientConnections": 16,
+    "httpRequestsRefused": 0,
+    "httpParseErrors": 0,
+    "connectRequests": 16,
+    "authorityRefused": 0,
+    "oversizedHeadRefused": 0,
+    "acceptedTunnels": 16,
+    "upstreamAttempts": 16,
+    "upstreamConnected": 16,
+    "clientTimeouts": 0,
+    "upstreamTimeouts": 0,
+    "clientRemoteEnds": 10,
+    "upstreamRemoteEnds": 10,
+    "clientTunnelCloses": 10,
+    "upstreamTunnelCloses": 10,
+    "firstTunnelCloseClient": 10,
+    "firstTunnelCloseUpstream": 0,
+    "clientErrors": {
+      "ECONNREFUSED": 0,
+      "ECONNRESET": 0,
+      "ETIMEDOUT": 0,
+      "EPIPE": 0,
+      "EHOSTUNREACH": 0,
+      "ENETUNREACH": 0,
+      "ENOTFOUND": 0,
+      "EAI_AGAIN": 0,
+      "other": 0
+    },
+    "upstreamErrors": {
+      "ECONNREFUSED": 0,
+      "ECONNRESET": 0,
+      "ETIMEDOUT": 0,
+      "EPIPE": 0,
+      "EHOSTUNREACH": 0,
+      "ENETUNREACH": 0,
+      "ENOTFOUND": 0,
+      "EAI_AGAIN": 0,
+      "other": 0
+    }
+  },
+  "completedAt": "2026-12-04T10:42:17.462Z"
+}

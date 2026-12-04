@@ -1,0 +1,53 @@
+{
+  "contract": "accesslobby.round20-published-audit-failure.v1",
+  "source": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+  "tree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+  "appRun": 47325299909,
+  "imagesJob": 145014796114,
+  "failedAuditJob": 145015750019,
+  "iamRun": 47323321724,
+  "iamJob": 145008051531,
+  "artifactId": 15837465302,
+  "archiveBytes": 954,
+  "archiveSha256": "c0f817c6c81d311a6d7dd0cfbe5a733c5992367b196e77c1355b02572db5c82a",
+  "originalReportBytes": 1937,
+  "originalReportSha256": "e1d7928c2d2f4d3538cfc3ab88a9d9c0f264f542e2f95709ad47ff497c3d8b85",
+  "decodedLogBytes": 41940,
+  "decodedLogSha256": "8c7fe8a9d6d6a42ac4f57bbcbc45f31fac196a4c55c46301e50125682e151f26",
+  "decodedLogNotRawZip": true,
+  "failedCommandDiagnostics": [
+    {
+      "category": "other",
+      "exitCode": 1,
+      "knownFlag": null,
+      "phase": "unknown",
+      "role": null
+    }
+  ],
+  "failures": [
+    "command_failed"
+  ],
+  "imageEvidenceCount": 0,
+  "publicationImageMappingPresent": false,
+  "imageReferencesBuiltButNotQualified": {
+    "ghcr.io/wb-devworld/accesslobby-api@sha256:f6bfcccd85206ea89b6aec88c2a724fc40944b0724cbe33c0a4c6852fc4a2c9d": false,
+    "ghcr.io/wb-devworld/accesslobby-web@sha256:7c07d591c8306d7d5ecab2e4a88deac47b0fbd947fbec4f1400884860bc2a44e": false,
+    "ghcr.io/wb-devworld/accesslobby-iam-gateway@sha256:32987415e3526068251e7ae68f80595144dda849a56db89ffdecd8fa5a3a4619": false,
+    "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:731f702651b2f9e255a8ff82fa367d6246ace2b42187d3c633dd4bbd3bbf5620": false,
+    "ghcr.io/wb-devworld/accesslobby-iam@sha256:4a80834e06fbe0fb44f82d27a01fa0ca8fa0f9864138b319e95c29f60839a5e2": false
+  },
+  "ownedImagesRemoved": true,
+  "rawTemporaryDataRemoved": true,
+  "deploymentInspectionRan": false,
+  "deploymentInspectionArtifactPresent": false,
+  "rootCauseEstablished": false,
+  "completedPreparationMappingAbsent": true,
+  "partialPullCountObserved": false,
+  "unchangedRerunPerformed": false,
+  "mainQualified": true,
+  "publishedImagesQualified": false,
+  "hostInstallationAccepted": false,
+  "productionReady": false,
+  "liveChanges": false,
+  "scope": "Original failed published-image audit and build-output references only. Source read places command failure before completed image preparation/audit.run; it does not identify which operation/role failed or how many partial pulls occurred. Missing inspection upload is secondary."
+}

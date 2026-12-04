@@ -1,0 +1,317 @@
+{
+  "contract": "accesslobby.round20-continuation.v1",
+  "baselineEvidence": "f9968c4c7cf3b228960dc34a35603f69ce54d29d",
+  "baselineSource": "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+  "source": {
+    "head": "52fcabbfc9945dce58f28974f2991c82d2fc92ba",
+    "tree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+    "main": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "pr": 126,
+    "status": "SOURCE_AND_PUBLISHED_IMAGES_QUALIFIED_INSTALLATION_UNSELECTED"
+  },
+  "sourceAreas": 12,
+  "changedRuntimeCapabilities": 3,
+  "applicableHeadJobCount": 10,
+  "freshWordpressRunClaimed": false,
+  "qualifiedIndependentOperationsSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+  "exactHeadQualified": true,
+  "actualMainQualified": true,
+  "publishedArtifactsQualified": true,
+  "privateHandoffRecovered": true,
+  "clockCheckpoint": {
+    "asOf": "2026-12-04T12:13:05Z",
+    "activeSeconds": 120405,
+    "remainingSeconds": 138795,
+    "sharedAllowanceSeconds": 259200,
+    "allRowsClosed": true,
+    "unattendedWaitsExcluded": true
+  },
+  "installationSelected": false,
+  "providerChanged": false,
+  "wordpressEstateChanged": false,
+  "physicalDeviceAccepted": false,
+  "operationsReady": false,
+  "productionReady": false,
+  "productionPromoted": false,
+  "engineCompatibilityAccepted": false,
+  "iamImageSelected": false,
+  "actualProviderPrivacyAccepted": false,
+  "actualRecoveryAccepted": false,
+  "privateHandoffApplicationObserved": true,
+  "workflowMap": {
+    "path": "docs/production-readiness/round20-major-workflows.md",
+    "bytes": 4863,
+    "sha256": "944044b370a3bada286d0c37099d0017220c992fe4e57f0c02ec0c09dc51b2af"
+  },
+  "sourceProof": {
+    "path": "docs/qa/round20-2026-12-04/integrated-verification.json",
+    "bytes": 3926,
+    "sha256": "8e09f8abdbf18fb14b120c1b1a48e69b73d1bee2d7b860f783583999da23329c"
+  },
+  "toolInventory": {
+    "path": "docs/releases/round20-offline-tool-2026-12-04.json",
+    "bytes": 959,
+    "sha256": "2664e8913d29db3b56cb002fd81666c18aeb9b8c7d27ef7118b689999d0f6f54"
+  },
+  "currentExecutionBatch": {
+    "path": "docs/production-readiness/cursor-batch-12-independent-recovery-2026-12-04.md",
+    "bytes": 9224,
+    "sha256": "0e7e2f014a800a66af13aba5d3bb56b6fd89f2665a197ecb9f2947fffe08bf6f"
+  },
+  "clockImportProof": {
+    "path": "docs/qa/round20-2026-12-04/clock-import-proof.json",
+    "bytes": 40001,
+    "sha256": "6a263e4891ef8a02e371a334e340c0f3de823577e7c80b49b98db4a01133d17d"
+  },
+  "summary": {
+    "sourceHead": "52fcabbfc9945dce58f28974f2991c82d2fc92ba",
+    "sourceTree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+    "sourceMain": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "pr": 126,
+    "status": "SOURCE_AND_PUBLISHED_IMAGES_QUALIFIED_INSTALLATION_UNSELECTED",
+    "sourceAreas": 12,
+    "changedRuntimeCapabilities": 3,
+    "exactHeadQualified": true,
+    "actualMainQualified": true,
+    "publishedArtifactsQualified": true,
+    "installationSelected": false,
+    "hostAccepted": false,
+    "operationsReady": false,
+    "productionReady": false,
+    "productionPromoted": false,
+    "currentExecutionBatch": "docs/production-readiness/cursor-batch-12-independent-recovery-2026-12-04.md",
+    "qualifiedIndependentOperationsSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "privateHandoffRecovered": true,
+    "privateHandoffApplicationObserved": true,
+    "monitoringSubmissionObserved": true,
+    "actualProviderPrivacyAccepted": false,
+    "actualRecoveryAccepted": false,
+    "physicalDeviceAccepted": false,
+    "asOf": "2026-12-04T12:13:05Z",
+    "clockActiveSeconds": 120405,
+    "documentedRemainingSeconds": 138795,
+    "ciObservabilityCorrections": 1,
+    "latestAttributedOperatorReturn": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+    "monitoringSmtpAccepted": true,
+    "monitoringInboxArrivalObserved": false,
+    "monitoringHumanResponseObserved": false,
+    "monitoringResendAllowed": false,
+    "headApplicableJobsPassed": 10,
+    "publishedImageCount": 5,
+    "boundedAdditionalPublisherAttemptsUsed": 1
+  },
+  "firstHeadFailure": {
+    "path": "docs/qa/round20-2026-12-04/first-head-failure/failure-record.json",
+    "bytes": 2409,
+    "sha256": "0b1b421fbc018064381ae81e26c85dc1fd873aadbbad51ffebfac1d7966d5280"
+  },
+  "firstHeadEvidence": [
+    {
+      "path": "docs/qa/round20-2026-12-04/first-head-failure/artifact-metadata.json",
+      "bytes": 764,
+      "sha256": "87f13722302d60c99508c3234230506222113e9cc38c77aebfb6c598161d49ed"
+    },
+    {
+      "path": "docs/qa/round20-2026-12-04/first-head-failure/decoded-log-receipt.json",
+      "bytes": 458,
+      "sha256": "1692ae13cd5063fd091dc30c257108e447c4e1227c029a31dbf4b475ccd8655e"
+    },
+    {
+      "path": "docs/qa/round20-2026-12-04/first-head-failure/jobs.json",
+      "bytes": 25881,
+      "sha256": "99700b17f21dbd7ae04fbf280895c26657d03ff44948c66c9f4245776ac6ec83"
+    },
+    {
+      "path": "docs/qa/round20-2026-12-04/first-head-failure/original-report.json",
+      "bytes": 7226,
+      "sha256": "6321a31070e13bf0801827230c2bfbecc3d84a41c1b6183905e1d037fba64d26"
+    },
+    {
+      "path": "docs/qa/round20-2026-12-04/first-head-failure/original.zip",
+      "bytes": 1524,
+      "sha256": "232eedf36963658d4bcbe90cb23a9ec539950da173be01f996b49be567e6d1cd"
+    },
+    {
+      "path": "docs/qa/round20-2026-12-04/first-head-failure/pr-commit-object.txt",
+      "bytes": 1200,
+      "sha256": "2e1e384cd5ab0500a4e38ee7143c5dc8379dac34d6558b164cd60ef1796eea0f"
+    },
+    {
+      "path": "docs/qa/round20-2026-12-04/first-head-failure/runs.json",
+      "bytes": 1202,
+      "sha256": "f385e8efd41326757ecf43cabf33a127d0e12a91ec0d9f571dac6ae2ede07fa7"
+    }
+  ],
+  "ciObservabilityCorrections": 1,
+  "exactHeadRuns": {
+    "ci": 47317077520,
+    "theme": 47317077517,
+    "operatorTools": 47317077523
+  },
+  "initialHeadFailureCauseEstablished": false,
+  "consoleDiagnosticRecord": {
+    "path": "docs/qa/round20-2026-12-04/console-diagnostic.md",
+    "bytes": 4645,
+    "sha256": "c2e22ffe71d877747c2218b659f69b6ced4145a9316ad301a13d5d7a492edd47"
+  },
+  "consoleOwnedBrowserProof": {
+    "path": "docs/qa/round20-2026-12-04/console-wire-proof.json",
+    "bytes": 4221,
+    "sha256": "e40c25c1bdaf5957a778a5a711200554b6f70349106c46a541e22de2617d3c6f"
+  },
+  "consoleRootBrowserProof": {
+    "path": "docs/qa/round20-2026-12-04/root-console-wire-proof.json",
+    "bytes": 4221,
+    "sha256": "d4b2d3e832675c0b4ea003b94578570a98e1324daec774c566920daad87907e8"
+  },
+  "operatorReturn": {
+    "path": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+    "bytes": 4003,
+    "sha256": "1369845f216e2f009eee29a74988a3977d83c0d18d27b53fa3cd3db95cdf91a3"
+  },
+  "coordinatorHostChanged": false,
+  "coordinatorMailSent": false,
+  "monitoringSubmissionObserved": true,
+  "monitoring": {
+    "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "operatorReturn": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+    "submissionState": "smtp-accepted",
+    "smtpAcceptedAt": "2026-12-04T09:56:00Z",
+    "receiptReference": "623bc07ca792bc13a293762300af1aabbad1bd314a45132b2be41d40d0aaa55a",
+    "adapterCalls": 1,
+    "approvalConsumed": true,
+    "resendAllowed": false,
+    "inboxArrivalObserved": false,
+    "humanResponseObserved": false,
+    "attribution": "Owner-forwarded operator report; private receipt not independently read by coordinator",
+    "receiptIndependentlyReadByCoordinator": false
+  },
+  "anonymousSerializationProof": {
+    "path": "docs/qa/round20-2026-12-04/anonymous-serialization-review.json",
+    "bytes": 2292,
+    "sha256": "2720b6572eb4246a41af91f90e86742e52990a07821c15d168b76c1d8e3e9e9f"
+  },
+  "anonymousResponseFollowup": {
+    "path": "docs/qa/round20-2026-12-04/anonymous-response-followup.md",
+    "bytes": 5236,
+    "sha256": "be9bdc39fa1034fa267c9a95e47865857c1aaadffb36bb6aeca33369949e3e7f"
+  },
+  "actualMainRuns": {
+    "ci": 47322021558,
+    "theme": 47322021484,
+    "operatorTools": 47322021360
+  },
+  "allNativeArchivesIndependentlyAccepted": false,
+  "headVerifier": {
+    "path": "docs/qa/round20-2026-12-04/head-qualification/verify_head.py",
+    "bytes": 11566,
+    "sha256": "b89487b25e7aaace6b79513ab966b61983bd71be64c677358bf647608693777d"
+  },
+  "headQualification": {
+    "path": "docs/qa/round20-2026-12-04/head-qualification/head-final-verification.json",
+    "bytes": 6515,
+    "sha256": "451e55d60b505e29b3c142cebd2be5e210c5b4694e23d52041271d503a9ad0ec"
+  },
+  "headNativeOperatorVerifier": {
+    "path": "docs/qa/round20-2026-12-04/head-qualification/verify_native_operators.py",
+    "bytes": 6650,
+    "sha256": "20027e779ab75dbd64f83dbde8c8e8acf2a01b2e170b6ad62c29e0fcf654bd54"
+  },
+  "headNativeOperatorQualification": {
+    "path": "docs/qa/round20-2026-12-04/head-qualification/native-operator-verification.json",
+    "bytes": 2766,
+    "sha256": "b23f6f04b25f8070e02c809886482f2dc86e0bcd3aded0b00a93f41627e88812"
+  },
+  "headPrivateConsoleVerifier": {
+    "path": "docs/qa/round20-2026-12-04/head-qualification/verify_private_console.py",
+    "bytes": 3965,
+    "sha256": "07ec51f4b611e1a41a5a5a3f1db6d9bd9b9eb9b08df1c8157d824d280be02878"
+  },
+  "headPrivateConsoleQualification": {
+    "path": "docs/qa/round20-2026-12-04/head-qualification/private-console-verification.json",
+    "bytes": 1877,
+    "sha256": "ecd280f3733e6ff36b65faa3d54b4cdb1cc5ed641b4e85218880cccd3157f017"
+  },
+  "headPacketManifest": {
+    "path": "docs/qa/round20-2026-12-04/head-qualification/head-manifest.json",
+    "bytes": 5458,
+    "sha256": "a9695ef13c74f78c213de4909adb2d1ba8099d63d19388a44b44e043049bb9b7"
+  },
+  "upstreamWriterProof": {
+    "path": "docs/qa/round20-2026-12-04/dokploy-webserver-writer-review.json",
+    "bytes": 5598,
+    "sha256": "c99f657fbc6a573ecccda8fb714ea73844a83a752e03d811396cd6f34407bcd4"
+  },
+  "upstreamWriterReview": {
+    "path": "docs/qa/round20-2026-12-04/dokploy-webserver-writer-review.md",
+    "bytes": 7518,
+    "sha256": "920d40177fed2ae89c8933eda4a8acaf48c642682a41f4cb1fe3d2c3c82e17f7"
+  },
+  "iamPublicationRun": 47323321724,
+  "applicationPublisherRun": 47325299909,
+  "publishedImageAuditFirstAttemptPassed": false,
+  "publicationFailureCauseEstablished": false,
+  "additionalPublicationAttemptsAuthorized": 1,
+  "mainVerifier": {
+    "path": "docs/qa/round20-2026-12-04/main-qualification/verify_main_local.py",
+    "bytes": 10663,
+    "sha256": "f0aaf7c4c441d74c414e0818c9eca1846323b009502dc6d573122b10eb13e795"
+  },
+  "mainQualification": {
+    "path": "docs/qa/round20-2026-12-04/main-qualification/main-final-verification.json",
+    "bytes": 6506,
+    "sha256": "effea0f64b8b5299d84c2e625e80b0e1e94d5f258c9ad4ec764a83c6c05c78ed"
+  },
+  "mainNativeOperatorVerifier": {
+    "path": "docs/qa/round20-2026-12-04/main-qualification/verify_native_operators.py",
+    "bytes": 6650,
+    "sha256": "115242c183f4846c48f95750783add1171bbe6b8f3b58fab79c309b549d42510"
+  },
+  "mainNativeOperatorQualification": {
+    "path": "docs/qa/round20-2026-12-04/main-qualification/native-operator-verification.json",
+    "bytes": 2766,
+    "sha256": "6af348393445992cc6faff5f2e7ad8d19e44ee2dad72c708c60a1047ff7d1580"
+  },
+  "mainPrivateConsoleVerifier": {
+    "path": "docs/qa/round20-2026-12-04/main-qualification/verify_private_console.py",
+    "bytes": 3954,
+    "sha256": "3ca44bfdcdfe8c2579b9c28bd055832601ef2d1a9559040639090b9dc92fb3f9"
+  },
+  "mainPrivateConsoleQualification": {
+    "path": "docs/qa/round20-2026-12-04/main-qualification/private-console-verification.json",
+    "bytes": 1865,
+    "sha256": "56a135ebca1c15b59e01c013f418011f2a06fcf7ce06ed1cd22dece4275ebc2a"
+  },
+  "firstPublicationHeldPacket": {
+    "path": "docs/qa/round20-2026-12-04/first-publication-failure/publication-held.json",
+    "bytes": 2459,
+    "sha256": "d52a6942739c8c74db2cf3163907b655166edb397dd92b35a60eb2cab570ca2f"
+  },
+  "publicationRepeatRequest": {
+    "path": "docs/qa/round20-2026-12-04/publication-repeat-request.json",
+    "bytes": 925,
+    "sha256": "8f6f9c883b01fa4418a88c72b9078e3252ca5813d30cde0697474eba6fe781eb"
+  },
+  "boundedAdditionalPublisherAttemptsUsed": 1,
+  "furtherAutomaticRepeatAuthorized": false,
+  "publishedPacket": {
+    "path": "docs/qa/round20-2026-12-04/publication/publication-manifest.json",
+    "bytes": 19834,
+    "sha256": "4fdea54aa295544813f2ce8a1b64fdc29c46c31c6cde36065d8b6e8608c59a01"
+  },
+  "publishedVerifier": {
+    "path": "docs/qa/round20-2026-12-04/publication/verify_publication.py",
+    "bytes": 32688,
+    "sha256": "cc6e497bd00f8bf00e3b0bb2809f2c6aa9443b1f678203867ffaac60d1c0cfaa"
+  },
+  "publishedQualification": {
+    "path": "docs/qa/round20-2026-12-04/publication/publication-verification.json",
+    "bytes": 15404,
+    "sha256": "864a8e4e954f99759f5f2b1ec4b9357a7322978460d6cc9d17743b820a25c26f"
+  },
+  "qualifiedRelease": {
+    "path": "docs/releases/round20-qualified-2026-12-04.json",
+    "bytes": 16892,
+    "sha256": "6e70ff6908446b9f3dc6cade9c94e79ed9fe38fdff2adbf716c0eddc5c45f8ea"
+  }
+}

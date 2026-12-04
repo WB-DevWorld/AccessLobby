@@ -1,0 +1,12 @@
+{
+  "contract": "accesslobby.decoded-public-ci-log-receipt.v1",
+  "run": 47312587883,
+  "job": 144971424526,
+  "url": "https://github.com/WB-DevWorld/AccessLobby/actions/runs/47312587883/job/144971424526",
+  "bytes": 1034938,
+  "sha256": "5c6f6c605d4cb9f2a7f089fcd7ca74778ec964be257caa339decb29960e57ae3",
+  "decodedTextNotOriginalRawArchive": true,
+  "rawDecodedLogRetainedInWorkingDirectory": true,
+  "logCopiedToGit": false,
+  "causeEstablished": false
+}

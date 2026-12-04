@@ -1,0 +1,2325 @@
+{
+  "main-runs": {
+    "workflow_runs": [
+      {
+        "id": 47322021360,
+        "name": "Private operator tools",
+        "status": "completed",
+        "conclusion": "success",
+        "run_number": 18,
+        "jobs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47322021360/jobs",
+        "logs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47322021360/logs",
+        "workflow_id": 435835084
+      },
+      {
+        "id": 47322021484,
+        "name": "Keycloak theme",
+        "status": "completed",
+        "conclusion": "success",
+        "run_number": 312,
+        "jobs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47322021484/jobs",
+        "logs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47322021484/logs",
+        "workflow_id": 369414555
+      },
+      {
+        "id": 47322021558,
+        "name": "CI",
+        "status": "completed",
+        "conclusion": "success",
+        "run_number": 384,
+        "jobs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47322021558/jobs",
+        "logs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47322021558/logs",
+        "workflow_id": 366132306
+      }
+    ]
+  },
+  "publisher-runs": {
+    "workflow_runs": [
+      {
+        "id": 47325299909,
+        "name": "Publish immutable images",
+        "status": "completed",
+        "conclusion": "success",
+        "run_number": 78,
+        "jobs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47325299909/jobs",
+        "logs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47325299909/logs",
+        "workflow_id": 367032618
+      },
+      {
+        "id": 47323321724,
+        "name": "Publish immutable IAM image",
+        "status": "completed",
+        "conclusion": "success",
+        "run_number": 67,
+        "jobs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47323321724/jobs",
+        "logs_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/runs/47323321724/logs",
+        "workflow_id": 369416916
+      }
+    ]
+  },
+  "main-jobs": {
+    "jobs": [
+      {
+        "id": 145003631434,
+        "name": "iam-smoke",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 47322021558,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Initialize containers",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Install private-helper dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Prepare private IAM input workspace",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Restore locked public IAM inputs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Validate restored public-input cache metadata",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Prepare checksum-bound IAM source and package inputs outside the checkout",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Save only fully reverified public IAM inputs",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 10
+          },
+          {
+            "name": "Retain source and package acquisition evidence even before Docker",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Build branded IAM image",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Export actual source build models, dependency trees and test evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14
+          },
+          {
+            "name": "Verify native SMTP trusted delivery and certificate refusal",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16
+          },
+          {
+            "name": "Verify temporary native private provisioning and credential revocation",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18
+          },
+          {
+            "name": "Render local realm and start IAM",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19
+          },
+          {
+            "name": "Verify discovery and JWKS",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 20
+          },
+          {
+            "name": "Reconcile and verify an existing realm",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 21
+          },
+          {
+            "name": "Check branded pages and exact callback registration",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 22
+          },
+          {
+            "name": "Exercise private app client helpers against Keycloak",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23
+          },
+          {
+            "name": "Verify genuine registration, reset and protected recovery in an owned IAM",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 25
+          },
+          {
+            "name": "Verify actual operator MFA against the compiled API and current database roles",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 26
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 27
+          },
+          {
+            "name": "Restore genuine IAM and identity stores and authenticate again",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 28
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 29
+          },
+          {
+            "name": "Verify public IAM gateway path and proxy headers",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 30
+          },
+          {
+            "name": "Verify production IAM outbound route and private boundary across recreation",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 31
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 32
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 62
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 63
+          },
+          {
+            "name": "Stop containers",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 64
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 65
+          }
+        ]
+      },
+      {
+        "id": 145003631942,
+        "name": "private-iam-console",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 47322021558,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Install native fixture dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Prepare private IAM input workspace",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Restore locked public IAM inputs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Validate restored public-input cache metadata",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Prepare checksum-bound IAM source and package inputs outside the checkout",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Save only fully reverified public IAM inputs",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 9
+          },
+          {
+            "name": "Retain source and package acquisition evidence even before Docker",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Build the exact IAM and gateway fixture images",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Export actual source build models, dependency trees and test evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Verify private IAM console with trusted TLS and real admin login",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14
+          },
+          {
+            "name": "Verify protected certificate-manager source under real Docker",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 33
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 34
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 35
+          }
+        ]
+      },
+      {
+        "id": 145003632038,
+        "name": "verify",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 47322021558,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Initialize containers",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Install pnpm",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Run pnpm install --frozen-lockfile",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Run python3 -m unittest discover -s infra/scripts -p 'test_*.py'",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Run python3 infra/scripts/project_active_clock.py docs/production-readiness/active-work.json report",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Verify owned IAM source and runtime preparation guards",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Run python3 -m unittest discover -s infra/operations -p 'test_*.py' -v",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Run systemd-analyze verify infra/operations/*.service infra/operations/*.timer",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Prove actual PostgreSQL17 backup encryption and isolated restore",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Run node --test infra/scripts/private-client-token.test.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14
+          },
+          {
+            "name": "Run node --test infra/scripts/fixture-process-cleanup.test.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15
+          },
+          {
+            "name": "Run node --test infra/scripts/iam-email-diagnostics.test.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16
+          },
+          {
+            "name": "Run node --test infra/scripts/iam-human-mail-capture.test.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17
+          },
+          {
+            "name": "Run node --test infra/scripts/iam-smtp-tls-fixture.test.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18
+          },
+          {
+            "name": "Run python3 -m unittest discover -s infra/private-iam -p 'test_*.py'",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19
+          },
+          {
+            "name": "Run node --test infra/private-iam/test_connect_proxy.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 20
+          },
+          {
+            "name": "Run pnpm audit --prod --audit-level high",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 21
+          },
+          {
+            "name": "Run pnpm --filter @accesslobby/api migrate",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 22
+          },
+          {
+            "name": "Run pnpm typecheck",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23
+          },
+          {
+            "name": "Run pnpm test",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24
+          },
+          {
+            "name": "Verify database and port isolation on repeat",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 25
+          },
+          {
+            "name": "Run pnpm build",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 26
+          },
+          {
+            "name": "Verify small actual HTTP request budgets with an independent control",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 27
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 28
+          },
+          {
+            "name": "Rehearse exact previous and current API binaries and migrations",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 29
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 30
+          },
+          {
+            "name": "Install Chromium for installed-PWA smoke",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 31
+          },
+          {
+            "name": "Verify 25 production experience browser checks",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 32
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 33
+          },
+          {
+            "name": "Verify five production account continuation and session checks",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 34
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 35
+          },
+          {
+            "name": "Verify production metadata probes and denied optional browser channels",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 36
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 37
+          },
+          {
+            "name": "Verify production callback probes and captured-cookie safety",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 38
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 39
+          },
+          {
+            "name": "Verify production owner registry presentation and native actions",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 40
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 41
+          },
+          {
+            "name": "Run node --test infra/scripts/iam-human-native-assertions.test.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 42
+          },
+          {
+            "name": "Run node --test infra/scripts/iam-privileged-mfa-assertions.test.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 43
+          },
+          {
+            "name": "Verify refined production UI and native account actions",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 44
+          },
+          {
+            "name": "Verify operator console with real API and PostgreSQL",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 45
+          },
+          {
+            "name": "Verify explicit operator verification, nested return and native navigation",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 46
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 47
+          },
+          {
+            "name": "Verify real receipt outage, expiry and recovery deadlines",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 48
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 49
+          },
+          {
+            "name": "Rehearse actual old and current web binaries and receipt rollback",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 50
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 51
+          },
+          {
+            "name": "Verify person controls, application lifecycle and activation queue",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 52
+          },
+          {
+            "name": "Verify suspension, participating sessions and organization investigation",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 53
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 54
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 55
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 56
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 57
+          },
+          {
+            "name": "Verify production PWA offline and update lifecycle",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 58
+          },
+          {
+            "name": "Verify Enben Notes browser story and responsive forms",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 59
+          },
+          {
+            "name": "Validate Dokploy Compose configuration",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 60
+          },
+          {
+            "name": "Check forbidden source material and secrets",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 61
+          },
+          {
+            "name": "Build the three Node runtime images",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 62
+          },
+          {
+            "name": "Verify production-only API image and compiled operations",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 63
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 64
+          },
+          {
+            "name": "Verify package-manager-free Node images and runtime startup",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 65
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 66
+          },
+          {
+            "name": "Prepare private IAM input workspace",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 67
+          },
+          {
+            "name": "Restore locked public IAM inputs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 68
+          },
+          {
+            "name": "Validate restored public-input cache metadata",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 69
+          },
+          {
+            "name": "Prepare checksum-bound IAM source and package inputs outside the checkout",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 70
+          },
+          {
+            "name": "Save only fully reverified public IAM inputs",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 71
+          },
+          {
+            "name": "Retain source and package acquisition evidence even before Docker",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 72
+          },
+          {
+            "name": "Build the owned IAM and restricted gateway images",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 73
+          },
+          {
+            "name": "Export actual source build models, dependency trees and test evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 74
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 75
+          },
+          {
+            "name": "Install the exact checksum-verified audit Go compiler",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 76
+          },
+          {
+            "name": "Verify actual deployment projections with strict Go template evaluation",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 77
+          },
+          {
+            "name": "Build the exact reviewed image scanner outside the candidate worktree",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 78
+          },
+          {
+            "name": "Audit immutable local images, coverage, DB freshness and actual runtimes",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 79
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 80
+          },
+          {
+            "name": "Remove the owned temporary scanner source and build",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 81
+          },
+          {
+            "name": "Remove the owned verified audit Go toolchain",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 82
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 83
+          },
+          {
+            "name": "Verify web is reachable across a secondary container network",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 84
+          },
+          {
+            "name": "Check reference consumer behind an HTTPS proxy",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 85
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 168
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 169
+          },
+          {
+            "name": "Stop containers",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 170
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 171
+          }
+        ]
+      }
+    ]
+  },
+  "operator-jobs": {
+    "jobs": [
+      {
+        "id": 145003630418,
+        "name": "offhost-inspection",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 47322021360,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Exercise actual owned TLS streaming and read-only signature fixture",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Verify tracked source remained unchanged",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          }
+        ]
+      },
+      {
+        "id": 145003630672,
+        "name": "native-operator (activation, legacy, ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe269830...",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 47322021360,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Install exact unchanged fixture dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Verify this tool's local refusal and boundary controls",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Install native browser for delivered action forms",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 6
+          },
+          {
+            "name": "Verify immutable fixture images against accepted source evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Pull exact fixture images and remove registry authentication",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Exercise the actual private tool and preserve scoped failure evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Verify tracked source remained unchanged",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 21
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 22
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23
+          }
+        ]
+      },
+      {
+        "id": 145003630738,
+        "name": "report-boundary",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 47322021360,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run python3 -m unittest discover -s infra/scripts -p test_private_operator_report.py -v",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          }
+        ]
+      },
+      {
+        "id": 145003630817,
+        "name": "native-operator (recovery, legacy, ghcr.io/wb-devworld/accesslobby-api@sha256:0b9f19a0dfe2698308f...",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 47322021360,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Install exact unchanged fixture dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Verify this tool's local refusal and boundary controls",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Install native browser for delivered action forms",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Verify immutable fixture images against accepted source evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Pull exact fixture images and remove registry authentication",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Exercise the actual private tool and preserve scoped failure evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Verify tracked source remained unchanged",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 21
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 22
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23
+          }
+        ]
+      },
+      {
+        "id": 145003630851,
+        "name": "native-operator (activation, selected, ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e908472...",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 47322021360,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Install exact unchanged fixture dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Verify this tool's local refusal and boundary controls",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Install native browser for delivered action forms",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 6
+          },
+          {
+            "name": "Verify immutable fixture images against accepted source evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Pull exact fixture images and remove registry authentication",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Exercise the actual private tool and preserve scoped failure evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Verify tracked source remained unchanged",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 21
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 22
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23
+          }
+        ]
+      },
+      {
+        "id": 145003630941,
+        "name": "native-operator (recovery, selected, ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e9084725f...",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 47322021360,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Install exact unchanged fixture dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Verify this tool's local refusal and boundary controls",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Install native browser for delivered action forms",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Verify immutable fixture images against accepted source evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Pull exact fixture images and remove registry authentication",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Exercise the actual private tool and preserve scoped failure evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Verify tracked source remained unchanged",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 21
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 22
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23
+          }
+        ]
+      }
+    ]
+  },
+  "theme-jobs": {
+    "jobs": [
+      {
+        "id": 145003630814,
+        "name": "iam-theme",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 47322021484,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Validate theme source",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Prepare private IAM input workspace",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Restore locked public IAM inputs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Validate restored public-input cache metadata",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Prepare checksum-bound IAM source and package inputs outside the checkout",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Save only fully reverified public IAM inputs",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 8
+          },
+          {
+            "name": "Retain source and package acquisition evidence even before Docker",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Build branded IAM image",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Export actual source build models, dependency trees and test evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Render realm and generic client",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Start branded IAM",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14
+          },
+          {
+            "name": "Verify realm theme and public pages",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16
+          },
+          {
+            "name": "Install browser qualification dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17
+          },
+          {
+            "name": "Qualify authentication pages in Chromium",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 37
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 38
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 39
+          }
+        ]
+      }
+    ]
+  },
+  "app-jobs": {
+    "jobs": [
+      {
+        "id": 145024250583,
+        "name": "images",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 47325299909,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run docker/setup-buildx-action@v3",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run docker/login-action@v3",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Run docker/build-push-action@v6",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Run docker/build-push-action@v6",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Run docker/build-push-action@v6",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Run docker/build-push-action@v6",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Record immutable image references",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Post Run docker/build-push-action@v6",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Post Run docker/build-push-action@v6",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Post Run docker/build-push-action@v6",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14
+          },
+          {
+            "name": "Post Run docker/build-push-action@v6",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15
+          },
+          {
+            "name": "Post Run docker/login-action@v3",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16
+          },
+          {
+            "name": "Post Run docker/setup-buildx-action@v3",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19
+          }
+        ]
+      },
+      {
+        "id": 145025174136,
+        "name": "published-image-audit",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 47325299909,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Verify published-audit trust and parser failures",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Install the exact checksum-verified audit Go compiler",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Build the exact reviewed image scanner outside the candidate worktree",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Audit actual publisher output digests and same-source IAM publication",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Authenticate read-only published-image fixture pulls",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Qualify protected observations on five owned published-image fixtures",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Remove the owned temporary scanner source and build",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Remove the owned verified audit Go toolchain",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Print validated public release identity",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14
+          },
+          {
+            "name": "Post Authenticate read-only published-image fixture pulls",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 27
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 28
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 29
+          }
+        ]
+      }
+    ]
+  },
+  "iam-jobs": {
+    "jobs": [
+      {
+        "id": 145008051531,
+        "name": "iam-image",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 47323321724,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Prepare private IAM input workspace",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Restore locked public IAM inputs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Validate restored public-input cache metadata",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Prepare checksum-bound IAM source and package inputs outside the checkout",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Save only fully reverified public IAM inputs",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 7
+          },
+          {
+            "name": "Retain source and package acquisition evidence even before Docker",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Run docker/setup-buildx-action@v3",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Run docker/login-action@v3",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Run docker/build-push-action@v6",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Export the same built source models and test evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Record immutable IAM image reference",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14
+          },
+          {
+            "name": "Record exact same-source IAM publication provenance",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16
+          },
+          {
+            "name": "Post Export the same built source models and test evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 28
+          },
+          {
+            "name": "Post Run docker/build-push-action@v6",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 29
+          },
+          {
+            "name": "Post Run docker/login-action@v3",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 30
+          },
+          {
+            "name": "Post Run docker/setup-buildx-action@v3",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 31
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 32
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 33
+          }
+        ]
+      }
+    ]
+  },
+  "app-artifacts": {
+    "artifacts": [
+      {
+        "id": 15839305254,
+        "name": "WB-DevWorld~AccessLobby~FUL167.dockerbuild",
+        "size_in_bytes": 68431,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15839305254",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15839305254/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:47:05Z",
+        "expires_at": "2027-03-04T11:45:30Z",
+        "updated_at": "2026-12-04T11:47:05Z",
+        "digest": "sha256:c52dadbfa21af611f82bd41bb622a4bcef68f55459834965d209553ae08cca4c",
+        "workflow_run": {
+          "id": 47325299909,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15839260318,
+        "name": "WB-DevWorld~AccessLobby~Y71CIX.dockerbuild",
+        "size_in_bytes": 50683,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15839260318",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15839260318/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:47:02Z",
+        "expires_at": "2027-03-04T11:45:30Z",
+        "updated_at": "2026-12-04T11:47:02Z",
+        "digest": "sha256:b84b3126ca20f4794130def01a0abccfbbe56f84272c5ec0b81b261f0d2e162c",
+        "workflow_run": {
+          "id": 47325299909,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15839130347,
+        "name": "WB-DevWorld~AccessLobby~PDM927.dockerbuild",
+        "size_in_bytes": 48084,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15839130347",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15839130347/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:47:01Z",
+        "expires_at": "2027-03-04T11:45:30Z",
+        "updated_at": "2026-12-04T11:47:01Z",
+        "digest": "sha256:aa16f2f7abc1bba2072198785962cfda71b0512b36165ee9f7fac3b8ebd83d0f",
+        "workflow_run": {
+          "id": 47325299909,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15838014205,
+        "name": "accesslobby-round14-deployment-inspection",
+        "size_in_bytes": 1566,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15838014205",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15838014205/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:52:39Z",
+        "expires_at": "2026-12-18T11:52:38Z",
+        "updated_at": "2026-12-04T11:52:39Z",
+        "digest": "sha256:c75e376303b09d20ce3babb240c67a7eb765b1dd5f415bae941bbdd8aefc1ed1",
+        "workflow_run": {
+          "id": 47325299909,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15837779431,
+        "name": "accesslobby-published-audit-go-toolchain",
+        "size_in_bytes": 808,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837779431",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837779431/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:53:00Z",
+        "expires_at": "2026-12-18T11:53:00Z",
+        "updated_at": "2026-12-04T11:53:00Z",
+        "digest": "sha256:3decdca3c46c96d3ad4564936aea33d200c153a8d28058a3d723d1f473f3305d",
+        "workflow_run": {
+          "id": 47325299909,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15837763383,
+        "name": "WB-DevWorld~AccessLobby~237L2K.dockerbuild",
+        "size_in_bytes": 47156,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837763383",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837763383/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:47:04Z",
+        "expires_at": "2027-03-04T11:45:30Z",
+        "updated_at": "2026-12-04T11:47:04Z",
+        "digest": "sha256:52c0452693d1b0cc809c4bccca68a579b4dda24f47550244ad9b959d5398c262",
+        "workflow_run": {
+          "id": 47325299909,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15837754589,
+        "name": "accesslobby-published-container-image-audit",
+        "size_in_bytes": 13964,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837754589",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837754589/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:52:40Z",
+        "expires_at": "2026-12-18T11:52:39Z",
+        "updated_at": "2026-12-04T11:52:40Z",
+        "digest": "sha256:5611f2999b62f1713a5ac664616e5461e3726f1b74fc08b85b666cc4e089a7b0",
+        "workflow_run": {
+          "id": 47325299909,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15837465302,
+        "name": "accesslobby-published-container-image-audit",
+        "size_in_bytes": 954,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837465302",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837465302/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:33:16Z",
+        "expires_at": "2026-12-18T11:33:15Z",
+        "updated_at": "2026-12-04T11:33:16Z",
+        "digest": "sha256:c0f817c6c81d311a6d7dd0cfbe5a733c5992367b196e77c1355b02572db5c82a",
+        "workflow_run": {
+          "id": 47325299909,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15836927542,
+        "name": "WB-DevWorld~AccessLobby~IUDMGM.dockerbuild",
+        "size_in_bytes": 68256,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15836927542",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15836927542/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:28:35Z",
+        "expires_at": "2027-03-04T11:26:49Z",
+        "updated_at": "2026-12-04T11:28:35Z",
+        "digest": "sha256:e68a419d9e4a518dec0ac6a79412503881a353f273fa0aa72a8b28089206f48a",
+        "workflow_run": {
+          "id": 47325299909,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15836369111,
+        "name": "WB-DevWorld~AccessLobby~VH6H23.dockerbuild",
+        "size_in_bytes": 48401,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15836369111",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15836369111/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:28:33Z",
+        "expires_at": "2027-03-04T11:26:49Z",
+        "updated_at": "2026-12-04T11:28:33Z",
+        "digest": "sha256:885c29725ae0d47f366214c607ae8647cdb7c74bb6ae4c2ce42b50b07ea51728",
+        "workflow_run": {
+          "id": 47325299909,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15835398143,
+        "name": "WB-DevWorld~AccessLobby~0C4WGM.dockerbuild",
+        "size_in_bytes": 49575,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15835398143",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15835398143/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:28:31Z",
+        "expires_at": "2027-03-04T11:26:49Z",
+        "updated_at": "2026-12-04T11:28:31Z",
+        "digest": "sha256:5056fa7f360297c8e4f8227f6639755658e363bbf381fe58da1e2ef4e9864b60",
+        "workflow_run": {
+          "id": 47325299909,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15835033589,
+        "name": "WB-DevWorld~AccessLobby~YI7RDP.dockerbuild",
+        "size_in_bytes": 46540,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15835033589",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15835033589/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:28:29Z",
+        "expires_at": "2027-03-04T11:26:49Z",
+        "updated_at": "2026-12-04T11:28:29Z",
+        "digest": "sha256:2d0a7466a40eebec9f06fe7b0cd505aa04b0ab0b3036dc369a7757d01661b3e1",
+        "workflow_run": {
+          "id": 47325299909,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15834934248,
+        "name": "accesslobby-published-audit-go-toolchain",
+        "size_in_bytes": 807,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15834934248",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15834934248/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:33:41Z",
+        "expires_at": "2026-12-18T11:33:39Z",
+        "updated_at": "2026-12-04T11:33:41Z",
+        "digest": "sha256:7c6e172d39ae6386b4b08d355f2355fa834571d4a1c77b1738d9f0c4f078f63a",
+        "workflow_run": {
+          "id": 47325299909,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      }
+    ]
+  },
+  "iam-artifacts": {
+    "artifacts": [
+      {
+        "id": 15837321807,
+        "name": "accesslobby-iam-publication-1",
+        "size_in_bytes": 664,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837321807",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837321807/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:20:39Z",
+        "expires_at": "2026-12-18T11:20:38Z",
+        "updated_at": "2026-12-04T11:20:39Z",
+        "digest": "sha256:6988f7fa780cb6ff23de75cc5a011a2377a31c374cb6bcfdb809a50ecdfbdb6c",
+        "workflow_run": {
+          "id": 47323321724,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15837271771,
+        "name": "WB-DevWorld~AccessLobby~TXYBL2.dockerbuild",
+        "size_in_bytes": 24826,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837271771",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837271771/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:20:41Z",
+        "expires_at": "2027-03-04T11:13:59Z",
+        "updated_at": "2026-12-04T11:20:41Z",
+        "digest": "sha256:425c2de322c2e89315bc9fae7be02a84bf057d701208cdbd897a05e76eb933e9",
+        "workflow_run": {
+          "id": 47323321724,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15837271762,
+        "name": "accesslobby-iam-source-build-publication-1",
+        "size_in_bytes": 211257,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837271762",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15837271762/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:20:38Z",
+        "expires_at": "2026-12-18T11:20:36Z",
+        "updated_at": "2026-12-04T11:20:38Z",
+        "digest": "sha256:d435d15da846f9024eac43ff0b1d2171fd86b9e82523c1a95eb369a5fbe8f581",
+        "workflow_run": {
+          "id": 47323321724,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15836516424,
+        "name": "WB-DevWorld~AccessLobby~FMSLZQ.dockerbuild",
+        "size_in_bytes": 190035,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15836516424",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15836516424/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:20:43Z",
+        "expires_at": "2027-03-04T11:13:59Z",
+        "updated_at": "2026-12-04T11:20:43Z",
+        "digest": "sha256:1604244a50e198aef05eb3ef2d258f1ecf1e156e5c147eef5a29385254f4cd36",
+        "workflow_run": {
+          "id": 47323321724,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      },
+      {
+        "id": 15835361221,
+        "name": "accesslobby-iam-inputs-iam-image",
+        "size_in_bytes": 13924,
+        "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15835361221",
+        "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15835361221/zip",
+        "expired": false,
+        "created_at": "2026-12-04T11:14:11Z",
+        "expires_at": "2026-12-11T11:14:10Z",
+        "updated_at": "2026-12-04T11:14:11Z",
+        "digest": "sha256:7594c2b4051bf182bc8cef79a045ca2b809ce177314680d789048e4d0a0f2096",
+        "workflow_run": {
+          "id": 47323321724,
+          "repository_id": 1385556471,
+          "head_repository_id": 1385556471,
+          "head_branch": "main",
+          "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+        }
+      }
+    ]
+  },
+  "main-local-audit-artifact": {
+    "id": 15834743416,
+    "name": "accesslobby-container-image-audit",
+    "size_in_bytes": 12643,
+    "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15834743416",
+    "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15834743416/zip",
+    "expired": false,
+    "created_at": "2026-12-04T11:26:13Z",
+    "expires_at": "2026-12-11T11:26:12Z",
+    "updated_at": "2026-12-04T11:26:13Z",
+    "digest": "sha256:90a30f2911c7a144be45d8bef94a3f8c29c3b3fa2708a181abbe83b53ef76d62",
+    "workflow_run": {
+      "id": 47322021558,
+      "repository_id": 1385556471,
+      "head_repository_id": 1385556471,
+      "head_branch": "main",
+      "head_sha": "ebb70ac2826baac072d079d354ac571eeb3c90dd"
+    }
+  }
+}

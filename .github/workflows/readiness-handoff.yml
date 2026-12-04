@@ -951,6 +951,8 @@ jobs:
                and all(round19_current[key] is False for key in ("installationSelected", "hostChanged", "mailSent",
                    "providerChanged", "wordpressEstateChanged", "physicalDeviceAccepted", "operationsReady",
                    "productionReady", "productionPromoted", "engineCompatibilityAccepted", "iamImageSelected")))
+          round20_guard = runpy.run_path("docs/qa/round20-2026-12-04/continuation-reader.py")
+          round20 = round20_guard["verify"](Path.cwd(), tasks, verdict, clock)
           ids = {item["interval_id"] for item in clock["workers"]}
           need(sum(item["interval_id"] == "cursor-round19-provider-object-read-20261203-1607" for item in clock["workers"]) == 1)
           need(sum(item["interval_id"] == operator_return["observedInterval"]["intervalId"] for item in clock["workers"]) == 1
@@ -980,6 +982,8 @@ jobs:
               "round19QualifiedMainCheck":round19_main,
               "round19PublishedPacketCheck":round19_published,
               "round19ObjectReadAndNoSubmissionScopePreserved":True,
+              "round20CurrentContinuationCheck":round20,
+              "round20AttributedMonitorSmtpAcceptedNoResend":True,
               "round16PublishedArtifactsQualified":True,"round16InstallationSelected":False,
               "round16QualifiedContradictionsRefused":qualified_packet["newContradictionsRefused"],
               "totalContradictionsRefused":len(negative_cases) + len(image_negative_cases) + len(round13_image_negative_cases) + len(round13_archive_negative_cases) + 1 + len(round16_negative_cases) + protected_readback["newContradictionsRefused"] + qualified_packet["newContradictionsRefused"] + round17["contradictionsRefused"] + round17_acceptance["contradictionsRefused"],

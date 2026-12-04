@@ -1847,10 +1847,10 @@
       "code_result": "PASS (local scope): Least-privilege local/external monitoring, fixed aggregates and approved-only alerts; actual schedule/delivery/response pending Cursor.",
       "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
-      "environment_result": "BLOCKED before SMTP: f724ec3 reports timeout on the established SSH port 22 route, including the named operator host. Approved private recipient retained; no test configuration, operation ID, outbox, SMTP session or message. Installed event policy, native counter, inbox arrival and response remain unrun.",
-      "observation": "Least-privilege local/external monitoring, fixed aggregates and approved-only alerts; actual schedule/delivery/response pending Cursor.",
-      "remaining_defect": "Committed f724ec3: existing protected SSH route timed out on port 22 before any SMTP session. No configuration/outbox/message/operation ID; actual installed event policy and native login monitor remain unrun. Approved private recipient and qualified source are preserved.",
-      "next_action": "Cursor follows bounded route-recovery batch06 through existing approved out-of-band custody; restore and prove the established SSH route before one private test-only delivery. Inspect native event policy/grants independently; no automatic policy changes or repeated activation.",
+      "environment_result": "PARTIAL: owner-forwarded source3b execution reports the one approved direct test SMTP accepted2026-12-04T09:56:00Z, receipt623bc07ca792bc13a293762300af1aabbad1bd314a45132b2be41d40d0aaa55a. Inbox arrival/human response unobserved. No resend.",
+      "observation": "Current manifest used; historical recipe not used; realm SMTP read without change. Prior history/path preflight preceded exactly one adapter call. Private receipt was not independently fetched by coordinator.",
+      "remaining_defect": "Inbox arrival and human response remain unobserved. Installed native-event policy/counters, schedules and independent monitoring host are separate unrun gates. SMTP acceptance does not complete this task.",
+      "next_action": "Observe only the already accepted test message and its existing delivery/inbox/human-response evidence. Preserve its event, state, outbox and receipt. Do not resend, reset state or create another monitoring event. Qualify remaining installed monitoring separately without another test send.",
       "active_worker_interval_ids": [
         "cursor-20261130-private-iam-recovery-backup",
         "root-20261130-runtime-handoff-reconciliation",
@@ -1872,7 +1872,7 @@
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
       "qualified_release_evidence": "#/selected_source_evidence",
-      "latest_environment_evidence": "docs/qa/monitoring-route-2026-12-01/blocked-monitor-test.json",
+      "latest_environment_evidence": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
       "previous_source_scoped_observation": {
         "state": "NOT RUN",
         "remaining_defect": "Approved recipient and private handoff are saved. Actual protected SMTP send/inbox/response, installed native monitor/schedule and independent host remain unrun. Fixed query is now genuinely qualified on both native26.7.4/26.8.2 engines at exact corrective source; no live event-policy change inferred.",
@@ -1881,12 +1881,27 @@
         "environment_result": "NOT RUN: no notification destination/approved route, actual delivered alert or response.",
         "latest_environment_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json"
       },
-      "evidence_ref": "docs/qa/monitoring-route-2026-12-01/blocked-monitor-test.json",
+      "evidence_ref": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
       "latest_source_continuation": {
         "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
         "evidence": "docs/production-readiness/round17-continuation.json",
         "localResult": "PASS_WITH_SCOPE",
         "hostGateUnchanged": true
+      },
+      "previous_environment_observation_before_round20": {
+        "environment_result": "BLOCKED before SMTP: f724ec3 reports timeout on the established SSH port 22 route, including the named operator host. Approved private recipient retained; no test configuration, operation ID, outbox, SMTP session or message. Installed event policy, native counter, inbox arrival and response remain unrun.",
+        "observation": "Least-privilege local/external monitoring, fixed aggregates and approved-only alerts; actual schedule/delivery/response pending Cursor.",
+        "remaining_defect": "Committed f724ec3: existing protected SSH route timed out on port 22 before any SMTP session. No configuration/outbox/message/operation ID; actual installed event policy and native login monitor remain unrun. Approved private recipient and qualified source are preserved.",
+        "next_action": "Cursor follows bounded route-recovery batch06 through existing approved out-of-band custody; restore and prove the established SSH route before one private test-only delivery. Inspect native event policy/grants independently; no automatic policy changes or repeated activation.",
+        "latest_environment_evidence": "docs/qa/monitoring-route-2026-12-01/blocked-monitor-test.json",
+        "evidence_ref": "docs/qa/monitoring-route-2026-12-01/blocked-monitor-test.json"
+      },
+      "latest_round20_environment": {
+        "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+        "evidence": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+        "state": "SMTP_ACCEPTED_INBOX_AND_HUMAN_RESPONSE_OPEN",
+        "nextAction": "OBSERVE_EXISTING_MESSAGE_NO_RESEND",
+        "receiptIndependentlyReadByCoordinator": false
       }
     },
     {
@@ -3494,7 +3509,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-12-03T18:30:58Z",
+  "as_of": "2026-12-04T12:13:05Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -3674,7 +3689,7 @@
       "current_gate_authority": false,
       "interpretation": "Historical PR96 preparation/head checkpoint before final-main publication. Pending/false fields are retained as history; selected00f final-source publication/audit later passed in current_successor."
     },
-    "as_of": "2026-12-01T12:51:47Z",
+    "as_of": "2026-12-04T12:13:05Z",
     "historic_qualified_source": {
       "sha": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
       "tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
@@ -4089,8 +4104,8 @@
       "production": "NO_GO"
     },
     "effective_current_round17_record": "docs/production-readiness/round17-acceptance-2026-12-03.json",
-    "effective_current_execution_batch": "docs/production-readiness/cursor-batch-11-provider-objects-2026-12-03.md",
-    "historical_summary_scope": "Earlier release/source/latest_cursor_return/latest_operator_return/current_execution_batch/latest_round18_source contracts retain dated scope. latest_round19_source and latest_round19_operator_return are current. New source/artifacts do not select installation; actual independent operations remain qualified3b, latest full source/count read remains11:08Z while targeted provider read is16:27Z.",
+    "effective_current_execution_batch": "docs/production-readiness/cursor-batch-12-independent-recovery-2026-12-04.md",
+    "historical_summary_scope": "Current source is latest_round20_source; current attributed protected return is latest_round20_operator_return and monitoring_current. Earlier dated source/operator/no-submission records retain historical scope. The one real test is now SMTP accepted and must not be resent; inbox/human/recovery/device acceptance remains separate.",
     "latest_round18_source": {
       "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
       "head": "a22c0ec73e43c9d6a4b97f2ff6b2a96dc71b1c67",
@@ -4134,7 +4149,7 @@
       "providerRecoveryResult": "FAIL",
       "monitoringTestResult": "BLOCKED_BEFORE_SMTP"
     },
-    "effective_current_readiness_record": "docs/production-readiness/round19-continuation.json",
+    "effective_current_readiness_record": "docs/production-readiness/round20-continuation.json",
     "latest_operator_return": {
       "path": "docs/qa/round18-provider-return-2026-12-03/cursor-return-57d.json",
       "bytes": 10244,
@@ -4180,7 +4195,63 @@
       "bytes": 8138,
       "sha256": "11e0102b6ed1857980035cad065ee6bb1b66cdb174336f5bec4eace500fd8622"
     },
-    "effective_current_operator_return": "docs/qa/round19-2026-12-03/cursor-provider-return-1632.json"
+    "effective_current_operator_return": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+    "latest_round20_source": {
+      "sourceHead": "52fcabbfc9945dce58f28974f2991c82d2fc92ba",
+      "sourceTree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+      "sourceMain": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+      "pr": 126,
+      "status": "SOURCE_AND_PUBLISHED_IMAGES_QUALIFIED_INSTALLATION_UNSELECTED",
+      "sourceAreas": 12,
+      "changedRuntimeCapabilities": 3,
+      "exactHeadQualified": true,
+      "actualMainQualified": true,
+      "publishedArtifactsQualified": true,
+      "installationSelected": false,
+      "hostAccepted": false,
+      "operationsReady": false,
+      "productionReady": false,
+      "productionPromoted": false,
+      "currentExecutionBatch": "docs/production-readiness/cursor-batch-12-independent-recovery-2026-12-04.md",
+      "qualifiedIndependentOperationsSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+      "privateHandoffRecovered": true,
+      "privateHandoffApplicationObserved": true,
+      "monitoringSubmissionObserved": true,
+      "actualProviderPrivacyAccepted": false,
+      "actualRecoveryAccepted": false,
+      "physicalDeviceAccepted": false,
+      "asOf": "2026-12-04T12:13:05Z",
+      "clockActiveSeconds": 120405,
+      "documentedRemainingSeconds": 138795,
+      "ciObservabilityCorrections": 1,
+      "latestAttributedOperatorReturn": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+      "monitoringSmtpAccepted": true,
+      "monitoringInboxArrivalObserved": false,
+      "monitoringHumanResponseObserved": false,
+      "monitoringResendAllowed": false,
+      "headApplicableJobsPassed": 10,
+      "publishedImageCount": 5,
+      "boundedAdditionalPublisherAttemptsUsed": 1
+    },
+    "latest_round20_operator_return": {
+      "path": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+      "bytes": 4003,
+      "sha256": "1369845f216e2f009eee29a74988a3977d83c0d18d27b53fa3cd3db95cdf91a3"
+    },
+    "monitoring_current": {
+      "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+      "operatorReturn": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+      "submissionState": "smtp-accepted",
+      "smtpAcceptedAt": "2026-12-04T09:56:00Z",
+      "receiptReference": "623bc07ca792bc13a293762300af1aabbad1bd314a45132b2be41d40d0aaa55a",
+      "adapterCalls": 1,
+      "approvalConsumed": true,
+      "resendAllowed": false,
+      "inboxArrivalObserved": false,
+      "humanResponseObserved": false,
+      "attribution": "Owner-forwarded operator report; private receipt not independently read by coordinator",
+      "receiptIndependentlyReadByCoordinator": false
+    }
   },
   "execution_dependency_catalog": {
     "ACTIVE_FIXTURE_APP": {

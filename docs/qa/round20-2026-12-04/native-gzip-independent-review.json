@@ -1,0 +1,19 @@
+{
+  "contract": "accesslobby.round20-independent-native-gzip-review.v1",
+  "sourceSha256": "0b13d2ab8f5724f793058aa00c08298c12e8caa66eee84fa0111aedb17d5191f",
+  "passed": true,
+  "checks": [
+    "incompressible_payload_crosses_three_compressed_blocks",
+    "exact_multiblock_expansion_cap_minus_one_refused",
+    "valid_member_ends_exactly_at_compressed_block_boundary",
+    "second_member_starting_next_block_refused",
+    "valid_crc_and_size_trailer_crosses_compressed_block_boundary",
+    "truncated_split_trailer_refused"
+  ],
+  "providerRequests": 0,
+  "databaseConnections": 0,
+  "sqlSafetyClaim": false,
+  "producerProvenanceClaim": false,
+  "recoverabilityAccepted": false,
+  "productionReady": false
+}

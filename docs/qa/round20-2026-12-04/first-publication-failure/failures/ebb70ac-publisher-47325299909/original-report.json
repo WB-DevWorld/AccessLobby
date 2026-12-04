@@ -1,0 +1,57 @@
+{
+  "commandDiagnostics": [
+    {
+      "category": "other",
+      "exitCode": 1,
+      "knownFlag": null,
+      "phase": "unknown",
+      "role": null
+    }
+  ],
+  "completedAt": "2026-12-04T11:33:15.435146+00:00",
+  "contract": "accesslobby.published-container-image-audit.v1",
+  "failures": [
+    "command_failed"
+  ],
+  "images": [],
+  "liveIamSelected": false,
+  "ownedImagesRemoved": true,
+  "passed": false,
+  "promotionAuthorized": false,
+  "publication": {
+    "appPublisher": {
+      "attempt": 1,
+      "digestSource": "needs.images exact build-push output digests",
+      "imagesJobId": 145014796114,
+      "runId": 47325299909,
+      "sourceSha": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+      "workflowPath": ".github/workflows/publish.yml"
+    },
+    "iamPublisher": {
+      "artifactArchiveDigest": "sha256:6988f7fa780cb6ff23de75cc5a011a2377a31c374cb6bcfdb809a50ecdfbdb6c",
+      "artifactId": 15837321807,
+      "attempt": 1,
+      "jobId": 145008051531,
+      "liveIamSelected": false,
+      "manifestSha256": "0b28be86cef2cd8e50df6bf614df2352a3d51bd1555c291a0bb362bdb43f8729",
+      "rootSeparatePublisherReviewRequired": true,
+      "runId": 47323321724,
+      "sourceSha": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+      "upstreamThemeAttempt": 1,
+      "upstreamThemeRunId": 47322021484,
+      "workflowPath": ".github/workflows/publish-iam.yml"
+    },
+    "repository": "WB-DevWorld/AccessLobby",
+    "sourceSha": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "upstreamCI": {
+      "attempt": 1,
+      "runId": 47322021558,
+      "sourceSha": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+      "workflowPath": ".github/workflows/ci.yml"
+    }
+  },
+  "rawTemporaryDataRemoved": true,
+  "scope": "five exact publisher-output digests; single linux/amd64 runtime platform; no deployment approval",
+  "sourceCommit": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+  "startedAt": "2026-12-04T11:33:04.006130+00:00"
+}

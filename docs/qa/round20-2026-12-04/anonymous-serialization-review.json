@@ -1,0 +1,79 @@
+{
+  "contract": "accesslobby.round20-anonymous-serialization-review.v1",
+  "scope": "OFFLINE_REAL_PYTHON_HTTP_SERIALIZER_WITH_SYNTHETIC_SOCKET_ONLY",
+  "acceptedSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+  "inspectorSha256": "84ab62850e459b3286ec9c98832444bb44e4478fe177cc56b2c95b168ea6484d",
+  "actualInterpreter": "3.12.16",
+  "observations": [
+    {
+      "role": "iam",
+      "form": "selected_version",
+      "requestTargetEncodedExactlyOnce": true,
+      "headerNames": [
+        "accept-encoding",
+        "host"
+      ],
+      "hostHeaderCount": 1,
+      "acceptEncoding": "identity",
+      "requestBodyBytes": 0,
+      "authorizationOrSecurityTokenPresent": false,
+      "rangePresent": false,
+      "responseStatusUnchanged": 400,
+      "responseBodyReadCalls": 0
+    },
+    {
+      "role": "iam",
+      "form": "current_key",
+      "requestTargetEncodedExactlyOnce": true,
+      "headerNames": [
+        "accept-encoding",
+        "host"
+      ],
+      "hostHeaderCount": 1,
+      "acceptEncoding": "identity",
+      "requestBodyBytes": 0,
+      "authorizationOrSecurityTokenPresent": false,
+      "rangePresent": false,
+      "responseStatusUnchanged": 400,
+      "responseBodyReadCalls": 0
+    },
+    {
+      "role": "identity",
+      "form": "selected_version",
+      "requestTargetEncodedExactlyOnce": true,
+      "headerNames": [
+        "accept-encoding",
+        "host"
+      ],
+      "hostHeaderCount": 1,
+      "acceptEncoding": "identity",
+      "requestBodyBytes": 0,
+      "authorizationOrSecurityTokenPresent": false,
+      "rangePresent": false,
+      "responseStatusUnchanged": 400,
+      "responseBodyReadCalls": 0
+    },
+    {
+      "role": "identity",
+      "form": "current_key",
+      "requestTargetEncodedExactlyOnce": true,
+      "headerNames": [
+        "accept-encoding",
+        "host"
+      ],
+      "hostHeaderCount": 1,
+      "acceptEncoding": "identity",
+      "requestBodyBytes": 0,
+      "authorizationOrSecurityTokenPresent": false,
+      "rangePresent": false,
+      "responseStatusUnchanged": 400,
+      "responseBodyReadCalls": 0
+    }
+  ],
+  "passed": true,
+  "liveProviderRequests": 0,
+  "actualProviderCauseEstablished": false,
+  "original400Reclassified": false,
+  "smtpSubmissions": 0,
+  "approvedMonitorAuthorityConsumed": true
+}

@@ -1,0 +1,140 @@
+{
+  "contract": "accesslobby.round20-head-final-verification.v1",
+  "passed": true,
+  "source": "52fcabbfc9945dce58f28974f2991c82d2fc92ba",
+  "sourceTree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+  "actualAuditSource": "470e94d8c8071695922fda79df5e027297e100ac",
+  "syntheticParents": [
+    "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+    "52fcabbfc9945dce58f28974f2991c82d2fc92ba"
+  ],
+  "sourceParent": "b20afa7c47212dd8e99328963b3a560eaeaec79b",
+  "equalTreeVerified": true,
+  "headJobsPassed": 10,
+  "artifactId": 15833496385,
+  "archiveSha256": "e70d3ba06b29473c3b07b313a8f216912d388dd6493ec5848e134414cd371c37",
+  "originalReportSha256": "ad751fd6885bea9e620ae6ef225574cac5bae4b45c371ec0e6229ea2a87a06f7",
+  "sourceInputsSha256": {
+    "apps/api/Dockerfile": "f3a8a735a51f093daafdc30284b63a11548a8a83b0d189811095d33f95b76dd5",
+    "apps/api/package.json": "70da478623354d644dde7e0ae8027918153a6685811ab9a418f56511d2ca83c2",
+    "apps/web/Dockerfile": "978e9c533ab24faf060ba78a608f570b715a4b3187dcb7bb1bb8249b3d7f63a4",
+    "apps/web/package.json": "4f62ae39bfd1bcdb1baac332626e819eaf11d2059778fe15a7dbd55d5b72f640",
+    "examples/reference-consumer/Dockerfile": "faf2d113d3317a605425a4deb3e4e3ecd5c2726be2f1ac4f53e5c4209c7fdc0c",
+    "examples/reference-consumer/package.json": "79cc8cd52d754e74d7cd28c285914882778a05049bcabc9b9a6200f6bbff8e44",
+    "infra/iam-gateway/Dockerfile": "7c68e7823584280c011dd3ab77fcdef71b87e51b5ee8f31a467eebf0c8277716",
+    "infra/keycloak/Dockerfile": "ad4fd1a15cc12190ee22de4234ffc491baea2f6f8ba1b1cdd71a829f41ba02eb",
+    "infra/keycloak/runtime/RuntimeFence.java": "7102c8c5b8c30a3a1d09ee3e4bd933d11ff61e2dccac299b026d7f96abad87c0",
+    "infra/keycloak/runtime/packages.lock.json": "4031833ac5a9d6ca00f0a0fead9821ea211e297774169a3165403ece9c1914ec",
+    "infra/keycloak/runtime/runtime-inputs.json": "2a29ca8bae68c820f626c9ed834aa1cd46a1a3eab2b33b64067007f84120ceaf",
+    "infra/keycloak/source-build/BuildSource.java": "864d1d2158b207a64d439c1732825ac8f371dbbcff5a3a19148e300e796f1af4",
+    "infra/keycloak/source-build/pins.json": "0ef1deadda4fcb6bdf08de26442dc6e2005f3934fe213a2a10ffd73555dc9262",
+    "infra/scripts/container_image_audit.py": "43af055d0ed37fef932326aaada47f6243b2ee6384d349e4ed98f2a2a7fde0d3",
+    "infra/scripts/iam_archive_runtime.py": "cfc3cc6eb7c99c37b523949fb81480f4da46f14bc65918bb8c865ca29a79c212",
+    "pnpm-lock.yaml": "f021e8ff67b1f6c7bf26ba4ea9e86b38299a18e2e951d94210121e86e68224ff"
+  },
+  "coverage": {
+    "api": {
+      "imageId": "sha256:6d8a275d523a9996c18e6fb38ff4f5f85702a8d51ad55ada7bc3d4020aef9a37",
+      "osPackages": 19,
+      "languagePackages": 114,
+      "unknownVersions": 0,
+      "highCritical": 0,
+      "lowerFindings": {
+        "MEDIUM": 1
+      },
+      "runtime": "24.22.3"
+    },
+    "web": {
+      "imageId": "sha256:a9cce0d2cdabe471efa5effe6d585c43c1300e1701e22113d2e71a4533ad876e",
+      "osPackages": 19,
+      "languagePackages": 19,
+      "unknownVersions": 0,
+      "highCritical": 0,
+      "lowerFindings": {
+        "MEDIUM": 1
+      },
+      "runtime": "24.22.3"
+    },
+    "iam": {
+      "imageId": "sha256:fc9ee0e2e272688d2a65345012abff1ca11b2a8058d78a6781ed8bbc6c73f683",
+      "osPackages": 117,
+      "languagePackages": 515,
+      "unknownVersions": 0,
+      "highCritical": 0,
+      "lowerFindings": {
+        "LOW": 6,
+        "MEDIUM": 55
+      },
+      "runtime": "21.0.13.1+2-LTS"
+    },
+    "iam-gateway": {
+      "imageId": "sha256:3fe249b7d96ccd1bbabf8c9c1dfc457c91d8f408d571879397947df6271a0624",
+      "osPackages": 21,
+      "languagePackages": 0,
+      "unknownVersions": 0,
+      "highCritical": 0,
+      "lowerFindings": {
+        "MEDIUM": 1
+      },
+      "runtime": "1.31.10"
+    },
+    "reference-consumer": {
+      "imageId": "sha256:15376b3ef02c6c6d2a5399e695d6643bafaeff01c53cac704c09daa6e6bd8002",
+      "osPackages": 19,
+      "languagePackages": 2,
+      "unknownVersions": 0,
+      "highCritical": 0,
+      "lowerFindings": {
+        "MEDIUM": 1
+      },
+      "runtime": "24.22.3"
+    }
+  },
+  "scanner": {
+    "arch": "amd64",
+    "binarySha256": "3a19c3ecc8ec6cadd510256024437419c0c886474515331f38c2fcf039a612e8",
+    "goModSha256": "fd931d9b670a0173e962fef43268ac8ff8b6bbf22bd600d9617e61abae8f1897",
+    "goVersion": "go1.27.4",
+    "os": "linux",
+    "sourceCommit": "3f6334d223b52188324af3b9923b4249cd206652",
+    "sourceModified": false,
+    "version": "0.76.2"
+  },
+  "databases": {
+    "JavaDB": {
+      "downloadedAt": "2026-12-04T10:58:00.383229+00:00",
+      "nextUpdate": "2026-12-07T01:00:32.428471+00:00",
+      "schema": 1,
+      "sha256": "edcee0a5ddc6a69f398a22a9fc90efa461ddb43644dc60bad5dd7ee92d05db38",
+      "updatedAt": "2026-12-04T01:00:32.428471+00:00"
+    },
+    "VulnerabilityDB": {
+      "downloadedAt": "2026-12-04T10:57:44.847816+00:00",
+      "nextUpdate": "2026-12-05T07:08:40.772872+00:00",
+      "schema": 2,
+      "sha256": "b06b90b2687ac741368635afcc5c49a71e51fd7740781ec254cbffa2faa3cd06",
+      "updatedAt": "2026-12-04T07:08:40.772872+00:00"
+    }
+  },
+  "auditStartedAt": "2026-12-04T10:57:39.299338+00:00",
+  "auditCompletedAt": "2026-12-04T10:58:40.270803+00:00",
+  "rawTemporaryDataRemoved": true,
+  "headQualified": true,
+  "mainQualified": false,
+  "publishedImagesQualified": false,
+  "allNativeArchivesIndependentlyAccepted": false,
+  "hostInstallationAccepted": false,
+  "productionReady": false,
+  "liveChanges": false,
+  "scope": "Exact ten applicable hosted head jobs (CI3, theme1, private-operator6) and five locally built CI images; unchanged WordPress did not trigger, and separate JVM core only. No published-image or installed-host acceptance, and not every native archive independently read.",
+  "evidenceSha256": {
+    "pr-commit-object.txt": "acdbc6973ad81e57fb8ee1cebaa90112dd48cec6038903d5c9b34c447952cbb9",
+    "final-runs.json": "d3657e4c9370b51bae078d973d9b0e947f87ca66d2961538f161b2f2349d9d39",
+    "final-ci-jobs.json": "29089e2f78e2686fbedfc2fdb2ca89b54f3c4f19e9f0f032de59c8ab24d17e45",
+    "final-operator-jobs.json": "9f75b9e47c5a4fa2072fa3df5254948de4cdfbde9ea05e1c04a43f8bea1809cd",
+    "final-theme-jobs.json": "7ea5b853c6b254240d876574b2f2c43b367ffe27f50f9ea06912fb4fe5b23fe5",
+    "audit-metadata.json": "19fb4cdf5d4dffded3ace3c332edf9c38dc911c2a7e911f62eed2e521bf3f975",
+    "archives/local-image-audit.zip": "e70d3ba06b29473c3b07b313a8f216912d388dd6493ec5848e134414cd371c37",
+    "originals/local-image-audit-report.json": "ad751fd6885bea9e620ae6ef225574cac5bae4b45c371ec0e6229ea2a87a06f7"
+  }
+}

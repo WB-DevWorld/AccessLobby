@@ -1,0 +1,67 @@
+{
+  "contract": "accesslobby.round20-private-console-verification.v1",
+  "passed": true,
+  "source": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+  "actualSource": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+  "run": 47322021558,
+  "job": 145003631942,
+  "artifactId": 15835665936,
+  "archiveSha256": "875dcc32b664079e1369971152b99788e3d62052923fa419bea7daba3a2b5836",
+  "reportSha256": "014a1b26c8759ab430e8e64520cc05079cfe5a0e8d9d756c21fb49778fb16c0f",
+  "nativeChecksTrue": 16,
+  "intentionalRealmClientCreationFalse": true,
+  "browserVersion": "153.0.8010.12",
+  "browserRequestFailuresRetained": 2,
+  "firstRequestFailure": {
+    "type": "unclassified",
+    "networkCodes": [
+      "ERR_ABORTED"
+    ]
+  },
+  "connectProxyAtOutcome": {
+    "clientConnections": 14,
+    "httpRequestsRefused": 0,
+    "httpParseErrors": 0,
+    "connectRequests": 14,
+    "authorityRefused": 0,
+    "oversizedHeadRefused": 0,
+    "acceptedTunnels": 14,
+    "upstreamAttempts": 14,
+    "upstreamConnected": 14,
+    "clientTimeouts": 0,
+    "upstreamTimeouts": 0,
+    "clientRemoteEnds": 8,
+    "upstreamRemoteEnds": 8,
+    "clientTunnelCloses": 8,
+    "upstreamTunnelCloses": 8,
+    "firstTunnelCloseClient": 8,
+    "firstTunnelCloseUpstream": 0,
+    "clientErrors": {
+      "ECONNREFUSED": 0,
+      "ECONNRESET": 0,
+      "ETIMEDOUT": 0,
+      "EPIPE": 0,
+      "EHOSTUNREACH": 0,
+      "ENETUNREACH": 0,
+      "ENOTFOUND": 0,
+      "EAI_AGAIN": 0,
+      "other": 0
+    },
+    "upstreamErrors": {
+      "ECONNREFUSED": 0,
+      "ECONNRESET": 0,
+      "ETIMEDOUT": 0,
+      "EPIPE": 0,
+      "EHOSTUNREACH": 0,
+      "ENETUNREACH": 0,
+      "ENOTFOUND": 0,
+      "EAI_AGAIN": 0,
+      "other": 0
+    }
+  },
+  "ownedResourcesCleaned": true,
+  "originalB20FailureCauseEstablished": false,
+  "hostInstallationAccepted": false,
+  "humanIamAccepted": false,
+  "productionReady": false
+}
