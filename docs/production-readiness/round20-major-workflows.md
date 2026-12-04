@@ -16,10 +16,15 @@ new installed acceptance or repeat accepted checks to increase a task count.
 | 6 | Own sessions/history | Fix the real stale/malformed continuation dead end with an explicit Latest entries link, retaining Retry and refusal. | Source/typecheck/build evidence; no installed user journey claimed. |
 | 7 | Organizations/operator actions | Review current authority, last-owner, invitation expiry, owner lifecycle, quota, audit and idempotency; disprove a suspected timeout gap using actual production pool bounds. | No speculative runtime patch; affected installed journeys remain open. |
 | 8 | WordPress estate | Review captured local proof, OIDC, mapping, session and configuration boundaries without changing accepted hybrid/JIT policies. | No estate write or new native PHP run here; installed acceptance remains open. |
-| 9 | Human IAM/recovery | Separate supported26.7.4 targeted password recovery from the26.8.2-only privileged-MFA transition. Use the existing helper and its real human-session/contact/mail requirements. | Full native administrator session, delivered forms and fresh credential denial/success remain unobserved. |
+| 9 | Human IAM/recovery | Separate supported26.7.4 targeted recovery from the26.8.2-only MFA transition. Preserve the first native-browser CI failure and add categorical browser/CONNECT observations after its cause remained unknown. | Full native administrator session, delivered forms and fresh credential denial/success remain unobserved. |
 | 10 | Provider/recovery | Add bounded offline native-gzip integrity and marker inspection bound to a successfully retained privacy-checked object; no SQL output or database connection. | Anonymous400 still blocks retention. No actual object format, producer attestation, corresponding capture, restore/login/rollback or recovery acceptance. |
 | 11 | Approved monitoring test | Recover the exact version4 private handoff7322-byte ZIP and original SHA-256; keep recipient and durable paths outside Git. | No installed application or SMTP submission observed; global never-submitted history and existing credential custody precede the one approved call. |
 | 12 | Devices/experience | Exercise unchanged React form navigation/cancellation in actual Chromium; retain nonreproduced BFCache concern as unproved. | Physical Android/iOS remains NOT RUN. |
+
+The original B20 private-console failure and source-bound diagnostic follow-up
+are retained in [QA](../qa/round20-2026-12-04/console-diagnostic.md). Three product
+runtime capabilities and one CI observability correction are distinct from the
+twelve reviewed packages. No source cause or credential rejection was established.
 
 Source changes do not inherit Round19 CI or image acceptance. Source-head, actual
 main and published-image qualification are recorded separately. The sixty

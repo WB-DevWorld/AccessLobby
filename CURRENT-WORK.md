@@ -21,6 +21,14 @@ precondition did not occur in the available browser; no speculative fix is made.
 The exact private monitoring handoff is recovered outsideGit; no message or
 installed handoff application is inferred. Cursor retains protected-host work.
 
+The original B20 source head failed private-console CI at the first trusted
+browser navigation, before form display or credential entry. Its exact archive,
+report and source bindings are preserved in Round20 QA; the cause remains
+unknown. A bounded diagnostic follow-up adds fixed browser-operation categories
+and CONNECT counters captured before cleanup. Routing, TLS, deadlines and retry
+behavior remain unchanged. Real wire/TLS and owned Chromium checks pass; fresh
+changed-head CI is required. See the [diagnostic record](docs/qa/round20-2026-12-04/console-diagnostic.md).
+
 Fresh source-head/main/publication evidence is required for changed bytes.
 Preserve26.7.4, successful activation9057/attempt1, earlier failed selections,
 anonymous400/no retained downloads and historical deployed consumer502. No live

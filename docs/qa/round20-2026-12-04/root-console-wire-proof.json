@@ -1,0 +1,162 @@
+{
+  "contract": "accesslobby.round20-connect-browser-diagnostic.v1",
+  "parentSource": "b20afa7c47212dd8e99328963b3a560eaeaec79b",
+  "startedAt": "2026-12-04T10:30:17.946Z",
+  "scope": "owned_loopback_https_chromium_connect_only",
+  "passed": true,
+  "installedIamContacted": false,
+  "nativeIamAuthenticated": false,
+  "productionQualified": false,
+  "inputSha256": {
+    "infra/private-iam/connect-proxy.mjs": "bda4b68c7e5df902d74271908609ff30cd03944918a9e971483c166e479fcf8b",
+    "infra/private-iam/diagnostics.mjs": "1b22772ae551bb7379659a3a6318201cf055b0e3818c308de9deca771bfd6010",
+    "docs/qa/round20-2026-12-04/console-wire-fixture.mjs": "0abdf8cafb9adf5f768eb1f94e92e574e8e9bf039eeb8ea582c78afa2d04dce2"
+  },
+  "browserVersion": "158.0.8127.0",
+  "trustedTlsDocument": true,
+  "positiveCounters": {
+    "clientConnections": 1,
+    "httpRequestsRefused": 0,
+    "httpParseErrors": 0,
+    "connectRequests": 1,
+    "authorityRefused": 0,
+    "oversizedHeadRefused": 0,
+    "acceptedTunnels": 1,
+    "upstreamAttempts": 1,
+    "upstreamConnected": 1,
+    "clientTimeouts": 0,
+    "upstreamTimeouts": 0,
+    "clientRemoteEnds": 0,
+    "upstreamRemoteEnds": 0,
+    "clientTunnelCloses": 0,
+    "upstreamTunnelCloses": 0,
+    "firstTunnelCloseClient": 0,
+    "firstTunnelCloseUpstream": 0,
+    "clientErrors": {
+      "ECONNREFUSED": 0,
+      "ECONNRESET": 0,
+      "ETIMEDOUT": 0,
+      "EPIPE": 0,
+      "EHOSTUNREACH": 0,
+      "ENETUNREACH": 0,
+      "ENOTFOUND": 0,
+      "EAI_AGAIN": 0,
+      "other": 0
+    },
+    "upstreamErrors": {
+      "ECONNREFUSED": 0,
+      "ECONNRESET": 0,
+      "ETIMEDOUT": 0,
+      "EPIPE": 0,
+      "EHOSTUNREACH": 0,
+      "ENETUNREACH": 0,
+      "ENOTFOUND": 0,
+      "EAI_AGAIN": 0,
+      "other": 0
+    }
+  },
+  "deniedAuthority": {
+    "type": "Error",
+    "networkCodes": [
+      "ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "operationTimedOut": false,
+    "navigationInterrupted": false,
+    "pageOrContextClosed": false,
+    "browserClosed": false
+  },
+  "afterClientCloseCounters": {
+    "clientConnections": 2,
+    "httpRequestsRefused": 0,
+    "httpParseErrors": 0,
+    "connectRequests": 2,
+    "authorityRefused": 1,
+    "oversizedHeadRefused": 0,
+    "acceptedTunnels": 1,
+    "upstreamAttempts": 1,
+    "upstreamConnected": 1,
+    "clientTimeouts": 0,
+    "upstreamTimeouts": 0,
+    "clientRemoteEnds": 1,
+    "upstreamRemoteEnds": 1,
+    "clientTunnelCloses": 1,
+    "upstreamTunnelCloses": 1,
+    "firstTunnelCloseClient": 1,
+    "firstTunnelCloseUpstream": 0,
+    "clientErrors": {
+      "ECONNREFUSED": 0,
+      "ECONNRESET": 0,
+      "ETIMEDOUT": 0,
+      "EPIPE": 0,
+      "EHOSTUNREACH": 0,
+      "ENETUNREACH": 0,
+      "ENOTFOUND": 0,
+      "EAI_AGAIN": 0,
+      "other": 0
+    },
+    "upstreamErrors": {
+      "ECONNREFUSED": 0,
+      "ECONNRESET": 0,
+      "ETIMEDOUT": 0,
+      "EPIPE": 0,
+      "EHOSTUNREACH": 0,
+      "ENETUNREACH": 0,
+      "ENOTFOUND": 0,
+      "EAI_AGAIN": 0,
+      "other": 0
+    }
+  },
+  "upstreamRefused": {
+    "type": "Error",
+    "networkCodes": [
+      "ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "operationTimedOut": false,
+    "navigationInterrupted": false,
+    "pageOrContextClosed": false,
+    "browserClosed": false
+  },
+  "finalCounters": {
+    "clientConnections": 3,
+    "httpRequestsRefused": 0,
+    "httpParseErrors": 0,
+    "connectRequests": 3,
+    "authorityRefused": 1,
+    "oversizedHeadRefused": 0,
+    "acceptedTunnels": 2,
+    "upstreamAttempts": 2,
+    "upstreamConnected": 1,
+    "clientTimeouts": 0,
+    "upstreamTimeouts": 0,
+    "clientRemoteEnds": 1,
+    "upstreamRemoteEnds": 1,
+    "clientTunnelCloses": 2,
+    "upstreamTunnelCloses": 2,
+    "firstTunnelCloseClient": 1,
+    "firstTunnelCloseUpstream": 1,
+    "clientErrors": {
+      "ECONNREFUSED": 0,
+      "ECONNRESET": 0,
+      "ETIMEDOUT": 0,
+      "EPIPE": 0,
+      "EHOSTUNREACH": 0,
+      "ENETUNREACH": 0,
+      "ENOTFOUND": 0,
+      "EAI_AGAIN": 0,
+      "other": 0
+    },
+    "upstreamErrors": {
+      "ECONNREFUSED": 1,
+      "ECONNRESET": 0,
+      "ETIMEDOUT": 0,
+      "EPIPE": 0,
+      "EHOSTUNREACH": 0,
+      "ENETUNREACH": 0,
+      "ENOTFOUND": 0,
+      "EAI_AGAIN": 0,
+      "other": 0
+    }
+  },
+  "ownedResourcesCleaned": true
+}
+

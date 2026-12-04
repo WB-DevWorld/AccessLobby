@@ -12,7 +12,11 @@
     "examples/reference-consumer/test/notes-fixture.mjs": "7b9b855c424a2448af113406cb252691afb9b3879e895d461980765a5a99d37b",
     "infra/operations/inspect_native_gzip.py": "0b13d2ab8f5724f793058aa00c08298c12e8caa66eee84fa0111aedb17d5191f",
     "infra/operations/test_inspect_native_gzip.py": "570f067d87ba0e6d4b7a7ce6ca0a4f9a285a8fff86803b6361e8e572a613cfb4",
-    "infra/operations/test_inspect_offhost.py": "f15db1f9440f8b8b91bb970015a11456710ac627e2909fd6fec2d69deca2d5e7"
+    "infra/operations/test_inspect_offhost.py": "f15db1f9440f8b8b91bb970015a11456710ac627e2909fd6fec2d69deca2d5e7",
+    "infra/private-iam/connect-proxy.mjs": "bda4b68c7e5df902d74271908609ff30cd03944918a9e971483c166e479fcf8b",
+    "infra/private-iam/diagnostics.mjs": "1b22772ae551bb7379659a3a6318201cf055b0e3818c308de9deca771bfd6010",
+    "infra/private-iam/test_connect_proxy.mjs": "39e6e9db4d76c961434ec7b5c7a56840a6ceb224a3ad8c2598715f003b817312",
+    "infra/scripts/private-iam-console-live-smoke.mjs": "8205a646795e461b23ce4bc12d9c1cb169640985c6bbf7582084af8fa0c62df8"
   },
   "rootValidation": {
     "productionNextBuild": {
@@ -33,6 +37,17 @@
       "tests": 7,
       "pass": 7,
       "fail": 0
+    },
+    "privateConsoleDiagnosticWire": {
+      "tests": 15,
+      "pass": 15,
+      "fail": 0
+    },
+    "privateConsoleOwnedChromium": {
+      "passed": true,
+      "ownedResourcesCleaned": true,
+      "nativeIamAuthenticated": false,
+      "browserVersion": "158.0.8127.0"
     }
   },
   "authorScopedValidation": {
@@ -71,5 +86,8 @@
   "physicalDevicesAccepted": false,
   "hostChanged": false,
   "productionReady": false,
-  "scope": "Local source/native transport fixtures and scoped unchanged reviews only. Fresh head/main/published evidence required; existing protected observations remain dated."
+  "scope": "Local source/native transport fixtures and scoped unchanged reviews only. Fresh head/main/published evidence required; existing protected observations remain dated. Original B20 native-browser failure is retained; diagnostic-only successor requires fresh qualification with unchanged security/deadline checks.",
+  "ciObservabilityCorrections": 1,
+  "initialPrivateConsoleHeadFailed": true,
+  "initialPrivateConsoleFailureCauseEstablished": false
 }

@@ -16,10 +16,28 @@ export function browserFailureEvidence(error) {
   const networkCodes = ['ERR_CERT_AUTHORITY_INVALID', 'ERR_CERT_COMMON_NAME_INVALID', 'ERR_CERT_DATE_INVALID',
     'ERR_SSL_PROTOCOL_ERROR', 'ERR_CONNECTION_REFUSED', 'ERR_CONNECTION_RESET', 'ERR_CONNECTION_CLOSED',
     'ERR_NAME_NOT_RESOLVED', 'ERR_TIMED_OUT', 'ERR_ABORTED', 'ERR_PROXY_CONNECTION_FAILED',
-    'ERR_TUNNEL_CONNECTION_FAILED'];
+    'ERR_TUNNEL_CONNECTION_FAILED', 'ERR_EMPTY_RESPONSE', 'ERR_CONNECTION_FAILED',
+    'ERR_SOCKET_NOT_CONNECTED', 'ERR_HTTP2_PROTOCOL_ERROR', 'ERR_QUIC_PROTOCOL_ERROR',
+    'ERR_INVALID_HTTP_RESPONSE', 'ERR_RESPONSE_HEADERS_TRUNCATED', 'ERR_CONTENT_LENGTH_MISMATCH',
+    'ERR_NETWORK_CHANGED', 'ERR_INTERNET_DISCONNECTED', 'ERR_ADDRESS_UNREACHABLE',
+    'ERR_BLOCKED_BY_CLIENT', 'ERR_BLOCKED_BY_RESPONSE', 'ERR_NETWORK_ACCESS_DENIED',
+    'ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS', 'ERR_PROXY_CERTIFICATE_INVALID',
+    'ERR_NO_SUPPORTED_PROXIES', 'ERR_PROXY_AUTH_UNSUPPORTED'];
   const message = typeof error?.message === 'string' ? error.message : '';
   return { type: types.includes(error?.name) ? error.name : 'unclassified',
     networkCodes: networkCodes.filter(code => message.includes(`net::${code}`)) };
+}
+
+/** Fixed browser-operation categories supplement the transport allowlist.
+ * A selector timeout is not classified as a navigation timeout. Message
+ * contents are inspected locally and never become evidence fields. */
+export function browserOperationFailureEvidence(error) {
+  const message = typeof error?.message === 'string' ? error.message : '';
+  return { ...browserFailureEvidence(error),
+    operationTimedOut: error?.name === 'TimeoutError' || /Timeout [0-9]+ms exceeded/.test(message),
+    navigationInterrupted: /interrupted by another navigation/.test(message),
+    pageOrContextClosed: /Target page, context or browser has been closed/.test(message),
+    browserClosed: /Browser has been closed|Browser closed/.test(message) };
 }
 
 export function logCategories(value) {
