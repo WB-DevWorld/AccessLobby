@@ -1,0 +1,95 @@
+{
+  "contract": "accesslobby.round22-independent-final-current-guard-review.v1",
+  "passed": true,
+  "readerSha256": "aef87a760a9e433cd81a2e4497a820e0b5c124351d26f1c5eaccb349c8e9a001",
+  "completeCurrentReaderRead": true,
+  "actualUnmodifiedCanonicalPositivePassed": true,
+  "ownedOverlayPositiveExactlyMatchedActualCanonicalResult": true,
+  "restoredOwnedOverlayPositiveExactlyMatchedActualCanonicalResult": true,
+  "cases": [
+    {
+      "name": "coherent_web_installation_promotion",
+      "refused": true,
+      "detail": "A genuine qualified artifact does not authorize an installed selection; matching summary aliases cannot override false acceptance boundaries.",
+      "currentReaderCallSites": [
+        {
+          "line": 106,
+          "source": "need(cur['contract'] == 'accesslobby.round22-continuation.v1' and cur['draft'] is False"
+        },
+        {
+          "line": 42,
+          "source": "raise ValueError('round22_continuation_refused')"
+        }
+      ],
+      "allCurrentSummaryAliasesMatchMutatedClaim": true,
+      "changedClaim": "webInstallationSelected=true"
+    },
+    {
+      "name": "original_H1_cause_rewrite_after_descriptor_rebinding",
+      "refused": true,
+      "detail": "The fixed original failure hash and source-head Git binding reject rewritten history even after its ordinary size/hash descriptor is coherent.",
+      "currentReaderCallSites": [
+        {
+          "line": 127,
+          "source": "need(cur['firstHeadFailure']['path'] == failure_relative"
+        },
+        {
+          "line": 42,
+          "source": "raise ValueError('round22_continuation_refused')"
+        }
+      ],
+      "ordinaryDescriptorRehashedToMatchMutatedBytes": true,
+      "retainedSourceHeadGitBytesRemainUnchanged": true,
+      "changedClaim": "original visibilityFailureCauseEstablished=true"
+    },
+    {
+      "name": "coherent_owner_receipt_acknowledgement_rollback",
+      "refused": true,
+      "detail": "The accepted owner observation and historical current-monitoring bytes remain authoritative; matching current aliases cannot erase the ACK.",
+      "currentReaderCallSites": [
+        {
+          "line": 245,
+          "source": "need(same_json(monitor, historical['monitoring']))"
+        },
+        {
+          "line": 42,
+          "source": "raise ValueError('round22_continuation_refused')"
+        }
+      ],
+      "allCurrentMonitoringAndSummaryAliasesMatchMutatedClaim": true,
+      "acceptedHistoricalOwnerEvidenceUnchanged": true,
+      "changedClaim": "humanResponseObserved=false"
+    }
+  ],
+  "cleanup": {
+    "ownedWorktreeRegistered": true,
+    "ownedWorktreeRemoved": true,
+    "ownedParentRemoved": true,
+    "globalPruneCalled": false,
+    "ownedRegistrationAbsentAfterCleanup": true
+  },
+  "sharedCanonicalInputsUnchanged": true,
+  "sharedCanonicalGitStatusUnchanged": true,
+  "originalInputSha256": {
+    "docs/qa/round22-2026-12-04/continuation-reader.py": "aef87a760a9e433cd81a2e4497a820e0b5c124351d26f1c5eaccb349c8e9a001",
+    "docs/production-readiness/round22-continuation.json": "1ebd0a2898caa61c22dc70202078f2d3c2eb97d8a5492a475364f7f5ee6caa6f",
+    "docs/production-readiness/task-ledger.json": "8a8cf223ef130909f5cc5d726a40718631f8fda8f4d6a734d2e3e82fcd88155e",
+    "docs/production-readiness/readiness-verdict.json": "e20060bb752359f77447d610fff63c99a8673fd259d2d4146b809c4b515e035d",
+    "docs/production-readiness/active-work.json": "aece0a4024563f7b920c2a85340d655246291d92318a4bc28b3fc46dc246aae7"
+  },
+  "actualPositiveResultSha256": "ca75d79b205f2202c557452d1994206011eabb830d4a5167b1f48a54b3f803d0",
+  "harnessSha256": "e4d552a6022fe550135a88e39cb2792630b259af96ec143867aa8eda85d173f3",
+  "old267ControlsOrNativeFixturesReplayed": false,
+  "fullPacketForgeryAcceptanceClaimed": false,
+  "sourceOrHostChanged": false,
+  "mailSent": false,
+  "providerAction": false,
+  "installationSelected": false,
+  "productionReady": false,
+  "activeInterval": {
+    "start": "2026-12-04T21:59:52Z",
+    "end": "2026-12-04T22:02:26Z",
+    "seconds": 154,
+    "unattendedWaitsCharged": false
+  }
+}

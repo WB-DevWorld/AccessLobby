@@ -1,0 +1,28 @@
+{
+  "contract": "accesslobby.round22-qualifier-log-join-controls.v1",
+  "passed": true,
+  "actualUnmodifiedPacketPassed": true,
+  "source": "204f84e38ba637f6d16d0c2d76fb068413ac207a",
+  "tree": "2eef6fd5928d4f2847bd7a3bfbf4fa8444a6a805",
+  "readerSha256": "a935a9b42661eec3c247296b07f66808dcfa3267e2c1b6b195cb512555e599ce",
+  "actualProofSha256": "965a4a1c1fe7bba28d2bcb052f78c8ca969677ae17521c124d34b0ccfb2f38e3",
+  "cases": [
+    {
+      "field": "decodedLogSha256",
+      "conflictingValueRemainsSyntacticallyValid": true,
+      "refused": true,
+      "category": "ui_log_and_verify_checkout_byte_identity_conflict"
+    },
+    {
+      "field": "decodedLogBytes",
+      "conflictingValueRemainsSyntacticallyValid": true,
+      "refused": true,
+      "category": "ui_log_and_verify_checkout_byte_identity_conflict"
+    }
+  ],
+  "sourceProgramChanged": false,
+  "sourceWorkflowRerunRequired": false,
+  "fullForgedPacketAcceptanceClaimed": false,
+  "hostInstallationAccepted": false,
+  "productionReady": false
+}

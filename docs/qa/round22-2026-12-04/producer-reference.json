@@ -1,0 +1,108 @@
+{
+  "contract": "accesslobby.round22-producer-log-association-source-review.v1",
+  "baseSource": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "scope": "READ_ONLY_SOURCE_AND_LOCAL_PRIVATE_MANIFEST_SCHEMA",
+  "sourceDefectEstablished": false,
+  "qualifiedToolsReplayed": false,
+  "providerProbeReplayed": false,
+  "upstreamSource": {
+    "repository": "Dokploy/dokploy",
+    "tag": "v0.31.1",
+    "commit": "68dd5fa59d2218dc39c1e732e3c72c426293839c",
+    "files": [
+      {
+        "path": "packages/server/src/utils/backups/utils.ts",
+        "gitBlob": "3bf3d147eafd54e30d094d81d80c03df8a3950ab",
+        "sha256": "e8426eb66d45872cacdb1a04f773cea592e386ee64a5f74918af2e14dd9eeae4",
+        "sections": {
+          "emittedTargetReference": [
+            267,
+            285
+          ],
+          "nativeSuccessBranch": [
+            287,
+            309
+          ]
+        },
+        "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/utils/backups/utils.ts"
+      },
+      {
+        "path": "packages/server/src/services/deployment.ts",
+        "gitBlob": "f88f38879f17c3aa97958d17b78ba585f6915c9b",
+        "sha256": "6698e48a088163dee68392b582695c507921213cbb6fe2eaf5b320afc94c20e3",
+        "sections": {
+          "backupToExactLogPath": [
+            368,
+            418
+          ]
+        },
+        "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/services/deployment.ts"
+      },
+      {
+        "path": "packages/server/src/utils/backups/compose.ts",
+        "gitBlob": "24ee63c2cddda343f460f8fe4816571042d869ad",
+        "sha256": "946cc33fad90c2add774f9af0367469e4ec159e25c7fc2f31e861cd1fd5181a8",
+        "sections": {
+          "generatedTargetAndExecution": [
+            19,
+            57
+          ]
+        },
+        "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/utils/backups/compose.ts"
+      },
+      {
+        "path": "packages/server/src/utils/backups/redact.ts",
+        "gitBlob": "b4787dcedad999063ee3c28d91d168ea9243e63d",
+        "sha256": "bad2913604d73f41c0505defb2856f34aea17bc788a8491fe5870d5b60f70e2d",
+        "sections": {
+          "targetNotRedacted": [
+            1,
+            24
+          ]
+        },
+        "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/utils/backups/redact.ts"
+      },
+      {
+        "path": "packages/server/src/lib/logger.ts",
+        "gitBlob": "1fe4d2da03ce1d59fe67afe21ce5bf182402022a",
+        "sha256": "d6ab283a8d393c2f335e8a9f9e8516338f20a595bf9cb02ea2d6a67cd74b63d9",
+        "sections": {
+          "prettyTransport": [
+            1,
+            11
+          ]
+        },
+        "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/lib/logger.ts"
+      }
+    ]
+  },
+  "newReadTarget": "existing Dokploy control-plane stdout companion of exact backup deployment logPath",
+  "upstreamTargetPreservedByRedactorObserved": true,
+  "upstreamRedactorRuntime": "Node24.22.3 experimental native TypeScript stripping",
+  "actualNativeProducerReferenceCollected": false,
+  "nativeStageExitCodesEstablished": false,
+  "trustedCaptureChecksumEstablished": false,
+  "actualRecoveredPrivateManifestSchemaCompatible": true,
+  "qualifiedReceiptReaderSha256": "12360f65bde168ef90786fab70a44d2aeb3d1de095a7a4c7f4bf0ce1a42ada4e",
+  "privateRecipientOrPathValuesEmitted": false,
+  "actualHostConfigEventOutboxOpened": false,
+  "monitoringApprovalConsumed": true,
+  "monitoringOwnerArrivalAndAcknowledgementPreserved": true,
+  "resendAllowed": false,
+  "hostReads": 0,
+  "providerRequests": 0,
+  "backupCaptures": 0,
+  "restores": 0,
+  "smtpSubmissions": 0,
+  "productionReady": false,
+  "runtimeSourceChanged": false,
+  "existingRunbookAddendumWritten": true,
+  "actualAssociationObserved": false,
+  "readLimits": {
+    "historicalWindowSeconds": 120,
+    "tailLines": 200,
+    "outputBytes": 65536,
+    "wallSeconds": 20,
+    "windowSelection": "one already observed dated execution per selected job; no automatic widening"
+  }
+}

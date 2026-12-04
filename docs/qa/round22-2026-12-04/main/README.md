@@ -1,0 +1,9 @@
+# Round 22 actual-main source qualification
+
+Actual main `18b1d0ff636d5b37f3620642babf7f65248ccca7` has the exact corrected-head tree `2eef6fd5928d4f2847bd7a3bfbf4fa8444a6a805` and parents `[a90c5eb, 204f84e]`. CI47426888461 and theme47426888528 passed all five applicable jobs. The strict reader verifies the original production UI archive, twelve original members, clean report and fifteen actual same-step PASS observations. Each job's actual checkout receipt is retained; the UI log hash and byte count match its unique verify-job receipt.
+
+Run `python verify_source.py /path/to/repository /path/to/this/packet` to reproduce the saved result. The original UTF-8 decoded verify log is 1,550,901 bytes, SHA256 `cf2602d7e53b04fb866fe999f63090a8ed3c69ca498b3ae5033cb1091467dc9c`; the connector returned decoded text, so an independently retained original HTTP-transfer byte representation is not claimed. The complete decoded log stays in the private working directory; its source and UI-step observations are retained here.
+
+The only application runtime change is the focused skip-link foreground token. The browser test observes focused positive-area viewport geometry with a five-second bound before its unchanged final visibility/focus/4.5 contrast assertions. The exact first-head failure remains in source history; its original missing geometry and precise cause remain unknown. Other application, IAM/gateway, consumer, WordPress, dependency and operator-tool bytes are unchanged.
+
+This packet qualifies actual source and the owned compiled production UI. It does not independently accept native archive results, new tool qualification, published image behavior, an installed candidate, compatibility with the live API8f installation, human authentication, physical devices, database recovery or production. The automatic web publication is qualified separately. Production remains NO_GO.

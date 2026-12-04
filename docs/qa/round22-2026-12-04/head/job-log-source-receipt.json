@@ -1,0 +1,49 @@
+{
+  "jobs": [
+    {
+      "jobId": 145354331070,
+      "runId": 47422480183,
+      "name": "native-postgres-inspection",
+      "decodedLogBytes": 45809,
+      "decodedLogSha256": "7c13eaf1572b7b06df137fbb3fbb6f1f67d027e0b682022046355c392cf9ab2d",
+      "checkoutCommit": "947e53af45ab7f3163d34d180f88e57e4a01937e",
+      "originalCheckoutLine": "2026-12-04T20:49:50.7901004Z 947e53af45ab7f3163d34d180f88e57e4a01937e"
+    },
+    {
+      "jobId": 145354331676,
+      "runId": 47422480183,
+      "name": "private-iam-console",
+      "decodedLogBytes": 1036678,
+      "decodedLogSha256": "e17bf891f47a6b55f2a0c3c87416053329311dbf4dfab29564ff10969dbe5a50",
+      "checkoutCommit": "947e53af45ab7f3163d34d180f88e57e4a01937e",
+      "originalCheckoutLine": "2026-12-04T20:49:33.0997526Z 947e53af45ab7f3163d34d180f88e57e4a01937e"
+    },
+    {
+      "jobId": 145354332179,
+      "runId": 47422480467,
+      "name": "iam-theme",
+      "decodedLogBytes": 1029024,
+      "decodedLogSha256": "06259f82e53b27e17033406f3a11be1cd371cb7df9876a8515fd1c5476162a98",
+      "checkoutCommit": "947e53af45ab7f3163d34d180f88e57e4a01937e",
+      "originalCheckoutLine": "2026-12-04T20:49:33.6989914Z 947e53af45ab7f3163d34d180f88e57e4a01937e"
+    },
+    {
+      "jobId": 145354331737,
+      "runId": 47422480183,
+      "name": "iam-smoke",
+      "decodedLogBytes": 1085481,
+      "decodedLogSha256": "352c6ff8da3044d1d6a01126ec44c0d5d9d7ad89df6e55aad65c097e1a7f389e",
+      "checkoutCommit": "947e53af45ab7f3163d34d180f88e57e4a01937e",
+      "originalCheckoutLine": "2026-12-04T20:49:47.8078850Z 947e53af45ab7f3163d34d180f88e57e4a01937e"
+    },
+    {
+      "jobId": 145354331763,
+      "runId": 47422480183,
+      "name": "verify",
+      "decodedLogBytes": 1547617,
+      "decodedLogSha256": "8325e59e34f716876134c03eeaa322e6534537663f92ef4e33d1bea18ddb01da",
+      "checkoutCommit": "947e53af45ab7f3163d34d180f88e57e4a01937e",
+      "originalCheckoutLine": "2026-12-04T20:49:53.0093488Z 947e53af45ab7f3163d34d180f88e57e4a01937e"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "contract": "accesslobby.round22-independent-focus-wait-review.v1",
+  "reviewedSource": "d2e5664f10978fadb48342c5ad3bb054193e9958",
+  "reviewedTree": "9c869a5901fdad96b4d9e218703c4a4cd7a65838",
+  "runtimeBuildSource": "67dff00fa0988c927989698d1236deef3c38ebb0",
+  "runtimeSourceUnchangedByTestCorrection": true,
+  "reviewedScriptSha256": "dfe78b6f219184a34b686363d40c3c388cb6791ad08e0f637a0334e1c099d9b1",
+  "extractedPredicateSha256": "2e7260661aca5e93aaa0f5f83108995eb2dd0e1119df18b684e34b4da57e1125",
+  "actualWaitOptions": {
+    "polling": "raf",
+    "timeout": 5000
+  },
+  "browser": "158.0.8127.0",
+  "observations": [
+    {
+      "case": "actual_compiled_positive",
+      "actualProductionPredicateUsed": true,
+      "timedOut": false,
+      "elapsedMilliseconds": 16.54449199999999,
+      "focused": true,
+      "top": 8,
+      "bottom": 55.96875,
+      "width": 195.125,
+      "height": 47.96875,
+      "visible": true
+    },
+    {
+      "case": "owned_never_visible_negative",
+      "actualProductionPredicateUsed": true,
+      "timedOut": true,
+      "elapsedMilliseconds": 5002.940376,
+      "focused": true,
+      "top": -68.75,
+      "bottom": -20.78125,
+      "width": 195.125,
+      "height": 47.96875,
+      "visible": false
+    }
+  ],
+  "passed": true,
+  "fullUiMatrixRepeated": false,
+  "originalCiCauseEstablished": false,
+  "localTimingPreconditionOnly": true,
+  "physicalDeviceAccepted": false,
+  "installedAcceptance": false,
+  "productionReady": false,
+  "cleanup": {
+    "browserClosed": true,
+    "ownedServerStopped": true
+  },
+  "reviewDecision": "APPROVED_WITHIN_NINE_LINE_PRECONDITION_CORRECTION_SCOPE",
+  "blockingFindings": [],
+  "allFourThemeCasesAndFinalFocusViewportContrast45Retained": true,
+  "runtimeCssChanged": false,
+  "negativeControl": "Owned test-only CSS transform permanently keeps the actual compiled skip link offscreen; exact production predicate/options must timeout, never pass.",
+  "harnessSha256": "729a862bba156d4271380769f70fdbfa6c9c3e068200f8f5f8ac0bb817814825",
+  "interval": {
+    "worker": "/root/round22-focus-wait-review",
+    "start": "2026-12-04T20:44:48Z",
+    "end": "2026-12-04T20:46:17Z",
+    "state": "paused",
+    "activeSeconds": 89,
+    "unattendedWaitCharged": false
+  }
+}

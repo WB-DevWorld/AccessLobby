@@ -1,0 +1,26 @@
+tree 2eef6fd5928d4f2847bd7a3bfbf4fa8444a6a805
+parent a90c5ebec0b5ccc17540ad8162526fe3093bbf61
+parent 204f84e38ba637f6d16d0c2d76fb068413ac207a
+author WB DevWorld <109213646+wbdevworld@users.noreply.github.com> 1796418952 +0000
+committer GitHub <noreply@github.com> 1796418952 +0000
+gpgsig -----BEGIN PGP SIGNATURE-----
+ 
+ wsFcBAABCAAQBQJrEy2ICRC1aQ7uu5UhlAAASggQAGaB3ZtCQTw1TGN83DOt9nSP
+ Nas+aPqtc9Go0hkIfEnS33ID95bOxjVLb1wTBjIKoO9GWYIKm2qdIaCu5FLxKtpm
+ ofUyrnui0pVwmlVKEOC5QLXgQln6ycf1nvI+pVD+Su9E9SgzAqc614WBT/LkG34P
+ SlJhTv4/uY3euMvtWH/GAAnvXYni6SNzpBkATbV8RpJVzSgkDafkO1wt8fn3mbqA
+ cX8+aXonvYDBCxxhnmXwNp1boV53FLwefNidIW2Ft4cbdzsNQ4R0OrVtgne8Zu7L
+ t41cIAV1CTTitrtYIw1KbE0DfNby1dRID59l5hgijPd1Pgh6cmxgzVjhFhZtaD64
+ I8USAF9Zj1HjF2jABwinQpIOG+9dz56jer5MWKD+Da4wIuWwBOYYB5xTx6WdaArN
+ pam/d2ibU4EZT9ah2SlWmU1KWvGvRDHOS7Z9tf+ckkgGUvZebx0dp1a45JT2/rIZ
+ BH3C6fkGFHvQ97viKPaOi3CO+abZgHgaJ88qu68+N6fp6K+h8ePViHUu74MY3OCI
+ fRLP2pSdhkaRar7hDaiCd+z7UX+gY7jnr1p+eTXOx5zBNJqvzOkI0tD2wNQ+LzDh
+ 3/B8Sek4XFN0wzUY8VcIpTyBtSw8leOCtXFHpIAU3h+Js8u7lcEGHH9xtFBykAf/
+ iv/LONyhxXDycRHHnSDh
+ =s+CE
+ -----END PGP SIGNATURE-----
+ 
+
+Keep keyboard skip links readable and correct operational runbooks (#130)
+
+Qualified corrected source and original production UI evidence. Installation unselected; production remains NO_GO.

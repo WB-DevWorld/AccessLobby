@@ -1,0 +1,63 @@
+{
+  "contract": "accesslobby.round22-independent-web-publication-replay.v1",
+  "source": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+  "tree": "2eef6fd5928d4f2847bd7a3bfbf4fa8444a6a805",
+  "readerSha256": "2353cb1042f470b902ff9185b14fbdc5f23c938755bd24a7dafd6276e5de5111",
+  "savedProofSha256": "6969a0a61554ec894f3594391d3d0270e9c35c296e8160b136c452b756b524b2",
+  "replayedProofMatchesSaved": true,
+  "newWebPublishedReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:830e79e43439be7c5dedc883faf956bbabcb287475e709e77bc05659fb6036c7",
+  "allFiveAuditRecordsAndGraphsVerified": true,
+  "originalPublicationContextArchivesVerified": 4,
+  "sevenInspectionControlsVerified": true,
+  "auditSummaries": [
+    {
+      "completedAt": "2026-12-04T21:48:10.414797+00:00",
+      "webLowerFindings": {
+        "MEDIUM": 1
+      },
+      "databases": {
+        "JavaDB": {
+          "downloadedAt": "2026-12-04T21:47:29.834301+00:00",
+          "nextUpdate": "2026-12-07T01:00:32.428471+00:00",
+          "schema": 1,
+          "sha256": "edcee0a5ddc6a69f398a22a9fc90efa461ddb43644dc60bad5dd7ee92d05db38",
+          "updatedAt": "2026-12-04T01:00:32.428471+00:00"
+        },
+        "VulnerabilityDB": {
+          "downloadedAt": "2026-12-04T21:47:10.980053+00:00",
+          "nextUpdate": "2026-12-05T19:09:31.056177+00:00",
+          "schema": 2,
+          "sha256": "22eb8b9ccfd266414493345251b2eb6d3fe91dbd7b52e1341e9f92fb4539da98",
+          "updatedAt": "2026-12-04T19:09:31.056177+00:00"
+        }
+      }
+    },
+    {
+      "completedAt": "2026-12-04T21:39:56.895041+00:00",
+      "webLowerFindings": {
+        "MEDIUM": 1
+      },
+      "databases": {
+        "JavaDB": {
+          "downloadedAt": "2026-12-04T21:39:17.835249+00:00",
+          "nextUpdate": "2026-12-07T01:00:32.428471+00:00",
+          "schema": 1,
+          "sha256": "edcee0a5ddc6a69f398a22a9fc90efa461ddb43644dc60bad5dd7ee92d05db38",
+          "updatedAt": "2026-12-04T01:00:32.428471+00:00"
+        },
+        "VulnerabilityDB": {
+          "downloadedAt": "2026-12-04T21:39:00.149405+00:00",
+          "nextUpdate": "2026-12-05T19:09:31.056177+00:00",
+          "schema": 2,
+          "sha256": "22eb8b9ccfd266414493345251b2eb6d3fe91dbd7b52e1341e9f92fb4539da98",
+          "updatedAt": "2026-12-04T19:09:31.056177+00:00"
+        }
+      }
+    }
+  ],
+  "otherNewApplicationImagesSelected": false,
+  "iamImageSelected": false,
+  "hostInstallationAccepted": false,
+  "productionReady": false,
+  "liveChanges": false
+}

@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.readiness-verdict.v1",
-  "asOf": "2026-12-04T14:56:37Z",
+  "asOf": "2026-12-04T21:59:06Z",
   "verdict": "NO_GO_FOR_PRODUCTION_ACCEPTANCE",
   "sourceArtifactsQualified": true,
   "selectedReleaseSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
@@ -75,9 +75,9 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-12-04T14:56:37Z",
-    "activeSeconds": 127793,
-    "remainingSeconds": 131407,
+    "asOf": "2026-12-04T21:59:06Z",
+    "activeSeconds": 134383,
+    "remainingSeconds": 124817,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true
@@ -378,7 +378,7 @@
     "tree": "efd835e37d0cf9a19c384f99f674cef321654752",
     "uniqueToolFiles": 158
   },
-  "historicalContractScope": "SelectedRelease/qualified/notYetAccepted/monitoringExecution and earlier round source summaries preserve their frozen historical contracts. Current consolidated readiness is round21-continuation; currentNotYetAccepted/monitoringCurrent distinguish owner-confirmed delivery and receipt acknowledgement from outstanding installed monitoring, host and recovery gates. No earlier no-submission observation grants a second send.",
+  "historicalContractScope": "SelectedRelease/qualified/notYetAccepted/monitoringExecution and earlier round source summaries preserve their frozen historical contracts. Current consolidated readiness is round21-continuation; currentNotYetAccepted/monitoringCurrent distinguish owner-confirmed delivery and receipt acknowledgement from outstanding installed monitoring, host and recovery gates. No earlier no-submission observation grants a second send. Round21 current reader is retained in exact8de historical context; Round22 supplies current projections.",
   "latestRound17Source": {
     "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
     "tree": "f29787014945cee62ea5f5462b4b0efbe7349e57",
@@ -530,7 +530,7 @@
     "providerRecoveryResult": "FAIL",
     "monitoringTestResult": "BLOCKED_BEFORE_SMTP"
   },
-  "effectiveCurrentReadinessRecord": "docs/production-readiness/round21-continuation.json",
+  "effectiveCurrentReadinessRecord": "docs/production-readiness/round22-continuation.json",
   "latestOperatorReturn": {
     "path": "docs/qa/round18-provider-return-2026-12-03/cursor-return-57d.json",
     "bytes": 10244,
@@ -687,5 +687,31 @@
     "providerPrivacyAndTrustedCaptures": true,
     "correspondingStoresRestoreLoginAndRollback": true,
     "installedAndroidAndIos": true
+  },
+  "latestRound22Source": {
+    "sourceHead": "204f84e38ba637f6d16d0c2d76fb068413ac207a",
+    "sourceTree": "2eef6fd5928d4f2847bd7a3bfbf4fa8444a6a805",
+    "sourceMain": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+    "pr": 130,
+    "status": "WEB_ARTIFACT_QUALIFIED_INSTALLATION_UNSELECTED",
+    "sourceAreas": 12,
+    "newRuntimeFixes": 1,
+    "newStandaloneTools": 0,
+    "headQualified": true,
+    "actualMainQualified": true,
+    "webPublicationQualified": true,
+    "webInstallationSelected": false,
+    "qualifiedApplicationSource": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "qualifiedToolsSource": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+    "monitoringSmtpAccepted": true,
+    "monitoringInboxArrivalObserved": true,
+    "monitoringHumanResponseObserved": true,
+    "monitoringResendAllowed": false,
+    "operationsReady": false,
+    "productionReady": false,
+    "currentExecutionBatch": "docs/production-readiness/cursor-batch-13-bounded-diagnostics-2026-12-04.md",
+    "asOf": "2026-12-04T21:59:06Z",
+    "clockActiveSeconds": 134383,
+    "documentedRemainingSeconds": 124817
   }
 }

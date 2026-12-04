@@ -1,0 +1,77 @@
+{
+  "checkedAt": "2026-12-04T20:12:51.301880+00:00",
+  "expectedSha": null,
+  "checks": [
+    {
+      "name": "web.home",
+      "passed": true,
+      "status": 200,
+      "durationMs": 763
+    },
+    {
+      "name": "api.live",
+      "passed": true,
+      "status": 200,
+      "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "durationMs": 586
+    },
+    {
+      "name": "api.ready",
+      "passed": true,
+      "status": 200,
+      "version": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "durationMs": 537
+    },
+    {
+      "name": "api.unauthenticated_me",
+      "passed": true,
+      "status": 401,
+      "durationMs": 523
+    },
+    {
+      "name": "issuer.discovery",
+      "passed": true,
+      "status": 200,
+      "issuerMatched": true,
+      "durationMs": 1084
+    },
+    {
+      "name": "issuer.jwks",
+      "passed": true,
+      "status": 200,
+      "keyCount": 2,
+      "durationMs": 517
+    },
+    {
+      "name": "gateway.denies_root",
+      "passed": true,
+      "status": 404,
+      "durationMs": 541
+    },
+    {
+      "name": "gateway.denies_admin",
+      "passed": true,
+      "status": 404,
+      "durationMs": 542
+    },
+    {
+      "name": "gateway.denies_master",
+      "passed": true,
+      "status": 404,
+      "durationMs": 544
+    },
+    {
+      "name": "gateway.denies_metrics",
+      "passed": true,
+      "status": 404,
+      "durationMs": 524
+    },
+    {
+      "name": "gateway.denies_health",
+      "passed": true,
+      "status": 404,
+      "durationMs": 522
+    }
+  ],
+  "passed": true
+}

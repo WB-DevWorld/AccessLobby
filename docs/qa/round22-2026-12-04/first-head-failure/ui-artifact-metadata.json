@@ -1,0 +1,23 @@
+{
+  "artifacts": [
+    {
+      "id": 15883947381,
+      "name": "accesslobby-ui-refinement",
+      "size_in_bytes": 1923481,
+      "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15883947381",
+      "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15883947381/zip",
+      "expired": false,
+      "created_at": "2026-12-04T20:17:39Z",
+      "expires_at": "2026-12-11T20:17:38Z",
+      "updated_at": "2026-12-04T20:17:39Z",
+      "digest": "sha256:2b1a49f4da749a77a954ad779ba3752081939a94efdaf29fcabf719fc9b5144c",
+      "workflow_run": {
+        "id": 47416001114,
+        "repository_id": 1385556471,
+        "head_repository_id": 1385556471,
+        "head_branch": "feat/readiness-round22-20261204",
+        "head_sha": "edb8e0dcd60a27126f8848d9bba66112bedd7770"
+      }
+    }
+  ]
+}

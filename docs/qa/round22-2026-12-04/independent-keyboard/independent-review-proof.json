@@ -1,0 +1,87 @@
+{
+  "contract": "accesslobby.round22-independent-keyboard-review.v1",
+  "reviewer": "/root/round20_accounts",
+  "reviewedSource": "67dff00fa0988c927989698d1236deef3c38ebb0",
+  "reviewedTree": "2f428a41aa5b1a791056119af5401fa80c50ed73",
+  "beforeSource": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "beforeTree": "3372eff6fd33beebc83d6ec75903ddf1e023bd59",
+  "blockingFindings": [],
+  "reviewDecision": "APPROVED_WITHIN_FOCUSED_SOURCE_AND_LOCAL_PRODUCTION_KEYBOARD_SCOPE",
+  "defaultNextProductionBuilds": 2,
+  "typecheckIncluded": true,
+  "exactLockReused": true,
+  "dependencyInstallPerformed": false,
+  "realBrowser": "158.0.8127.0",
+  "realTabAndEnterUsed": true,
+  "afterChecksPassed": 4,
+  "afterChecksRun": 4,
+  "beforeExpectedDarkFailures": 2,
+  "beforeChecksRun": 4,
+  "beforeResultExpectedFailure": true,
+  "sourceAndServedCompiledCssHashesInReceipts": true,
+  "consumerDocumentationChangedAdmissionMappingReviewed": true,
+  "consumerRuntimeAcceptanceClaimed": false,
+  "registeredFullUiMatrixRun": false,
+  "registeredAccountKeyboardGroupRun": false,
+  "physicalDeviceAccepted": false,
+  "installedAcceptance": false,
+  "productionReady": false,
+  "initialHarnessFailure": "Incorrect requirement for three CSS responses; actual Next bundles three source CSS layers into one served chunk. Corrected harness cardinality only; original failure retained, not a product failure.",
+  "artifacts": {
+    "production-keyboard-before.json": {
+      "sha256": "a06288beff80c2fa6132d189b49b619ca94f45462feb0cbf08140bd40c05f943",
+      "bytes": 3107
+    },
+    "production-keyboard-after.json": {
+      "sha256": "e07d3996730582bbfe1306be06fc31d4846e6e93a14eb93ea5e6153e62ded8e9",
+      "bytes": 3095
+    },
+    "verify-production-keyboard.mjs": {
+      "sha256": "b3e00e1507001853d254da98b0fa930110b574433956f4b6b702e5cb0c15f8c2",
+      "bytes": 7261
+    },
+    "next-build.log": {
+      "sha256": "b8ab1fa22df3b6154d671495e8a7921b1bcfe6fb5a00a8f097ae6703b5bdb559",
+      "bytes": 2045
+    },
+    "next-build-before.log": {
+      "sha256": "a227ca2b7425ec4b89043fc9f808680fbec14ece6ff45e20e787acc95831d083",
+      "bytes": 2044
+    },
+    "browser-after.log": {
+      "sha256": "d3ac31737a3776cd5003e29294f6ddce90aaf31a7cff4a264d77504a00516529",
+      "bytes": 414
+    },
+    "browser-after-fixed.log": {
+      "sha256": "56d93d5889a5fa4e78ecc29f3234913c21d4e58b03cde0bcd79b4546b87a114d",
+      "bytes": 454
+    },
+    "browser-before.log": {
+      "sha256": "b67bf9d242d26f5a44ffbdc86297ba242e3b53502eb01f93b83a3b621537ce1b",
+      "bytes": 458
+    }
+  },
+  "servedCssArtifacts": {
+    "3mhnh5rq-ryic.css": {
+      "sha256": "5a1fd329ebe05946a71cd90aef32aa8059ff6ad7cddadff3f6104760d8947b25",
+      "bytes": 47421
+    },
+    "40rn2woon07b_.css": {
+      "sha256": "de79cd34d48461d847185fb3b4a4e5c175319a37c015c76d52e7dac5fb9afe33",
+      "bytes": 47426
+    }
+  },
+  "cleanup": {
+    "ownedBeforeBrowserAndServerStopped": true,
+    "ownedAfterBrowserAndServerStopped": true
+  },
+  "interval": {
+    "worker": "/root/round22-keyboard-review",
+    "start": "2026-12-04T20:01:33Z",
+    "end": "2026-12-04T20:07:48Z",
+    "state": "paused",
+    "activeSeconds": 375,
+    "unattendedWaitCharged": false,
+    "note": "Build/browser time overlapped active source inspection and fixture preparation; no wholly unattended wait interval was charged."
+  }
+}

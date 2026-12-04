@@ -1,0 +1,18 @@
+{
+  "contract": "accesslobby.round22-producer-source-independent-check.v1",
+  "repository": "Dokploy/dokploy",
+  "source": "68dd5fa59d2218dc39c1e732e3c72c426293839c",
+  "utilsGitBlob": "3bf3d147eafd54e30d094d81d80c03df8a3950ab",
+  "loggerGitBlob": "1fe4d2da03ce1d59fe67afe21ce5bf182402022a",
+  "structuredPinoObjectContains": [
+    "containerSearch",
+    "rcloneCommand",
+    "logPath"
+  ],
+  "infoCallBeforeReturnedNativeCommand": true,
+  "prettyLoggerObserved": true,
+  "actualInstalledLoggerBytesMatched": false,
+  "actualCompanionRecordCollected": false,
+  "numericExitChecksumReceiptInferred": false,
+  "hostOrProviderAction": false
+}

@@ -1,3 +1,50 @@
+## Round22 — source and web artifact qualified; installation unselected
+
+[PR130](https://github.com/WB-DevWorld/AccessLobby/pull/130) merged as actual main
+`18b1d0ff636d5b37f3620642babf7f65248ccca7`, the corrected head's exact
+`2eef6fd5928d4f2847bd7a3bfbf4fa8444a6a805` tree. Head and actual main each pass
+all five applicable jobs and fifteen production UI groups. Root independently
+replays both original source/UI packets and the published-web packet.
+
+The dark focused skip link now uses the inverse foreground token. Independent
+actual Next production builds and native Chromium Tab/Enter checks reproduce the
+old 1.104:1 failure and pass all four corrected theme choices at 15.77–17.13:1.
+The first hosted head's visibility failure remains exact history: fourteen groups
+passed, focus/contrast passed, and its unrecorded geometry/cause remains unknown.
+An owned reproduction justified a bounded focus/viewport observation before the
+unchanged final assertions; a permanently offscreen independent control still
+refuses at five seconds. Consumer registry/admission instructions and bounded
+Dokploy producer-log association instructions are also corrected.
+
+The separately qualified new web image is
+`ghcr.io/wb-devworld/accesslobby-web@sha256:830e79e43439be7c5dedc883faf956bbabcb287475e709e77bc05659fb6036c7`.
+Four original publication-context archives bind sixteen source inputs, all five
+audit graphs/runtime/package inventories, fresh databases, seven inspection
+controls and owned cleanup. Web findings retain one MEDIUM with zero HIGH,
+CRITICAL or unknown versions. The producer's exact build/push log independently
+corroborates the web index digest. Other new images are unselected audit context;
+new IAM/native qualification and compatibility with the installed API are not
+inferred. Keep the separately qualified Round20 application and Round21 tools.
+
+The [twelve-area result](docs/production-readiness/round22-session-results.md)
+distinguishes corrections from source-only reviews and remaining installed gates.
+The original public preflight passed eleven checks; API-reported source `8f63578`
+is metadata, not an image/container attestation. The signed-out browser keyboard
+observation is unversioned. Private inventory/counts and engine were not reread.
+Existing 26.7.4 targeted recovery remains independent of the 26.8.2 privileged-MFA
+helper; owned current-artifact read-only journeys need genuine authentication and
+a fresh applicable baseline. Producer command intent is not a trusted capture,
+privacy or restore. Owner-confirmed monitoring arrival/receipt acknowledgement
+remain complete; approval is consumed and no resend/reset/new event is allowed.
+
+The [current record](docs/production-readiness/round22-continuation.json) retains
+all sixty task definitions and seven fields, all 267 refusal controls, exact
+historical readers and closed shared UTC-union accounting. Prior delivery imports
+once; inactivity, unattended CI waits and reconnect waits are excluded. Existing
+[Cursor batch13](docs/production-readiness/cursor-batch-13-bounded-diagnostics-2026-12-04.md)
+continues the protected lane. Live installation, actual recovery, human and device
+acceptance remain open. Production remains **NO_GO**.
+
 ## Round21 — owner-confirmed test delivery and bounded operator tools
 
 [PR128](https://github.com/WB-DevWorld/AccessLobby/pull/128) is merged as actual
