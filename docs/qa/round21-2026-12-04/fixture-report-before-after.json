@@ -1,0 +1,22 @@
+{
+  "contract": "accesslobby.round21-fixture-report-before-after.v1",
+  "ownedRefusalFixtureOnly": true,
+  "dockerInvoked": false,
+  "sameTrustedTmpDirectoryAndArguments": true,
+  "before": {
+    "exitCode": 1,
+    "reportRetained": false,
+    "protectedPathRequiredInStderr": true,
+    "stderrEmpty": false
+  },
+  "after": {
+    "exitCode": 1,
+    "reportRetained": true,
+    "protectedPathRequiredInStderr": false,
+    "stderrEmpty": true,
+    "failure": "github_ci_environment_required",
+    "failureStage": "preflight",
+    "cleanupPassed": true,
+    "nativeProductionRunnerExercised": false
+  }
+}

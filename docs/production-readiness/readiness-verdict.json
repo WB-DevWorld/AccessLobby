@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.readiness-verdict.v1",
-  "asOf": "2026-12-04T12:13:05Z",
+  "asOf": "2026-12-04T14:56:37Z",
   "verdict": "NO_GO_FOR_PRODUCTION_ACCEPTANCE",
   "sourceArtifactsQualified": true,
   "selectedReleaseSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
@@ -75,9 +75,9 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-12-04T12:13:05Z",
-    "activeSeconds": 120405,
-    "remainingSeconds": 138795,
+    "asOf": "2026-12-04T14:56:37Z",
+    "activeSeconds": 127793,
+    "remainingSeconds": 131407,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true
@@ -378,7 +378,7 @@
     "tree": "efd835e37d0cf9a19c384f99f674cef321654752",
     "uniqueToolFiles": 158
   },
-  "historicalContractScope": "The unchanged selectedRelease, currentCorrectiveSource, qualified and round16Candidate fields preserve frozen00f/R13/D4 historical contracts. latestRound16Qualified is the current B3 source/artifact authority. notYetAccepted.actualPrivateIamRoute retains the full private human-console gate; authenticated SSH read-only transport is received separately in latestProtectedReadback.",
+  "historicalContractScope": "SelectedRelease/qualified/notYetAccepted/monitoringExecution and earlier round source summaries preserve their frozen historical contracts. Current consolidated readiness is round21-continuation; currentNotYetAccepted/monitoringCurrent distinguish owner-confirmed delivery and receipt acknowledgement from outstanding installed monitoring, host and recovery gates. No earlier no-submission observation grants a second send.",
   "latestRound17Source": {
     "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
     "tree": "f29787014945cee62ea5f5462b4b0efbe7349e57",
@@ -486,7 +486,7 @@
     "production": "NO_GO"
   },
   "effectiveCurrentRound17Record": "docs/production-readiness/round17-acceptance-2026-12-03.json",
-  "effectiveCurrentExecutionBatch": "docs/production-readiness/cursor-batch-12-independent-recovery-2026-12-04.md",
+  "effectiveCurrentExecutionBatch": "docs/production-readiness/cursor-batch-13-bounded-diagnostics-2026-12-04.md",
   "latestRound18Source": {
     "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
     "head": "a22c0ec73e43c9d6a4b97f2ff6b2a96dc71b1c67",
@@ -530,7 +530,7 @@
     "providerRecoveryResult": "FAIL",
     "monitoringTestResult": "BLOCKED_BEFORE_SMTP"
   },
-  "effectiveCurrentReadinessRecord": "docs/production-readiness/round20-continuation.json",
+  "effectiveCurrentReadinessRecord": "docs/production-readiness/round21-continuation.json",
   "latestOperatorReturn": {
     "path": "docs/qa/round18-provider-return-2026-12-03/cursor-return-57d.json",
     "bytes": 10244,
@@ -620,17 +620,72 @@
   },
   "effectiveCurrentOperatorReturn": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
   "monitoringCurrent": {
-    "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
-    "operatorReturn": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
-    "submissionState": "smtp-accepted",
+    "contract": "accesslobby.current-monitoring-observation.v2",
+    "state": "SMTP_ACCEPTED_OWNER_INBOX_AND_RECEIPT_ACK_CONFIRMED",
     "smtpAcceptedAt": "2026-12-04T09:56:00Z",
     "receiptReference": "623bc07ca792bc13a293762300af1aabbad1bd314a45132b2be41d40d0aaa55a",
-    "adapterCalls": 1,
+    "receiptReferenceEstablishedAsFingerprintOrDigest": false,
+    "sendingSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "directAdapterCalls": 1,
     "approvalConsumed": true,
+    "sendAllowed": false,
     "resendAllowed": false,
-    "inboxArrivalObserved": false,
-    "humanResponseObserved": false,
-    "attribution": "Owner-forwarded operator report; private receipt not independently read by coordinator",
-    "receiptIndependentlyReadByCoordinator": false
+    "stateResetAllowed": false,
+    "newEventAllowed": false,
+    "inboxArrivalObserved": true,
+    "humanResponseObserved": true,
+    "humanResponseKind": "owner_receipt_acknowledgement_in_this_chat",
+    "mailboxIndependentlyAccessedByCoordinator": false,
+    "receiptIndependentlyReadByCoordinator": false,
+    "fullInstalledMonitoringAccepted": false,
+    "incidentResponseLatencyMeasured": false,
+    "formalReplyEmailRequired": false,
+    "ownerEvidence": {
+      "path": "docs/qa/round21-2026-12-04/owner-inbox-observation.json",
+      "bytes": 2159,
+      "sha256": "a87be7709ab26dd71724a96b48809b5aa0a6c13a544b432b4109bb40c8e8bae4"
+    }
+  },
+  "latestRound21Tools": {
+    "sourceHead": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+    "sourceTree": "3372eff6fd33beebc83d6ec75903ddf1e023bd59",
+    "sourceMain": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+    "pr": 128,
+    "status": "TOOL_BUNDLE_QUALIFIED_APPLICATION_UNCHANGED_INSTALLATION_UNSELECTED",
+    "sourceAreas": 12,
+    "newStandaloneTools": 4,
+    "qualifiedApplicationSource": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "qualifiedApplicationTree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+    "headQualified": true,
+    "actualMainQualified": true,
+    "toolBundleQualified": true,
+    "operatorToolInstallationSelected": false,
+    "newApplicationImageQualificationClaimed": false,
+    "monitoringSmtpAccepted": true,
+    "monitoringInboxArrivalObserved": true,
+    "monitoringHumanResponseObserved": true,
+    "monitoringResendAllowed": false,
+    "mailboxIndependentlyAccessed": false,
+    "operationsReady": false,
+    "productionReady": false,
+    "currentExecutionBatch": "docs/production-readiness/cursor-batch-13-bounded-diagnostics-2026-12-04.md",
+    "asOf": "2026-12-04T14:56:37Z",
+    "clockActiveSeconds": 127793,
+    "documentedRemainingSeconds": 131407
+  },
+  "latestRound21OwnerInboxObservation": {
+    "path": "docs/qa/round21-2026-12-04/owner-inbox-observation.json",
+    "bytes": 2159,
+    "sha256": "a87be7709ab26dd71724a96b48809b5aa0a6c13a544b432b4109bb40c8e8bae4"
+  },
+  "currentNotYetAccepted": {
+    "approvedMonitoringDeliveryAndReceiptAcknowledgement": false,
+    "fullInstalledMonitoringCoverage": true,
+    "selectedHostInstallation": true,
+    "installedAffectedUserJourneys": true,
+    "humanMfaAndIndependentRecovery": true,
+    "providerPrivacyAndTrustedCaptures": true,
+    "correspondingStoresRestoreLoginAndRollback": true,
+    "installedAndroidAndIos": true
   }
 }

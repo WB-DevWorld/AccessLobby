@@ -1,0 +1,11 @@
+{
+  "contract": "accesslobby.round21-root-main-native-subproof.v1",
+  "source": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "phase": "main",
+  "result": {
+    "passed": true,
+    "nativeProductionRunnerExercised": true,
+    "eightNativeCasesIndependentlyChecked": true
+  },
+  "allFiveMainJobsQualified": false
+}

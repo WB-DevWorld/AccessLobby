@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "nativeProductionRunnerExercised": true,
+  "eightNativeCasesIndependentlyChecked": true,
+  "contract": "accesslobby.round21-native-original-subproof.v1",
+  "source": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "tree": "3372eff6fd33beebc83d6ec75903ddf1e023bd59",
+  "originalArchiveSha256": "1a81610656d647aca993b07af7ab3b55cd8e085e7a2b14f39ca3f22833ccbb2a",
+  "originalReportSha256": "a036160725dc39e8ce6edf89623ba0f65c324bdb78753e7c6bacb2fd634ab463",
+  "readerSha256": "e157ef7a56b8d6b8b91b9afda73cb076301251a3fee65df026e89d3a0ed12ba7",
+  "headQualified": false,
+  "mainQualified": false,
+  "hostInstallationAccepted": false,
+  "databaseRestored": false,
+  "recoverabilityAccepted": false,
+  "productionReady": false,
+  "liveChanges": false
+}

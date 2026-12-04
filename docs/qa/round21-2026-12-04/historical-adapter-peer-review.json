@@ -1,0 +1,15 @@
+{
+  "exactHistoricalReaderSha256": "b8b595a7cd267871d1f3967394feffa0d9fbe82fc57f8485891de1e5d1b950c7",
+  "frozenInputContextVerified": true,
+  "cases": [
+    {
+      "partialAdd": false,
+      "ownedRegistrationsRetained": 0
+    },
+    {
+      "partialAdd": true,
+      "ownedRegistrationsRetained": 0
+    }
+  ],
+  "oldAcceptanceTestsReplayed": false
+}

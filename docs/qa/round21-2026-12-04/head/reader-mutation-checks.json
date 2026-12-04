@@ -1,0 +1,38 @@
+{
+  "contract": "accesslobby.round21-native-reader-refusal-checks.v1",
+  "passed": true,
+  "originalReportSha256": "da6a75f40ed916bcf1431a1036559d1f105e6ac0de53ef0e30a3dcc4707925fa",
+  "readerSha256": "e157ef7a56b8d6b8b91b9afda73cb076301251a3fee65df026e89d3a0ed12ba7",
+  "cases": [
+    {
+      "case": "encryption_acceptance",
+      "refused": true
+    },
+    {
+      "case": "readonly_mount",
+      "refused": true
+    },
+    {
+      "case": "native_adapter_substitution",
+      "refused": true
+    },
+    {
+      "case": "missing_negative_case",
+      "refused": true
+    },
+    {
+      "case": "changed_native_refusal",
+      "refused": true
+    },
+    {
+      "case": "changed_executed_source",
+      "refused": true
+    },
+    {
+      "case": "production_acceptance",
+      "refused": true
+    }
+  ],
+  "hostInstallationAccepted": false,
+  "productionReady": false
+}

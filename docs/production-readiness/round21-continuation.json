@@ -1,0 +1,222 @@
+{
+  "contract": "accesslobby.round21-continuation.v1",
+  "draft": false,
+  "baselineEvidence": "83db6cb82f00baf666ca834c583e672cde8195be",
+  "baselineApplicationSource": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+  "source": {
+    "base": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "head": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+    "tree": "3372eff6fd33beebc83d6ec75903ddf1e023bd59",
+    "main": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+    "pr": 128
+  },
+  "sourceAreas": 12,
+  "newStandaloneTools": 4,
+  "headQualified": true,
+  "actualMainQualified": true,
+  "toolBundleQualified": true,
+  "qualifiedApplication": {
+    "source": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "tree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+    "evidenceCommit": "83db6cb82f00baf666ca834c583e672cde8195be",
+    "release": {
+      "path": "docs/releases/round20-qualified-2026-12-04.json",
+      "bytes": 16892,
+      "sha256": "6e70ff6908446b9f3dc6cade9c94e79ed9fe38fdff2adbf716c0eddc5c45f8ea"
+    },
+    "runtimeFilesUnchanged": true,
+    "newApplicationImageQualificationClaimed": false,
+    "installationSelected": false
+  },
+  "toolInventory": {
+    "path": "docs/releases/round21-operator-tools-2026-12-04.json",
+    "bytes": 3380,
+    "sha256": "54aecb02645f8b35cc62d76c040c9b95efcc11df1d2ea9615fd9a17a16b5441d"
+  },
+  "sourceProof": {
+    "path": "docs/qa/round21-2026-12-04/source-verification.json",
+    "bytes": 6166,
+    "sha256": "298f8946ce7239a8fc570650860d42f0c0b60435cb9a3a47df6c99a522a1b888"
+  },
+  "workflowMap": {
+    "path": "docs/production-readiness/round21-major-workflows.md",
+    "bytes": 3925,
+    "sha256": "78dd094f6d5958a1ed2b5a3222b2b3dbb2adbabee922825c723cfd910466bc98"
+  },
+  "currentExecutionBatch": {
+    "path": "docs/production-readiness/cursor-batch-13-bounded-diagnostics-2026-12-04.md",
+    "bytes": 7337,
+    "sha256": "44a67152ffb85dcd2cd035b8d8bb1a055c15228a99d911820424d56570df1017"
+  },
+  "continuationBaseBatch": "docs/production-readiness/cursor-batch-12-independent-recovery-2026-12-04.md",
+  "historicalRound20ReaderSource": "83db6cb82f00baf666ca834c583e672cde8195be",
+  "historicalRound20Tree": "a39675d2fcde7a96186648af5d4383de00aba34a",
+  "latestProtectedReturn": {
+    "path": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+    "bytes": 4003,
+    "sha256": "1369845f216e2f009eee29a74988a3977d83c0d18d27b53fa3cd3db95cdf91a3"
+  },
+  "ownerInboxObservation": {
+    "path": "docs/qa/round21-2026-12-04/owner-inbox-observation.json",
+    "bytes": 2159,
+    "sha256": "a87be7709ab26dd71724a96b48809b5aa0a6c13a544b432b4109bb40c8e8bae4"
+  },
+  "monitoring": {
+    "contract": "accesslobby.current-monitoring-observation.v2",
+    "state": "SMTP_ACCEPTED_OWNER_INBOX_AND_RECEIPT_ACK_CONFIRMED",
+    "smtpAcceptedAt": "2026-12-04T09:56:00Z",
+    "receiptReference": "623bc07ca792bc13a293762300af1aabbad1bd314a45132b2be41d40d0aaa55a",
+    "receiptReferenceEstablishedAsFingerprintOrDigest": false,
+    "sendingSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "directAdapterCalls": 1,
+    "approvalConsumed": true,
+    "sendAllowed": false,
+    "resendAllowed": false,
+    "stateResetAllowed": false,
+    "newEventAllowed": false,
+    "inboxArrivalObserved": true,
+    "humanResponseObserved": true,
+    "humanResponseKind": "owner_receipt_acknowledgement_in_this_chat",
+    "mailboxIndependentlyAccessedByCoordinator": false,
+    "receiptIndependentlyReadByCoordinator": false,
+    "fullInstalledMonitoringAccepted": false,
+    "incidentResponseLatencyMeasured": false,
+    "formalReplyEmailRequired": false,
+    "ownerEvidence": {
+      "path": "docs/qa/round21-2026-12-04/owner-inbox-observation.json",
+      "bytes": 2159,
+      "sha256": "a87be7709ab26dd71724a96b48809b5aa0a6c13a544b432b4109bb40c8e8bae4"
+    }
+  },
+  "clockCheckpoint": {
+    "asOf": "2026-12-04T14:56:37Z",
+    "activeSeconds": 127793,
+    "remainingSeconds": 131407,
+    "sharedAllowanceSeconds": 259200,
+    "allRowsClosed": true,
+    "unattendedWaitsExcluded": true
+  },
+  "operatorToolInstallationSelected": false,
+  "actualProviderDiagnosticExecuted": false,
+  "actualNativeArchiveInspected": false,
+  "actualConsumerDiagnosticExecuted": false,
+  "actualPrivateReceiptInspected": false,
+  "actualProviderPrivacyAccepted": false,
+  "actualRecoveryAccepted": false,
+  "physicalDeviceAccepted": false,
+  "coordinatorHostChanged": false,
+  "coordinatorMailSent": false,
+  "wordpressEstateChanged": false,
+  "engineCompatibilityAccepted": false,
+  "iamImageSelected": false,
+  "stagingAccepted": false,
+  "operationsReady": false,
+  "productionReady": false,
+  "productionPromoted": false,
+  "summary": {
+    "sourceHead": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+    "sourceTree": "3372eff6fd33beebc83d6ec75903ddf1e023bd59",
+    "sourceMain": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+    "pr": 128,
+    "status": "TOOL_BUNDLE_QUALIFIED_APPLICATION_UNCHANGED_INSTALLATION_UNSELECTED",
+    "sourceAreas": 12,
+    "newStandaloneTools": 4,
+    "qualifiedApplicationSource": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "qualifiedApplicationTree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+    "headQualified": true,
+    "actualMainQualified": true,
+    "toolBundleQualified": true,
+    "operatorToolInstallationSelected": false,
+    "newApplicationImageQualificationClaimed": false,
+    "monitoringSmtpAccepted": true,
+    "monitoringInboxArrivalObserved": true,
+    "monitoringHumanResponseObserved": true,
+    "monitoringResendAllowed": false,
+    "mailboxIndependentlyAccessed": false,
+    "operationsReady": false,
+    "productionReady": false,
+    "currentExecutionBatch": "docs/production-readiness/cursor-batch-13-bounded-diagnostics-2026-12-04.md",
+    "asOf": "2026-12-04T14:56:37Z",
+    "clockActiveSeconds": 127793,
+    "documentedRemainingSeconds": 131407
+  },
+  "failureRecords": [
+    {
+      "path": "docs/qa/round21-2026-12-04/first-head-failure/failure-record.json",
+      "bytes": 2313,
+      "sha256": "289e6a26695b30e64b4c9452add93ff0d04001153fc779f9f7ed903cb5a98a27"
+    },
+    {
+      "path": "docs/qa/round21-2026-12-04/second-head-failure/failure-record.json",
+      "bytes": 2321,
+      "sha256": "0e532b818e2398a37d14b1ba5b05c030bbc3c90ba22f2fe231c040bdc39c485b"
+    }
+  ],
+  "failureEvidence": [
+    {
+      "path": "docs/qa/round21-2026-12-04/second-head-failure/archives/native-postgres-inspection.zip",
+      "bytes": 1541,
+      "sha256": "0f50ad2cbf1102eaeec5ce9243cf7abc65a1eed1fd182d80a37587dad199a791"
+    }
+  ],
+  "headVerifier": {
+    "path": "docs/qa/round21-2026-12-04/head/verify_source.py",
+    "bytes": 21330,
+    "sha256": "e157ef7a56b8d6b8b91b9afda73cb076301251a3fee65df026e89d3a0ed12ba7"
+  },
+  "headQualification": {
+    "path": "docs/qa/round21-2026-12-04/head/proof.json",
+    "bytes": 2863,
+    "sha256": "93f9a27b51286a4fcddd5e5d4688111814e48a0c9e123ad11fb2c7a302c33b81"
+  },
+  "headPacketManifest": {
+    "path": "docs/qa/round21-2026-12-04/head/source-packet.json",
+    "bytes": 3652,
+    "sha256": "1a8acd1cdc82aa1996c9df3ac79241aecb478639b9c2bfbabb45f35a619721b9"
+  },
+  "externalScanClassification": {
+    "path": "docs/qa/round21-2026-12-04/external-scan-action-observation.json",
+    "bytes": 1213,
+    "sha256": "cc294779955e2194eef30431e333e3a3721c5ba976d08716c09a9a953d92a42a"
+  },
+  "clockImportProof": {
+    "path": "docs/qa/round21-2026-12-04/clock-import-proof.json",
+    "bytes": 33453,
+    "sha256": "3598e1996e55da875df084f3f2bca76dc599b86afa5dcaec2f5405ed3ef685aa"
+  },
+  "independentCurrentHeadReview": {
+    "path": "docs/qa/round21-2026-12-04/head-current-independent-replay.json",
+    "bytes": 5257,
+    "sha256": "a630adc03a99486f24d93754d2fe17d49a11d0b9cdb49904c1ca85589accdc26"
+  },
+  "originalTaskDefinitionsPreserved": {
+    "path": "docs/qa/round21-2026-12-04/original-task-preservation.json",
+    "bytes": 382,
+    "sha256": "557a1c94c6247851173d58addc19da767b3381e59d2565fd20b24a7925c10d1a"
+  },
+  "sourceIssueGovernance": {
+    "path": "docs/qa/round21-2026-12-04/source-issue-governance-receipt.json",
+    "bytes": 2498,
+    "sha256": "40509469a35243a880aab9c01a2f0867512ebf76678510a40e7b8ac5e1f8d645"
+  },
+  "mainVerifier": {
+    "path": "docs/qa/round21-2026-12-04/main/verify_source.py",
+    "bytes": 21330,
+    "sha256": "e157ef7a56b8d6b8b91b9afda73cb076301251a3fee65df026e89d3a0ed12ba7"
+  },
+  "mainQualification": {
+    "path": "docs/qa/round21-2026-12-04/main/proof.json",
+    "bytes": 2767,
+    "sha256": "c3931641d9c647d509e7b7a507a616889882ac14de5ba1995a2054ee8809fc61"
+  },
+  "mainPacketManifest": {
+    "path": "docs/qa/round21-2026-12-04/main/source-packet.json",
+    "bytes": 3230,
+    "sha256": "fa04e5476e74225272b6001b667af4cbc4faf5e064f2164bf82a5a98c7c0bff7"
+  },
+  "independentCurrentMainReview": {
+    "path": "docs/qa/round21-2026-12-04/final-main-current-independent-replay.json",
+    "bytes": 8021,
+    "sha256": "134e08459578fa6fa399184af16236ffe162206d511d103e4bb34e93c06ce033"
+  }
+}

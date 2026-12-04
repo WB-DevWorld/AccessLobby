@@ -1,0 +1,54 @@
+{
+  "contract": "accesslobby.round21-independent-current-guard-review.v1",
+  "passedWithinScope": true,
+  "readerSha256": "9840ecc2fabaa426039600bcc07721cb1895e3fdd7469f6b6709badf3803a003",
+  "workflowSha256": "9ff14be6b482b7841d9d8c0fdf0455238d7ccb1ac248252fe66a346d18baa81c",
+  "draftCanonicalReaderRefused": true,
+  "syntheticClosedClockPendingSourceBaselinePassed": true,
+  "syntheticClockOnly": true,
+  "canonicalQualificationOrClockAcceptanceClaimed": false,
+  "negativeCasesRefused": [
+    "monitor_resend",
+    "independent_mailbox_claim",
+    "numeric_boolean_mirror",
+    "delivery_pending_again",
+    "full_installed_monitoring",
+    "operator_installation",
+    "wrong_tool_count"
+  ],
+  "originalFailureProvenanceGapReproduced": {
+    "readerSha256": "5569a20e048bce86da6a054d4245999a839adfe914eea11ee4e10b6a104258c2",
+    "changedField": "second-head-failure.ciRunId",
+    "changedValue": 1,
+    "descriptorCoherentlyRehashed": true,
+    "acceptedBeforeFix": true,
+    "refusedAfterFix": true
+  },
+  "historicalAdapter": {
+    "exactHistoricalReaderSha256": "b8b595a7cd267871d1f3967394feffa0d9fbe82fc57f8485891de1e5d1b950c7",
+    "frozenInputContextVerified": true,
+    "cases": [
+      {
+        "partialAdd": false,
+        "ownedRegistrationsRetained": 0
+      },
+      {
+        "partialAdd": true,
+        "ownedRegistrationsRetained": 0
+      }
+    ],
+    "oldAcceptanceTestsReplayed": false
+  },
+  "old267ControlsOrNativeQualificationReplayed": false,
+  "ownerForwardedArrivalAndReceiptAcknowledgementPreserved": true,
+  "independentMailboxAccessClaimed": false,
+  "hostImagePinProviderRestoreConsumerExecutionAcceptanceClaimed": false,
+  "activeInterval": {
+    "start": "2026-12-04T13:55:02Z",
+    "end": "2026-12-04T14:00:54Z",
+    "seconds": 352
+  },
+  "sharedFilesEditedByReviewer": false,
+  "ownedReviewWorktreesRemoved": true,
+  "productionReady": false
+}

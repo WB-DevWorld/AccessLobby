@@ -1,0 +1,74 @@
+{
+  "contract": "accesslobby.round21-source-issue-governance-receipt.v1",
+  "pullRequest": 128,
+  "actualMerge": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "qualifiedHead": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+  "updatedAllLinkedIssues": true,
+  "allStatesUnchangedOpen": true,
+  "checks": [
+    {
+      "number": 10,
+      "state": "open",
+      "bodySha256": "e97f2ae75d3fdd5d59f2d83304c7eb3e5ad2358e0ac39e3fa2f9b4bb8118323c",
+      "bodyBytes": 37146,
+      "allPriorBodyPreserved": true,
+      "returnedBodyExact": true
+    },
+    {
+      "number": 59,
+      "state": "open",
+      "bodySha256": "90636ccfc393875ac5d8f8a1e9880e7c32b3f543eabf523ae83d486d9f3e85bb",
+      "bodyBytes": 43027,
+      "allPriorBodyPreserved": true,
+      "returnedBodyExact": true
+    },
+    {
+      "number": 74,
+      "state": "open",
+      "bodySha256": "5bedaa3209cb4d2af6c4a7aefcb41e4fc598d7bf91eaaa700c99874912143de3",
+      "bodyBytes": 47783,
+      "allPriorBodyPreserved": true,
+      "returnedBodyExact": true
+    },
+    {
+      "number": 76,
+      "state": "open",
+      "bodySha256": "37c118e0d945c12c36d6e5bbaf9c298c6cc7ae377fb9ddedb8f5215d08519cb5",
+      "bodyBytes": 49046,
+      "allPriorBodyPreserved": true,
+      "returnedBodyExact": true
+    },
+    {
+      "number": 85,
+      "state": "open",
+      "bodySha256": "6615c0b77d85f6aed1634ee4b8e9097c2ccd479bc6d4e8e4745fcf6c75b01f04",
+      "bodyBytes": 49637,
+      "allPriorBodyPreserved": true,
+      "returnedBodyExact": true
+    },
+    {
+      "number": 90,
+      "state": "open",
+      "bodySha256": "47986e8cb2d913e68dff04b3706b663434c9508f5299e71717021dda4246bd53",
+      "bodyBytes": 35431,
+      "allPriorBodyPreserved": true,
+      "returnedBodyExact": true
+    }
+  ],
+  "interval": {
+    "interval_id": "/root/round21-source-issue-governance-20261204",
+    "worker": "/root/round20_integrations",
+    "session": "AL-PROD-20261128-01",
+    "task_ids": [
+      "R6.03",
+      "R6.09",
+      "R6.10"
+    ],
+    "start": "2026-12-04T14:25:22Z",
+    "end": "2026-12-04T14:27:52Z",
+    "last_observed_at": "2026-12-04T14:27:52Z",
+    "state": "paused",
+    "observedActiveSeconds": 150,
+    "provenance": "Observed after-merge linked-issue reads, exact scope drafts, sequential API body-only updates and exact returned-body/state checks for all six linked open umbrella issues. No CI/user wait charged; elapsed time awaiting merge overlapped active preparation rather than idle. Prior body preserved byte-for-byte as suffix."
+  }
+}

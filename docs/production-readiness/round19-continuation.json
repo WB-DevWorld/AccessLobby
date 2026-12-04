@@ -151,9 +151,9 @@
     "sha256": "43216af5128a48ecfefb911ba4540af2fb2d8c99acbe98ea34acb62e510d0f58"
   },
   "clockCheckpoint": {
-    "asOf": "2026-12-04T12:13:05Z",
-    "activeSeconds": 120405,
-    "remainingSeconds": 138795,
+    "asOf": "2026-12-04T14:56:37Z",
+    "activeSeconds": 127793,
+    "remainingSeconds": 131407,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true

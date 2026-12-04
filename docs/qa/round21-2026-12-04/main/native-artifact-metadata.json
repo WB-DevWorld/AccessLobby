@@ -1,0 +1,23 @@
+{
+  "artifacts": [
+    {
+      "id": 15852620139,
+      "name": "accesslobby-native-postgres-inspection",
+      "size_in_bytes": 2558,
+      "url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15852620139",
+      "archive_download_url": "https://api.github.com/repos/WB-DevWorld/AccessLobby/actions/artifacts/15852620139/zip",
+      "expired": false,
+      "created_at": "2026-12-04T14:26:37Z",
+      "expires_at": "2026-12-11T14:26:36Z",
+      "updated_at": "2026-12-04T14:26:37Z",
+      "digest": "sha256:1a81610656d647aca993b07af7ab3b55cd8e085e7a2b14f39ca3f22833ccbb2a",
+      "workflow_run": {
+        "id": 47353858455,
+        "repository_id": 1385556471,
+        "head_repository_id": 1385556471,
+        "head_branch": "main",
+        "head_sha": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61"
+      }
+    }
+  ]
+}

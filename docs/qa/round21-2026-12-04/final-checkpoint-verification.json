@@ -1,0 +1,20 @@
+{
+  "contract": "accesslobby.round21-root-final-checkpoint-verification.v1",
+  "localCheckpoint": "91f1fc8f5470988344c3ec1d22288c601d9e5ca9",
+  "localCheckpointIsPublishedCommitClaimed": false,
+  "workflowSha256": "9ff14be6b482b7841d9d8c0fdf0455238d7ccb1ac248252fe66a346d18baa81c",
+  "decodedOutputSha256": "825174ce924a63e365c7f0436f76d5d25ccb2652a181d1115de0aea97a43dcab",
+  "passed": true,
+  "totalContradictionsRefused": 267,
+  "originalTaskDefinitionsPreserved": 60,
+  "historicalRound20ReaderPassed": true,
+  "round21CurrentContinuationPassed": true,
+  "qualifiedStages": [
+    "head",
+    "main"
+  ],
+  "toolBundleQualified": true,
+  "ownerInboxAndReceiptAcknowledgementObserved": true,
+  "monitorSendAllowed": false,
+  "productionReady": false
+}

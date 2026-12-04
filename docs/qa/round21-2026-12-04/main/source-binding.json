@@ -1,0 +1,25 @@
+{
+  "contract": "accesslobby.round21-source-binding.v1",
+  "phase": "main",
+  "source": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+  "tree": "3372eff6fd33beebc83d6ec75903ddf1e023bd59",
+  "base": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+  "headSource": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+  "headPacketManifestSha256": "1a8acd1cdc82aa1996c9df3ac79241aecb478639b9c2bfbabb45f35a619721b9",
+  "runIds": {
+    "ci": 47353858455,
+    "theme": 47353858334
+  },
+  "jobIds": {
+    "ci": [
+      145113047604,
+      145113048004,
+      145113048170,
+      145113048173
+    ],
+    "theme": [
+      145113047190
+    ]
+  },
+  "nativeArtifactId": 15852620139
+}

@@ -1,0 +1,18 @@
+{
+  "contract": "accesslobby.round21-root-head-checkpoint-verification.v1",
+  "localCheckpoint": "c75791a056075a1d32217c213fb5dc90714441b5",
+  "workflowSha256": "9ff14be6b482b7841d9d8c0fdf0455238d7ccb1ac248252fe66a346d18baa81c",
+  "decodedOutputSha256": "81dace356083573bdbc347204f8b5e30dda0086de13ac7f8142b6cb5103c5e0b",
+  "passed": true,
+  "totalContradictionsRefused": 267,
+  "originalTaskDefinitionsPreserved": 60,
+  "historicalRound20ReaderPassed": true,
+  "round21CurrentContinuationPassed": true,
+  "qualifiedStages": [
+    "head"
+  ],
+  "toolBundleQualified": false,
+  "currentInboxAndReceiptAcknowledgementObserved": true,
+  "monitorSendAllowed": false,
+  "productionReady": false
+}

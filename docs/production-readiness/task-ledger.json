@@ -1847,10 +1847,10 @@
       "code_result": "PASS (local scope): Least-privilege local/external monitoring, fixed aggregates and approved-only alerts; actual schedule/delivery/response pending Cursor.",
       "ci_result": "PASS selected source 00f143a5683b5d70073ef3c2b0badd87951b82b1: main CI46244050194 attempt2, theme46244050217, all10 WordPress jobs46244050280 and actual five-image publication/audit46247771356 attempt2. Reader46249838890 verified six source-bound archives. This is integrated source/native-fixture qualification; task-specific local observations and unrun host/human acceptance remain separate. See selected_source_evidence.",
       "artifact_identity": "docs/qa/production-readiness-2026-11-28/README.md",
-      "environment_result": "PARTIAL: owner-forwarded source3b execution reports the one approved direct test SMTP accepted2026-12-04T09:56:00Z, receipt623bc07ca792bc13a293762300af1aabbad1bd314a45132b2be41d40d0aaa55a. Inbox arrival/human response unobserved. No resend.",
+      "environment_result": "PARTIAL: one SMTP acceptance plus owner-confirmed inbox arrival and human receipt acknowledgement; full installed alert coverage remains open.",
       "observation": "Current manifest used; historical recipe not used; realm SMTP read without change. Prior history/path preflight preceded exactly one adapter call. Private receipt was not independently fetched by coordinator.",
       "remaining_defect": "Inbox arrival and human response remain unobserved. Installed native-event policy/counters, schedules and independent monitoring host are separate unrun gates. SMTP acceptance does not complete this task.",
-      "next_action": "Observe only the already accepted test message and its existing delivery/inbox/human-response evidence. Preserve its event, state, outbox and receipt. Do not resend, reset state or create another monitoring event. Qualify remaining installed monitoring separately without another test send.",
+      "next_action": "Preserve the existing accepted test, event, state, outbox, receipt and owner-confirmed arrival/acknowledgement. Do not resend, reset state or create another test event. Continue read-only receipt and remaining installed monitoring qualification separately.",
       "active_worker_interval_ids": [
         "cursor-20261130-private-iam-recovery-backup",
         "root-20261130-runtime-handoff-reconciliation",
@@ -1872,7 +1872,7 @@
       ],
       "interval_scope": "Exact recorded task memberships only; no retroactive historical effort attribution.",
       "qualified_release_evidence": "#/selected_source_evidence",
-      "latest_environment_evidence": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+      "latest_environment_evidence": "docs/qa/round21-2026-12-04/owner-inbox-observation.json",
       "previous_source_scoped_observation": {
         "state": "NOT RUN",
         "remaining_defect": "Approved recipient and private handoff are saved. Actual protected SMTP send/inbox/response, installed native monitor/schedule and independent host remain unrun. Fixed query is now genuinely qualified on both native26.7.4/26.8.2 engines at exact corrective source; no live event-policy change inferred.",
@@ -1881,7 +1881,7 @@
         "environment_result": "NOT RUN: no notification destination/approved route, actual delivered alert or response.",
         "latest_environment_evidence": "docs/qa/production-readiness-2026-11-28/operator-continuation-2026-11-30.json"
       },
-      "evidence_ref": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+      "evidence_ref": "docs/qa/round21-2026-12-04/owner-inbox-observation.json",
       "latest_source_continuation": {
         "source": "5395602a8df7a08db6aa0c213e2c607e02197fd2",
         "evidence": "docs/production-readiness/round17-continuation.json",
@@ -1902,6 +1902,22 @@
         "state": "SMTP_ACCEPTED_INBOX_AND_HUMAN_RESPONSE_OPEN",
         "nextAction": "OBSERVE_EXISTING_MESSAGE_NO_RESEND",
         "receiptIndependentlyReadByCoordinator": false
+      },
+      "previous_environment_observation_before_round21": {
+        "environment_result": "PARTIAL: owner-forwarded source3b execution reports the one approved direct test SMTP accepted2026-12-04T09:56:00Z, receipt623bc07ca792bc13a293762300af1aabbad1bd314a45132b2be41d40d0aaa55a. Inbox arrival/human response unobserved. No resend.",
+        "remaining_to_close": null,
+        "next_action": "Observe only the already accepted test message and its existing delivery/inbox/human-response evidence. Preserve its event, state, outbox and receipt. Do not resend, reset state or create another monitoring event. Qualify remaining installed monitoring separately without another test send.",
+        "latest_environment_evidence": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+        "evidence_ref": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json"
+      },
+      "remaining_to_close": "Qualify full installed health/error/login/worker/backup/certificate alert coverage and operational disposition without resending the consumed test.",
+      "latest_round21_environment": {
+        "evidence": "docs/qa/round21-2026-12-04/owner-inbox-observation.json",
+        "state": "DELIVERY_AND_RECEIPT_ACK_CONFIRMED_INSTALLED_COVERAGE_OPEN",
+        "inboxArrivalObserved": true,
+        "humanResponseObserved": true,
+        "fullInstalledMonitoringAccepted": false,
+        "sendAllowed": false
       }
     },
     {
@@ -3509,7 +3525,7 @@
     }
   ],
   "owner_scope_update": "Owner directed finalizing existing deployment using current coordinator/Cursor access. Separate production target is not required for current work; production promotion remains unqualified.",
-  "as_of": "2026-12-04T12:13:05Z",
+  "as_of": "2026-12-04T14:56:37Z",
   "state_semantics": "PASS/FAIL/BLOCKED/NOT RUN/DEFERRED fields always declare scope. IMPLEMENTED_LOCAL and NATIVE_CI_QUALIFIED_HOST_PENDING are delivery annotations, not full definition-of-done or production readiness.",
   "current_disposition": {
     "production_ready": false,
@@ -3689,7 +3705,7 @@
       "current_gate_authority": false,
       "interpretation": "Historical PR96 preparation/head checkpoint before final-main publication. Pending/false fields are retained as history; selected00f final-source publication/audit later passed in current_successor."
     },
-    "as_of": "2026-12-04T12:13:05Z",
+    "as_of": "2026-12-04T14:56:37Z",
     "historic_qualified_source": {
       "sha": "1b58c13dcae4cf6981af30b992a37790cf4a94db",
       "tree": "0e67bb62821860142326d4f32e4dbe36b489e301",
@@ -4104,8 +4120,8 @@
       "production": "NO_GO"
     },
     "effective_current_round17_record": "docs/production-readiness/round17-acceptance-2026-12-03.json",
-    "effective_current_execution_batch": "docs/production-readiness/cursor-batch-12-independent-recovery-2026-12-04.md",
-    "historical_summary_scope": "Current source is latest_round20_source; current attributed protected return is latest_round20_operator_return and monitoring_current. Earlier dated source/operator/no-submission records retain historical scope. The one real test is now SMTP accepted and must not be resent; inbox/human/recovery/device acceptance remains separate.",
+    "effective_current_execution_batch": "docs/production-readiness/cursor-batch-13-bounded-diagnostics-2026-12-04.md",
+    "historical_summary_scope": "Current consolidated readiness and new operator tooling are round21-continuation/latest_round21_tools. The application remains qualified Round20 Mebb70ac with unchanged runtime files. R20 and earlier source/operator/no-submission/monitoringExecution/notYetAccepted fields retain dated historical contracts; current owner-confirmed inbox arrival and receipt acknowledgement are in monitoring_current/latest_round21_owner_inbox_observation. Never reuse old no-submission records as send authority.",
     "latest_round18_source": {
       "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
       "head": "a22c0ec73e43c9d6a4b97f2ff6b2a96dc71b1c67",
@@ -4149,7 +4165,7 @@
       "providerRecoveryResult": "FAIL",
       "monitoringTestResult": "BLOCKED_BEFORE_SMTP"
     },
-    "effective_current_readiness_record": "docs/production-readiness/round20-continuation.json",
+    "effective_current_readiness_record": "docs/production-readiness/round21-continuation.json",
     "latest_operator_return": {
       "path": "docs/qa/round18-provider-return-2026-12-03/cursor-return-57d.json",
       "bytes": 10244,
@@ -4239,18 +4255,73 @@
       "sha256": "1369845f216e2f009eee29a74988a3977d83c0d18d27b53fa3cd3db95cdf91a3"
     },
     "monitoring_current": {
-      "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
-      "operatorReturn": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
-      "submissionState": "smtp-accepted",
+      "contract": "accesslobby.current-monitoring-observation.v2",
+      "state": "SMTP_ACCEPTED_OWNER_INBOX_AND_RECEIPT_ACK_CONFIRMED",
       "smtpAcceptedAt": "2026-12-04T09:56:00Z",
       "receiptReference": "623bc07ca792bc13a293762300af1aabbad1bd314a45132b2be41d40d0aaa55a",
-      "adapterCalls": 1,
+      "receiptReferenceEstablishedAsFingerprintOrDigest": false,
+      "sendingSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+      "directAdapterCalls": 1,
       "approvalConsumed": true,
+      "sendAllowed": false,
       "resendAllowed": false,
-      "inboxArrivalObserved": false,
-      "humanResponseObserved": false,
-      "attribution": "Owner-forwarded operator report; private receipt not independently read by coordinator",
-      "receiptIndependentlyReadByCoordinator": false
+      "stateResetAllowed": false,
+      "newEventAllowed": false,
+      "inboxArrivalObserved": true,
+      "humanResponseObserved": true,
+      "humanResponseKind": "owner_receipt_acknowledgement_in_this_chat",
+      "mailboxIndependentlyAccessedByCoordinator": false,
+      "receiptIndependentlyReadByCoordinator": false,
+      "fullInstalledMonitoringAccepted": false,
+      "incidentResponseLatencyMeasured": false,
+      "formalReplyEmailRequired": false,
+      "ownerEvidence": {
+        "path": "docs/qa/round21-2026-12-04/owner-inbox-observation.json",
+        "bytes": 2159,
+        "sha256": "a87be7709ab26dd71724a96b48809b5aa0a6c13a544b432b4109bb40c8e8bae4"
+      }
+    },
+    "latest_round21_tools": {
+      "sourceHead": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+      "sourceTree": "3372eff6fd33beebc83d6ec75903ddf1e023bd59",
+      "sourceMain": "a90c5ebec0b5ccc17540ad8162526fe3093bbf61",
+      "pr": 128,
+      "status": "TOOL_BUNDLE_QUALIFIED_APPLICATION_UNCHANGED_INSTALLATION_UNSELECTED",
+      "sourceAreas": 12,
+      "newStandaloneTools": 4,
+      "qualifiedApplicationSource": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+      "qualifiedApplicationTree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+      "headQualified": true,
+      "actualMainQualified": true,
+      "toolBundleQualified": true,
+      "operatorToolInstallationSelected": false,
+      "newApplicationImageQualificationClaimed": false,
+      "monitoringSmtpAccepted": true,
+      "monitoringInboxArrivalObserved": true,
+      "monitoringHumanResponseObserved": true,
+      "monitoringResendAllowed": false,
+      "mailboxIndependentlyAccessed": false,
+      "operationsReady": false,
+      "productionReady": false,
+      "currentExecutionBatch": "docs/production-readiness/cursor-batch-13-bounded-diagnostics-2026-12-04.md",
+      "asOf": "2026-12-04T14:56:37Z",
+      "clockActiveSeconds": 127793,
+      "documentedRemainingSeconds": 131407
+    },
+    "latest_round21_owner_inbox_observation": {
+      "path": "docs/qa/round21-2026-12-04/owner-inbox-observation.json",
+      "bytes": 2159,
+      "sha256": "a87be7709ab26dd71724a96b48809b5aa0a6c13a544b432b4109bb40c8e8bae4"
+    },
+    "current_not_yet_accepted": {
+      "approvedMonitoringDeliveryAndReceiptAcknowledgement": false,
+      "fullInstalledMonitoringCoverage": true,
+      "selectedHostInstallation": true,
+      "installedAffectedUserJourneys": true,
+      "humanMfaAndIndependentRecovery": true,
+      "providerPrivacyAndTrustedCaptures": true,
+      "correspondingStoresRestoreLoginAndRollback": true,
+      "installedAndroidAndIos": true
     }
   },
   "execution_dependency_catalog": {

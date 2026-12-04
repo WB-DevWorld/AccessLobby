@@ -1,0 +1,105 @@
+{
+  "contract": "accesslobby.round21-source-packet.v1",
+  "phase": "head",
+  "source": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+  "tree": "3372eff6fd33beebc83d6ec75903ddf1e023bd59",
+  "base": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+  "actualNativeSource": "9a61c4e0f3e5ff2f76ae53a6a415c5a556bc11e7",
+  "reader": {
+    "path": "verify_source.py",
+    "sha256": "e157ef7a56b8d6b8b91b9afda73cb076301251a3fee65df026e89d3a0ed12ba7",
+    "entryPoint": "verify(repository,evidence)"
+  },
+  "proof": {
+    "path": "proof.json",
+    "sha256": "93f9a27b51286a4fcddd5e5d4688111814e48a0c9e123ad11fb2c7a302c33b81"
+  },
+  "files": {
+    "README.md": {
+      "sha256": "2957b476772f3198697ba8cccfe73d28c79c610b9d884c88c04719421020bc48",
+      "bytes": 3144
+    },
+    "source-binding.json": {
+      "sha256": "72c59fc84a225be26e524edbe3bbed0e1b2a889cc23a795515db047ddb8e0235",
+      "bytes": 734
+    },
+    "pr-metadata.json": {
+      "sha256": "219b048fa9edbdf08751e0300964e3116dac20e0f94b8f00f62174ac8d055be8",
+      "bytes": 542
+    },
+    "pr-commit-object.txt": {
+      "sha256": "eb9490d5986f6710c21e193888ea71f36e197e93bd2888e65eea3f25128dfdb8",
+      "bytes": 1200
+    },
+    "runs.json": {
+      "sha256": "4be8c3ec1b276e3891057a5b80f599f78b443d7c5fccebf07f7d61b1e301f79c",
+      "bytes": 804
+    },
+    "ci-jobs.json": {
+      "sha256": "d39d3676ae737a7ee5989a7de6085db09783b3aa231666aa168fb2e5d8f3d88b",
+      "bytes": 27870
+    },
+    "theme-jobs.json": {
+      "sha256": "01f23436b72ef0af2281ed56738c2d2720f70881d6f9c5d67718038ab303e8f7",
+      "bytes": 3921
+    },
+    "run-query-receipt.json": {
+      "sha256": "2c78b8044bd045b20209c29d0a45accb1d6809d80fffdb6f469da65ba5caf3d7",
+      "bytes": 307
+    },
+    "native-artifact-metadata.json": {
+      "sha256": "851685bdfa91876285416d43a738c14f64851d77d83be7bc7f590b4758c21cbb",
+      "bytes": 872
+    },
+    "archives/native-postgres-inspection.zip": {
+      "sha256": "999fa4aa05012e63026f85c24295b180990075a33bb479a248193c20ba2b8cdf",
+      "bytes": 2559
+    },
+    "originals/native-postgres-inspection-report.json": {
+      "sha256": "da6a75f40ed916bcf1431a1036559d1f105e6ac0de53ef0e30a3dcc4707925fa",
+      "bytes": 10134
+    },
+    "job-log-source-receipt.json": {
+      "sha256": "4e79ecef4b4d0b23014027decece708e6bebdbddaabab867a2e798065363de44",
+      "bytes": 2016
+    },
+    "verify-log-receipt.json": {
+      "sha256": "d53fd53de0adc49dacdcc3ba03dd14c8f86259644a8b464182b16bb56a200493",
+      "bytes": 26456
+    },
+    "verify_source.py": {
+      "sha256": "e157ef7a56b8d6b8b91b9afda73cb076301251a3fee65df026e89d3a0ed12ba7",
+      "bytes": 21330
+    },
+    "proof.json": {
+      "sha256": "93f9a27b51286a4fcddd5e5d4688111814e48a0c9e123ad11fb2c7a302c33b81",
+      "bytes": 2863
+    },
+    "build_verify_log_receipt.py": {
+      "sha256": "d972ec6e87e0ff76012dd800292afcafcef5731f8267242e2775aa8292cc8ec5",
+      "bytes": 5073
+    },
+    "reader-mutation-checks.json": {
+      "sha256": "ba29dcfb7427920d7f4f32a5e31ef1f7638dc53878b080d966c986ebb32ae077",
+      "bytes": 872
+    },
+    "native-subreader.py": {
+      "sha256": "e7ec1b7af48894e5eac9a08a9e9ef7b6fc93705912c762487b3b99360a45fa8d",
+      "bytes": 18489
+    },
+    "native-original-subproof.json": {
+      "sha256": "c97fb8ee69cad347c46a8b937230f212c6d377f677efdeca60a67ede795c217b",
+      "bytes": 767
+    }
+  },
+  "applicableJobsPassed": 5,
+  "nativeArtifactId": 15847922676,
+  "headQualified": true,
+  "mainQualified": false,
+  "newPublishedImagesQualified": false,
+  "hostInstallationAccepted": false,
+  "databaseRestored": false,
+  "recoverabilityAccepted": false,
+  "productionReady": false,
+  "liveChanges": false
+}
