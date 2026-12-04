@@ -12,7 +12,7 @@ import { chromium } from 'playwright';
 import { createConnectProxy } from '../private-iam/connect-proxy.mjs';
 import { loopbackHttpsGet } from '../private-iam/loopback-https.mjs';
 import { canonicalCapabilities, nginxProcessIdentity, nginxProcStatusCommand } from '../private-iam/runtime-assertions.mjs';
-import { errorCategory, browserFailureEvidence, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic } from '../private-iam/diagnostics.mjs';
+import { errorCategory, browserFailureEvidence, browserOperationFailureEvidence, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic } from '../private-iam/diagnostics.mjs';
 
 const execute = promisify(execFile);
 const repository = resolve(new URL('../..', import.meta.url).pathname);
@@ -440,10 +440,12 @@ try {
   phase = 'public_after';
   await publicBoundary('publicAfter');
   report.passed = true;
+  report.connectProxyAtOutcome = helper.diagnostics();
 } catch (error) {
   report.failure = { phase, category: errorCategory(error),
-    ...(browser || phase.startsWith('trusted_browser') ? { browser: browserFailureEvidence(error) } : {}),
+    ...(browser || phase.startsWith('trusted_browser') ? { browser: browserOperationFailureEvidence(error) } : {}),
     ...(error.safeCommandEvidence ? { command: error.safeCommandEvidence } : {}) };
+  if (helper) report.connectProxyAtOutcome = helper.diagnostics();
   report.servicesAtFailure = await collectFailureDiagnostics();
   process.exitCode = 1;
 } finally {

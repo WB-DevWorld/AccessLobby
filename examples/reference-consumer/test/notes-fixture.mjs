@@ -21,7 +21,7 @@ export async function notesFixture(options = {}) {
   const receipts = new Map(), privateValues = new Set(), statusByUser = new Map();
   let receiptVariant = options.receiptVariant || 'absent', statusMode = 'active', negotiations = 0, statusChecks = 0;
   let identityRequests = 0, receiptlessRequests = 0, entryChecks = 0, entryAfterCheck, entryAfterReceipt;
-  let pausedEntry, pausedSessionEnd;
+  let pausedEntry, pausedSessionEnd, discoveryRequests = 0;
   const checkAfterSeconds = options.checkAfterSeconds ?? 1, offlineGraceSeconds = options.offlineGraceSeconds ?? 2;
   let origin, upstreamOrigin, issuer, entry = 'allowed', browserUser = 'alice';
   const jwt = async (claims, audience, user, lifetime = options.tokenSeconds ?? 600) => {
@@ -33,22 +33,27 @@ export async function notesFixture(options = {}) {
   const upstream = createServer(async (request, response) => {
     try {
       const path = new URL(request.url, upstreamOrigin);
-      if (path.pathname.endsWith('/.well-known/openid-configuration')) return json(response, { issuer,
+      if (path.pathname.endsWith('/.well-known/openid-configuration')) {
+        discoveryRequests++;
+        if (options.callbackFailure === 'discovery' && discoveryRequests > 1) return json(response, { error: 'owned-failure' }, 503);
+        return json(response, { issuer,
         authorization_endpoint: `${issuer}/protocol/openid-connect/auth`, token_endpoint: `${issuer}/protocol/openid-connect/token`,
         jwks_uri: `${issuer}/protocol/openid-connect/certs`, end_session_endpoint: `${issuer}/protocol/openid-connect/logout` });
+      }
       if (path.pathname.endsWith('/certs')) return json(response, { keys: [jwk] });
       if (path.pathname.endsWith('/auth')) {
         if (path.searchParams.get('client_id') !== clientId || path.searchParams.get('redirect_uri') !== `${origin}/callback` || path.searchParams.get('code_challenge_method') !== 'S256') return json(response, {}, 400);
         const user = path.searchParams.get('fixture_user') || browserUser;
         if (!people[user]) return json(response, {}, 400);
         const code = randomUUID();
-        privateValues.add(code);
+        for (const value of [code, path.searchParams.get('state'), path.searchParams.get('nonce'), path.searchParams.get('code_challenge')]) privateValues.add(value);
         codes.set(code, { user, nonce: path.searchParams.get('nonce'), challenge: path.searchParams.get('code_challenge') });
         const callback = new URL(`${origin}/callback`);
         callback.searchParams.set('code', code); callback.searchParams.set('state', path.searchParams.get('state'));
         response.writeHead(303, { location: callback.href }); return response.end();
       }
       if (path.pathname.endsWith('/token')) {
+        if (options.callbackFailure === 'token_exchange') return json(response, { error: 'owned-failure' }, 503);
         let body = ''; for await (const chunk of request) body += chunk;
         const fields = new URLSearchParams(body), code = codes.get(fields.get('code'));
         codes.delete(fields.get('code'));
@@ -95,6 +100,7 @@ export async function notesFixture(options = {}) {
       }
       if (path.pathname === '/v1/me') {
         identityRequests++;
+        if (options.callbackFailure === 'identity_resolution') return json(response, { error: 'owned-failure' }, 503);
         if (options.identityRedirect) {
           response.writeHead(307, { location: options.identityRedirect });
           return response.end();
@@ -176,6 +182,7 @@ export async function notesFixture(options = {}) {
     get negotiations() { return negotiations; }, get statusChecks() { return statusChecks; },
     get identityRequests() { return identityRequests; }, get receiptlessRequests() { return receiptlessRequests; },
     get entryChecks() { return entryChecks; },
+    get failureRecords() { return childStderr.trim().split('\n').filter(Boolean).map(line => JSON.parse(line)); },
     setReceiptVariant: value => { receiptVariant = value; },
     setStatus(value, user) { if (user) statusByUser.set(user, value); else statusMode = value; },
     assertPrivate(...outputs) {

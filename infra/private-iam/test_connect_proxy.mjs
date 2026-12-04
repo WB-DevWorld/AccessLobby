@@ -11,7 +11,7 @@ import { randomBytes } from 'node:crypto';
 import { createConnectProxy, parseOrigin } from './connect-proxy.mjs';
 import { loopbackHttpsGet } from './loopback-https.mjs';
 import { canonicalCapabilities, nginxProcessIdentity } from './runtime-assertions.mjs';
-import { errorCategory, browserFailureEvidence, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic } from './diagnostics.mjs';
+import { errorCategory, browserFailureEvidence, browserOperationFailureEvidence, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic } from './diagnostics.mjs';
 
 test('unsafe origins, browser port substitution and unsafe target ports are refused', async () => {
   for (const value of ['http://iam.example.test', 'https://name:password@iam.example.test', 'https://iam.example.test/admin', 'https://iam.example.test?code=x', 'https://127.0.0.1', 'https://iam.example.test:80', 'https://iam.example.test:443']) assert.throws(() => parseOrigin(value));
@@ -43,6 +43,72 @@ test('only exact canonical CONNECT authority reaches loopback upstream', async (
     assert.match(await request(proxy.port, 'CONNECT iam.example.test:443 HTTP/1.1\r\nHost: iam.example.test:443\r\n\r\n'), /200/);
     assert.equal(received, 1);
   } finally { await proxy.close(); await new Promise(resolve => upstream.close(resolve)); }
+});
+
+async function observe(predicate) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (predicate()) return;
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.fail('Owned socket diagnostic event was not observed');
+}
+
+test('CONNECT diagnostics distinguish denied authority, HTTP refusal and upstream connection refusal without targets', async () => {
+  const unused = net.createServer();
+  await new Promise(resolve => unused.listen(0, '127.0.0.1', resolve));
+  const tunnelPort = unused.address().port;
+  await new Promise(resolve => unused.close(resolve));
+  const privateMarker = 'private-auth-canary.example.test';
+  const proxy = await createConnectProxy({ canonicalOrigin: 'https://iam.example.test', tunnelPort });
+  try {
+    assert.match(await request(proxy.port, `CONNECT ${privateMarker}:443 HTTP/1.1\r\nHost: ${privateMarker}\r\n\r\n`), /403/);
+    assert.match(await request(proxy.port, `GET http://${privateMarker}/?code=private-canary HTTP/1.1\r\nHost: ${privateMarker}\r\nConnection: close\r\n\r\n`), /405/);
+    assert.match(await request(proxy.port, 'CONNECT iam.example.test:443 HTTP/1.1\r\nHost: iam.example.test:443\r\n\r\n'), /502/);
+    await observe(() => proxy.diagnostics().upstreamTunnelCloses === 1);
+    const summary = proxy.diagnostics();
+    assert.equal(summary.connectRequests, 2);
+    assert.equal(summary.authorityRefused, 1);
+    assert.equal(summary.httpRequestsRefused, 1);
+    assert.equal(summary.acceptedTunnels, 1);
+    assert.equal(summary.upstreamAttempts, 1);
+    assert.equal(summary.upstreamConnected, 0);
+    assert.equal(summary.upstreamErrors.ECONNREFUSED, 1);
+    assert.equal(summary.firstTunnelCloseUpstream, 1);
+    summary.upstreamErrors.ECONNREFUSED = 999;
+    assert.equal(proxy.diagnostics().upstreamErrors.ECONNREFUSED, 1, 'A snapshot cannot alter stored evidence');
+    const text = JSON.stringify(proxy.diagnostics());
+    for (const forbidden of [privateMarker, 'iam.example.test', 'private-canary', '?code=', '127.0.0.1', String(tunnelPort), String(proxy.port)]) assert.equal(text.includes(forbidden), false);
+  } finally { await proxy.close(); }
+});
+
+test('CONNECT diagnostics distinguish observed upstream EOF and client-first closure while preserving raw bytes', async () => {
+  let accepted;
+  const upstream = net.createServer(socket => { accepted = socket; });
+  await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve));
+  const proxy = await createConnectProxy({ canonicalOrigin: 'https://iam.example.test', tunnelPort: upstream.address().port });
+  const sockets = [];
+  const tunnel = () => new Promise((resolve, reject) => {
+    const socket = net.connect(proxy.port, '127.0.0.1', () => socket.write('CONNECT iam.example.test:443 HTTP/1.1\r\nHost: iam.example.test:443\r\n\r\n'));
+    sockets.push(socket); socket.once('error', reject);
+    socket.once('data', data => { assert.match(data.toString(), /200 Connection Established/); resolve(socket); });
+  });
+  try {
+    const first = await tunnel();
+    assert.equal(proxy.diagnostics().upstreamConnected, 1);
+    accepted.end();
+    await observe(() => proxy.diagnostics().upstreamRemoteEnds === 1 && proxy.diagnostics().upstreamTunnelCloses === 1);
+    assert.equal(first.destroyed, true);
+    const second = await tunnel();
+    second.destroy();
+    await observe(() => proxy.diagnostics().clientTunnelCloses === 2 && proxy.diagnostics().upstreamTunnelCloses === 2);
+    const summary = proxy.diagnostics();
+    assert.equal(summary.acceptedTunnels, 2);
+    assert.equal(summary.upstreamConnected, 2);
+    assert.equal(summary.firstTunnelCloseClient + summary.firstTunnelCloseUpstream, 2);
+    assert.ok(summary.firstTunnelCloseClient >= 1, 'The deliberate client closure was observed first');
+    assert.equal(summary.clientTimeouts + summary.upstreamTimeouts, 0);
+    assert.equal(Object.values(summary.upstreamErrors).reduce((a, b) => a + b, 0), 0);
+  } finally { for (const socket of sockets) socket.destroy(); accepted?.destroy(); await proxy.close(); await new Promise(resolve => upstream.close(resolve)); }
 });
 
 test('raw CONNECT preserves genuine TLS verification and rejects untrusted/wrong-name certificates', async () => {
@@ -124,6 +190,29 @@ test('browser failures retain only fixed exception and network categories', () =
     browserFailureEvidence({ message: 'net::ERR_TUNNEL_CONNECTION_FAILED ' + secret })]) {
     const text = JSON.stringify(value);
     for (const forbidden of [secret, 'https://', '?code=', 'fixture.invalid']) assert.equal(text.includes(forbidden), false);
+  }
+});
+
+test('navigation failure categories distinguish fixed transport and navigation states without exporting private text', () => {
+  const privateText = 'https://private.example.test/admin?code=PRIVATE_NAV_CANARY';
+  for (const code of ['ERR_EMPTY_RESPONSE', 'ERR_HTTP2_PROTOCOL_ERROR', 'ERR_CONNECTION_FAILED', 'ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS']) {
+    const evidence = browserOperationFailureEvidence({ name: 'Error', message: `page.goto: net::${code} ${privateText}` });
+    assert.deepEqual(evidence.networkCodes, [code]);
+    assert.equal(evidence.operationTimedOut, false);
+    assert.equal(JSON.stringify(evidence).includes(privateText), false);
+  }
+  const timeout = browserOperationFailureEvidence({ name: 'TimeoutError', message: `Timeout 60000ms exceeded ${privateText}` });
+  assert.equal(timeout.operationTimedOut, true);
+  const selectorTimeout = browserOperationFailureEvidence({ name: 'TimeoutError', message: `locator.waitFor: Timeout 60000ms exceeded ${privateText}` });
+  assert.equal(selectorTimeout.operationTimedOut, true);
+  assert.equal(Object.hasOwn(selectorTimeout, 'navigationTimedOut'), false, 'A later form/selector timeout must not imply failed navigation');
+  assert.equal(selectorTimeout.navigationInterrupted, false);
+  const interrupted = browserOperationFailureEvidence({ name: 'Error', message: `Navigation to ${privateText} is interrupted by another navigation to ${privateText}` });
+  assert.equal(interrupted.navigationInterrupted, true);
+  const closed = browserOperationFailureEvidence({ name: 'Error', message: `Target page, context or browser has been closed ${privateText}` });
+  assert.equal(closed.pageOrContextClosed, true);
+  for (const evidence of [timeout, selectorTimeout, interrupted, closed, browserOperationFailureEvidence({ name: privateText, message: privateText, stack: privateText })]) {
+    for (const forbidden of ['https://', 'private.example.test', '?code=', 'PRIVATE_NAV_CANARY']) assert.equal(JSON.stringify(evidence).includes(forbidden), false);
   }
 });
 

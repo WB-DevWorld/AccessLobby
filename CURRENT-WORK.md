@@ -1,3 +1,41 @@
+## Round20 — concrete diagnostics and recovery continuation, existing plan preserved
+
+Continue qualified actualmain2ef8d757/tree821cc581 and canonical evidencef9968c4.
+The [twelve-package map](docs/production-readiness/round20-major-workflows.md) and
+[QA](docs/qa/round20-2026-12-04/README.md) distinguish three changed capabilities
+from unchanged controls and genuine installed gates. Consumer callback failures
+gain private-data-free request-local stages; stale/malformed account-history
+links gain an explicit Latest entries path. Offline native-gzip inspection adds
+bounded full-stream integrity and payload-marker observations without SQL output
+or database execution. No actual provider object is accepted by that fixture.
+
+Ordinary targeted password recovery already supports installed26.7.4 through
+the existing helper. Its full human session, exact protected target/contact,
+delivered forms and fresh credential observations are independent of the
+26.8.2-only privileged-MFA transition. Do not introduce an upgrade dependency
+for that existing recovery preflight or the independent consumer502 diagnosis.
+
+Authentication, organization/operator, WordPress and PWA/form reviews preserve
+qualified behavior where no new material defect was established. The BFCache
+precondition did not occur in the available browser; no speculative fix is made.
+The exact private monitoring handoff is recovered outsideGit; no message or
+installed handoff application is inferred. Cursor retains protected-host work.
+
+The original B20 source head failed private-console CI at the first trusted
+browser navigation, before form display or credential entry. Its exact archive,
+report and source bindings are preserved in Round20 QA; the cause remains
+unknown. A bounded diagnostic follow-up adds fixed browser-operation categories
+and CONNECT counters captured before cleanup. Routing, TLS, deadlines and retry
+behavior remain unchanged. Real wire/TLS and owned Chromium checks pass; fresh
+changed-head CI is required. See the [diagnostic record](docs/qa/round20-2026-12-04/console-diagnostic.md).
+
+Fresh source-head/main/publication evidence is required for changed bytes.
+Preserve26.7.4, successful activation9057/attempt1, earlier failed selections,
+anonymous400/no retained downloads and historical deployed consumer502. No live
+pin, dependency, migration, policy, grant, schedule, retention or estate change
+occurs here. Canonical evidence owns closed UTC-union accounting; production
+remains **NO_GO**. Earlier entries below retain their dated scope.
+
 ## Round19 — twelve existing readiness packages continued; exact successor qualification pending
 
 The [twelve-area map](docs/production-readiness/round19-major-workflows.md) and

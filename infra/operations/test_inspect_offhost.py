@@ -236,6 +236,32 @@ class OffhostInspectionTests(unittest.TestCase):
         self.assertTrue(all(r['range'] is None for r in self.server.requests if r['authenticated']))
         self.assertTrue(all(r['range'] == 'bytes=0-0' for r in self.server.requests if not r['authenticated']))
 
+    def test_retained_gzip_inspection_uses_actual_private_download_without_another_request(self):
+        import gzip
+        import inspect_native_gzip as native
+        self.one_role()
+        plain = (b'--\n-- PostgreSQL database dump\n--\n\n'
+                 b'-- Dumped from database version 17.11\n-- Dumped by pg_dump version 17.11\n'
+                 b'CREATE TABLE owned_fixture (id int);\n'
+                 b'\n--\n-- PostgreSQL database dump complete\n--\n')
+        data = gzip.compress(plain, mtime=0)
+        self.server.objects[self.keys['iam']] = data
+        self.config['roles'][0]['selection']['expected_etag'] = InspectionHandler.etag(data)
+        original = self.run_inspection(mode='inspect', download=True)
+        self.assertTrue(original['passed'], original)
+        calls = len(self.server.requests)
+        report = Path(self.config['output_dir']) / 'report.json'
+        result = native.inspect(str(report), 'iam')
+        self.assertTrue(result['gzipSingleMemberCrcAndTrailerVerified'])
+        self.assertTrue(result['retainedObjectDigestMatched'])
+        self.assertEqual(result['plaintextSha256'], hashlib.sha256(plain).hexdigest())
+        self.assertFalse(result['plaintextPublished'])
+        self.assertFalse(result['captureChecksumProvenanceVerified'])
+        self.assertFalse(result['recoverabilityAccepted'])
+        self.assertEqual(len(self.server.requests), calls)
+        self.assertEqual(json.loads(report.read_text()), original)
+        self.assert_read_only()
+
     def test_list_only_never_downloads_and_keeps_mapping_private(self):
         report = self.run_inspection(mode='list')
         self.assertTrue(report['passed'])

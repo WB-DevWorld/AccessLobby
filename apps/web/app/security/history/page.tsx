@@ -20,8 +20,9 @@ export default async function SecurityHistory({ searchParams }: { searchParams: 
   return <AppShell active="security" title="Recorded session history" description="Your recorded app-session endings from the past 30 days.">
     <p>Only session endings initiated from your AccessLobby account appear here.</p>
     <Link className="text-link" href="/security">Back to recorded sessions</Link>
-    {!path ? <p className="context-alert" role="alert">Use a valid history link.</p> : !history ?
-      <AvailabilityPanel title="Session history could not be checked" description="Your account or the service may have changed. Try again." action={<RetryButton />} /> : <>
+    {!path ? <p className="context-alert" role="alert">Use a valid history link. <Link href="/security/history">Latest entries</Link></p> : !history ?
+      <AvailabilityPanel title="Session history could not be checked" description="Your account, history or the service may have changed. Try again."
+        action={<><RetryButton />{query.after && <Link className="button button-secondary" href="/security/history">Latest entries</Link>}</>} /> : <>
       {!history.events.length ? <p>No recorded session endings in the past 30 days.</p> : <section className="context-grid" aria-label="Your recorded session history">
         {history.events.map(event => <SurfaceCard title={event.applicationName ?? event.clientId} key={event.id}>
           <p>Recorded session ended</p>

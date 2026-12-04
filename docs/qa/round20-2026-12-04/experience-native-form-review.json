@@ -1,0 +1,45 @@
+{
+  "contract": "accesslobby.action-form-history-browser.v1",
+  "browser": "158.0.8127.0",
+  "actualComponent": true,
+  "actualNativeBFCache": false,
+  "firstNavigationDialogs": [
+    {
+      "type": "confirm",
+      "message": "Leave this page? Your unsaved changes will be lost."
+    },
+    {
+      "type": "beforeunload",
+      "message": ""
+    }
+  ],
+  "historyShows": [
+    false
+  ],
+  "restoredValue": "Original",
+  "historyResult": "NOT_RUN_NATIVE_BFCACHE_NOT_RESTORED",
+  "notRestoredReasons": {
+    "src": null,
+    "id": null,
+    "url": "owned-loopback/form",
+    "name": null,
+    "reasons": [
+      {
+        "reason": "masked"
+      }
+    ],
+    "children": []
+  },
+  "cancelledLeaveDialogs": 1,
+  "stayedOnForm": true,
+  "nativeGuardChecksPassed": true,
+  "sourceCommit": "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+  "sourceTree": "821cc5819e11b873939f3a8ae4f94ade5b9c71c4",
+  "componentGitBlob": "8343052c47d6a5a638508435822e094b9aeaac34",
+  "componentSha256": "51602389c421978251776414a43871cfc7bb4295c44f8a9da18a843ba465fa1a",
+  "scope": "Actual production React ActionForm compiled unchanged with exact-lock esbuild dependency and served over owned loopback HTTP; not the full Next application, real IAM or an installed device.",
+  "productSourceChanged": false,
+  "historyDefectReproduced": false,
+  "physicalDeviceAcceptance": false,
+  "productionReady": false
+}

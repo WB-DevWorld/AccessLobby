@@ -1,0 +1,29 @@
+{
+  "contract": "accesslobby.round20-native-gzip-source-proof.v1",
+  "baseline": "2ef8d757799d0f64acb7ce8b6209649fc17104ce",
+  "scope": "NEW_OFFLINE_FORMAT_INVESTIGATION_CAPABILITY",
+  "sourceHashes": {
+    "infra/operations/inspect_native_gzip.py": "0b13d2ab8f5724f793058aa00c08298c12e8caa66eee84fa0111aedb17d5191f",
+    "infra/operations/test_inspect_native_gzip.py": "570f067d87ba0e6d4b7a7ce6ca0a4f9a285a8fff86803b6361e8e572a613cfb4",
+    "infra/operations/test_inspect_offhost.py": "f15db1f9440f8b8b91bb970015a11456710ac627e2909fd6fec2d69deca2d5e7"
+  },
+  "focusedInitialCases": 13,
+  "focusedInitialSeconds": 1.764,
+  "introducedVersionLabelRegressionFailuresBeforeCorrection": 2,
+  "introducedVersionLabelRegressionPassesAfterCorrection": 2,
+  "fullAffectedCases": 39,
+  "ownedTlsInspectorToOfflineHelperPassed": true,
+  "actualScriptEntrypointSuccessAndCategoricalFailurePassed": true,
+  "actualWallDeadlinePassed": true,
+  "independentBoundaryCases": 6,
+  "independentSourceReview": "APPROVED",
+  "previousSourceBugClaim": false,
+  "actualProviderRequests": 0,
+  "actualProtectedHostRead": false,
+  "plaintextPublished": false,
+  "databaseConnected": false,
+  "captureChecksumProvenanceVerified": false,
+  "realRecoveryAccepted": false,
+  "smtpSubmitted": false,
+  "productionReady": false
+}
