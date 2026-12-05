@@ -1,0 +1,8 @@
+test_preserved_unversioned_selection_uses_recorded_version_for_zero_request_prepare (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_preserved_unversioned_selection_uses_recorded_version_for_zero_request_prepare) ... ok
+test_preserved_unversioned_selection_current_key_400_keeps_original_inputs_and_refusal (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_preserved_unversioned_selection_current_key_400_keeps_original_inputs_and_refusal) ... ok
+test_missing_or_conflicting_recorded_version_refuses_before_native_client (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_missing_or_conflicting_recorded_version_refuses_before_native_client) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.815s
+
+OK

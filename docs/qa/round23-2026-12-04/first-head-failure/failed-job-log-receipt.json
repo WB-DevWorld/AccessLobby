@@ -1,0 +1,13 @@
+{
+  "source": "5efa657787ce2fb858958a66293aa8489e9f7d43",
+  "actualSource": "edac84cb9c9b07416b8ce1d580c8da6168e11564",
+  "runId": 47444585298,
+  "jobId": 145430671074,
+  "decodedLogBytes": 1038645,
+  "decodedLogSha256": "cb6dee0326a7e354429ae063643ea3c1a37010779a1880395891a458181f6945",
+  "originalCheckoutLine": "2026-12-04T23:10:57.2630097Z edac84cb9c9b07416b8ce1d580c8da6168e11564",
+  "originalFailureLines": [
+    "2026-12-04T23:19:05.6607481Z {\"contract\":\"accesslobby.private-iam-native.v1\",\"passed\":false,\"failurePhase\":\"trusted_browser_console_navigation\",\"ownedResourcesCleaned\":true}",
+    "2026-12-04T23:19:05.6754305Z ##[error]Process completed with exit code 1."
+  ]
+}

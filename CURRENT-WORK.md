@@ -1,3 +1,70 @@
+## Round23 — private return reconciled and provider tool qualified; installation unselected
+
+[PR132](https://github.com/WB-DevWorld/AccessLobby/pull/132) merged as actual main
+`bbf8dee9de351ad4448253a9fdb7859aa8dd5151`, the accepted head's exact
+`5eb91151911ede47553487b8b508107f199c665a` tree. Head and main each pass five
+applicable checks and actual 212 operations tests, including 22 provider groups
+and three new cases. Root independently replays both pinned source packets.
+The [nine-file inventory](docs/releases/round23-provider-tool-2026-12-04.json)
+changes only the provider diagnostic; the other eight inputs retain their
+qualified d922 bytes. Application runtime and image qualification are unchanged.
+
+The original inspector permits an approved selection without version_id and
+records its HEAD version in the original private snapshot. The diagnostic now
+uses that same nonempty recorded version after every original metadata join.
+Explicit versions must still match; absent or conflicting snapshot versions fail
+closed. Original configuration bytes and external approval remain required.
+Owned before/after and independent TLS/refusal controls pass. Actual private
+snapshot version availability and execution of this successor remain unobserved.
+The real22:45:38 invalid_object_selection/zero-request refusal stays history.
+
+The first head's private-console fixture reported ERR_NETWORK_CHANGED before
+credentials, with trusted TLS probes200 and cleanup passed. Its original ZIP,
+report, source and log receipts are immutable; underlying cause remains unknown.
+One failed-job-only rerun passed with unchanged source/checks. Three original
+successful CI executions were carried forward, with complete alias logs and
+step timestamps matched. Main then passed all five fresh jobs on attempt one.
+No third attempt was selected. The original capture's no-retry-at-capture state
+is separate from the later request. Independent review corrected a provenance
+join using genuine positive evidence and coupled-hash refusal controls.
+
+The [owner-forwarded private return](docs/qa/round23-2026-12-04/cursor-operator-return-2248.json)
+covers22:40:00–22:48:53UTC (533 seconds). All nine old declared Git files match
+d922 and the execution-time main18b; staged before-use matching is attributed
+to Cursor. Its3b operation checkout and57d/77fa/3bc/ce04 qualification history
+are preserved. Its updated local ledger was not committed at that return.
+This coordinator did not read the raw private outputs or uncommitted ledger.
+
+The no-send receipt inspection derives623bc…aaa55a as the monitor deduplication
+fingerprint, not a receipt-content digest or independent expected-reference
+proof. Private inbox/human flags remain false; owner arrival/ACK remain true.
+The existing consumer passed four metadata reads with empty stderr, without
+exporting a concrete API source, establishing image-index equivalence/change,
+authentication or the old callback502 cause. Activation9057 stays succeeded at
+attempt1, unrequeued. Counts remain dated; IAM26.7.4 and live pins are unchanged.
+
+The configuration job is database/web-server with empty normalized prefix.
+Its pinned upstream writer uses backup-row appName plus slash; that exact private
+name was not supplied. The540-byte log's custom-dump/success lines are not an
+object key, producer checksum or upload receipt. This is a different writer
+from the two compose database jobs. No archive format, capture or restore is
+accepted. Existing 26.7.4 native recovery still needs genuine human session,
+owned fixture/contact/journal and its independent forms/inbox acceptance.
+
+[Batch14](docs/production-readiness/cursor-batch-14-preserved-selection-2026-12-04.md)
+separates the bounded configuration-only LIST and existing mapped-owned8f reads
+from the qualified provider successor's original-input prerequisites. No upgrade
+or new backup is needed merely for existing-feature reads; genuine login may
+update its owned session while feature/admin actions remain read-only. No monitor
+resend/reset/new event, app/IAM/WordPress selection, capture, download or recovery
+is selected. Physical devices remain untested under Issue52; desktop48 stays closed.
+
+The [twelve-area map](docs/production-readiness/round23-major-workflows.md) and
+[current record](docs/production-readiness/round23-continuation.json) retain all
+sixty original definitions/states,267 controls, exact historical R22 context and
+closed UTC-union accounting. Prior delivery1230 and Cursor533 import once;
+inactivity and unattended waits are excluded. Production remains **NO_GO**.
+
 ## Round22 — source and web artifact qualified; installation unselected
 
 [PR130](https://github.com/WB-DevWorld/AccessLobby/pull/130) merged as actual main

@@ -1,0 +1,23 @@
+test_preserved_unversioned_selection_uses_recorded_version_for_zero_request_prepare (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_preserved_unversioned_selection_uses_recorded_version_for_zero_request_prepare) ... FAIL
+test_preserved_unversioned_selection_current_key_400_keeps_original_inputs_and_refusal (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_preserved_unversioned_selection_current_key_400_keeps_original_inputs_and_refusal) ... FAIL
+
+======================================================================
+FAIL: test_preserved_unversioned_selection_uses_recorded_version_for_zero_request_prepare (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_preserved_unversioned_selection_uses_recorded_version_for_zero_request_prepare)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ea2865d06b29/r23-provider-source/infra/operations/test_diagnose_provider_anonymous.py", line 202, in test_preserved_unversioned_selection_uses_recorded_version_for_zero_request_prepare
+    self.assertTrue(result['preflightPassed'], result)
+AssertionError: False is not true : {'contract': 'accesslobby.independent-anonymous-provider-diagnostic.v1', 'mode': 'prepare', 'startedAt': '2026-12-04T23:00:32Z', 'preflightPassed': False, 'diagnosticComplete': False, 'requestsAttempted': 0, 'observations': [], 'originalInspectorResultChanged': False, 'privacyAccepted': False, 'bodiesRetained': False, 'downloadsRetained': False, 'captureProvenanceVerified': False, 'recoverabilityAccepted': False, 'backupReady': False, 'productionReady': False, 'liveChanges': False, 'approvedConfigDigestMatched': False, 'destinationProvenanceVerified': False, 'historicalDestinationRevalidated': False, 'error': 'invalid_object_selection', 'completedAt': '2026-12-04T23:00:32Z'}
+
+======================================================================
+FAIL: test_preserved_unversioned_selection_current_key_400_keeps_original_inputs_and_refusal (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_preserved_unversioned_selection_current_key_400_keeps_original_inputs_and_refusal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ea2865d06b29/r23-provider-source/infra/operations/test_diagnose_provider_anonymous.py", line 220, in test_preserved_unversioned_selection_current_key_400_keeps_original_inputs_and_refusal
+    self.assertTrue(result['preflightPassed'], result)
+AssertionError: False is not true : {'contract': 'accesslobby.independent-anonymous-provider-diagnostic.v1', 'mode': 'probe', 'startedAt': '2026-12-04T23:00:32Z', 'preflightPassed': False, 'diagnosticComplete': False, 'requestsAttempted': 0, 'observations': [], 'originalInspectorResultChanged': False, 'privacyAccepted': False, 'bodiesRetained': False, 'downloadsRetained': False, 'captureProvenanceVerified': False, 'recoverabilityAccepted': False, 'backupReady': False, 'productionReady': False, 'liveChanges': False, 'approvedConfigDigestMatched': False, 'destinationProvenanceVerified': False, 'historicalDestinationRevalidated': False, 'error': 'invalid_object_selection', 'completedAt': '2026-12-04T23:00:32Z'}
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.022s
+
+FAILED (failures=2)

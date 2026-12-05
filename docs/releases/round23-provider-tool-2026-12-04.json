@@ -1,0 +1,89 @@
+{
+  "contract": "accesslobby.round23-provider-tool-inventory.v1",
+  "source": "bbf8dee9de351ad4448253a9fdb7859aa8dd5151",
+  "tree": "5eb91151911ede47553487b8b508107f199c665a",
+  "base": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+  "previousQualifiedToolsSource": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+  "correctedTools": 1,
+  "changedToolPath": "infra/operations/diagnose_provider_anonymous.py",
+  "files": [
+    {
+      "path": "infra/operations/diagnose_provider_anonymous.py",
+      "mode": "100644",
+      "gitBlobSha1": "1f8f95a6138bb51cb45c3e459e36c4d3c1757bdd",
+      "bytes": 21644,
+      "sha256": "b38c7875630b1a96e81ef1caba4f56ff2462a079c0afb5e4f8cd4d7c5af2071b",
+      "purpose": "corrected_standalone_tool"
+    },
+    {
+      "path": "infra/operations/inspect_native_postgres.py",
+      "mode": "100644",
+      "gitBlobSha1": "cf47241857cbfade0663bd61945179714ce44a75",
+      "bytes": 22270,
+      "sha256": "a465178617131349c658dcf011df582931a2efdd3fc618b44c6faf50091a43c8",
+      "purpose": "unchanged_prior_qualified_input"
+    },
+    {
+      "path": "infra/operations/inspect_monitor_receipt.py",
+      "mode": "100644",
+      "gitBlobSha1": "277965b7637a4aabe34068638fba13f23a89eac3",
+      "bytes": 17906,
+      "sha256": "12360f65bde168ef90786fab70a44d2aeb3d1de095a7a4c7f4bf0ce1a42ada4e",
+      "purpose": "unchanged_prior_qualified_input"
+    },
+    {
+      "path": "examples/reference-consumer/inspect-runtime.mjs",
+      "mode": "100644",
+      "gitBlobSha1": "713e6c8a935b15834ccd4ad13ac7db58aeb2f751",
+      "bytes": 10984,
+      "sha256": "c4d277e45b71602629d1e1010ac3e992a13dc020308286402403846b7b792f22",
+      "purpose": "unchanged_prior_qualified_input"
+    },
+    {
+      "path": "infra/operations/ops_core.py",
+      "mode": "100644",
+      "gitBlobSha1": "7c28dd37f75d1dca000fb3452517262e00dfb3ae",
+      "bytes": 10081,
+      "sha256": "78fa232b818ad37b0ed9af5fd2a64cf39f4efe9ceddd0c27280346a357e371ad",
+      "purpose": "unchanged_prior_qualified_input"
+    },
+    {
+      "path": "infra/operations/inspect_offhost.py",
+      "mode": "100644",
+      "gitBlobSha1": "59239fba215f746c75fa83e4cbba6fdc6931d115",
+      "bytes": 25159,
+      "sha256": "84ab62850e459b3286ec9c98832444bb44e4478fe177cc56b2c95b168ea6484d",
+      "purpose": "unchanged_prior_qualified_input"
+    },
+    {
+      "path": "infra/operations/s3_store.py",
+      "mode": "100644",
+      "gitBlobSha1": "0ac2a839edb1a39380c29613b9327c4e1d0af0cf",
+      "bytes": 12761,
+      "sha256": "77788ebab8ff1b2f56da7f32a9f04ce1e53280aea3f6a185caf51c20856e95d7",
+      "purpose": "unchanged_prior_qualified_input"
+    },
+    {
+      "path": "infra/operations/inspect_native_gzip.py",
+      "mode": "100644",
+      "gitBlobSha1": "74ec9a5670a15a606e687460c9595e0e7ba9ee41",
+      "bytes": 8736,
+      "sha256": "0b13d2ab8f5724f793058aa00c08298c12e8caa66eee84fa0111aedb17d5191f",
+      "purpose": "unchanged_prior_qualified_input"
+    },
+    {
+      "path": "infra/operations/monitor.py",
+      "mode": "100644",
+      "gitBlobSha1": "bfa8dd6525e830f9f502ad3ebbdd3dbc91a924f7",
+      "bytes": 22130,
+      "sha256": "457b40f32e13b74f3caa7d5639b5a55a1feb3ab39d5501cdbec76d77a26163da",
+      "purpose": "unchanged_prior_qualified_input"
+    }
+  ],
+  "allFilesFromOneSource": true,
+  "allEightRetainedInputsMatchPriorQualification": true,
+  "applicationRuntimeChanged": false,
+  "toolInstallationSelected": false,
+  "actualExecutingHostBytesIndependentlyObserved": false,
+  "productionReady": false
+}

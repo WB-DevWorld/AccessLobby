@@ -1,0 +1,65 @@
+{
+  "contract": "accesslobby.round23-provider-successor-independent-review.v1",
+  "approvedWithinReviewedScope": true,
+  "reviewedAuthorCommit": "edcf1146918f05fe8442aa236f5b391a08f5c505",
+  "base": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+  "reviewedAuthorTree": "fe143e1d47acadb8927a246cdbd08f562eccb4ab",
+  "sourceFiles": {
+    "infra/operations/diagnose_provider_anonymous.py": {
+      "bytes": 21644,
+      "sha256": "b38c7875630b1a96e81ef1caba4f56ff2462a079c0afb5e4f8cd4d7c5af2071b"
+    },
+    "infra/operations/test_diagnose_provider_anonymous.py": {
+      "bytes": 30440,
+      "sha256": "92fdd6d8a4b24147097f3385d287ef833632d5174ffe175f265cdb20a7288a46"
+    },
+    "docs/runbooks/provider-current-key-diagnostic.md": {
+      "bytes": 2357,
+      "sha256": "5f6cf96fc8a9bb6bfec62fd1a14c2335fecdc4da938001019de6a0f69a78aa82"
+    }
+  },
+  "reviewedProducerAndJoins": [
+    "original inspect_offhost permits omitted selection.version_id, observes it from HEAD and records snapshot.version_id plus public observed-version SHA256",
+    "snapshot version remains required nonempty text; explicit config version still requires equality",
+    "strict duplicate-key JSON parsing remains enforced for config, public report and private inventory",
+    "raw original config external digest remains required for probe and unchanged",
+    "exact two roles, unchanged prefix/selection, distinct key, ETag, size, modification time and unique current listing remain checked",
+    "listingComplete, selectedVersionMatchedCurrentListing, versionIdObserved, versionIdSha256 and objectHandle remain bound",
+    "current-key URL stays queryless; no auth/Range/redirect/version retry/body retention or credentials-file read added"
+  ],
+  "newBypassFound": false,
+  "actualPrivateSnapshotVersionExistsEstablished": false,
+  "upstreamRecordAuthenticityEstablished": false,
+  "diagnosticPrivacyOrCaptureAcceptanceBroadened": false,
+  "originalRealRefusalPreserved": {
+    "at": "2026-12-04T22:45:38Z",
+    "error": "invalid_object_selection",
+    "requestsAttempted": 0
+  },
+  "authorBeforeTwoRealPositiveFailuresReviewed": true,
+  "authorAfterFiveFocusedGroupsReviewed": true,
+  "independentControls": {
+    "path": "focused-controls.json",
+    "sha256": "e98e85a1e01a8e9af2849f1e9e0e6ff0cccf8be62a0723b367a6af83a59c0a98",
+    "controlsRun": 2,
+    "passed": true,
+    "ownedTlsCurrentKey400AndUnchangedOriginalInputs": true,
+    "duplicateSnapshotVersionWithOmittedConfigVersionRefusedBeforeNativeClient": true
+  },
+  "ownedFixtureDirectoryRemoved": true,
+  "reviewedSourceFilesUnchanged": true,
+  "sourceWorktreeUnchangedDuringFocusedControls": true,
+  "sourceOrCanonicalEditsByReviewer": false,
+  "parentCurrentWorkAndQaPreparationObservedAfterControls": true,
+  "actualProviderRequests": 0,
+  "wholeOldNineteenCaseSuiteReplayed": false,
+  "nativeArchiveFixturesReplayed": false,
+  "installationSelected": false,
+  "productionReady": false,
+  "activeInterval": {
+    "start": "2026-12-04T23:04:00Z",
+    "end": "2026-12-04T23:08:14Z",
+    "seconds": 254,
+    "unattendedWaitsCharged": false
+  }
+}

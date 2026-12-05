@@ -1,0 +1,174 @@
+{
+  "contract": "accesslobby.round23-continuation.v1",
+  "draft": false,
+  "baselineEvidence": "ffef16567e278d5d11896d9fce071c0a00104ca5",
+  "previousRound22": {
+    "path": "docs/production-readiness/round22-continuation.json",
+    "bytes": 10065,
+    "sha256": "1ebd0a2898caa61c22dc70202078f2d3c2eb97d8a5492a475364f7f5ee6caa6f"
+  },
+  "currentExecutionBatch": {
+    "path": "docs/production-readiness/cursor-batch-14-preserved-selection-2026-12-04.md",
+    "bytes": 9517,
+    "sha256": "5458eb7edfd8a6f730f72b82caaa69d4061f973074921a43467ddfd23350f9cd"
+  },
+  "latestProtectedReturn": {
+    "path": "docs/qa/round23-2026-12-04/cursor-operator-return-2248.json",
+    "bytes": 5965,
+    "sha256": "095e69d5924b59c089ff14792923703aad5af6d8d637bbca826276d0d2f269aa"
+  },
+  "sourceCustodyVerification": {
+    "path": "docs/qa/round23-2026-12-04/source-custody-verification.json",
+    "bytes": 3311,
+    "sha256": "ec0823009b4df07ee144aeb569b4a689e3eda754dbe2d630ddb3750b0e98b5de"
+  },
+  "monitoring": {
+    "contract": "accesslobby.current-monitoring-observation.v2",
+    "state": "SMTP_ACCEPTED_OWNER_INBOX_AND_RECEIPT_ACK_CONFIRMED",
+    "smtpAcceptedAt": "2026-12-04T09:56:00Z",
+    "receiptReference": "623bc07ca792bc13a293762300af1aabbad1bd314a45132b2be41d40d0aaa55a",
+    "receiptReferenceEstablishedAsFingerprintOrDigest": false,
+    "sendingSource": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "directAdapterCalls": 1,
+    "approvalConsumed": true,
+    "sendAllowed": false,
+    "resendAllowed": false,
+    "stateResetAllowed": false,
+    "newEventAllowed": false,
+    "inboxArrivalObserved": true,
+    "humanResponseObserved": true,
+    "humanResponseKind": "owner_receipt_acknowledgement_in_this_chat",
+    "mailboxIndependentlyAccessedByCoordinator": false,
+    "receiptIndependentlyReadByCoordinator": false,
+    "fullInstalledMonitoringAccepted": false,
+    "incidentResponseLatencyMeasured": false,
+    "formalReplyEmailRequired": false,
+    "ownerEvidence": {
+      "path": "docs/qa/round21-2026-12-04/owner-inbox-observation.json",
+      "bytes": 2159,
+      "sha256": "a87be7709ab26dd71724a96b48809b5aa0a6c13a544b432b4109bb40c8e8bae4"
+    }
+  },
+  "providerSuccessor": {
+    "base": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+    "head": "5efa657787ce2fb858958a66293aa8489e9f7d43",
+    "tree": "5eb91151911ede47553487b8b508107f199c665a",
+    "main": "bbf8dee9de351ad4448253a9fdb7859aa8dd5151",
+    "pr": 132,
+    "qualified": true,
+    "applicationRuntimeChanged": false,
+    "newApplicationImageQualificationClaimed": false,
+    "hostToolExecutionObserved": false,
+    "headVerifier": {
+      "path": "docs/qa/round23-2026-12-04/head/verify_source.py",
+      "bytes": 33811,
+      "sha256": "749c1563ca72b06890baa166e13fc3c57fccbb054e89337cfff929808b86938b"
+    },
+    "headQualification": {
+      "path": "docs/qa/round23-2026-12-04/head/proof.json",
+      "bytes": 6324,
+      "sha256": "7b7d1f697d94cbf56eaa480d6dd3bbbca6630473113c3f02b5febf49cc998961"
+    },
+    "headPacketManifest": {
+      "path": "docs/qa/round23-2026-12-04/head/source-packet.json",
+      "bytes": 7839,
+      "sha256": "446cb10ae2489cf1c6f32134c3a07c2ddf17873800287b586ce06698f59133da"
+    },
+    "inventory": {
+      "path": "docs/releases/round23-provider-tool-2026-12-04.json",
+      "bytes": 3495,
+      "sha256": "73f81db2012ceb29efbe92f7fb24bee9a6ddf3547a8db296ca17da33bb184ff2"
+    },
+    "mainVerifier": {
+      "path": "docs/qa/round23-2026-12-04/main/verify_source.py",
+      "bytes": 33811,
+      "sha256": "749c1563ca72b06890baa166e13fc3c57fccbb054e89337cfff929808b86938b"
+    },
+    "mainQualification": {
+      "path": "docs/qa/round23-2026-12-04/main/proof.json",
+      "bytes": 6333,
+      "sha256": "4c40afd50fbdb07d4ad6e28b5d151e33e459676f741bd2d0531b253047593238"
+    },
+    "mainPacketManifest": {
+      "path": "docs/qa/round23-2026-12-04/main/source-packet.json",
+      "bytes": 7848,
+      "sha256": "cd8d834d80cc5ae14e57753f3034aa78b369c61479ca36cda91e54b1abd6f9b4"
+    }
+  },
+  "summary": {
+    "status": "OPERATOR_RETURN_AND_PROVIDER_SUCCESSOR_QUALIFIED_INSTALLATION_UNSELECTED",
+    "sourceAreas": 12,
+    "newRuntimeFixes": 0,
+    "newStandaloneTools": 0,
+    "correctedStandaloneTools": 1,
+    "providerSuccessorQualified": true,
+    "qualifiedApplicationSource": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "retainedQualifiedWebSource": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+    "qualifiedExecutingToolsSource": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+    "monitoringInboxArrivalObserved": true,
+    "monitoringHumanResponseObserved": true,
+    "monitoringReceiptPrivatelyInspectedByOperator": true,
+    "monitoringResendAllowed": false,
+    "consumerMetadataReadsPassed": 4,
+    "historicalCallbackCause": "UNKNOWN",
+    "providerPreparationRefused": true,
+    "providerDiagnosticRequests": 0,
+    "providerPrivacyAccepted": false,
+    "nativeArchiveInspected": false,
+    "installationSelected": false,
+    "operationsReady": false,
+    "productionReady": false,
+    "currentExecutionBatch": "docs/production-readiness/cursor-batch-14-preserved-selection-2026-12-04.md",
+    "latestOperatorReturn": "docs/qa/round23-2026-12-04/cursor-operator-return-2248.json",
+    "asOf": "2026-12-05T00:40:35Z",
+    "clockActiveSeconds": 141573,
+    "documentedRemainingSeconds": 117627
+  },
+  "webInstallationSelected": false,
+  "operatorToolInstallationSelected": false,
+  "actualProviderDiagnosticProbeExecuted": false,
+  "qualifiedCurlPreflightExecuted": false,
+  "actualNativeArchiveInspected": false,
+  "actualProviderPrivacyAccepted": false,
+  "actualRecoveryAccepted": false,
+  "coordinatorHostChanged": false,
+  "coordinatorMailSent": false,
+  "wordpressEstateChanged": false,
+  "engineCompatibilityAccepted": false,
+  "iamImageSelected": false,
+  "stagingAccepted": false,
+  "operationsReady": false,
+  "productionReady": false,
+  "productionPromoted": false,
+  "actualPrivateReceiptInspectedByOperator": true,
+  "actualConsumerDiagnosticExecutedByOperator": true,
+  "providerDiagnosticPreparationExecutedByOperator": true,
+  "firstHeadFailure": {
+    "path": "docs/qa/round23-2026-12-04/first-head-failure/failure-record.json",
+    "bytes": 2844,
+    "sha256": "f4c50c96f7be9a53c7ef6d15a9755bb6c5b0f260efb3014fa7baec8496f6de7f"
+  },
+  "firstHeadFailureArchive": {
+    "path": "docs/qa/round23-2026-12-04/first-head-failure/archives/private-console.zip",
+    "bytes": 1817,
+    "sha256": "dab71a5e1c6b9785da16c30cbdb1081526a856dc06f28ff7ea36aff530ff25c7"
+  },
+  "clockCheckpoint": {
+    "asOf": "2026-12-05T00:40:35Z",
+    "activeSeconds": 141573,
+    "remainingSeconds": 117627,
+    "sharedAllowanceSeconds": 259200,
+    "allRowsClosed": true,
+    "unattendedWaitsExcluded": true
+  },
+  "clockImportProof": {
+    "path": "docs/qa/round23-2026-12-04/clock-import-proof.json",
+    "bytes": 26967,
+    "sha256": "b76a7add187371d107642082a546e41aedd7cf0155db11350c78a05e9c83e374"
+  },
+  "boundedRetryRequest": {
+    "path": "docs/qa/round23-2026-12-04/rerun-request.json",
+    "bytes": 523,
+    "sha256": "fc7ba9a0cbea9de36c40ba804b0a347997bdeafe49e12a59bb180103a8a7e6c5"
+  }
+}

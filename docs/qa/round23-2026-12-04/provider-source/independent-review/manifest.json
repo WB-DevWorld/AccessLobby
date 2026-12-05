@@ -1,0 +1,27 @@
+{
+  "contract": "accesslobby.round23-provider-independent-review-packet.v1",
+  "files": {
+    "review.json": {
+      "bytes": 3086,
+      "sha256": "1ac9f4cc09baddec820ddc001890901dd4fa4b0f26e5be224a5c62c675840973"
+    },
+    "review_provider.py": {
+      "bytes": 3646,
+      "sha256": "1464e289462f854adfa245e120e02ef7428f192bddeb6aa6af985bb3b3ab39c0"
+    },
+    "focused-controls.json": {
+      "bytes": 996,
+      "sha256": "e98e85a1e01a8e9af2849f1e9e0e6ff0cccf8be62a0723b367a6af83a59c0a98"
+    },
+    "focused-controls.log": {
+      "bytes": 554,
+      "sha256": "3095a8dc78f86da741458c116b2ea535abdbca3b7efbf6dd72765670225b199d"
+    }
+  },
+  "activeInterval": {
+    "start": "2026-12-04T23:04:00Z",
+    "end": "2026-12-04T23:08:14Z",
+    "seconds": 254,
+    "unattendedWaitsCharged": false
+  }
+}

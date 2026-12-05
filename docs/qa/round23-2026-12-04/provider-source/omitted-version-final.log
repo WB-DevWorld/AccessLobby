@@ -1,0 +1,10 @@
+test_prepare_default_reads_existing_metadata_but_never_contacts_storage_or_opens_credentials (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_prepare_default_reads_existing_metadata_but_never_contacts_storage_or_opens_credentials) ... ok
+test_preserved_unversioned_selection_uses_recorded_version_for_zero_request_prepare (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_preserved_unversioned_selection_uses_recorded_version_for_zero_request_prepare) ... ok
+test_preserved_unversioned_selection_current_key_400_keeps_original_inputs_and_refusal (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_preserved_unversioned_selection_current_key_400_keeps_original_inputs_and_refusal) ... ok
+test_missing_or_conflicting_recorded_version_refuses_before_native_client (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_missing_or_conflicting_recorded_version_refuses_before_native_client) ... ok
+test_mismatched_current_listing_snapshot_key_or_role_is_refused_before_any_client_call (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_mismatched_current_listing_snapshot_key_or_role_is_refused_before_any_client_call) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.721s
+
+OK

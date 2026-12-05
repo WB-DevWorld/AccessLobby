@@ -1,0 +1,157 @@
+{
+  "contract": "accesslobby.round23-operator-return.v1",
+  "attribution": "owner_forwarded_cursor_execution_return",
+  "observedInterval": {
+    "start": "2026-12-04T22:40:00Z",
+    "end": "2026-12-04T22:48:53Z",
+    "seconds": 533
+  },
+  "operatorPrivateRawOutputsIndependentlyReadByCoordinator": false,
+  "retainedQualifiedApplication": {
+    "source": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "tree": "2b203863de042f50feb84f7e4276d10d2d38e8bc",
+    "currentInstallationInferred": false
+  },
+  "monitorReceipt": {
+    "toolSha256": "12360f65bde168ef90786fab70a44d2aeb3d1de095a7a4c7f4bf0ce1a42ada4e",
+    "inspectionCompleteReported": true,
+    "existingOriginalEventBindingImpliedByQualifiedSuccessfulInspector": true,
+    "reportedDerivedMonitorDeduplicationFingerprint": "623bc07ca792bc13a293762300af1aabbad1bd314a45132b2be41d40d0aaa55a",
+    "receiptContentDigestEstablished": false,
+    "independentExpectedFingerprintBindingEstablished": false,
+    "expectedFingerprintArgumentUseReported": "NOT_REPORTED",
+    "receiptStateReported": "smtp-accepted",
+    "privateReceiptInboxDeliveryVerified": false,
+    "privateReceiptHumanResponseVerified": false,
+    "networkAttempted": false,
+    "stateWritten": false,
+    "sendAllowed": false,
+    "receiptConfigEventStateOutboxUnchangedReported": true,
+    "ownerArrivalAndReceiptAcknowledgementRemainAccepted": true,
+    "fullInstalledMonitoringAccepted": false
+  },
+  "consumer": {
+    "toolSha256": "c4d277e45b71602629d1e1010ac3e992a13dc020308286402403846b7b792f22",
+    "container": "af72676a6e16",
+    "reportedContainerImageSha256": "sha256:47a02714e4500cb842980b0dbf7d09860ab248b501eb03fd2cb0b5ba342542c5",
+    "reportedImageIdentityModel": "NOT_ESTABLISHED_BY_FORWARDED_RETURN",
+    "priorRegistryIndexReference": "ghcr.io/wb-devworld/accesslobby-reference-consumer@sha256:b0017c89b6ba004c90ca3eb027964a1201f6bc125429cd01a6bad3010cc21d5f",
+    "sameReferenceOrChangedImageConclusionEstablished": false,
+    "user": "node",
+    "uid": 1000,
+    "gid": 1000,
+    "nodeVersion": "24.22.3",
+    "runningSince": "2026-11-30T14:39:30Z",
+    "requestsReported": 4,
+    "checks": [
+      {
+        "stage": "discovery",
+        "result": "pass"
+      },
+      {
+        "stage": "jwks",
+        "result": "pass"
+      },
+      {
+        "stage": "api_live",
+        "result": "pass"
+      },
+      {
+        "stage": "api_ready",
+        "result": "pass"
+      }
+    ],
+    "stderrReportedEmpty": true,
+    "concreteCurrentApiSource": "NOT_REPORTED",
+    "nativeIamEngineVersionObservedByConsumerDiagnostic": false,
+    "authenticationExercised": false,
+    "originalCallbackCause": "UNKNOWN",
+    "activation": {
+      "id": "9057fab6-36be-4ece-a58b-85fd8666f72b",
+      "state": "succeeded",
+      "attempt": 1,
+      "requeued": false
+    }
+  },
+  "providerBoundary": {
+    "preparationErrorReported": "invalid_object_selection",
+    "preparationRefusedAt": "2026-12-04T22:45:38Z",
+    "requestsAttempted": 0,
+    "preservedSelectionVersionIdReportedPresent": false,
+    "currentKeyProbeStarted": false,
+    "qualifiedCurlPreflightRun": false,
+    "manualCurlVersionReported": "8.5.0",
+    "manualCurlTlsLibraryReported": "OpenSSL 3.0.13",
+    "manualVersionTextEstablishesQualifiedCurlPreflight": false,
+    "historicalAnonymous400AndOriginalInspectorRefusalPreserved": true
+  },
+  "accountSessionOrganizationWordpressHumanMobileAcceptanceInferred": false,
+  "coordinatorHostChanged": false,
+  "coordinatorMailSent": false,
+  "productionReady": false,
+  "firstCoordinatorObservationAt": "2026-12-04T22:52:28Z",
+  "reviewedToolSource": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+  "reviewedToolTree": "3372eff6fd33beebc83d6ec75903ddf1e023bd59",
+  "actualMainAtExecution": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+  "toolCustody": {
+    "allNineDeclaredFilesMatchedReviewedSourceAndMainReported": true,
+    "stagedCopiesMatchedBeforeUseReported": true,
+    "coordinatorObservedExecutedStageBytes": false
+  },
+  "operationCheckout": {
+    "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+    "tree": "06f7836cabe2eb8832e70e32125ebd8017f15cda",
+    "batch": 9
+  },
+  "qualification": {
+    "reportedHead": "57d68797d519021b2ffe2dac609a834675a20484",
+    "reportedAncestors": [
+      "77fa7f0896311703ee73225bd09ca938785e0f34",
+      "3bc6f890b90531a81e211cea801b697a6d7a8a2c",
+      "ce04d76a43d81186e5544c7bc77fd98feab40b60"
+    ],
+    "updatedLedgerCommitted": false,
+    "localQualificationGitReadByCoordinator": false
+  },
+  "nativeAndConfiguration": {
+    "gzipReaderRun": false,
+    "tocReaderRun": false,
+    "hostPgRestorePresentReported": false,
+    "databaseContainerPgRestoreVersionReported": "17.11 (Debian 17.11-1.pgdg13+2)",
+    "trustedElfPathSupplied": false,
+    "jobId": "WlXcBdUVpX9hYTbFBiw0T",
+    "typeReported": "database",
+    "databaseReported": "web-server",
+    "storedPrefixLength": 1,
+    "normalizedPrefixEmpty": true,
+    "isCloudTrue": false,
+    "destinationMatchesPreservedReported": true,
+    "providerCategoryReported": "Other",
+    "additionalFlagsReported": false,
+    "latestDeploymentStatusReported": "done",
+    "logBytesReported": 540,
+    "customFormatDumpCommandReported": true,
+    "uploadSuccessLineReported": true,
+    "logContainsGzipRcloneOrObjectKeyReported": false,
+    "writerFolderListed": false,
+    "objectCaptureOrDownloadOrRestoreRun": false,
+    "selectedObjectFormatVerified": false
+  },
+  "protectedBaseline": {
+    "countsReread": false,
+    "countsObservationAt": "2026-12-03T11:08:11Z",
+    "people": 15,
+    "applications": 7,
+    "organizations": 2,
+    "bootstrapGrants": 3,
+    "livePinsChanged": false,
+    "iamVersionReportedUnchanged": "26.7.4",
+    "new2682ImageOrHelperSelected": false
+  },
+  "cleanup": {
+    "originalReceiptConfigEventStateOutboxUnchangedReported": true,
+    "consumerStdoutAndEmptyStderrRetainedInNewPrivateDirectoryReported": true,
+    "credentialFileRecreated": false,
+    "downloadRetained": false
+  }
+}

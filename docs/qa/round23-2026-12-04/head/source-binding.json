@@ -1,0 +1,29 @@
+{
+  "contract": "accesslobby.round23-provider-tool-source-binding.v1",
+  "phase": "head",
+  "source": "5efa657787ce2fb858958a66293aa8489e9f7d43",
+  "tree": "5eb91151911ede47553487b8b508107f199c665a",
+  "base": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+  "syntheticCommit": "edac84cb9c9b07416b8ce1d580c8da6168e11564",
+  "sourceLineage": [
+    "5efa657787ce2fb858958a66293aa8489e9f7d43"
+  ],
+  "runIds": {
+    "ci": 47444585298,
+    "theme": 47444585282
+  },
+  "jobIds": {
+    "ci": [
+      145430670626,
+      145430670990,
+      145430671112,
+      145444109178
+    ],
+    "theme": [
+      145430670412
+    ]
+  },
+  "localAuthorProofPath": "docs/qa/round23-2026-12-04/provider-source/provider-successor-proof.json",
+  "independentReviewPath": "docs/qa/round23-2026-12-04/provider-source/independent-review/review.json",
+  "ciExecutionModel": "one_failed_job_repeat"
+}

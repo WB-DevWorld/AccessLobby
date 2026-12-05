@@ -996,8 +996,29 @@ jobs:
                       # its own initialization lock after a partial checkout.
                       subprocess.run(["git", "worktree", "remove", "--force", "--force", str(historical)],
                           check=True, capture_output=True, timeout=30)
-          round22_guard = runpy.run_path("docs/qa/round22-2026-12-04/continuation-reader.py")
-          round22 = round22_guard["verify"](Path.cwd(), tasks, verdict, clock)
+          # R22 source/UI/web qualification keeps its exact then-current
+          # observations and clock while R23 reconciles the new operator return.
+          ROUND22_CHECKPOINT = "ffef16567e278d5d11896d9fce071c0a00104ca5"
+          need(git("rev-parse", ROUND22_CHECKPOINT + "^{tree}") == "702bbcc6386d61e94e81669db13e7d86266f33cd")
+          with tempfile.TemporaryDirectory(prefix="accesslobby-round22-history-") as owned:
+              historical = Path(owned) / "checkout"
+              try:
+                  subprocess.run(["git", "worktree", "add", "--detach", str(historical), ROUND22_CHECKPOINT],
+                      check=True, capture_output=True, timeout=30)
+                  old_tasks = parse((historical / "docs/production-readiness/task-ledger.json").read_bytes())
+                  old_verdict = parse((historical / "docs/production-readiness/readiness-verdict.json").read_bytes())
+                  old_clock = parse((historical / "docs/production-readiness/active-work.json").read_bytes())
+                  round22_guard = runpy.run_path(str(historical / "docs/qa/round22-2026-12-04/continuation-reader.py"))
+                  round22 = round22_guard["verify"](historical, old_tasks, old_verdict, old_clock)
+              finally:
+                  registered = subprocess.check_output(["git", "worktree", "list", "--porcelain", "-z"], timeout=30)
+                  owned_entry = b"worktree " + str(historical).encode()
+                  if owned_entry in registered.split(bytes([0])):
+                      # Clean only this adapter's own complete or partial entry.
+                      subprocess.run(["git", "worktree", "remove", "--force", "--force", str(historical)],
+                          check=True, capture_output=True, timeout=30)
+          round23_guard = runpy.run_path("docs/qa/round23-2026-12-04/continuation-reader.py")
+          round23 = round23_guard["verify"](Path.cwd(), tasks, verdict, clock)
           ids = {item["interval_id"] for item in clock["workers"]}
           need(sum(item["interval_id"] == "cursor-round19-provider-object-read-20261203-1607" for item in clock["workers"]) == 1)
           need(sum(item["interval_id"] == operator_return["observedInterval"]["intervalId"] for item in clock["workers"]) == 1
@@ -1032,7 +1053,9 @@ jobs:
               "round20AttributedMonitorSmtpAcceptedNoResend":True,
               "round21HistoricalCheckpointCheck":round21,
               "round21HistoricalCheckpointSource":ROUND21_CHECKPOINT,
-              "round22CurrentContinuationCheck":round22,
+              "round22HistoricalCheckpointCheck":round22,
+              "round22HistoricalCheckpointSource":ROUND22_CHECKPOINT,
+              "round23CurrentContinuationCheck":round23,
               "round21OwnerConfirmedInboxAndReceiptAcknowledgement":True,
               "round16PublishedArtifactsQualified":True,"round16InstallationSelected":False,
               "round16QualifiedContradictionsRefused":qualified_packet["newContradictionsRefused"],

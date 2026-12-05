@@ -1,0 +1,17 @@
+{
+  "contract": "accesslobby.round23-complete-current-review-packet.v1",
+  "files": {
+    "complete-current-review.json": {
+      "bytes": 23181,
+      "sha256": "eac837d49312f28948bacb83c2d45e5d9669255818b958c5965db9e6d69549d6"
+    },
+    "review_complete_current.py": {
+      "bytes": 10374,
+      "sha256": "02896eaf33c788c78f35cb763423823351eb6956a2781cdb40cf98ff6d52df44"
+    },
+    "complete-actual-positive-result.json": {
+      "bytes": 15640,
+      "sha256": "04f018606bda37191ac340af2a89a82ada968fcd8fa490befc2decc85e7af51f"
+    }
+  }
+}

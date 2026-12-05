@@ -1,0 +1,16 @@
+{
+  "contract": "accesslobby.round23-one-failed-job-rerun-request.v1",
+  "source": "5efa657787ce2fb858958a66293aa8489e9f7d43",
+  "tree": "5eb91151911ede47553487b8b508107f199c665a",
+  "runId": 47444585298,
+  "originalFailedJobId": 145430671074,
+  "maxRerunsSelected": 1,
+  "originalNetworkCategory": "ERR_NETWORK_CHANGED",
+  "underlyingCauseEstablished": false,
+  "credentialsHadBeenFilled": false,
+  "sourceOrChecksChanged": false,
+  "response": {
+    "success": true
+  },
+  "observedRequestedAt": "2026-12-04T23:39:54Z"
+}

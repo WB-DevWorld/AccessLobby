@@ -1,0 +1,86 @@
+{
+  "contract": "accesslobby.round23-provider-source-review.v1",
+  "scope": "source_only_no_provider_calls",
+  "sourceMain": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+  "qualifiedDiagnosticSha256": "eb3c88c41a56b647d9a96908cfcefd0008e5ecb7cf4bccf8fa9deff0dada0ded",
+  "originalInspectorSelectionVersionOptional": true,
+  "diagnosticUnconditionallyRequiresSelectionVersion": true,
+  "originalConfigSelectionCannotBeEditedWithoutBreakingApprovedDigestAndInventoryEquality": true,
+  "proposedSuccessorMayUseIndependentlyJoinedOriginalSnapshotVersionWhenSelectionOmittedIt": true,
+  "actualPrivateSnapshotVersionNotSuppliedInOwnerReturn": true,
+  "historicalEarlierVersionObservationNotMergedIntoCurrentSelection": true,
+  "webserverWriter": {
+    "pinnedUpstreamCommit": "68dd5fa59d2218dc39c1e732e3c72c426293839c",
+    "filesVerified": [
+      {
+        "path": "packages/server/src/utils/backups/web-server.ts",
+        "gitBlob": "e04a8a05549df0c608e0622a134405ce8558f9de",
+        "sha256": "5a5cc01d239cbb16f4c523276c774bbd78aa0ab208dc5e47e524f1bfb8ed6c46",
+        "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/utils/backups/web-server.ts"
+      },
+      {
+        "path": "packages/server/src/utils/backups/utils.ts",
+        "gitBlob": "3bf3d147eafd54e30d094d81d80c03df8a3950ab",
+        "sha256": "e8426eb66d45872cacdb1a04f773cea592e386ee64a5f74918af2e14dd9eeae4",
+        "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/utils/backups/utils.ts"
+      },
+      {
+        "path": "packages/server/src/utils/backups/files.ts",
+        "gitBlob": "220b1d2441b4665fbbfc0f66b41cee7717a6f34f",
+        "sha256": "a233bfd1c607fcae8234f4102ab3ae5ef609e59b6e15ae7185d1541374329841",
+        "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/utils/backups/files.ts"
+      },
+      {
+        "path": "packages/server/src/utils/backups/index.ts",
+        "gitBlob": "4855cfb416fc3822800f1951e0388fa76bbd4c85",
+        "sha256": "dd1a06a52f2face63a58b4653a326c3e94895a4260610f4a1c23da65b1b70d96",
+        "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/utils/backups/index.ts"
+      },
+      {
+        "path": "packages/server/src/services/backup.ts",
+        "gitBlob": "0e05d40808375d0d12f7ff36b0e287f25df5aea2",
+        "sha256": "0390208ff7baa4c36319cb14a8abc1f167a4c34eabe6e62bb26f1baf438217da",
+        "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/services/backup.ts"
+      },
+      {
+        "path": "packages/server/src/db/schema/backups.ts",
+        "gitBlob": "bbfe774d58207831d66cd71fdcf1a87d823ae94f",
+        "sha256": "207e2433d81369d573253f11660e1032b86f1f641e0b5a372fe18ebfc00f386e",
+        "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/packages/server/src/db/schema/backups.ts"
+      },
+      {
+        "path": "apps/dokploy/server/api/routers/backup.ts",
+        "gitBlob": "6a8a52bd5b842e66a4ab4357a58b76b1eb28bf24",
+        "sha256": "416b2a7522947ec460bf6d57f13af645f3e92e60913064219c50ec3b031791d4",
+        "url": "https://github.com/Dokploy/dokploy/blob/68dd5fa59d2218dc39c1e732e3c72c426293839c/apps/dokploy/server/api/routers/backup.ts"
+      }
+    ],
+    "exactFolderExpression": "backup.appName + slash + normalizeS3Path(backup.prefix)",
+    "observedNormalizedPrefixEmpty": true,
+    "nextFolderIfRowAppNameSafeNonempty": "backup.appName + slash",
+    "actualRowAppNameNotSuppliedInOwnerReturn": true,
+    "composeParentSubstitutionAllowed": false,
+    "expectedUploadLogOmitsObjectKeyAndRcloneCommand": true,
+    "configurationListProfile": "one configuration role, list mode, new protected output, same approved destination and existing object/page/byte/time limits",
+    "nativeJobSpecificListHasNoExplicitBound": true,
+    "genericSlashFreeSearchWouldListBucketRoot": true,
+    "installedWriterBytesNotIndependentlyInspectedHere": true
+  },
+  "nativeReader": {
+    "actualContainerVersionStringNotIndependentElfTrust": true,
+    "trustedElfPathHashAndRuntimeCustodyStillRequired": true,
+    "noRetainedArchiveMeansNoGzipOrTocRun": true,
+    "configurationZipOutsideGzipTocProfile": true
+  },
+  "testsRun": false,
+  "hostCalls": 0,
+  "providerRequests": 0,
+  "sourceEdits": false,
+  "productionReady": false,
+  "activeInterval": {
+    "start": "2026-12-04T22:55:50Z",
+    "end": "2026-12-04T22:59:49Z",
+    "seconds": 239,
+    "unattendedWaitsCharged": false
+  }
+}
