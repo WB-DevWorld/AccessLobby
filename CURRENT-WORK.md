@@ -1,5 +1,11 @@
 ## Round23 — private return reconciled and provider tool qualified; installation unselected
 
+The independent complete-current review packet retains its exact manifest filenames
+`review_complete_current.py` and `complete-actual-positive-result.json` alongside
+the earlier display aliases. All three original manifest entries now resolve to
+their unchanged recorded bytes and SHA-256 values. This packaging correction
+changes no reader, source qualification, task state, clock or installation.
+
 [PR132](https://github.com/WB-DevWorld/AccessLobby/pull/132) merged as actual main
 `bbf8dee9de351ad4448253a9fdb7859aa8dd5151`, the accepted head's exact
 `5eb91151911ede47553487b8b508107f199c665a` tree. Head and main each pass five
