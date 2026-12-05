@@ -1,0 +1,24 @@
+{
+  "contract": "accesslobby.round23-real-head-retry-provenance-controls.v1",
+  "actualUnmodifiedHeadPassed": true,
+  "source": "5efa657787ce2fb858958a66293aa8489e9f7d43",
+  "tree": "5eb91151911ede47553487b8b508107f199c665a",
+  "readerSha256": "007df7848cab5627082e7dcf7aaf44c51e5169a756574ccf3fd99c201165317b",
+  "actualProofSha256": "2c546b709b26d47c7d6c32363351b9a2824f47f56a1379735e940ac46e9a55c3",
+  "cases": [
+    {
+      "case": "third_attempt",
+      "refused": true,
+      "reason": "actual completed CI attempt and no third attempt"
+    },
+    {
+      "case": "conflicting_retained_alias_log",
+      "refused": true,
+      "reason": "same original execution behind second-attempt alias"
+    }
+  ],
+  "ownedCopiesRemoved": true,
+  "sourceProgramChanged": false,
+  "workflowRerunRequested": false,
+  "productionReady": false
+}

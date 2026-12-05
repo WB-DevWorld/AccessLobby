@@ -1,0 +1,60 @@
+{
+  "contract": "accesslobby.round23-current-guard-static-independent-review.v1",
+  "approvedWithinStaticScope": true,
+  "readerSha256": "11ffafa3d93813eaca1b8ac6f3ab108aca66058876768f5d08d3ba5286d58a00",
+  "readerBytes": 29724,
+  "batchSha256": "5458eb7edfd8a6f730f72b82caaa69d4061f973074921a43467ddfd23350f9cd",
+  "batchBytes": 9517,
+  "qualifierSha256": "2d785b554c9ce6d3ffb1da817253a5ecfb1bd1ee9942a59e638f56b82ef0aff2",
+  "completeCurrentReaderAndBatchRead": true,
+  "finalInventoryCorrectionRechecked": true,
+  "findingCorrectedBeforeActualAcceptance": {
+    "finding": "standalone inventory checked optional applicationRuntimeFileChanges instead of actual required applicationRuntimeChanged, and was not explicitly joined to qualified phase inventory",
+    "corrected": true,
+    "correction": "required actual false fields without defaults, mandatory packet operator-inventory.json, semantic equality to selected verified phase inventory and exact qualifier operatorInventorySha256 join",
+    "actualFullPacketForgeryAcceptanceClaimed": false
+  },
+  "reviewedBindings": [
+    "fixed owner-attributed 22:40\u201322:48:53 return hash and old9-file d922/main18b source/blob/mode/hash custody without claiming private stage independence",
+    "owner arrival/ACK true, private receipt inbox/human false, derived monitor dedup key without receipt digest or independent expected-reference claim",
+    "consumer API source not reported, image identity model unknown, historical callback UNKNOWN, no authentication/runtime-security inference",
+    "actual provider zero requests and qualified curl preflight not run; manual curl text not promoted",
+    "fixed qualifier hash plus sourcePR132 and pinned batch fullhead/tree/diagnosticSHA joins, exact five-line program correction and unchanged eight inputs",
+    "head/main actual source/tree/parents and independently replayed five-job packets; no arbitrary verifier/proof substitution",
+    "required complete nine-file successor inventory tied to selected qualified phase packet",
+    "fixed1230 prior receipt imported once,533 Cursor interval once, UTC union and excluded inactive gaps, original rows retained",
+    "60 seven-field task definitions and states preserved, exact R22 continuation/QA bytes and historical ffef context preserved",
+    "prior workflow prefix byte-exact; new owned historical R22 checkout has narrow finally cleanup and no global prune"
+  ],
+  "batchScopeReviewed": {
+    "configurationOnlyBoundedListUsesExistingD922": true,
+    "configurationFolderIsSafeNonemptyBackupRowAppNamePlusSlash": true,
+    "listCliPositionalModeAndPythonBMatchActualParserAndImports": true,
+    "existingApprovedCredentialCustodyOrOwnedTemporary0600CopyOnly": true,
+    "noKeyMintingOrBucketRootOrPrefixWidening": true,
+    "providerSuccessorNotUsedBeforeBothHeadMainQualificationAndByteCheck": true,
+    "originalConfigNeverRewrittenOrSelfApproved": true,
+    "existing8fOwnedReadJourneysIndependentOfUpgradeAndBackup": true,
+    "genuineAuthenticationOwnedSessionEffectsAcknowledged": true,
+    "existingNative2674RecoverySeparateFrom2682PrivilegedMfaAndConsumedMonitorSend": true,
+    "completedReceiptConnectivityAndDesktopPassesNotRepeated": true,
+    "noCaptureDownloadRestoreOrWordpressChangeSelected": true
+  },
+  "noRemainingConcreteStaticBlockerFound": true,
+  "draftObserved": true,
+  "actualCompletePacketPositiveReplayed": false,
+  "incompleteDraftMutationsRun": false,
+  "old267ControlsReplayed": false,
+  "nativeOrSourceFixturesReplayed": false,
+  "sharedSourceOrCanonicalFilesEdited": false,
+  "hostCallsMade": false,
+  "mailSent": false,
+  "providerAction": false,
+  "productionReady": false,
+  "activeInterval": {
+    "start": "2026-12-04T23:21:55Z",
+    "end": "2026-12-04T23:27:45Z",
+    "seconds": 350,
+    "unattendedWaitsCharged": false
+  }
+}

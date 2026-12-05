@@ -1,0 +1,45 @@
+{
+  "contract": "accesslobby.round23-attempt-aware-qualifier-corrected-delta-review.v1",
+  "approvedWithinReviewedScope": true,
+  "reviewedReaderSha256": "749c1563ca72b06890baa166e13fc3c57fccbb054e89337cfff929808b86938b",
+  "reviewedPacketBuilderSha256": "3ed0dfdda129c656050cb102ae9cfa859359b2c9f895fe830b712ddf451db47d",
+  "priorUnapprovedReaderSha256": "3e79a067c61fbe9da80e5c82baed724c9497ea423da2c6643a496bdd72e5e241",
+  "priorFindingReceiptSha256": "ca0649eed8171877c401fa4793ed95afbbae2e39a5427d554d61d96932568147",
+  "originalFindingPreserved": true,
+  "concreteRetainedLogJoinGapClosed": true,
+  "embeddedSelectedHeadFiveReceiptsStrictlyValidated": true,
+  "retainedOriginalThreeRecordsExactlyJoinSelectedHeadRecords": true,
+  "headOuterReceiptsExactlyMatchEmbeddedRawBytes": true,
+  "freshMainReceiptsRemainIndependent": true,
+  "headSelectedCheckoutReceiptsSha256": "0b362c6a186fc0ba67519ab7e7edf0d195b1d741995ad03700800d1f516adc40",
+  "currentGuardMustBindEmbeddedHeadReceiptHashAcrossHeadAndMain": true,
+  "actualGenuineHeadPositiveMatchesSavedProof": true,
+  "actualHeadProofSha256": "7b7d1f697d94cbf56eaa480d6dd3bbbca6630473113c3f02b5febf49cc998961",
+  "independentControls": {
+    "path": "retry-independent-controls.json",
+    "sha256": "9880d464d5789a672c07b8ebb0673e75a585d75dc1ceed54ad2b5aed79fe272e",
+    "refusedCoupledHashCases": 2,
+    "restoredPositiveAndOwnedCleanupPassed": true
+  },
+  "originalFailurePreservedUnknownCauseBeforeCredentials": true,
+  "actualOneFailedJobRepeatExplicitlySeparatedFromThreeCarryForwards": true,
+  "observedAttempts": [
+    1,
+    2
+  ],
+  "thirdAttemptNotObserved": true,
+  "noFurtherRetrySelectedWordingCorrected": true,
+  "actualMainPacketReplayed": false,
+  "acceptedSourceOrNativeTestsReplayed": false,
+  "syntheticPacketAcceptanceClaimed": false,
+  "sourceCanonicalOrQualifierEdited": false,
+  "actualProviderRequests": 0,
+  "hostActions": 0,
+  "productionReady": false,
+  "activeInterval": {
+    "start": "2026-12-04T23:59:13Z",
+    "end": "2026-12-05T00:01:35Z",
+    "seconds": 142,
+    "unattendedWaitsCharged": false
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "contract": "accesslobby.round23-prejoin-reader-counterexample.v1",
+  "oldReaderSha256": "007df7848cab5627082e7dcf7aaf44c51e5169a756574ccf3fd99c201165317b",
+  "actualOriginalPacketPassed": true,
+  "coupledRetainedPairAndOriginalCheckoutHashChangedToSameValidValue": true,
+  "actualOuterSelectedHeadReceiptUnchanged": true,
+  "oldReaderIncorrectlyAcceptedCoupledMutation": true,
+  "sourceProgramOrCiChanged": false,
+  "privateArtifactsUsed": false,
+  "productionReady": false
+}

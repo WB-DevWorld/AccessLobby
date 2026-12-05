@@ -1,0 +1,26 @@
+tree 5eb91151911ede47553487b8b508107f199c665a
+parent 18b1d0ff636d5b37f3620642babf7f65248ccca7
+parent 5efa657787ce2fb858958a66293aa8489e9f7d43
+author WB DevWorld <109213646+wbdevworld@users.noreply.github.com> 1796428958 +0000
+committer GitHub <noreply@github.com> 1796428958 +0000
+gpgsig -----BEGIN PGP SIGNATURE-----
+ 
+ wsFcBAABCAAQBQJrE1SeCRC1aQ7uu5UhlAAA6b0QAJ4faWWcVuraGEgagoQy8Y8s
+ zwethcAuYbLX1826Nc1m2VD2l1EqBILPloDBuGDy81bRk3TFs0bQJv6G9QwCPzKr
+ yMfvGBM1w/ZFkgCp9BNDuOjA2ULuK+aF/s3peo6uijdm22BRoMlNuBWvCKf7Pahl
+ 8cFgt9IGS8dlhM/e3iOhnlm7MlSkZz53LX/d3oyPjKxGN6Iqj5W7vUe2S2QnDUiV
+ sitwISR8G4oQsQfsHxrnmC8cf+yA2Tq09ob6YqQMW/+3j0nfY9ws72kOD29vZa4Q
+ otdqHucVxaFsbylaj8puXw4sEkgUV2UeqoXhKHS/SCSp1gqMdupvIzpAE5DhT2OV
+ +/YmK26e7pRDmlpDhgCWcIVkmeRQHcFDFZ+lX4Uyy0tBP3NT+ZQ2lE01zQIXoi7o
+ G0jEOhFnuUFRywfgKyd8cq/eRJWmtS3Z5QnQnpGsNvcPcMVT8yzTsicH558z+k+K
+ oW8l2LcVsATiT5ga2BIy+Tnh/OnkYDVdBsYPMJMIq2W0GEb6uLcQqamAz58p0vIL
+ ir/QhkJ2ZfbD3YBjp7vmbvxiQacXn5XFbWYAfW71haHMNozN9UWrH/0UBZbOXrpS
+ /zL05rDHqcMpeyYlliY/BwladfaOIsHbmO3+FUrY+auma+GEQOJJsib+ecH4sU+u
+ axiJv9gxBpej7z6WHo71
+ =26vc
+ -----END PGP SIGNATURE-----
+ 
+
+Accept original provider selections with recorded snapshot versions (#132)
+
+Preserve approved original configuration and all snapshot joins. Qualified provider diagnostic source; installation and production remain unselected.

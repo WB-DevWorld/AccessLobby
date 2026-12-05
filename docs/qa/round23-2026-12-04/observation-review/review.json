@@ -1,0 +1,212 @@
+{
+  "contract": "accesslobby.round23-observation-semantics-review.v1",
+  "passedWithinSourceReviewScope": true,
+  "scope": "qualified_source_and_owner_forwarded_execution_report_semantics_only",
+  "toolSource": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+  "toolSourceTree": "3372eff6fd33beebc83d6ec75903ddf1e023bd59",
+  "actualMain": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+  "actualMainTree": "2eef6fd5928d4f2847bd7a3bfbf4fa8444a6a805",
+  "toolSourceIsAncestorOfMain": true,
+  "allNineDeclaredSourceMainBytesMatchInventory": true,
+  "executedStageBytesIndependentlyInspectedByThisReviewer": false,
+  "fileProof": [
+    {
+      "path": "infra/operations/diagnose_provider_anonymous.py",
+      "sourceAndMainMatch": true,
+      "mode": "100644",
+      "gitBlobSha1": "c8420312bf7f67d3d6b6ecbe2f1cae516d1c0654",
+      "bytes": 21524,
+      "sha256": "eb3c88c41a56b647d9a96908cfcefd0008e5ecb7cf4bccf8fa9deff0dada0ded"
+    },
+    {
+      "path": "infra/operations/inspect_native_postgres.py",
+      "sourceAndMainMatch": true,
+      "mode": "100644",
+      "gitBlobSha1": "cf47241857cbfade0663bd61945179714ce44a75",
+      "bytes": 22270,
+      "sha256": "a465178617131349c658dcf011df582931a2efdd3fc618b44c6faf50091a43c8"
+    },
+    {
+      "path": "infra/operations/inspect_monitor_receipt.py",
+      "sourceAndMainMatch": true,
+      "mode": "100644",
+      "gitBlobSha1": "277965b7637a4aabe34068638fba13f23a89eac3",
+      "bytes": 17906,
+      "sha256": "12360f65bde168ef90786fab70a44d2aeb3d1de095a7a4c7f4bf0ce1a42ada4e"
+    },
+    {
+      "path": "examples/reference-consumer/inspect-runtime.mjs",
+      "sourceAndMainMatch": true,
+      "mode": "100644",
+      "gitBlobSha1": "713e6c8a935b15834ccd4ad13ac7db58aeb2f751",
+      "bytes": 10984,
+      "sha256": "c4d277e45b71602629d1e1010ac3e992a13dc020308286402403846b7b792f22"
+    },
+    {
+      "path": "infra/operations/ops_core.py",
+      "sourceAndMainMatch": true,
+      "mode": "100644",
+      "gitBlobSha1": "7c28dd37f75d1dca000fb3452517262e00dfb3ae",
+      "bytes": 10081,
+      "sha256": "78fa232b818ad37b0ed9af5fd2a64cf39f4efe9ceddd0c27280346a357e371ad"
+    },
+    {
+      "path": "infra/operations/inspect_offhost.py",
+      "sourceAndMainMatch": true,
+      "mode": "100644",
+      "gitBlobSha1": "59239fba215f746c75fa83e4cbba6fdc6931d115",
+      "bytes": 25159,
+      "sha256": "84ab62850e459b3286ec9c98832444bb44e4478fe177cc56b2c95b168ea6484d"
+    },
+    {
+      "path": "infra/operations/s3_store.py",
+      "sourceAndMainMatch": true,
+      "mode": "100644",
+      "gitBlobSha1": "0ac2a839edb1a39380c29613b9327c4e1d0af0cf",
+      "bytes": 12761,
+      "sha256": "77788ebab8ff1b2f56da7f32a9f04ce1e53280aea3f6a185caf51c20856e95d7"
+    },
+    {
+      "path": "infra/operations/inspect_native_gzip.py",
+      "sourceAndMainMatch": true,
+      "mode": "100644",
+      "gitBlobSha1": "74ec9a5670a15a606e687460c9595e0e7ba9ee41",
+      "bytes": 8736,
+      "sha256": "0b13d2ab8f5724f793058aa00c08298c12e8caa66eee84fa0111aedb17d5191f"
+    },
+    {
+      "path": "infra/operations/monitor.py",
+      "sourceAndMainMatch": true,
+      "mode": "100644",
+      "gitBlobSha1": "bfa8dd6525e830f9f502ad3ebbdd3dbc91a924f7",
+      "bytes": 22130,
+      "sha256": "457b40f32e13b74f3caa7d5639b5a55a1feb3ab39d5501cdbec76d77a26163da"
+    }
+  ],
+  "additionalSourceProof": [
+    {
+      "source": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+      "path": "infra/scripts/request-fixture-recovery-email.mjs",
+      "mode": "100644",
+      "gitBlobSha1": "e5988c33099e94964aff3cad6b99ac73f849d702",
+      "bytes": 26374,
+      "sha256": "d02608e49b2881b59e47d90cfe98e9e68b12c3e11170d9863303eb52a7da48d5"
+    },
+    {
+      "source": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+      "path": "docs/runbooks/targeted-recovery-email.md",
+      "mode": "100644",
+      "gitBlobSha1": "f27cd37460e33096dc4b7cbdc1cfcea7dcc94c5b",
+      "bytes": 9395,
+      "sha256": "b9344f4ac86cc63ca8dba6d5959910870960732c7fa788b66e38d4915b7d4ee8"
+    },
+    {
+      "source": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+      "path": "apps/api/src/main.ts",
+      "mode": "100644",
+      "gitBlobSha1": "e2bb8588891a270d9d91cfb7229e29acabb00485",
+      "bytes": 36504,
+      "sha256": "f1de86c849e0104b764aaf62c6831203fcac9fc71bf019780e147b0f85a20f31"
+    },
+    {
+      "source": "8f63578deb485a9457522f2b8ff0d4b89bb2c588",
+      "path": "apps/api/src/main.ts",
+      "mode": "100644",
+      "gitBlobSha1": "6c3c4e581f1c9c4093b1daf7ec4cfe438acb7292",
+      "bytes": 25493,
+      "sha256": "9df0d6fc59d9f0916834ce0d6f3f00579d66302d08cb69d422468b19713ce89c"
+    },
+    {
+      "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
+      "path": "infra/scripts/request-fixture-recovery-email.mjs",
+      "mode": "100644",
+      "gitBlobSha1": "e5988c33099e94964aff3cad6b99ac73f849d702",
+      "bytes": 26374,
+      "sha256": "d02608e49b2881b59e47d90cfe98e9e68b12c3e11170d9863303eb52a7da48d5"
+    }
+  ],
+  "receiptSemantics": {
+    "qualifiedInspectorReportsDerivedMonitorDeduplicationFingerprint": true,
+    "originalMonitorAndInspectorUseSameHashRecipe": true,
+    "hash": "SHA-256",
+    "semanticInputs": [
+      "event.failures",
+      "event.task",
+      "config.environment",
+      "config.source",
+      "smtp.host",
+      "smtp.port",
+      "smtp.username",
+      "smtp.sender",
+      "smtp.recipient"
+    ],
+    "canonicalization": "json.dumps(..., sort_keys=True) defaults, then UTF-8 encode",
+    "excludedFromFingerprint": [
+      "receipt bytes",
+      "whole original event",
+      "whole original config",
+      "event.runId",
+      "event.completedAt"
+    ],
+    "receiptEventBindingSeparateExactCheck": true,
+    "receiptContentDigestEstablished": false,
+    "independentExpectedFingerprintBindingEstablished": false,
+    "expectedFingerprintArgumentUseReported": "NOT_REPORTED",
+    "privateReceiptInboxAndHumanFlagsRequiredFalseByQualifiedInspector": true,
+    "ownerObservedArrivalAndAcknowledgementRemainSeparateTrueEvidence": true,
+    "privateArtifactShouldBeEdited": false,
+    "resendAllowed": false,
+    "providerSmtpAcceptanceIndependentlyVerifiedByInspector": false,
+    "recommendedSchema": "Preserve existing owner/coordinator current-monitoring.v2 layer; add operator-reported receipt inspection as an explicit additional observation layer. Preserve historical Round22 reference flag."
+  },
+  "consumerSemantics": {
+    "fourSuccessfulMetadataReadsProveCurrentConnectivityAndRequiredResponseShapesOnly": true,
+    "sourceHealthValidatorRequiresSameFull40HexLiveAndReadyVersions": true,
+    "concreteApiVersionExportedInInspectionReport": false,
+    "freshApi8fOrCandidateMSourceEstablishedByReturn": false,
+    "iamEngineVersionObservedByInspection": false,
+    "authenticationExercised": false,
+    "runtimeSecurityQualified": false,
+    "historicalCallbackCause": "UNKNOWN",
+    "containerImageIdAndRegistryIndexComparisonEstablished": false,
+    "newConsumerImageOrDeploymentEstablished": false
+  },
+  "existing8fReadRoutes": [
+    "v1/account/sessions",
+    "v1/account/security-events",
+    "v1/contexts",
+    "v1/organizations/:organizationId",
+    "v1/admin/access",
+    "v1/admin/organizations/:organizationId",
+    "v1/admin/organizations/:organizationId/members",
+    "v1/admin/organizations/:organizationId/invitations",
+    "v1/admin/organizations/:organizationId/events",
+    "v1/applications/mine",
+    "v1/applications/:applicationId/grants"
+  ],
+  "successorOnlyReadRoutes": [
+    "v1/organizations/:organizationId/overview",
+    "v1/organizations/:organizationId/members",
+    "v1/organizations/:organizationId/invitations",
+    "v1/account/application-access"
+  ],
+  "newUpgradeOrTwoStoreBackupRequiredForExistingReadOnlyJourneys": false,
+  "genuineOwnedFirstPartyAuthenticationAndFreshApplicableBaselineRequired": true,
+  "targetedRecoveryHelperSupportsInstalled2674": true,
+  "privileged2682MfaHelperSelectedFor2674": false,
+  "nativeRecoveryRequiresFullSignedHumanMasterSessionFixtureContactAndJournal": true,
+  "nativeRecoveryAlreadyQualifiedByDirectMonitorDelivery": false,
+  "hostCallsMade": false,
+  "testsOrNativeFixturesReplayed": false,
+  "sourceOrCanonicalFilesEdited": false,
+  "mailSent": false,
+  "providerAction": false,
+  "installationSelected": false,
+  "productionReady": false,
+  "activeInterval": {
+    "start": "2026-12-04T22:56:10Z",
+    "end": "2026-12-04T23:01:36Z",
+    "seconds": 326,
+    "unattendedWaitsCharged": false
+  }
+}

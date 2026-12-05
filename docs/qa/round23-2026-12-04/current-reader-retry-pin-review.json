@@ -1,0 +1,30 @@
+{
+  "contract": "accesslobby.round23-current-retry-pin-review.v1",
+  "readerSha256": "a690778a4dfd86287a2564659c0c4724b222be7d60c5258a413f48acb88cede8",
+  "syntaxPassed": true,
+  "approvedQualifierSha256": "749c1563ca72b06890baa166e13fc3c57fccbb054e89337cfff929808b86938b",
+  "batchSha256": "5458eb7edfd8a6f730f72b82caaa69d4061f973074921a43467ddfd23350f9cd",
+  "actualRequestSha256": "fc7ba9a0cbea9de36c40ba804b0a347997bdeafe49e12a59bb180103a8a7e6c5",
+  "requestAndEligibilityArtifactHashesPinned": true,
+  "originalFailureHistoricalNoRetryAtCapturePreserved": true,
+  "headAttemptsRequired": [
+    1,
+    2
+  ],
+  "headNewExecutionRequired": 1,
+  "headOriginalSuccessExecutionsRequired": 3,
+  "repeatedConsoleJobIdRequired": 145444109178,
+  "selectedHeadCheckoutReceiptHashPinned": "0b362c6a186fc0ba67519ab7e7edf0d195b1d741995ad03700800d1f516adc40",
+  "headMainResultAndEmbeddedReceiptHashEqualityRequired": true,
+  "freshMainJobsComparedToOldHeadJobIds": false,
+  "nestedRequestExactlyJoinedToActualStandaloneRequest": true,
+  "fullCurrentPositiveRun": false,
+  "acceptedSourceJobsOrNativeFixturesReplayed": false,
+  "sourceRuntimeOrPacketChanged": false,
+  "activeInterval": {
+    "start": "2026-12-05T00:04:35Z",
+    "end": "2026-12-05T00:07:07Z",
+    "seconds": 152,
+    "unattendedWaitingCharged": false
+  }
+}

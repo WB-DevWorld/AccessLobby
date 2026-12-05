@@ -1,0 +1,54 @@
+{
+  "contract": "accesslobby.round23-provider-source-qualifier-static-review.v1",
+  "approvedWithinStaticScope": true,
+  "reviewedFiles": {
+    "verify_source.py": {
+      "sha256": "2d785b554c9ce6d3ffb1da817253a5ecfb1bd1ee9942a59e638f56b82ef0aff2",
+      "bytes": 21136
+    },
+    "build_provider_log_receipt.py": {
+      "sha256": "296cadf499421871f115731ba29fdaa98f7914f4cc6f9c6222f2b351631ea80d",
+      "bytes": 4189
+    },
+    "make_packet.py": {
+      "sha256": "b2cf5bc8d13baded2c8972e6de223989b6c946bc561246414124caa61cfa77ca",
+      "bytes": 4725
+    }
+  },
+  "reviewerDidNotAuthorQualificationReader": true,
+  "sourceBase": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+  "sourceHeadAbbreviationReportedByCoordinator": "5efa",
+  "sourceTreeAbbreviationReportedByCoordinator": "5eb",
+  "reviewedJoins": [
+    "raw_synthetic_commit_git_object_identity_tree_parent_and_complete_head_lineage",
+    "raw_actual_main_commit_and_equal_tree_two_parent_merge",
+    "restricted_provider_program_test_docs_scope_and_unchanged_all_application_control_inputs",
+    "exact_three_replacements_in_five_line_provider_transform",
+    "original_nineteen_provider_names_plus_three_new_names_and_source_operations209_to212",
+    "actual_private_operator_workflow_paths_do_not_match_changed_paths_no_six_job_claim",
+    "full_nine_file_inventory_with_other_eight_exact_qualified_source_bytes_modes_blobs_lengths_sha256",
+    "committed_owned_before_after_and_three_exact_original_logs",
+    "committed_independent_review_and_two_focused_controls_and_exact_original_control_log",
+    "source_filtered_run_query_and_exact_five_complete_first_party_jobs",
+    "per_job_checkout_name_run_and_exact_verify_log_hash_and_byte_count_join",
+    "single_operations_step_boundaries_212_actual_success_summary_22_provider_method_outcomes_including_three_new_methods",
+    "all_host_installation_native_images_privacy_capture_and_production_boundaries_false",
+    "packet_manifest_avoids_self_hash_and_copylist_binds_saved_reader_and_actual_proof"
+  ],
+  "concreteBlockingOmissionFound": false,
+  "actualSourcePacketPositiveReplayed": false,
+  "incompletePacketMutationPerformed": false,
+  "syntheticAcceptanceClaimed": false,
+  "oldAcceptedNativeOrSourceTestsReplayed": false,
+  "qualifierOrCanonicalEdits": false,
+  "actualProviderRequests": 0,
+  "hostActions": 0,
+  "productionReady": false,
+  "scopeLimit": "Static reader/builder/packet review only; actual complete API/job/log packet must still be independently collected and replayed by coordinator. Log outcome receipts derive from the complete original verify-job log through the reviewed bounded step extractor.",
+  "activeInterval": {
+    "start": "2026-12-04T23:17:11Z",
+    "end": "2026-12-04T23:20:05Z",
+    "seconds": 174,
+    "unattendedWaitsCharged": false
+  }
+}

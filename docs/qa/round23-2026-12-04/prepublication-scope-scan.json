@@ -1,0 +1,36 @@
+{
+  "contract": "accesslobby.round23-prepublication-scope-scan.v1",
+  "passed": true,
+  "changedFiles": 146,
+  "runtimeChanged": false,
+  "originalWorkflowPrefixBytes": 76740,
+  "originalWorkflowPrefixSha256": "f5a7bcaf4ee1f416e00507bf4aa7f5cb27c5a254b6be5e942bdf14d587dcec74",
+  "findings": [],
+  "archives": [
+    {
+      "path": "docs/qa/round23-2026-12-04/first-head-failure/archives/private-console.zip",
+      "sha256": "dab71a5e1c6b9785da16c30cbdb1081526a856dc06f28ff7ea36aff530ff25c7",
+      "members": [
+        "report.json"
+      ],
+      "crcVerified": true
+    },
+    {
+      "path": "docs/qa/round23-2026-12-04/head/first-head-failure/archives/private-console.zip",
+      "sha256": "dab71a5e1c6b9785da16c30cbdb1081526a856dc06f28ff7ea36aff530ff25c7",
+      "members": [
+        "report.json"
+      ],
+      "crcVerified": true
+    },
+    {
+      "path": "docs/qa/round23-2026-12-04/main/first-head-failure/archives/private-console.zip",
+      "sha256": "dab71a5e1c6b9785da16c30cbdb1081526a856dc06f28ff7ea36aff530ff25c7",
+      "members": [
+        "report.json"
+      ],
+      "crcVerified": true
+    }
+  ],
+  "privateHostOutputsInspected": false
+}

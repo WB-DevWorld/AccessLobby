@@ -1,0 +1,78 @@
+{
+  "contract": "accesslobby.round23-first-head-failure.v1",
+  "source": "5efa657787ce2fb858958a66293aa8489e9f7d43",
+  "tree": "5eb91151911ede47553487b8b508107f199c665a",
+  "base": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+  "syntheticCommit": "edac84cb9c9b07416b8ce1d580c8da6168e11564",
+  "runId": 47444585298,
+  "jobId": 145430671074,
+  "failedStep": "Verify private IAM console with trusted TLS and real admin login",
+  "artifactId": 15899249184,
+  "artifactArchiveSha256": "dab71a5e1c6b9785da16c30cbdb1081526a856dc06f28ff7ea36aff530ff25c7",
+  "originalReportSha256": "e570747b3b6de1cb14b4b9ee7d6e408f631b07f262b7fc99480a9f1e5b7c1835",
+  "originalCheckoutSourceVerified": true,
+  "failurePhase": "trusted_browser_console_navigation",
+  "observedBrowserNetworkCodes": [
+    "ERR_NETWORK_CHANGED"
+  ],
+  "underlyingFailureCauseEstablished": false,
+  "credentialsFilled": false,
+  "masterAuthenticationObserved": false,
+  "browserNavigationReturned": false,
+  "acceptedConnectTunnels": 1,
+  "upstreamConnected": 1,
+  "firstTunnelCloseClient": 1,
+  "allFixtureServicesRunningAndNoOomReported": true,
+  "privateTrustedTlsProbeStatuses": [
+    200,
+    200
+  ],
+  "ownedCleanupPassed": true,
+  "sourceHeadQualified": false,
+  "unchangedWorkflowRetrySelected": false,
+  "stagingAccepted": false,
+  "hostInstallationAccepted": false,
+  "productionReady": false,
+  "files": {
+    "archives/private-console.zip": {
+      "bytes": 1817,
+      "sha256": "dab71a5e1c6b9785da16c30cbdb1081526a856dc06f28ff7ea36aff530ff25c7"
+    },
+    "ci-jobs-observed-232322.json": {
+      "bytes": 27355,
+      "sha256": "68e862f14a3c19cf6f4282a01b802f2b9f3bace948f766435d8f39a087f18f19"
+    },
+    "failed-artifact-metadata.json": {
+      "bytes": 929,
+      "sha256": "2fc499d27254008253d28749c66faaabc787099237b4b28f12673200d24ceb3d"
+    },
+    "failed-job-log-receipt.json": {
+      "bytes": 695,
+      "sha256": "3c083e6fca0ec96f862952ee2360d72691c7de72b8febfe3c563f2961dabfc79"
+    },
+    "originals/private-console-report.json": {
+      "bytes": 8413,
+      "sha256": "e570747b3b6de1cb14b4b9ee7d6e408f631b07f262b7fc99480a9f1e5b7c1835"
+    },
+    "pr-commit-object.txt": {
+      "bytes": 1200,
+      "sha256": "a08b0752b51b6ae0b2ac78a1a5a54d34c14e9e99b168a207b9033a9800bb2142"
+    },
+    "pr-metadata.json": {
+      "bytes": 2974,
+      "sha256": "f643bf60aa47093d18287ce5970ff2d45acca7e7407c0349ff61c390656684c0"
+    },
+    "runs-observed-232322.json": {
+      "bytes": 801,
+      "sha256": "4ad6b82408b3fb77a80eda86a8a072d6fdff8cdabd76c638526d19f9e34e6719"
+    },
+    "source-binding.json": {
+      "bytes": 823,
+      "sha256": "14f8e954105fba3275a5be6bc59028c8e00d1c785fe60c28fa227cc16423a7cd"
+    },
+    "theme-jobs-observed-232322.json": {
+      "bytes": 3921,
+      "sha256": "9dff97053aa2113621673bf2a4fc3ca986dd03184a89628db64144b1d3a4a890"
+    }
+  }
+}

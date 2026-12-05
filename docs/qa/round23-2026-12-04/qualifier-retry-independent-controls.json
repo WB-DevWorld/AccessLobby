@@ -1,0 +1,29 @@
+{
+  "contract": "accesslobby.round23-independent-retry-join-controls.v1",
+  "readerSha256": "749c1563ca72b06890baa166e13fc3c57fccbb054e89337cfff929808b86938b",
+  "actualGenuineHeadPositiveExactlyMatchesSavedProof": true,
+  "actualProofSha256": "7b7d1f697d94cbf56eaa480d6dd3bbbca6630473113c3f02b5febf49cc998961",
+  "actualHeadSelectedCheckoutReceiptsSha256": "0b362c6a186fc0ba67519ab7e7edf0d195b1d741995ad03700800d1f516adc40",
+  "cases": [
+    {
+      "name": "pair_and_original_hash_change",
+      "coupledFieldsRemainSyntacticallyValid": true,
+      "actualOuterHeadCheckoutUnchanged": true,
+      "refused": true,
+      "reason": "retained original checkout equals selected actual head checkout"
+    },
+    {
+      "name": "pair_original_and_embedded_hash_change",
+      "coupledFieldsRemainSyntacticallyValid": true,
+      "actualOuterHeadCheckoutUnchanged": true,
+      "refused": true,
+      "reason": "embedded selected head checkouts equal actual outer head checkout bytes"
+    }
+  ],
+  "restoredOwnedPacketMatchesActualPositive": true,
+  "ownedDirectoryRemoved": true,
+  "sharedHeadPacketChanged": false,
+  "sourceTestsOrNativeFixturesReplayed": false,
+  "actualProviderRequests": 0,
+  "productionReady": false
+}

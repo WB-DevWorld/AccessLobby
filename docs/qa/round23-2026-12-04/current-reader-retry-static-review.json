@@ -1,0 +1,53 @@
+{
+  "contract": "accesslobby.round23-current-guard-retry-delta-static-independent-review.v1",
+  "approvedWithinStaticDeltaScope": true,
+  "priorApprovedReaderSha256": "11ffafa3d93813eaca1b8ac6f3ab108aca66058876768f5d08d3ba5286d58a00",
+  "readerSha256": "a690778a4dfd86287a2564659c0c4724b222be7d60c5258a413f48acb88cede8",
+  "readerBytes": 41993,
+  "qualifierSha256": "749c1563ca72b06890baa166e13fc3c57fccbb054e89337cfff929808b86938b",
+  "batchSha256": "5458eb7edfd8a6f730f72b82caaa69d4061f973074921a43467ddfd23350f9cd",
+  "batchBytes": 9517,
+  "syntaxCheckedWithoutExecution": true,
+  "reviewedDelta": [
+    "source-bound original first-head failure helper fixes f4 record and all10 referenced originals plus DAB71 ZIP/member/API/job/log/raw synthetic commit/source bindings",
+    "original ERR_NETWORK_CHANGED category, credentials/master-auth/navigation false, trusted nonroot/root200 probes, proxy counts and cleanup retained without claiming underlying cause",
+    "original capture unchangedWorkflowRetrySelected=false remains dated history, distinct from exact fc7b request accepted2026-12-04T23:39:54Z",
+    "exact89a5 pre-request eligibility snapshot has only one failed eligible console and three completed successes",
+    "749c qualifier pin replays actual retained three first-attempt CI executions plus one new second-attempt console, with original theme retained; no third attempt",
+    "strict integer attempts[1,2], one new console job145444109178 and three carried successful executions required in both phase results",
+    "same pinned0b362 selected HEAD checkout receipt bytes retained in both HEAD and MAIN packets, each nested request byte-equal to actual standalone fc7b request",
+    "fresh MAIN actual checkouts remain separately verified by pinned qualifier rather than equated to retained HEAD job IDs",
+    "prior operator observation, nine old executed tools versus separately qualified provider successor, exact inventory join and source/batch pins preserved",
+    "owner/private receipt distinction, unreported API source/image-kind limits, zero actual provider requests, sixty definitions/states and once-only clock imports remain unchanged"
+  ],
+  "originalFirstFailureRecordSha256": "f4c50c96f7be9a53c7ef6d15a9755bb6c5b0f260efb3014fa7baec8496f6de7f",
+  "originalArchiveSha256": "dab71a5e1c6b9785da16c30cbdb1081526a856dc06f28ff7ea36aff530ff25c7",
+  "actualRerunRequestSha256": "fc7ba9a0cbea9de36c40ba804b0a347997bdeafe49e12a59bb180103a8a7e6c5",
+  "eligibilitySha256": "89a5dec17e6c50388e06e1b556bc8722940a329a2fbacf0469512108ab25e8e5",
+  "selectedHeadReceiptSha256": "0b362c6a186fc0ba67519ab7e7edf0d195b1d741995ad03700800d1f516adc40",
+  "observedHeadCiAttemptsRequired": [
+    1,
+    2
+  ],
+  "newSecondAttemptExecutionsRequired": 1,
+  "originalSuccessesCarriedForwardRequired": 3,
+  "historicalCaptureNoRetryAtThatTimePreserved": true,
+  "laterActualRequestAcknowledgementSeparatelyRequired": true,
+  "originalUnderlyingCauseClaimedEstablished": false,
+  "remainingConcreteStaticBlockerFound": false,
+  "actualMainQualificationObservedByThisReview": false,
+  "completeCurrentPositiveReplayed": false,
+  "syntheticAcceptanceClaimed": false,
+  "draftOrIncompletePacketMutationsRun": false,
+  "old267OrNativeFixturesReplayed": false,
+  "sharedSourceOrCanonicalFilesEdited": false,
+  "hostOrProviderCallsMade": false,
+  "mailSent": false,
+  "productionReady": false,
+  "activeInterval": {
+    "start": "2026-12-05T00:11:38Z",
+    "end": "2026-12-05T00:14:36Z",
+    "seconds": 178,
+    "unattendedWaitsCharged": false
+  }
+}

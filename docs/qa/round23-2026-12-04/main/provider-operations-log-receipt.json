@@ -1,0 +1,110 @@
+{
+  "contract": "accesslobby.round23-provider-operations-log-receipt.v1",
+  "source": "bbf8dee9de351ad4448253a9fdb7859aa8dd5151",
+  "actualSource": "bbf8dee9de351ad4448253a9fdb7859aa8dd5151",
+  "jobId": 145453922635,
+  "scope": "affected_provider_methods_within_one_actual_operations_discovery_step",
+  "decodedLogBytes": 1548495,
+  "decodedLogSha256": "abec3a0d1b2f5ce28bcc0bb5080995b08fb97808a5da20ce928bbe76f8dcc8f1",
+  "providerScriptSha256": "b38c7875630b1a96e81ef1caba4f56ff2462a079c0afb5e4f8cd4d7c5af2071b",
+  "providerTestSha256": "92fdd6d8a4b24147097f3385d287ef833632d5174ffe175f265cdb20a7288a46",
+  "originalStepStartLine": "2026-12-05T00:03:17.1510652Z ##[group]Run python3 -m unittest discover -s infra/operations -p 'test_*.py' -v",
+  "originalNextStepStartLine": "2026-12-05T00:03:33.5160901Z ##[group]Run systemd-analyze verify infra/operations/*.service infra/operations/*.timer",
+  "operationsOriginalSummaryLine": "2026-12-05T00:03:33.4728955Z Ran 212 tests in 16.138s",
+  "operationsOriginalOkLine": "2026-12-05T00:03:33.4729213Z OK",
+  "providerOriginalObservations": [
+    {
+      "method": "test_prepare_default_reads_existing_metadata_but_never_contacts_storage_or_opens_credentials",
+      "originalOutcomeLines": "2026-12-05T00:03:20.6811646Z test_prepare_default_reads_existing_metadata_but_never_contacts_storage_or_opens_credentials (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_prepare_default_reads_existing_metadata_but_never_contacts_storage_or_opens_credentials) ... ok"
+    },
+    {
+      "method": "test_preserved_unversioned_selection_uses_recorded_version_for_zero_request_prepare",
+      "originalOutcomeLines": "2026-12-05T00:03:20.7975837Z test_preserved_unversioned_selection_uses_recorded_version_for_zero_request_prepare (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_preserved_unversioned_selection_uses_recorded_version_for_zero_request_prepare) ... ok"
+    },
+    {
+      "method": "test_preserved_unversioned_selection_current_key_400_keeps_original_inputs_and_refusal",
+      "originalOutcomeLines": "2026-12-05T00:03:20.7889732Z test_preserved_unversioned_selection_current_key_400_keeps_original_inputs_and_refusal (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_preserved_unversioned_selection_current_key_400_keeps_original_inputs_and_refusal) ... ok"
+    },
+    {
+      "method": "test_missing_or_conflicting_recorded_version_refuses_before_native_client",
+      "originalOutcomeLines": "2026-12-05T00:03:20.6723393Z test_missing_or_conflicting_recorded_version_refuses_before_native_client (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_missing_or_conflicting_recorded_version_refuses_before_native_client) ... ok"
+    },
+    {
+      "method": "test_real_tls_get_current_keys_stops_after_headers_without_waiting_for_advertised_body",
+      "originalOutcomeLines": "2026-12-05T00:03:20.9051839Z test_real_tls_get_current_keys_stops_after_headers_without_waiting_for_advertised_body (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_real_tls_get_current_keys_stops_after_headers_without_waiting_for_advertised_body) ... ok"
+    },
+    {
+      "method": "test_success_denial_and_unknown_statuses_never_accept_privacy_or_restore",
+      "originalOutcomeLines": "2026-12-05T00:03:21.6582782Z test_success_denial_and_unknown_statuses_never_accept_privacy_or_restore (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_success_denial_and_unknown_statuses_never_accept_privacy_or_restore) ... ok"
+    },
+    {
+      "method": "test_redirect_is_observed_once_per_role_and_never_followed",
+      "originalOutcomeLines": "2026-12-05T00:03:21.0112068Z test_redirect_is_observed_once_per_role_and_never_followed (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_redirect_is_observed_once_per_role_and_never_followed) ... ok"
+    },
+    {
+      "method": "test_env_proxy_curlrc_auth_cookie_and_trust_overrides_are_not_inherited",
+      "originalOutcomeLines": "2026-12-05T00:03:20.6467070Z test_env_proxy_curlrc_auth_cookie_and_trust_overrides_are_not_inherited (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_env_proxy_curlrc_auth_cookie_and_trust_overrides_are_not_inherited) ... ok"
+    },
+    {
+      "method": "test_actual_body_bytes_are_never_returned_or_counted_as_download",
+      "originalOutcomeLines": "2026-12-05T00:03:17.9932936Z test_actual_body_bytes_are_never_returned_or_counted_as_download (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_actual_body_bytes_are_never_returned_or_counted_as_download) ... ok"
+    },
+    {
+      "method": "test_untrusted_tls_fails_before_an_http_request_without_raw_error_or_retry",
+      "originalOutcomeLines": "2026-12-05T00:03:22.7915391Z test_untrusted_tls_fails_before_an_http_request_without_raw_error_or_retry (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_untrusted_tls_fails_before_an_http_request_without_raw_error_or_retry) ... ----------------------------------------\n2026-12-05T00:03:22.8061819Z ok"
+    },
+    {
+      "method": "test_duplicate_ambiguous_and_unbounded_headers_are_refused_categorically",
+      "originalOutcomeLines": "2026-12-05T00:03:20.5267099Z test_duplicate_ambiguous_and_unbounded_headers_are_refused_categorically (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_duplicate_ambiguous_and_unbounded_headers_are_refused_categorically) ... ok"
+    },
+    {
+      "method": "test_unstructured_private_correlation_value_is_not_exported",
+      "originalOutcomeLines": "2026-12-05T00:03:22.7723442Z test_unstructured_private_correlation_value_is_not_exported (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_unstructured_private_correlation_value_is_not_exported) ... ok"
+    },
+    {
+      "method": "test_mismatched_current_listing_snapshot_key_or_role_is_refused_before_any_client_call",
+      "originalOutcomeLines": "2026-12-05T00:03:20.6610148Z test_mismatched_current_listing_snapshot_key_or_role_is_refused_before_any_client_call (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_mismatched_current_listing_snapshot_key_or_role_is_refused_before_any_client_call) ... ok"
+    },
+    {
+      "method": "test_missing_native_client_and_unqualified_version_are_preflight_refusals",
+      "originalOutcomeLines": "2026-12-05T00:03:20.6638712Z test_missing_native_client_and_unqualified_version_are_preflight_refusals (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_missing_native_client_and_unqualified_version_are_preflight_refusals) ... ok"
+    },
+    {
+      "method": "test_actual_native_request_timeout_is_bounded_without_a_retry",
+      "originalOutcomeLines": "2026-12-05T00:03:20.1022845Z test_actual_native_request_timeout_is_bounded_without_a_retry (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_actual_native_request_timeout_is_bounded_without_a_retry) ... ok"
+    },
+    {
+      "method": "test_total_deadline_preserves_first_attempt_and_stops_second_role",
+      "originalOutcomeLines": "2026-12-05T00:03:22.6625500Z test_total_deadline_preserves_first_attempt_and_stops_second_role (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_total_deadline_preserves_first_attempt_and_stops_second_role) ... ok"
+    },
+    {
+      "method": "test_endpoint_and_private_input_guards_refuse_before_native_client",
+      "originalOutcomeLines": "2026-12-05T00:03:20.5395106Z test_endpoint_and_private_input_guards_refuse_before_native_client (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_endpoint_and_private_input_guards_refuse_before_native_client) ... ok"
+    },
+    {
+      "method": "test_encoded_authority_and_empty_userinfo_are_not_canonical_endpoints",
+      "originalOutcomeLines": "2026-12-05T00:03:20.5275272Z test_encoded_authority_and_empty_userinfo_are_not_canonical_endpoints (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_encoded_authority_and_empty_userinfo_are_not_canonical_endpoints) ... ok"
+    },
+    {
+      "method": "test_probe_requires_external_approved_config_anchor_and_rejects_mutation_before_requests",
+      "originalOutcomeLines": "2026-12-05T00:03:20.7992776Z test_probe_requires_external_approved_config_anchor_and_rejects_mutation_before_requests (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_probe_requires_external_approved_config_anchor_and_rejects_mutation_before_requests) ... ok"
+    },
+    {
+      "method": "test_selector_construction_failure_kills_and_reaps_actual_owned_child",
+      "originalOutcomeLines": "2026-12-05T00:03:21.0128246Z test_selector_construction_failure_kills_and_reaps_actual_owned_child (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_selector_construction_failure_kills_and_reaps_actual_owned_child) ... ok"
+    },
+    {
+      "method": "test_selector_registration_failure_kills_and_reaps_actual_owned_child",
+      "originalOutcomeLines": "2026-12-05T00:03:21.0147419Z test_selector_registration_failure_kills_and_reaps_actual_owned_child (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_selector_registration_failure_kills_and_reaps_actual_owned_child) ... ok"
+    },
+    {
+      "method": "test_actual_cli_defaults_to_prepare_and_errors_are_categorical",
+      "originalOutcomeLines": "2026-12-05T00:03:18.0767266Z test_actual_cli_defaults_to_prepare_and_errors_are_categorical (test_diagnose_provider_anonymous.IndependentProviderDiagnosticTests.test_actual_cli_defaults_to_prepare_and_errors_are_categorical) ... ok"
+    }
+  ],
+  "providerOpsTestsPassed": 212,
+  "providerDiagnosticGroupsPassed": 22,
+  "newProviderGroupsPassed": 3,
+  "hostToolExecutionObserved": false,
+  "productionReady": false
+}

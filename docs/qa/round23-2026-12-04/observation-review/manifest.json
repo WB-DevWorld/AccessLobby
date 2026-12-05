@@ -1,0 +1,30 @@
+{
+  "contract": "accesslobby.round23-observation-review-packet.v1",
+  "files": {
+    "review.json": {
+      "bytes": 8423,
+      "sha256": "a1dd34650eb050f4b14b4b9a62e52b7a232f1ef311729ecc59ef464c9eed9193"
+    },
+    "operator-return-proposal.json": {
+      "bytes": 3531,
+      "sha256": "8db5092b2451e0e7e315c3cb0062f00e72e8b109351c6706ceb4856cd8b210ae"
+    },
+    "findings.md": {
+      "bytes": 3058,
+      "sha256": "a1fef7c092f20d48dc10152ad5229d167359662d499b757fa67d33ee0d79ae31"
+    },
+    "next-owned-client-steps.md": {
+      "bytes": 3568,
+      "sha256": "8b29aa6d28fac07a5cd96661f1d00ebfc9fc3a05da7a4f8f7d7c11315aa354af"
+    }
+  },
+  "activeInterval": {
+    "start": "2026-12-04T22:56:10Z",
+    "end": "2026-12-04T23:01:36Z",
+    "seconds": 326,
+    "unattendedWaitsCharged": false
+  },
+  "sourceOrCanonicalEdited": false,
+  "testsRun": false,
+  "hostCallsMade": false
+}

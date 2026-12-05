@@ -1,0 +1,18 @@
+{
+  "contract": "accesslobby.round23-independent-head-replay.v1",
+  "passed": true,
+  "source": "5efa657787ce2fb858958a66293aa8489e9f7d43",
+  "tree": "5eb91151911ede47553487b8b508107f199c665a",
+  "readerSha256": "749c1563ca72b06890baa166e13fc3c57fccbb054e89337cfff929808b86938b",
+  "proofSha256": "7b7d1f697d94cbf56eaa480d6dd3bbbca6630473113c3f02b5febf49cc998961",
+  "applicableJobsPassed": 5,
+  "providerOpsTestsPassed": 212,
+  "providerDiagnosticGroupsPassed": 22,
+  "operatorInventoryFilesVerified": 9,
+  "headFailedJobRepeatObservedExactlyOnce": true,
+  "headSelectedCheckoutReceiptsSha256": "0b362c6a186fc0ba67519ab7e7edf0d195b1d741995ad03700800d1f516adc40",
+  "firstHeadFailureUnderlyingCauseEstablished": false,
+  "applicationRuntimeChanged": false,
+  "hostToolExecutionObserved": false,
+  "productionReady": false
+}

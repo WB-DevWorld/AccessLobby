@@ -1,0 +1,774 @@
+{
+  "contract": "accesslobby.round23-clock-import-proof.v1",
+  "baselineEvidence": "ffef16567e278d5d11896d9fce071c0a00104ca5",
+  "baselineActiveSeconds": 134383,
+  "priorDeliveryReceipt": {
+    "contract": "accesslobby.round22-final-delivery-clock-receipt.v1",
+    "canonicalEvidenceMerge": "ffef16567e278d5d11896d9fce071c0a00104ca5",
+    "canonicalEvidenceHead": "c954e28a2d1d435136d11f68169ebefe8f55cdcf",
+    "canonicalEvidenceTree": "702bbcc6386d61e94e81669db13e7d86266f33cd",
+    "sourceMain": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+    "sourceHead": "204f84e38ba637f6d16d0c2d76fb068413ac207a",
+    "sourceTree": "2eef6fd5928d4f2847bd7a3bfbf4fa8444a6a805",
+    "canonicalCheckpoint": {
+      "asOf": "2026-12-04T21:59:06Z",
+      "activeSeconds": 134383,
+      "remainingSeconds": 124817
+    },
+    "rows": [
+      {
+        "interval_id": "/root/round22-final-delivery-20261204-01",
+        "worker": "/root/round22-final-delivery",
+        "start": "2026-12-04T21:59:06Z",
+        "provenance": "Post-checkpoint independent current-guard validation, exact Git publication, dedicated head/merge gates and issue/delivery governance. Measured separately for next once-only import; unattended CI waits excluded.",
+        "end": "2026-12-04T22:19:36Z",
+        "last_observed_at": "2026-12-04T22:19:36Z",
+        "state": "paused",
+        "session": "AL-PROD-20261128-01",
+        "task_ids": [
+          "R6.02",
+          "R6.03",
+          "R6.09"
+        ]
+      },
+      {
+        "interval_id": "/root/round22-final-current-review-20261204",
+        "worker": "/root/round22_final_review",
+        "session": "AL-PROD-20261128-01",
+        "task_ids": [
+          "R6.02",
+          "R6.03",
+          "R6.09"
+        ],
+        "start": "2026-12-04T21:59:52Z",
+        "end": "2026-12-04T22:02:26Z",
+        "last_observed_at": "2026-12-04T22:02:26Z",
+        "state": "paused",
+        "observedSeconds": 154,
+        "provenance": "Independent genuine positive and three coherent current-reader refusals, exact owned worktree cleanup; no old267/native replay or shared edits."
+      },
+      {
+        "interval_id": "/root/round22-final-issue-governance-20261204",
+        "worker": "/root/round22_final_issues",
+        "session": "AL-PROD-20261128-01",
+        "task_ids": [
+          "R6.03",
+          "R6.09",
+          "R6.10"
+        ],
+        "start": "2026-12-04T22:12:47Z",
+        "end": "2026-12-04T22:15:03Z",
+        "last_observed_at": "2026-12-04T22:15:03Z",
+        "state": "paused",
+        "observedSeconds": 136,
+        "provenance": "Finite all-seven fresh reads and body-only source/artifact/evidence checkpoint updates after explicit actual merged dedicated-gate PASS; sequential re-read/write/returned-body verification. No source/test/host/mail action, no unattended wait."
+      }
+    ],
+    "activeSeconds": 1230,
+    "sharedIncrementSeconds": 1230,
+    "parallelReviewAndIssueWorkCountedOnce": true,
+    "canonicalImported": false,
+    "nextImportOnce": true,
+    "projectedAfterImport": {
+      "as_of": "2026-12-04T22:19:36Z",
+      "project_active_seconds": 135613,
+      "remaining_seconds": 123587,
+      "allowance_exceeded": false
+    },
+    "sourcePr": 130,
+    "evidencePr": 131,
+    "sourceHeadAndActualMainJobsPassedEach": 5,
+    "sourceUiBrowserGroupsPassedEach": 15,
+    "newRuntimeFixes": 1,
+    "newStandaloneTools": 0,
+    "qualifiedWebReference": "ghcr.io/wb-devworld/accesslobby-web@sha256:830e79e43439be7c5dedc883faf956bbabcb287475e709e77bc05659fb6036c7",
+    "webFindings": {
+      "HIGH": 0,
+      "CRITICAL": 0,
+      "unknownVersion": 0,
+      "MEDIUM": 1
+    },
+    "originalPublicationContextArchivesVerified": 4,
+    "dedicatedHeadRun": 47435528609,
+    "dedicatedHeadJob": 145399592140,
+    "dedicatedActualMergeRun": 47435929684,
+    "dedicatedActualMergeJob": 145400944220,
+    "originalRefusalControls": 267,
+    "originalTaskDefinitions": 60,
+    "allSevenIssuesReviewedAndUpdatedAfterBothMerges": true,
+    "ownerInboxArrivalAndReceiptAcknowledgementObserved": true,
+    "smtpAcceptedOnceAt": "2026-12-04T09:56:00Z",
+    "monitorResendAllowed": false,
+    "fullInstalledMonitoringAccepted": false,
+    "coordinatorHostChanged": false,
+    "coordinatorSmtpSubmitted": false,
+    "actualProviderPrivacyAccepted": false,
+    "actualExistingEnvironmentRestoreAccepted": false,
+    "physicalDeviceAccepted": false,
+    "installationSelected": false,
+    "productionReady": false,
+    "frozenSnapshotCi": {
+      "contract": "accesslobby.round22-frozen-snapshot-ci-observation.v1",
+      "source": "c954e28a2d1d435136d11f68169ebefe8f55cdcf",
+      "snapshotRuntimeSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
+      "runs": [
+        {
+          "runId": 47435528539,
+          "jobs": [
+            {
+              "id": 145399594403,
+              "name": "private-iam-console",
+              "status": "in_progress",
+              "conclusion": null,
+              "failedSteps": []
+            },
+            {
+              "id": 145399594695,
+              "name": "verify",
+              "status": "in_progress",
+              "conclusion": null,
+              "failedSteps": []
+            },
+            {
+              "id": 145399594720,
+              "name": "iam-smoke",
+              "status": "in_progress",
+              "conclusion": null,
+              "failedSteps": []
+            }
+          ]
+        },
+        {
+          "runId": 47435528537,
+          "jobs": [
+            {
+              "id": 145399594248,
+              "name": "iam-theme",
+              "status": "completed",
+              "conclusion": "failure",
+              "failedSteps": [
+                "Build branded IAM image",
+                "Run actions/upload-artifact@v4"
+              ]
+            }
+          ]
+        }
+      ],
+      "failedThemeJob": 145399594248,
+      "decodedLogBytes": 206231,
+      "decodedLogSha256": "5f1a79955c59cb06418798aa26355cc96967dc33c7e91606bb5e9893aa505968",
+      "generalCiAllPassed": false,
+      "sourceCandidateQualifiedByItsSeparateHeadAndMainProof": true,
+      "frozenRuntimeChanged": false,
+      "productionReady": false,
+      "themeBuildFailureObservation": {
+        "command": "baseline-dependency-trees",
+        "dependency": "io.netty:netty-codec-dns:jar:4.1.139.Final",
+        "primaryRepositoryHttpStatus": 502,
+        "fallbackArtifactNotFoundObserved": true,
+        "checksumFailureClaimed": false,
+        "underlyingServiceFailureCauseEstablished": false,
+        "unchangedRetryRequested": false
+      }
+    },
+    "generalCiAllPassed": false,
+    "frozenRuntimeAndChecksumPinsUnchanged": true,
+    "deliveryEvidenceSha256": {
+      "canonical-head-gate.json": "6c23052e1f5a7a8cef773532da18521bdc0304b29cc5d4e3c0057a1832713d4e",
+      "canonical-merged-gate.json": "76f9fc60ffc8af8ee6f3f8e8604880d63721f8a163b581c2d885cbd9cb84096b",
+      "issue-source-governance-closed.json": "74965a63844c68479068a08928cd3a6c9a3af1a0ddf3e166a70555aead1fe3c0",
+      "issue-evidence-governance-closed.json": "18c247214f235a70a97e590c56b3f8f1e9fc9d62ca802583c1b85288f2ab8621",
+      "frozen-snapshot-ci-observation.json": "3bde1c218d26b4668daa9f33dc6f4d78869f42114df3826b21d3ef9938219601",
+      "local-full-handoff-validation.json": "5b29e7ae64267dfc6fc719fe1cd5eeb8563617a1cb50019622fcaa758c3ae2ae",
+      "head-independent-replay.json": "111ea426a3a9b361a2bdfa7d15b1ee6945126d1c10ca6e041ae112487735138d",
+      "main-independent-replay.json": "0ce6e6535028ece5e85ed0d74086086bcda39f315854c6b875cf36b48ea4ba0d",
+      "publication-independent-replay.json": "ebd66cafc1faf9c09a6b5df2e9f8602634e721530ae54940338c47d4716674dc"
+    },
+    "unattendedWaitsExcluded": true,
+    "unmeasuredWorkAfterReceiptBoundaryCharged": false
+  },
+  "priorDeliveryDurableIssue10SemanticMatchVerified": true,
+  "priorDeliveryImportedExactlyOnce": true,
+  "priorDeliverySharedIncrement": 1230,
+  "cursorRow": {
+    "interval_id": "/cursor/batch13-bounded-diagnostics-20261204",
+    "worker": "cursor/batch13",
+    "session": "AL-PROD-20261128-01",
+    "task_ids": [
+      "R5.08",
+      "R6.02",
+      "R6.03",
+      "R6.09"
+    ],
+    "start": "2026-12-04T22:40:00Z",
+    "end": "2026-12-04T22:48:53Z",
+    "last_observed_at": "2026-12-04T22:48:53Z",
+    "state": "paused",
+    "observedSeconds": 533,
+    "provenance": "Owner-forwarded bounded diagnostic execution; original private artifacts and uncommitted ledger not independently read by coordinator."
+  },
+  "cursorImportedExactlyOnce": true,
+  "cursorSharedIncrement": 533,
+  "afterImportsActiveSeconds": 136146,
+  "inactiveGapsExcluded": [
+    {
+      "start": "2026-12-04T22:19:36Z",
+      "end": "2026-12-04T22:40:00Z"
+    },
+    {
+      "start": "2026-12-04T22:48:53Z",
+      "end": "2026-12-04T22:52:28Z"
+    }
+  ],
+  "rootClosedStages": [
+    {
+      "interval_id": "/root/round23-coordination-20261204-01",
+      "worker": "/root/round23-coordination",
+      "start": "2026-12-04T22:52:28Z",
+      "provenance": "First observed reconciliation boundary for owner-forwarded completed batch13 return; earlier inactivity and Cursor interval tracked separately.",
+      "end": "2026-12-04T23:34:55Z",
+      "last_observed_at": "2026-12-04T23:34:55Z",
+      "state": "paused",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ]
+    },
+    {
+      "interval_id": "/root/round23-coordination-20261204-02",
+      "worker": "/root/round23-coordination",
+      "start": "2026-12-04T23:39:51Z",
+      "provenance": "Finite original source workflow completion, bounded failed-job rerun orchestration and exact retry provenance; unattended prior wait excluded.",
+      "end": "2026-12-04T23:42:44Z",
+      "last_observed_at": "2026-12-04T23:42:44Z",
+      "state": "paused",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ]
+    },
+    {
+      "interval_id": "/root/round23-coordination-20261204-03",
+      "worker": "/root/round23-coordination",
+      "start": "2026-12-04T23:42:44Z",
+      "provenance": "Continuous coordinator analysis of attempt-alias provenance and preparation/delivery of independent qualified-tool Cursor follow-up after the last boundary; no intervening unattended wait.",
+      "end": "2026-12-04T23:46:56Z",
+      "last_observed_at": "2026-12-04T23:46:56Z",
+      "state": "paused",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ]
+    },
+    {
+      "interval_id": "/root/round23-coordination-20261204-04",
+      "worker": "/root/round23-coordination",
+      "start": "2026-12-04T23:51:51Z",
+      "provenance": "Finite actual retry-success provenance and updated qualifier review/pin, independent head qualification and source merge; unattended prior CI waiting excluded.",
+      "end": "2026-12-04T23:58:39Z",
+      "last_observed_at": "2026-12-04T23:58:39Z",
+      "state": "paused",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ]
+    },
+    {
+      "interval_id": "/root/round23-coordination-20261204-05",
+      "worker": "/root/round23-coordination",
+      "start": "2026-12-04T23:59:28Z",
+      "provenance": "Independent actual final head repeat-aware packet replay and source merge lease after reviewed provenance correction; preceding idle wait excluded.",
+      "end": "2026-12-05T00:14:13Z",
+      "last_observed_at": "2026-12-05T00:14:13Z",
+      "state": "paused",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ]
+    },
+    {
+      "interval_id": "/root/round23-coordination-20261204-06",
+      "worker": "/root/round23-coordination",
+      "start": "2026-12-05T00:32:24Z",
+      "provenance": "Independent actual-main source packet qualification, final current evidence/clock reconciliation and handoff validation; intervening unattended CI waiting excluded.",
+      "end": "2026-12-05T00:40:35Z",
+      "last_observed_at": "2026-12-05T00:40:35Z",
+      "state": "paused",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ]
+    }
+  ],
+  "workerReceipts": [
+    {
+      "interval_id": "/root/round23-provider-225550-225949",
+      "worker": "/root/round23_provider",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T22:55:50Z",
+      "end": "2026-12-04T22:59:49Z",
+      "last_observed_at": "2026-12-04T22:59:49Z",
+      "state": "paused",
+      "observedSeconds": 239,
+      "provenance": "r23-provider-runtime/provider-review.json; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-provider-225950-230356",
+      "worker": "/root/round23_provider",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T22:59:50Z",
+      "end": "2026-12-04T23:03:56Z",
+      "last_observed_at": "2026-12-04T23:03:56Z",
+      "state": "paused",
+      "observedSeconds": 246,
+      "provenance": "r23-provider-runtime/provider-successor-proof.json; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-provider-231711-232005",
+      "worker": "/root/round23_provider",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T23:17:11Z",
+      "end": "2026-12-04T23:20:05Z",
+      "last_observed_at": "2026-12-04T23:20:05Z",
+      "state": "paused",
+      "observedSeconds": 174,
+      "provenance": "r23-qualifier-review-runtime/review.json; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-observations-225610-230136",
+      "worker": "/root/round23_observations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T22:56:10Z",
+      "end": "2026-12-04T23:01:36Z",
+      "last_observed_at": "2026-12-04T23:01:36Z",
+      "state": "paused",
+      "observedSeconds": 326,
+      "provenance": "r23-observations-runtime/manifest.json; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-observations-230400-230814",
+      "worker": "/root/round23_observations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T23:04:00Z",
+      "end": "2026-12-04T23:08:14Z",
+      "last_observed_at": "2026-12-04T23:08:14Z",
+      "state": "paused",
+      "observedSeconds": 254,
+      "provenance": "r23-observations-runtime/provider-followup-review/review.json; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-observations-232155-232745",
+      "worker": "/root/round23_observations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T23:21:55Z",
+      "end": "2026-12-04T23:27:45Z",
+      "last_observed_at": "2026-12-04T23:27:45Z",
+      "state": "paused",
+      "observedSeconds": 350,
+      "provenance": "r23-current-review-runtime/review.json; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-guard-225631-225846",
+      "worker": "/root/round23_guard",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T22:56:31Z",
+      "end": "2026-12-04T22:58:46Z",
+      "last_observed_at": "2026-12-04T22:58:46Z",
+      "state": "paused",
+      "observedSeconds": 135,
+      "provenance": "r23-guard-runtime/preparation-receipt.json; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-guard-230408-231241",
+      "worker": "/root/round23_guard",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T23:04:08Z",
+      "end": "2026-12-04T23:12:41Z",
+      "last_observed_at": "2026-12-04T23:12:41Z",
+      "state": "paused",
+      "observedSeconds": 513,
+      "provenance": "r23-guard-runtime/implementation-receipt.json; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-guard-232123-232319",
+      "worker": "/root/round23_guard",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T23:21:23Z",
+      "end": "2026-12-04T23:23:19Z",
+      "last_observed_at": "2026-12-04T23:23:19Z",
+      "state": "paused",
+      "observedSeconds": 116,
+      "provenance": "r23-guard-runtime/pin-review-receipt.json; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-guard-232319-232428",
+      "worker": "/root/round23_guard",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T23:23:19Z",
+      "end": "2026-12-04T23:24:28Z",
+      "last_observed_at": "2026-12-04T23:24:28Z",
+      "state": "paused",
+      "observedSeconds": 69,
+      "provenance": "r23-guard-runtime/inventory-binding-correction.json; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-qualification-230508-231602",
+      "worker": "/root/round23_qualification",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T23:05:08Z",
+      "end": "2026-12-04T23:16:02Z",
+      "last_observed_at": "2026-12-04T23:16:02Z",
+      "state": "paused",
+      "observedSeconds": 654,
+      "provenance": "strict_provider_successor_reader_preparation_and_actual_five_job_head_initial_checkout_collection; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-qualification-232322-232619",
+      "worker": "/root/round23_qualification",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T23:23:22Z",
+      "end": "2026-12-04T23:26:19Z",
+      "last_observed_at": "2026-12-04T23:26:19Z",
+      "state": "paused",
+      "observedSeconds": 177,
+      "provenance": "first_head_actual_failed_native_console_original_archive_report_api_checkout_log_collection; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-qualification-232952-233149",
+      "worker": "/root/round23_qualification",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R5.08",
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T23:29:52Z",
+      "end": "2026-12-04T23:31:49Z",
+      "last_observed_at": "2026-12-04T23:31:49Z",
+      "state": "paused",
+      "observedSeconds": 117,
+      "provenance": "first_attempt_completion_observation_and_two_successful_original_checkout_logs; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-guard-233419-233630",
+      "worker": "/root/round23_guard",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T23:34:19Z",
+      "end": "2026-12-04T23:36:30Z",
+      "last_observed_at": "2026-12-04T23:36:30Z",
+      "state": "paused",
+      "observedSeconds": 131,
+      "provenance": "First head original11-file failure binding and narrow preservation helper; no fullpositive or retry; unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-provider-235218-235440",
+      "worker": "/root/round23_provider",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T23:52:18Z",
+      "end": "2026-12-04T23:54:40Z",
+      "last_observed_at": "2026-12-04T23:54:40Z",
+      "state": "paused",
+      "observedSeconds": 142,
+      "provenance": "r23-qualifier-review-runtime/retry-delta-review.json; idle and unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-provider-235913-000135",
+      "worker": "/root/round23_provider",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T23:59:13Z",
+      "end": "2026-12-05T00:01:35Z",
+      "last_observed_at": "2026-12-05T00:01:35Z",
+      "state": "paused",
+      "observedSeconds": 142,
+      "provenance": "r23-qualifier-review-runtime/retry-delta-corrected-review.json; idle and unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-guard-000435-000707",
+      "worker": "/root/round23_guard",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-05T00:04:35Z",
+      "end": "2026-12-05T00:07:07Z",
+      "last_observed_at": "2026-12-05T00:07:07Z",
+      "state": "paused",
+      "observedSeconds": 152,
+      "provenance": "r23-guard-runtime/retry-pin-review-receipt.json; idle and unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-source-issue-governance-20261205",
+      "worker": "/root/round23_provider",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.03",
+        "R6.09",
+        "R6.10"
+      ],
+      "start": "2026-12-05T00:04:30Z",
+      "end": "2026-12-05T00:06:08Z",
+      "last_observed_at": "2026-12-05T00:06:08Z",
+      "state": "paused",
+      "observedSeconds": 98,
+      "provenance": "Fresh initial and immediate pre-write inspection of both linked source issues; sequential body-only writes with exact returned body/state and prior suffix preservation, no idle waiting."
+    },
+    {
+      "interval_id": "/root/round23-qualification-234236-235437",
+      "worker": "/root/round23_qualification",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T23:42:36Z",
+      "end": "2026-12-04T23:54:37Z",
+      "last_observed_at": "2026-12-04T23:54:37Z",
+      "state": "paused",
+      "observedSeconds": 721,
+      "provenance": "actual_bounded_repeat_provenance_reader_delta_alias_original_log_equality_and_real_head_qualification_controls; idle and unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-qualification-235546-235953",
+      "worker": "/root/round23_qualification",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-04T23:55:46Z",
+      "end": "2026-12-04T23:59:53Z",
+      "last_observed_at": "2026-12-04T23:59:53Z",
+      "state": "paused",
+      "observedSeconds": 247,
+      "provenance": "actual_old_reader_coupled_counterexample_selected_head_checkout_join_correction_and_four_actual_refusals; idle and unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-qualification-000431-000747",
+      "worker": "/root/round23_qualification",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-05T00:04:31Z",
+      "end": "2026-12-05T00:07:47Z",
+      "last_observed_at": "2026-12-05T00:07:47Z",
+      "state": "paused",
+      "observedSeconds": 196,
+      "provenance": "actual_main_parent_tree_inventory_and_initial_fresh_attempt1_native_checkout_custody; idle and unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-observations-001138-001436",
+      "worker": "/root/round23_observations",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-05T00:11:38Z",
+      "end": "2026-12-05T00:14:36Z",
+      "last_observed_at": "2026-12-05T00:14:36Z",
+      "state": "paused",
+      "observedSeconds": 178,
+      "provenance": "Current reader retry-provenance static delta review; idle and unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-qualification-001545-001702",
+      "worker": "/root/round23_qualification",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-05T00:15:45Z",
+      "end": "2026-12-05T00:17:02Z",
+      "last_observed_at": "2026-12-05T00:17:02Z",
+      "state": "paused",
+      "observedSeconds": 77,
+      "provenance": "main_three_successful_jobs_and_two_new_original_checkout_logs; idle and unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-qualification-002455-002559",
+      "worker": "/root/round23_qualification",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-05T00:24:55Z",
+      "end": "2026-12-05T00:25:59Z",
+      "last_observed_at": "2026-12-05T00:25:59Z",
+      "state": "paused",
+      "observedSeconds": 64,
+      "provenance": "main_four_successful_jobs_and_original_IAM_checkout_log; idle and unattended waits excluded."
+    },
+    {
+      "interval_id": "/root/round23-qualification-003116-003447",
+      "worker": "/root/round23_qualification",
+      "session": "AL-PROD-20261128-01",
+      "task_ids": [
+        "R6.01",
+        "R6.02",
+        "R6.03",
+        "R6.09"
+      ],
+      "start": "2026-12-05T00:31:16Z",
+      "end": "2026-12-05T00:34:47Z",
+      "last_observed_at": "2026-12-05T00:34:47Z",
+      "state": "paused",
+      "observedSeconds": 211,
+      "provenance": "actual_fresh_main_all_five_jobs_original_verify_212_22_log_and_same_749c_packet_completion; idle and unattended waits excluded."
+    }
+  ],
+  "currentRootSharedSeconds": 4756,
+  "workerSharedIncrementBeyondRoot": 671,
+  "summedWorkerSecondsAreNotProjectSeconds": true,
+  "unattendedWaitsExcluded": true,
+  "projectActiveSeconds": 141573,
+  "remainingSeconds": 117627,
+  "asOf": "2026-12-05T00:40:35Z",
+  "postCheckpointDeliveryMeasuredSeparately": true
+}

@@ -1,0 +1,46 @@
+{
+  "contract": "accesslobby.round23-attempt-aware-qualifier-delta-review.v1",
+  "reviewedReaderSha256": "3e79a067c61fbe9da80e5c82baed724c9497ea423da2c6643a496bdd72e5e241",
+  "previousApprovedReaderSha256": "2d785b554c9ce6d3ffb1da817253a5ecfb1bd1ee9942a59e638f56b82ef0aff2",
+  "approvedWithinReviewedScope": false,
+  "status": "NARROW_LOG_JOIN_CORRECTION_REQUIRED_BEFORE_PIN",
+  "findings": [
+    {
+      "id": "retained-original-checkout-not-joined-to-selected-head-checkout",
+      "blockingForCurrentPin": true,
+      "observation": "Alias-pair log hash/byte values match head-repeat/original-checkout-receipts.json but are not compared with corresponding final selected job-log-source-receipt.json rows. The fixed first-failure file map does not bind these three successful checkout receipts.",
+      "consequence": "The reader can accept mutually consistent alias/original claims that contradict its actual selected checkout log identity. No full fabricated-packet acceptance was tested.",
+      "requiredCorrection": "Bind every retained original checkout hash, positive integer byte count, run/name/source/line/attempt to selected HEAD checkout evidence; keep fresh MAIN receipts separate or carry a separately bound head-selected receipt snapshot for historical replay."
+    },
+    {
+      "id": "retry-readme-future-authority-wording",
+      "blockingForCurrentPin": false,
+      "observation": "Packet README records one requested unchanged failed-job repeat but ends with no unchanged retry is selected.",
+      "requiredCorrection": "State no further retry selected and no third attempt observed rather than denying the historical request."
+    }
+  ],
+  "reviewedSoundBoundaries": [
+    "fixed_f4_failure_record_and_all_ten_references_including_original_DAB_archive",
+    "unknown_underlying_network_cause_preserved_and_no_credentials_filled",
+    "actual_request_chronology_exact_CI_attempt1_failure_attempt2_success_current2",
+    "source_head_tree_unchanged_across_repeat",
+    "only_private_console_has_fresh_post_request_execution",
+    "three_alias_metadata_records_match_original_times_steps_source_and_status",
+    "exact_five_applicable_jobs_not_private_operator_six",
+    "future_main_required_single_attempt_with_its_own_fresh_checkouts",
+    "production_host_native_image_and_privacy_scope_remain_false"
+  ],
+  "actualPacketPositiveReplayed": false,
+  "syntheticPacketAcceptanceOrVacuousMutationClaimed": false,
+  "acceptedTestsOrNativeFixturesReplayed": false,
+  "sourceOrQualifierEdited": false,
+  "hostOrProviderActions": 0,
+  "productionReady": false,
+  "activeInterval": {
+    "start": "2026-12-04T23:52:18Z",
+    "end": "2026-12-04T23:54:40Z",
+    "seconds": 142,
+    "unattendedWaitsCharged": false
+  },
+  "readerFileSha256AtClosure": "007df7848cab5627082e7dcf7aaf44c51e5169a756574ccf3fd99c201165317b"
+}

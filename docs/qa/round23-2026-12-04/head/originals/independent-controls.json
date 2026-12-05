@@ -1,0 +1,23 @@
+{
+  "contract": "accesslobby.round23-provider-independent-focused-controls.v1",
+  "source": "edcf1146918f05fe8442aa236f5b391a08f5c505",
+  "passed": true,
+  "cases": [
+    "test_preserved_unversioned_selection_current_key_400_keeps_original_inputs_and_refusal",
+    "test_reviewer_ambiguous_snapshot_with_omitted_selection_version"
+  ],
+  "controlsRun": 2,
+  "ownedTlsCurrentKey400PositivePassed": true,
+  "omittedOptionalSelectionVersionPreserved": true,
+  "duplicateSnapshotVersionBeforeAnyClientRefused": true,
+  "approvedConfigNotRewrittenDuringDiagnostic": true,
+  "originalInspectorResultOrPrivateInputsNotRewrittenDuringDiagnostic": true,
+  "sourceWorktreeUnchanged": true,
+  "ownedFixtureDirectoryRemoved": true,
+  "actualExistingProviderRequests": 0,
+  "hostInstallationSelected": false,
+  "wholeOldNineteenCaseSuiteReplayed": false,
+  "nativeArchiveFixturesReplayed": false,
+  "logSha256": "3095a8dc78f86da741458c116b2ea535abdbca3b7efbf6dd72765670225b199d",
+  "productionReady": false
+}

@@ -1,0 +1,37 @@
+{
+  "contract": "accesslobby.round23-carried-forward-job-log-identity.v1",
+  "tool": "github.fetch_workflow_job_logs",
+  "comparison": "exact_returned_decoded_strings_before_UTF8_encoding",
+  "jobs": [
+    {
+      "name": "iam-smoke",
+      "originalJobId": 145430670626,
+      "secondAttemptAliasId": 145444111098,
+      "identicalReturnedDecodedLogBytes": true,
+      "originalDecodedLogSha256": "8c6551fa2cb63f836a154f27b2cb24fedb17e3aab9a8c29a8ef57c6fa468f0c2",
+      "aliasDecodedLogSha256": "8c6551fa2cb63f836a154f27b2cb24fedb17e3aab9a8c29a8ef57c6fa468f0c2",
+      "originalDecodedLogBytes": 1084342,
+      "aliasDecodedLogBytes": 1084342
+    },
+    {
+      "name": "native-postgres-inspection",
+      "originalJobId": 145430670990,
+      "secondAttemptAliasId": 145444149215,
+      "identicalReturnedDecodedLogBytes": true,
+      "originalDecodedLogSha256": "fb3b76476adf0cb44ec38866d8d3ad4ef9dd5ba8839b5a425194fc3b3a8e326a",
+      "aliasDecodedLogSha256": "fb3b76476adf0cb44ec38866d8d3ad4ef9dd5ba8839b5a425194fc3b3a8e326a",
+      "originalDecodedLogBytes": 46308,
+      "aliasDecodedLogBytes": 46308
+    },
+    {
+      "name": "verify",
+      "originalJobId": 145430671112,
+      "secondAttemptAliasId": 145444111678,
+      "identicalReturnedDecodedLogBytes": true,
+      "originalDecodedLogSha256": "36835c29b2bf37337788e92ff5869c1a0876b351fa39f69be5f0aac81643ddcf",
+      "aliasDecodedLogSha256": "36835c29b2bf37337788e92ff5869c1a0876b351fa39f69be5f0aac81643ddcf",
+      "originalDecodedLogBytes": 1548804,
+      "aliasDecodedLogBytes": 1548804
+    }
+  ]
+}

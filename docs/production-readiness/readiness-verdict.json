@@ -1,6 +1,6 @@
 {
   "contract": "accesslobby.readiness-verdict.v1",
-  "asOf": "2026-12-04T21:59:06Z",
+  "asOf": "2026-12-05T00:40:35Z",
   "verdict": "NO_GO_FOR_PRODUCTION_ACCEPTANCE",
   "sourceArtifactsQualified": true,
   "selectedReleaseSource": "00f143a5683b5d70073ef3c2b0badd87951b82b1",
@@ -75,9 +75,9 @@
   },
   "nextExecutionOwner": "Cursor for serialized protected live changes; coordinator integrates evidence and fixes concrete findings",
   "clockCheckpoint": {
-    "asOf": "2026-12-04T21:59:06Z",
-    "activeSeconds": 134383,
-    "remainingSeconds": 124817,
+    "asOf": "2026-12-05T00:40:35Z",
+    "activeSeconds": 141573,
+    "remainingSeconds": 117627,
     "sharedAllowanceSeconds": 259200,
     "allRowsClosed": true,
     "unattendedWaitsExcluded": true
@@ -486,7 +486,7 @@
     "production": "NO_GO"
   },
   "effectiveCurrentRound17Record": "docs/production-readiness/round17-acceptance-2026-12-03.json",
-  "effectiveCurrentExecutionBatch": "docs/production-readiness/cursor-batch-13-bounded-diagnostics-2026-12-04.md",
+  "effectiveCurrentExecutionBatch": "docs/production-readiness/cursor-batch-14-preserved-selection-2026-12-04.md",
   "latestRound18Source": {
     "source": "3b54ef5f482a3ca9f0b80f1f8ad87eb8ba2fcc22",
     "head": "a22c0ec73e43c9d6a4b97f2ff6b2a96dc71b1c67",
@@ -530,7 +530,7 @@
     "providerRecoveryResult": "FAIL",
     "monitoringTestResult": "BLOCKED_BEFORE_SMTP"
   },
-  "effectiveCurrentReadinessRecord": "docs/production-readiness/round22-continuation.json",
+  "effectiveCurrentReadinessRecord": "docs/production-readiness/round23-continuation.json",
   "latestOperatorReturn": {
     "path": "docs/qa/round18-provider-return-2026-12-03/cursor-return-57d.json",
     "bytes": 10244,
@@ -618,7 +618,7 @@
     "bytes": 4003,
     "sha256": "1369845f216e2f009eee29a74988a3977d83c0d18d27b53fa3cd3db95cdf91a3"
   },
-  "effectiveCurrentOperatorReturn": "docs/qa/round20-2026-12-04/cursor-operator-return-0956.json",
+  "effectiveCurrentOperatorReturn": "docs/qa/round23-2026-12-04/cursor-operator-return-2248.json",
   "monitoringCurrent": {
     "contract": "accesslobby.current-monitoring-observation.v2",
     "state": "SMTP_ACCEPTED_OWNER_INBOX_AND_RECEIPT_ACK_CONFIRMED",
@@ -713,5 +713,34 @@
     "asOf": "2026-12-04T21:59:06Z",
     "clockActiveSeconds": 134383,
     "documentedRemainingSeconds": 124817
+  },
+  "latestRound23Environment": {
+    "status": "OPERATOR_RETURN_AND_PROVIDER_SUCCESSOR_QUALIFIED_INSTALLATION_UNSELECTED",
+    "sourceAreas": 12,
+    "newRuntimeFixes": 0,
+    "newStandaloneTools": 0,
+    "correctedStandaloneTools": 1,
+    "providerSuccessorQualified": true,
+    "qualifiedApplicationSource": "ebb70ac2826baac072d079d354ac571eeb3c90dd",
+    "retainedQualifiedWebSource": "18b1d0ff636d5b37f3620642babf7f65248ccca7",
+    "qualifiedExecutingToolsSource": "d922c2cecd6d2fdc8c11b89b2c5d291f3d66510d",
+    "monitoringInboxArrivalObserved": true,
+    "monitoringHumanResponseObserved": true,
+    "monitoringReceiptPrivatelyInspectedByOperator": true,
+    "monitoringResendAllowed": false,
+    "consumerMetadataReadsPassed": 4,
+    "historicalCallbackCause": "UNKNOWN",
+    "providerPreparationRefused": true,
+    "providerDiagnosticRequests": 0,
+    "providerPrivacyAccepted": false,
+    "nativeArchiveInspected": false,
+    "installationSelected": false,
+    "operationsReady": false,
+    "productionReady": false,
+    "currentExecutionBatch": "docs/production-readiness/cursor-batch-14-preserved-selection-2026-12-04.md",
+    "latestOperatorReturn": "docs/qa/round23-2026-12-04/cursor-operator-return-2248.json",
+    "asOf": "2026-12-05T00:40:35Z",
+    "clockActiveSeconds": 141573,
+    "documentedRemainingSeconds": 117627
   }
 }
