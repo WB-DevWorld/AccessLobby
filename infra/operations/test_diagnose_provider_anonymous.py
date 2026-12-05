@@ -191,6 +191,71 @@ class IndependentProviderDiagnosticTests(unittest.TestCase):
         self.assertEqual(before, {path.name: path.read_bytes() for path in self.output.iterdir()})
         self.assert_private(result)
 
+    def test_preserved_unversioned_selection_uses_recorded_version_for_zero_request_prepare(self):
+        for item, row in zip(self.config['roles'], self.inventory['roles']):
+            del item['selection']['version_id']
+            del row['selection']['version_id']
+        self.save()
+        paths = [self.config_path, self.output / 'report.json', self.output / 'inventory.private.json']
+        before = {path: path.read_bytes() for path in paths}
+        result = self.run_diagnostic(probe=False)
+        self.assertTrue(result['preflightPassed'], result)
+        self.assertEqual(result['requestsAttempted'], 0)
+        self.assertEqual(self.server.requests, [])
+        self.assertEqual(len(self.commands), 1)
+        self.assertFalse(result['approvedConfigDigestMatched'])
+        self.assertEqual(before, {path: path.read_bytes() for path in paths})
+        self.assert_private(result)
+
+    def test_preserved_unversioned_selection_current_key_400_keeps_original_inputs_and_refusal(self):
+        for item, row in zip(self.config['roles'], self.inventory['roles']):
+            del item['selection']['version_id']
+            del row['selection']['version_id']
+        self.save()
+        paths = [self.config_path, self.output / 'report.json', self.output / 'inventory.private.json']
+        before = {path: path.read_bytes() for path in paths}
+        approved = hashlib.sha256(before[self.config_path]).hexdigest()
+        result = diagnostic.diagnose(str(self.config_path), str(self.curl), probe=True,
+                                     approved_config_sha256=approved)
+        self.assertTrue(result['preflightPassed'], result)
+        self.assertTrue(result['diagnosticComplete'], result)
+        self.assertTrue(result['approvedConfigDigestMatched'])
+        self.assertEqual(result['requestsAttempted'], 2)
+        self.assertEqual(len(self.server.requests), 2)
+        for request in self.server.requests:
+            self.assertEqual(request['method'], 'GET')
+            self.assertNotIn('?', request['target'])
+            self.assertNotIn('authorization', request['headers'])
+            self.assertNotIn('range', request['headers'])
+        self.assertEqual([row['httpStatus'] for row in result['observations']], [400, 400])
+        self.assertTrue(all(row['interpretation'] == 'privacy_unconfirmed' for row in result['observations']))
+        self.assertTrue(all(row['responseBodyBytesConsumed'] == 0 for row in result['observations']))
+        self.assertEqual(before, {path: path.read_bytes() for path in paths})
+        self.assert_private(result)
+
+    def test_missing_or_conflicting_recorded_version_refuses_before_native_client(self):
+        original = copy.deepcopy((self.config, self.inventory, self.report))
+        for case in ('missing_snapshot', 'changed_snapshot', 'unobserved_version', 'explicit_mismatch'):
+            with self.subTest(case=case):
+                self.config, self.inventory, self.report = copy.deepcopy(original)
+                if case != 'explicit_mismatch':
+                    for item, row in zip(self.config['roles'], self.inventory['roles']):
+                        del item['selection']['version_id']
+                        del row['selection']['version_id']
+                if case == 'missing_snapshot':
+                    self.inventory['roles'][0]['snapshot']['version_id'] = None
+                elif case in ('changed_snapshot', 'explicit_mismatch'):
+                    self.inventory['roles'][0]['snapshot']['version_id'] = 'different-version'
+                else:
+                    self.report['roles'][0]['versionIdObserved'] = False
+                self.save(); self.commands.clear()
+                result = self.run_diagnostic()
+                self.assertFalse(result['preflightPassed'])
+                self.assertEqual(result['requestsAttempted'], 0)
+                self.assertEqual(self.commands, [])
+                self.assertEqual(self.server.requests, [])
+                self.assert_private(result)
+
     def test_real_tls_get_current_keys_stops_after_headers_without_waiting_for_advertised_body(self):
         before = {path.name: path.read_bytes() for path in self.output.iterdir()}
         started = time.monotonic()

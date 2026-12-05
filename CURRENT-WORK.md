@@ -1,3 +1,24 @@
+## Round23 — preserved-selection provider diagnostic correction; qualification pending
+
+The original inspector permits an approved selection without `version_id` and
+records the actual HEAD version in its private snapshot. The independent provider
+diagnostic previously required that version in the original selection itself,
+refusing before curl. The narrow successor reads the existing nonempty snapshot
+version after exact original config/inventory selection agreement. An explicitly
+selected version must still match; public version hash, listing, handle, ETag,
+size, timestamp and approved-config checks remain unchanged.
+
+Two owned omitted-version positives fail before this correction. Five focused
+groups pass afterward, including a real owned TLS current-key HTTP400 control,
+zero body retention, no auth/Range/query and unchanged original input bytes.
+The actual private refusal at2026-12-04T22:45:38Z/zero requests remains history.
+The actual private inventory's snapshot version is not observed here; no older
+version IDs may be borrowed or approved configuration rewritten to bypass it.
+Head/main source qualification remains pending. Application runtime, all other
+eight tool inputs, dependencies, IAM and WordPress are unchanged. No provider
+request, native format acceptance, capture, restore, installation or production
+acceptance follows from this correction. Production remains **NO_GO**.
+
 # Round22 — focused accessibility fix and operational corrections
 
 First head edb8 failed one of15production UI groups: focus/17.13contrast
