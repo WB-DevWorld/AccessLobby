@@ -6,6 +6,31 @@ on:
 permissions:
   contents: read
 jobs:
+  fast-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate GitHub Actions workflows
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 2 --max-time 60 \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz --output "$archive"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $archive" | sha256sum --check --status
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -shellcheck= -pyflakes=
+      - run: python3 -m unittest discover -s infra/scripts -p 'test_*.py'
+      - run: python3 infra/scripts/project_active_clock.py docs/production-readiness/active-work.json report
+      - name: Verify owned IAM source and runtime preparation guards
+        run: |
+          python3 -m unittest discover -s infra/keycloak/source-build -p 'test_*.py'
+          python3 -m unittest discover -s infra/keycloak/runtime -p 'test_*.py'
+          python3 infra/keycloak/runtime/verify_lock.py
+      - run: python3 -m unittest discover -s infra/operations -p 'test_*.py' -v
+      - run: python3 -m unittest discover -s infra/private-iam -p 'test_*.py'
   native-postgres-inspection:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -39,6 +64,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   verify:
+    name: Application and release tests
+    timeout-minutes: 90
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -66,14 +93,6 @@ jobs:
       - name: Install pnpm
         run: npm install -g pnpm@11.19.0
       - run: pnpm install --frozen-lockfile
-      - run: python3 -m unittest discover -s infra/scripts -p 'test_*.py'
-      - run: python3 infra/scripts/project_active_clock.py docs/production-readiness/active-work.json report
-      - name: Verify owned IAM source and runtime preparation guards
-        run: |
-          python3 -m unittest discover -s infra/keycloak/source-build -p 'test_*.py'
-          python3 -m unittest discover -s infra/keycloak/runtime -p 'test_*.py'
-          python3 infra/keycloak/runtime/verify_lock.py
-      - run: python3 -m unittest discover -s infra/operations -p 'test_*.py' -v
       - run: systemd-analyze verify infra/operations/*.service infra/operations/*.timer
       - name: Prove actual PostgreSQL17 backup encryption and isolated restore
         run: |
@@ -91,7 +110,6 @@ jobs:
       - run: node --test infra/scripts/iam-email-diagnostics.test.mjs
       - run: node --test infra/scripts/iam-human-mail-capture.test.mjs
       - run: node --test infra/scripts/iam-smtp-tls-fixture.test.mjs
-      - run: python3 -m unittest discover -s infra/private-iam -p 'test_*.py'
       - run: node --test infra/private-iam/test_connect_proxy.mjs
       - run: pnpm audit --prod --audit-level high
       - run: pnpm --filter @accesslobby/api migrate
@@ -124,7 +142,7 @@ jobs:
       - name: Install Chromium for installed-PWA smoke
         id: chromium_setup
         run: pnpm exec playwright install --with-deps chromium
-      - name: Verify 25 production experience browser checks
+      - name: Verify production experience browser journeys
         if: ${{ !cancelled() && steps.production_build.outcome == 'success' && steps.chromium_setup.outcome == 'success' }}
         timeout-minutes: 15
         run: node infra/scripts/round14-experience-browser.mjs
@@ -136,7 +154,7 @@ jobs:
           path: artifacts/round14-experience/
           if-no-files-found: error
           retention-days: 7
-      - name: Verify five production account continuation and session checks
+      - name: Verify production account continuation and session journeys
         if: ${{ !cancelled() && steps.production_build.outcome == 'success' && steps.chromium_setup.outcome == 'success' }}
         timeout-minutes: 15
         run: node infra/scripts/round14-account-browser-smoke.mjs
@@ -1120,3 +1138,19 @@ jobs:
           path: artifacts/private-iam-manager-source/
           if-no-files-found: warn
           retention-days: 7
+  # Keep the branch ruleset's existing check name. The heavy job keeps its
+  # historical job ID because IAM build evidence uses github.job in artifact names.
+  merge-gate:
+    name: verify
+    needs: [fast-checks, verify, iam-smoke, native-postgres-inspection, private-iam-console]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Require every core CI job to succeed
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$JOB_RESULTS"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$JOB_RESULTS"
