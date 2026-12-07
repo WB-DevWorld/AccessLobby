@@ -6,7 +6,7 @@ import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AccountAccessState } from '../components/ui';
-import { accountLoginHref, accountLoginReturn, sealedLoginReturn } from '../lib/auth-return';
+import { accountLoginDestination, accountLoginHref, accountLoginReturn, sealedLoginReturn } from '../lib/auth-return';
 import { GET } from '../app/auth/login/route';
 import { unseal } from '../lib/oidc';
 
@@ -35,10 +35,18 @@ test('account continuation accepts only its finite GET pages and two exact UUID 
 
 test('signed-out and restricted account gates preserve only a validated read destination', () => {
   const signedOut = renderToStaticMarkup(createElement(AccountAccessState, { result: { state: 'signed-out' }, returnTo: '/security/history' }));
+  assert.match(signedOut, /Sign in with AccessLobby to continue to your session history/);
   assert.match(signedOut, /href="\/auth\/login\?returnTo=%2Fsecurity%2Fhistory"/);
   assert(!signedOut.includes('intent=switch'));
   const restricted = renderToStaticMarkup(createElement(AccountAccessState, { result: { state: 'restricted' }, returnTo: '/security' }));
+  assert.doesNotMatch(restricted, /continue to your app sessions/);
   assert.match(restricted, /href="\/auth\/login\?intent=switch&amp;returnTo=%2Fsecurity"/);
+  const applicationId = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+  assert.equal(accountLoginDestination(`/apps/manage/${applicationId}`), 'the application request');
+  assert.equal(accountLoginDestination(`/organizations/${applicationId}`), 'the organization page');
+  for (const path of ['/apps/manage/private-name', '/security/history?token=private', '//untrusted.test/apps', '/admin']) {
+    assert.equal(accountLoginDestination(path), 'your account');
+  }
   const invalid = renderToStaticMarkup(createElement(AccountAccessState, { result: { state: 'signed-out' }, returnTo: 'https://attacker.example' }));
   assert(!invalid.includes('attacker')); assert.match(invalid, /href="\/auth\/login"/);
 });

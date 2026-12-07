@@ -69,7 +69,8 @@ const api = createServer(async (req, res) => {
     return json({ contract: 'accesslobby.application-grants.v0.1', application: {
       id: app.id, clientId: app.clientId, name: app.name, status: 'active', trustClass: 'first_party', admission: 'grant_required' }, grants: [], nextCursor: null });
   }
-  return json({ contract: 'accesslobby.application-lifecycle.v0.1', application: appDetail(app) });
+  const returnedApp = mode === 'different-request' ? applications[1] : app;
+  return json({ contract: 'accesslobby.application-lifecycle.v0.1', application: appDetail(returnedApp) });
 });
 api.listen(3237, '127.0.0.1'); await once(api, 'listening');
 const output = resolve(web, '.next/standalone/apps/web');
@@ -122,25 +123,34 @@ try {
   });
   await check('owner progress reaches the existing deliberate DNS action', async () => {
     mode = 'domain'; await page.goto(`${origin}/apps/manage/${id(1)}`);
-    await page.getByText('Verify your domain', { exact: true }).waitFor();
+    await page.getByRole('status').getByText('Verify your domain', { exact: true }).waitFor();
     await page.getByRole('link', { name: 'Go to domain verification', exact: true }).click();
     await page.getByRole('button', { name: 'Verify DNS record', exact: true }).click();
     await page.waitForURL('**/apps/manage?notice=verified');
     assert.deepEqual(mutations.at(-1), { path: `/v1/applications/${id(1)}/verify-origin`, method: 'POST', body: null });
-    await page.goto(`${origin}/apps/manage/${id(1)}`); await page.getByText('Independent review required', { exact: true }).waitFor();
+    await page.goto(`${origin}/apps/manage/${id(1)}`); await page.getByRole('status').getByText('Independent review required', { exact: true }).waitFor();
   });
   await check('owner progress distinguishes current review, changed authority, queue and unavailable snapshots', async () => {
-    mode = 'approved'; await page.reload(); await page.getByText('Ready for the operator’s activation step', { exact: true }).waitFor();
+    mode = 'different-request'; await page.reload();
+    await page.getByRole('heading', { name: 'The application request could not be loaded', exact: true }).waitFor();
+    assert.equal(await page.getByRole('heading', { name: 'Granted portal', exact: true }).count(), 0);
+    mode = 'approved'; await page.reload(); await page.getByRole('status').getByText('Ready for the operator’s activation step', { exact: true }).waitFor();
     assert.equal(await page.getByRole('button', { name: /^activate(?:\s|$)/i }).count(), 0);
-    mode = 'stale'; await page.reload(); await page.getByText('Independent review required', { exact: true }).waitFor();
-    await page.getByText('Independent review: Approval is recorded, but is no longer current for this request.', { exact: true }).waitFor();
-    mode = 'queued'; await page.reload(); await page.getByText('Activation queued', { exact: true }).waitFor();
+    mode = 'stale'; await page.reload(); await page.getByRole('status').getByText('Independent review required', { exact: true }).waitFor();
+    await page.getByRole('listitem').filter({ hasText: 'Independent review: Approval is recorded, but is no longer current for this request.' }).waitFor();
+    mode = 'queued'; await page.reload(); await page.getByRole('status').getByText('Activation queued', { exact: true }).waitFor();
     mode = 'unavailable'; await page.reload(); await page.getByRole('alert').filter({ hasText: 'Current progress could not be confirmed' }).waitFor();
-    assert.equal(await page.getByText('Ready for the operator’s activation step', { exact: true }).count(), 0);
+    assert.equal(await page.getByRole('status').getByText('Ready for the operator’s activation step', { exact: true }).count(), 0);
+    assert.equal(await page.getByText('How to check sign-in at the app', { exact: true }).count(), 0);
   });
   await check('registered detail links to existing grant form and native POST works with scripts disabled', async () => {
     mode = 'review'; await page.goto(`${origin}/apps/manage/${id(2)}`);
-    await page.getByText('Registration active', { exact: true }).waitFor();
+    await page.getByRole('status').getByText('Registration active', { exact: true }).waitFor();
+    await page.getByRole('listitem').filter({ hasText: 'Who can enter: Each person needs a current entry grant.' }).waitFor();
+    const guide = page.locator('details:visible').filter({ has: page.getByText('How to check sign-in at the app', { exact: true }) });
+    assert.equal(await guide.getAttribute('open'), null);
+    await guide.locator('summary').click();
+    await guide.getByText('After sign-in, confirm you return to the intended page as the expected person.', { exact: true }).waitFor();
     await page.getByRole('link', { name: 'Manage entry grants', exact: true }).click();
     await page.getByLabel('Person ID', { exact: true }).waitFor();
     // Native POST is exercised after rendering, in its own browser context.

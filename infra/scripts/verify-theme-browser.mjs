@@ -30,6 +30,32 @@ function requireTrue(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+async function inspectKeyboardLogin(page) {
+  const form = page.locator('#kc-form-login');
+  for (const [id, hint] of [['username', 'username'], ['password', 'current-password']]) {
+    const field = form.locator(`#${id}`);
+    requireTrue(await field.evaluate(input => Array.from(input.labels ?? []).some(label => label.textContent.trim())),
+      `login: missing label for ${id}`);
+    requireTrue((await field.getAttribute('autocomplete') ?? '').split(/\s+/).includes(hint),
+      `login: missing password manager hint for ${id}`);
+  }
+
+  const button = form.locator('[type="submit"]');
+  for (let step = 0; step < 20; step++) {
+    await page.keyboard.press('Tab');
+    if (await button.evaluate(element => element.matches(':focus-visible'))) {
+      const ring = await button.evaluate(element => {
+        const style = getComputedStyle(element);
+        return { width: parseFloat(style.outlineWidth), style: style.outlineStyle, color: style.outlineColor };
+      });
+      requireTrue(ring.width >= 2 && ring.style === 'solid' && ring.color.startsWith('rgb('),
+        'login: submit button needs a solid, opaque keyboard focus indicator');
+      return ring;
+    }
+  }
+  throw new Error('login: submit button could not be reached with the keyboard');
+}
+
 async function inspect(page, kind, colorScheme, viewport) {
   const heading = kind === 'login' ? 'Sign in to AccessLobby' : 'Create your AccessLobby account';
   const body = await page.locator('body').innerText();
@@ -87,6 +113,9 @@ async function main() {
               const inspected = await inspect(page, kind === 'registration' ? 'registration' : 'login', colorScheme, viewport);
               Object.assign(entry, inspected);
               await page.screenshot({ path: join(output, `${kind}-${viewport.width}x${viewport.height}-${colorScheme}.png`), fullPage: true });
+              if (kind === 'login' && viewport.width === 390) {
+                entry.keyboardFocus = await inspectKeyboardLogin(page);
+              }
               entry.passed = true;
             } catch (error) {
               entry.reason = error instanceof Error ? error.message : 'browser check failed';

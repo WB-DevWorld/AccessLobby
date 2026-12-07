@@ -661,6 +661,19 @@ defines `client.use.lightweight.access.token.enabled`; the fixture now requires
 that actual existing property before writing it. The earlier unprefixed
 attribute is refused by the focused regression. No deployed setting was touched.
 
+## Chameleon experience increment — 7 December 2026
+
+Sign-in names the selected task, context and session controls state who and what
+they affect, and the Apps directory remains usable with JavaScript disabled.
+The developer and operator views distinguish an activated connection from a
+verified first sign-in. Help offers a reversible browser-local lightweight mode.
+The AccessLobby identity, palette and independent app authorization remain in force.
+
+Local source checks include a compiled Next.js app, a synthetic Chromium account
+fixture, owner registry checks, IAM theme checks and browser-local preference
+storage refusal. These are fixture results. The installed staging user, native IAM
+and physical-device journeys must be qualified on their selected images.
+
 ## Latest live qualification
 
 Cursor evidence [`a0f7ff1`](https://github.com/WB-DevWorld/AccessLobby/commit/a0f7ff1d3e47bde7011284af2adbbba6ce15101d) records the existing activation job succeeded once and its temporary client was removed. The separate b001 consumer is deployed at its own HTTPS route, but its signed-in callback returned502 and established no local account/session. Check the exact fixture's owner-managed entry grant before diagnosing the callback. Activation grants no person entry automatically.

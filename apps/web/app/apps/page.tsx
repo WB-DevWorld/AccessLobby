@@ -1,20 +1,21 @@
 import Link from 'next/link';
-import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { AppShell } from '@/components/app-shell';
 import { AvailableApps } from '@/components/available-apps';
-import { SectionSkeleton } from '@/components/skeleton';
 import { AccountAccessState } from '@/components/ui';
 import { getCurrentIdentity } from '@/lib/current-identity';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Apps', robots: { index: false, follow: false } };
-export default async function AppsPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
-  const { notice } = await searchParams;
+export default async function AppsPage({ searchParams }: { searchParams: Promise<{ notice?: string; q?: string | string[] }> }) {
+  const { notice, q } = await searchParams;
   if (notice) redirect(`/apps/manage?notice=${encodeURIComponent(notice)}`);
   const identity = await getCurrentIdentity();
   if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo="/apps" />;
-  return <AppShell active="apps" title="Your apps" description="Apps available to your account." personStatus={identity.person.status}>
-    <Suspense fallback={<SectionSkeleton label="Loading available apps" />}><AvailableApps /></Suspense>
+  return <AppShell active="apps" title="Your apps" description="Find a connected app or check which apps have granted you access." personStatus={identity.person.status}>
+    {q !== undefined && (typeof q !== 'string' || q.length > 80) ?
+      <p className="context-alert" role="alert">Use one app name of up to 80 characters. <Link href="/apps">Clear search</Link></p> :
+      <AvailableApps initialQuery={q} />}
+    <p><Link className="text-link" href="/apps/access">Review my app entry grants</Link></p>
     <div className="developer-link"><strong>Manage an application?</strong><Link className="button button-secondary" href="/apps/manage">Developer tools →</Link></div>
   </AppShell>;
 }

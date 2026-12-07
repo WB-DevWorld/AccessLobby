@@ -29,7 +29,7 @@ let rows = Array.from({ length: 32 }, (_, i) => ({ handle: randomUUID(), clientI
   expiresAt: new Date((now + 240) * 1000).toISOString(), receiptCount: 1, expectedState, currentBrowser: i < 28 }))
   .sort((a, b) => a.handle.localeCompare(b.handle));
 let browser, webChild, origin, issuer, apiOrigin, phase = 'setup', exchanges = 0, authorizations = 0, runtimeErrors = 0;
-let lastAuthorization, endedCommands = 0;
+let lastAuthorization, endedCommands = 0, readStatus = 200;
 let pointerSubphase;
 const hash = value => createHash('sha256').update(value).digest('base64url');
 function json(response, status, value) {
@@ -122,8 +122,10 @@ try {
       if (url.pathname === '/v1/contexts') return json(response, 200, { person: { id: person },
         contexts: [{ type: 'personal' }, { type: 'organization', id: org, name: 'Owned browser fixture', role: 'member' }], invitations: [] });
       if (url.pathname === '/v1/admin/access') return json(response, 403, { error: 'operator_access_denied' });
-      if (url.pathname === '/v1/applications/visible') return json(response, 200, { contract: 'accesslobby.applications.v0.1', applications: [] });
-      if (url.pathname === '/v1/account/security-events') return json(response, 200, { contract: 'accesslobby.account-security-events.v0.1',
+      if (url.pathname === '/v1/applications/visible') return json(response, 200, { contract: 'accesslobby.applications.v0.1',
+        applications: Array.from({ length: 8 }, (_, i) => ({ id: String(i), name: 'Listed app ' + i,
+          admission: 'grant_required', admitted: i > 0, ...(i > 1 ? { launchUrl: 'https://app.example.test/' } : {}) })) });
+      if (url.pathname === '/v1/account/security-events') return json(response, readStatus, { contract: 'accesslobby.account-security-events.v0.1',
         events: [{ id: org, action: 'app_session_ended', clientId: 'inventory-app', applicationName: 'Inventory history', occurredAt: new Date().toISOString(), receiptCount: 1 }], nextCursor: null });
       if (url.pathname === '/v1/account/sessions') {
         const q = url.searchParams.get('q')?.toLowerCase() ?? '', scope = url.searchParams.get('browser') ?? 'all', after = url.searchParams.get('after');
@@ -131,7 +133,7 @@ try {
         if (after && !found.some(row => row.handle === after)) return json(response, 400, { error: 'invalid_account_session_cursor' });
         if (after) found = found.filter(row => row.handle > after);
         const page = found.slice(0, 25);
-        return json(response, 200, { contract: 'accesslobby.account-sessions.v0.1', sessions: page, nextCursor: found.length > 25 ? page.at(-1).handle : null });
+        return json(response, readStatus, { contract: 'accesslobby.account-sessions.v0.1', sessions: page, nextCursor: found.length > 25 ? page.at(-1).handle : null });
       }
       const ending = /^\/v1\/account\/sessions\/([0-9a-f-]+)\/end$/.exec(url.pathname);
       if (ending && request.method === 'POST') {
@@ -174,6 +176,37 @@ try {
     assert.equal(lastAuthorization.searchParams.has('returnTo'), false); assert.equal(lastAuthorization.searchParams.has('acr_values'), false);
     noSecrets(await page.content());
   });
+  await check('listed apps can be searched without JavaScript and describe the actual entry options', async () => {
+    await page.goto(origin + '/apps');
+    await page.getByText('Ask the app’s administrator for an entry grant.', { exact: true }).waitFor();
+    await page.getByText('Use the app’s usual sign-in page.', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('link', { name: 'Open Listed app 0', exact: true }).count(), 0);
+    assert.equal(await page.getByRole('link', { name: 'Open Listed app 1', exact: true }).count(), 0);
+    await page.getByLabel('Find an app', { exact: true }).fill('listed App 2');
+    await page.getByRole('button', { name: 'Search apps', exact: true }).click();
+    assert.equal(new URL(page.url()).searchParams.get('q'), 'listed App 2');
+    await page.getByRole('link', { name: 'Open Listed app 2', exact: true }).waitFor();
+    assert.equal(await page.locator('ul.app-card-list > li').count(), 1);
+    await page.getByRole('link', { name: 'Clear search', exact: true }).click();
+    assert.equal(await page.locator('ul.app-card-list > li').count(), 8);
+  });
+  await check('partial reads offer recovery and an expired private read resumes its own page', async () => {
+    for (const [path, title] of [['/security', 'Recorded sessions could not be checked'], ['/security/history', 'Session history could not be checked']]) {
+      for (const status of [202, 206]) {
+        readStatus = status;
+        await page.goto(origin + path);
+        await page.getByRole('heading', { name: title, exact: true }).waitFor();
+        assert.equal(await page.getByText(/^Inventory /).count(), 0);
+        assert.equal(await page.locator('form[action="/security/action"]').count(), 0);
+      }
+      readStatus = 401;
+      await page.goto(origin + path);
+      assert.equal(await page.getByRole('link', { name: 'Sign in', exact: true }).getAttribute('href'),
+        '/auth/login?' + new URLSearchParams({ returnTo: path }));
+    }
+    readStatus = 200;
+    assert.equal(endedCommands, 0);
+  });
   await check('native app search and browser filter preserve their query across25-row pages', async () => {
     await page.goto(origin + '/security'); await page.getByLabel('Find an app', { exact: true }).fill('Inventory');
     await page.getByLabel('Browser scope', { exact: true }).selectOption('current'); await page.getByRole('button', { name: 'Find sessions', exact: true }).click();
@@ -188,7 +221,12 @@ try {
     const card = page.locator('section[aria-label="Your recorded app sessions"] > .surface-card').first();
     const confirmation = card.getByLabel('Confirm ending this recorded session', { exact: true });
     const submit = card.getByRole('button', { name: 'End recorded session', exact: true });
-    await card.locator('summary').click(); await submit.click();
+    await card.locator('summary').click();
+    const appName = await card.getByRole('heading').innerText();
+    const description = await confirmation.getAttribute('aria-describedby');
+    assert(description);
+    assert((await card.locator('#' + description).innerText()).includes(appName));
+    await submit.click();
     assert.equal(endedCommands, 0);
     assert.deepEqual(await confirmation.evaluate(input => ({ missing: input.validity.valueMissing,
       focused: input.ownerDocument.activeElement === input })), { missing: true, focused: true });

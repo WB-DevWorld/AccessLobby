@@ -14,7 +14,7 @@ const messages: Record<string, string> = {
   cannot_invite_self: 'You already belong to this organization.',
   action_unconfirmed: 'The change could not be confirmed. Check the current page before trying again.',
 };
-export function contextError(code?: string): string | null { return code ? messages[code] ?? null : null; }
+export function contextError(code?: string): string | null { return typeof code === 'string' && Object.hasOwn(messages, code) ? messages[code]! : null; }
 
 const notices: Record<string, string> = { selected: 'Account view updated.', created: 'Organization created. You are its first owner.', invite: 'Invitation created.', accept: 'Invitation accepted.', decline: 'Invitation declined.', revoke: 'Invitation revoked.', role: 'Organization role updated.', remove: 'Member removed.', leave: 'You have left the organization.' };
-export function contextNotice(code?: string): string | null { return code ? notices[code] ?? null : null; }
+export function contextNotice(code?: string): string | null { return typeof code === 'string' && Object.hasOwn(notices, code) ? notices[code]! : null; }

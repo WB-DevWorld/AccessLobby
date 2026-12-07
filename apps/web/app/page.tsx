@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
 import { cache, Suspense } from 'react';
 import { PublicShell } from '@/components/public-shell';
 import { AvailabilityPanel } from '@/components/ui';

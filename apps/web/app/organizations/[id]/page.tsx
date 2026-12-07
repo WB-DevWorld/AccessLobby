@@ -53,9 +53,9 @@ function InvitationFiltersForm({ id, value }: { id: string; value: InvitationFil
   </form>;
 }
 
-function CreateInvitation({ id, role, legacy }: { id: string; role: Exclude<OrganizationRole, 'member'>; legacy: boolean }) {
+function CreateInvitation({ id, name, role, legacy }: { id: string; name: string; role: Exclude<OrganizationRole, 'member'>; legacy: boolean }) {
   return <>
-    <p>Use their AccessLobby ID. Invitations appear in their account and expire after seven days.</p>
+    <p>Invite someone to <strong>{name}</strong> using their AccessLobby ID. They’ll find the invitation in their account for seven days. Share the invitation link with them if needed.</p>
     <ActionForm className="context-form" action={legacy ? '/contexts/action' : `${workspacePath(id)}/invitations/action`} method="post">
       <input type="hidden" name="intent" value={legacy ? 'invite' : 'create'} />
       {legacy && <input type="hidden" name="organizationId" value={id} />}
@@ -120,7 +120,7 @@ export default async function OrganizationPage({ params, searchParams }: {
     invitations = invitationResult?.state === 'ready' && invitationResult.data.viewerRole === role ? invitationResult.data : null;
   const error = query?.error === 'replacement_unavailable' ? 'This invitation changed or cannot be replaced. Check its current status before creating another.' : contextError(query?.error);
   const notice = contextNotice(query?.notice), legacy = query?.section === 'overview';
-  return <AppShell active="contexts" title={overview.data.organization.name} description="Manage members and invitations."
+  return <AppShell active="contexts" title={overview.data.organization.name} description={manager ? 'Manage this organization’s members and invitations.' : 'View the people in this organization.'}
     personStatus={identity.person.status} actions={<Link className="button button-secondary button-compact" href="/contexts">Personal & organizations</Link>}>
     {error && <p className="context-alert" role="alert">{error}</p>}
     {notice && <p className="context-alert context-success" role="status">{notice}</p>}
@@ -142,12 +142,12 @@ export default async function OrganizationPage({ params, searchParams }: {
                 <label>Change organization role <select name="role" defaultValue={member.role} aria-label={`Role for ${member.personId}`}>
                   <option value="owner">Owner</option><option value="administrator">Administrator</option><option value="member">Member</option>
                 </select></label>
-                <button className="button button-secondary" type="submit" data-confirm="Change this person’s organization role? Ownership changes affect who can manage this organization.">Save role</button>
+                <button className="button button-secondary" type="submit" data-confirm={`Change this person’s role in ${overview.data.organization.name}? Owners can manage membership and assign roles.`}>Save role</button>
               </ActionForm>}
               {(member.personId === identity.person.id || role === 'owner' || role === 'administrator' && member.role === 'member') && <ActionForm action="/contexts/action" method="post">
                 <input type="hidden" name="intent" value={member.personId === identity.person.id ? 'leave' : 'remove'} />
                 <input type="hidden" name="organizationId" value={id} /><input type="hidden" name="personId" value={member.personId} />
-                <button className="button button-secondary" type="submit" data-confirm={member.personId === identity.person.id ? 'Leave this organization? Your membership will end.' : 'Remove this member? Their organization membership will end.'}>{member.personId === identity.person.id ? 'Leave organization' : 'Remove member'}</button>
+                <button className="button button-secondary" type="submit" data-confirm={member.personId === identity.person.id ? `Leave ${overview.data.organization.name}? Your membership will end.` : `Remove this member from ${overview.data.organization.name}? Their membership here will end.`}>{member.personId === identity.person.id ? 'Leave organization' : 'Remove member'}</button>
               </ActionForm>}
             </li>)}</ul>}
             <p>Showing {members.members.length} members on this page.</p>
@@ -157,7 +157,7 @@ export default async function OrganizationPage({ params, searchParams }: {
         {query.section === 'invitations' && !manager && <AvailabilityPanel title="Invitation management is unavailable" description="Only organization owners and administrators can manage invitations." />}
         {manager && query.section !== 'members' && <SurfaceCard title="Invite an existing person">
           {!invitations ? <AvailabilityPanel title="Invitations could not be checked" description="Refresh before creating or changing an invitation." action={<RetryButton />} /> : <>
-            <CreateInvitation id={id} role={role} legacy={legacy} />
+            <CreateInvitation id={id} name={overview.data.organization.name} role={role} legacy={legacy} />
             <h3>{legacy ? 'Pending invitations' : 'Invitation history'}</h3>
             {!legacy && <InvitationFiltersForm id={id} value={invitationQuery} />}
             {invitations.invitations.length === 0 ? <p>{legacy ? 'None pending.' : 'No invitations match these filters.'}</p> :

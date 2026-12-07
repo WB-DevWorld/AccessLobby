@@ -79,6 +79,13 @@ export const accountSessionNotices: Record<string, string> = {
   unavailable: 'The result could not be confirmed. Check the current list before retrying.',
 };
 
+const endErrorStatuses: Record<string, number> = {
+  app_session_snapshot_changed: 409,
+  app_session_not_found: 404,
+  app_session_end_already_recorded: 409,
+  invalid_app_session_end: 400,
+};
+
 const noStore = { 'cache-control': 'private, no-store, max-age=0' };
 const error = (text: string, status: number) => new Response(text, { status, headers: noStore });
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { ...noStore, location: new URL(path, origin).href } });
@@ -125,7 +132,8 @@ export async function handleAccountSessionEnd(request: Request, origin: string, 
     const value = await response.json().catch(() => ({})) as { contract?: string; handle?: string; ended?: boolean; changed?: boolean; error?: string };
     if (response.status === 200 && value.contract === accountSessionsContract && value.handle === normalizedHandle && value.ended === true && typeof value.changed === 'boolean') {
       notice = value.changed ? 'ended' : 'unchanged';
-    } else if (!response.ok && typeof value.error === 'string' && Object.hasOwn(accountSessionNotices, value.error)) notice = value.error;
+    } else if (typeof value.error === 'string' && Object.hasOwn(endErrorStatuses, value.error) &&
+        endErrorStatuses[value.error] === response.status) notice = value.error;
   } catch { /* An uncertain reply does not establish that the action failed. */ }
   // Restart at the first matching page: the ended row may itself have been a cursor.
   return redirect(accountSessionViewPath(filters, undefined, notice)!, origin);

@@ -115,6 +115,8 @@ test('confirmation, exact fields and bounded form decoding prevent authority or 
 test('uncertain or unauthorized API replies never become a successful ending or a reflected error', async () => {
   for (const response of [Response.json({ contract: accountSessionsContract, handle: person, ended: true, changed: true }),
     Response.json({ contract: 'wrong', handle, ended: true, changed: true }), Response.json({ contract: accountSessionsContract, handle, ended: true, changed: 'yes' }),
+    Response.json({ error: 'ended' }, { status: 500 }), Response.json({ error: 'unchanged' }, { status: 400 }),
+    Response.json({ error: 'app_session_not_found' }, { status: 500 }),
     Response.json({ error: 'secret-token-value' }, { status: 500 }), new Response('not json', { status: 200 })]) {
     const result = await handleAccountSessionEnd(request(), origin, { getIdentity: async () => identity, api: async () => response });
     assert.equal(result.headers.get('location'), `${origin}/security?notice=unavailable`);

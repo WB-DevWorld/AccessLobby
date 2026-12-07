@@ -23,16 +23,17 @@ export default async function Security({ searchParams }: { searchParams: Promise
   if (path) {
     try {
       const response = await identityApi(path);
-      if (response.ok) result = parseAccountSessions(await response.json(), query.after);
+      if (response.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} returnTo="/security" />;
+      if (response.status === 200) result = parseAccountSessions(await response.json(), query.after);
       else if (response.status === 400) cursorChanged = (await response.json())?.error === 'invalid_account_session_cursor';
     }
     catch { /* Never fill an unavailable list with cached identity/session data. */ }
   }
   const notice = typeof query.notice === 'string' && Object.hasOwn(accountSessionNotices, query.notice) ? accountSessionNotices[query.notice] : null;
   return <AppShell active="security" title="Recorded app sessions" description="Your unexpired sessions recorded by participating apps.">
-    <p>This is not a list of every device or sign-in. Apps apply an ending on their next session check.</p>
+    <p>Ending a recorded session takes effect when that app next checks it. To end this browser’s shared sign-in, use <Link href="/sign-out">sign-out choices</Link>.</p>
     <details className="information-details"><summary>How ending a recorded session works</summary>
-      <p>Ending removes this app’s recorded session. The app’s check interval, outage grace and expiry still apply.</p>
+      <p>This list covers recorded app sessions. Other devices and sign-ins may exist. Ending removes this app’s recorded session. The app’s check interval, outage grace and expiry still apply.</p>
       <p>It does not sign you out of AccessLobby, remove app access or end other apps’ sessions. You may sign in to the app again.</p>
       <p>A changed session needs a fresh review. Retrying a completed request leaves newer sign-ins alone.</p>
     </details>
@@ -57,14 +58,15 @@ export default async function Security({ searchParams }: { searchParams: Promise
           <dl><DataRow label="Recorded"><SessionDate value={session.createdAt} /></DataRow>
             <DataRow label="Expires"><SessionDate value={session.expiresAt} /></DataRow></dl>
           <details className="information-details"><summary>End recorded session</summary>
+            <p id={`session-scope-${session.handle}`}>End this session for <strong>{session.applicationName ?? session.clientId}</strong>. This action applies only to the selected session.</p>
             <ActionForm action="/security/action" method="post" className="context-form" pendingLabel="Ending recorded session…"
-              confirmMessage="End this recorded app session? The app applies the change on its next session check. You can sign in again.">
+              confirmMessage={`End this recorded session for ${session.applicationName ?? session.clientId}? The app applies this on its next session check. You can sign in again.`}>
               <input type="hidden" name="intent" value="end-recorded-session" /><input type="hidden" name="handle" value={session.handle} />
               <input type="hidden" name="expectedState" value={session.expectedState} />
               {filters?.q && <input type="hidden" name="q" value={filters.q} />}
               {filters?.browser === 'current' && <input type="hidden" name="browser" value="current" />}
               <label htmlFor={`confirm-session-${session.handle}`} style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}>
-                <input id={`confirm-session-${session.handle}`} type="checkbox" name="confirmEnd" value="yes" required
+                <input id={`confirm-session-${session.handle}`} type="checkbox" aria-describedby={`session-scope-${session.handle}`} name="confirmEnd" value="yes" required
                   style={{ width: '1.1rem', minHeight: '1.1rem', padding: 0, flexShrink: 0 }} /> Confirm ending this recorded session
               </label>
               <button className="button button-danger" type="submit">End recorded session</button>
@@ -77,6 +79,6 @@ export default async function Security({ searchParams }: { searchParams: Promise
         {query.after && filters && <Link className="text-link" href={accountSessionViewPath(filters)!}>First matching page</Link>}
       </div>
     </>}
-    <div className="context-actions"><Link className="text-link" href="/security/history">Session history</Link><Link className="text-link" href="/sign-out">Sign-out choices</Link><Link className="text-link" href="/account">Your account</Link></div>
+    <div className="context-actions"><Link className="text-link" href="/security/history">Session history</Link><Link className="text-link" href="/account">Your account</Link></div>
   </AppShell>;
 }
