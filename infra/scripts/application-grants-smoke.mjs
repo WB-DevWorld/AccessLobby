@@ -46,6 +46,7 @@ export async function runApplicationGrantsSmoke({ browser, pool, issuer, apiOrig
   let runtimeErrors = 0;
   for (const view of [page, foreignPage]) view.on('pageerror', () => { runtimeErrors++; });
   const route = `/apps/manage/${app.id}/grants`, apiRoute = `/v1/applications/${app.id}/grants`;
+  let recordedExpiry;
   const summary = { nativeUtcGrant: false, realClockExpiryDenied: false, nativeRenewal: false, nativeRevocation: false,
     paginatedOwnerList: false, foreignOwnerDenied: false, csrfDenied: false, runtimeErrors: 0,
     liveIam: 'NOT RUN', staging: 'NOT RUN', production: 'NOT RUN' };
@@ -114,6 +115,7 @@ export async function runApplicationGrantsSmoke({ browser, pool, issuer, apiOrig
     await confirm(page.getByRole('button', { name: 'Grant or renew entry', exact: true }), '**/grants?notice=granted');
     const granted = (await json(apiRoute, ownerToken)).grants.find(row => row.personId === actors.target.id);
     assert.equal(granted.expiresAt, expiry); assert.equal(granted.status, 'active'); assert.equal(granted.expired, false);
+    recordedExpiry = expiry;
     assert.equal((await json('/v1/application-entry', targetToken)).admitted, true); summary.nativeUtcGrant = true;
     await grantRow(actors.target.id).getByText(expiry.replace('.000Z', 'Z') + ' UTC', { exact: true }).waitFor({ state: 'visible' });
     // This is a real eight-second UTC boundary, not an UPDATE to simulate expiry.
@@ -129,8 +131,14 @@ export async function runApplicationGrantsSmoke({ browser, pool, issuer, apiOrig
   await check('native grant renewal and revocation affect only the selected person while foreign owner and CSRF actions fail', async () => {
     const renew = page.waitForURL(url => url.searchParams.get('personId') === actors.target.id);
     await grantRow(actors.target.id).getByRole('link', { name: 'Renew', exact: true }).click(); await renew;
-    assert.equal(await page.getByLabel('Person ID', { exact: true }).inputValue(), actors.target.id);
-    assert((await page.getByLabel('Expiry (UTC, optional)', { exact: true }).inputValue()).endsWith('Z'));
+    // Next can update the URL before the streamed editor is committed. Wait
+    // for the intended person's exact stored grant to reach the visible form.
+    await page.waitForFunction(({ person, expiry }) => Array.from(document.querySelectorAll('#grant-editor')).some(form =>
+      form.getClientRects().length > 0 && form.querySelector('[name="personId"]')?.value === person &&
+      form.querySelector('[name="expiresAt"]')?.value === expiry), { person: actors.target.id, expiry: recordedExpiry });
+    const editor = page.locator('#grant-editor').filter({ visible: true });
+    assert.equal(await editor.getByLabel('Person ID', { exact: true }).inputValue(), actors.target.id);
+    assert.equal(await editor.getByLabel('Expiry (UTC, optional)', { exact: true }).inputValue(), recordedExpiry);
     await page.getByLabel('Expiry (UTC, optional)', { exact: true }).fill('');
     await confirm(page.getByRole('button', { name: 'Grant or renew entry', exact: true }), '**/grants?notice=granted');
     const renewed = (await json(apiRoute, ownerToken)).grants.find(row => row.personId === actors.target.id);

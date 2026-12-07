@@ -46,27 +46,40 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Check run selectors and main freshness
+      - id: select
+        name: Check run selectors and main freshness
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           [[ "$PUBLISHER_RUN" =~ ^[1-9][0-9]{0,15}$ && "$PUBLISHER_ATTEMPT" =~ ^[1-9][0-9]{0,8}$ ]]
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          main="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PUBLISHER_RUN" > "$RUNNER_TEMP/accesslobby-publisher.json"
-          jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" --arg attempt "$PUBLISHER_ATTEMPT" '
+          jq -e --arg repo "$GITHUB_REPOSITORY" --arg attempt "$PUBLISHER_ATTEMPT" '
             .path == ".github/workflows/publish.yml" and .event == "workflow_run" and
-            .head_repository.full_name == $repo and .head_branch == "main" and .head_sha == $sha and
+            .head_repository.full_name == $repo and .head_branch == "main" and (.head_sha | test("^[0-9a-f]{40}$")) and
             .status == "completed" and .conclusion == "success" and (.run_attempt|tostring) == $attempt
           ' "$RUNNER_TEMP/accesslobby-publisher.json" > /dev/null
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+          published="$(jq -r .head_sha "$RUNNER_TEMP/accesslobby-publisher.json")"
+          if [[ "$published" != "$main" || "$GITHUB_SHA" != "$main" ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == 'workflow_run' ]]; then
+              echo 'The publisher was superseded. No staging release was selected.' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo 'Select the successful publisher for current main.' >&2
+            exit 1
+          fi
+          echo 'current=true' >> "$GITHUB_OUTPUT"
+      - if: steps.select.outputs.current == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: accesslobby-published-release-identity-${{ env.PUBLISHER_ATTEMPT }}
           github-token: ${{ github.token }}
           run-id: ${{ env.PUBLISHER_RUN }}
           path: ${{ runner.temp }}/accesslobby-identity
       - id: verify
+        if: steps.select.outputs.current == 'true'
         name: Verify publisher identity, exact Git tree and all five immutable images
         shell: bash
         run: |
@@ -87,7 +100,7 @@ jobs:
   pin:
     needs: candidate
     if: >-
-      vars.ACCESSLOBBY_STAGING_CD_ENABLED == 'true' &&
+      needs.candidate.outputs.source != '' && vars.ACCESSLOBBY_STAGING_CD_ENABLED == 'true' &&
       (github.event_name == 'workflow_run' || inputs.promote)
     runs-on: ubuntu-latest
     timeout-minutes: 3
