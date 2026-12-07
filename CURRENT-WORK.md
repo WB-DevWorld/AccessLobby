@@ -687,6 +687,15 @@ Private master-browser access, current-provider backup execution/restore, real r
 The prior main-00f143a CURRENT-WORK content is preserved byte-for-byte in [the historical snapshot](docs/history/CURRENT-WORK-through-main-00f143a.md). Its older “current” paragraphs are historical evidence, not the latest disposition.
 
 
+## Continuous integration gate — 7 December 2026
+
+The required `verify` result now joins fast checks, the application verification suite,
+native PostgreSQL inspection, the IAM smoke run and the private IAM console fixture.
+The local status matrix exercised 22 successful, failed, skipped, cancelled or missing-result
+combinations. Across the five fast Python suites, 644 tests passed and one conditional
+test skipped. The contributor guide and PR template record usability, rollback and resume
+requirements for each increment. Hosted checks and deployment have separate evidence.
+
 ## Round16 sessions/directories source review — 2 December 2026
 
 The [scoped review](docs/qa/round16-sessions-directories-2026-12-02/README.md)
