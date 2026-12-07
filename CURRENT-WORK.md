@@ -669,6 +669,20 @@ The missing historical fixture password does not prevent genuine targeted recove
 
 Private master-browser access, current-provider backup execution/restore, real recovery, monitoring delivery/response, remaining affected live features and coordinated rollback remain separate gates. Production remains **NO-GO**. Issues59/72/74/76/85/90/10 remain open.
 
+## Staging delivery and release continuity — 7 December 2026
+
+The publisher retains the source/tree, immutable image identity, audit and
+five-role fixture outputs. The staging controller selects that same release,
+compares the existing private target with its enrolled baseline, journals progress
+and reads back the installed result. The continuity runbook records the supported
+cohort, operated version, retained evidence, backup, recovery and resume owner.
+
+Local verification includes real bare Git ledgers, a replay of the published
+`bbf8dee` audit/fixture, a simulated Dokploy control plane and negative selection
+tests. This increment adds no production permission. The first hosted publication,
+private enrollment, recovery rehearsal and actual staging install have separate
+acceptance records. See [workflow enrollment](docs/runbooks/staging-delivery-workflow.md).
+
 ## Historical record
 
 The prior main-00f143a CURRENT-WORK content is preserved byte-for-byte in [the historical snapshot](docs/history/CURRENT-WORK-through-main-00f143a.md). Its older “current” paragraphs are historical evidence, not the latest disposition.

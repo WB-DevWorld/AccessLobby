@@ -1,0 +1,234 @@
+import copy
+import json
+import tempfile
+from pathlib import Path
+import unittest
+from unittest.mock import Mock, patch
+
+import promote_staging as stage
+
+OLD, NEW, TREE = "1" * 40, "2" * 40, "3" * 40
+
+
+def image(role, value):
+    return "ghcr.io/wb-devworld/accesslobby-" + role + "@sha256:" + value * 64
+
+
+class StageTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.journal = Path(self.directory.name) / "promotion.json"
+        self.images = {r: {"reference": image(r, "9")} for r in stage.KEYS}
+        pins = {key: image(role, "1") for role, key in stage.KEYS.items()}
+        pins["GIT_SHA"] = OLD
+        settings = {"WEB_BASE_URL": stage.WEB, "OIDC_ISSUER": stage.ISSUER,
+                    "IAM_PUBLIC_ORIGIN": stage.ISSUER.split("/realms/")[0],
+                    "IAM_VERIFY_EMAIL": "false", "IAM_RESET_PASSWORD_ENABLED": "false",
+                    "PUBLIC_REGISTRATION_ENABLED": "false", "OPERATOR_MFA_REQUIRED": "false",
+                    "SESSION_SECRET": '"not shown"'}
+        self.row = dict(composeId="abc", appName=stage.PROJECT, environmentId="stg",
+                        composeType="docker-compose", sourceType="github", owner="WB-DevWorld",
+                        repository="AccessLobby", composePath="./compose.dokploy.yaml", autoDeploy=False,
+                        isolatedDeployment=False, createEnvFile=True, command="", composeStatus="done",
+                        serverId=None, githubId="repo-reader", mounts=[], domains=[], serviceNetworks=[],
+                        pullImages=False, randomize=False, enableSubmodules=False, isolatedDeploymentsVolume=False,
+                        environment={"project": {}}, branch="main",
+                        env="".join(f"{k}={v}\r\n" for k, v in {**settings, **pins}.items()))
+        _, fingerprint = stage.target_snapshot(self.row, "stg", "abc")
+        self.policy = dict(composeId="abc", environmentId="stg", configurationFingerprint=fingerprint,
+                           preserve={k: pins[k] for k in ("IAM_IMAGE", "IAM_GATEWAY_IMAGE")},
+                           bootstrap={"phase": "installed", "pins": pins, "branch": "main"},
+                           qualifiedSource=NEW, docker="/usr/bin/docker")
+        self.rows, self.posts = [], []
+        self.runtime, self.refs, self.guard, self.smoke = Mock(), Mock(), Mock(), Mock()
+
+    def call(self, name, params, *, write=False):
+        if write:
+            self.posts.append((name, params))
+        if name == "compose.one":
+            return copy.deepcopy(self.row)
+        if name == "patch.byEntityId":
+            return []
+        if name == "deployment.allByCompose":
+            return list(self.rows)
+        if name == "compose.update":
+            self.row.update(params)
+            return self.row
+        if name == "compose.deploy":
+            self.assertNotIn("freshVolumes", params)
+            self.rows.append({"deploymentId": "new", "composeId": "abc", "status": "done",
+                              "description": "Commit: " + NEW})
+            return {"success": True, "composeId": "abc"}
+        self.fail(name)
+
+    def promote(self, call=None):
+        return stage.promote(self.policy, self.journal, call or self.call, NEW, TREE, self.images,
+                             refs=self.refs, guard=self.guard, runtime=self.runtime, smoke=self.smoke,
+                             databases=Mock(return_value={"identity-db": "old", "iam-db": "old"}), jobs=Mock())
+
+    def test_apply_only_three_pins_and_immutable_tag_then_replay_without_writes(self):
+        original = self.row["env"]
+        self.assertEqual(self.promote(), "installed")
+        self.assertEqual([n for n, _ in self.posts], ["compose.update", "compose.deploy"])
+        self.assertEqual(self.row["branch"], stage.TAG_PREFIX + NEW)
+        before, _ = stage.dotenv(original, {})
+        after, _ = stage.dotenv(self.row["env"], {})
+        self.assertEqual({k for k in before if before[k] != after[k]}, set(stage.REPLACED))
+        self.assertEqual(original.count("\r\n"), self.row["env"].count("\r\n"))
+        state = json.loads(self.journal.read_text())
+        self.assertEqual(state["phase"], "installed")
+        self.assertNotIn("not shown", self.journal.read_text())
+        self.assertEqual(self.promote(), "already-installed")
+        self.assertEqual(len(self.posts), 2)
+        self.assertEqual(self.smoke.call_count, 2)
+
+    def test_existing_custom_git_provider_uses_its_own_branch_field(self):
+        self.row.update(sourceType="git", branch=None, customGitUrl="https://github.com/WB-DevWorld/AccessLobby.git",
+                        customGitBranch="main")
+        _, self.policy["configurationFingerprint"] = stage.target_snapshot(self.row, "stg", "abc")
+        self.assertEqual(self.promote(), "installed")
+        self.assertEqual(self.posts[0][1]["customGitBranch"], stage.TAG_PREFIX + NEW)
+        self.assertNotIn("branch", self.posts[0][1])
+        self.assertIsNone(self.row["branch"])
+
+    def test_other_repo_or_embedded_git_credential_refused(self):
+        for remote in ("https://github.com/other/AccessLobby.git", "https://example.invalid/WB-DevWorld/AccessLobby.git",
+                       "https://user:dummy@github.com/WB-DevWorld/AccessLobby.git"):
+            with self.subTest(remote=remote), self.assertRaisesRegex(stage.OpsError, "unexpected_staging_repository"):
+                stage.branch_field(dict(sourceType="git", customGitUrl=remote))
+
+    def test_ambiguous_queue_is_never_reposted(self):
+        def lost(name, params, **kwargs):
+            result = self.call(name, params, **kwargs)
+            if name == "compose.deploy":
+                raise stage.OpsError("response_lost")
+            return result
+        with self.assertRaisesRegex(stage.OpsError, "response_lost"):
+            self.promote(lost)
+        self.assertEqual(json.loads(self.journal.read_text())["phase"], "queue-intent")
+        with self.assertRaisesRegex(stage.OpsError, "unfinished"):
+            self.promote()
+        self.assertEqual(len(self.posts), 2)
+
+    def test_readback_failure_stops_next_promotion(self):
+        self.smoke.side_effect = stage.OpsError("api_readback_failed")
+        with self.assertRaisesRegex(stage.OpsError, "api_readback_failed"):
+            self.promote()
+        self.assertFalse((self.journal.parent / ("installed-" + NEW + ".json")).exists())
+        with self.assertRaisesRegex(stage.OpsError, "unfinished"):
+            self.promote()
+
+    def test_settings_or_origin_drift_or_running_operation_refuse_before_writes(self):
+        self.row["domains"] = [{"host": "unexpected"}]
+        with self.assertRaisesRegex(stage.OpsError, "enrolled_configuration_changed"):
+            self.promote()
+        self.row["domains"] = []
+        self.row["autoDeploy"] = True
+        with self.assertRaisesRegex(stage.OpsError, "staging_target"):
+            self.promote()
+        self.row["autoDeploy"] = False
+        self.row["environmentId"] = "production"
+        with self.assertRaisesRegex(stage.OpsError, "staging_target"):
+            self.promote()
+        self.row["environmentId"] = "stg"
+        self.rows = [{"deploymentId": "other", "composeId": "abc", "status": "running"}]
+        with self.assertRaisesRegex(stage.OpsError, "competing_deployment"):
+            self.promote()
+        self.assertEqual(self.posts, [])
+
+    def test_concurrent_config_edit_prevents_update(self):
+        count = 0
+        def race(name, params, **kwargs):
+            nonlocal count
+            if name == "compose.one":
+                count += 1
+                if count == 2:
+                    self.row["env"] = self.row["env"].replace("not shown", "changed")
+            return self.call(name, params, **kwargs)
+        with self.assertRaisesRegex(stage.OpsError, "enrolled_configuration_changed"):
+            self.promote(race)
+        self.assertFalse(self.journal.exists())
+        self.assertEqual(self.posts, [])
+
+    def test_same_revision_rebuilt_different_digest_is_not_a_noop(self):
+        self.promote()
+        self.images["web"]["reference"] = image("web", "8")
+        with self.assertRaisesRegex(stage.OpsError, "same_source_different_publication"):
+            self.promote()
+        self.assertEqual(len(self.posts), 2)
+
+    def test_multiline_and_duplicate_variables_refused(self):
+        for extra in ('K="unclosed\nNEXT=value\n', "GIT_SHA=" + NEW + "\n", "OTHER=abc\\\n"):
+            with self.subTest(extra=extra), self.assertRaises(stage.OpsError):
+                stage.dotenv(self.row["env"] + extra, {})
+
+    def test_candidate_containerd_index_requires_matching_child(self):
+        pins = self.policy["bootstrap"]["pins"]
+        model = {"platformDigest": "sha256:" + "2"*64, "configDigest": "sha256:" + "3"*64,
+                 "indexDigest": "sha256:" + "4"*64}
+        candidates = {r: model for r in ("api", "web")}
+        def found(tool, project, service, role):
+            return {"imageRef": pins[stage.KEYS[role]], "state": "running", "health": None,
+                    "os": "linux", "architecture": "amd64", "observedSource": OLD,
+                    "manifestDigest": model["platformDigest"], "manifestOs": "linux",
+                    "manifestArchitecture": "amd64", "imageId": model["indexDigest"]}
+        with patch.object(stage, "observe", side_effect=found):
+            stage.check_runtime("read-only", pins, candidates)
+        def wrong(*args):
+            return {**found(*args), "manifestDigest": None, "manifestOs": None, "manifestArchitecture": None}
+        with patch.object(stage, "observe", side_effect=wrong):
+            with self.assertRaisesRegex(stage.OpsError, "published_image_identity_mismatch"):
+                stage.check_runtime("read-only", pins, candidates)
+
+    def test_database_tag_drift_and_failed_migration_rejected(self):
+        db = dict(state="running", health="healthy", imageRef="postgres:17.11", imageId="id1")
+        with patch.object(stage, "observe", return_value=db), patch.object(stage, "docker_read", return_value=b"id2"):
+            with self.assertRaisesRegex(stage.OpsError, "database_tag_mapping_changed"):
+                stage.database_state("docker")
+        pins = self.policy["bootstrap"]["pins"]
+        job = dict(id="123", state="exited", imageRef=pins["API_IMAGE"])
+        with patch.object(stage, "observe", return_value=job), patch.object(stage, "docker_read", return_value=b"1"):
+            with self.assertRaisesRegex(stage.OpsError, "compose_prerequisite_failed"):
+                stage.completed_jobs("docker", pins)
+
+    def test_two_new_jobs_are_ambiguous_even_if_one_has_right_commit(self):
+        self.rows = [dict(composeId="abc", deploymentId=val, status="done", description="Commit: " + NEW)
+                     for val in ("one", "two")]
+        with self.assertRaisesRegex(stage.OpsError, "competing_deployment"):
+            stage.wait_for_job(self.call, "abc", set(), NEW)
+
+    def test_git_ref_must_match_main_tag_and_have_no_shadow_branch(self):
+        def result(address, headers, **kwargs):
+            if "heads/main" in address:
+                return {"ref": "refs/heads/main", "object": {"sha": NEW, "type": "commit"}}
+            return {"ref": "refs/tags/" + stage.TAG_PREFIX + NEW, "object": {"sha": NEW, "type": "commit"}}
+        with patch.dict("os.environ", GITHUB_TOKEN="test"), patch.object(stage, "http_json", side_effect=result):
+            with self.assertRaisesRegex(stage.OpsError, "branch_shadows"):
+                stage.git_refs(NEW)
+
+    def test_audit_summary_requires_role_bound_runtime_manifests(self):
+        rows = [{"role": r, "reference": image(r, "3"), "manifest": {"platform": "linux/amd64",
+                 "kind": "single-runtime-platform-index", "configDigest": "sha256:" + "5"*64,
+                 "platformManifestDigest": "sha256:" + "6"*64}} for r in stage.ROLES]
+        data = dict(contract="accesslobby.published-release-identity.v1", sourceSha=NEW, sourceTree=TREE,
+                    auditPassed=True, promotionAuthorized=False, liveIamSelected=False, images=rows)
+        self.assertTrue(stage.release_data(data, NEW, TREE)["web"]["platformDigest"].endswith("6"*64))
+        rows[0]["reference"] = "latest"
+        with self.assertRaises(stage.OpsError):
+            stage.release_data(data, NEW, TREE)
+
+    def test_wrong_checkout_or_out_of_scope_change_refused(self):
+        for changed in (b"apps/api/migrations/new.sql\0", b"apps/web/app/api/auth/route.ts\0",
+                        b"apps/web/public/sw.js\0", b"apps/web/app/admin/page.tsx\0", b".github/workflows/publish.yml\0"):
+            with patch.object(stage, "run_tool", side_effect=[
+                    NEW.encode(), TREE.encode(), b"", b"", changed]):
+                with self.assertRaisesRegex(stage.OpsError, "changed_scope_needs_qualification"):
+                    stage.guard_git(NEW, TREE, OLD, OLD)
+        with patch.object(stage, "run_tool", side_effect=[
+                NEW.encode(), TREE.encode(), b"", b"", b"apps/web/components/nav.css\0"]):
+            stage.guard_git(NEW, TREE, OLD, OLD)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""Advance the existing AccessLobby staging API and web through Dokploy 0.31.1."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import time
+from urllib import error, parse as url, request
+
+from inspect_deployment import ROLES, SHA, docker_read, observe, parse, reference, validate_release
+from ops_core import OpsError, atomic_json, digest_file, read_json, run_tool, secure_path, task_lock, timestamp
+
+PROJECT = "accesslobby-accesslobbystaging-beass9"
+REPO = "WB-DevWorld/AccessLobby"
+KEYS = {"api": "API_IMAGE", "web": "WEB_IMAGE", "iam": "IAM_IMAGE", "iam-gateway": "IAM_GATEWAY_IMAGE"}
+REPLACED = ("GIT_SHA", "API_IMAGE", "WEB_IMAGE")
+TAG_PREFIX = "accesslobby-staging-"
+MAX_BODY = 8 * 1024 * 1024
+WEB = "https://accesslobby.realjanelove.com"
+API = "https://api.accesslobby.realjanelove.com"
+ISSUER = "https://iam.accesslobby.realjanelove.com/realms/accesslobby-first-party"
+# These paths can advance automatically after an operator has qualified a baseline.
+# All other changes require a new qualifiedSource, e.g. migrations, dependencies,
+# IAM, operator policy, runtime libraries, release tooling and Compose changes.
+STYLE_DIRS = (b"apps/web/app/", b"apps/web/components/")
+
+
+def need(ok, code):
+    if not ok:
+        raise OpsError(code)
+
+
+class NoRedirect(request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def http_json(address, headers, body=None, *, missing_ok=False):
+    encoded = None if body is None else json.dumps(body).encode()
+    req = request.Request(address, data=encoded, headers={**headers, "Content-Type": "application/json"})
+    # A control-plane credential is scoped to the selected TLS origin.
+    opener = request.build_opener(request.ProxyHandler({}), NoRedirect)
+    try:
+        with opener.open(req, timeout=15) as response:
+            raw = response.read(MAX_BODY + 1)
+        need(len(raw) <= MAX_BODY, "response_too_large")
+        return parse(raw)
+    except error.HTTPError as exc:
+        if missing_ok and exc.code == 404:
+            return None
+        raise OpsError("control_plane_http_" + str(exc.code)) from None
+    except (error.URLError, TimeoutError, OSError):
+        raise OpsError("control_plane_unavailable") from None
+
+
+def guard_git(source, tree, qualified, previous):
+    for rev in (source, tree, qualified, previous):
+        need(isinstance(rev, str) and SHA.fullmatch(rev), "full_revision_required")
+    def git(*args):
+        return run_tool(["git", *args], timeout=30, output_limit=1024 * 1024)
+    need(git("rev-parse", "HEAD").decode().strip() == source and
+         git("rev-parse", "HEAD^{tree}").decode().strip() == tree, "checkout_mismatch")
+    for ancestor in (qualified, previous):
+        git("merge-base", "--is-ancestor", ancestor, source)
+    paths = git("diff", "--no-renames", "--name-only", "-z", qualified, source).split(b"\0")
+    def within_scope(path):
+        if path.startswith((b"docs/", b"apps/web/test/")):
+            return True
+        if path.startswith(b"apps/web/public/"):
+            return path.endswith((b".png", b".ico", b".woff2"))
+        return path.startswith(STYLE_DIRS) and path.endswith(b".css")
+    need(all(within_scope(p) for p in paths if p), "changed_scope_needs_qualification")
+
+
+def git_refs(source):
+    base = "https://api.github.com/repos/" + REPO + "/git/ref/"
+    headers = {"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"], "User-Agent": "AccessLobby-Staging"}
+    tag = TAG_PREFIX + source
+    for name in ("heads/main", "tags/" + tag):
+        ref = http_json(base + name, headers)
+        obj = ref.get("object", {})
+        need(ref.get("ref") == "refs/" + name and obj.get("type") == "commit" and obj.get("sha") == source,
+             "stale_main_or_tag")
+    need(http_json(base + "heads/" + tag, headers, missing_ok=True) is None, "branch_shadows_release_tag")
+
+
+def release_data(data, source, tree):
+    need(data.get("contract") == "accesslobby.published-release-identity.v1" and
+         data.get("sourceSha") == source and data.get("sourceTree") == tree and
+         data.get("auditPassed") is True and data.get("promotionAuthorized") is False and
+         data.get("liveIamSelected") is False, "audited_publication_required")
+    rows = data["images"]
+    need(len(rows) == len(ROLES) and {r["role"] for r in rows} == set(ROLES), "incomplete_publication")
+    projection = {"source": source, "tree": tree, "published": {r["role"]: r["reference"] for r in rows},
+                  "imageIdentities": [{"role": r["role"], "publishedReference": r["reference"],
+                                       "manifest": r["manifest"]} for r in rows]}
+    _, identities = validate_release(projection)
+    return identities
+
+
+def dotenv(text, changes):
+    """Replace three unquoted release values only. Keep every other byte and newline."""
+    need(isinstance(text, str) and text and "\0" not in text, "unsupported_compose_environment")
+    values, result = {}, []
+    for line in text.splitlines(keepends=True):
+        content = line.removesuffix("\n").removesuffix("\r")
+        end = line[len(content):]
+        need(end in ("", "\n", "\r\n"), "unsupported_compose_environment")
+        if not content.strip() or content.lstrip().startswith("#"):
+            result.append(line)
+            continue
+        match = re.fullmatch(r"([A-Za-z_][A-Za-z0-9_]*)=(.*)", content)
+        need(match is not None, "unsupported_compose_environment")
+        name, value = match.groups()
+        need(name not in values and not value.endswith("\\"), "ambiguous_compose_environment")
+        if value[:1] in ("'", '"'):
+            # Inline quoted strings only. Never parse multiline secrets as assignments.
+            quote = value[0]
+            need(re.fullmatch(quote + r"(?:\\.|[^" + quote + r"\\])*" + quote + r"(?:\s*#.*)?", value),
+                 "unsupported_compose_environment")
+        values[name] = value
+        result.append(name + "=" + changes[name] + end if name in changes else line)
+    need(set(REPLACED) | {"IAM_IMAGE", "IAM_GATEWAY_IMAGE"} <= values.keys(), "durable_pins_required")
+    return values, "".join(result)
+
+
+def control(origin, key, method, params, *, write=False):
+    path = origin + "/api/" + method
+    if not write:
+        path += "?" + url.urlencode(params)
+    return http_json(path, {"x-api-key": key}, params if write else None)
+
+
+def branch_field(row):
+    if row.get("sourceType") == "git":
+        # The existing installation used the custom Git source. Embedded
+        # credentials are forbidden because Dokploy includes this URL in its log.
+        remote = str(row.get("customGitUrl", "")).lower()
+        repo = REPO.lower()
+        allowed = {prefix + repo + suffix for prefix in ("https://github.com/", "git@github.com:",
+                   "ssh://git@github.com/") for suffix in ("", ".git")}
+        need(remote in allowed, "unexpected_staging_repository")
+        return "customGitBranch"
+    need(row.get("sourceType") == "github" and
+         (str(row.get("owner")) + "/" + str(row.get("repository"))).lower() == REPO.lower(),
+         "unexpected_staging_repository")
+    return "branch"
+
+
+def target_snapshot(row, environment_id, compose_id):
+    need(row.get("composeId") == compose_id and row.get("appName") == PROJECT
+         and row.get("environmentId") == environment_id
+         and row.get("composeType") == "docker-compose"
+         and row.get("composePath") in ("compose.dokploy.yaml", "./compose.dokploy.yaml")
+         and row.get("autoDeploy") is False and row.get("isolatedDeployment") is False and row.get("pullImages") is False
+         and row.get("createEnvFile") is True and row.get("command") == ""
+         and row.get("composeStatus") in ("done", "idle"), "staging_target_mismatch")
+    values, normalized = dotenv(row["env"], {key: "_" for key in REPLACED})
+    for role, key in KEYS.items():
+        reference(role, values[key])
+    need(SHA.fullmatch(values["GIT_SHA"]), "durable_source_invalid")
+    need(values.get("WEB_BASE_URL") == WEB and values.get("OIDC_ISSUER") == ISSUER and
+         values.get("IAM_PUBLIC_ORIGIN") == ISSUER.split("/realms/")[0], "staging_origins_required")
+    need(all(values.get(k) in ("true", "false") for k in (
+        "PUBLIC_REGISTRATION_ENABLED", "IAM_VERIFY_EMAIL", "IAM_RESET_PASSWORD_ENABLED", "OPERATOR_MFA_REQUIRED")),
+        "explicit_realm_and_operator_policy_required")
+    # Locally controlled enrollment binds the settings, including inherited
+    # environment and mounts. Only a fingerprint is held in the private policy.
+    settings = {key: row[key] for key in ("environmentId", "serverId", "githubId", "mounts", "domains",
+                "serviceNetworks", "pullImages", "randomize", "enableSubmodules", "isolatedDeploymentsVolume")}
+    field = branch_field(row)
+    need(isinstance(row.get(field), str) and row[field], "missing_durable_git_ref")
+    settings.update(sourceType=row["sourceType"], customGitUrl=row.get("customGitUrl"),
+                    customGitSSHKeyId=row.get("customGitSSHKeyId"), owner=row.get("owner"),
+                    repository=row.get("repository"))
+    settings["env"] = normalized
+    settings["environmentEnv"] = row["environment"].get("env")
+    settings["projectEnv"] = row["environment"]["project"].get("env")
+    fingerprint = hashlib.sha256(json.dumps(settings, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return {k: values[k] for k in (*REPLACED, "IAM_IMAGE", "IAM_GATEWAY_IMAGE")}, fingerprint
+
+
+def check_target(row, policy, compose_id):
+    pins, fingerprint = target_snapshot(row, policy["environmentId"], compose_id)
+    need({k: pins[k] for k in ("IAM_IMAGE", "IAM_GATEWAY_IMAGE")} == policy["preserve"],
+         "retained_component_changed")
+    need(fingerprint == policy["configurationFingerprint"], "enrolled_configuration_changed")
+    return pins
+
+
+def check_runtime(tool, pins, identities=None):
+    for role, key in KEYS.items():
+        item = observe(tool, PROJECT, role, role)
+        need(item["imageRef"] == pins[key] and item["state"] == "running" and
+             item["health"] in ("healthy", None) and (item["os"], item["architecture"]) == ("linux", "amd64"),
+             "installed_image_or_state_mismatch")
+        if role not in ("api", "web"):
+            continue
+        need(item["observedSource"] == pins["GIT_SHA"], "installed_source_mismatch")
+        if identities is None:
+            continue
+        approved = identities[role]
+        descriptor = (item["manifestDigest"], item["manifestOs"], item["manifestArchitecture"])
+        child = descriptor == (approved["platformDigest"], "linux", "amd64")
+        need((child or descriptor == (None, None, None)) and
+             (item["imageId"] in (approved["configDigest"], approved["platformDigest"]) or
+              (child and item["imageId"] == approved["indexDigest"])), "published_image_identity_mismatch")
+
+
+def database_state(tool):
+    ids = {}
+    for service in ("identity-db", "iam-db"):
+        item = observe(tool, PROJECT, service, service)
+        need(item["state"] == "running" and item["health"] == "healthy" and item["imageRef"] == "postgres:17.11",
+             "database_baseline_unhealthy")
+        # Root Compose currently names a PostgreSQL patch tag. Require its local
+        # mapping to agree with the running engine before allowing Compose up.
+        current = docker_read(tool, "image", "inspect", "--format", "{{.Id}}", item["imageRef"]).decode().strip()
+        need(current == item["imageId"], "database_tag_mapping_changed")
+        ids[service] = current
+    return ids
+
+
+def completed_jobs(tool, pins):
+    for name, key in (("migrate", "API_IMAGE"), ("iam-config", "IAM_IMAGE")):
+        item = observe(tool, PROJECT, name, name)
+        need(item["imageRef"] == pins[key] and item["state"] == "exited" and
+             docker_read(tool, "container", "inspect", "--format", "{{.State.ExitCode}}", item["id"]) == b"0\n",
+             "compose_prerequisite_failed")
+
+
+def deployment_rows(call, compose_id):
+    rows = call("deployment.allByCompose", {"composeId": compose_id})
+    need(isinstance(rows, list) and all(isinstance(r, dict) and r.get("composeId") == compose_id
+         and isinstance(r.get("deploymentId"), str) and r.get("status") in ("running", "done", "error", "cancelled")
+         for r in rows), "invalid_deployment_history")
+    return rows
+
+
+def wait_for_job(call, compose_id, prior_ids, source):
+    deadline = time.monotonic() + 600
+    while time.monotonic() < deadline:
+        fresh = [r for r in deployment_rows(call, compose_id) if r["deploymentId"] not in prior_ids]
+        need(len(fresh) <= 1, "competing_deployment")
+        if fresh:
+            need(fresh[0]["status"] not in ("error", "cancelled"), "dokploy_deployment_failed")
+            # v0.31.1 overwrites the queue title/description in finally, after
+            # setting status=done, with the full commit actually cloned.
+            if fresh[0]["status"] == "done" and fresh[0].get("description") == "Commit: " + source:
+                return fresh[0]["deploymentId"]
+        time.sleep(5)
+    raise OpsError("queued_outcome_unconfirmed")
+
+
+def promote(policy, journal, call, source, tree, images, *, refs=git_refs, runtime=check_runtime,
+            guard=guard_git, await_job=wait_for_job, smoke=None, databases=database_state, jobs=completed_jobs):
+    compose_id = policy["composeId"]
+    args = {"composeId": compose_id}
+    previous = read_json(journal) if journal.exists() else policy["bootstrap"]
+    need(previous["phase"] == "installed", "unfinished_promotion_requires_reconciliation")
+    expected = previous["pins"]
+    guard(source, tree, policy["qualifiedSource"], expected["GIT_SHA"])
+    tag = TAG_PREFIX + source
+    current = call("compose.one", args)
+    pins = check_target(current, policy, compose_id)
+    field = branch_field(current)
+    need(current[field] == previous["branch"] and expected == pins, "enrolled_baseline_drift")
+    need(call("patch.byEntityId", {"id": compose_id, "type": "compose"}) == [], "compose_patches_require_review")
+    rows = deployment_rows(call, compose_id)
+    need(all(row["status"] != "running" for row in rows), "competing_deployment")
+    prior_ids = {r["deploymentId"] for r in rows}
+    changes = {"GIT_SHA": source, **{KEYS[role]: images[role]["reference"] for role in ("api", "web")}}
+    desired = {**pins, **changes}
+    refs(source)
+    engines = databases(policy["docker"])
+    if source == pins["GIT_SHA"]:
+        need(desired == pins, "same_source_different_publication")
+        runtime(policy["docker"], desired, images)
+        jobs(policy["docker"], desired)
+        if smoke:
+            smoke(source)
+        return "already-installed"
+    runtime(policy["docker"], pins)
+    original_env = current["env"]
+    _, new_env = dotenv(original_env, changes)
+    # Dokploy does not expose compare-and-swap or an idempotency key. Enrollment
+    # therefore requires one writer. A durable intent precedes either mutation.
+    still = call("compose.one", args)
+    need(check_target(still, policy, compose_id) == pins and still["env"] == original_env and
+         still[field] == current[field], "concurrent_configuration_change")
+    refs(source)
+    intent = {"phase": "config-intent", "source": source, "tree": tree, "previous": expected,
+              "previousBranch": current[field], "branch": tag, "pins": desired, "time": timestamp()}
+    atomic_json(journal, intent)
+    call("compose.update", {**args, field: tag, "env": new_env}, write=True)
+    updated = call("compose.one", args)
+    need(check_target(updated, policy, compose_id) == desired and updated[field] == tag and
+         updated["env"] == new_env, "durable_configuration_readback_failed")
+    refs(source)
+    atomic_json(journal, {**intent, "phase": "queue-intent"})
+    response = call("compose.deploy", {**args, "title": "AccessLobby staging " + source}, write=True)
+    need(isinstance(response, dict) and response.get("success") is True and
+         response.get("composeId") == compose_id, "queue_receipt_ambiguous")
+    job = await_job(call, compose_id, prior_ids, source)
+    installed = call("compose.one", args)
+    need(check_target(installed, policy, compose_id) == desired and installed["env"] == new_env and
+         installed[field] == tag, "installed_configuration_drift")
+    runtime(policy["docker"], desired, images)
+    jobs(policy["docker"], desired)
+    need(databases(policy["docker"]) == engines, "database_engine_changed")
+    if smoke:
+        smoke(source)
+    completed = {**intent, "phase": "installed", "deploymentId": job, "time": timestamp()}
+    atomic_json(journal.parent / ("installed-" + source + ".json"), completed)
+    atomic_json(journal, completed)
+    return "installed"
+
+
+def public_readback(source):
+    # Reuse the project's credential-free public checks. No Dokploy/GitHub
+    # secrets are inherited by these child processes. Their reports contain no
+    # instance environment values; this runner needs only the pass/fail result.
+    import tempfile
+    with tempfile.TemporaryDirectory() as directory:
+        for script, args in (
+            ("staging_preflight.py", ["--web-origin", WEB, "--api-origin", API, "--issuer", ISSUER, "--expected-sha", source]),
+            ("pwa_staging_preflight.py", ["--web-origin", WEB, "--expected-web-sha", source]),
+        ):
+            run_tool([sys.executable, str(Path(__file__).resolve().parents[1] / "scripts" / script),
+                      *args, "--output", directory + "/report.json"], timeout=180)
+
+
+def snapshot_template(output):
+    """Read the authorized target into a private, inactive enrollment template."""
+    origin, cid = os.environ["DOKPLOY_ORIGIN"], os.environ["DOKPLOY_STAGING_COMPOSE_ID"]
+    need(re.fullmatch(r"https://[A-Za-z0-9.-]+(?::[0-9]+)?", origin), "invalid_control_plane_origin")
+    row = control(origin, os.environ["DOKPLOY_API_KEY"], "compose.one", {"composeId": cid})
+    pins, fingerprint = target_snapshot(row, row["environmentId"], cid)
+    need(not output.exists(), "existing_enrollment_output")
+    atomic_json(output, {"contract": "accesslobby.staging-enrollment.v1", "origin": origin, "composeId": cid,
+        "environmentId": row["environmentId"], "configurationFingerprint": fingerprint,
+        "bootstrap": {"phase": "installed", "branch": row[branch_field(row)], "pins": pins},
+        "preserve": {k: pins[k] for k in ("IAM_IMAGE", "IAM_GATEWAY_IMAGE")},
+        "stateDirectory": "", "docker": "", "qualifiedSource": "",
+        "compatibilityEvidence": "", "compatibilityEvidenceSha256": "",
+        "recoveryEvidence": "", "recoveryEvidenceSha256": ""})
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--snapshot-enrollment", type=Path)
+    for name in ("identity", "source", "tree", "receipt"):
+        parser.add_argument("--" + name)
+    args = parser.parse_args()
+    if args.snapshot_enrollment:
+        try:
+            snapshot_template(args.snapshot_enrollment)
+        except (OpsError, OSError, KeyError, ValueError, TypeError, AttributeError):
+            raise SystemExit("enrollment_snapshot_failed") from None
+        return 0
+    if not all((args.identity, args.source, args.tree, args.receipt)):
+        parser.error("--identity, --source, --tree and --receipt are required")
+    receipt = {"contract": "accesslobby.staging-installation.v1", "target": "staging",
+               "productionAuthorized": False, "status": "failed"}
+    try:
+        policy = read_json(os.environ["ACCESSLOBBY_STAGING_POLICY"])
+        need(policy["contract"] == "accesslobby.staging-enrollment.v1" and policy["composeId"] ==
+             os.environ["DOKPLOY_STAGING_COMPOSE_ID"] and policy["environmentId"] and
+             policy["origin"] == os.environ["DOKPLOY_ORIGIN"] and
+             re.fullmatch(r"https://[A-Za-z0-9.-]+(?::[0-9]+)?", policy["origin"]) and
+             all(re.fullmatch(r"[0-9a-f]{64}", policy[k]) for k in
+                 ("recoveryEvidenceSha256", "compatibilityEvidenceSha256", "configurationFingerprint")),
+             "staging_enrollment_required")
+        need(SHA.fullmatch(args.source) and SHA.fullmatch(args.tree) and
+             os.environ["STAGING_APPROVED_TAG"] == TAG_PREFIX + args.source, "tag_selection_invalid")
+        for evidence in ("recoveryEvidence", "compatibilityEvidence"):
+            local = secure_path(policy[evidence])
+            need(digest_file(local)[0] == policy[evidence + "Sha256"], "qualification_evidence_changed")
+        receipt.update(source=args.source, tree=args.tree)
+        images = release_data(parse(Path(args.identity).read_bytes()), args.source, args.tree)
+        state = secure_path(policy["stateDirectory"], directory=True)
+        secure_path(policy["docker"], private=False)
+        key = os.environ["DOKPLOY_API_KEY"]
+        need(bool(key) and bool(os.environ["GITHUB_TOKEN"]), "protected_credentials_required")
+        def call(method, params, *, write=False):
+            return control(policy["origin"], key, method, params, write=write)
+        with task_lock(state, "staging"):
+            status = promote(policy, state / "promotion.json", call, args.source, args.tree, images, smoke=public_readback)
+            receipt.update(status=status, installedReadback=True)
+    except OpsError as exc:
+        receipt["reason"] = exc.code
+    except (OSError, KeyError, TypeError, ValueError, AttributeError, IndexError):
+        receipt["reason"] = "invalid_input_or_unavailable_dependency"
+    receipt["observedAt"] = timestamp()
+    # This public receipt contains only allowlisted values. The caller supplies
+    # a fresh private runner-temp output path for each attempt.
+    with Path(args.receipt).open("x") as output:
+        json.dump(receipt, output, sort_keys=True)
+    print(json.dumps(receipt, sort_keys=True))
+    return int(receipt["status"] == "failed")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,219 @@
+name: Promote audited staging application
+on:
+  workflow_run:
+    workflows: [Publish immutable images]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publisher_run_id:
+        description: Successful Publish immutable images run for current main
+        required: true
+        type: string
+      publisher_attempt:
+        description: Successful attempt of that run
+        required: true
+        type: string
+      promote:
+        description: Request staging installation under its enrolled policy
+        type: boolean
+        default: false
+
+permissions: {}
+env:
+  PUBLISHER_RUN: ${{ github.event.workflow_run.id || inputs.publisher_run_id }}
+  PUBLISHER_ATTEMPT: ${{ github.event.workflow_run.run_attempt || inputs.publisher_attempt }}
+
+jobs:
+  candidate:
+    if: >-
+      github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_run' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.path == '.github/workflows/publish.yml'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      source: ${{ steps.verify.outputs.source }}
+      tree: ${{ steps.verify.outputs.tree }}
+      checksum: ${{ steps.verify.outputs.checksum }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check run selectors and main freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$PUBLISHER_RUN" =~ ^[1-9][0-9]{0,15}$ && "$PUBLISHER_ATTEMPT" =~ ^[1-9][0-9]{0,8}$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PUBLISHER_RUN" > "$RUNNER_TEMP/accesslobby-publisher.json"
+          jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" --arg attempt "$PUBLISHER_ATTEMPT" '
+            .path == ".github/workflows/publish.yml" and .event == "workflow_run" and
+            .head_repository.full_name == $repo and .head_branch == "main" and .head_sha == $sha and
+            .status == "completed" and .conclusion == "success" and (.run_attempt|tostring) == $attempt
+          ' "$RUNNER_TEMP/accesslobby-publisher.json" > /dev/null
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: accesslobby-published-release-identity-${{ env.PUBLISHER_ATTEMPT }}
+          github-token: ${{ github.token }}
+          run-id: ${{ env.PUBLISHER_RUN }}
+          path: ${{ runner.temp }}/accesslobby-identity
+      - id: verify
+        name: Verify publisher identity, exact Git tree and all five immutable images
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_sha="$(git rev-parse HEAD)"
+          source_tree="$(git rev-parse 'HEAD^{tree}')"
+          checksum="$(python3 infra/scripts/staging_candidate.py \
+            --identity "$RUNNER_TEMP/accesslobby-identity/release-identity.json" \
+            --publisher "$RUNNER_TEMP/accesslobby-publisher.json" --source "$source_sha" --tree "$source_tree" \
+            --run-id "$PUBLISHER_RUN" --attempt "$PUBLISHER_ATTEMPT")"
+          {
+            echo "source=$source_sha"
+            echo "tree=$source_tree"
+            echo "checksum=$checksum"
+          } >> "$GITHUB_OUTPUT"
+          echo "Verified published application candidate \`$source_sha\`." >> "$GITHUB_STEP_SUMMARY"
+
+  pin:
+    needs: candidate
+    if: >-
+      vars.ACCESSLOBBY_STAGING_CD_ENABLED == 'true' &&
+      (github.event_name == 'workflow_run' || inputs.promote)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - name: Create or verify an immutable source tag for Dokploy
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          SOURCE_SHA: ${{ needs.candidate.outputs.source }}
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const sha = process.env.SOURCE_SHA;
+            if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error('Invalid source');
+            const main = await github.rest.git.getRef({owner, repo, ref: 'heads/main'});
+            if (main.data.object.sha !== sha) throw new Error('Candidate superseded');
+            const tag = 'tags/accesslobby-staging-' + sha;
+            try {
+              await github.rest.git.createRef({owner, repo, ref: 'refs/' + tag, sha});
+            } catch (error) {
+              if (error.status !== 422) throw error;
+            }
+            const result = await github.rest.git.getRef({owner, repo, ref: tag});
+            if (result.data.ref !== 'refs/' + tag || result.data.object.type !== 'commit' ||
+                result.data.object.sha !== sha) throw new Error('Staging tag does not identify the candidate');
+
+  install:
+    needs: [candidate, pin]
+    environment: accesslobby-staging
+    runs-on:
+      group: accesslobby-staging-deployment
+      labels: accesslobby-private-staging
+    timeout-minutes: 35
+    concurrency:
+      group: accesslobby-existing-dokploy-staging
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+    env:
+      SOURCE_SHA: ${{ needs.candidate.outputs.source }}
+      SOURCE_TREE: ${{ needs.candidate.outputs.tree }}
+      IDENTITY_SHA256: ${{ needs.candidate.outputs.checksum }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.candidate.outputs.source }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: accesslobby-published-release-identity-${{ env.PUBLISHER_ATTEMPT }}
+          github-token: ${{ github.token }}
+          run-id: ${{ env.PUBLISHER_RUN }}
+          path: ${{ runner.temp }}/accesslobby-install-identity-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Recheck selected bytes, current main and immutable checkout after the staging lock
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          identity="$RUNNER_TEMP/accesslobby-install-identity-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/release-identity.json"
+          echo "$IDENTITY_SHA256  $identity" | sha256sum --check --status
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$SOURCE_TREE"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$SOURCE_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/accesslobby-staging-$SOURCE_SHA" \
+            | jq -e --arg sha "$SOURCE_SHA" '.object.type == "commit" and .object.sha == $sha' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PUBLISHER_RUN" \
+            | jq -e --arg attempt "$PUBLISHER_ATTEMPT" '.conclusion == "success" and (.run_attempt|tostring) == $attempt' >/dev/null
+          report_dir="$RUNNER_TEMP/accesslobby-staging-reports-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$report_dir"
+          echo "REPORT_DIR=$report_dir" >> "$GITHUB_ENV"
+      - name: Apply the staging policy and verify the running application
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DOKPLOY_ORIGIN: ${{ vars.DOKPLOY_ORIGIN }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_STAGING_COMPOSE_ID: ${{ vars.DOKPLOY_STAGING_COMPOSE_ID }}
+          ACCESSLOBBY_STAGING_POLICY: ${{ vars.ACCESSLOBBY_STAGING_POLICY }}
+          STAGING_APPROVED_TAG: accesslobby-staging-${{ env.SOURCE_SHA }}
+        run: |
+          python3 infra/operations/promote_staging.py \
+            --identity "$RUNNER_TEMP/accesslobby-install-identity-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/release-identity.json" \
+            --source "$SOURCE_SHA" --tree "$SOURCE_TREE" --receipt "$REPORT_DIR/installation.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: accesslobby-staging-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/accesslobby-staging-reports-${{ github.run_id }}-${{ github.run_attempt }}/installation.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  public-readback:
+    needs: [candidate, install]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      SOURCE_SHA: ${{ needs.candidate.outputs.source }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.candidate.outputs.source }}
+          persist-credentials: false
+      - name: Verify staging API, issuer, web worker and private cache headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPORT_DIR="$RUNNER_TEMP/accesslobby-public-verification"
+          mkdir -m 700 "$REPORT_DIR"
+          python3 infra/scripts/staging_preflight.py \
+            --web-origin https://accesslobby.realjanelove.com \
+            --api-origin https://api.accesslobby.realjanelove.com \
+            --issuer https://iam.accesslobby.realjanelove.com/realms/accesslobby-first-party \
+            --expected-sha "$SOURCE_SHA" --output "$REPORT_DIR/public.json"
+          python3 infra/scripts/pwa_staging_preflight.py \
+            --web-origin https://accesslobby.realjanelove.com \
+            --expected-web-sha "$SOURCE_SHA" --output "$REPORT_DIR/pwa.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: accesslobby-staging-public-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/accesslobby-public-verification/*.json
+          if-no-files-found: warn
+          retention-days: 30

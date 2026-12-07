@@ -1,5 +1,7 @@
 # AccessLobby active production-readiness mission
 
+See the [release checkpoint and pause/resume guide](../runbooks/release-checkpoint.md) for published evidence, supported staging scope and handover.
+
 Owner authorization: 28 November 2026. Continue the existing deployment and Cursor route. The owner subsequently directed the coordinator to finalize what is available now; a separate production target is not a prerequisite for this work and is not represented as accepted.
 
 The allowance is **72 shared active project hours**, measured as the union of authorized worker intervals. Parallel work counts once. Earlier project history, inactivity, user waits and wholly unattended CI/test waiting are excluded. The coordinator owns the clock; workers return observed UTC intervals rather than separate competing project totals. Unknown intervals are not invented.

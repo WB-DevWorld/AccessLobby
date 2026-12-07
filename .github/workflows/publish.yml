@@ -66,6 +66,11 @@ jobs:
           echo "Reference consumer: ghcr.io/wb-devworld/accesslobby-reference-consumer@${{ steps.consumer.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
   published-image-audit:
     needs: images
+    outputs:
+      identity_id: ${{ steps.identity_upload.outputs.artifact-id }}
+      audit_id: ${{ steps.audit_upload.outputs.artifact-id }}
+      fixture_id: ${{ steps.fixture_upload.outputs.artifact-id }}
+      publisher_attempt: ${{ steps.release_identity.outputs.attempt }}
     if: needs.images.result == 'success' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event
       == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
     permissions:
@@ -146,6 +151,7 @@ jobs:
           --audit "$GITHUB_WORKSPACE/artifacts/published-container-image-audit/report.json" \
           --output "$GITHUB_WORKSPACE/artifacts/deployment-inspection"
     - uses: actions/upload-artifact@v4
+      id: fixture_upload
       if: always()
       timeout-minutes: 3
       with:
@@ -154,6 +160,7 @@ jobs:
         if-no-files-found: error
         retention-days: 14
     - uses: actions/upload-artifact@v4
+      id: audit_upload
       if: always()
       with:
         name: accesslobby-published-container-image-audit
@@ -214,6 +221,7 @@ jobs:
         if-no-files-found: error
         retention-days: 14
     - name: Print validated public release identity
+      id: release_identity
       if: success()
       timeout-minutes: 2
       env:
@@ -278,4 +286,79 @@ jobs:
         except Exception:
             raise SystemExit('public_release_identity_invalid') from None
         print(json.dumps(result, sort_keys=True, separators=(',', ':'), allow_nan=False))
+        # Keep the existing log projection stable. The machine-readable file also
+        # carries the OCI descriptors used by the five successful fixture checks.
+        for image in images:
+            image['manifest'] = mapping[image['role']]['manifest']
+        out = root / 'artifacts/release-identity'
+        out.mkdir()
+        with (out / 'release-identity.json').open('x') as stream:
+            stream.write(json.dumps(result, sort_keys=True, separators=(',', ':'), allow_nan=False) + '\n')
+        with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
+            print('attempt=' + str(provenance['appPublisher']['attempt']), file=stream)
         PY
+    - name: Upload machine-readable release identity
+      id: identity_upload
+      uses: actions/upload-artifact@v4
+      with:
+        name: accesslobby-published-release-identity-${{ github.run_attempt }}
+        path: artifacts/release-identity/release-identity.json
+        if-no-files-found: error
+        retention-days: 14
+
+  durable-release-evidence:
+    needs: published-image-audit
+    if: >-
+      github.repository == 'WB-DevWorld/AccessLobby' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: write
+      actions: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.event.workflow_run.head_sha }}
+        persist-credentials: false
+    - name: Require the three exact artifacts from the completed audit
+      env:
+        IDENTITY_ID: ${{ needs.published-image-audit.outputs.identity_id }}
+        AUDIT_ID: ${{ needs.published-image-audit.outputs.audit_id }}
+        FIXTURE_ID: ${{ needs.published-image-audit.outputs.fixture_id }}
+      run: |
+        python3 - <<'PYTHON'
+        import os, re
+        ids = [os.environ[k] for k in ('IDENTITY_ID', 'AUDIT_ID', 'FIXTURE_ID')]
+        if len(set(ids)) != 3 or not all(re.fullmatch(r'[1-9][0-9]*', value) for value in ids):
+            raise SystemExit('The audited artifact IDs are missing or ambiguous')
+        PYTHON
+    - uses: actions/download-artifact@v4
+      with:
+        artifact-ids: ${{ needs.published-image-audit.outputs.identity_id }}
+        path: ${{ runner.temp }}/checkpoint/identity
+        merge-multiple: true
+    - uses: actions/download-artifact@v4
+      with:
+        artifact-ids: ${{ needs.published-image-audit.outputs.audit_id }}
+        path: ${{ runner.temp }}/checkpoint/audit
+        merge-multiple: true
+    - uses: actions/download-artifact@v4
+      with:
+        artifact-ids: ${{ needs.published-image-audit.outputs.fixture_id }}
+        path: ${{ runner.temp }}/checkpoint/fixtures
+        merge-multiple: true
+    - name: Append and read back the release evidence
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RELEASE_SOURCE: ${{ github.event.workflow_run.head_sha }}
+        PUBLISHER_ATTEMPT: ${{ needs.published-image-audit.outputs.publisher_attempt }}
+      run: |
+        set -euo pipefail
+        test "$(git rev-parse HEAD)" = "$RELEASE_SOURCE"
+        python3 infra/operations/release_evidence.py \
+          --inputs "$RUNNER_TEMP/checkpoint" --source "$RELEASE_SOURCE" \
+          --tree "$(git rev-parse 'HEAD^{tree}')" --run-id "$GITHUB_RUN_ID" --attempt "$PUBLISHER_ATTEMPT"
