@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { BrowsingModeControl, PublicNavigationLink as Link } from '@/components/browsing-preferences';
 import { PublicShell } from '@/components/public-shell';
 export const metadata = { title: 'Help & support' };
 export default function Help() {
@@ -13,5 +13,6 @@ export default function Help() {
       <details id="operator-console"><summary>Operator console and realm administration</summary><p>The <Link href="/admin">operator console</Link> provides people, organization, application and audit controls according to your operator permissions. Organization ownership does not grant operator access.</p><p>Applications join the existing first-party realm as clients. Realm creation, credentials and sign-in email settings use the private Keycloak console. Its browser access has not yet been verified on this deployment.</p></details>
       <details><summary>Installing and updating AccessLobby</summary><p>Use your browser’s install option. Sign-in and account checks need a connection. Offline mode shows a connection-required page. Finish your account steps and return home to install an available update.</p></details>
     </div>
+    <section id="display"><h2>Display and data use</h2><BrowsingModeControl /></section>
   </article></PublicShell>;
 }

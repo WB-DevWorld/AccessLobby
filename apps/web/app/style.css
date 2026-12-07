@@ -97,6 +97,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .eyebrow { margin: 0 0 .4rem; color: var(--primary); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 .button { min-height: var(--touch); display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border: 1px solid transparent; border-radius: .78rem; padding: .72rem 1rem; font-weight: 700; text-decoration: none; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease; }
 .button:hover { transform: translateY(-1px); }
+.recorded-session-form .button:hover { transform: none; }
 .button-primary { background: linear-gradient(135deg, var(--button-start), var(--button-end)); color: var(--button-text); box-shadow: 0 12px 24px rgba(13, 90, 229, .22); }
 .button-primary:hover { box-shadow: 0 15px 30px rgba(13, 90, 229, .28); }
 .button-secondary { border-color: var(--border-strong); background: var(--surface); color: var(--text); }

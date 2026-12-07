@@ -24,16 +24,17 @@ export function AccountMenu({ mobile = false, operatorLink }: { mobile?: boolean
     <nav className="account-menu-panel" aria-label={mobile ? 'More account sections' : 'Account options'} onClick={event => {
       if (event.target instanceof Element && event.target.closest('a') && details.current) details.current.open = false;
     }}>
-      <Link href="/contexts">Personal & organizations</Link>
-      <Link href="/security">App sessions</Link>
-      <Link href="/apps/access">My app access</Link>
-      <Link href="/recovery">Recovery & help</Link>
-      <Link href="/apps/manage">Developer tools</Link>
+      <Link prefetch={false} href="/contexts">Personal & organizations</Link>
+      <Link prefetch={false} href="/security">App sessions</Link>
+      <Link prefetch={false} href="/apps/access">My app access</Link>
+      <Link prefetch={false} href="/recovery">Recovery & help</Link>
+      <Link prefetch={false} href="/apps/manage">Developer tools</Link>
       {operatorLink}
-      <Link href="/help">Help</Link>
-      <Link href="/privacy">Privacy information</Link>
+      <Link prefetch={false} href="/help">Help</Link>
+      <Link prefetch={false} href="/help#display">Display and data use</Link>
+      <Link prefetch={false} href="/privacy">Privacy information</Link>
       <a href="/auth/login?intent=switch">Sign in as another person</a>
-      <Link className="menu-sign-out" href="/sign-out">Sign out</Link>
+      <Link prefetch={false} className="menu-sign-out" href="/sign-out">Sign out</Link>
     </nav>
   </details>;
 }

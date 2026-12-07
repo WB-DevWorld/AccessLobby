@@ -29,7 +29,7 @@ function NavigationIcon({ name }: { name: string }) {
 
 function AccountLinks({ active, itemClassName, mobile = false }: { active: ActiveSection; itemClassName: string; mobile?: boolean }) {
   return enabledNavigation.filter(item => !mobile || ['overview', 'apps', 'identity'].includes(item.key)).map(item =>
-    <Link key={item.key} className={`${itemClassName} ${active === item.key ? `${itemClassName}-active` : ''}`}
+    <Link prefetch={false} key={item.key} className={`${itemClassName} ${active === item.key ? `${itemClassName}-active` : ''}`}
       href={item.href} aria-current={active === item.key ? 'page' : undefined}>
       <NavigationIcon name={item.icon} /><span>{item.label}</span>
     </Link>);
@@ -47,20 +47,20 @@ export function AppShell({ active, title, description, children, actions, contex
   return <div className="app-frame">
     <SkipLink />
     <aside className="app-sidebar" aria-label="AccessLobby Identity">
-      <Link className="sidebar-brand" href="/account"><BrandMark /></Link>
+      <Link prefetch={false} className="sidebar-brand" href="/account"><BrandMark /></Link>
       <nav className="primary-nav" aria-label="Account navigation"><p className="nav-label">Your account</p>
         <AccountLinks active={active} itemClassName="nav-item" />
       </nav>
-      <div className="sidebar-foot"><Link href="/help">Help & support</Link><Link href="/apps/manage">Developer tools <span aria-hidden="true">↗</span></Link>
+      <div className="sidebar-foot"><Link prefetch={false} href="/help">Help & support</Link><Link prefetch={false} href="/apps/manage">Developer tools <span aria-hidden="true">↗</span></Link>
         {operatorLink}
       </div>
     </aside>
     <div className="app-workspace">
       <header className="app-header">
-        <div className="mobile-bar"><Link href="/account"><BrandMark /></Link></div>
+        <div className="mobile-bar"><Link prefetch={false} href="/account"><BrandMark /></Link></div>
         <div className="page-heading"><h1>{title}</h1><p>{description}</p></div>
         <div className="header-actions">
-          {!loading && <Link className="context-switch" href="/contexts" aria-label={`Personal and organization selection${contextName ? `: ${contextName}` : ''}`}>
+          {!loading && <Link prefetch={false} className="context-switch" href="/contexts" aria-label={`Personal and organization selection${contextName ? `: ${contextName}` : ''}`}>
             <span aria-hidden="true">◈</span><span>{contextName ?? 'Personal & organizations'}</span><span aria-hidden="true">⌄</span>
           </Link>}
           <ThemeToggle />{actions}{!loading && <AccountMenu operatorLink={operatorLink} />}

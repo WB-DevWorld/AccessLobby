@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
 import type { ReactNode } from 'react';
 import { BrandMark, SkipLink } from '@/components/ui';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -16,7 +16,7 @@ export function PublicShell({ children, action }: { children: ReactNode; action?
     </header>
     <main className="public-main" id="main-content">{children}</main>
     <footer className="public-footer"><BrandMark /><span>One identity. Clear choices.</span>
-      <nav aria-label="Footer"><Link href="/privacy">Privacy information</Link><Link href="/help#access">Pilot access</Link><Link href="/help#support">Support</Link></nav>
+      <nav aria-label="Footer"><Link href="/privacy">Privacy information</Link><Link href="/help#display">Display and data use</Link><Link href="/help#access">Pilot access</Link><Link href="/help#support">Support</Link></nav>
     </footer>
   </div>;
 }

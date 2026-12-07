@@ -17,7 +17,7 @@ export default async function AdminApplicationReadiness({ params }: { params: Pr
   const { id } = await params;
   if (!adminUuid(id)) notFound();
   const readiness = await getAdminData(`/v1/admin/applications/${id}/readiness`, parseApplicationReadiness);
-  if (!readiness) return <AdminFrame active="applications" title="Application readiness" description="Recorded prerequisites and activation progress.">
+  if (!readiness || readiness.application.id.toLowerCase() !== id.toLowerCase()) return <AdminFrame active="applications" title="Application readiness" description="Recorded prerequisites and activation progress.">
     <AvailabilityPanel title="Readiness could not be loaded" description="The application or your access may have changed. Try again." action={<RetryButton />} />
   </AdminFrame>;
   const { application: app, prerequisites, latestJob: job } = readiness;
@@ -36,7 +36,12 @@ export default async function AdminApplicationReadiness({ params }: { params: Pr
           {prerequisites.review && <><br /><AdminDate value={prerequisites.review.reviewedAt} /></>}</DataRow>
         <DataRow label="Activation request">{prerequisites.recordedChecksMet ? 'Recorded checks met' : 'Incomplete'}</DataRow>
         {app.activatedAt && <DataRow label="Registry activation recorded"><AdminDate value={app.activatedAt} /></DataRow>}
-      </dl><p>Private activation still requires fresh domain proof and exact IAM configuration checks. Registry state does not establish the app’s availability or permissions.</p></SurfaceCard>
+      </dl>
+        <details className="information-details">
+          <summary>Where these checks come from</summary>
+          <p>AccessLobby reads the stored application, domain proof and review. During activation the worker rechecks the domain and sign-in configuration.</p>
+        </details>
+      </SurfaceCard>
       <SurfaceCard title="Latest activation job">{!job ? <p>No activation job recorded.</p> : <>
         <dl className="admin-detail"><DataRow label="Job"><Link className="text-link" href={`/admin/activations/${job.id}`}>{activationStatus(job.status)}</Link></DataRow>
           <DataRow label="Attempts">{job.attempt} of {job.maxAttempts}</DataRow>
@@ -47,6 +52,10 @@ export default async function AdminApplicationReadiness({ params }: { params: Pr
         </dl>{job.lastError && <p className="context-alert">{activationErrors[job.lastError] ?? 'The private activation job did not complete.'}</p>}
       </>}</SurfaceCard>
     </section>
+    {app.status === 'active' && <SurfaceCard title="Check sign-in at the app">
+      <p>Registration is active. This view has no result for a person returning to the app and opening a signed-in session.</p>
+      <p>Use an admitted test account on the installed app. Confirm the return page, the signed-in person and their local permissions before recording acceptance.</p>
+    </SurfaceCard>}
     <p><Link className="text-link" href={`/admin/applications/${app.id}`}>Inspect request</Link> · <Link className="text-link" href="/admin/applications">Applications</Link></p>
   </AdminFrame>;
 }

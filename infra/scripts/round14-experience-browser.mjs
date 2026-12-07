@@ -22,7 +22,7 @@ const personId = '11111111-1111-4111-8111-111111111111';
 const key = Buffer.alloc(32, 57);
 let mode = 'operator', accessCalls = 0, accessDelay = 0;
 const checks = [], pageErrors = [], requests = [];
-const expectedChecks = 25;
+const expectedChecks = 27;
 const api = createServer(async (req, res) => {
   res.setHeader('content-type', 'application/json');
   res.setHeader('cache-control', 'private, no-store');
@@ -92,7 +92,7 @@ async function contextAt(width, authenticated = true, fault, storedTheme) {
 function menu(page, width) {
   return width < 768
     ? page.getByRole('navigation', { name: 'Mobile account navigation', exact: true }).locator('.mobile-more')
-    : page.locator('.header-actions .account-menu');
+    : page.locator('.header-actions .account-menu').filter({ visible: true });
 }
 async function openMenu(page, width) {
   const selected = menu(page, width), summary = selected.locator('summary');
@@ -242,6 +242,28 @@ try {
         assert.equal(await page.evaluate(() => localStorage.getItem('accesslobby-theme')), stored);
         assert.equal(pageErrors.length, previousErrors);
         assert.equal((await context.cookies()).find(cookie => cookie.name === 'al-session')?.value, authenticated ? session : undefined);
+      } finally { await context.close(); }
+    });
+  }
+  for (const fault of [undefined, 'getter']) {
+    await check(`lightweight browsing is reversible with ${fault ? 'blocked' : 'available'} storage`, async () => {
+      const { context, page } = await contextAt(390, false, fault);
+      try {
+        await page.goto(origin + '/help#display');
+        const control = page.getByRole('combobox', { name: 'Browsing mode' });
+        await control.selectOption('lightweight');
+        await page.waitForFunction(() => document.documentElement.dataset.browsing === 'lightweight');
+        await page.getByRole('link', { name: 'Privacy information', exact: true }).click();
+        await page.getByRole('link', { name: 'Display and data use', exact: true }).click();
+        assert.equal(await control.inputValue(), 'lightweight');
+        if (!fault) {
+          await page.reload();
+          await page.waitForFunction(() => document.documentElement.dataset.browsing === 'lightweight');
+          assert.equal(await control.inputValue(), 'lightweight');
+        }
+        await control.selectOption('system');
+        await page.waitForFunction(() => !document.documentElement.hasAttribute('data-browsing'));
+        if (!fault) assert.equal(await page.evaluate(() => localStorage.getItem('accesslobby-browsing-mode')), null);
       } finally { await context.close(); }
     });
   }

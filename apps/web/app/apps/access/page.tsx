@@ -14,7 +14,7 @@ export default async function MyAppAccess({ searchParams }: { searchParams: Prom
   const query = await searchParams, path = accountApplicationAccessPath(query.after);
   let data: AccountApplicationAccess | null = null, response: Response | undefined;
   if (path) {
-    try { response = await identityApi(path); if (response.ok) data = parseAccountApplicationAccess(await response.json()); }
+    try { response = await identityApi(path); if (response.status === 200) data = parseAccountApplicationAccess(await response.json()); }
     catch { /* Never substitute cached access decisions. */ }
   }
   if (response?.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} returnTo="/apps/access" />;

@@ -27,7 +27,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
   if (response?.ok) {
     try { application = parseApplicationLifecycle(await response.json()); } catch { /* Do not assert malformed registry data. */ }
   }
-  if (!application) return <AppShell active="apps" title="Application request" description="Manage your app connection.">
+  if (!application || application.id.toLowerCase() !== id.toLowerCase()) return <AppShell active="apps" title="Application request" description="Manage your app connection.">
     <AvailabilityPanel title="The application request could not be loaded" description="Your access may have changed, or the registry may be unavailable. Try again." action={<RetryButton />} />
   </AppShell>;
   const app = application;
@@ -56,11 +56,26 @@ export default async function ApplicationRequest({ params, searchParams }: {
           <li>Independent review: {progress.approvalCurrent ? 'Current approval is recorded.' : progress.review?.recordedDecision === 'approved' ?
             'Approval is recorded, but is no longer current for this request.' : progress.review?.recordedDecision === 'rejected' ? 'A rejection is recorded.' : 'Approval is still required.'}</li>
           <li>Activation: {app.status === 'active' ? 'The registry is active.' : progress.activation?.current ? progress.activation.state : 'A current operator activation step is still required.'}</li>
+          {progress.phase === 'active' && <>
+            <li>Who can enter: {app.admission === 'grant_required'
+              ? 'Each person needs a current entry grant.'
+              : 'The app accepts signed-in people under its current entry policy.'}</li>
+            <li>Sign-in at the app: this registry does not check the callback or the app’s session.</li>
+          </>}
         </ol>
         {progress.phase === 'domain_required' && <a className="text-link" href="#domain-verification">Go to domain verification</a>}
         {progress.canManageEntry && <p><Link className="button button-secondary" href={`/apps/manage/${app.id}/grants`}>Manage entry grants</Link></p>}
       </> : <p className="context-alert" role="alert">Current progress could not be confirmed, or the request changed. Refresh before relying on a previous approval.</p>}
       <p><a className="text-link" href={`/apps/manage/${app.id}`}>Refresh progress</a></p>
+      {progress?.phase === 'active' && <details className="information-details">
+        <summary>How to check sign-in at the app</summary>
+        <ol>
+          <li>Start at the app’s own sign-in page with a test account that can enter.</li>
+          <li>After sign-in, confirm you return to the intended page as the expected person.</li>
+          <li>Reload a protected page and confirm the app gives this person only the permissions it assigned.</li>
+        </ol>
+        <p>If the return fails, check the callback and the app’s session before attempting activation again.</p>
+      </details>}
       <details className="information-details"><summary>What this progress means</summary><p>These are stored registry facts. The operator rechecks DNS and IAM at activation. Active registration does not prove that app sign-in or local permissions work.</p></details>
     </SurfaceCard>
     <section className="context-grid" aria-label="Application request details">

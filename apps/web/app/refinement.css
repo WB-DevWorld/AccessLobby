@@ -240,5 +240,16 @@ p { text-wrap: pretty; }
 
 .identifier-block code { white-space: normal; word-break: break-word; }
 @media (max-width: 767px) { html { scroll-padding-bottom: 6rem; } :focus { scroll-margin-block: 1rem 6rem; } }
+.browsing-mode { display: grid; gap: .35rem; max-width: 27rem; }
+.browsing-mode label { font-weight: 650; }
+.browsing-mode select { min-height: var(--touch); color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: .6rem; padding: .5rem .75rem; }
+:root[data-browsing="lightweight"] .skeleton { animation: none; }
+:root[data-browsing="lightweight"] .product-illustration,
+:root[data-browsing="lightweight"] .button:hover { transform: none; box-shadow: none; }
+:root[data-browsing="lightweight"] .button,
+:root[data-browsing="lightweight"] .nav-item { transition: none; }
+:root[data-browsing="lightweight"] .app-sidebar,
+:root[data-browsing="lightweight"] .mobile-nav { backdrop-filter: none; }
+
 .install-offer button { min-width: 44px; }
 .noscript-notice { padding: 1rem; background: var(--surface); color: var(--text); border-bottom: 1px solid var(--border); }

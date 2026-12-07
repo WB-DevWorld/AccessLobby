@@ -14,7 +14,11 @@ export default async function SecurityHistory({ searchParams }: { searchParams: 
   const query = await searchParams, path = accountSecurityEventsPath(query.after);
   let history: AccountSecurityHistory | null = null;
   if (path) {
-    try { const response = await identityApi(path); if (response.ok) history = parseAccountSecurityHistory(await response.json(), query.after); }
+    try {
+      const response = await identityApi(path);
+      if (response.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} returnTo="/security/history" />;
+      if (response.status === 200) history = parseAccountSecurityHistory(await response.json(), query.after);
+    }
     catch { /* No cached or invented security history replaces a failed read. */ }
   }
   return <AppShell active="security" title="Recorded session history" description="Your recorded app-session endings from the past 30 days.">

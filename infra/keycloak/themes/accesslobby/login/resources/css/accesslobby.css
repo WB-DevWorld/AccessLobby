@@ -3,6 +3,7 @@
   --al-muted: #5c6d8b;
   --al-blue: #1558d6;
   --al-blue-strong: #0d47bd;
+  --al-focus-ring: var(--al-blue);
   --al-blue-soft: #e9f1ff;
   --al-surface: rgba(255, 255, 255, 0.97);
   --al-border: #cddbf2;
@@ -153,7 +154,7 @@ input[type="password"] {
 .form-control:focus,
 input:focus {
   border-color: var(--al-blue);
-  outline: 3px solid rgba(21, 88, 214, 0.2);
+  outline: 3px solid var(--al-focus-ring);
   outline-offset: 1px;
 }
 
@@ -185,8 +186,10 @@ input[type="submit"]:hover {
 .pf-v5-c-button:focus-visible,
 a:focus-visible,
 button:focus-visible,
-input:focus-visible {
-  outline: 3px solid rgba(21, 88, 214, 0.3);
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--al-focus-ring);
   outline-offset: 3px;
 }
 
@@ -287,6 +290,12 @@ hr {
   .btn,
   input[type="submit"] {
     width: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --al-focus-ring: Highlight;
   }
 }
 

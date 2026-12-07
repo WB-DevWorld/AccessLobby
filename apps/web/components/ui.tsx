@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { RetryButton } from '@/components/retry-button';
 import type { CurrentIdentityResult } from '@/lib/current-identity-model';
-import { accountLoginHref } from '@/lib/auth-return';
+import { accountLoginDestination, accountLoginHref } from '@/lib/auth-return';
 
 export function SkipLink() {
   return <a className="skip-link" href="#main-content">Skip to main content</a>;
@@ -99,7 +99,7 @@ export function AccountAccessState({ result, returnTo }: {
         <h1>{signedOut ? 'Sign in to continue' : restricted ? 'This account cannot continue' : 'We cannot load your account right now'}</h1>
         <p>
           {signedOut
-            ? 'Sign in to open your account.'
+            ? `Sign in with AccessLobby to continue to ${accountLoginDestination(returnTo)}.`
             : restricted
               ? 'Contact your account administrator or use a different account.'
             : 'Your account could not be checked. Please try again.'}

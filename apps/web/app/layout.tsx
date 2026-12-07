@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { PwaLifecycle } from '@/components/pwa-lifecycle';
+import { BrowsingPreferences } from '@/components/browsing-preferences';
 import { PwaStatus } from '@/components/pwa-status';
 import './style.css';
 import './alignment.css';
@@ -31,5 +32,5 @@ export const viewport: Viewport = {
 };
 
 export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body><noscript><div className="noscript-notice">Some account pages need JavaScript to finish loading. Turn it on and reload to use all account controls.</div><style>{'.skeleton-section, .skeleton-identity { display: none !important; }'}</style></noscript>{children}<PwaLifecycle /><PwaStatus /></body></html>;
+  return <html lang="en"><body><noscript><div className="noscript-notice">Some account pages need JavaScript to finish loading. Turn it on and reload to use all account controls.</div><style>{'.skeleton-section, .skeleton-identity { display: none !important; }'}</style></noscript><BrowsingPreferences>{children}</BrowsingPreferences><PwaLifecycle /><PwaStatus /></body></html>;
 }

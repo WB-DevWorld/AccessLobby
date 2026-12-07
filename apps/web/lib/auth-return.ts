@@ -6,13 +6,25 @@ export function invitationLoginReturn(value: unknown): string | null {
 }
 
 /** Account continuation is a finite set of read-only pages, never a command or URL. */
-const accountPages = new Set(['/account', '/identity', '/contexts', '/apps', '/apps/access', '/apps/manage',
-  '/security', '/security/history']);
+const accountPages = new Map<string, string>([
+  ['/account', 'your account'], ['/identity', 'your identity details'],
+  ['/contexts', 'your personal and organization choices'], ['/apps', 'your apps'],
+  ['/apps/access', 'your app access'], ['/apps/manage', 'developer tools'],
+  ['/security', 'your app sessions'], ['/security/history', 'your session history'],
+]);
 export function accountLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   if (accountPages.has(value)) return value;
   const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/.exec(value);
   return detail && detail[0] === value ? `/${detail[1]}/${detail[2]!.toLowerCase()}` : null;
+}
+
+/** Names the task without displaying an identifier or accepting caller-supplied copy. */
+export function accountLoginDestination(value: unknown): string {
+  const path = accountLoginReturn(value);
+  if (path?.startsWith('/organizations/')) return 'the organization page';
+  if (path?.startsWith('/apps/manage/')) return 'the application request';
+  return accountPages.get(path ?? '') ?? 'your account';
 }
 
 export function accountLoginHref(value?: unknown, switchPerson = false): string {

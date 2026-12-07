@@ -165,7 +165,7 @@ try {
     await page.getByText('1 organization', { exact: true }).waitFor();
     assert.equal(await page.getByText(personId, { exact: true }).count(), 1);
     identityDelay = 0; sectionDelay = 0;
-    await page.getByText('Sample app 4', { exact: true }).waitFor();
+    await page.getByText('Sample app 4', { exact: true }).filter({ visible: true }).waitFor();
     await page.screenshot({ path: resolve(artifacts, 'account-desktop.png'), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -176,28 +176,29 @@ try {
     await page.goto(`${origin}/contexts`); await page.getByRole('button', { name: 'Select organization', exact: true }).click();
     await page.waitForURL('**/contexts?notice=selected');
     assert((await context.cookies()).some(cookie => cookie.name === 'al-context'));
-    await page.goto(`${origin}/account`); await page.getByText('Sample organization', { exact: true }).waitFor();
-    membership = false; await page.reload(); await page.getByText('Acting for yourself', { exact: true }).waitFor(); membership = true;
+    await page.goto(`${origin}/account`); await page.getByText('Sample organization', { exact: true }).filter({ visible: true }).waitFor();
+    membership = false; await page.reload(); await page.getByText('Acting for yourself', { exact: true }).filter({ visible: true }).waitFor(); membership = true;
   });
   await check('apps have a consumer view, search and truthful empty state', async () => {
-    await page.goto(`${origin}/apps`); await page.getByText('Sample app 8', { exact: true }).waitFor();
+    await page.goto(`${origin}/apps`); await page.getByText('Sample app 8', { exact: true }).filter({ visible: true }).waitFor();
     assert.equal(await page.locator('input[name="redirectUri"]').count(), 0);
     await page.getByRole('searchbox').fill('app 8'); assert.equal(await page.locator('.app-card-list li').count(), 1);
     await page.getByRole('searchbox').fill('missing'); await page.getByText('No apps match your search.', { exact: true }).waitFor();
     empty = true; await page.reload(); await page.getByRole('heading', { name: 'No apps listed', exact: true }).waitFor(); empty = false;
   });
   await check('native validation, unsaved guard and request submitter transport', async () => {
-    await page.goto(`${origin}/apps/manage`); await page.getByRole('button', { name: 'Save app request', exact: true }).click();
+    await page.goto(`${origin}/apps/manage`);
+    const applicationAccess = page.getByRole('region', { name: 'Application access', exact: true }); await applicationAccess.getByRole('button', { name: 'Save app request', exact: true }).click();
     assert.equal(mutations.length, 0); await page.getByText('Check these fields', { exact: true }).waitFor();
-    await page.locator('#app-name').fill('New sample app'); await page.locator('#app-client').fill('new-sample-app');
-    await page.locator('#app-callback').fill('https://example.test/auth/callback'); await page.locator('#app-logout').fill('https://example.test');
-    await page.locator('#app-backchannel').evaluate(el => { el.value = 'bad URL'; });
-    await page.getByRole('button', { name: 'Save app request', exact: true }).click();
-    assert.equal(await page.locator('details').filter({ has: page.locator('#app-backchannel') }).getAttribute('open'), ''); assert.equal(mutations.length, 0);
-    await page.locator('#app-backchannel').fill('');
+    await applicationAccess.locator('#app-name').fill('New sample app'); await applicationAccess.locator('#app-client').fill('new-sample-app');
+    await applicationAccess.locator('#app-callback').fill('https://example.test/auth/callback'); await applicationAccess.locator('#app-logout').fill('https://example.test');
+    await applicationAccess.locator('#app-backchannel').evaluate(el => { el.value = 'bad URL'; });
+    await applicationAccess.getByRole('button', { name: 'Save app request', exact: true }).click();
+    assert.equal(await applicationAccess.locator('details').filter({ has: page.locator('#app-backchannel') }).getAttribute('open'), ''); assert.equal(mutations.length, 0);
+    await applicationAccess.locator('#app-backchannel').fill('');
     const guard = page.waitForEvent('dialog'); const leave = page.getByRole('link', { name: 'Back to apps', exact: true }).click();
     const prompt = await guard; assert.match(prompt.message(), /unsaved/); await prompt.dismiss(); await leave; assert.match(page.url(), /apps\/manage$/);
-    await page.getByRole('button', { name: 'Save app request', exact: true }).click();
+    await applicationAccess.getByRole('button', { name: 'Save app request', exact: true }).click();
     await page.waitForURL('**/apps/manage?notice=requested');
     assert.equal(mutations.length, 1); assert.equal(mutations[0].body.clientId, 'new-sample-app');
     assert.equal(mutations[0].body.backchannelLogoutUri, '');
@@ -231,16 +232,17 @@ try {
   });
   await check('WordPress request transports its platform and exact fixed subdirectory routes', async () => {
     await page.goto(`${origin}/apps/manage`);
-    await page.locator('#app-platform').selectOption('wordpress');
-    await page.locator('#app-name').fill('WordPress fixture'); await page.locator('#app-client').fill('wordpress-fixture');
+    const applicationAccess = page.getByRole('region', { name: 'Application access', exact: true });
+    await applicationAccess.locator('#app-platform').selectOption('wordpress');
+    await applicationAccess.locator('#app-name').fill('WordPress fixture'); await applicationAccess.locator('#app-client').fill('wordpress-fixture');
     const callback = 'https://wordpress.example.test/gh/wp-login.php?action=al_callback';
     const logout = 'https://wordpress.example.test/gh/wp-login.php?action=al_signed_out';
     const backchannel = 'https://wordpress.example.test/gh/?rest_route=/accesslobby/v1/backchannel-logout';
-    await page.locator('#app-callback').fill(callback); await page.locator('#app-logout').fill(logout);
-    await page.locator('details').filter({ has: page.locator('#app-backchannel') }).locator('summary').click();
-    await page.locator('#app-backchannel').fill(backchannel);
+    await applicationAccess.locator('#app-callback').fill(callback); await applicationAccess.locator('#app-logout').fill(logout);
+    await applicationAccess.locator('details').filter({ has: page.locator('#app-backchannel') }).locator('summary').click();
+    await applicationAccess.locator('#app-backchannel').fill(backchannel);
     const count = mutations.length;
-    await page.getByRole('button', { name: 'Save app request', exact: true }).click();
+    await applicationAccess.getByRole('button', { name: 'Save app request', exact: true }).click();
     await page.waitForURL('**/apps/manage?notice=requested');
     assert.equal(mutations.length, count + 1);
     assert.deepEqual({ platform: mutations.at(-1).body.platform, callback: mutations.at(-1).body.redirectUri,
@@ -248,14 +250,15 @@ try {
     { platform: 'wordpress', callback, logout, backchannel });
   });
   await check('keyboard menus, 200% text resize, labels and narrow identity', async () => {
-    await page.goto(`${origin}/account`); await page.getByText('Sample app 4', { exact: true }).waitFor();
+    await page.goto(`${origin}/account`); await page.getByText('Sample app 4', { exact: true }).filter({ visible: true }).waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
-    const summary = page.locator('.mobile-more summary'); await summary.focus(); await page.keyboard.press('Enter');
-    assert.equal(await page.locator('.mobile-more').getAttribute('open'), '');
-    await page.keyboard.press('Tab'); assert(await page.locator('.mobile-more a').first().evaluate(el => document.activeElement === el));
+    const menu = page.getByRole('navigation', { name: 'Mobile account navigation', exact: true }).locator('.mobile-more');
+    const summary = menu.locator('summary'); await summary.focus(); await page.keyboard.press('Enter');
+    assert.equal(await menu.getAttribute('open'), '');
+    await page.keyboard.press('Tab'); assert(await menu.locator('a').first().evaluate(el => document.activeElement === el));
     await page.keyboard.press('Escape'); assert(await summary.evaluate(el => document.activeElement === el));
-    assert.equal(await page.locator('.identifier-block code').innerText(), personId);
-    assert(await page.locator('.identifier-block code').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    assert.equal(await page.getByRole('main').locator('.identifier-block code').innerText(), personId);
+    assert(await page.getByRole('main').locator('.identifier-block code').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     const resized = await page.evaluate(async () => {
       document.documentElement.style.fontSize = '200%';
       await document.fonts.ready;

@@ -14,7 +14,7 @@ export const contextCookie = () => secureCookie() ? '__Host-al-context' : 'al-co
 export async function getContexts(expectedPersonId?: string): Promise<Contexts | null> {
   try {
     const response = await identityApi('/v1/contexts');
-    if (!response.ok) return null;
+    if (response.status !== 200) return null;
     const value = await response.json() as unknown;
     const personId = expectedPersonId ?? (typeof value === 'object' && value !== null && 'person' in value &&
       typeof value.person === 'object' && value.person !== null && 'id' in value.person ? value.person.id : null);

@@ -27,7 +27,7 @@ export function parseAvailableApplications(value: unknown): AvailableApplication
 export async function getAvailableApplications(): Promise<AvailableApplication[] | null> {
   try {
     const response = await identityApi('/v1/applications/visible');
-    if (!response.ok) return null;
+    if (response.status !== 200) return null;
     return parseAvailableApplications(await response.json());
   } catch { return null; }
 }

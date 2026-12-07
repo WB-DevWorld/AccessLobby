@@ -90,7 +90,9 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
     await check('organization journey accepts and selects membership with native account forms without JavaScript', async () => {
       await invite('admin', 'member'); const page = await document('member', '/contexts', 'Personal & organizations');
       await submit(page, page.getByRole('button', { name: 'Accept', exact: true }), '/contexts', 'notice', 'accept');
+      await page.getByText('Selected in AccessLobby: Personal use', { exact: true }).waitFor();
       await submit(page, page.getByRole('button', { name: 'Select organization', exact: true }), '/contexts', 'notice', 'selected');
+      await page.getByText(`Selected in AccessLobby: ${tag}`, { exact: true }).waitFor();
       assert.equal(await page.getByRole('button', { name: 'Selected here', exact: true }).count(), 1);
     });
     await check('organization journey ordinary and administrator roles cannot promote themselves or administer owners', async () => {
@@ -125,6 +127,7 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       await api(`/v1/organizations/${organizationId}`, 'member', 404);
       assert.equal((await api('/v1/application-entry', 'peer')).admitted, true);
       await document('member', '/contexts', 'Personal & organizations');
+      await pages.member.getByText('Selected in AccessLobby: Personal use', { exact: true }).waitFor();
       assert.equal(await pages.member.getByRole('button', { name: 'Select organization', exact: true }).count(), 0);
       assert.equal(await pages.member.getByRole('button', { name: 'Selected here', exact: true }).count(), 1);
     });

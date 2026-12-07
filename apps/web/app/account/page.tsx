@@ -21,7 +21,7 @@ async function WorkingContext({ personId }: { personId: string }) {
   const current = organizations.find(org => org.id === selected);
   return <SurfaceCard title="Personal & organizations">
     <p className="selected-context"><span className="context-emblem" aria-hidden="true">◈</span><span><strong>{current?.name ?? 'Personal use'}</strong><small>{current ? `${current.role} · Selected here` : 'Acting for yourself'}</small></span></p>
-    {data.invitations.length > 0 && <div className="invitation-notice"><strong>{data.invitations.length} invitation{data.invitations.length === 1 ? '' : 's'} waiting</strong><Link href="/contexts">Review invitations →</Link></div>}
+    {data.invitations.length > 0 && <div className="invitation-notice"><strong>{data.invitations.length} invitation{data.invitations.length === 1 ? '' : 's'} waiting</strong><Link href="/contexts#invitations">Review invitations →</Link></div>}
     <p>{organizations.length} organization{organizations.length === 1 ? '' : 's'}</p>
     <ArrowLink href="/contexts">Switch or manage organizations</ArrowLink>
   </SurfaceCard>;
