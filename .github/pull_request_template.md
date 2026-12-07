@@ -16,3 +16,7 @@ Contracts, data, redirects, permissions, secrets, rollback:
 ## Evidence
 
 Exact SHA, typecheck/tests/build, negative auth checks and staging smoke where applicable:
+
+## Usable increment and resumption
+
+Which person or operator can use this change, and what task can they finish? Record which environments have accepted the task, the previous compatible version, and where the next maintainer can find the recovery steps and remaining work.
