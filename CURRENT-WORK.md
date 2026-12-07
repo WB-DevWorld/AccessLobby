@@ -682,6 +682,15 @@ The missing historical fixture password does not prevent genuine targeted recove
 
 Private master-browser access, current-provider backup execution/restore, real recovery, monitoring delivery/response, remaining affected live features and coordinated rollback remain separate gates. Production remains **NO-GO**. Issues59/72/74/76/85/90/10 remain open.
 
+## First combined publication check — 7 December 2026
+
+The first combined hosted CI run (47835858372) reached the real grant-renewal
+journey and caught its assertion before the streamed editor displayed the
+selected person's grant. The fixture now waits for both exact visible values
+before asserting and submitting. Automatic staging candidate verification now
+records a superseded publication without selecting or tagging it. An explicitly
+dispatched stale release still fails. No staging write occurred.
+
 ## Staging delivery and release continuity — 7 December 2026
 
 The publisher retains the source/tree, immutable image identity, audit and
