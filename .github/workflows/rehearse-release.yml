@@ -1,0 +1,25 @@
+name: Rehearse release continuity
+on:
+  schedule:
+    - cron: '23 8 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  retained-release:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify the newest retained publication from Git
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 infra/operations/verify_retained_release.py | tee -a "$GITHUB_STEP_SUMMARY"
