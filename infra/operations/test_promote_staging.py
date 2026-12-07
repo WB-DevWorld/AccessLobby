@@ -40,7 +40,7 @@ class StageTests(unittest.TestCase):
                            preserve={k: pins[k] for k in ("IAM_IMAGE", "IAM_GATEWAY_IMAGE")},
                            bootstrap={"phase": "installed", "pins": pins, "branch": "main"},
                            qualifiedSource=NEW, docker="/usr/bin/docker")
-        self.rows, self.posts = [], []
+        self.rows, self.queue, self.posts = [], [], []
         self.runtime, self.refs, self.guard, self.smoke = Mock(), Mock(), Mock(), Mock()
 
     def call(self, name, params, *, write=False):
@@ -50,6 +50,9 @@ class StageTests(unittest.TestCase):
             return copy.deepcopy(self.row)
         if name == "patch.byEntityId":
             return []
+        if name == "deployment.queueList":
+            self.assertEqual(params, {})
+            return self.queue
         if name == "deployment.allByCompose":
             return list(self.rows)
         if name == "compose.update":
@@ -151,6 +154,39 @@ class StageTests(unittest.TestCase):
         self.assertFalse(self.journal.exists())
         self.assertEqual(self.posts, [])
 
+    def test_pending_jobs_without_a_deployment_row_refuse_before_writes(self):
+        for state in ("waiting", "delayed", "active", "unknown"):
+            self.queue = [{"data": {"composeId": "abc"}, "state": state}]
+            with self.subTest(state=state), self.assertRaisesRegex(stage.OpsError, "competing_deployment"):
+                self.promote()
+        self.assertFalse(self.journal.exists())
+        self.assertEqual(self.posts, [])
+        self.queue = [{"data": {"composeId": "unrelated"}, "state": "waiting"},
+                      {"data": {"composeId": "abc"}, "state": "completed"}]
+        self.assertEqual(self.promote(), "installed")
+
+    def test_unrecognized_queue_response_refuses_before_writes(self):
+        self.queue = {"jobs": []}
+        with self.assertRaisesRegex(stage.OpsError, "invalid_deployment_queue"):
+            self.promote()
+        self.assertEqual(self.posts, [])
+
+    def test_new_deployment_history_after_config_refuses_enqueue(self):
+        def race(name, params, **kwargs):
+            result = self.call(name, params, **kwargs)
+            if name == "compose.update":
+                self.rows.append({"deploymentId": "other", "composeId": "abc", "status": "done"})
+            return result
+        with self.assertRaisesRegex(stage.OpsError, "competing_deployment"):
+            self.promote(race)
+        state = json.loads(self.journal.read_text())
+        self.assertEqual(state["phase"], "config-intent")
+        self.assertEqual(state["priorDeploymentCount"], 0)
+        self.assertRegex(state["priorDeploymentIdsSha256"], r"^[a-f0-9]{64}$")
+        with self.assertRaisesRegex(stage.OpsError, "unfinished"):
+            self.promote()
+        self.assertEqual([name for name, _ in self.posts], ["compose.update"])
+
     def test_same_revision_rebuilt_different_digest_is_not_a_noop(self):
         self.promote()
         self.images["web"]["reference"] = image("web", "8")
@@ -220,13 +256,14 @@ class StageTests(unittest.TestCase):
 
     def test_wrong_checkout_or_out_of_scope_change_refused(self):
         for changed in (b"apps/api/migrations/new.sql\0", b"apps/web/app/api/auth/route.ts\0",
-                        b"apps/web/public/sw.js\0", b"apps/web/app/admin/page.tsx\0", b".github/workflows/publish.yml\0"):
+                        b"apps/web/public/sw.js\0", b"apps/web/app/admin/page.tsx\0", b".github/workflows/publish.yml\0",
+                        b"CURRENT-WORK.md.old\0", b"CURRENT-WORK.md\0apps/api/migrations/new.sql\0"):
             with patch.object(stage, "run_tool", side_effect=[
                     NEW.encode(), TREE.encode(), b"", b"", changed]):
                 with self.assertRaisesRegex(stage.OpsError, "changed_scope_needs_qualification"):
                     stage.guard_git(NEW, TREE, OLD, OLD)
         with patch.object(stage, "run_tool", side_effect=[
-                NEW.encode(), TREE.encode(), b"", b"", b"apps/web/components/nav.css\0"]):
+                NEW.encode(), TREE.encode(), b"", b"", b"apps/web/components/nav.css\0CURRENT-WORK.md\0"]):
             stage.guard_git(NEW, TREE, OLD, OLD)
 
 

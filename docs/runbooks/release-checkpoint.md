@@ -24,7 +24,15 @@ git show "FETCH_HEAD:$packet/audit-report.json" | sha256sum
 git show "FETCH_HEAD:$packet/fixture-report.json"
 ```
 
-The ledger is an branch in the AccessLobby repository. Protect it against force pushes and deletion through the repository rules. Include its refs and the named GHCR digests in the existing preservation policy. A digest in Git does not preserve the image layers if a registry administrator deletes them. The ledger begins with the first successful run of this publisher revision. Older retained evidence stays in its original location.
+The ledger is a branch in the AccessLobby repository. Protect it against force pushes and deletion through the repository rules. Include its refs and the named GHCR digests in the existing preservation policy. A digest in Git does not preserve the image layers if a registry administrator deletes them. The ledger begins with the first successful run of this publisher revision. Older retained evidence stays in its original location.
+
+## Rehearse the checkpoint during a pause
+
+The [Rehearse release continuity workflow](../../.github/workflows/rehearse-release.yml) runs Mondays at 08:23 UTC. An operator can also select it in Actions and use **Run workflow** on main. It reads the evidence branch, chooses the highest numeric publisher run and attempt retained there, verifies the three original Git blobs against the selected commit and rejoins their contents to the published source and tree. Its green result covers the retained evidence. Staging, image availability, restore and user experience have separate checks.
+
+If the newest packet is incomplete or disagrees with its audit, repair the publisher failure and preserve the original run. The rehearsal reports a failure while the first machine-readable publication is pending. A historical report or older green packet cannot stand in for the missing result.
+
+GitHub automatically disables scheduled workflows in a public repository after 60 days without repository activity. During a planned pause, the maintenance owner and deputy should confirm that the weekly run occurred, re-enable the workflow in Actions if needed and run it manually after resumption. Their independent backup and service checks continue on the normal schedule. [GitHub workflow inactivity rules](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)
 
 ## Supported scope at the last protected observation
 

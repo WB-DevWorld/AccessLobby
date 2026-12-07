@@ -13,7 +13,9 @@ import time
 from urllib import error, parse as url, request
 
 from inspect_deployment import ROLES, SHA, docker_read, observe, parse, reference, validate_release
-from ops_core import OpsError, atomic_json, digest_file, read_json, run_tool, secure_path, task_lock, timestamp
+from ops_core import OpsError, atomic_json, read_json, run_tool, secure_path, task_lock, timestamp
+
+from staging_qualification import verify_qualification
 
 PROJECT = "accesslobby-accesslobbystaging-beass9"
 REPO = "WB-DevWorld/AccessLobby"
@@ -69,7 +71,7 @@ def guard_git(source, tree, qualified, previous):
         git("merge-base", "--is-ancestor", ancestor, source)
     paths = git("diff", "--no-renames", "--name-only", "-z", qualified, source).split(b"\0")
     def within_scope(path):
-        if path.startswith((b"docs/", b"apps/web/test/")):
+        if path == b"CURRENT-WORK.md" or path.startswith((b"docs/", b"apps/web/test/")):
             return True
         if path.startswith(b"apps/web/public/"):
             return path.endswith((b".png", b".ico", b".woff2"))
@@ -131,7 +133,7 @@ def dotenv(text, changes):
 
 def control(origin, key, method, params, *, write=False):
     path = origin + "/api/" + method
-    if not write:
+    if not write and params:
         path += "?" + url.urlencode(params)
     return http_json(path, {"x-api-key": key}, params if write else None)
 
@@ -237,9 +239,23 @@ def completed_jobs(tool, pins):
 def deployment_rows(call, compose_id):
     rows = call("deployment.allByCompose", {"composeId": compose_id})
     need(isinstance(rows, list) and all(isinstance(r, dict) and r.get("composeId") == compose_id
-         and isinstance(r.get("deploymentId"), str) and r.get("status") in ("running", "done", "error", "cancelled")
+         and isinstance(r.get("deploymentId"), str) and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", r["deploymentId"])
+         and r.get("status") in ("running", "done", "error", "cancelled")
          for r in rows), "invalid_deployment_history")
+    need(len(rows) == len({r["deploymentId"] for r in rows}), "invalid_deployment_history")
     return rows
+
+
+def idle_deployment_boundary(call, compose_id):
+    # The queue exposes jobs before Dokploy creates their deployment records.
+    queue = call("deployment.queueList", {})
+    need(isinstance(queue, list) and all(isinstance(job, dict) and isinstance(job.get("data"), dict)
+         and isinstance(job.get("state"), str) and job["state"] for job in queue), "invalid_deployment_queue")
+    need(all(job["state"] in ("completed", "failed") for job in queue
+             if job["data"].get("composeId") == compose_id), "competing_deployment")
+    rows = deployment_rows(call, compose_id)
+    need(all(row["status"] != "running" for row in rows), "competing_deployment")
+    return {row["deploymentId"] for row in rows}
 
 
 def wait_for_job(call, compose_id, prior_ids, source):
@@ -271,9 +287,7 @@ def promote(policy, journal, call, source, tree, images, *, refs=git_refs, runti
     field = branch_field(current)
     need(current[field] == previous["branch"] and expected == pins, "enrolled_baseline_drift")
     need(call("patch.byEntityId", {"id": compose_id, "type": "compose"}) == [], "compose_patches_require_review")
-    rows = deployment_rows(call, compose_id)
-    need(all(row["status"] != "running" for row in rows), "competing_deployment")
-    prior_ids = {r["deploymentId"] for r in rows}
+    prior_ids = idle_deployment_boundary(call, compose_id)
     changes = {"GIT_SHA": source, **{KEYS[role]: images[role]["reference"] for role in ("api", "web")}}
     desired = {**pins, **changes}
     refs(source)
@@ -293,14 +307,18 @@ def promote(policy, journal, call, source, tree, images, *, refs=git_refs, runti
     still = call("compose.one", args)
     need(check_target(still, policy, compose_id) == pins and still["env"] == original_env and
          still[field] == current[field], "concurrent_configuration_change")
+    need(idle_deployment_boundary(call, compose_id) == prior_ids, "competing_deployment")
     refs(source)
     intent = {"phase": "config-intent", "source": source, "tree": tree, "previous": expected,
-              "previousBranch": current[field], "branch": tag, "pins": desired, "time": timestamp()}
+              "previousBranch": current[field], "branch": tag, "pins": desired, "time": timestamp(),
+              "priorDeploymentCount": len(prior_ids),
+              "priorDeploymentIdsSha256": hashlib.sha256(json.dumps(sorted(prior_ids)).encode()).hexdigest()}
     atomic_json(journal, intent)
     call("compose.update", {**args, field: tag, "env": new_env}, write=True)
     updated = call("compose.one", args)
     need(check_target(updated, policy, compose_id) == desired and updated[field] == tag and
          updated["env"] == new_env, "durable_configuration_readback_failed")
+    need(idle_deployment_boundary(call, compose_id) == prior_ids, "competing_deployment")
     refs(source)
     atomic_json(journal, {**intent, "phase": "queue-intent"})
     response = call("compose.deploy", {**args, "title": "AccessLobby staging " + source}, write=True)
@@ -378,11 +396,9 @@ def main():
              "staging_enrollment_required")
         need(SHA.fullmatch(args.source) and SHA.fullmatch(args.tree) and
              os.environ["STAGING_APPROVED_TAG"] == TAG_PREFIX + args.source, "tag_selection_invalid")
-        for evidence in ("recoveryEvidence", "compatibilityEvidence"):
-            local = secure_path(policy[evidence])
-            need(digest_file(local)[0] == policy[evidence + "Sha256"], "qualification_evidence_changed")
         receipt.update(source=args.source, tree=args.tree)
         images = release_data(parse(Path(args.identity).read_bytes()), args.source, args.tree)
+        verify_qualification(policy, args.source, images)
         state = secure_path(policy["stateDirectory"], directory=True)
         secure_path(policy["docker"], private=False)
         key = os.environ["DOKPLOY_API_KEY"]

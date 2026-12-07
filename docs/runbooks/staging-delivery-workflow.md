@@ -16,6 +16,21 @@ A successful main publication produces immutable images, their audited release i
 6. After this change reaches main and its new publisher succeeds, choose **Actions → Promote audited staging application → Run workflow** on **main**. Enter the successful **Publish immutable images** run ID and its attempt, leaving **promote** off. The candidate check must verify source, tree, publisher provenance and the archived release identity. A publication made before the new artifact existed cannot be promoted by this workflow.
 7. Set repository **variable** `ACCESSLOBBY_STAGING_CD_ENABLED=true` only after enrollment. With the switch enabled, eligible new publisher completions advance automatically. To install an already published current main, use the same dispatch with **promote** selected. A missing switch still permits candidate verification. The Dokploy key alone enables no release.
 
+## Bind approval to the rehearsal
+
+Keep the operator's recovery result or evidence index as a private file (up to 8 MiB), with the underlying database and configuration evidence in the approved recovery store. Write the compatibility approval as a private JSON file (up to 64 KiB). Use the approved tested values below and hash both files into the enrollment policy. The file records the operator's decision after completing the rehearsal.
+
+| Approval fields | Value |
+| --- | --- |
+| `contract`, `target`, `accepted` | `accesslobby.staging-qualification.v1`, `staging`, boolean `true` |
+| `source`, `tree` | Full compatible source SHA and its Git tree |
+| `composeId`, `environmentId`, `configurationFingerprint` | Values from the independently identified staging service and private enrollment snapshot |
+| `retainedPins` | Copy of the approved `preserve` map with immutable IAM and gateway references |
+| `applicationImages` | Object with `api` and `web` digest references from the qualified publication |
+| `recoveryEvidenceSha256` | SHA-256 of the operator's protected recovery record |
+
+The controller joins the approval file to staging, the frozen configuration, the qualifying source and tree, and the recovery record. The qualifying source must use the rehearsal's exact API and web references. Only the documented compatible path changes can advance from that source automatically. Renew the approval for a change in runtime contracts, configuration or retained components. If only a failed publishing job was retried and the current attempt has no matching release-identity artifact, rerun the publisher in full before selecting it.
+
 ## Follow an installation
 
 * **Candidate** binds the latest source and tree to the exact run/attempt and immutable image references. An older run, a failed run, a fork, or a different tree refuses before a private job.
