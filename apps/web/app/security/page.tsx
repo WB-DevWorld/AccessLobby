@@ -59,7 +59,7 @@ export default async function Security({ searchParams }: { searchParams: Promise
             <DataRow label="Expires"><SessionDate value={session.expiresAt} /></DataRow></dl>
           <details className="information-details"><summary>End recorded session</summary>
             <p id={`session-scope-${session.handle}`}>End this session for <strong>{session.applicationName ?? session.clientId}</strong>. This action applies only to the selected session.</p>
-            <ActionForm action="/security/action" method="post" className="context-form" pendingLabel="Ending recorded session…"
+            <ActionForm action="/security/action" method="post" className="context-form recorded-session-form" pendingLabel="Ending recorded session…"
               confirmMessage={`End this recorded session for ${session.applicationName ?? session.clientId}? The app applies this on its next session check. You can sign in again.`}>
               <input type="hidden" name="intent" value="end-recorded-session" /><input type="hidden" name="handle" value={session.handle} />
               <input type="hidden" name="expectedState" value={session.expectedState} />
