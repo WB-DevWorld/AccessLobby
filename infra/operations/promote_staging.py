@@ -26,6 +26,9 @@ MAX_BODY = 8 * 1024 * 1024
 WEB = "https://accesslobby.realjanelove.com"
 API = "https://api.accesslobby.realjanelove.com"
 ISSUER = "https://iam.accesslobby.realjanelove.com/realms/accesslobby-first-party"
+QUALIFICATION_COMPOSE = "JmgbKJWsIDLQmmJ4aiC-3"
+QUALIFICATION_ENVIRONMENT = "CHKa4alsMLuQ9domokuKM"
+POLICY_FLAGS = ("PUBLIC_REGISTRATION_ENABLED", "IAM_VERIFY_EMAIL", "IAM_RESET_PASSWORD_ENABLED", "OPERATOR_MFA_REQUIRED")
 # These paths can advance automatically after an operator has qualified a baseline.
 # All other changes require a new qualifiedSource, e.g. migrations, dependencies,
 # IAM, operator policy, runtime libraries, release tooling and Compose changes.
@@ -168,9 +171,8 @@ def target_snapshot(row, environment_id, compose_id):
     need(SHA.fullmatch(values["GIT_SHA"]), "durable_source_invalid")
     need(values.get("WEB_BASE_URL") == WEB and values.get("OIDC_ISSUER") == ISSUER and
          values.get("IAM_PUBLIC_ORIGIN") == ISSUER.split("/realms/")[0], "staging_origins_required")
-    need(all(values.get(k) in ("true", "false") for k in (
-        "PUBLIC_REGISTRATION_ENABLED", "IAM_VERIFY_EMAIL", "IAM_RESET_PASSWORD_ENABLED", "OPERATOR_MFA_REQUIRED")),
-        "explicit_realm_and_operator_policy_required")
+    need(all(values.get(key) in ("true", "false") for key in POLICY_FLAGS),
+         "explicit_realm_and_operator_policy_required")
     # Locally controlled enrollment binds the settings, including inherited
     # environment and mounts. Only a fingerprint is held in the private policy.
     settings = {key: row[key] for key in ("environmentId", "serverId", "githubId", "mounts", "domains",
@@ -353,6 +355,65 @@ def public_readback(source):
                       *args, "--output", directory + "/report.json"], timeout=180)
 
 
+def private_qualification(policy, images, source, call):
+    """Compare the enrolled service through one read-only compose lookup."""
+    need(isinstance(policy, dict) and policy.get("contract") == "accesslobby.staging-enrollment.v1"
+         and policy.get("composeId") == QUALIFICATION_COMPOSE == os.environ["DOKPLOY_STAGING_COMPOSE_ID"]
+         and policy.get("environmentId") == QUALIFICATION_ENVIRONMENT
+         and re.fullmatch(r"[0-9a-f]{64}", str(policy.get("configurationFingerprint", ""))),
+         "staging_enrollment_required")
+    def read(method, params, *, write=False):
+        need(write is False and method == "compose.one" and params == {"composeId": QUALIFICATION_COMPOSE},
+             "private_qualification_mutation_refused")
+        return call(method, params, write=False)
+    row = read("compose.one", {"composeId": QUALIFICATION_COMPOSE})
+    need(isinstance(row, dict), "staging_target_mismatch")
+    pins, fingerprint = target_snapshot(row, QUALIFICATION_ENVIRONMENT, QUALIFICATION_COMPOSE)
+    need(fingerprint == policy["configurationFingerprint"], "enrolled_configuration_changed")
+    need({key: pins[key] for key in ("IAM_IMAGE", "IAM_GATEWAY_IMAGE")} == policy["preserve"],
+         "retained_component_changed")
+    need(pins["GIT_SHA"] == source and pins["API_IMAGE"] == images["api"]["reference"]
+         and pins["WEB_IMAGE"] == images["web"]["reference"], "installed_source_mismatch")
+    field = branch_field(row)
+    bootstrap = policy.get("bootstrap")
+    need(isinstance(bootstrap, dict) and isinstance(row.get(field), str) and row[field] == bootstrap.get("branch"),
+         "enrolled_baseline_drift")
+    values, _ = dotenv(row.get("env"), {})
+    return {"composeId": QUALIFICATION_COMPOSE, "environmentId": QUALIFICATION_ENVIRONMENT,
+            "gitRef": row[field], "source": pins["GIT_SHA"], "apiImage": pins["API_IMAGE"],
+            "webImage": pins["WEB_IMAGE"], "iamImage": pins["IAM_IMAGE"], "gatewayImage": pins["IAM_GATEWAY_IMAGE"],
+            "policyFlags": {name: values[name] for name in POLICY_FLAGS},
+            "configurationFingerprint": fingerprint, "readOnly": True}
+
+
+def qualify_private(args):
+    receipt = {"contract": "accesslobby.staging-private-qualification.v1", "target": "staging",
+               "productionAuthorized": False, "deploymentAuthorized": False, "status": "failed"}
+    try:
+        need(os.environ.get("DOKPLOY_API_KEY"), "protected_credentials_required")
+        origin = os.environ["DOKPLOY_ORIGIN"]
+        need(re.fullmatch(r"https://[A-Za-z0-9.-]+(?::[0-9]+)?", origin), "invalid_control_plane_origin")
+        need(os.environ.get("DOKPLOY_STAGING_COMPOSE_ID") == QUALIFICATION_COMPOSE, "staging_target_mismatch")
+        need(os.environ.get("ACCESSLOBBY_STAGING_POLICY"), "staging_enrollment_required")
+        policy = read_json(os.environ["ACCESSLOBBY_STAGING_POLICY"])
+        need(SHA.fullmatch(args.source) and SHA.fullmatch(args.tree), "full_revision_required")
+        images = release_data(parse(Path(args.identity).read_bytes()), args.source, args.tree)
+        def call(method, params, *, write=False):
+            need(write is False, "private_qualification_mutation_refused")
+            return control(origin, os.environ["DOKPLOY_API_KEY"], method, params)
+        receipt.update(private_qualification(policy, images, args.source, call))
+        receipt["status"] = "passed"
+    except OpsError as exc:
+        receipt["reason"] = exc.code
+    except (OSError, KeyError, TypeError, ValueError, AttributeError, IndexError):
+        receipt["reason"] = "invalid_input_or_unavailable_dependency"
+    receipt["observedAt"] = timestamp()
+    with Path(args.receipt).open("x") as output:
+        json.dump({key: receipt[key] for key in sorted(receipt)}, output, sort_keys=True)
+    print(json.dumps(receipt, sort_keys=True))
+    return int(receipt["status"] == "failed")
+
+
 def snapshot_template(output):
     """Read the authorized target into a private, inactive enrollment template."""
     origin, cid = os.environ["DOKPLOY_ORIGIN"], os.environ["DOKPLOY_STAGING_COMPOSE_ID"]
@@ -372,6 +433,7 @@ def snapshot_template(output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot-enrollment", type=Path)
+    parser.add_argument("--qualify-private", action="store_true")
     for name in ("identity", "source", "tree", "receipt"):
         parser.add_argument("--" + name)
     args = parser.parse_args()
@@ -383,6 +445,8 @@ def main():
         return 0
     if not all((args.identity, args.source, args.tree, args.receipt)):
         parser.error("--identity, --source, --tree and --receipt are required")
+    if args.qualify_private:
+        return qualify_private(args)
     receipt = {"contract": "accesslobby.staging-installation.v1", "target": "staging",
                "productionAuthorized": False, "status": "failed"}
     try:

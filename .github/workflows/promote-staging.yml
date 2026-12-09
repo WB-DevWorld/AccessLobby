@@ -18,6 +18,10 @@ on:
         description: Request staging installation under its enrolled policy
         type: boolean
         default: false
+      qualify_private:
+        description: Run private read-only staging qualification
+        type: boolean
+        default: false
 
 permissions: {}
 env:
@@ -96,6 +100,61 @@ jobs:
             echo "checksum=$checksum"
           } >> "$GITHUB_OUTPUT"
           echo "Verified published application candidate \`$source_sha\`." >> "$GITHUB_STEP_SUMMARY"
+
+  qualify-private:
+    needs: candidate
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.qualify_private &&
+      needs.candidate.outputs.source != ''
+    environment: accesslobby-staging
+    runs-on:
+      group: accesslobby-staging-deployment
+      labels: accesslobby-private-staging
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.candidate.outputs.source }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: accesslobby-published-release-identity-${{ env.PUBLISHER_ATTEMPT }}
+          github-token: ${{ github.token }}
+          run-id: ${{ env.PUBLISHER_RUN }}
+          path: ${{ runner.temp }}/accesslobby-qualify-identity-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Read the enrolled staging service without changing it
+        shell: bash
+        env:
+          DOKPLOY_ORIGIN: ${{ vars.DOKPLOY_ORIGIN }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_STAGING_COMPOSE_ID: ${{ vars.DOKPLOY_STAGING_COMPOSE_ID }}
+          ACCESSLOBBY_STAGING_POLICY: ${{ vars.ACCESSLOBBY_STAGING_POLICY }}
+          SOURCE_SHA: ${{ needs.candidate.outputs.source }}
+          SOURCE_TREE: ${{ needs.candidate.outputs.tree }}
+          IDENTITY_SHA256: ${{ needs.candidate.outputs.checksum }}
+        run: |
+          set -euo pipefail
+          identity="$RUNNER_TEMP/accesslobby-qualify-identity-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/release-identity.json"
+          echo "$IDENTITY_SHA256  $identity" | sha256sum --check --status
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$SOURCE_TREE"
+          report_dir="$RUNNER_TEMP/accesslobby-private-qualification-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$report_dir"
+          python3 infra/operations/promote_staging.py --qualify-private \
+            --identity "$identity" --source "$SOURCE_SHA" --tree "$SOURCE_TREE" \
+            --receipt "$report_dir/qualification.json"
+          echo "REPORT_DIR=$report_dir" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: accesslobby-private-qualification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/accesslobby-private-qualification-${{ github.run_id }}-${{ github.run_attempt }}/qualification.json
+          if-no-files-found: warn
+          retention-days: 30
 
   pin:
     needs: candidate

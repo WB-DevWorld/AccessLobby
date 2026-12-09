@@ -1,4 +1,5 @@
 import copy
+import inspect
 import json
 import tempfile
 from pathlib import Path
@@ -265,6 +266,71 @@ class StageTests(unittest.TestCase):
         with patch.object(stage, "run_tool", side_effect=[
                 NEW.encode(), TREE.encode(), b"", b"", b"apps/web/components/nav.css\0CURRENT-WORK.md\0"]):
             stage.guard_git(NEW, TREE, OLD, OLD)
+
+
+class PrivateQualificationTests(StageTests):
+    def enrolled(self):
+        row = copy.deepcopy(self.row)
+        row["composeId"] = stage.QUALIFICATION_COMPOSE
+        row["environmentId"] = stage.QUALIFICATION_ENVIRONMENT
+        _, fingerprint = stage.target_snapshot(row, stage.QUALIFICATION_ENVIRONMENT, stage.QUALIFICATION_COMPOSE)
+        pins, _ = stage.target_snapshot(row, stage.QUALIFICATION_ENVIRONMENT, stage.QUALIFICATION_COMPOSE)
+        policy = {"contract": "accesslobby.staging-enrollment.v1", "composeId": stage.QUALIFICATION_COMPOSE,
+                  "environmentId": stage.QUALIFICATION_ENVIRONMENT, "configurationFingerprint": fingerprint,
+                  "preserve": {key: pins[key] for key in ("IAM_IMAGE", "IAM_GATEWAY_IMAGE")},
+                  "bootstrap": {"phase": "installed", "branch": "main", "pins": pins}}
+        images = {"api": {"reference": pins["API_IMAGE"]}, "web": {"reference": pins["WEB_IMAGE"]}}
+        return row, policy, pins, images
+
+    def qualify(self, row, policy, images, source=OLD):
+        calls = []
+        def call(method, params, *, write=False):
+            calls.append((method, write, params))
+            if write or method != "compose.one":
+                raise AssertionError(method)
+            return copy.deepcopy(row)
+        with patch.dict("os.environ", {"DOKPLOY_STAGING_COMPOSE_ID": stage.QUALIFICATION_COMPOSE}):
+            result = stage.private_qualification(policy, images, source, call)
+        return result, calls
+
+    def test_read_only_comparison_keeps_secrets_out_of_the_result(self):
+        row, policy, pins, images = self.enrolled()
+        result, calls = self.qualify(row, policy, images)
+        self.assertEqual(calls, [("compose.one", False, {"composeId": stage.QUALIFICATION_COMPOSE})])
+        self.assertEqual(result["source"], OLD)
+        self.assertEqual(result["apiImage"], pins["API_IMAGE"])
+        self.assertEqual(result["iamImage"], pins["IAM_IMAGE"])
+        self.assertEqual(result["policyFlags"]["OPERATOR_MFA_REQUIRED"], "false")
+        self.assertTrue(result["readOnly"])
+        encoded = json.dumps(result)
+        self.assertNotIn("not shown", encoded)
+        self.assertNotIn("postgres://", encoded)
+        self.assertNotIn("compose.update", inspect.getsource(stage.private_qualification))
+        self.assertNotIn("compose.deploy", inspect.getsource(stage.private_qualification))
+
+    def test_missing_flag_malformed_response_and_drift_fail_closed(self):
+        row, policy, _pins, images = self.enrolled()
+        row["env"] = "\n".join(line for line in row["env"].splitlines() if not line.startswith("OPERATOR_MFA_REQUIRED=")) + "\n"
+        with self.assertRaisesRegex(stage.OpsError, "explicit_realm_and_operator_policy_required"):
+            self.qualify(row, policy, images)
+        row, policy, _pins, images = self.enrolled()
+        with self.assertRaisesRegex(stage.OpsError, "staging_target_mismatch"):
+            self.qualify([], policy, images)
+        row, policy, _pins, images = self.enrolled()
+        row["composeId"] = "other"
+        with self.assertRaisesRegex(stage.OpsError, "staging_target"):
+            self.qualify(row, policy, images)
+        row, policy, _pins, images = self.enrolled()
+        images["web"]["reference"] = image("web", "8")
+        with self.assertRaisesRegex(stage.OpsError, "installed_source_mismatch"):
+            self.qualify(row, policy, images)
+        def mutating(method, params, *, write=False):
+            if write or method != "compose.one":
+                raise stage.OpsError("private_qualification_mutation_refused")
+            return {}
+        with patch.dict("os.environ", {"DOKPLOY_STAGING_COMPOSE_ID": stage.QUALIFICATION_COMPOSE}):
+            with self.assertRaisesRegex(stage.OpsError, "private_qualification_mutation_refused"):
+                stage.private_qualification(policy, images, OLD, lambda *args, **kwargs: mutating("compose.update", {}, write=True))
 
 
 if __name__ == "__main__":
