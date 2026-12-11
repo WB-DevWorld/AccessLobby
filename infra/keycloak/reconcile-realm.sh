@@ -11,6 +11,11 @@ verify_email="${IAM_VERIFY_EMAIL:-false}"
 reset_password="${IAM_RESET_PASSWORD_ENABLED:-false}"
 login_theme="${IAM_LOGIN_THEME:-accesslobby}"
 display_name="${IAM_DISPLAY_NAME:-AccessLobby}"
+# Realm-wide OIDC access-token lifespan in seconds, for every client without its
+# own override. The owner approved 900 (15 minutes) on 11 December 2026 as a
+# stop-gap until the ADR 022 session design lands. Keep this default equal to
+# realm.template.json and request-fixture-recovery-email.mjs.
+access_token_lifespan="${IAM_ACCESS_TOKEN_LIFESPAN:-900}"
 
 validate_boolean() {
   case "$2" in
@@ -26,11 +31,20 @@ validate_nonempty() {
   fi
 }
 
+# Plain decimal seconds only: no sign, unit, exponent, whitespace or leading zero.
+validate_lifespan() {
+  if [[ ! "$2" =~ ^[1-9][0-9]{1,3}$ ]] || (( $2 < 60 || $2 > 3600 )); then
+    echo "$1 must be a whole number of seconds from 60 to 3600" >&2
+    exit 2
+  fi
+}
+
 validate_boolean PUBLIC_REGISTRATION_ENABLED "$registration"
 validate_boolean IAM_VERIFY_EMAIL "$verify_email"
 validate_boolean IAM_RESET_PASSWORD_ENABLED "$reset_password"
 validate_nonempty IAM_LOGIN_THEME "$login_theme"
 validate_nonempty IAM_DISPLAY_NAME "$display_name"
+validate_lifespan IAM_ACCESS_TOKEN_LIFESPAN "$access_token_lifespan"
 
 kcadm=/opt/keycloak/bin/kcadm.sh
 umask 077
@@ -88,12 +102,22 @@ kcadm_run update "realms/$realm" \
   -s "resetPasswordAllowed=$reset_password" \
   -s loginWithEmailAllowed=true \
   -s duplicateEmailsAllowed=false \
-  -s bruteForceProtected=true >/dev/null
+  -s bruteForceProtected=true \
+  -s "accessTokenLifespan=$access_token_lifespan" >/dev/null
 
 settings=$(kcadm_run get "realms/$realm" \
-  --fields realm,displayName,displayNameHtml,loginTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,duplicateEmailsAllowed,bruteForceProtected)
+  --fields realm,displayName,displayNameHtml,loginTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,duplicateEmailsAllowed,bruteForceProtected,accessTokenLifespan)
 
 expect_boolean() {
+  local key="$1" expected="$2"
+  if ! grep -Eq "\"${key}\"[[:space:]]*:[[:space:]]*${expected}[[:space:]]*,?[[:space:]]*$" <<<"$settings"; then
+    echo "Realm reconciliation mismatch for ${key}; expected ${expected}" >&2
+    echo "$settings" >&2
+    exit 1
+  fi
+}
+
+expect_integer() {
   local key="$1" expected="$2"
   if ! grep -Eq "\"${key}\"[[:space:]]*:[[:space:]]*${expected}[[:space:]]*,?[[:space:]]*$" <<<"$settings"; then
     echo "Realm reconciliation mismatch for ${key}; expected ${expected}" >&2
@@ -121,6 +145,7 @@ expect_boolean resetPasswordAllowed "$reset_password"
 expect_boolean loginWithEmailAllowed true
 expect_boolean duplicateEmailsAllowed false
 expect_boolean bruteForceProtected true
+expect_integer accessTokenLifespan "$access_token_lifespan"
 require_own_authentication
 
-echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password"
+echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan"

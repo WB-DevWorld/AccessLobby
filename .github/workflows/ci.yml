@@ -796,6 +796,11 @@ jobs:
           PY
       - name: Reconcile and verify an existing realm
         run: |
+          # Simulate an existing realm still on the engine's 300-second default.
+          docker exec accesslobby-ci-iam /opt/keycloak/bin/kcadm.sh config credentials \
+            --server http://127.0.0.1:8080 --realm master --user ci-admin --password ci-admin-password
+          docker exec accesslobby-ci-iam /opt/keycloak/bin/kcadm.sh update realms/accesslobby-first-party \
+            -s accessTokenLifespan=300
           docker run --rm --network host \
             -v "$PWD/infra/keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro" \
             -e IAM_INTERNAL_URL=http://127.0.0.1:8080 \
@@ -824,7 +829,8 @@ jobs:
           assert data['loginWithEmailAllowed'] is True
           assert data['duplicateEmailsAllowed'] is False
           assert data['bruteForceProtected'] is True
-          print('Existing realm branding, registration and recovery settings reconciled')
+          assert data['accessTokenLifespan'] == 900, data.get('accessTokenLifespan')
+          print('Existing realm branding, registration, recovery and 900-second token settings reconciled')
           PY
       - name: Check branded pages and exact callback registration
         run: |
