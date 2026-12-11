@@ -1,3 +1,13 @@
+# App management label verification
+
+**11 December 2026 UTC · Browser verification** — The first main push after [PR 142](https://github.com/WB-DevWorld/AccessLobby/pull/142) failed the [label assertion](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48802422014/job/150043706264). Its [retry](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48802422014/job/150060404655) passed that assertion but Maven Central returned HTTP 429 on the source build. The [PR 139 run](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48808472450/job/150065224826) at `2cdd44f` reproduced the UI failure. See [T-001](docs/handoff/DECISIONS_LOG.md#t-001). No application, IAM or deployment settings changed in this test correction.
+
+A disposable production web build with the synthetic identity server and Chromium 153 reproduced duplicate IDs on 4 of 30 navigations. A second set of 22 produced six duplicates and one empty selection. A streamed copy and the rendered copy briefly coexisted. The revised test passed 60 navigations and detected five injected faults (missing label, missing control, duplicate control, extra unlabelled control and empty form). All 15 standard checks in the [browser smoke suite](infra/scripts/ui-browser-smoke.mjs) passed locally. This evidence covers the fixture only. Hosted checks must pass on the final combined revision.
+
+**Shared memory** — [PR 140](https://github.com/WB-DevWorld/AccessLobby/pull/140) merged at [`d0a1de9`](https://github.com/WB-DevWorld/AccessLobby/commit/d0a1de97f80b4f538a36dbd729961df8ed56df33). Its [CI](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48802677252) and theme checks passed. Artifact `16534384835` covered five images with zero high or critical findings. All 16 audited inputs matched. GitHub main matched the tested tree `35d28f634c97bd82148b3f6f0cec621735a3147a`. The nine files and shared tool pointers passed all seven discovery tests in a fresh export from main. [PR 141](https://github.com/WB-DevWorld/AccessLobby/pull/141) closed as superseded without merging its separate folder.
+
+Recheck main and the test PR before refreshing [PR 139](https://github.com/WB-DevWorld/AccessLobby/pull/139). Keep issue 7 open. Check publisher and installation evidence separately. The [shared tracker](docs/handoff/IMPLEMENTATION_STATUS.md#next-action) owns the sequence.
+
 # Shared memory integration
 
 **11 December 2026 UTC · PR 140** — Owner-approved consolidation from `7dd39ff` and the reviewed content of PR 141 at `bb3c3b9`. Retained all three mandatory memory files, six technical guides, one root protocol and tool pointers. See [H-003](docs/handoff/DECISIONS_LOG.md#h-003) and the [checkpoint](docs/handoff/IMPLEMENTATION_STATUS.md#session-checkpoint).

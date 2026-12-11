@@ -103,6 +103,29 @@ const server = spawn(process.execPath, [resolve(output, 'server.js')], { cwd: ro
 let serverOutput = ''; server.stdout.on('data', chunk => serverOutput += chunk); server.stderr.on('data', chunk => serverOutput += chunk);
 let browser;
 const artifacts = resolve(root, 'artifacts/ui-refinement'); mkdirSync(artifacts, { recursive: true });
+// The load event can precede the streamed form or briefly include two copies.
+// Wait for one rendered editor. Never use label validity as a readiness signal.
+async function openAppManagement(page) {
+  await page.goto(`${origin}/apps/manage`);
+  await page.waitForFunction(() =>
+    document.querySelectorAll('main').length === 1 &&
+    document.querySelectorAll('#app-name').length === 1 &&
+    document.querySelector('main #app-name')?.getClientRects().length > 0 &&
+    !document.querySelector('.skeleton'));
+}
+
+async function checkManagementLabels(page) {
+  const controls = await page.locator('input:not([type="hidden"]), select').evaluateAll(elements =>
+    elements.map(el => ({ id: el.id, labelled: el.labels.length > 0 })));
+  for (const id of ['owned-app-search', 'owned-app-status', 'app-name', 'app-client', 'app-platform',
+    'app-callback', 'app-logout', 'app-backchannel', 'app-visibility', 'app-admission']) {
+    const matching = controls.filter(control => control.id === id);
+    assert.equal(matching.length, 1, `Expected exactly one #${id}`);
+    assert(matching[0].labelled, `unlabelled form control #${id}`);
+  }
+  assert(controls.every(control => control.labelled), 'unlabelled form control');
+}
+
 async function check(name, fn) {
   try { await fn(); console.log(`PASS ${name}`); }
   catch (error) { failures.push({ name, message: String(error) }); console.error(`FAIL ${name}: ${error}`); }
@@ -187,7 +210,7 @@ try {
     empty = true; await page.reload(); await page.getByRole('heading', { name: 'No apps listed', exact: true }).waitFor(); empty = false;
   });
   await check('native validation, unsaved guard and request submitter transport', async () => {
-    await page.goto(`${origin}/apps/manage`);
+    await openAppManagement(page);
     const applicationAccess = page.getByRole('region', { name: 'Application access', exact: true }); await applicationAccess.getByRole('button', { name: 'Save app request', exact: true }).click();
     assert.equal(mutations.length, 0); await page.getByText('Check these fields', { exact: true }).waitFor();
     await applicationAccess.locator('#app-name').fill('New sample app'); await applicationAccess.locator('#app-client').fill('new-sample-app');
@@ -231,7 +254,7 @@ try {
     await page.waitForURL('**/organizations/*?notice=remove'); assert.equal(mutations[2].method, 'DELETE'); assert.equal(mutations[2].path, `/v1/organizations/${organizationId}/members/${otherId}`);
   });
   await check('WordPress request transports its platform and exact fixed subdirectory routes', async () => {
-    await page.goto(`${origin}/apps/manage`);
+    await openAppManagement(page);
     const applicationAccess = page.getByRole('region', { name: 'Application access', exact: true });
     await applicationAccess.locator('#app-platform').selectOption('wordpress');
     await applicationAccess.locator('#app-name').fill('WordPress fixture'); await applicationAccess.locator('#app-client').fill('wordpress-fixture');
@@ -321,15 +344,19 @@ try {
     }
     await page.evaluate(() => localStorage.setItem('accesslobby-theme', 'system'));
     await page.emulateMedia({ colorScheme: 'light' });
-    await page.goto(`${origin}/apps/manage`);
-    assert(await page.locator('input:not([type="hidden"]), select').evaluateAll(elements => elements.every(el => el.labels.length > 0)), 'unlabelled form control');
+    await openAppManagement(page);
+    await checkManagementLabels(page);
   });
   if (process.env.UI_AXE_SOURCE) await check('automated WCAG checks on light/dark public and account routes', async () => {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
       for (const path of ['/', '/account', '/apps', '/apps/manage', '/contexts', `/organizations/${organizationId}`, '/identity', '/recovery', '/sign-out', '/help', '/privacy']) {
-        await page.goto(origin + path); await page.waitForFunction(() => !document.querySelector('.skeleton')); 
+        if (path === '/apps/manage') await openAppManagement(page);
+        else {
+          await page.goto(origin + path);
+          await page.waitForFunction(() => !document.querySelector('.skeleton'));
+        }
         await page.addScriptTag({ path: process.env.UI_AXE_SOURCE });
         const report = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.map(node => ({ selector: node.target, summary: node.failureSummary })) })));
         results.push({ scheme, path, violations: report });

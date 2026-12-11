@@ -78,6 +78,12 @@ The owner authorized the reconciliation and reviewed merge sequence. Preserve M-
 
 The same CI finding affected independently scoped PRs. Changing scanner policy or patching an inventory alone would lose the signed relationship between source and installed artifacts. Keep the owned IAM package refresh separate from documentation and deployment logic. Require the exact pinned base keyring and signed indexes, all archive hashes and sizes, a consistent local inventory and a new five-image audit. Keep the builder ICU input independently pinned. Refresh again if evidence, package availability or relevant findings change. A clean build cannot authorize a live IAM replacement.
 
+## T-001
+
+**11 December 2026 · Browser smoke checks for app management**
+
+The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies of a streamed form or accept an empty selection. A DOM load event alone cannot establish readiness. Wait for one main region, a single rendered editor and no skeleton, then inspect all non-hidden inputs and selects. Require each of the ten expected IDs exactly once. Evaluate label associations independently. A missing control or label still fails. Fixed sleeps, retries until labels pass and filtering away the duplicate would weaken the check. The expected ID list must evolve with deliberate UI changes. See the [reproduction and negative tests](../../CURRENT-WORK.md#app-management-label-verification).
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

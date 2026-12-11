@@ -11,10 +11,9 @@ File 2 of 3 · [Master memory](README.md) · **Read [the decisions log](DECISION
 
 ## Next action
 
-1. Fetch main and inspect [PR 140](https://github.com/WB-DevWorld/AccessLobby/pull/140), [PR 141](https://github.com/WB-DevWorld/AccessLobby/pull/141), [PR 139](https://github.com/WB-DevWorld/AccessLobby/pull/139) and [PR 142](https://github.com/WB-DevWorld/AccessLobby/pull/142). Verify each head, tested merge tree, latest hosted results and any active owner. Never reapply an accepted diff. Check the installed release separately.
-2. If the shared handoff is still under review, verify [the memory tests](../../infra/scripts/test_project_memory.py), the nine documents and the required checks. After acceptance confirm the root instructions and shared files directly on main, then retire PR 141 as superseded. Retain H-001 and keep private workstation material outside the repository.
-3. Review the [PR 139 findings](ISSUES_AND_KNOWN_LIMITATIONS.md#private-qualification-review) against the updated workflow and protected policy. Require the negative fixtures and full CI. No private dispatch is part of the merge. Check [issue 7](https://github.com/WB-DevWorld/AccessLobby/issues/7) after integration. Maintain the installation hold.
-4. Once these reviews are reconciled, the coordinator should verify the actual active-time ledger and custody of unpushed work. Resume the first authorized outstanding [operational gate](#operational-blockers-and-sequence). Do not infer that the historical callback, private recovery or production gate has passed.
+1. Confirm the [browser readiness change](../../infra/scripts/ui-browser-smoke.mjs) and hosted results on the current main. Review the [test evidence](../../CURRENT-WORK.md#app-management-label-verification). Preserve the complete label and presence checks.
+2. Check [PR 139](https://github.com/WB-DevWorld/AccessLobby/pull/139) and compare its head with current main. Reconcile both memory checkpoints before integrating. Require fresh `verify`, `iam-smoke` and five-image evidence on the exact combination. Read the [original review](ISSUES_AND_KNOWN_LIMITATIONS.md#private-qualification-review) alongside the latest code. Keep staging promotion disabled and do not dispatch a protected check.
+3. Before resuming recovery, reconcile [mission accounting](#mission-accounting-and-discrepancies) and operator custody. Verify installed images, backups and both restored databases independently of Git and CI.
 
 ### Image audit history
 
@@ -67,6 +66,14 @@ The 60-package snapshot recorded 16 scoped PASS, 38 NOT RUN, 2 BLOCKED (R2.09 an
 Older “current” entries in [CURRENT-WORK.md](../../CURRENT-WORK.md) span different dates and branches. The September overview, earlier candidate selections and the December publication describe different checkpoints. Order by dated proof and scope. Keep private host claims explicitly attributed until verified by authorized readback.
 
 ## Session checkpoint
+
+**11 December 2026 UTC · Browser verification** — The first main push after [PR 142](https://github.com/WB-DevWorld/AccessLobby/pull/142) failed the [label assertion](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48802422014/job/150043706264). Its [retry](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48802422014/job/150060404655) passed that assertion but Maven Central returned HTTP 429 on the source build. The [PR 139 run](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48808472450/job/150065224826) at `2cdd44f` reproduced the UI failure. See [T-001](DECISIONS_LOG.md#t-001). No application, IAM or deployment settings changed in this test correction.
+
+A disposable production web build with the synthetic identity server and Chromium 153 reproduced duplicate IDs on 4 of 30 navigations. A second set of 22 produced six duplicates and one empty selection. A streamed copy and the rendered copy briefly coexisted. The revised test passed 60 navigations and detected five injected faults (missing label, missing control, duplicate control, extra unlabelled control and empty form). All 15 standard checks in the [browser smoke suite](../../infra/scripts/ui-browser-smoke.mjs) passed locally. This evidence covers the fixture only. Hosted checks must pass on the final combined revision.
+
+**Shared memory** — [PR 140](https://github.com/WB-DevWorld/AccessLobby/pull/140) merged at [`d0a1de9`](https://github.com/WB-DevWorld/AccessLobby/commit/d0a1de97f80b4f538a36dbd729961df8ed56df33). Its [CI](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48802677252) and theme checks passed. Artifact `16534384835` covered five images with zero high or critical findings. All 16 audited inputs matched. GitHub main matched the tested tree `35d28f634c97bd82148b3f6f0cec621735a3147a`. The nine files and shared tool pointers passed all seven discovery tests in a fresh export from main. [PR 141](https://github.com/WB-DevWorld/AccessLobby/pull/141) closed as superseded without merging its separate folder.
+
+### Original shared memory integration
 
 **11 December 2026 · Shared memory integration · `docs/shared-project-memory`** — The owner accepted [H-003](DECISIONS_LOG.md#h-003) and requested the reviewed merge sequence. The nine documents now live under one index in this change. The [work record](../../CURRENT-WORK.md#shared-memory-integration) covers the additional checks and the earlier PR 141 conflicts. Read [Next action](#next-action) before continuing.
 
