@@ -28,10 +28,11 @@ from urllib.parse import urlsplit
 
 from prepare import ROOT, require_outside_repo
 
-ORIGIN = "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/"
+ORIGIN = "https://snapshot.ubuntu.com/ubuntu/20261211T000000Z/"
+BUILDER_ORIGIN = "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/"
 BUILDER_ICU = {
     "role": "builder", "filename": "libicu78_78.2-2ubuntu1_amd64.deb",
-    "url": ORIGIN + "pool/main/i/icu/libicu78_78.2-2ubuntu1_amd64.deb",
+    "url": BUILDER_ORIGIN + "pool/main/i/icu/libicu78_78.2-2ubuntu1_amd64.deb",
     "sha256": "c8b97930f9e365d6d00978144b468ac8397ef07d2fb2c453869f05fc3a98c4ca",
     "bytes": 11456466,
 }
@@ -83,10 +84,11 @@ def locked_artifacts() -> list[dict]:
     require(sum(p["bytes"] for p in artifacts) <= MAX_BUNDLE_BYTES, "invalid_input")
     for pin in artifacts:
         target = urlsplit(pin["url"])
+        origin = BUILDER_ORIGIN if pin["role"] == "builder" else ORIGIN
         require(target.scheme == "https" and target.hostname == "snapshot.ubuntu.com"
                 and target.port is None and target.username is None and target.password is None
                 and not target.query and not target.fragment
-                and pin["url"].startswith(ORIGIN + "pool/main/")
+                and pin["url"].startswith(origin + "pool/main/")
                 and Path(target.path).name == pin["filename"], "invalid_input")
     return artifacts
 

@@ -50,7 +50,12 @@ def verify_local(directory: Path) -> tuple[dict, dict]:
     lock = json.loads(lock_bytes)
     require(inputs["contract"] == "accesslobby.owned-iam-runtime.v1", "input_contract_invalid")
     require(hashlib.sha256(lock_bytes).hexdigest() == inputs["operatingSystem"]["packagesLockSha256"], "package_lock_hash_mismatch")
-    require(lock["uri"] == "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/", "snapshot_origin_mismatch")
+    require(lock["snapshot"] == "20261211T000000Z"
+            and lock["uri"] == "https://snapshot.ubuntu.com/ubuntu/20261211T000000Z/", "snapshot_origin_mismatch")
+    require(all(lock[field] == inputs["operatingSystem"][field] for field in ("snapshot", "uri", "repositories")),
+            "repository_evidence_mismatch")
+    require([repo["suite"] for repo in lock["repositories"]] == ["noble", "noble-updates", "noble-security"],
+            "repository_set_mismatch")
     require(lock["architecture"] == inputs["architecture"] == "amd64", "runtime_architecture_mismatch")
     packages = lock["packages"]
     names = [package["name"] for package in packages]

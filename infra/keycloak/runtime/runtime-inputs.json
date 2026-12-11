@@ -23,12 +23,12 @@
     "vendorRelease": "https://adoptium.net/en-GB/news/2026/11/eclipse-temurin-8u514-110331-170211-210131-25051-27011-available"
   },
   "operatingSystem": {
-    "snapshot": "20261128T000000Z",
-    "uri": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/",
+    "snapshot": "20261211T000000Z",
+    "uri": "https://snapshot.ubuntu.com/ubuntu/20261211T000000Z/",
     "repositories": [
       {
         "suite": "noble",
-        "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/dists/noble/InRelease",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261211T000000Z/dists/noble/InRelease",
         "inReleaseSha256": "cdb2f31d809f589719a53c6ad15f255b27569c4059542ada282aaa21b8e164b0",
         "signatureFingerprints": [
           "F6ECB3762474EDA9D21B7022871920D1991BC93C"
@@ -40,30 +40,30 @@
       },
       {
         "suite": "noble-updates",
-        "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/dists/noble-updates/InRelease",
-        "inReleaseSha256": "10dc47ad967e0513d877e0d55621c7393568894c4dbba1049232251630cb43c7",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261211T000000Z/dists/noble-updates/InRelease",
+        "inReleaseSha256": "9fd2333c38d824206600c7a3221c113f508ab8dd9c30dc3d6280eb7234b4366a",
         "signatureFingerprints": [
           "F6ECB3762474EDA9D21B7022871920D1991BC93C"
         ],
-        "packagesSha256": "9e6336a8322f908dbeddcd2de57f19d22756fb11f161458f04204914ba85e6ff",
-        "packagesBytes": 1492208,
-        "plainPackagesSha256": "54c7cc48b089b76596cb937cea294570b5ca0d3da492f5d6730d37f777a3281e",
-        "plainBytes": 8088212
+        "packagesSha256": "a86dae2b840acbc75d232d00652d16b42df0748ce0e55fbfa14fe716d2dcf15b",
+        "packagesBytes": 1549504,
+        "plainPackagesSha256": "e327508b65071c6dfb827df3968ffe6526f189a97558775b151eb136a0358dff",
+        "plainBytes": 8361543
       },
       {
         "suite": "noble-security",
-        "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/dists/noble-security/InRelease",
-        "inReleaseSha256": "a3849ffa5d069c5a6cc929dc55e1fd946aff6e3da4f97d88f20059b6b7d6d203",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261211T000000Z/dists/noble-security/InRelease",
+        "inReleaseSha256": "2dea326dedb6edc890a04699be32d1e1e72bbfcbfbf5d73abc7f4c66c81aea9d",
         "signatureFingerprints": [
           "F6ECB3762474EDA9D21B7022871920D1991BC93C"
         ],
-        "packagesSha256": "5c947649225178b587da69bd15724dff4d22d17d911f60abf7213534ea494a90",
-        "packagesBytes": 1230772,
-        "plainPackagesSha256": "b124d0bb84e63155a1c345279e1cdd975b2d0e9e737badec0eead9993e61375d",
-        "plainBytes": 6710196
+        "packagesSha256": "d2086ebc278a6dddaa67eb3bd2ee01ff9d647995875fe782fc435bd20ff6ecda",
+        "packagesBytes": 1309816,
+        "plainPackagesSha256": "ff6bdd891e1ae1b0b15cc494387088bec69516ff8ab92c46c29c5bb4d5e11006",
+        "plainBytes": 7104161
       }
     ],
-    "packagesLockSha256": "4031833ac5a9d6ca00f0a0fead9821ea211e297774169a3165403ece9c1914ec",
+    "packagesLockSha256": "89ce772f133a27f124dd7dbdf023500d087c26869b0c576b0bd5bd5873873f0a",
     "packageCount": 117
   },
   "process": {
