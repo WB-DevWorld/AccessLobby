@@ -6,9 +6,11 @@ define( 'ACCESSLOBBY_CLIENT_SECRET', (string) getenv('ALWP_ANALYSIS_SECRET') );
 define( 'ACCESSLOBBY_EMERGENCY_ENABLED', (bool) getenv('ALWP_ANALYSIS_EMERGENCY') );
 define( 'ACCESSLOBBY_EMERGENCY_IPS', json_decode((string) getenv('ALWP_ANALYSIS_IPS'), true) );
 class WP_CLI {
-	public static function add_command( $name, $callable ) {}
+	public static function add_command( $name, $callable, $args = array() ) {}
 	public static function line( $line ) {}
 	public static function error( $line ) {}
+	public static function success( $line ) {}
+	public static function confirm( $question, $assoc_args = array() ) {}
 }
 function is_account_page() { return false; }
 function is_wc_endpoint_url( $endpoint = '' ) { return false; }

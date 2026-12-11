@@ -2,7 +2,16 @@
 namespace AccessLobby\WordPress;
 
 final class Controller {
-	public function __construct( private readonly Store $store, private readonly Oidc $oidc, private readonly Sessions $sessions ) {}
+	public function __construct(
+		private readonly Store $store,
+		private readonly Oidc $oidc,
+		private readonly Sessions $sessions,
+		private readonly ?Links $links = null
+	) {}
+
+	private function links(): Links {
+		return $this->links ?? new Links( $this->store, $this->sessions );
+	}
 
 	public function dispatch(): void {
 		$action = isset( $_REQUEST['action'] ) && is_string( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : 'login';
@@ -156,8 +165,13 @@ final class Controller {
 		if ( 'unlink' === $flow['intent'] ) {
 			$this->store->unlink( $flow['local_user'], $identity );
 			$this->sessions->invalidate_user_links( $flow['local_user'] );
+			$this->links()->notify( $flow['local_user'], 'removed', 'oidc' );
 		} else {
 			$user = $this->store->resolve( $identity, $c, $flow['local_user'] );
+			if ( 'link' === $flow['intent'] ) {
+				// The link is committed; tell the account holder before anything else can fail.
+				$this->links()->notify( $user, 'linked' );
+			}
 			$this->sessions->establish( $user, $identity, $c );
 			do_action( 'accesslobby_authenticated', $user, array( 'provenance' => $flow['intent'] ) );
 		}

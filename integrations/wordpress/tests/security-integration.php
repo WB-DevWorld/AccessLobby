@@ -169,6 +169,34 @@ $columns = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $audit_table 
 $check( in_array( 'reference_hash', $columns, true ) && '2' === get_option( 'accesslobby_schema' ), 'version-one schema upgrades idempotently' );
 $check( $link_before === $store->link_for_user( $user ), 'schema upgrade preserves existing identity ownership' );
 
+// Account-link removal, listing and notices against real WordPress hooks and real MariaDB SQL.
+$mail = array();
+$capture_mail = static function ( $short_circuit, array $message ) use ( &$mail ) { $mail[] = $message; return true; };
+add_filter( 'pre_wp_mail', $capture_mail, 10, 2 );
+try {
+	$links = new AccessLobby\WordPress\Links( $store, new AccessLobby\WordPress\Sessions( $store ) );
+	$holder = $identity();
+	$holder_user = $store->resolve( $holder, $config );
+	$check( 1 === count( $store->links_for_identity( $holder['identity'] ) ) && $store->link_count() >= 1, 'link lookup by person ID uses real SQL' );
+	$listed = $store->links( 500, 0 );
+	$check( in_array( $holder_user, array_map( 'intval', array_column( $listed, 'user_id' ) ), true ) && ! array_key_exists( 'subject', $listed[0] ), 'administrator listing omits provider subjects' );
+	$check( $links->notify( $holder_user, 'linked' ) && 1 === count( $mail ) && get_userdata( $holder_user )->user_email === $mail[0]['to'], 'link notice goes to the WordPress account email' );
+	$check( ! str_contains( $mail[0]['message'], $holder['identity'] ) && ! str_contains( $mail[0]['message'], $holder['subject'] ), 'link notice carries no identifiers' );
+	$check( $links->remove( $holder_user, 'administrator' ) && ! $store->link_for_user( $holder_user ), 'administrator removal deletes the row' );
+	$check( $holder_user === $store->resolve( $holder, $config, $holder_user ), 'removed identity can link again with dual proof' );
+	$saved = get_option( 'accesslobby_sso' );
+	update_option( 'accesslobby_sso', array_merge( $saved, array( 'mode' => 'hybrid' ) ) );
+	try { do_action( 'password_reset', get_userdata( $holder_user ), 'fixture-new-password' ); }
+	finally { update_option( 'accesslobby_sso', $saved ); }
+	$check( ! $store->link_for_user( $holder_user ), 'lost-password reset removes the link in WordPress + AccessLobby mode' );
+	$doomed = $identity();
+	$doomed_user = $store->resolve( $doomed, $config );
+	require_once ABSPATH . 'wp-admin/includes/user.php';
+	$check( wp_delete_user( $doomed_user ) && ! $store->link_for_user( $doomed_user ) && array() === $store->links_for_identity( $doomed['identity'] ), 'deleting the WordPress user removes its link row' );
+} finally {
+	remove_filter( 'pre_wp_mail', $capture_mail, 10 );
+}
+
 $report = array( 'assertions' => count( $passed ), 'passed' => $passed );
 if ( getenv( 'ALWP_SECURITY_RESULT' ) ) { file_put_contents( getenv( 'ALWP_SECURITY_RESULT' ), wp_json_encode( $report, JSON_PRETTY_PRINT ) ); }
 WP_CLI::line( wp_json_encode( $report, JSON_PRETTY_PRINT ) );

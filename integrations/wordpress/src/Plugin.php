@@ -29,29 +29,17 @@ final class Plugin {
 	public static function boot(): void {
 		add_filter( 'send_auth_cookies', array( Sessions::class, 'allow_cookie' ), PHP_INT_MAX, 4 );
 		if ( is_multisite() || ! extension_loaded( 'sodium' ) || ! extension_loaded( 'openssl' ) ) {
-			add_action(
-				'admin_notices',
-				static function () {
-					echo '<div class="notice notice-error"><p>' . esc_html__( 'AccessLobby is inactive on this unsupported environment. Review its PHP extension and standalone-site requirements.', 'accesslobby-sso' ) . '</p></div>';
-				}
-			);
-			if ( 'enforced' === Config::get()['mode'] ) {
-				// Missing runtime prerequisites must never reopen interactive local passwords.
-				global $wpdb;
-				$policy = new Surfaces( new Store( $wpdb ) );
-				add_filter( 'authenticate', array( $policy, 'password_policy' ), PHP_INT_MAX, 3 );
-				if ( ! Config::get()['machine_auth'] ) {
-					add_filter( 'wp_is_application_passwords_available', '__return_false' );
-				}
-				add_action(
-					'login_init',
-					static function () {
-						Security::private_headers();
-						wp_die( esc_html__( 'Authentication is unavailable on this environment. Contact the host operator for recovery.', 'accesslobby-sso' ), '', array( 'response' => 503 ) );
-					},
-					0
-				);
-			}
+			self::unavailable( __( 'AccessLobby is inactive on this unsupported environment. Review its PHP extension and standalone-site requirements.', 'accesslobby-sso' ) );
+			return;
+		}
+		global $wpdb;
+		$store = new Store( $wpdb );
+		try {
+			$store->migrate();
+		} catch ( \Throwable $error ) {
+			// A missing or unverifiable schema must not take the whole site down on every request.
+			// AccessLobby sign-in stops; the rest of the site keeps working.
+			self::unavailable( __( 'AccessLobby sign-in is disabled because its database tables could not be created or verified. Check the database, then reload this page or reactivate the plugin.', 'accesslobby-sso' ) );
 			return;
 		}
 		add_action(
@@ -62,15 +50,13 @@ final class Plugin {
 				}
 			}
 		);
-		global $wpdb;
-		$store = new Store( $wpdb );
-		$store->migrate();
 		$oidc       = new Oidc( new Http(), new TokenValidator() );
 		$sessions   = new Sessions( $store );
 		$reconciler = new Reconciler( $store, new Http() );
 		add_filter( 'determine_current_user', array( $reconciler, 'current_user' ), 50 );
 		add_action( 'init', array( $reconciler, 'guard_current' ), 0 );
-		$controller = new Controller( $store, $oidc, $sessions );
+		$links      = new Links( $store, $sessions );
+		$controller = new Controller( $store, $oidc, $sessions, $links );
 		add_action( 'login_init', array( $controller, 'dispatch' ), 0 );
 		add_action( 'accesslobby_cleanup', array( $store, 'purge' ) );
 		add_action(
@@ -97,10 +83,58 @@ final class Plugin {
 				return 'enforced' === $c['mode'] && ! $c['machine_auth'] ? false : $available;
 			}
 		);
-		( new Surfaces( $store ) )->register();
-		( new Admin( $store, $oidc ) )->register();
+		$links->register();
+		( new Surfaces( $store, $links ) )->register();
+		( new Admin( $store, $oidc, $links ) )->register();
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
-			Cli::register( $store );
+			Cli::register( $store, $links );
 		}
+	}
+
+	/**
+	 * The connector cannot run here. Fail closed for AccessLobby without breaking the site:
+	 * no SSO routes are registered, sessions that AccessLobby created are no longer accepted
+	 * (they cannot be reconciled), and in AccessLobby-only mode local passwords stay refused.
+	 */
+	public static function unavailable( string $message ): void {
+		add_action(
+			'admin_notices',
+			static function () use ( $message ) {
+				if ( current_user_can( 'manage_options' ) ) {
+					echo '<div class="notice notice-error"><p>' . esc_html( $message ) . '</p></div>';
+				}
+			}
+		);
+		add_filter( 'determine_current_user', array( self::class, 'refuse_sso_session' ), 50 );
+		if ( 'enforced' !== Config::get()['mode'] ) {
+			return;
+		}
+		// Missing runtime prerequisites must never reopen interactive local passwords.
+		global $wpdb;
+		Surfaces::register_password_policy( new Surfaces( new Store( $wpdb ) ) );
+		if ( ! Config::get()['machine_auth'] ) {
+			add_filter( 'wp_is_application_passwords_available', '__return_false' );
+		}
+		add_action(
+			'login_init',
+			static function () {
+				Security::private_headers();
+				wp_die( esc_html__( 'Authentication is unavailable on this environment. Contact the host operator for recovery.', 'accesslobby-sso' ), '', array( 'response' => 503 ) );
+			},
+			0
+		);
+	}
+
+	/** Without the connector's tables and checks, an AccessLobby-created session cannot be trusted. */
+	public static function refuse_sso_session( mixed $user ): mixed {
+		if ( ! is_int( $user ) || $user <= 0 ) {
+			return $user;
+		}
+		$token = wp_get_session_token();
+		if ( '' === $token ) {
+			return $user;
+		}
+		$meta = \WP_Session_Tokens::get_instance( $user )->get( $token );
+		return is_array( $meta ) && ! empty( $meta['accesslobby_sso'] ) ? 0 : $user;
 	}
 }
