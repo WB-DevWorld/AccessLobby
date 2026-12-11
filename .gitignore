@@ -10,3 +10,6 @@ infra/keycloak/generated/
 *.sql.gz
 __pycache__/
 artifacts/
+
+# Private workstation collection. Source packs, chats, credentials and archives stay local.
+local-archive/

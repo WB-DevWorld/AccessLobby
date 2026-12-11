@@ -1,3 +1,11 @@
+## Local handoff package — 11 December 2026
+
+A documentation-only package is at [docs/cursor-handoff/README.md](docs/cursor-handoff/README.md), on branch `docs/cursor-handoff`, so it does not occupy `docs/handoff/` or the qualification pull request. The audit was taken from `feat/private-staging-qualification` at `135b6920e214aeb810758e6c24902f2a8c318036`. No application source, workflow, schema, dependency, or live system was changed for that package. During the audit, public `GET /health/live` and `GET /health/ready` on the API origin returned HTTP 200 and source `850c95a1921ee88c6fe3f2d987130033a4fb1626`. That is not an image digest, migration inventory, signed-in journey, or production acceptance. [PR 139](https://github.com/WB-DevWorld/AccessLobby/pull/139) remains open; its required verify check failed. [PR 140](https://github.com/WB-DevWorld/AccessLobby/pull/140) is a separate unmerged memory branch and is not checked out here. Production remains **NO_GO**.
+
+## Workstation layout — 10 December 2026
+
+This folder is the only AccessLobby checkout. Its git database is local, on `feat/private-staging-qualification` at `135b692`. Duplicate worktrees were removed after their commits were confirmed in this repository. Private source packs, chats, the November work hub, loose downloads, and uncommitted edits from the estate-qualification and WordPress-connector checkouts are in gitignored `local-archive/`. The 29 November decision, contract, discussion, and MVP-history files are in `local-archive/sources/`. A copy of `Defining Chameleon UI Philosophy Everywhere.md` is in `local-archive/sources/chameleon/`. `07-AccessLobby-Staging-Deployment.md` was not in Downloads. The later Downloads exports, both Markdown and JSON for each subject, are in `local-archive/sources/exports/`. [WORKSPACE-GUIDE.md](WORKSPACE-GUIDE.md) is the navigation map for this checkout and the private archive. `C:\Users\Jane\Desktop\Learning 2026\AccessLobby` was not opened or changed. No branch was merged, pushed, or deployed. Production remains **NO_GO**. The product record below is unchanged.
+
 ## Round23 — preserved-selection provider diagnostic correction; qualification pending
 
 The original inspector permits an approved selection without `version_id` and
