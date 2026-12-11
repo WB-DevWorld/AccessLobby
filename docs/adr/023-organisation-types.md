@@ -1,14 +1,25 @@
 # ADR 023 — Organisation types: one shared kind, self-described until verified
 
-Status: **Proposed — 11 December 2026.** Written against main `a610a43`; changes no code, contract or live setting. Builds on ADR 006 and ADR 007. Relates to issue #11. The code spells the entity `organization`; this record follows the code for field and route names.
+Status: **Accepted — 11 December 2026** for the points in "Owner decision" below. Every other choice in this record is an open decision (section 7); its default applies until the owner decides. Written against main `a610a43`. This record itself changes no code, contract or live setting. Implementation is under way separately on branch `feat/organisation-types-20261211`. Builds on ADR 006 and ADR 007. Relates to issue #11. The code spells the entity `organization`; this record follows the code for field and route names.
+
+## Owner decision
+
+On 11 December 2026 the owner approved this design: "yes, as described above. and build it as soon as possible so that Matlao and other peer apps can start using it." The accepted points are:
+
+1. AccessLobby's shared organisation type uses ten types. They are business, sole proprietor, nonprofit/NGO, educational institution (school or training centre), association, cooperative, community organisation, government institution, project organisation and informal group.
+2. A separate **industry or business category** field records what the organisation does (for example, salon). Whether it is free-form or chosen from a list remains open (decision 12).
+3. Supplier, marketplace seller, logistics company, warehouse partner and agency are peer-local roles or relationships, not types.
+4. Each type carries a status that is either self-described or verified.
+5. Household and family types come later, once safeguarding rules exist.
+6. Matlao uses option A now. It records a self-described value in Matlao, and copies it to AccessLobby later only with the organisation owner's confirmation.
 
 ## In plain English
 
 A person can create or join organisations, but today an organisation has only a name.
 
-This proposal adds one small shared field, the organisation **kind**, which every connected app reads the same way. It uses the ten types already proposed in the owner's private source discussions (business, sole proprietor, nonprofit, school and so on). Apps keep their own business categories and roles, such as "salon" or "supplier".
+This proposal adds one small shared field, the organisation **kind**, which every connected app reads the same way. It uses the ten types already proposed in the owner's private source discussions (business, sole proprietor, nonprofit, school and so on). A separate industry or business category field says what the organisation does, such as "salon". Roles such as "supplier" stay in each app.
 
-A kind is shown as **self-described** until a separate verification service confirms it. Only an organisation owner can set or change it.
+A kind is shown as **self-described** until a separate verification service confirms it. The proposed default is that only an organisation owner can set or change it (decision 5, open).
 
 Matlao, a separate peer, needs a type now. It should store a self-described answer using the same values, then offer to copy it to AccessLobby with the owner's confirmation.
 
@@ -25,7 +36,7 @@ Matlao, a separate peer, needs a type now. It should store a self-described answ
 
 ## 2. Prior direction to reconcile
 
-The owner's private source discussions (not in this repository) already discussed organisation types. None is recorded as an approved owner decision.
+The owner's private source discussions (not in this repository) already discussed organisation types. None was recorded as an approved decision before 11 December. The owner decision above accepts the reconciliation below.
 
 - **P1, a later roadmap discussion:** ten types, listed in section 3, which need different levels of legal verification. It separated relationships: organization creator, AccessLobby organization owner, legal business owner, authorized representative, controller, employee, contractor, member and guest. It called the current owner/administrator/member model an appropriate start.
 - **P2, an earlier design discussion:** an `organizations` table with `type`, `legal_name`, `trading_name`, `country`, `registration_number` and `verification_status`. A separate `organization_profiles` table held description, industry, website, logo, address and contacts. Onboarding asked for name, country, organization type, "your role" and a separate "business category". Its types were business, supplier, school, ngo, agency, warehouse_partner, logistics_company, marketplace_seller, internal_team, family (later), government_unit (later) and other.
@@ -35,16 +46,16 @@ P2 mixes structural kinds with business roles and industries. This record adopts
 
 ## 3. What belongs in AccessLobby and what stays in a peer
 
-**AccessLobby: kind**, a short, stable structural category. **Peer: category and role**, what the organisation does (salon, hardware retail) or is in that product (supplier, seller). Each peer owns its domain data, and AccessLobby must not become every peer's business database.
+**AccessLobby: kind**, a short, stable structural category, plus the owner-approved **industry or business category**, a short shared description of what the organisation does (salon, hardware retail). **Peer: roles and detailed domain data**, such as being a supplier or seller in that product, catalogues, finer sub-categories and policies. AccessLobby must not become every peer's business database.
 
 | Option | Pros | Cons |
 | --- | --- | --- |
 | 1. Free text | Nothing to design | Cannot be compared, verified or translated |
 | 2. Fixed AccessLobby list for everything (like P2) | One answer | Absorbs every peer's categories and roles; "supplier" is a relationship, not a property of the body |
-| **3. Fixed top-level kind in AccessLobby, peer-local categories and roles** | Small shared answer, consistent with P1, P2's separate business category, and P3 | Two questions to explain to people |
+| **3. Fixed top-level kind and shared business category in AccessLobby; peer-local roles and finer detail** | Small shared answer, consistent with P1, P2's separate business category, and P3 | Two questions to explain to people |
 | 4. External taxonomy (ISIC, NAICS) | International standard | Classifies economic activity (wrong axis); hundreds of codes |
 
-**Recommendation: option 3, with P1's ten types as version 1.** A peer may still record ISIC codes in its own data.
+**Accepted: option 3, with P1's ten types as version 1.** A peer may still record ISIC codes or finer categories in its own data.
 
 | Value (from P1) | Label shown to people |
 | --- | --- |
@@ -61,12 +72,12 @@ P2 mixes structural kinds with business roles and industries. This record adopts
 
 **Where P2's types go:**
 - `school` maps to `educational_institution`, `ngo` to `nonprofit` and `government_unit` to `government_institution`.
-- `supplier`, `marketplace_seller`, `logistics_company`, `warehouse_partner` and a commercial `agency` are peer categories or roles on top of a kind. A public agency is `government_institution`.
+- `supplier`, `marketplace_seller`, `logistics_company`, `warehouse_partner` and a commercial `agency` are peer-local roles or relationships on top of a kind (accepted). A public agency is `government_institution`.
 - `internal_team` is an operator designation, not a self-description, so it is excluded.
 - `family` is deferred. `docs/account-types-and-workflows.md` already requires consent, membership and safeguarding rules for households.
 - P1 has no `other` and no religious-body type (decision 3).
 
-**Other P2 fields:** `country` is an optional self-described field (decision 10) because a kind is read differently in each jurisdiction. `legal_name` and `registration_number` are verification claims, so they belong to the verifier. The profile fields stay out of scope. Industry is a peer category; website, logo and address need their own decision. The existing `name` remains the self-asserted display or trading name.
+**Other P2 fields:** `country` is an optional self-described field (decision 10) because a kind is read differently in each jurisdiction. `legal_name` and `registration_number` are verification claims, so they belong to the verifier. Industry becomes the shared business category. The other profile fields (website, logo, address and contacts) stay out of scope and need their own decision. The existing `name` remains the self-asserted display or trading name.
 
 **P1 relationships:** an AccessLobby `owner` who declares a kind is **not** thereby the legal business owner, authorized representative or controller. Proving those is verification work. Employee, contractor and guest remain peer-local or future relationships.
 
@@ -87,7 +98,10 @@ kind_verified_by     text NULL  -- registered verification-provider identifier
 kind_verified_at     timestamptz NULL
 kind_evidence_ref    text NULL  -- opaque reference issued by the verifier
 country              text NULL  -- ISO 3166-1 alpha-2, self-described (decision 10)
+business_category    text NULL  -- accepted field; free text or list value (decision 12)
 ```
+
+The business category is a description, not a trust claim. It carries no verification state.
 
 AccessLobby stores **no** documents, registration numbers or certificates, only the verifier's opaque reference.
 
@@ -105,7 +119,7 @@ Add the kind to the self-scoped membership projection, as a negotiated `accesslo
 
 ```json
 { "id": "…", "name": "self-asserted name", "role": "owner",
-  "country": "GH",
+  "country": "GH", "businessCategory": "Hair salon",
   "kind": { "value": "nonprofit", "verification": "self_described",
             "verifiedBy": null, "verifiedAt": null } }
 ```
@@ -114,9 +128,9 @@ The kind never appears in OIDC tokens or in `/v1/me`, which remains `accesslobby
 
 ## 5. Matlao now, and migration later
 
-**Now (option A, made forward compatible):**
+**Now (option A, accepted):**
 
-1. Matlao asks what the business does and stores that as its own category (salon and so on).
+1. Matlao asks what the business does and stores the answer locally (salon and so on). This answer later maps to the shared business category.
 2. Optionally, Matlao asks what kind of organisation it is. It offers exactly the version 1 values and labels in section 3, and stores the answer locally with `source = self_described_in_matlao`.
 3. Matlao may suggest a kind from its category (for example, school → `educational_institution`). The person must confirm it, because a salon can be `sole_proprietor`, `business` or `informal_group`.
 4. Matlao shows the value as "self-described" and grants nothing because of it.
@@ -125,8 +139,8 @@ Same values make a later move a copy, not a translation. Waiting (option B) bloc
 
 **When AccessLobby ships the field:**
 
-- Matlao requests v0.2. When AccessLobby has a kind, that value is the shared answer. Matlao keeps its own category.
-- If AccessLobby's kind is null and the person's projected role is `owner`, Matlao **offers** to save its local value. It links to an AccessLobby confirmation page with the value as a suggestion. The owner confirms there, and AccessLobby records the owner as declarer.
+- Matlao requests v0.2. When AccessLobby has a kind or business category, that value is the shared answer. Matlao keeps any finer detail locally.
+- If AccessLobby's kind is null and the person's projected role is `owner`, Matlao **offers** to save its local values. It links to an AccessLobby confirmation page with the value as a suggestion. The owner confirms there, and AccessLobby records the owner as declarer.
 - If the two values differ, Matlao shows both and asks the owner. It never overwrites AccessLobby and never copies anything silently. Non-owners see the value read-only.
 
 ## 6. Ghana and Nigeria
@@ -145,21 +159,24 @@ Estimates are in focused engineering days. They exclude review wait, CI time and
 | --- | --- |
 | Migration: columns, checks, event actor change, rollback note | 0.5–1 |
 | API: owner-only set route, kind in detail, contexts and admin directory | 1–2 |
+| Business category field and validation | 0.5–1 (more if decision 12 selects a list) |
 | Projection v0.2 negotiation, contract text, reference consumer update | 1–1.5 |
 | Web: optional kind at creation, owner change form, "Self-described" badge, admin read-only display, browser-smoke ID list | 1.5–3 |
 | Tests (see below) | 1.5–2.5 |
 | Documentation and memory | 0.5 |
-| **Total without verification** | **6–10.5** |
+| **Total without verification** | **6.5–11.5** |
 | Verification provider path | Not estimable until decision 8 and a provider contract exist |
 
 Tests cover non-owner refusal (403), reset on change, check constraints, v0.1 unchanged, v0.2 shape, `/v1/me` and tokens unchanged, audit rows, and that neither a browser nor a peer can set a verification state.
 
 Rollback: deploy the previous binary and leave the additive columns in place. Do not drop them after real data exists (as in ADR 006).
 
+Decisions 1, 2 and 11 are **accepted**. The others remain **open**.
+
 | # | Decision | Recommendation | Alternative | Default if undecided |
 | --- | --- | --- | --- | --- |
-| 1 | Taxonomy approach | Option 3: shared kind plus peer categories | Option 2 | Option 3 |
-| 2 | Version 1 kind list | P1's ten values, extended only by amending this ADR; `family` deferred until safeguarding rules exist | Also adopt P2 role entries such as `supplier` as kinds | P1's ten values |
+| 1 | Taxonomy approach | **Accepted:** option 3, with a shared kind and a business category; roles stay with peers | — | — |
+| 2 | Version 1 kind list | **Accepted:** P1's ten values, extended only by amending this ADR; `family` later, with safeguarding | — | — |
 | 3 | `other` and religious bodies | No `other`; religious bodies choose `nonprofit` or `association`; review after real use | Add `other` and `religious_body` | Not added |
 | 4 | Required at creation? | Optional, prompted; null means "not stated" | Required for new organisations | Optional |
 | 5 | Who may set or change it | Owner only | Owner and administrator | Owner only |
@@ -168,4 +185,5 @@ Rollback: deploy the previous binary and leave the additive columns in place. Do
 | 8 | Verification owner | Ratify a separate verification peer (ZeroTrust Verify is the recommended candidate, roadmap B37) | Operator manual review recording an evidence reference | Only `self_described` until ratified |
 | 9 | Change after verification | Reset to `self_described`, audited | Lock the kind until re-verification | Reset |
 | 10 | Country | Optional self-described `country` with the kind | Leave country to the verifier | Optional field |
-| 11 | Matlao interim | Option A with the version 1 values and the self-described label | Option B: wait | Option A |
+| 11 | Matlao interim | **Accepted:** option A, using the version 1 values and the self-described label; copy only with owner confirmation | — | — |
+| 12 | Business category format | Short free text (2–80 characters) now; a list can be added later without losing data | A fixed AccessLobby list | Free text |
