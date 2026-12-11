@@ -1021,6 +1021,62 @@ jobs:
               *) echo "Unexpected IAM path $path: $status"; exit 1 ;;
             esac
           done
+      - name: Verify excluded SAML, registration and broker surfaces and the supported OIDC paths
+        run: |
+          set -euo pipefail
+          realm=/realms/accesslobby-first-party
+          direct=http://localhost:8080
+          gateway=http://localhost:8081
+          status() { curl --path-as-is -sS -o /dev/null -w '%{http_code}' "$@"; }
+          # Control: the engine itself serves SAML metadata and the DCR endpoint,
+          # so a gateway 404 below is the gateway's refusal, not an absent route.
+          test "$(status "$direct$realm/protocol/saml/descriptor")" = 200
+          dcr_direct=$(status -X POST -H 'Content-Type: application/json' -d '{}' "$direct$realm/clients-registrations/openid-connect")
+          test "$dcr_direct" != 404
+          for path in \
+            "$realm/protocol/saml" "$realm/protocol/saml/descriptor" "$realm/protocol/SAML/descriptor" \
+            "$realm/protocol/%73aml/descriptor" "$realm//protocol//saml/descriptor" "$realm/protocol/./saml/descriptor" \
+            "$realm/protocol/openid-connect/../saml/descriptor" "$realm/protocol;x=1/saml/descriptor" \
+            "$realm/protocol/saml;x=1/descriptor" "$realm/protocol%3Bx=1/saml/descriptor" \
+            "$realm/clients-registrations/openid-connect" "$realm/clients-registrations/default" \
+            "$realm/Clients-Registrations/openid-connect" \
+            "$realm/broker/after-first-broker-login" "$realm/broker/example/endpoint" "$realm/BROKER/example/login"; do
+            observed=$(status "$gateway$path" -H 'Host: iam.example.test')
+            if [ "$observed" != 404 ]; then echo "Excluded IAM path $path returned $observed"; exit 1; fi
+          done
+          for path in "$realm/clients-registrations/openid-connect" "$realm/clients-registrations/default"; do
+            observed=$(status -X POST -H 'Content-Type: application/json' -d '{}' "$gateway$path" -H 'Host: iam.example.test')
+            if [ "$observed" != 404 ]; then echo "Excluded registration POST $path returned $observed"; exit 1; fi
+          done
+          # Supported OIDC, login and resource paths keep the engine's own status.
+          auth="$realm/protocol/openid-connect/auth?client_id=reference-consumer&redirect_uri=http%3A%2F%2Flocalhost%3A4000%2Fcallback&response_type=code&scope=openid&code_challenge_method=S256&code_challenge=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          for path in "$realm/.well-known/openid-configuration" "$realm/protocol/openid-connect/certs" "$auth"; do
+            observed=$(status "$gateway$path" -H 'Host: iam.example.test')
+            if [ "$observed" != 200 ]; then echo "Supported IAM path $path returned $observed"; exit 1; fi
+          done
+          for path in "$realm/login-actions/authenticate" "$realm/protocol/openid-connect/userinfo" "$realm/account"; do
+            engine=$(status "$direct$path")
+            observed=$(status "$gateway$path" -H 'Host: iam.example.test')
+            if [ "$observed" != "$engine" ]; then
+              echo "Supported IAM path $path returned $observed through the gateway and $engine directly"; exit 1
+            fi
+          done
+          curl -sS -o /tmp/gateway-login.html "$gateway$auth" -H 'Host: iam.example.test'
+          stylesheet=$(grep -o '/resources/[^"]*/accesslobby\.css' /tmp/gateway-login.html | head -n 1)
+          test -n "$stylesheet"
+          test "$(status "$gateway$stylesheet" -H 'Host: iam.example.test')" = 200
+          # Client address: the runner reaches the published port through a
+          # Docker bridge address, which the gateway trusts like Traefik.
+          # The rightmost untrusted X-Forwarded-For entry wins, so a
+          # browser-supplied prefix is ignored. NGINX logs the result.
+          marker="accesslobby-real-ip-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test "$(status "$gateway$realm/.well-known/openid-configuration?$marker" -H 'Host: iam.example.test' \
+            -H 'X-Forwarded-For: 198.51.100.23, 203.0.113.7')" = 200
+          sleep 1
+          docker logs accesslobby-ci-gateway 2>/dev/null | grep -F "$marker" > /tmp/gateway-real-ip.log
+          test "$(wc -l < /tmp/gateway-real-ip.log)" = 1
+          grep -Eq '^203\.0\.113\.7 ' /tmp/gateway-real-ip.log
+          echo 'Gateway refuses SAML, registration and broker paths; OIDC, login and resources unchanged; client address resolved'
       - name: Verify production IAM outbound route and private boundary across recreation
         env:
           IAM_NETWORK_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
