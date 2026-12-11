@@ -1,10 +1,12 @@
 # AccessLobby
 
+**Continue working on AccessLobby** — Start with [AGENTS.md](AGENTS.md) and the [three mandatory project memory files](docs/handoff/README.md). Check [current status and next action](docs/handoff/IMPLEMENTATION_STATUS.md) before using any dated handoff. Every agent must read and update the same repository files.
+
 AccessLobby is the independent identity product boundary for shared human sign-in. Keycloak provides IAM mechanics; AccessLobby owns a durable person ID and maps verified issuer/subject pairs to it. Applications validate OIDC and retain their own resource authorization.
 
 Any compatible application can consume the same [OIDC and identity contract](docs/integration-contract-v0.1.md). Follow [consumer onboarding](docs/consumer-onboarding.md) to register a client and verify it. POII and DonLoft are intended adopters when available; their repositories are not dependencies of AccessLobby.
 
-**Current state (2026-09-29):** controlled staging identity and organization workflows work at the account-routing baseline. First-party app onboarding is merged, CI-qualified and published, but its candidate is not observed deployed. Production and named-peer adoption are not claimed. See the [current-state audit](docs/ACCESSLOBBY-CURRENT-STATE-AUDIT.md), [MVP reconciliation](docs/ACCESSLOBBY-MVP-RECONCILIATION.md), [broader roadmap](docs/ACCESSLOBBY-BROADER-ROADMAP-STATUS.md), [execution ledger](CURRENT-WORK.md) and [runtime evidence](LIVE-ENVIRONMENT-FACTS.md).
+**Historical checkpoint (2026-09-29)** — controlled staging identity and organization workflows work at the account-routing baseline. First-party app onboarding is merged, CI-qualified and published, but its candidate is not observed deployed. Production and named-peer adoption are not claimed. See the [current-state audit](docs/ACCESSLOBBY-CURRENT-STATE-AUDIT.md), [MVP reconciliation](docs/ACCESSLOBBY-MVP-RECONCILIATION.md), [broader roadmap](docs/ACCESSLOBBY-BROADER-ROADMAP-STATUS.md), [execution ledger](CURRENT-WORK.md) and [runtime evidence](LIVE-ENVIRONMENT-FACTS.md).
 
 ## Local start
 

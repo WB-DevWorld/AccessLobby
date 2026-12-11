@@ -1,3 +1,84 @@
+# Shared memory integration
+
+**11 December 2026 UTC · PR 140** — Owner-approved consolidation from `7dd39ff` and the reviewed content of PR 141 at `bb3c3b9`. Retained all three mandatory memory files, six technical guides, one root protocol and tool pointers. See [H-003](docs/handoff/DECISIONS_LOG.md#h-003) and the [checkpoint](docs/handoff/IMPLEMENTATION_STATUS.md#session-checkpoint).
+
+The local reconciliation was replayed on a clean checkout. All 492 tests passed in the two infrastructure suites at that checkpoint. The structural tests rejected 21 deliberate omissions and conflicts. The deployment switch was independently observed false at 14:07 UTC. No deployment, qualification dispatch, account action or approval-policy change is included. Verify the resulting GitHub checks and repository contents before treating the change as merged.
+
+**IAM runtime · Source and PR verification complete.** [PR 142](https://github.com/WB-DevWorld/AccessLobby/pull/142) merged at [`974299c`](https://github.com/WB-DevWorld/AccessLobby/commit/974299ccbf2fe3b25d437bc1c575eb87e7579381). The merged tree equals the one tested at `9a885e28c30a5888454dce0903fb7d706c60caca`, with all 16 audit input hashes matching. The [CI audit](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48798659258) at 14:25 UTC on 11 December 2026 covered all five images with zero HIGH or CRITICAL findings. Artifact `16529304054`, report SHA-256 `d95c7766562a3702dde6cbb5479117ef87ab9376bdc9e48fb258700e260dd5ab`. WordPress and theme checks also passed. The signed Ubuntu lock contains 117 packages including `libc6` and `libc-bin` at `2.39-0ubuntu8.13`. No installed version or deployment acceptance follows from this result.
+
+# Handoff reconciliation
+
+**11 December 2026 UTC · Local review on `docs/reconcile-handoff-140-141`** — Compared main `850c95a1921ee88c6fe3f2d987130033a4fb1626` with [PR 139](https://github.com/WB-DevWorld/AccessLobby/pull/139) `135b6920e214aeb810758e6c24902f2a8c318036`, [PR 140](https://github.com/WB-DevWorld/AccessLobby/pull/140) `7dd39ffb416a0066bbf978cca0bc044272af8c66` and [PR 141](https://github.com/WB-DevWorld/AccessLobby/pull/141) `bb3c3b9e03bcda7961c86f5a7bf3a10992a988c4`. This change is based on PR 140 only. See [H-002](docs/handoff/DECISIONS_LOG.md#h-002) and [next action](docs/handoff/IMPLEMENTATION_STATUS.md#next-action).
+
+- **Merge simulation** — `git merge-tree --write-tree --name-only` found conflicts in `AGENTS.md`, `.cursor/rules/identity.mdc` and `CURRENT-WORK.md` between 140 and 141. The two package paths are distinct. Each documentation head combined cleanly with 139 in isolation. A disposable 139 + 140 tree `1dbb97dc7d8753d75ae84cdde25a6d077a14d605` passed 246 scripts and 267 operations tests. Those tests do not cover every [qualification review finding](docs/handoff/ISSUES_AND_KNOWN_LIMITATIONS.md#private-qualification-review).
+- **Review** — Compared all nine Cursor documents. The [shared index](docs/handoff/README.md#supporting-guides) now links six specialist references and the portable workspace guidance. The status, decisions and onboarding material use the three mandatory files. Corrected branch attribution, session routing, role boundaries, setup, scoped WordPress passes and Round 23 evidence. The review excludes the personal workstation map and archive inventory.
+- **Custody** — Cursor reported five local-only estate commits, a saved ledger edit and an uncommitted connector test change. These reports and generated frontend instructions are outside the reviewed PR diff. Reconcile them with the custodian before further mission work. Do not assume an old worktree survives.
+- **Checks** — The same `infra/keycloak/runtime` tree `b9f1e51f40cd1e3785d52f373099c8d8dc12c20e` appears in all four heads. Local lock verification only checks internal consistency. The required checks were `verify` and `iam-smoke` on the observed [main ruleset](https://github.com/WB-DevWorld/AccessLobby/settings/rules/23998346). Inspect current checks again after any head or base change.
+
+**Hosted evidence · 11 December 2026 UTC.** The [PR 140 rerun](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48776475695/job/150001976009) tested `32608081380557377060ad53a537e3c37627e422` for `7dd39ff`. The 13:38 UTC report in artifact `16525394607` (inner SHA-256 `6109eacc8f00affc3026b6036a185729742409022d661f62301afb667f73d408`) reproduced the PR 139 IAM finding. The image audit and `verify` failed. `iam-smoke` passed. All 16 audited input hashes matched main and the three inspected PR heads. This finding covers CI images only.
+
+The [PR 141 job](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48791901548/job/150006881875) tested `7e6205752854fe7ad6d1ba7eb3c3fb4a7a933062` for `bb3c3b9`. Its 13:47 UTC artifact `16527067231` (inner SHA-256 `b2231a6bc00afb2343abc0923598ea8e9cb4132057bd8695c3914023bad17401`) confirmed the same IAM finding and the same 16 input hashes. `iam-smoke` passed and `verify` failed. At 13:48 UTC [another PR 140 attempt](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48776475695/job/150018554699) was running at unchanged head `7dd39ff`. Recheck its result and any successors. No green merge decision follows from these observations.
+
+**Local verification.** The reconciled tree passed 247 tests in `infra/scripts` including seven memory checks, and 245 in `infra/operations`. A disposable export detected all 21 simulated failures, covering 16 missing files, three duplicate memory files, a second automatic Cursor rule and a broken guide link. A fresh reader identified the correct first action and release holds. `verify_lock.py` reported 117 consistent entries without rechecking vendor signatures. Local Node, browser, PHP, image builds, private infrastructure and each AI client's automatic loading behavior were outside these tests.
+
+No push, merge, workflow dispatch, CI rerun request, issue change, live operation, application edit or mission-ledger change was made by this review. The patch still needs review and publication. Historical checkpoints follow the review below.
+
+## Integration sequence from the handoff review
+
+1. Refresh the base, all open heads, their tested merge revisions and branch rules. Search for any existing signed runtime update first. The reviewed remote snapshots contained no inventory pinned to the scanner's specified `2.39-0ubuntu8.13`. Check for newer fixes too. Review the IAM correction in its own change, preserving all scanner and signature requirements.
+2. Use PR 140 as the documentation base. If the head has changed, reconcile the newer changes before applying a patch. Compare the resulting guides and evidence with PR 141. Preserve its historical attribution without copying personal paths. Keep the single Cursor pointer. Verify a clean checkout, structural tests, issue disposition and hosted checks against the actual updated base. After acceptance a maintainer can mark PR 141 superseded. Closing a PR leaves its published history visible.
+3. Review PR 139 independently. Its description lacked the explicit issue disposition required by [the PR template](.github/pull_request_template.md) at inspection. Resolve the origin, installed-baseline and dispatch questions before merge. Keep the old [WordPress draft](https://github.com/WB-DevWorld/AccessLobby/pull/60) separate. Testing its head `0ecc60e` against the inspected main yielded 18 conflicting paths.
+4. Re-evaluate the rules and inspect linked issues after any authorized merge. Passing a prior head or a local merge simulation cannot substitute for the required checks. Changes at the repository root also fall outside the narrow staging promotion allowance. Keep installation off.
+
+# Shared project memory
+
+**11 December 2026 · docs/shared-project-memory** — Base
+`850c95a1921ee88c6fe3f2d987130033a4fb1626` matches main at review.
+[AGENTS.md](AGENTS.md) now directs all agents through [the master](docs/handoff/README.md),
+[implementation status](docs/handoff/IMPLEMENTATION_STATUS.md) and
+[the decisions log](docs/handoff/DECISIONS_LOG.md). See decision M-001.
+The work record below retains earlier observations in their original order.
+
+The existing automatic Cursor rule and the Claude, Copilot and Gemini pointers
+share the root instructions. The scoped frontend rule follows the current UI
+pack and issue 27. The PR template requests evidence and remaining work.
+The structural test joins the existing fast-checks discovery without a workflow change.
+Application functionality, deployment controls, live systems and mission records are unchanged.
+
+Local verification on 11 December 2026 used Python 3.12.16. The existing
+`python3 -B -m unittest discover -s infra/scripts -p 'test_*.py'` suite passed
+246 tests including all six memory checks. The same discovery in
+`infra/operations` passed 245. The new links and section references resolve
+locally. A fresh agent without chat history found the failed PR 139 IAM audit,
+identified its package pins and distinguished the unverified protected state.
+That review prompted the explicit qualification branch name and the historical
+labels on the main-branch mission records.
+
+A clean clone of [PR 140](https://github.com/WB-DevWorld/AccessLobby/pull/140)
+at `91ac199bb5ff9348482a6b0aea2c3a7d5972c4f8` reproduced the six checks.
+A disposable copy detected all 16 simulated missing files, broken pointers and
+removed instructions. The change resolved 229 local link occurrences including
+14 section references, and indexed all 21 existing ADRs. This exercise verified
+repository discovery. It did not exercise each desktop client's settings.
+
+[CI 48772876207](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48772876207)
+tested merge `f2109a7bd4b87d2f6ae4643e265ac7331f1f09da`. The five fast suites
+passed 246 + 76 + 39 + 245 + 83 tests. PostgreSQL inspection, IAM smoke, private
+console and the [theme check](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48772876170)
+passed. The [image audit](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48772876207/job/149941241568)
+failed at step 74 and blocked `verify`. Artifact `16518426743` matched the
+published ZIP digest. Its `report.json` SHA-256 was
+`83ab58159285faec512392365dce1d0f994a9e897f7888a65dbc33bd63c242e7`.
+It reports the same HIGH IAM finding on libc6 and libc-bin as PR 139.
+All 16 input hashes matched that earlier report, main `850c95a`, PR 139 head
+`135b692` and PR 140 head `91ac199`. The five locally built CI images do not
+establish installed exposure. No thresholds or package inputs were changed.
+
+The PR is open at this checkpoint. Check the latest head and required results
+before assuming a merge. The release maintainer should reconcile the image audit
+per [the first unresolved engineering task](docs/handoff/IMPLEMENTATION_STATUS.md#next-action).
+No live client acceptance or deployment is claimed here.
+
 ## Round23 — preserved-selection provider diagnostic correction; qualification pending
 
 The original inspector permits an approved selection without `version_id` and

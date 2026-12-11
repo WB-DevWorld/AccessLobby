@@ -1,5 +1,7 @@
 # Contribution workflow
 
+Start every session with [AGENTS.md](AGENTS.md) and the [shared memory protocol](docs/handoff/README.md). Reconcile the branch and current issues before choosing work. Include verified memory updates in the same PR.
+
 Start with a bounded issue, a short-lived branch and one outcome that a named person or operator can use. Describe the existing behaviour, the smallest complete improvement and who can receive it. Carry schema, API, UI, tests and recovery through the same increment when the outcome depends on all of them. Put optional unfinished work behind an explicit server-side capability or leave it out of the supported scope. Preserve compatibility with the version currently installed, including a migration and rollback plan where data or identity contracts change.
 
 The pull request records the contract and security impact, exact revision, evidence and remaining acceptance gate. A change affecting identity mapping or OIDC validation needs negative authentication tests. UI changes must preserve the AccessLobby identity and describe the relevant end-to-end task, including return, recovery, access scope, keyboard or mobile behaviour where applicable.
@@ -17,6 +19,6 @@ CI also checks workflow definitions using actionlint v1.7.12. To run the same ch
 
 ## Handoff for a usable increment
 
-Identify the supported capability and cohort, exact source and image or package, installed configuration and schema, and the evidence from the actual user journey. Record each environment separately and keep the previous supported release, recovery procedure and unresolved work discoverable. Use `CURRENT-WORK.md` and the relevant runbook to record who can resume, the first action and the next gate. Keep credentials, identifiers of private users and private operational records out of Git.
+Identify the supported capability and cohort, exact source and image or package, installed configuration and schema, and the evidence from the actual user journey. Record each environment separately and keep the previous supported release, recovery procedure and unresolved work discoverable. Follow [SESSION END](docs/handoff/README.md#session-end). Link the exact evidence in `CURRENT-WORK.md` and the relevant runbook from the tracker. Run `python3 -m unittest discover -s infra/scripts -p 'test_project_memory.py' -v` to check the shared instructions and links. Keep credentials, identifiers of private users and private operational records out of Git.
 
 Production promotion requires staging qualification and a digest-pinned artifact. A CI success, a published artifact and an accepted installation each need their own evidence.

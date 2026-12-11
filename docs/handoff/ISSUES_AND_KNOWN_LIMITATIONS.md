@@ -1,0 +1,56 @@
+# Issues and known limitations
+
+[Shared memory](README.md) · [Current evidence](IMPLEMENTATION_STATUS.md) · [Decisions](DECISIONS_LOG.md)
+
+The [tracker](IMPLEMENTATION_STATUS.md#next-action) owns priority. This guide explains what the observations prove and how to check the outstanding risks.
+
+## Private qualification review
+
+[PR 139](https://github.com/WB-DevWorld/AccessLobby/pull/139) at `135b692` proposes a manually selected check. Inspect the [workflow](https://github.com/WB-DevWorld/AccessLobby/blob/135b6920e214aeb810758e6c24902f2a8c318036/.github/workflows/promote-staging.yml) and [Python helper](https://github.com/WB-DevWorld/AccessLobby/blob/135b6920e214aeb810758e6c24902f2a8c318036/infra/operations/promote_staging.py). The table records findings on the initial proposal. See [the session checkpoint](IMPLEMENTATION_STATUS.md#session-checkpoint) for follow-up verification. Do not dispatch it from a PR.
+
+The helper restricts its call to `compose.one` for the enrolled target. It checks the environment, configuration fingerprint and preserved IAM and gateway images. Three cases still require attention.
+
+| Case | Observed at the proposed head | Test required before acceptance |
+| --- | --- | --- |
+| Control plane | With a valid alternate HTTPS origin and synthetic fixtures, `qualify_private` invoked the mock and could pass despite a different enrolled origin. The installation path compares origins. | Reject missing or mismatched policy origin before the first credentialed request. Assert zero transport calls. Exercise exact-match success and check sanitized output. |
+| Installed release | A publisher ahead of the installed service caused `installed_source_mismatch`. A valid later tag differing from the bootstrap branch caused `enrolled_baseline_drift`. | Agree which release is being qualified. Verify the accepted installed identity and last completed journal independently of the newest publisher. Distinguish expected lag from drift and fail closed on ambiguous evidence. Never change pins to silence the check. |
+| Dispatch isolation | The two workflow job conditions are independent. With installation enabled, `qualify_private` and `promote` could both be selected. A read-only helper does not constrain sibling jobs. | Test the four manual input combinations and the automatic event. Ensure conflicting flags stop before any mutation. Verify eligibility only from enrolled main and confirm no write job for qualification. |
+
+To reproduce locally on the exact PR 139 head, use `PrivateQualificationTests.enrolled()` in [the test fixture](https://github.com/WB-DevWorld/AccessLobby/blob/135b6920e214aeb810758e6c24902f2a8c318036/infra/operations/test_promote_staging.py). For the origin test set different reserved HTTPS test origins in policy and environment, use dummy values for all secrets, stub identity parsing with the fixture images and replace `control` with a mock before invoking `qualify_private`. Check the mock call count. For the other cases first confirm the unchanged fixture passes, then vary only the publisher source or only the reported branch, using the tag for the installed source while leaving the original bootstrap branch in place. Keep the journal and any real host outside this test.
+
+The first two cases used synthetic input and mocked transport. The third is workflow inspection. No real key, control plane or runner was exercised. Verify receipts exclude credentials and unnecessary operational identifiers. Review any future fix separately from the IAM lock change.
+
+## Evidence that prevents repeated work
+
+- **Consumer** — Activation succeeded on attempt one. The later callback 502 remains unexplained. [R3.04](https://github.com/WB-DevWorld/AccessLobby/blob/be5140f82c9ac96b6b8400bbad9975f75daa7017/docs/production-readiness/task-ledger.json) requires grant confirmation, a real callback, correct local mapping, a denied local resource, receipt behavior and logout. Isolate the failure before considering any change. Never requeue activation for this diagnosis.
+- **WordPress** — Earlier NOT RUN labels for collision refusal and fresh registration were superseded by scoped passes on the training fixture. [R3.08](https://github.com/WB-DevWorld/AccessLobby/blob/be5140f82c9ac96b6b8400bbad9975f75daa7017/docs/production-readiness/task-ledger.json) retains them alongside three-site SSO and logout. The outstanding work covers installed-stack compatibility and emergency recovery with backups. See [ADR 013](../adr/013-wordpress-first-party-consolidation.md) before using draft [PR 60](https://github.com/WB-DevWorld/AccessLobby/pull/60) as historical evidence.
+- **Backups** — [Round 23](https://github.com/WB-DevWorld/AccessLobby/blob/be5140f82c9ac96b6b8400bbad9975f75daa7017/docs/production-readiness/round23-continuation.json) records diagnostic source qualification for PR 132 at `5efa657` and main `bbf8dee`. The record grants no installation, selected image or host execution. Resolve provider listing versus writer evidence and verify privacy, integrity and isolated restore. HTTP 400 alone cannot establish privacy.
+- **Recovery** — The API requires issuer discovery before listening. An internal-only disposable lab needs its own matching, trusted issuer. Keep recovery of the retained 26.7.4 engine separate from the 26.8.2 candidate and privileged MFA qualification.
+- **Stale evidence** — The September facts, 5 December checkpoint, published release, most recent public API observation and local checkout have different scopes. Record each source, UTC time, version and observation method independently.
+
+## Open issues at the 11 December 2026 review
+
+The GitHub query returned 20 open issues. Refresh [the live list](https://github.com/WB-DevWorld/AccessLobby/issues?q=is%3Aissue+is%3Aopen) before acting. [Protect main](https://github.com/WB-DevWorld/AccessLobby/settings/rules/23998346) required a PR and successful `verify` and `iam-smoke` checks, with zero required approving reviews and no listed bypass. Recheck reviewer availability before any proposed policy change. See issue 2.
+
+| Issue | Subject |
+| --- | --- |
+| [2](https://github.com/WB-DevWorld/AccessLobby/issues/2) | Repository bootstrap and branch protection. Reconcile approval policy with the observed rule below. |
+| [5](https://github.com/WB-DevWorld/AccessLobby/issues/5) | Durable identity and API qualification against PostgreSQL. |
+| [6](https://github.com/WB-DevWorld/AccessLobby/issues/6) | Web sign-in, callback, and logout qualification. |
+| [7](https://github.com/WB-DevWorld/AccessLobby/issues/7) | Immutable artifacts connected to isolated staging. |
+| [8](https://github.com/WB-DevWorld/AccessLobby/issues/8) | POII adoption. |
+| [9](https://github.com/WB-DevWorld/AccessLobby/issues/9) | DonLoft adoption. |
+| [10](https://github.com/WB-DevWorld/AccessLobby/issues/10) | Production go/no-go, backup, restore, and rollback. |
+| [11](https://github.com/WB-DevWorld/AccessLobby/issues/11) | Post-MVP identity and revocation backlog. |
+| [12](https://github.com/WB-DevWorld/AccessLobby/issues/12) | Generic consumer registration and conformance. |
+| [25](https://github.com/WB-DevWorld/AccessLobby/issues/25) | Account lifecycle and staging onboarding/logout. |
+| [27](https://github.com/WB-DevWorld/AccessLobby/issues/27) | Identity clarity and UI reference alignment. |
+| [29](https://github.com/WB-DevWorld/AccessLobby/issues/29) | Keycloak login, registration, and logout branding. |
+| [44](https://github.com/WB-DevWorld/AccessLobby/issues/44) | First-party application onboarding and admission in staging. |
+| [52](https://github.com/WB-DevWorld/AccessLobby/issues/52) | Installed PWA on mobile and remaining auth edge cases. |
+| [59](https://github.com/WB-DevWorld/AccessLobby/issues/59) | WordPress connector across sites and external privacy gates. |
+| [72](https://github.com/WB-DevWorld/AccessLobby/issues/72) | Operator console round 1. |
+| [74](https://github.com/WB-DevWorld/AccessLobby/issues/74) | Operator round 2 covers person controls, lifecycle, activation jobs. |
+| [76](https://github.com/WB-DevWorld/AccessLobby/issues/76) | Operator round 3 covers suspension, sessions, organization investigation, private IAM. |
+| [85](https://github.com/WB-DevWorld/AccessLobby/issues/85) | Round 4 account, app, and audit features plus live qualification. |
+| [90](https://github.com/WB-DevWorld/AccessLobby/issues/90) | Round 5 operator and account improvements with receipt participation. |

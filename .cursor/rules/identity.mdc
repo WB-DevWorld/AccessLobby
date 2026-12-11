@@ -1,5 +1,7 @@
 ---
-description: AccessLobby identity and peer boundaries
+description: AccessLobby shared project memory and identity boundaries
 alwaysApply: true
 ---
-Read AGENTS.md and CURRENT-WORK.md. Preserve immutable AccessLobby person identity separate from Keycloak sub/email. Authenticate with OIDC. Peers own resource authorization. No raw source packs, secrets or cross-peer database coupling.
+Follow the root AGENTS.md for every task. Read its three docs/handoff/ files in order before work and update the same repository memory during work and before handoff. Apply scoped rules after the shared protocol.
+
+@AGENTS.md

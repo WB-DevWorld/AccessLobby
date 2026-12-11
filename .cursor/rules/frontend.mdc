@@ -9,7 +9,7 @@ alwaysApply: false
 
 # Frontend rules
 
-Read `PROJECT-CONSTITUTION.md`, `SOURCE-OF-TRUTH.md`, `OWNERSHIP.md`, `CURRENT-WORK.md`, issue #16 and `docs/ui/` before editing the product UI.
+After the shared AGENTS.md protocol, read `docs/ui/`, issue #27 and the current bounded UI pull request before editing the product UI. Issue #16 is historical.
 
 ## Preserve the identity spine
 

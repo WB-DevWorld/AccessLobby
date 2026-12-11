@@ -1,5 +1,7 @@
 # Cursor implementation handoff — AccessLobby WordPress
 
+**Historical handoff.** Follow [AGENTS.md](../../AGENTS.md) and the [current memory protocol](../handoff/README.md) before using these notes. Verify the active task, permissions and current revision. Earlier instructions do not authorize a new rollout or repeating accepted work.
+
 Owner direction, 2026-11-23: **Prepare the Cursor handoff now.** Cursor should finish implementation and site qualification using its existing SSH access. This is a work-in-progress transfer, not acceptance of a finished plugin.
 
 ## Resume from the preserved work
