@@ -15,7 +15,7 @@ The matching five image digests are pinned in [the release manifest](../../infra
 
    ```sh
    python3 infra/scripts/inspect_staging_runtime.py \
-     --main-project accesslobby-accesslobbystaging-beass9 \
+     --main-project <main-staging-compose-project> \
      --consumer-project accesslobby-referenceconsumerstaging-yuxqwo \
      --manifest infra/releases/staging-2026-09-29-app-onboarding.json \
      --output /var/tmp/accesslobby-app-onboarding-runtime.json

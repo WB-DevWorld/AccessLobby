@@ -126,21 +126,17 @@
     "mode": "hybrid",
     "jit": false,
     "enforced": false,
-    "users": 42,
+    "users": "[redacted]",
     "activeMappings": 3,
-    "mappedLocalUsers": [
-      45,
-      47,
-      49
-    ],
+    "mappedLocalUsers": ["[redacted]"],
     "unlinkedLocalCustomer": {
-      "id": 50,
+      "id": "[redacted]",
       "registeredAtUtc": "2026-11-27T13:37:56Z",
       "hasAccessLobbyLink": false,
       "outsideRollout": true
     },
-    "order50402Owner": 45,
-    "order50402Status": "on-hold",
+    "qualificationOrderOwner": "[redacted]",
+    "qualificationOrderStatus": "on-hold",
     "guestCheckout": true
   },
   "remaining": {

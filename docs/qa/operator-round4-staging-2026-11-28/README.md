@@ -40,8 +40,8 @@ Manual publication remains pending confirmation. The public ownership challenge 
 
 | Type | Name | Value / requested setting |
 |---|---|---|
-| TXT | `_accesslobby-verify.al-qual-consumer.realjanelove.com` | `accesslobby-verify=5j9xrJjc2xV_FzY6lmXejLW74DRXo2Zv-UkFRisdlnE` |
-| A | `al-qual-consumer.realjanelove.com` | Desired address `49.12.212.170`, **DNS only** |
+| TXT | `_accesslobby-verify.al-qual-consumer.realjanelove.com` | `accesslobby-verify=[redacted]` |
+| A | `al-qual-consumer.realjanelove.com` | Desired address: the staging host's public IPv4 (redacted), **DNS only** |
 
 `Auto` is the requested provider-default TTL selection, not an AccessLobby rule. The owner reported the consumer host record missing before manual action. Neither record was published by the root browser, which was signed out. Independent DNS requests failed with `ECONNREFUSED`; that is not an NXDOMAIN answer and does not establish whether either record currently exists. Publication and readback remain unconfirmed pending new information.
 

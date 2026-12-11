@@ -20,7 +20,7 @@ The resumed audit repeated the public preflight at 23:12 UTC: all 23 checks pass
 
 ## Owner-reported host and access
 
-- Hetzner CCX23, Ubuntu 24.04.5 x86_64 after reboot, running kernel 6.8.0-142-generic, 4 vCPU, approximately 15 GiB RAM and 75 GiB root filesystem; UTC synchronized.
+- A Hetzner Cloud server with 4 vCPU and approximately 15 GiB RAM, running Ubuntu 24.04 LTS (exact instance type and kernel kept private); UTC synchronized.
 - The owner reported a Hetzner Cloud Firewall applied to one server, proved a new SSH connection, and obtained a failed public TCP connection to port 3000. Individual firewall rule sources/ports were not inspected by the agent. Ubuntu UFW had been inactive.
 - Docker 28.5.0, Compose v5.5.1 and Dokploy v0.30.7 were installed. The owner created a Dokploy admin account through an SSH tunnel at `http://localhost:13000`. A post-reboot snapshot taken five seconds after container start showed Dokploy health starting and PostgreSQL/Traefik running; later use of the panel demonstrates availability, but the service replica status was not rechecked in output.
 - Cloudflare DNS lookups against resolver 1.1.1.1 returned the owner's host IPv4 for `accesslobby.realjanelove.com`, `iam.accesslobby.realjanelove.com` and `api.accesslobby.realjanelove.com`. The owner subsequently reached all three routes over HTTPS.
@@ -29,9 +29,9 @@ The resumed audit repeated the public preflight at 23:12 UTC: all 23 checks pass
 
 ## Owner-reported backup evidence
 
-- OVHcloud Object Storage bucket `devbackups` is in Roubaix (`rbx`) at `https://s3.rbx.io.cloud.ovh.net/`. The owner reported Dokploy's destination test succeeded.
-- OVHcloud screenshots show bucket versioning Enabled, default SSE-OMK encryption Enabled, and one `webserver-backup-2026-09-25T12-44-24-497…` object around 42.52 KB. The object demonstrates an uploaded backup; its contents and recoverability were not independently verified.
-- Dokploy Web Server → Backups screenshot shows an active `dokploy` control-plane backup to `ovh-rbx-devbackups`, cron `0 3 * * *` on a UTC server, prefix `/`, and `Keep Latest: 30`. Bucket public access policy, first scheduled run and isolated restore remain unverified. This backup covers Dokploy's database and `/etc/dokploy`, not AccessLobby's future Keycloak or identity databases.
+- The OVHcloud Object Storage backup bucket (name kept private) is in Roubaix (`rbx`). The owner reported Dokploy's destination test succeeded.
+- OVHcloud screenshots show bucket versioning Enabled, default SSE-OMK encryption Enabled, and one Dokploy web-server backup object of about 42.52 KB, dated 2026-09-25. The object demonstrates an uploaded backup; its contents and recoverability were not independently verified.
+- Dokploy Web Server → Backups screenshot shows an active `dokploy` control-plane backup to the OVHcloud destination, cron `0 3 * * *` on a UTC server, prefix `/`, and `Keep Latest: 30`. Bucket public access policy, first scheduled run and isolated restore remain unverified. This backup covers Dokploy's database and `/etc/dokploy`, not AccessLobby's future Keycloak or identity databases.
 - The owner configured separate daily Keycloak (`15 3 * * *`) and identity (`30 3 * * *`) PostgreSQL backups, retention 30, to the S3 bucket. Manual runs on 2026-09-25 logged successful uploads. Both downloaded `.sql.gz` archives had nonzero sizes and passed `gzip -t`. The owner restored each archive into an isolated temporary PostgreSQL 17 container and compared IAM realm/user and identity rows/fingerprints with the live databases, obtaining `IAM_RESTORE_MATCH`, `IDENTITY_RESTORE_MATCH` and `ISOLATED_RESTORE_PASS`. The first scheduled runs and versioned lifecycle retention remain unverified.
 
 ## Later staging evidence and backup scope

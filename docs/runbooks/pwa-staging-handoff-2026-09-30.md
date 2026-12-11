@@ -25,7 +25,7 @@ The public gate follows the current [Next.js PWA guidance](https://nextjs.org/do
 
 ## Roll out Build A through protected Dokploy
 
-Use the existing main Compose project `accesslobby-accesslobbystaging-beass9`, Git branch `main`, Compose path `./compose.dokploy.yaml`. Preserve the current running image references and `GIT_SHA` as the rollback set. Confirm recent IAM/identity backups and healthy databases. Preserve domains, realm import, database volumes, credentials, session secret and registration/verification/reset settings.
+Use the existing main Compose project `<main-staging-compose-project>`, Git branch `main`, Compose path `./compose.dokploy.yaml`. Preserve the current running image references and `GIT_SHA` as the rollback set. Confirm recent IAM/identity backups and healthy databases. Preserve domains, realm import, database volumes, credentials, session secret and registration/verification/reset settings.
 
 Set these values together in that project's private Environment editor:
 
@@ -44,7 +44,7 @@ Keep the separate reference consumer's current digest, fixture settings and proj
 Deploy the main project. Confirm `migrate` and `iam-config` exited 0, IAM and identity databases remain healthy, and API/web/IAM/gateway are running. In the protected host shell, this bounded inventory avoids printing container environment variables:
 
 ```bash
-docker ps -a --filter label=com.docker.compose.project=accesslobby-accesslobbystaging-beass9 \
+docker ps -a --filter label=com.docker.compose.project=<main-staging-compose-project> \
   --format '{{.ID}} {{.Label "com.docker.compose.service"}} {{.Image}} {{.Status}}'
 ```
 
@@ -55,7 +55,7 @@ Compare the web image reference to the exact digest above; also record its local
 Run from the checkout of the follow-up qualification PR or its merged revision. Its source SHA is a tooling revision; retain the PWA artifact source SHA above until a different published artifact is deliberately selected.
 
 ```bash
-cd /etc/dokploy/compose/accesslobby-accesslobbystaging-beass9/code
+cd <dokploy-compose-root>/<main-staging-compose-project>/code
 python3 infra/scripts/staging_preflight.py \
   --web-origin https://accesslobby.realjanelove.com \
   --api-origin https://api.accesslobby.realjanelove.com \

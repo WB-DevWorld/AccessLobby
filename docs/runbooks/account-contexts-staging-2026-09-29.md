@@ -24,7 +24,7 @@ Source `2d35213d69170f3b0058ce590445517b18656d7e` passed [main CI](https://githu
 
    ```sh
    python3 infra/scripts/inspect_staging_runtime.py \
-     --main-project accesslobby-accesslobbystaging-beass9 \
+     --main-project <main-staging-compose-project> \
      --consumer-project accesslobby-referenceconsumerstaging-yuxqwo \
      --manifest infra/releases/staging-2026-09-29-account-contexts.json \
      --output /var/tmp/accesslobby-account-contexts-runtime.json

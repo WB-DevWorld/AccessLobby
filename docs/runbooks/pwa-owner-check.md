@@ -35,11 +35,11 @@ Exact release pins and technical checks are in [the rollout handoff](pwa-staging
 Copy this one command into the server terminal. It prints only the web image reference and no secrets:
 
 ```bash
-docker ps -q --filter label=com.docker.compose.project=accesslobby-accesslobbystaging-beass9 --filter label=com.docker.compose.service=web | xargs -r docker inspect --format '{{.Config.Image}}'
+docker ps -q --filter label=com.docker.compose.project=<main-staging-compose-project> --filter label=com.docker.compose.service=web | xargs -r docker inspect --format '{{.Config.Image}}'
 ```
 
 Before running repository scripts on this host, enter the code folder:
 
 ```bash
-cd /etc/dokploy/compose/accesslobby-accesslobbystaging-beass9/code
+cd <dokploy-compose-root>/<main-staging-compose-project>/code
 ```

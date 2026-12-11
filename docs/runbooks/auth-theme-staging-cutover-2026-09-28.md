@@ -57,7 +57,7 @@ When the controlled testing window begins, run these **read-only** checks from t
 
 ```sh
 python3 infra/scripts/inspect_staging_runtime.py \
-  --main-project accesslobby-accesslobbystaging-beass9 \
+  --main-project <main-staging-compose-project> \
   --consumer-project accesslobby-referenceconsumerstaging-yuxqwo \
   --manifest infra/releases/staging-2026-09-28.json \
   --output /var/tmp/accesslobby-runtime-check.json

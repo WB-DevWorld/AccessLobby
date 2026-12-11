@@ -37,5 +37,5 @@ test('directory query rejects unknown, repeated, malformed and cross-directory s
   }
   assert.equal(adminListPath('audit', undefined, undefined, 'active'), null);
   assert.equal(adminNextHref('applications', undefined, after, ['active']), null);
-  assert.equal(adminDirectoryFirstHref('people', 'Jane', 'active'), null);
+  assert.equal(adminDirectoryFirstHref('people', 'Alex', 'active'), null);
 });

@@ -55,7 +55,7 @@ class InspectionHandler(StorageHandler):
     def record(self):
         target = urlsplit(self.path)
         query = parse_qs(target.query, keep_blank_values=True)
-        key = unquote(target.path.removeprefix('/devbackups/'))
+        key = unquote(target.path.removeprefix('/fixture-backups/'))
         self.server.requests.append({'method': self.command, 'key': key, 'query': query,
                                      'authenticated': 'authorization' in self.headers,
                                      'range': self.headers.get('range'), 'if_match': self.headers.get('if-match')})
@@ -178,7 +178,7 @@ class OffhostInspectionTests(unittest.TestCase):
             setattr(self.server, name, False)
         self.config = {'contract': inspector.CONTRACT, 'approved_read_only': True,
                        'storage': {'endpoint': f'https://storage.fixture.invalid:{self.server.server_port}', 'region': 'rbx',
-                                   'bucket': 'devbackups', 'credentials_file': str(self.credentials), 'ca_file': str(self.cert)},
+                                   'bucket': 'fixture-backups', 'credentials_file': str(self.credentials), 'ca_file': str(self.cert)},
                        'roles': [{'role': role, 'prefix': key.rsplit('/', 1)[0] + '/',
                                   'selection': {'key': key, 'expected_etag': InspectionHandler.etag(self.server.objects[key]),
                                                 'version_id': 'version-one'}} for role, key in self.keys.items()],
@@ -228,7 +228,7 @@ class OffhostInspectionTests(unittest.TestCase):
         self.assertEqual(private['roles'][0]['selection']['key'], self.keys['iam'])
         self.assertEqual((output / 'inventory.private.json').stat().st_mode & 0o777, 0o600)
         encoded = json.dumps(report)
-        for secret in ['fixture-access', 'fixture-secret', 'devbackups', 'storage.fixture.invalid', str(self.case), *self.keys.values()]:
+        for secret in ['fixture-access', 'fixture-secret', 'fixture-backups', 'storage.fixture.invalid', str(self.case), *self.keys.values()]:
             self.assertNotIn(secret, encoded)
         for key in ['archiveFormatVerified', 'decryptionTested', 'scheduledExecutionVerified', 'correspondingStoresAtomic',
                     'recoverabilityVerified', 'backupReady', 'liveChanges']:

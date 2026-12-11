@@ -22,13 +22,13 @@ Source `936aae12571346920923ed392731611eaa0ecf8a` passed [main CI](https://githu
 ## Operator deployment and acceptance
 
 1. In Dokploy protected operator custody, capture current running image digests, database backup state and rollback target. Never paste secrets, tokens, OIDC codes, cookies or person IDs into reports or the repository. The source branch/checkout for both Compose projects must be `main` at or after the source SHA above; deploying a newer image with an older Compose checkout can omit services or migrations. Preserve existing issuer, origins, client IDs/allowlist, registration/email/reset flags, passwords, networks and volumes.
-2. In the main staging Compose project `accesslobby-accesslobbystaging-beass9`, use `./compose.dokploy.yaml`, set the five main values together, and review the generated Compose preview before deployment. `IAM_IMAGE` is required by both `iam` and `iam-config`; `API_IMAGE` is used by both `api` and `migrate`. Confirm `iam-config` and `migrate` finish successfully. Migration 003 is additive; after real membership data exists, rollback the application binary without dropping those tables.
+2. In the main staging Compose project `<main-staging-compose-project>`, use `./compose.dokploy.yaml`, set the five main values together, and review the generated Compose preview before deployment. `IAM_IMAGE` is required by both `iam` and `iam-config`; `API_IMAGE` is used by both `api` and `migrate`. Confirm `iam-config` and `migrate` finish successfully. Migration 003 is additive; after real membership data exists, rollback the application binary without dropping those tables.
 3. In the separate `accesslobby-referenceconsumerstaging-yuxqwo` project, use `./compose.consumer.dokploy.yaml` and the consumer digest above. Preserve the `reference-consumer` client and its independent local resource policy. Its organization selection must not turn a local 403 into 200 by itself.
 4. Compare private runtime facts to the [manifest](../../infra/releases/staging-2026-09-29-account-routing.json) without exporting container environment variables:
 
    ```sh
    python3 infra/scripts/inspect_staging_runtime.py \
-     --main-project accesslobby-accesslobbystaging-beass9 \
+     --main-project <main-staging-compose-project> \
      --consumer-project accesslobby-referenceconsumerstaging-yuxqwo \
      --manifest infra/releases/staging-2026-09-29-account-routing.json \
      --output /var/tmp/accesslobby-account-routing-runtime.json
