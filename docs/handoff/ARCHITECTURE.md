@@ -1,0 +1,181 @@
+# Architecture
+
+[Shared memory](README.md) · [Current evidence](IMPLEMENTATION_STATUS.md) · [Decisions](DECISIONS_LOG.md)
+
+This map covers [source 850c95a](https://github.com/WB-DevWorld/AccessLobby/tree/850c95a1921ee88c6fe3f2d987130033a4fb1626). Inspect the current revision before editing. Use the [development guide](DEVELOPMENT_GUIDE.md) for local startup and the [project overview](PROJECT_OVERVIEW.md) for actor permissions.
+
+## System
+
+```mermaid
+flowchart TD
+  B["Browser"] -->|"Sealed cookie"| W["Next.js web"]
+  B -->|"OIDC redirects"| G["IAM gateway"]
+  W -->|"Code exchange"| G
+  G --> K["Keycloak"]
+  K --> D["IAM database"]
+  W -->|"Bearer"| A["NestJS identity API"]
+  P["Independent peer"] -->|"Identity and entry"| A
+  P -->|"Local permissions"| L["Peer data"]
+  A -->|"Discovery and JWKS"| G
+  A --> I["Identity database"]
+```
+
+The IAM gateway is nginx. Public routes that must stay closed (admin, master realm, metrics, health, root discovery) are a repeated staging preflight in [LIVE-ENVIRONMENT-FACTS.md](../../LIVE-ENVIRONMENT-FACTS.md). This audit did not repeat that preflight.
+
+Local Compose (`infra/compose.local.yaml`) runs only `iam-db`, `identity-db`, `iam`, and a one-shot `iam-config` reconciler. Start the API and web on the host with pnpm. Identity Postgres is published on `127.0.0.1:5433`. Keycloak is published on `127.0.0.1:8080`. Local IAM uses `start-dev --import-realm`. Production is specified to use `start` behind a trusted HTTPS proxy. An import creates a realm only when it is absent.
+
+## Repository map
+
+| Path | Responsibility |
+| --- | --- |
+| `apps/api/` | Identity API, SQL migrations, API tests, Docker image. |
+| `apps/web/` | Next.js App Router UI, OIDC routes, PWA worker, web tests, Docker image. |
+| `examples/reference-consumer/` | In-memory sample peer. Does not import API source. |
+| `integrations/wordpress/` | Plugin `accesslobby-sso` `0.1.0-alpha.9`. Own Composer, PHPUnit, and docs. |
+| `infra/keycloak/` | Theme `accesslobby`, realm template, owned source build, runtime package lock. Generated realm output is gitignored at `infra/keycloak/generated/`. |
+| `infra/iam-gateway/` | Restricted public ingress image. |
+| `infra/private-iam/` | Private console, certificate materialization, privileged MFA helper. |
+| `infra/operations/` | Backup, monitor, inspection, staging promotion, and release checks. |
+| `infra/scripts/` | Render and fast checks invoked by CI. Not fully listed in this audit. |
+| `infra/compose.local.yaml` | Local IAM and identity databases. |
+| `infra/compose.production.yaml` | Prepared production Compose. Not a deployment record. |
+| `compose.dokploy.yaml`, `compose.consumer.dokploy.yaml`, `compose.enben-staging.dokploy.yaml` | Host Compose definitions. Not proof those hosts run this SHA. |
+| `docs/adr/` | ADR 001 through ADR 021. There is no ADR 022 in this checkout. |
+| `docs/runbooks/` | Operator procedures. |
+| `docs/qa/` | Dated evidence. A passing note there applies only to the revision it names. |
+| `docs/production-readiness/` | 72-hour mission maps. Consult the evidence branch for the mission clock. |
+| `docs/handoff/` | Three shared memory files and supporting guides. |
+| `.cursor/rules/identity.mdc` | Always-on identity rule. |
+| `.cursor/rules/frontend.mdc` | UI rules when web files are in context. |
+
+`pnpm-workspace.yaml` includes `apps/*`, `packages/*`, and `examples/*`. `packages/` was absent.
+
+## API shape
+
+`apps/api/src/main.ts` defines a single `ApiController` and wires stores at startup. There are no `*.module.ts` files. Introducing Nest modules would change this structure.
+
+Startup loads `config()`, creates the identity pool, discovers the issuer JWKS with a 5-second timeout (`apps/api/src/auth.ts`), and builds stores. `GET /health/live` returns `{status, version}` without the database. `version` is `GIT_SHA` or `local` (`apps/api/src/config.ts`). `GET /health/ready` runs `SELECT 1` and returns 503 when the pool fails.
+
+The required settings in `config()` are `OIDC_ISSUER` (HTTPS, or HTTP only for `localhost` / `127.0.0.1`, no trailing slash), `ALLOWED_CLIENT_IDS`, `OIDC_API_AUDIENCE`, `DATABASE_URL`. Optional settings include `PORT` (default 3001), `GIT_SHA`, `OPERATOR_MFA_REQUIRED` (`true` or `false` only).
+
+### Token rules in `tokenVerifier` and `validateClaims`
+
+- RS256, issuer, audience, required `exp`.
+- `azp` must be allowed. [Client lookup](../../apps/api/src/applications.ts) requires an active first-party row when a row exists. Only an absent row falls back to the legacy allowlist.
+- `sub` is required and is not the person ID.
+- A present `iat` must be a non-negative safe integer at most five seconds in the future. A nonzero `session_not_before` requires a valid issuance time at or after that cutoff. See [identity.ts](../../apps/api/src/identity.ts).
+- A present `sid` must be a non-empty string. The [web client and shared session end](../../apps/api/src/main.ts) and [receipt issuance](../../apps/api/src/peer-sessions.ts) require it.
+- `acr` is copied when it is a string. Operator step-up uses the string `2`.
+
+`PostgresIdentityStore.resolve` locks `(issuer, subject)`, returns the existing person, or inserts `persons` plus `iam_subject_links` in one transaction. First mapping re-checks request authentication before commit when the actor has an expiry. Suspended people are rejected by callers with 403. A non-zero `session_not_before` rejects bearers issued earlier.
+
+### Routes present on the controller
+
+VERIFIED by the decorators in `apps/api/src/main.ts`. Authority details are in [docs/integration-contract-v0.1.md](../integration-contract-v0.1.md). Do not add a route that accepts a caller-selected person ID for a self-scoped read.
+
+| Area | Methods and paths |
+| --- | --- |
+| Health | `GET health/live`, `GET health/ready` |
+| Identity | `GET v1/me`, `GET v1/consumer-capabilities`, `POST v1/session/end`, `POST v1/backchannel-logout` |
+| Peer receipts | `POST v1/peer-sessions/status`, `POST v1/peer-sessions/end` |
+| Account | `GET v1/account/sessions`, `POST v1/account/sessions/:handle/end`, `GET v1/account/security-events`, `GET v1/account/application-access` |
+| Contexts | `GET v1/contexts`, `GET v1/my-organizations` |
+| Organizations | `POST v1/organizations`, `GET v1/organizations/:organizationId`, `GET .../overview`, `GET .../members`, `GET .../invitations`, `POST .../invitations`, `DELETE .../invitations/:invitationId`, `PATCH .../members/:personId`, `DELETE .../members/:personId` |
+| Invitations | `GET v1/invitations/:invitationId`, `POST v1/invitations/:invitationId/respond` |
+| Applications | `POST v1/applications`, `GET v1/applications/mine`, `GET v1/applications/mine-page`, `GET v1/applications/:applicationId/progress`, `POST .../verify-origin`, `GET v1/applications/visible`, `GET v1/application-entry`, `GET/PATCH v1/applications/:applicationId`, `POST .../cancel`, `POST .../resubmit`, `POST/GET .../grants`, `GET .../grants/export`, `DELETE .../grants/:personId` |
+| Admin | `GET v1/admin/access`, people, operators, person detail, relationships, status, sessions, organizations, members, invitations, events, audit, audit export, application detail, readiness, launch, suspension, review, activation jobs and retry |
+
+The stores next to `main.ts` include `identity.ts`, `organizations.ts`, `organization-workspace.ts`, `applications.ts`, `peer-sessions.ts`, `operators.ts`, `application-reviews.ts`, `person-controls.ts`, `application-lifecycle.ts`, `activation-jobs.ts`, `activation-worker.ts`, `application-suspension.ts`, `session-inspection.ts`, `account-sessions.ts`, `application-launch.ts`, `audit-tools.ts`, `application-grants.ts`, and the owner/operator read models. CLI entry points include `manage-operator.ts`, `provision-app.ts`, `suspend-app.ts`, and `invalidate-person-authentication-cli.ts`.
+
+Request budgets can return 429 `request_budget_exceeded` before protected work. The subject is the verified person/client or the socket. Forwarding headers cannot select the subject. A past CI failure expected 403 from `/v1/admin/access` and received 429 because the fixture shared a small budget. Only the fixture budget was raised. Production defaults were preserved. LEDGER in [CURRENT-WORK.md](../../CURRENT-WORK.md), 2 December 2026. Do not "fix" a 429 by raising production budgets.
+
+## Web shape
+
+App Router pages live under `apps/web/app/`. Server-only adapters live under `apps/web/lib/`. Shared presentation components live under `apps/web/components/`.
+
+Verified pages include `/`, `/account`, `/identity`, `/recovery`, `/help`, `/privacy`, `/contexts`, `/security`, `/security/history`, `/sign-out`, `/apps`, `/apps/access`, `/apps/manage`, organization and invitation routes, and the `/admin` tree (people, sessions, relationships, organizations, applications, readiness, launch, suspension, activations, audit, operators).
+
+### Auth cookies in `apps/web/lib/oidc.ts`
+
+- Flow cookie `__Host-al-flow` on HTTPS, otherwise `al-flow`.
+- Session cookie `__Host-al-session` on HTTPS, otherwise `al-session`.
+- `SESSION_SECRET` must decode to 32 bytes. Encryption is `A256GCM`.
+- `WEB_BASE_URL` must be a plain origin, HTTPS except for localhost.
+- Session sealing uses an absolute expiry (`sealUntil`). Callback work must not extend token or receipt life.
+- `unseal` allows 5 seconds of clock tolerance.
+
+`apps/web/lib/admin.ts` states that every admin page and action calls the API independently. A layout, cookie, or token role is not platform authority.
+
+PWA files include `apps/web/app/manifest.ts`, `apps/web/app/sw.js/route.ts`, `apps/web/lib/pwa-worker.ts`, and `apps/web/components/pwa-lifecycle.tsx`. The worker must not cache authenticated documents, tokens, or API authority. The standard is [docs/standards/PWA.md](../standards/PWA.md).
+
+The web calls the API with the server-held access token. Tests and `.env.example` use `API_INTERNAL_URL`. Do not expose that token to a client component.
+
+## Data model
+
+Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versions `007` and `008` are reserved for the external-preview line and must not be reused.
+
+| Version | What it introduces |
+| --- | --- |
+| `001_identity` | `schema_migrations`, `persons`, `iam_subject_links` with primary key `(issuer, subject)`. |
+| `002_session_revocation` | `revoked_oidc_sessions`, `oidc_logout_events`. |
+| `003_organizations` | `organizations`, `organization_memberships`, `organization_invitations`, `organization_events`. |
+| `004_applications` | `applications`, `application_grants`, `application_events`. |
+| `005_peer_session_receipts` | `peer_session_receipts`. |
+| `006_wordpress_platform` | `applications.platform` of `web` or `wordpress`. |
+| `009_platform_operators` | `platform_operator_roles`, `operator_audit_events`. Initial roles cover reading and review. |
+| `010_application_reviews` | `application_reviews`. |
+| `011_person_controls` | Role check widened to four roles. `persons.session_not_before`, status version, and status actor columns. |
+| `012_application_lifecycle` | `application_lifecycle_commands`. |
+| `013_activation_jobs` | `application_activation_jobs`. |
+| `014_application_suspension` | Administration version and `suspended_by`. Does not modify IAM clients. |
+| `015_session_inspection` | `console_session_endings`. |
+| `016_application_launch` | `application_launches`, `application_launch_commands`. |
+| `017_account_sessions` | `account_session_endings`, `account_security_events`. |
+
+Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
+
+Dated staging evidence covers `001`–`006` and `009`–`017`. This audit did not query a live `schema_migrations` table. Confirm checksums on the host before applying anything new.
+
+## Request flow for sign-in
+
+1. Browser hits `/auth/login`. The web creates a PKCE flow and redirects to the issuer.
+2. Keycloak authenticates the human and redirects to `/auth/callback` with a code.
+3. The web server exchanges the code, validates the ID token and access token, then calls `GET /v1/me` and `GET /v1/contexts` before creating a local session. Failure creates no session. Contract rule.
+4. The API verifies the bearer, resolves or creates the person, and may attach a peer-session receipt when the client sends `x-accesslobby-session-receipt: 1` and is admitted.
+5. The web seals the server-side session. Protected reads must not write a cookie that can overwrite a newer session. ADR 019.
+6. The peer, if any, performs its own entry check and its own resource check.
+
+See the [consumer regression test](../../examples/reference-consumer/test/http-boundaries.integration.test.mjs) before modifying logout. A delayed response must deny the original session without erasing a newer callback cookie.
+
+Logout has two layers. `POST /v1/session/end` records a browser-session end for the token's own `sid`. RP-initiated logout ends the issuer session in that browser. Backchannel logout lets participating servers drop matching local sessions after verifying the logout token. Receipts are checked on an interval of at most 30 seconds with outage grace strictly under 90 seconds. Peers that never opted into receipts keep their own expiry.
+
+## Operator and activation flow
+
+1. A private CLI grants a role to an existing person ID.
+2. The operator signs in through the normal web OIDC flow. `/admin` calls `GET /v1/admin/access`.
+3. Review (`application_reviewer`) records an immutable decision bound to the configuration hash. Approval leaves the application inactive.
+4. An `application_operator` enqueues an activation job. The browser does not activate IAM.
+5. `apps/api/src/activation-worker.ts` rechecks authority, DNS, and IAM readback, then commits activation, job success, and audit together. Audit failure rolls back the database transaction. [Provisioning](../../apps/api/src/provision-app.ts) may already have created an IAM client. Inspect external state before retrying. Verify worker installation independently.
+6. Suspension changes registry state and deletes that app's receipts. It does not delete grants, local peer accounts, or IAM clients.
+
+The reference consumer's activation job succeeded once at attempt 1. A later signed-in callback returned 502. LEDGER in [docs/runbooks/release-checkpoint.md](../runbooks/release-checkpoint.md). Do not requeue that job to diagnose the 502.
+
+## Delivery flow
+
+1. Push to `main` runs CI (`.github/workflows/ci.yml`).
+2. Publish workflows produce digest-pinned images and a release identity on branch `delivery/published-evidence`. See [docs/runbooks/release-checkpoint.md](../runbooks/release-checkpoint.md).
+3. [Staging delivery](../../.github/workflows/promote-staging.yml) verifies the publisher independently of installation. The protected path requires an enrolled runner, policy and installation switch. Check [the runbook](../runbooks/staging-delivery-workflow.md) and the installed revision separately.
+4. Manual `qualify_private` runs independently of installation. Conflicting flags stop the candidate. [The helper](../../infra/operations/promote_staging.py) checks a protected origin, installed baseline and Git history, reads a single service and rechecks the record. The [runbook](../runbooks/staging-delivery-workflow.md#interpret-a-private-qualification) explains `same_release` and `newer_publisher`. No dispatch follows from the presence of the job.
+
+`guard_git` allows an automatic install, after a qualified baseline, only when the diff from `qualifiedSource` stays inside `CURRENT-WORK.md`, `docs/`, `apps/web/test/`, selected files under `apps/web/public/`, and `.css` files under `apps/web/app/` and `apps/web/components/`. Any other path raises `changed_scope_needs_qualification`. The module docstring names Dokploy `0.31.1` as the adapter it was written for. [LIVE-ENVIRONMENT-FACTS.md](../../LIVE-ENVIRONMENT-FACTS.md) reported Dokploy `0.30.7` in September 2026. Which version is installed now is UNKNOWN.
+
+## Component boundaries that are easy to break
+
+- Do not resolve identity by email.
+- Do not put organization, role, or admission claims into `/v1/me` or into OIDC tokens. The contract says `/v1/me` stays `accesslobby.identity.v0.1`.
+- Do not let `accesslobby-web` require an ordinary application grant before its own account screens. The special case is in `main.ts` and is commented. Other clients still need entry before a receipt.
+- Do not store access tokens in browser-readable storage.
+- Do not treat a launch URL as authorization.
+- Do not treat a recorded session row as a physical device.
+- Do not cache private HTML or API responses in the service worker.
+- Do not point the identity app at the Keycloak database, or a peer at the identity database.

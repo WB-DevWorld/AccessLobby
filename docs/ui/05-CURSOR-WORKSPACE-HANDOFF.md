@@ -10,9 +10,9 @@ Cursor is the interactive frontend implementation and refinement workspace after
 
 Cursor is not a separate source of truth and must not create a second AccessLobby frontend codebase. It works from the canonical `WB-DevWorld/AccessLobby` repository in an isolated Git worktree and sends all durable changes through normal branches, pull requests, CI, staging, and review.
 
-## Recommended local workspace
+## Historical workspace example
 
-From a machine with Git and Cursor installed:
+The original branch below is retained for provenance. For new work, create an isolated branch from the current verified base using [SESSION START](../handoff/README.md#session-start).
 
 ```bash
 git clone https://github.com/WB-DevWorld/AccessLobby.git
@@ -28,7 +28,7 @@ Do not make Cursor work directly on `main`.
 
 ## Read before editing
 
-Cursor must read, in this order:
+First complete [AGENTS.md](../../AGENTS.md) and [SESSION START](../handoff/README.md#session-start), including all three shared memory files. The following historical list covers the UI context. Follow [SESSION END](../handoff/README.md#session-end) before handoff.
 
 1. `AGENTS.md`
 2. `PROJECT-CONSTITUTION.md`
@@ -127,12 +127,12 @@ Verify:
 
 ## Commit and PR discipline
 
-Use small coherent commits. A typical Cursor refinement PR should contain only presentation, responsive, accessibility, and directly related test changes. It must reference issue #27 or the current bounded acceptance issue, state which routes and viewports were checked, and attach screenshot/browser evidence.
+Use small coherent commits. Alongside mandatory project memory updates, limit a typical refinement PR to presentation, responsive, accessibility and related test changes. It must reference issue #27 or the current bounded acceptance issue, state which routes and viewports were checked, and attach screenshot/browser evidence.
 
 ## Suggested Cursor agent prompt
 
 ```text
-Read AGENTS.md, PROJECT-CONSTITUTION.md, SOURCE-OF-TRUTH.md, OWNERSHIP.md, CURRENT-WORK.md, .cursor/rules/identity.mdc, .cursor/rules/frontend.mdc, all docs/ui files, issue #27, and the current bounded UI pull request before editing.
+Follow AGENTS.md and its shared memory read and update requirements first. Read PROJECT-CONSTITUTION.md, SOURCE-OF-TRUTH.md, OWNERSHIP.md, CURRENT-WORK.md, .cursor/rules/identity.mdc, .cursor/rules/frontend.mdc, all docs/ui files, issue #27, and the current bounded UI pull request before editing.
 
 Refine the existing AccessLobby Identity Wave 1 frontend; do not recreate it. Focus on high-fidelity desktop/mobile visual quality, responsive behavior, accessibility, and browser verification for /, /account, /identity, and /recovery. Preserve all existing OIDC routes, server-only session/token handling, the current /v1/me contract, durable person identity, and peer-local authorization boundaries. Never replace unavailable data with generated success data or values copied from UI images. Do not edit auth, backend, migrations, realm configuration, root CI, deployment workflows, or shared dependencies without explicit review.
 

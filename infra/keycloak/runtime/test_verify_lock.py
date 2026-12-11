@@ -22,6 +22,17 @@ class RuntimeLockTests(unittest.TestCase):
         _, lock = verify_local(self.directory)
         self.assertEqual(len(lock["packages"]), 117)
 
+    def test_matching_security_pair_and_signed_repository_scope(self):
+        _, lock = verify_local(self.directory)
+        versions = {p["name"]: p["version"] for p in lock["packages"]}
+        self.assertEqual((versions["libc6"], versions["libc-bin"]), ("2.39-0ubuntu8.13",) * 2)
+        runtime = self.directory / "runtime-inputs.json"
+        data = json.loads(runtime.read_bytes())
+        data["operatingSystem"]["repositories"].pop()
+        runtime.write_text(json.dumps(data))
+        with self.assertRaisesRegex(LockRefused, "repository_evidence_mismatch"):
+            verify_local(self.directory)
+
     def test_package_metadata_change_cannot_reuse_previous_lock_hash(self):
         file = self.directory / "packages.lock.json"
         file.write_text(file.read_text().replace('"amd64"', '"arm64"', 1))

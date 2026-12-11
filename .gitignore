@@ -10,3 +10,6 @@ infra/keycloak/generated/
 *.sql.gz
 __pycache__/
 artifacts/
+
+# Private workstation archives must stay out of Git.
+local-archive/

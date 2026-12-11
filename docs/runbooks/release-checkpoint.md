@@ -1,5 +1,7 @@
 # Release checkpoint and pause/resume
 
+Begin with [AGENTS.md](../../AGENTS.md) and the [shared project memory](../handoff/README.md). Record the result in the [living tracker](../handoff/IMPLEMENTATION_STATUS.md) at handover. Preserve the separate evidence records below.
+
 A checkpoint lets a second maintainer answer three questions from the repository and the protected operations record. What can the current cohort use? Which bytes are running? How do we recover and resume that exact scope?
 
 ## Find the audited release
