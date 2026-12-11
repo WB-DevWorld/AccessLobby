@@ -40,6 +40,8 @@ export function exactApplicationUrl(value: unknown, platform: ApplicationPlatfor
   return value;
 }
 
+interface OriginBinding { redirect_uri: string; origin_challenge: string; lifecycle_revision: string }
+
 interface RequestInput { clientId?: unknown; name?: unknown; redirectUri?: unknown; logoutUri?: unknown; backchannelLogoutUri?: unknown;
   visibility?: unknown; admission?: unknown; platform?: unknown }
 
@@ -178,21 +180,44 @@ export class ApplicationStore {
     });
   }
 
+  private async verifiableApplication(db: PoolClient, actor: string, appId: string, lock: 'none' | 'update') {
+    // Protected pre-012 upgrade fixtures still verify through this path, so read
+    // the lifecycle revision without requiring that later column to exist.
+    const result = await db.query<OriginBinding & { owner_person_id: string; status: string }>(
+      `SELECT owner_person_id, status, redirect_uri, origin_challenge,
+          COALESCE(to_jsonb(applications)->>'lifecycle_revision', '') AS lifecycle_revision
+        FROM applications WHERE id = $1${lock === 'update' ? ' FOR UPDATE' : ''}`, [appId]);
+    const app = result.rows[0];
+    if (!app || app.owner_person_id !== actor) return fail(404, 'application_not_found');
+    if (app.status !== 'requested') return fail(409, 'application_verification_unavailable');
+    return app;
+  }
+
+  /** The DNS answer is controlled by the application's domain and may take the
+   * full lookup limit. Never hold a pooled connection, transaction or row lock
+   * across it: read the binding, release, look up, then re-lock and require the
+   * same owner, request state, route, challenge and lifecycle revision together
+   * with current owner authentication before recording proof. */
   async verifyOrigin(actor: string, appId: string, auth?: AuthenticatedSubject) {
     if (!validId(appId)) return fail(400, 'invalid_id');
-    return this.transaction(auth, async db => {
-      const result = await db.query<{ owner_person_id: string; status: string; redirect_uri: string; origin_challenge: string }>(
-        'SELECT owner_person_id, status, redirect_uri, origin_challenge FROM applications WHERE id = $1 FOR UPDATE', [appId]);
-      const app = result.rows[0];
-      if (!app || app.owner_person_id !== actor) return fail(404, 'application_not_found');
-      if (app.status !== 'requested') return fail(409, 'application_verification_unavailable');
+    const bound = await this.transaction(auth, async db => {
+      const app = await this.verifiableApplication(db, actor, appId, 'none');
       await this.ownerAuthentication(db, actor, auth);
-      const host = proofHost(app.redirect_uri);
       if (!verifiableOrigin(app.redirect_uri)) return fail(409, 'public_domain_required');
-      let found: boolean;
-      try { found = await originProofPresent(host, app.origin_challenge, this.lookupTxt); }
-      catch { return fail(503, 'origin_verification_unavailable'); }
-      if (!found) return fail(409, 'origin_proof_missing');
+      return { redirect_uri: app.redirect_uri, origin_challenge: app.origin_challenge, lifecycle_revision: app.lifecycle_revision };
+    });
+    const host = proofHost(bound.redirect_uri);
+    let found: boolean;
+    try { found = await originProofPresent(host, bound.origin_challenge, this.lookupTxt); }
+    catch { return fail(503, 'origin_verification_unavailable'); }
+    if (!found) return fail(409, 'origin_proof_missing');
+    return this.transaction(auth, async db => {
+      const app = await this.verifiableApplication(db, actor, appId, 'update');
+      // An edit, cancellation/resubmission or challenge rotation during the
+      // lookup makes the observed answer evidence for a different request.
+      if (app.redirect_uri !== bound.redirect_uri || app.origin_challenge !== bound.origin_challenge ||
+          app.lifecycle_revision !== bound.lifecycle_revision) return fail(409, 'application_verification_unavailable');
+      await this.ownerAuthentication(db, actor, auth);
       await db.query('UPDATE applications SET origin_verified_at = now(), origin_verified_host = $2 WHERE id = $1', [appId, host]);
       await this.event(db, appId, actor, 'application.origin_verified');
       await this.ownerAuthentication(db, actor, auth);
