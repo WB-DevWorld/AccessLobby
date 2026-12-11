@@ -152,7 +152,7 @@ def main(argv=None):
             found = sql(names['restore_identity'], 'SELECT count(*) FROM schema_migrations').decode().strip()
             links = sql(names['restore_identity'], 'SELECT count(*) FROM iam_subject_links').decode().strip()
             events = sql(names['restore_iam'], 'SELECT count(*) FROM event_entity').decode().strip()
-            if (found, links, events) != ('15', '1', '1'):
+            if (found, links, events) != (str(len(migrations)), '1', '1'):
                 raise OpsError('restored_database_inventory_mismatch')
             if monitor.postgres_metrics(config, 'identity', monitor.WORKER_SQL) != {'failed': 0, 'staleQueued': 0, 'expiredRunning': 0}:
                 raise OpsError('actual_queue_metrics_failed')
@@ -167,7 +167,7 @@ def main(argv=None):
         if calls.count('pg_dump') != 2 or calls.count('pg_restore') != 6 or len(recovery_reads) != 2:
             raise OpsError('actual_client_invocation_missing')
         outcome = {'contract': 'accesslobby.operations-ci.v1', 'status': 'pass', 'serverVersionNum': 170011,
-                          'actualCustomDumps': 2, 'decryptedAndRestored': 2, 'identityMigrationCount': 15,
+                          'actualCustomDumps': 2, 'decryptedAndRestored': 2, 'identityMigrationCount': len(migrations),
                           'authenticatedRecoveryExtractions': 2, 'readerDoesNotRestoreDatabases': True,
                           'identityLinkCount': 1, 'iamStorageFixtureEventCount': 1,
                           'genuineIamLoginPerformed': False, 'remoteService': 'isolated TLS SigV4 fixture'}
