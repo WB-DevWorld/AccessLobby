@@ -2,7 +2,7 @@
 
 **Start at [AGENTS.md](../../AGENTS.md).** This is file 1 of 3. Read [2 · Implementation status](IMPLEMENTATION_STATUS.md) and [3 · Decisions log](DECISIONS_LOG.md) next. All three are permanent, versioned files in [WB-DevWorld/AccessLobby](https://github.com/WB-DevWorld/AccessLobby). A new conversation starts here even if it has a previous handoff.
 
-**Overall status · 11 December 2026** — Controlled staging use was reported operational. Automated staging promotion and production remain **NO_GO**. The next engineering check is the current IAM image audit on the open qualification change. Start with [the exact next action](IMPLEMENTATION_STATUS.md#next-action) to verify whether that is still open. No handoff constitutes authorization to change infrastructure.
+**Overall status · 11 December 2026** — Controlled staging use was reported operational. Automated staging promotion and production remain **NO_GO**. The IAM image audit blocked [the memory PR](https://github.com/WB-DevWorld/AccessLobby/pull/140) and the qualification change. Until merged, load these files from `docs/shared-project-memory` and compare them with the current base. Start with [the exact next action](IMPLEMENTATION_STATUS.md#next-action) to verify whether that is still open. No handoff constitutes authorization to change infrastructure.
 
 ## MANDATORY INSTRUCTIONS FOR THE NEXT AI AGENT
 

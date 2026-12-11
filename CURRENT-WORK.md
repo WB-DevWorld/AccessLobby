@@ -22,10 +22,30 @@ identified its package pins and distinguished the unverified protected state.
 That review prompted the explicit qualification branch name and the historical
 labels on the main-branch mission records.
 
-Check the current PR and required checks before assuming this change is on
-main. The release maintainer should next reconcile the current five-image audit
+A clean clone of [PR 140](https://github.com/WB-DevWorld/AccessLobby/pull/140)
+at `91ac199bb5ff9348482a6b0aea2c3a7d5972c4f8` reproduced the six checks.
+A disposable copy detected all 16 simulated missing files, broken pointers and
+removed instructions. The change resolved 229 local link occurrences including
+14 section references, and indexed all 21 existing ADRs. This exercise verified
+repository discovery. It did not exercise each desktop client's settings.
+
+[CI 48772876207](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48772876207)
+tested merge `f2109a7bd4b87d2f6ae4643e265ac7331f1f09da`. The five fast suites
+passed 246 + 76 + 39 + 245 + 83 tests. PostgreSQL inspection, IAM smoke, private
+console and the [theme check](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48772876170)
+passed. The [image audit](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48772876207/job/149941241568)
+failed at step 74 and blocked `verify`. Artifact `16518426743` matched the
+published ZIP digest. Its `report.json` SHA-256 was
+`83ab58159285faec512392365dce1d0f994a9e897f7888a65dbc33bd63c242e7`.
+It reports the same HIGH IAM finding on libc6 and libc-bin as PR 139.
+All 16 input hashes matched that earlier report, main `850c95a`, PR 139 head
+`135b692` and PR 140 head `91ac199`. The five locally built CI images do not
+establish installed exposure. No thresholds or package inputs were changed.
+
+The PR is open at this checkpoint. Check the latest head and required results
+before assuming a merge. The release maintainer should reconcile the image audit
 per [the first unresolved engineering task](docs/handoff/IMPLEMENTATION_STATUS.md#next-action).
-No application build, live client acceptance or deployment is claimed here.
+No live client acceptance or deployment is claimed here.
 
 ## Round23 — preserved-selection provider diagnostic correction; qualification pending
 
