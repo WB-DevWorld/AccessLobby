@@ -729,3 +729,9 @@ bytes; native identity/gzip/Brotli/truncation controls preserve valid Fetch
 behavior. Full web256 and API/web typechecks pass. Constructed-Response
 regressions are adapter defense, not a proved native transport bypass.
 No live change or production acceptance; final hosted qualification remains.
+
+## IAM runtime security refresh · 11 December 2026 UTC
+
+On main base `850c95a1921ee88c6fe3f2d987130033a4fb1626`, the [PR 139](https://github.com/WB-DevWorld/AccessLobby/pull/139), [PR 140](https://github.com/WB-DevWorld/AccessLobby/pull/140) and [PR 141](https://github.com/WB-DevWorld/AccessLobby/pull/141) audit reports shared 16 input hashes and an IAM finding for CVE-2026-136270. The new [lock](infra/keycloak/runtime/packages.lock.json) uses Canonical's 20261211T000000Z snapshot. Both glibc packages move to 2.39-0ubuntu8.13. Fourteen other previous versions were absent from the new signed indexes. The runtime still contains 117 packages. The [acquirer](infra/keycloak/source-build/acquire_packages.py) keeps the builder ICU input on its original snapshot.
+
+Local evidence at 14:04 UTC on 11 December includes verified pinned Ubuntu amd64 manifest and layer, exact keyring SHA-256, three valid InRelease signatures, signed compressed and plaintext indexes, and successful `verify_lock.py --recheck-vendor`. All 117 archive sizes, hashes, package names, versions and architectures matched. The runtime bundle totals 33,634,282 bytes. APT simulated installation against the pinned base status with 13 upgrades, 25 new packages and zero removals. The runtime suite passed 40 tests. Source-build discovery passed 75 tests and skipped the Docker Compose check because Docker was unavailable locally. No runtime installation or delivery switch change. Require fresh five-image CI audit, exact required checks and separate release qualification. See the PR for hosted results.
