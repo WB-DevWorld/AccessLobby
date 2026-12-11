@@ -8,7 +8,7 @@
       "role": "iam",
       "severity": "HIGH",
       "justification": "Observed by CI run 48857577738 (11 Dec 2026) in the official quay.io/keycloak/keycloak:26.8.2-4 base. Red Hat lists fixed release 2.34-290.el9_9.2, but no official Keycloak rebuild ships it yet; AccessLobby now uses the unmodified official image by owner decision. Short expiry: re-pin to the next official 26.8.2 rebuild and drop this entry.",
-      "reviewer": "owner approval pending",
+      "reviewer": "owner approved 2026-12-11",
       "recorded": "2026-12-11",
       "expires": "2026-12-25"
     },
@@ -19,7 +19,7 @@
       "role": "iam",
       "severity": "HIGH",
       "justification": "Observed by CI run 48857577738 (11 Dec 2026) in the official quay.io/keycloak/keycloak:26.8.2-4 base. Red Hat lists fixed release 2.34-290.el9_9.2, but no official Keycloak rebuild ships it yet; AccessLobby now uses the unmodified official image by owner decision. Short expiry: re-pin to the next official 26.8.2 rebuild and drop this entry.",
-      "reviewer": "owner approval pending",
+      "reviewer": "owner approved 2026-12-11",
       "recorded": "2026-12-11",
       "expires": "2026-12-25"
     },
@@ -30,7 +30,7 @@
       "role": "iam",
       "severity": "HIGH",
       "justification": "Observed by CI run 48857577738 (11 Dec 2026) in the official quay.io/keycloak/keycloak:26.8.2-4 base. Red Hat lists fixed release 2.34-290.el9_9.2, but no official Keycloak rebuild ships it yet; AccessLobby now uses the unmodified official image by owner decision. Short expiry: re-pin to the next official 26.8.2 rebuild and drop this entry.",
-      "reviewer": "owner approval pending",
+      "reviewer": "owner approved 2026-12-11",
       "recorded": "2026-12-11",
       "expires": "2026-12-25"
     },
@@ -41,7 +41,7 @@
       "role": "iam",
       "severity": "HIGH",
       "justification": "Observed by CI run 48857577738 (11 Dec 2026) in the official quay.io/keycloak/keycloak:26.8.2-4 base. The scanner reports no fixed Red Hat OpenJDK 21 package at audit time. The JVM is supplied by the official image; re-check for a fixed rebuild before expiry.",
-      "reviewer": "owner approval pending",
+      "reviewer": "owner approved 2026-12-11",
       "recorded": "2026-12-11",
       "expires": "2027-01-10"
     },
@@ -51,8 +51,8 @@
       "installedVersion": "33.6.0-jre",
       "role": "iam",
       "severity": "HIGH",
-      "justification": "Observed by CI run 48857577738 (11 Dec 2026) in the official quay.io/keycloak/keycloak:26.8.2-4 base. Upstream Keycloak 26.8.2 bundles Guava 33.6.0; the fix (33.7.2) needs a source rebuild, which the owner chose not to maintain (the retained owned build has it). Reachability in AccessLobby's OIDC-only use is not yet assessed; review before approval and before expiry.",
-      "reviewer": "owner approval pending",
+      "justification": "Observed by CI run 48857577738 (11 Dec 2026) in the official quay.io/keycloak/keycloak:26.8.2-4 base. Upstream Keycloak 26.8.2 bundles Guava 33.6.0; the fix (33.7.2) needs a source rebuild, which the owner chose not to maintain. Reachability review 11 Dec 2026: the advisory is a denial of service when untrusted Java-serialized data is deserialized into Guava CompactHashMap/CompactHashSet/MapMakerInternalMap. AccessLobby runs a single Keycloak node behind the gateway, exposes no Java-serialization endpoint, and its cluster cache transport is not reachable from outside the private network, so the attacker precondition is not met in this deployment. Re-check if clustering or new public endpoints are added, and drop this entry when an official rebuild ships Guava 33.7.2 or later.",
+      "reviewer": "owner approved 2026-12-11",
       "recorded": "2026-12-11",
       "expires": "2027-01-10"
     }
