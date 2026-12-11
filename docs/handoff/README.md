@@ -2,7 +2,7 @@
 
 **Start at [AGENTS.md](../../AGENTS.md).** This is file 1 of 3. Read [2 · Implementation status](IMPLEMENTATION_STATUS.md) and [3 · Decisions log](DECISIONS_LOG.md) next. All three are permanent, versioned files in [WB-DevWorld/AccessLobby](https://github.com/WB-DevWorld/AccessLobby). A new conversation starts here even if it has a previous handoff.
 
-**Overall status · 11 December 2026** — Controlled staging use was reported operational. Automated staging promotion and production remain **NO_GO**. The IAM image audit blocked [the memory PR](https://github.com/WB-DevWorld/AccessLobby/pull/140) and the qualification change. Until merged, load these files from `docs/shared-project-memory` and compare them with the current base. Start with [the exact next action](IMPLEMENTATION_STATUS.md#next-action) to verify whether that is still open. No handoff constitutes authorization to change infrastructure.
+**Overall status · 11 December 2026** — Controlled staging use was reported operational at `850c95a`. Automated staging promotion and production remain **NO_GO**. Read [the current checkpoint](IMPLEMENTATION_STATUS.md#session-checkpoint) for review, runtime and deployment evidence. The [next action](IMPLEMENTATION_STATUS.md#next-action) distinguishes a pending PR from a change already present in your checkout. All agents use this one folder. A handoff confers no permission to operate infrastructure.
 
 ## MANDATORY INSTRUCTIONS FOR THE NEXT AI AGENT
 
@@ -56,6 +56,22 @@ A client starts OIDC Authorization Code with PKCE S256, state and nonce. After t
 | Data and IAM | [SQL](../../apps/api/migrations/), [migration runner](../../apps/api/src/migration-runner.ts), [Keycloak](../../infra/keycloak/), [gateway](../../infra/iam-gateway/), [private IAM](../../infra/private-iam/) | PostgreSQL 17 with separate IAM and identity databases and credentials. Keycloak supplies credentials, challenges and sessions. Preserve the public issuer and restricted gateway. Source pins can differ from the installed engine. |
 | Consumers | [reference service](../../examples/reference-consumer/README.md), [Enben Notes](../runbooks/enben-notes-staging.md), [WordPress](../../integrations/wordpress/README.md), [session API](../../apps/api/src/peer-sessions.ts) | Independent deployments, local mappings and logout semantics. The PHP connector has its own build and tests. Session checks cover participating clients only. |
 | Delivery | [CI](../../.github/workflows/ci.yml), [workflows](../../.github/workflows/), [operations](../../infra/operations/), [staging Compose](../../compose.dokploy.yaml), [production baseline](../../infra/compose.production.yaml) | GitHub Actions, digest-pinned GHCR artifacts, Dokploy and private operator checks. Published bytes, installed bytes and accepted journeys need distinct evidence. |
+
+## Supporting guides
+
+Read these as needed **after** the three mandatory files. Keep decisions in the log and live status in the tracker. When implementation changes affect one of these maps, correct the map in the same review.
+
+| Need | Reference |
+| --- | --- |
+| Purpose, scope, actors, stack versions and product boundaries | [Project overview](PROJECT_OVERVIEW.md) |
+| Repository paths, request flow, API, migrations and deployment boundaries | [Architecture](ARCHITECTURE.md) |
+| Local startup, build, tests, diagnostics and release procedures | [Development guide](DEVELOPMENT_GUIDE.md) |
+| GitHub issues, outstanding verification, earlier failures and review findings | [Issues and known limitations](ISSUES_AND_KNOWN_LIMITATIONS.md) |
+| Task dependencies, prior task IDs and proof required | [Next steps](NEXT_STEPS.md) |
+| Which files to inspect for a given task | [AI task guide](AI_HANDOFF_INSTRUCTIONS.md) |
+| Multiple local worktrees, generated files and private archives | [Workspace guide](../../WORKSPACE-GUIDE.md) |
+
+Use **VERIFIED** for a direct observation with its exact scope, **LEDGER** for dated evidence recorded elsewhere, **ATTRIBUTED** for an operator or agent report and **UNKNOWN** for missing proof. Never promote a report to direct observation by copying it. Keep the date and reference with the claim.
 
 ## Where to find authoritative detail
 

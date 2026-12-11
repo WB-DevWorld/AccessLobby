@@ -50,11 +50,14 @@ class PackageAcquisitionTests(unittest.TestCase):
         os.close(descriptor)
         return Path(name)
 
-    def test_all_original_locked_inputs_and_bytes_are_retained(self):
+    def test_runtime_refresh_preserves_separate_icu_input(self):
         pins = acquisition.locked_artifacts()
         self.assertEqual(len(pins), 118)
-        self.assertEqual(sum(p['bytes'] for p in pins if p['role'] == 'runtime'), 33643408)
+        self.assertEqual(sum(p['bytes'] for p in pins if p['role'] == 'runtime'), 33634282)
         self.assertEqual(pins[-1], acquisition.BUILDER_ICU)
+        self.assertTrue(pins[-1]["url"].startswith("https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/"))
+        self.assertTrue(all(p["url"].startswith("https://snapshot.ubuntu.com/ubuntu/20261211T000000Z/")
+                            for p in pins[:-1]))
         self.assertEqual(len({p['filename'] for p in pins}), 118)
 
     def test_exact_response_is_written_but_not_installed(self):

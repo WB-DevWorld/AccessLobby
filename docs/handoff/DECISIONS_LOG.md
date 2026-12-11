@@ -51,6 +51,33 @@ The following index was reconciled on 11 December 2026 against the repository at
 - **Consequences.** Every session has documentation work. Merge conflicts require evidence-based reconciliation. Structural tests cannot prove an agent read or understood the facts. Reviewers check accuracy and evidence. Historical prompts are subordinate to this protocol. No identity, runtime, delivery authorization or application behavior changes.
 - **Verification.** See [shared project memory evidence](../../CURRENT-WORK.md#shared-project-memory) and the [automated checks](../../infra/scripts/test_project_memory.py). Revisit if tools, repository structure or ownership change.
 
+## H-001
+
+**11 December 2026 · Cursor handoff · Historical branch decision**
+
+[PR 141 at bb3c3b9](https://github.com/WB-DevWorld/AccessLobby/blob/bb3c3b9e03bcda7961c86f5a7bf3a10992a988c4/docs/cursor-handoff/DECISIONS_LOG.md#h-001) published nine files under `docs/cursor-handoff/`. The author separated the directories while M-001 was pending, linked the root and workspace guidance, and left the structural test with its matching tool files in PR 140. A pointer alone would lose the long-form guides. Replacing M-001 would lose mandatory cross-tool discovery. The author requested a single reading order, preserved decisions and expanded link checks upon integration. H-001 reported file and public observations without a test suite run.
+
+## H-002
+
+**11 December 2026 · Reconciliation proposed by the reviewing agent · Pending repository review**
+
+- **Evidence.** Separate directories still left three shared files in conflict and two competing definitions of current state. See the [merge review](../../CURRENT-WORK.md#handoff-reconciliation).
+- **Choice.** Retain M-001 as the operating rule. Preserve H-001 here with its original reference. Integrate the six specialist guides into `docs/handoff/`. Fold corrections from the other three documents into the master, status and this history. Route the workspace guide through the same root and test guide discoverability.
+- **Alternatives.** Taking one side wholesale would lose the other side's evidence. Merging both trees with two live trackers would require repeating each update and leave precedence unclear. The published PR keeps the original historical proposal available.
+- **Effects.** If accepted, this supersedes H-001's separate folder and reading order only. The guides are maintained references. Refresh them with relevant changes and keep local inventories private. No application change, merge or release authority follows. Revisit if the file layout or tool discovery changes. Verify against [the shared tests](../../infra/scripts/test_project_memory.py) and an independent checkout before integration.
+
+## H-003
+
+**11 December 2026 · Owner-approved integration of H-002**
+
+The owner authorized the reconciliation and reviewed merge sequence. Preserve M-001's mandatory reading order and the technical material from H-001. Use [PR 140](https://github.com/WB-DevWorld/AccessLobby/pull/140) for one set of instructions and six supporting guides. Supersede [PR 141](https://github.com/WB-DevWorld/AccessLobby/pull/141) after confirming acceptance on main. Including the second tracker would require two updates per session and permit conflicting priorities. Retain the original PR as history. The repository determines publication status.
+
+## R-001
+
+**11 December 2026 · Runtime maintenance · [PR 142](https://github.com/WB-DevWorld/AccessLobby/pull/142)**
+
+The same CI finding affected independently scoped PRs. Changing scanner policy or patching an inventory alone would lose the signed relationship between source and installed artifacts. Keep the owned IAM package refresh separate from documentation and deployment logic. Require the exact pinned base keyring and signed indexes, all archive hashes and sizes, a consistent local inventory and a new five-image audit. Keep the builder ICU input independently pinned. Refresh again if evidence, package availability or relevant findings change. A clean build cannot authorize a live IAM replacement.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

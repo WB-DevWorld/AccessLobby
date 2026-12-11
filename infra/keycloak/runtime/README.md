@@ -10,11 +10,14 @@ amd64 base. Existing UID 1000, GID 0, data path, bash, IAM scripts and container
 entrypoint remain. HOME points to /opt/keycloak for the private CLI. C.UTF-8
 supplies UTF-8 without a generated locale package.
 
-Canonical snapshot 20261128T000000Z supplies all 117 final packages, including
+Canonical snapshot 20261211T000000Z supplies all 117 final packages, including
 current versions of the original 92 base packages. Each .deb checksum and size is
 bound to GPG-verified Canonical metadata. The package stage copies the complete
 verified117-file runtime bundle from the separately emitted public build context.
-Before APT, the runtime fence requires117 unique safe checksum basenames,
+The 11 December security refresh moves both glibc packages to 2.39-0ubuntu8.13.
+The builder ICU archive retains its independent 28 November snapshot and checksum.
+The earlier public input cache is ineligible for this changed runtime lock.
+Before APT, the runtime fence requires 117 unique safe checksum basenames,
 exact regular-file directory counts and matching hashes. A duplicate checksum
 row cannot stand in for an unchecked package; refusal output omits file content
 and untrusted paths. The OS stage installs local

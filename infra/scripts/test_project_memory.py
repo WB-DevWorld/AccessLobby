@@ -51,8 +51,23 @@ class ProjectMemoryTests(unittest.TestCase):
         for path in MEMORY[1:]:
             self.assertIn(path, master_links)
 
+    def test_supplementary_guides_share_one_index(self):
+        master_links = set(local_links(MEMORY[0]))
+        for name in ("PROJECT_OVERVIEW", "ARCHITECTURE", "DEVELOPMENT_GUIDE",
+                     "ISSUES_AND_KNOWN_LIMITATIONS", "NEXT_STEPS", "AI_HANDOFF_INSTRUCTIONS"):
+            path = HANDOFF / (name + ".md")
+            with self.subTest(guide=name):
+                self.assertIn(path, master_links)
+                self.assertIn(MEMORY[0], set(local_links(path)))
+        workspace = ROOT / "WORKSPACE-GUIDE.md"
+        self.assertIn(workspace, master_links)
+        self.assertIn(AGENTS, set(local_links(workspace)))
+        for path in MEMORY:
+            self.assertFalse((ROOT / "docs/cursor-handoff" / path.name).exists(),
+                             "Reconcile duplicate handoff files with the shared memory")
+
     def test_local_links(self):
-        for path in [AGENTS, *MEMORY]:
+        for path in [AGENTS, ROOT / "WORKSPACE-GUIDE.md", *sorted(HANDOFF.glob("*.md"))]:
             with self.subTest(source=path):
                 self.assertTrue(path.is_file())
                 for target in sorted(set(local_links(path))):
