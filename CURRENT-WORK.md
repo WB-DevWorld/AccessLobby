@@ -1,3 +1,14 @@
+# Verified main and recovery evidence
+
+**11 December 2026 UTC · Relates to [issue 7](https://github.com/WB-DevWorld/AccessLobby/issues/7) and [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10)**
+
+[PR 139](https://github.com/WB-DevWorld/AccessLobby/pull/139) merged at [`6511f94`](https://github.com/WB-DevWorld/AccessLobby/commit/6511f941c327818fcc50da2da1272f06d92258ea) after [CI](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48816734980) and theme passed. Head `fc2acc81440154b27bffb6800295f3cbb3e1c88a` and tested merge `aedf8284814a7559fa71576d9376a24c70a98561` matched the retrieved main tree `e99b35c8b6d537e773ce3d9914eb7d1e3f384128`. All four reviewed changes are in the [merge record](docs/handoff/IMPLEMENTATION_STATUS.md#verified-merge-record). The separate Cursor proposal is closed. The operator's uncommitted local files were outside this checkout.
+
+- On the tested merge, 247 scripts tests and 277 operations tests passed locally. Actionlint 1.7.12 passed. The main readback passed all seven memory tests. Checked 405 relative links including 63 section references against the diff from `850c95a`. No source changes under `apps/`, `packages/`, `examples/` or `integrations/`.
+- Verified the downloaded archive digests. Audit artifact `16544155455`, report SHA-256 `543825b50ab89ddef01b29af9aaf62b672f2ab7467b0f8dfc74523058446ce7b`, matched all 16 inputs. API, web, IAM, IAM gateway and reference consumer each had zero high or critical findings with complete coverage.
+- Recovery artifact `16540493789`, report SHA-256 `22c6b89221f0c3dda91f6c077a5d72a3b70fcf20a875780ddca30b9083d54e67`, identified the tested merge. The [recovery evidence](docs/handoff/IMPLEMENTATION_STATUS.md#recovery-evidence) separates the disposable result from live acceptance. No new deployment, private dispatch, account or credential operation was performed.
+- Keep both issues open. Reconcile the protected operator return with [the canonical clock](docs/handoff/IMPLEMENTATION_STATUS.md#mission-accounting-and-discrepancies). Verify the isolated issuer, corresponding backup pair and rollback. The [next action](docs/handoff/IMPLEMENTATION_STATUS.md#next-action) identifies the exact owners and evidence. No current remaining time or release approval is inferred.
+
 # Private staging qualification review
 
 **11 December 2026 UTC · PR 139 · Relates to [issue 7](https://github.com/WB-DevWorld/AccessLobby/issues/7)**
