@@ -34,12 +34,12 @@ API_PREFIX = "/repos/" + REPOSITORY + "/actions/"
 REPOSITORIES = {role: "ghcr.io/wb-devworld/accesslobby-" + role for role in scanner.ROLES}
 OUTPUT_ENV = {"api": "PUBLISHED_API_DIGEST", "web": "PUBLISHED_WEB_DIGEST",
               "iam-gateway": "PUBLISHED_IAM_GATEWAY_DIGEST", "reference-consumer": "PUBLISHED_CONSUMER_DIGEST"}
-SCANNER_HELPER_SHA256 = "43af055d0ed37fef932326aaada47f6243b2ee6384d349e4ed98f2a2a7fde0d3"
+SCANNER_HELPER_SHA256 = "8914e4bd6db1f581403207ad51c22c6316800c7f3f9047429ebb2a78019f66f0"
 MAX_ARCHIVE = 65_536
 MAX_MANIFEST = 8192
 MAX_REGISTRY_MANIFEST = 4 * 1024 * 1024
-# The same-source IAM publisher now performs a complete tests-enabled source build.
-# Wait only for its exact run; missing/failed provenance still refuses.
+# The same-source IAM publisher builds the official-image Dockerfile after the
+# theme workflow. Wait only for its exact run; missing/failed provenance still refuses.
 IAM_WAIT_SECONDS = 3600
 MAX_POLLS = 120
 POLL_SECONDS = 30
