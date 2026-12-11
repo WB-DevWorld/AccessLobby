@@ -1,6 +1,6 @@
 # ADR 022 — Sessions that follow the AccessLobby sign-in
 
-Status: **Proposed — awaiting owner approval.** Design record only, 11 December 2026, written against main `a610a43`. No code, migration, realm or live setting changes. Every number below marked *proposed* is an owner choice, not a decision. Builds on ADR 003, 005, 010, 017, 018 and 019. Relates to issues #11 and #25.
+Status: **Accepted in part — 11 December 2026.** The owner approved option B (decision 1) and the standard profile of 2 hours idle and 12 hours maximum (decision 2), and separately approved a stop-gap that raises the realm access-token lifespan from 5 to 15 minutes while B is built. Decisions 3–11 remain open; their defaults are recommendations, not agreements. Design record written against main `a610a43`; this record itself changes no code, migration, realm or live setting. Builds on ADR 003, 005, 010, 017, 018 and 019. Relates to issues #11 and #25.
 
 ## In plain English
 
@@ -171,14 +171,18 @@ Engineer-days, estimates only, excluding owner review time:
 
 Each item gives the recommendation, alternative and default.
 
-1. **Approve B.** *Rec*: B plus server-side refresh for API-calling backends. *Alt*: A. *Default*: no change until approved.
-2. **Standard profile.** *Rec*: 2 h idle, 12 h maximum. *Alt*: 1 h, 8 h. *Default*: rec.
+1. **Approve B.** *Rec*: B plus server-side refresh for API-calling backends. *Alt*: A. **Owner decision, 11 December 2026: "Yes, B."**
+2. **Standard profile.** *Rec*: 2 h idle, 12 h maximum. *Alt*: 1 h, 8 h. **Owner decision, 11 December 2026: "Yes" to 2 hours idle and 12 hours maximum.**
 3. **Remember me.** *Rec*: second phase, 30 days maximum, 7 days idle. *Alt*: 14 days idle. *Default*: off.
 4. **Privileged.** *Rec*: 15 min idle, 8 h maximum, step-up after an idle gap. *Alt*: 30 min idle. *Default*: rec.
 5. **Shared device.** *Rec*: per-client flag, maximum one shift (owner sets hours), short idle, no remember-me. *Alt*: add a local POS PIN. *Default*: none until a POS peer registers.
 6. **Portal tokens.** *Rec*: (a) confidential backend with refresh rotation. *Alt*: (b) or (c). *Default*: (a).
 7. **Refresh token store.** *Rec*: dedicated table, encrypted under a web-only key. *Alt*: web-owned Redis or PostgreSQL. *Default*: rec.
 8. **Reopening after idle.** *Rec*: require re-authentication (newer `auth_time`). *Alt*: allow quiet sign-in while Keycloak's session lives. *Default*: rec.
-9. **Keycloak alignment.** *Rec*: SSO Idle/Max equal to the standard profile, 300 s tokens, rotation on before the first refresh. *Alt*: keep current values and accept earlier issuer expiry. *Default*: rec, as a protected change.
+9. **Keycloak alignment.** *Rec*: SSO Idle/Max equal to the standard profile, short access tokens (300 s, or the 900 s stop-gap value the owner approved on 11 December 2026 until B ships — the post-B value stays open), rotation on before the first refresh. *Alt*: keep current values and accept earlier issuer expiry. *Default*: rec, as a protected change.
 10. **WordPress interim.** *Rec*: a 60-minute token override for the WordPress client only until alpha.5, if the owner accepts its longer bearer window. *Alt*: none. *Default*: none.
 11. **Matlao and similar peers.** *Rec*: v0.2 if identity-only; server-side refresh after decision 9 if calling AccessLobby APIs. *Alt*: A for that peer only (up to 1 h). *Default*: rec.
+
+### Stop-gap approved with this record
+
+On 11 December 2026 the owner approved raising the realm access-token lifespan from 300 to 900 seconds for all clients while B is built ("Yes" to the 15-minute stop-gap). It is delivered separately so it can ship before B. It lengthens bearer validity; the API still checks session markers, person cutoff and suspension on every call. Decision 10 (a WordPress-only 60-minute override) is not needed while the stop-gap is in place unless the owner asks for it.
