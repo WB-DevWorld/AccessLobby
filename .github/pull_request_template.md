@@ -20,3 +20,12 @@ Exact SHA, typecheck/tests/build, negative auth checks and staging smoke where a
 ## Usable increment and resumption
 
 Which person or operator can use this change, and what task can they finish? Record which environments have accepted the task, the previous compatible version, and where the next maintainer can find the recovery steps and remaining work.
+
+## Shared project memory
+
+- [ ] Read `AGENTS.md` and the three files under `docs/handoff/`. Compared the current base, implementation and outstanding work.
+- [ ] Updated `IMPLEMENTATION_STATUS.md` and `CURRENT-WORK.md` with scoped evidence, checks, remaining gates and the next action.
+- [ ] Appended significant decisions to `DECISIONS_LOG.md` and updated `docs/handoff/README.md` where applicable. Explain any unchanged areas.
+- [ ] Reconciled concurrent edits and checked links. A new agent can start from the repository alone.
+
+Memory changes, decision references, verification and first unresolved step

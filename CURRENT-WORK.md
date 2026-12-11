@@ -1,3 +1,32 @@
+# Shared project memory
+
+**11 December 2026 · docs/shared-project-memory** — Base
+`850c95a1921ee88c6fe3f2d987130033a4fb1626` matches main at review.
+[AGENTS.md](AGENTS.md) now directs all agents through [the master](docs/handoff/README.md),
+[implementation status](docs/handoff/IMPLEMENTATION_STATUS.md) and
+[the decisions log](docs/handoff/DECISIONS_LOG.md). See decision M-001.
+The work record below retains earlier observations in their original order.
+
+The existing automatic Cursor rule and the Claude, Copilot and Gemini pointers
+share the root instructions. The scoped frontend rule follows the current UI
+pack and issue 27. The PR template requests evidence and remaining work.
+The structural test joins the existing fast-checks discovery without a workflow change.
+Application functionality, deployment controls, live systems and mission records are unchanged.
+
+Local verification on 11 December 2026 used Python 3.12.16. The existing
+`python3 -B -m unittest discover -s infra/scripts -p 'test_*.py'` suite passed
+246 tests including all six memory checks. The same discovery in
+`infra/operations` passed 245. The new links and section references resolve
+locally. A fresh agent without chat history found the failed PR 139 IAM audit,
+identified its package pins and distinguished the unverified protected state.
+That review prompted the explicit qualification branch name and the historical
+labels on the main-branch mission records.
+
+Check the current PR and required checks before assuming this change is on
+main. The release maintainer should next reconcile the current five-image audit
+per [the first unresolved engineering task](docs/handoff/IMPLEMENTATION_STATUS.md#next-action).
+No application build, live client acceptance or deployment is claimed here.
+
 ## Round23 — preserved-selection provider diagnostic correction; qualification pending
 
 The original inspector permits an approved selection without `version_id` and

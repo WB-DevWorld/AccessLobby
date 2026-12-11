@@ -1,5 +1,7 @@
 # Source of truth
 
+Use [AGENTS.md](AGENTS.md) and [project memory](docs/handoff/README.md) to resume work. This file records authority and dated owner decisions. Check the [living tracker](docs/handoff/IMPLEMENTATION_STATUS.md) for later implementation and release evidence.
+
 Current owner instructions govern intent. Sanitized decisions here reflect focused acceptance of the 2026-09-23 AccessLobby Source Pack (DEC-001 through DEC-011, conflict/traceability registers), its attached August 7 and August 30 evidence, the transfer-kit D-008/D-009, and native AccessLobby 1/2 verification on 2026-09-24. The raw pack and documents are private working evidence and are deliberately absent from Git.
 
 The September 29 [current-state audit](docs/ACCESSLOBBY-CURRENT-STATE-AUDIT.md) and [MVP reconciliation](docs/ACCESSLOBBY-MVP-RECONCILIATION.md) incorporate later controlled-pilot/generic-consumer corrections, the account and first-party onboarding implementation, exact-revision operator evidence and native-document checks. They preserve historical expectations and unresolved ownership rather than silently redefining product intent.

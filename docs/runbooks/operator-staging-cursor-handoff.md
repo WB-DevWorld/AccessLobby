@@ -1,5 +1,7 @@
 # ACCESSLOBBY DEV — Deploy the accepted operator console on staging
 
+**Historical handoff.** Follow [AGENTS.md](../../AGENTS.md) and the [current memory protocol](../handoff/README.md) before using these notes. Verify the active task, permissions and current revision. Earlier instructions do not authorize a new rollout or repeating accepted work.
+
 **Latest disposition, 2026-11-28:** release713140ad is running and its visible owner console/read navigation is accepted in d8ebd66/65bedeb. The three real operator grants remain accepted. Do not repeat bootstrap, accepted deployment/read flows, mail or WordPress qualification. [Current evidence](../qa/operator-staging-2026-11-27/README.md) supersedes this original rollout procedure. Continue the three remaining live agendas in [Issue85](https://github.com/WB-DevWorld/AccessLobby/issues/85); the integrator handles the separate round-four source release. Preserve later real user activity, including unlinked customer50. The procedure below remains historical rollout/recovery reference only.
 
 
