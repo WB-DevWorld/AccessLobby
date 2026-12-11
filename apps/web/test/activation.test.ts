@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { AdminAccess } from '../lib/admin-model';
 import { activationContract, parseActivationJob, parseActivationJobs } from '../lib/activation-model';
 import { handleActivationAction } from '../lib/activation-action';
+const notSaved = (base: string, page: string) => `${base}/?${new URLSearchParams({ notice: 'action_not_saved', returnTo: page })}`;
 
 const origin='https://accesslobby.example.test';
 const id='11111111-1111-4111-8111-111111111111',appId='22222222-2222-4222-8222-222222222222';
@@ -36,7 +37,7 @@ test('activation actions reject cross-origin and non-operator authority before r
   assert.equal(writes,0);
   assert.equal((await handleActivationAction(request(),origin,{...deps,getAccess:async()=>({state:'forbidden'})})).status,403);
   const signedOut=await handleActivationAction(request(),origin,{...deps,getAccess:async()=>({state:'signed-out'})});
-  assert.equal(signedOut.headers.get('location'),origin+'/auth/login');
+  assert.equal(signedOut.headers.get('location'),notSaved(origin,'/admin/activations'));
 });
 
 test('activation forms reject duplicates, claimed credentials/roles/return paths and oversized bodies',async()=>{

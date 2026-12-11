@@ -14,7 +14,7 @@ export default async function ApplicationLaunch({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string }>;
 }) {
   const context = await getAdminContext();
-  if (context.state !== 'ready') return <AdminAccessState context={context} />;
+  if (context.state !== 'ready') return <AdminAccessState returnTo={`/admin/applications/${(await params).id}/launch`} context={context} />;
   const { id } = await params; if (!adminUuid(id)) notFound();
   const detail = await getAdminData(`/v1/admin/applications/${id}/launch`, parseApplicationLaunch);
   if (!detail || detail.application.id !== id.toLowerCase()) return <AdminFrame active="applications" title="App launch link" description="Manage the app’s entry link.">

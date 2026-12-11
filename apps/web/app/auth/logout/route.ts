@@ -1,3 +1,4 @@
+import { errors } from 'jose';
 import { NextRequest, NextResponse } from 'next/server';
 import { clearCookie, clientId, discover, flowCookie, origin, sessionCookie, unseal } from '@/lib/oidc';
 import { contextCookie } from '@/lib/contexts';
@@ -14,9 +15,19 @@ export async function POST(request: NextRequest) {
       const doc = await discover();
       const cookie = request.cookies.get(sessionCookie())?.value;
       if (cookie && process.env.API_INTERNAL_URL) {
-        const session = normalizeWebSession(await unseal(cookie));
-        if (!session) throw new Error('invalid_web_session');
-        await recordSharedSessionEnd(session.accessToken, process.env.API_INTERNAL_URL);
+        // An expired or undecryptable cookie carries no usable bearer, so it is
+        // treated like no local session: shared sign-out still reaches the
+        // issuer. This also keeps a retry after shared_logout_unavailable (which
+        // cleared the cookies) working. A readable but malformed envelope or a
+        // failed marker still reports that shared sign-out did not finish.
+        let payload: Awaited<ReturnType<typeof unseal>> | null;
+        try { payload = await unseal(cookie); }
+        catch (error) { if (!(error instanceof errors.JOSEError)) throw error; payload = null; }
+        if (payload) {
+          const session = normalizeWebSession(payload);
+          if (!session) throw new Error('invalid_web_session');
+          await recordSharedSessionEnd(session.accessToken, process.env.API_INTERNAL_URL);
+        }
       }
       destination = new URL(doc.end_session_endpoint);
       destination.searchParams.set('client_id', clientId());

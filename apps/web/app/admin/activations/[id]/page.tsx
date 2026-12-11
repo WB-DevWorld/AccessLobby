@@ -12,7 +12,7 @@ import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../../_c
 export const dynamic='force-dynamic';
 export const metadata={...adminMetadata,title:'Private activation · Operator console'};
 export default async function ActivationJob({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{notice?:string}>}){
-  const context=await getAdminContext();if(context.state!=='ready')return <AdminAccessState context={context}/>;
+  const context=await getAdminContext();if(context.state!=='ready')return <AdminAccessState returnTo={`/admin/activations/${(await params).id}`} context={context}/>;
   const {id}=await params;if(!adminUuid(id))notFound();
   const job=await getAdminData(`/v1/admin/activation-jobs/${id}`,parseActivationJob);
   if(!job)return <AdminFrame active="activations" title="Private activation" description="Inspect the current job."><AvailabilityPanel title="Activation job could not be loaded" description="Your access or this job may have changed." action={<RetryButton/>}/></AdminFrame>;

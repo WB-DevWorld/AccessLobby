@@ -54,3 +54,38 @@ export function sealedLoginReturn(value: unknown): string | null {
 export function operatorVerificationHref(value: unknown): string {
   return `/auth/login?${new URLSearchParams({ intent: 'operator', returnTo: operatorLoginReturn(value) ?? '/admin' })}`;
 }
+
+/** Ordinary sign-in that returns to any sealed continuation, or to the default account landing. */
+export function loginHref(value: unknown): string {
+  const returnTo = sealedLoginReturn(value);
+  return returnTo ? `/auth/login?${new URLSearchParams({ returnTo })}` : '/auth/login';
+}
+
+/** Names the continuation without displaying an identifier. */
+export function loginReturnDestination(value: unknown): string {
+  if (invitationLoginReturn(value)) return 'the invitation';
+  if (accountLoginReturn(value)) return accountLoginDestination(value);
+  if (operatorLoginReturn(value)) return 'the operator console';
+  return 'your account';
+}
+
+/** A form posted after its session ended is never replayed or carried through
+ * sign-in. The person is told that nothing was saved, then signs in and
+ * deliberately repeats it on the originating page. */
+export function actionNotSavedPath(page: unknown): string {
+  const returnTo = sealedLoginReturn(page);
+  return `/?${new URLSearchParams({ notice: 'action_not_saved', ...(returnTo ? { returnTo } : {}) })}`;
+}
+
+export function actionNotSavedRedirect(page: unknown, expectedOrigin: string): Response {
+  return new Response(null, { status: 303, headers: { location: new URL(actionNotSavedPath(page), expectedOrigin).href,
+    'cache-control': 'private, no-store, max-age=0', 'x-content-type-options': 'nosniff' } });
+}
+
+/** Sign-in from a console gate returns to that queryless page, which still checks operator access and step-up. */
+export function consoleLoginHref(returnTo: unknown, switchPerson = false): string {
+  const path = operatorLoginReturn(returnTo), query = new URLSearchParams();
+  if (switchPerson) query.set('intent', 'switch');
+  if (path) query.set('returnTo', path);
+  return `/auth/login${query.size ? '?' + query : ''}`;
+}

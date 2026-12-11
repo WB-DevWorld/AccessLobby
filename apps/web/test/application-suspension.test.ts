@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { handleApplicationSuspension } from '../lib/application-suspension-action';
 import { applicationSuspensionContract, parseApplicationSuspensionDetail } from '../lib/application-suspension-model';
 import { adminContract, type AdminAccess } from '../lib/admin-model';
+const notSaved = (base: string, page: string) => `${base}/?${new URLSearchParams({ notice: 'action_not_saved', returnTo: page })}`;
 
 const id = '18b72d01-8ac8-4afe-b75b-779c2ec09745', origin = 'https://accesslobby.example.test', clientId = 'suspension-fixture';
 const access: AdminAccess = { contract: adminContract, roles: ['application_operator'], capabilities: {
@@ -40,7 +41,7 @@ test('suspension action rejects cross-origin, absent and revoked capability befo
   assert.equal((await handleApplicationSuspension(request(), origin, id, { ...counted, getAccess: async () => ({ state: 'ready', access: readOnly }) })).status, 403);
   assert.equal((await handleApplicationSuspension(request(), origin, id, { ...counted, getAccess: async () => ({ state: 'forbidden' }) })).status, 403);
   assert.equal(writes, 0);
-  assert.equal((await handleApplicationSuspension(request(), origin, id, { ...counted, getAccess: async () => ({ state: 'signed-out' }) })).headers.get('location'), origin + '/auth/login');
+  assert.equal((await handleApplicationSuspension(request(), origin, id, { ...counted, getAccess: async () => ({ state: 'signed-out' }) })).headers.get('location'), notSaved(origin, `/admin/applications/${id}/suspension`));
 });
 
 test('native form rejects duplicates, extra authority/return fields, invalid versions and oversized bodies', async () => {
