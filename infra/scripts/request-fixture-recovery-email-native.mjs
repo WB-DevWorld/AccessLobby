@@ -11,7 +11,7 @@ import { dirname, resolve, join, isAbsolute } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHumanMailCapture } from './iam-human-mail-capture.mjs';
-import { parsePrivateJson } from './request-fixture-recovery-email.mjs';
+import { parsePrivateJson, expectedAccessTokenLifespan } from './request-fixture-recovery-email.mjs';
 import { prepareOwnedFullAdminFixture } from './private-native-admin.mjs';
 
 const args = parseArgs({ allowPositionals: false, strict: true, options: { profile: { type: 'string' }, output: { type: 'string' } } }).values;
@@ -146,7 +146,9 @@ try {
   mailbox = await createHumanMailCapture([recipient]);
   phase = 'owned_unverified_fixture_setup';
   await admin('realms', { method: 'POST', body: { realm: realmName, enabled: true, sslRequired: 'none', loginTheme: 'accesslobby',
-    registrationAllowed: false, resetPasswordAllowed: false, verifyEmail: false, duplicateEmailsAllowed: false, accessTokenLifespan: 300,
+    registrationAllowed: false, resetPasswordAllowed: false, verifyEmail: false, duplicateEmailsAllowed: false,
+    // Mirror the reconciled first-party realm the tool checks, not the engine default.
+    accessTokenLifespan: expectedAccessTokenLifespan(),
     adminEventsEnabled: true, adminEventsDetailsEnabled: false,
     smtpServer: { host: mailbox.host, port: String(mailbox.port), from: 'fixture@example.test', auth: 'false', ssl: 'false', starttls: 'false' },
     users: [{ username, enabled: true, email: recipient, emailVerified: false, firstName: 'Recovery', lastName: 'Fixture',
@@ -242,7 +244,7 @@ try {
   assert.equal(JSON.stringify(afterCredentials), JSON.stringify(beforeCredentials));
   const unchangedRealm = await admin('realms/' + realmName), unchangedUser = await admin('realms/' + realmName + '/users/' + targetId);
   assert.equal(unchangedRealm.resetPasswordAllowed, false); assert.equal(unchangedRealm.verifyEmail, false);
-  assert.equal(unchangedRealm.accessTokenLifespan, 300); assert.equal(unchangedUser.id, targetId); assert.equal(unchangedUser.emailVerified, true);
+  assert.equal(unchangedRealm.accessTokenLifespan, expectedAccessTokenLifespan()); assert.equal(unchangedUser.id, targetId); assert.equal(unchangedUser.emailVerified, true);
   report.checks.targetCredentialAndPolicyPreservedByRequest = true;
   phase = 'genuine_native_update_password_form'; const action = await contextPage();
   const aResponse = await action.goto(actionLink(recoveryMail.raw), { waitUntil: 'domcontentloaded' }); assert.equal(aResponse.status(), 200);

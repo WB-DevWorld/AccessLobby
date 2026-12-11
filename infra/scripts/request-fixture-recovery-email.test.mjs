@@ -6,7 +6,8 @@ import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
-import { main, parsePrivateJson, readProtectedJson, requestFixtureRecoveryEmail } from './request-fixture-recovery-email.mjs';
+import { main, parsePrivateJson, readProtectedJson, requestFixtureRecoveryEmail, DEFAULT_ACCESS_TOKEN_LIFESPAN,
+  expectedAccessTokenLifespan } from './request-fixture-recovery-email.mjs';
 
 const apiRoot = process.env.AL_RECOVERY_API_PACKAGE_ROOT ?? resolve(new URL('../../apps/api', import.meta.url).pathname);
 const require = createRequire(join(apiRoot, 'package.json'));
@@ -14,7 +15,13 @@ const { generateKeyPair, exportJWK, SignJWT } = await import(pathToFileURL(requi
 const keys = await generateKeyPair('RS256'); const publicKey = { ...await exportJWK(keys.publicKey), kid: 'owned-unit', alg: 'RS256', use: 'sig' };
 const base = 'http://127.0.0.1:18881', issuer = base + '/realms/accesslobby-first-party';
 const beforeCi = process.env.CI; process.env.CI = 'true';
-test.after(() => { if (beforeCi === undefined) delete process.env.CI; else process.env.CI = beforeCi; });
+const beforeLifespan = process.env.IAM_ACCESS_TOKEN_LIFESPAN; delete process.env.IAM_ACCESS_TOKEN_LIFESPAN;
+test.after(() => { if (beforeCi === undefined) delete process.env.CI; else process.env.CI = beforeCi;
+  if (beforeLifespan === undefined) delete process.env.IAM_ACCESS_TOKEN_LIFESPAN; else process.env.IAM_ACCESS_TOKEN_LIFESPAN = beforeLifespan; });
+async function withLifespan(value, run) {
+  process.env.IAM_ACCESS_TOKEN_LIFESPAN = value;
+  try { await run(); } finally { delete process.env.IAM_ACCESS_TOKEN_LIFESPAN; }
+}
 
 async function fixture({ tokenClaims, tokenIssuer, tokenKey = keys.privateKey, realmChanges, actionChanges, userChanges,
   clientChanges, serverVersion = '26.7.4', sendBehavior, preRequestRead, postRead, configChanges, sessionChanges,
@@ -35,7 +42,7 @@ async function fixture({ tokenClaims, tokenIssuer, tokenKey = keys.privateKey, r
   writeFileSync(sessionFile, JSON.stringify({ contract: 'accesslobby.private-iam-admin-session.v1', access_token: token, ...sessionChanges }), { mode: 0o600 });
   writeFileSync(configFile, JSON.stringify(config), { mode: 0o600 });
   const realm = { realm: 'accesslobby-first-party', enabled: true, verifyEmail: false, resetPasswordAllowed: false,
-    duplicateEmailsAllowed: false, accessTokenLifespan: 300, smtpServer: { host: '127.0.0.1', from: 'fixture@example.invalid' }, ...realmChanges };
+    duplicateEmailsAllowed: false, accessTokenLifespan: DEFAULT_ACCESS_TOKEN_LIFESPAN, smtpServer: { host: '127.0.0.1', from: 'fixture@example.invalid' }, ...realmChanges };
   const action = { alias: 'UPDATE_PASSWORD', enabled: true, defaultAction: false, ...actionChanges };
   const user = { id, username: 'al-qual-jane', email: 'private-fixture@example.invalid', emailVerified: true, enabled: true,
     firstName: 'Private', lastName: 'Fixture', requiredActions: [], ...userChanges };
@@ -166,6 +173,10 @@ for (const [name, options, error] of [
   ['global reset drift', { realmChanges: { resetPasswordAllowed: true } }, 'realm_policy_mismatch'],
   ['global verification drift', { realmChanges: { verifyEmail: true } }, 'realm_policy_mismatch'],
   ['token lifetime drift', { realmChanges: { accessTokenLifespan: 600 } }, 'realm_policy_mismatch'],
+  ['unreconciled 300-second realm', { realmChanges: { accessTokenLifespan: 300 } }, 'realm_policy_mismatch'],
+  ['one-hour token lifetime', { realmChanges: { accessTokenLifespan: 3600 } }, 'realm_policy_mismatch'],
+  ['string token lifetime', { realmChanges: { accessTokenLifespan: '900' } }, 'realm_policy_mismatch'],
+  ['absent token lifetime', { realmChanges: { accessTokenLifespan: undefined } }, 'realm_policy_mismatch'],
   ['disabled password action', { actionChanges: { enabled: false } }, 'password_action_mismatch'],
   ['global default password action', { actionChanges: { defaultAction: true } }, 'password_action_mismatch'],
   ['service-capable admin client', { clientChanges: { serviceAccountsEnabled: true } }, 'private_human_client_required'],
@@ -173,6 +184,34 @@ for (const [name, options, error] of [
   const r = await f.invoke(true); assert.equal(r.error, error); assert.equal(f.putCount(), 0); assert.equal(r.requestAttempted, false);
 }));
 
+test('the reconciled 15-minute realm is the default expectation and is reported', async () => {
+  assert.equal(DEFAULT_ACCESS_TOKEN_LIFESPAN, 900); assert.equal(expectedAccessTokenLifespan({}), 900);
+  assert.equal(expectedAccessTokenLifespan({ IAM_ACCESS_TOKEN_LIFESPAN: '' }), 900);
+  await using({}, async f => {
+    const r = await f.invoke(false); assert.equal(r.preflightPassed, true);
+    assert.equal(r.metadataFacts.expectedTokenLifetimeSeconds, 900); assert.equal(r.metadataFacts.tokenLifetimeMatchesExpected, true);
+  });
+});
+test('an operator override of the realm lifespan is matched exactly and still refuses drift', async () => {
+  await withLifespan('300', async () => {
+    await using({ realmChanges: { accessTokenLifespan: 300 } }, async f => {
+      const r = await f.invoke(false); assert.equal(r.preflightPassed, true); assert.equal(r.metadataFacts.expectedTokenLifetimeSeconds, 300);
+    });
+    await using({}, async f => {
+      const r = await f.invoke(true); assert.equal(r.error, 'realm_policy_mismatch'); assert.equal(f.putCount(), 0);
+      assert.equal(r.metadataFacts.tokenLifetimeMatchesExpected, false);
+    });
+  });
+});
+test('an invalid lifespan override refuses before any network request', async () => {
+  for (const value of ['59', '3601', '0', '-900', '0900', '900s', '9e2', ' 900', '900 ', '15m', '1.5', 'NaN']) {
+    assert.throws(() => expectedAccessTokenLifespan({ IAM_ACCESS_TOKEN_LIFESPAN: value }), /invalid_expected_token_lifespan/);
+    await withLifespan(value, () => using({}, async f => {
+      const r = await f.invoke(true); assert.equal(r.error, 'invalid_expected_token_lifespan'); assert.equal(f.calls.length, 0);
+    }));
+  }
+  for (const value of ['60', '900', '3600']) assert.equal(expectedAccessTokenLifespan({ IAM_ACCESS_TOKEN_LIFESPAN: value }), Number(value));
+});
 test('genuine signed peer bearer cannot substitute for the master human session', async () => using({ tokenIssuer: issuer, tokenClaims: { azp: 'ordinary-peer' } }, async f => {
   const r = await f.invoke(true); assert.equal(r.error, 'private_human_session_required'); assert.equal(f.putCount(), 0);
   assert.equal(f.calls.length, 1); assert.equal(f.calls[0].path, '/realms/master/protocol/openid-connect/certs');
