@@ -72,7 +72,7 @@ def main(argv=None):
         root = Path(__file__).resolve().parents[2]
         manifest_source = (root / 'apps/api/src/migration-files.ts').read_text()
         migrations = re.findall(r"'([0-9]{3}_[a-z0-9_]+\.sql)'", manifest_source)
-        if len(migrations) != 15 or any(name.startswith(('007_', '008_')) for name in migrations):
+        if len(migrations) != 16 or any(name.startswith(('007_', '008_')) for name in migrations):
             raise OpsError('unexpected_ci_migration_manifest')
         for name in migrations:
             sql(names['identity'], (root / 'apps/api/migrations' / name).read_text())
