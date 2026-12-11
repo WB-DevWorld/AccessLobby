@@ -133,7 +133,7 @@ test('reference genuine Code+PKCE callback validates ID-token audience and requi
       for (const change of [id => { id.aud = ['reference-protocol-fixture', 'untrusted-peer']; id.azp = 'reference-protocol-fixture'; },
         id => { id.azp = 'untrusted-peer'; }]) {
         f.set(change); const before = f.identityRequests;
-        const result = await f.callback(); assert.equal(result.status, 502); assert.equal(result.headers.get('set-cookie'), null);
+        const result = await f.callback(); assert.equal(result.status, 400); assert.equal(result.headers.get('set-cookie'), null);
         assert.equal(f.identityRequests, before);
       }
     });
@@ -141,7 +141,7 @@ test('reference genuine Code+PKCE callback validates ID-token audience and requi
       for (const change of [id => { delete id.iat; }, id => { id.sub = 23; }, id => { delete id.exp; },
         id => { id.exp = Math.floor(Date.now() / 1000) - 10; }, id => { id.nonce = 'another-flow'; }]) {
         f.set(change); const before = f.identityRequests;
-        const result = await f.callback(); assert.equal(result.status, 502); assert.equal(result.headers.get('set-cookie'), null);
+        const result = await f.callback(); assert.equal(result.status, 400); assert.equal(result.headers.get('set-cookie'), null);
         assert.equal(f.identityRequests, before);
       }
     });
@@ -182,7 +182,7 @@ test('reference explicit linking requires signed fresh authentication and the ca
         f.set(mutate);
         const flow = await f.beginLink(await f.legacyLogin());
         const result = await flow.complete();
-        assert.equal(result.status, 502);
+        assert.equal(result.status, 400);
         assert.equal(result.headers.get('set-cookie'), null);
       }
       f.set();
@@ -219,7 +219,7 @@ test('reference signed issue times reject unsupported future authority while ret
       (id, access) => { access.iat = 'future'; }]) {
       f.set(mutate); const before = f.identityRequests;
       const result = await f.callback();
-      assert.equal(result.status, 502);
+      assert.equal(result.status, 400);
       assert.equal(result.headers.get('set-cookie'), null);
       assert.equal(f.identityRequests, before);
     }

@@ -99,10 +99,12 @@ test('only absent optional receipt permits older API compatibility; malformed pr
 });
 
 test('receipt association requires the same signed SID in both ID and access tokens', async () => {
-  for (const accessSid of ['missing', 'different']) {
+  // A different SID fails local token validation (400); a missing SID with a
+  // receipt means the IAM client does not put sid in access tokens (setup, 500).
+  for (const [accessSid, status] of [['missing', 500], ['different', 400]]) {
     const f = await notesFixture({ receiptVariant: 'valid', accessSid });
     try {
-      const response = await f.callback('alice'); assert.equal(response.status, 502);
+      const response = await f.callback('alice'); assert.equal(response.status, status);
       assert.equal(response.headers.get('set-cookie'), null);
       assert.equal((await get(f, '/notes')).status, 401);
       f.assertPrivate(await response.text());
