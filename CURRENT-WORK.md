@@ -1,3 +1,21 @@
+# Claude review and owner-approved branches
+
+**11 December 2026 UTC · Base `a610a43` · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10), [issue 11](https://github.com/WB-DevWorld/AccessLobby/issues/11), [issue 12](https://github.com/WB-DevWorld/AccessLobby/issues/12), [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25).**
+
+A read-only review read every source file in `apps/`, `examples/`, `integrations/wordpress/`, `infra/keycloak`, `infra/iam-gateway`, `infra/private-iam`, `infra/operations`, the Compose files, workflows, ADRs, runbooks and handoff files in full, and sampled the JSON evidence under `docs/qa`. Two typechecks passed; no test suite was run during the review. No host, Dokploy, bucket or Keycloak console was accessed.
+
+Owner-approved work, each on its own branch, all hosted CI green at the recorded head, none merged or installed: [145](https://github.com/WB-DevWorld/AccessLobby/pull/145) ADR 022, [146](https://github.com/WB-DevWorld/AccessLobby/pull/146) public cleanup and runbook archive, [147](https://github.com/WB-DevWorld/AccessLobby/pull/147) failure-only socket budgets, [148](https://github.com/WB-DevWorld/AccessLobby/pull/148) reference consumer refusal handling, [149](https://github.com/WB-DevWorld/AccessLobby/pull/149) official Keycloak image and gateway block, [150](https://github.com/WB-DevWorld/AccessLobby/pull/150) 900-second access tokens. Local checks reported by the branch authors: infra/scripts 247–257 OK, infra/operations 277 OK, API tests 292/292 (Node 22, PostgreSQL 16), consumer tests 107/107 (Node 22). Image builds and scans ran only in hosted CI.
+
+Review findings not yet addressed by these branches (confirmed in source unless marked):
+
+- Sign-out page shows "Sign in to continue" after the web cookie expires, so shared sign-out is unreachable; `?notice=session_ended` is never rendered; action handlers redirect to login without `returnTo`, losing submitted forms.
+- WordPress connector: sessions follow the access token; enforced mode still accepts real passwords over XML-RPC; links cannot be revoked by the victim or an admin; the default-role check runs even with JIT off; no `delete_user` cleanup.
+- API: the DNS origin lookup runs inside a database transaction (pool of 10); operator, application and organization event tables are not append-only and the API connects as the database owner; client IDs can be reserved indefinitely; `suspend-app` CLI skips receipt deletion and audit; pending invitations outlive the inviter's authority; no HTTP-layer tests for `main.ts`.
+- Platform: API and web containers run as root; no CSP, frame-ancestors, HSTS or Referrer-Policy on web or API; realm has no password policy and admin events are off; `infra/compose.production.yaml` lacks the gateway and migration job; no disk, memory or monitor-heartbeat alerts; backup upload and delete share one credential.
+- Docs: five different "current runtime" statements; contract and plugin docs claimed one-hour sessions; `consumer-onboarding.md` misdescribes the realm template; README quick start fails without the IAM image; owner UI decisions (29 November priorities, Chameleon adoption on 30 November) are not in repository memory.
+
+Next action: the owner reviews and merges the six PRs; the operator then follows each PR's staging steps with backups. Then implement ADR 022 prerequisites and the sign-out/expiry fixes above.
+
 # Verified main and recovery evidence
 
 **11 December 2026 UTC · Relates to [issue 7](https://github.com/WB-DevWorld/AccessLobby/issues/7) and [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10)**
