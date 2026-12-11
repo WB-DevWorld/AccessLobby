@@ -490,6 +490,30 @@ jobs:
       - name: Audit immutable local images, coverage, DB freshness and actual runtimes
         timeout-minutes: 40
         run: python3 infra/scripts/container_image_audit.py
+      - name: Show sanitized HIGH/CRITICAL findings and applied exceptions
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path('artifacts/container-image-audit/report.json')
+          if not path.is_file():
+              raise SystemExit(0)
+          report = json.loads(path.read_text())
+          lines = ['| Role | Severity | ID | Package | Installed | Fixed | Exception |', '| --- | --- | --- | --- | --- | --- | --- |']
+          for image in report.get('images', []):
+              for result in image.get('results', []):
+                  for finding in result.get('vulnerabilities', []):
+                      if finding.get('severity') in ('HIGH', 'CRITICAL'):
+                          waived = finding.get('exception', {}).get('expires', '')
+                          lines.append('| ' + ' | '.join(str(x) for x in (image['role'], finding['severity'], finding['id'],
+                              finding['package'], finding['installedVersion'], finding.get('fixedVersion') or 'none',
+                              ('until ' + waived) if waived else 'none')) + ' |')
+          text = '\n'.join(['Image audit failures: ' + (', '.join(report.get('failures', [])) or 'none')] + lines)
+          print(text)
+          with open(__import__('os').environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write(text + '\n')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
