@@ -3,12 +3,15 @@ import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { openIsolatedDatabase } from './isolated-database.js';
 import { OrganizationError, OrganizationStore } from '../src/organizations.js';
+import { OperatorError } from '../src/operators.js';
 import { InvitationLinksStore } from '../src/invitation-links.js';
 import type { AuthenticatedSubject } from '../src/auth.js';
 import { ApplicationError, ApplicationStore } from '../src/applications.js';
 import type { Pool } from 'pg';
 
-const denied = (status: number, code: string) => (error: unknown) => error instanceof OrganizationError && error.status === status && error.code === code;
+// The link route reports its calling-client fence as OperatorError, like invitation-links.test.ts.
+const denied = (status: number, code: string) => (error: unknown) =>
+  (error instanceof OrganizationError || error instanceof OperatorError) && error.status === status && error.code === code;
 async function fixture() {
   const db = await openIsolatedDatabase(), people = Object.fromEntries(['owner', 'admin', 'member', 'outside', 'newcomer'].map(key => [key, randomUUID()]));
   await db.pool.query("INSERT INTO persons(id,status) SELECT unnest($1::uuid[]),'active'", [Object.values(people)]);
@@ -126,7 +129,7 @@ test('organization mutations cannot commit after the verified client becomes una
       const work = operation === 'create' ? f.store.create(person, 'Client-invalidation fixture', actor) :
         operation === 'invite' ? f.store.invite(person, f.organization.id, f.people.newcomer, 'member', actor) :
         operation === 'revoke' ? f.store.revoke(person, f.organization.id, invitation!.id, actor) :
-        operation === 'respond' ? f.store.respond(person, invitation!.id, true, actor) :
+        operation === 'respond' ? f.links.respond(person, actor, invitation!.id, { decision: 'accept' }) :
         operation === 'role' ? f.store.changeRole(person, f.organization.id, f.people.member!, 'administrator', actor) :
         f.store.leaveOrRemove(person, f.organization.id, f.people.member!, actor);
       pending = Promise.allSettled([work]);
