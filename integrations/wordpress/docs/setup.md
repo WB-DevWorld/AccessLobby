@@ -10,7 +10,7 @@ Keep scopes `openid profile email` for this first-party profile, `aud=accesslobb
 
 For continuing session checks and typed WordPress registration, apply API migrations005/006 and deploy the matching API before the plugin. Run the connection test, confirm opaque receipts are available and establish a fresh SSO session. Older sessions/API versions retain their earlier bounded behavior; they do not acquire retroactive revocation guarantees. See [logout](logout.md).
 
-Configure cache exclusions from security.md. Enable opt-in JIT only after selecting subscriber or customer and reviewing its actual capabilities. The plugin rejects a modified default role with capabilities beyond read/level_0. Existing users must link while locally signed in. Add `[accesslobby_login]`, `[accesslobby_login intent="join"]`, the AccessLobby login block or `[accesslobby_account]` through the editor for custom themes.
+Configure cache exclusions from security.md. Enable opt-in JIT only after selecting subscriber or customer and reviewing its actual capabilities. The plugin refuses to create JIT accounts while the selected role has capabilities beyond read/level_0 (and the two Wordfence self-service capabilities); other sign-in continues. Existing users must link while locally signed in. Add `[accesslobby_login]`, `[accesslobby_login intent="join"]`, the AccessLobby login block or `[accesslobby_account]` through the editor for custom themes.
 
 For subdirectories use the displayed URLs verbatim. `home` and `siteurl` can differ; do not strip `/gh/` or `/intl/`. Configure HTTPS correctly at the trusted proxy/WordPress layer. The connector does not trust arbitrary forwarded headers to manufacture HTTPS or an emergency IP.
 
@@ -18,4 +18,4 @@ Production must not define `ACCESSLOBBY_ALLOW_LOCAL_HTTP`. Its only exception is
 
 For dedicated theme or membership login pages, select the published pages under **Settings → AccessLobby → Frontend login pages**. Hybrid mode keeps their normal UI. AccessLobby only starts SSO on entry, even without JavaScript; a validated `redirect_to` returns to the original resource, otherwise the site home is used. Do not select ordinary browsing pages. A login action in a footer, shortcode or block does not by itself turn that public page into a mandatory login page. Read [frontend integration](frontend.md).
 
-Alpha.7 retains first-party support only. API migrations stop at006; the external preview from PR61 is a separate workstream and cannot be enabled here with an environment flag. Keep existing preview data when upgrading a development database; never delete users, orders or mappings to change release scope.
+This connector release retains first-party support only. API migrations stop at006; the external preview from PR61 is a separate workstream and cannot be enabled here with an environment flag. Keep existing preview data when upgrading a development database; never delete users, orders or mappings to change release scope.
