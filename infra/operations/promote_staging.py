@@ -355,35 +355,84 @@ def public_readback(source):
                       *args, "--output", directory + "/report.json"], timeout=180)
 
 
+def installed_baseline(state, policy):
+    """Read the installation record without creating a lock or changing the journal."""
+    journal = state / "promotion.json"
+    try:
+        journal.lstat()
+    except FileNotFoundError:
+        # A missing journal after an installation is ambiguous. Never fall back
+        # to the original bootstrap when historical installation records exist.
+        need(not any(p.match("installed-*.json") for p in state.iterdir()), "missing_promotion_journal")
+        record = policy.get("bootstrap")
+        basis = "bootstrap"
+    else:
+        record = read_json(journal)
+        basis = "journal"
+    need(isinstance(record, dict) and record.get("phase") == "installed",
+         "unfinished_promotion_requires_reconciliation")
+    pins = record.get("pins")
+    need(isinstance(pins, dict) and set(pins) == {"GIT_SHA", *KEYS.values()}
+         and isinstance(pins["GIT_SHA"], str) and SHA.fullmatch(pins["GIT_SHA"])
+         and isinstance(record.get("branch"), str) and record["branch"], "invalid_installed_baseline")
+    for role, name in KEYS.items():
+        reference(role, pins[name])
+    need(policy.get("preserve") == {k: pins[k] for k in ("IAM_IMAGE", "IAM_GATEWAY_IMAGE")},
+         "retained_component_changed")
+    if basis == "journal":
+        source = pins["GIT_SHA"]
+        need(record.get("source") == source and record["branch"] == TAG_PREFIX + source
+             and isinstance(record.get("tree"), str) and SHA.fullmatch(record["tree"])
+             and isinstance(record.get("deploymentId"), str)
+             and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", record["deploymentId"]), "invalid_installed_baseline")
+        need(read_json(state / ("installed-" + source + ".json")) == record, "installed_record_mismatch")
+    return basis, record
+
+
 def private_qualification(policy, images, source, call):
-    """Compare the enrolled service through one read-only compose lookup."""
+    """Check durable installed pins independently of the verified main publisher."""
+    need(isinstance(source, str) and SHA.fullmatch(source), "full_revision_required")
     need(isinstance(policy, dict) and policy.get("contract") == "accesslobby.staging-enrollment.v1"
          and policy.get("composeId") == QUALIFICATION_COMPOSE == os.environ["DOKPLOY_STAGING_COMPOSE_ID"]
          and policy.get("environmentId") == QUALIFICATION_ENVIRONMENT
-         and re.fullmatch(r"[0-9a-f]{64}", str(policy.get("configurationFingerprint", ""))),
+         and isinstance(policy.get("configurationFingerprint"), str)
+         and re.fullmatch(r"[0-9a-f]{64}", policy["configurationFingerprint"])
+         and isinstance(policy.get("stateDirectory"), str) and policy["stateDirectory"],
          "staging_enrollment_required")
-    def read(method, params, *, write=False):
-        need(write is False and method == "compose.one" and params == {"composeId": QUALIFICATION_COMPOSE},
-             "private_qualification_mutation_refused")
-        return call(method, params, write=False)
-    row = read("compose.one", {"composeId": QUALIFICATION_COMPOSE})
+    origin = os.environ.get("DOKPLOY_ORIGIN", "")
+    need(re.fullmatch(r"https://[A-Za-z0-9.-]+(?::[0-9]+)?", origin)
+         and origin == policy.get("origin"), "invalid_control_plane_origin")
+    state = secure_path(policy["stateDirectory"], directory=True)
+    basis, expected = installed_baseline(state, policy)
+    installed = expected["pins"]["GIT_SHA"]
+    if basis == "journal":
+        # The full checkout includes tags and remote branches. Require the same
+        # unambiguous lightweight tag as the installer before contacting Dokploy.
+        tag = "refs/tags/" + expected["branch"]
+        shadow = "refs/remotes/origin/" + expected["branch"]
+        refs = run_tool(["git", "for-each-ref", "--format=%(refname) %(objecttype) %(objectname)",
+                         tag, shadow], timeout=30)
+        need(refs.decode().splitlines() == [tag + " commit " + installed], "installed_tag_mismatch")
+        tree = run_tool(["git", "rev-parse", "--verify", installed + "^{tree}"], timeout=30)
+        need(tree.decode().strip() == expected["tree"], "installed_tree_mismatch")
+    if source == installed:
+        need(all(images[role]["reference"] == expected["pins"][KEYS[role]] for role in ("api", "web")),
+             "same_source_different_publication")
+    else:
+        # A later publisher is expected while installation is disabled. A
+        # divergent, older or unresolved commit is never evidence of normal lag.
+        try:
+            run_tool(["git", "merge-base", "--is-ancestor", installed, source], timeout=30)
+        except OpsError:
+            raise OpsError("installed_ancestry_unverified") from None
+    row = call("compose.one", {"composeId": QUALIFICATION_COMPOSE}, write=False)
     need(isinstance(row, dict), "staging_target_mismatch")
-    pins, fingerprint = target_snapshot(row, QUALIFICATION_ENVIRONMENT, QUALIFICATION_COMPOSE)
-    need(fingerprint == policy["configurationFingerprint"], "enrolled_configuration_changed")
-    need({key: pins[key] for key in ("IAM_IMAGE", "IAM_GATEWAY_IMAGE")} == policy["preserve"],
-         "retained_component_changed")
-    need(pins["GIT_SHA"] == source and pins["API_IMAGE"] == images["api"]["reference"]
-         and pins["WEB_IMAGE"] == images["web"]["reference"], "installed_source_mismatch")
-    field = branch_field(row)
-    bootstrap = policy.get("bootstrap")
-    need(isinstance(bootstrap, dict) and isinstance(row.get(field), str) and row[field] == bootstrap.get("branch"),
-         "enrolled_baseline_drift")
-    values, _ = dotenv(row.get("env"), {})
-    return {"composeId": QUALIFICATION_COMPOSE, "environmentId": QUALIFICATION_ENVIRONMENT,
-            "gitRef": row[field], "source": pins["GIT_SHA"], "apiImage": pins["API_IMAGE"],
-            "webImage": pins["WEB_IMAGE"], "iamImage": pins["IAM_IMAGE"], "gatewayImage": pins["IAM_GATEWAY_IMAGE"],
-            "policyFlags": {name: values[name] for name in POLICY_FLAGS},
-            "configurationFingerprint": fingerprint, "readOnly": True}
+    pins = check_target(row, policy, QUALIFICATION_COMPOSE)
+    need(pins == expected["pins"] and row[branch_field(row)] == expected["branch"], "enrolled_baseline_drift")
+    need(installed_baseline(state, policy) == (basis, expected), "concurrent_promotion")
+    # Only public Git identities and bounded comparison results leave the runner.
+    return {"installedSource": installed, "candidateSource": source, "baseline": basis,
+            "candidateRelation": "same_release" if source == installed else "newer_publisher", "readOnly": True}
 
 
 def qualify_private(args):
@@ -391,16 +440,15 @@ def qualify_private(args):
                "productionAuthorized": False, "deploymentAuthorized": False, "status": "failed"}
     try:
         need(os.environ.get("DOKPLOY_API_KEY"), "protected_credentials_required")
-        origin = os.environ["DOKPLOY_ORIGIN"]
-        need(re.fullmatch(r"https://[A-Za-z0-9.-]+(?::[0-9]+)?", origin), "invalid_control_plane_origin")
         need(os.environ.get("DOKPLOY_STAGING_COMPOSE_ID") == QUALIFICATION_COMPOSE, "staging_target_mismatch")
         need(os.environ.get("ACCESSLOBBY_STAGING_POLICY"), "staging_enrollment_required")
         policy = read_json(os.environ["ACCESSLOBBY_STAGING_POLICY"])
         need(SHA.fullmatch(args.source) and SHA.fullmatch(args.tree), "full_revision_required")
         images = release_data(parse(Path(args.identity).read_bytes()), args.source, args.tree)
         def call(method, params, *, write=False):
-            need(write is False, "private_qualification_mutation_refused")
-            return control(origin, os.environ["DOKPLOY_API_KEY"], method, params)
+            need(write is False and method == "compose.one" and params == {"composeId": QUALIFICATION_COMPOSE},
+                 "private_qualification_mutation_refused")
+            return control(policy["origin"], os.environ["DOKPLOY_API_KEY"], method, params)
         receipt.update(private_qualification(policy, images, args.source, call))
         receipt["status"] = "passed"
     except OpsError as exc:

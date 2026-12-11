@@ -19,7 +19,7 @@ on:
         type: boolean
         default: false
       qualify_private:
-        description: Run private read-only staging qualification
+        description: Run private read-only staging qualification with promotion off
         type: boolean
         default: false
 
@@ -46,6 +46,12 @@ jobs:
       tree: ${{ steps.verify.outputs.tree }}
       checksum: ${{ steps.verify.outputs.checksum }}
     steps:
+      - name: Reject conflicting staging requests
+        if: github.event_name == 'workflow_dispatch' && inputs.qualify_private && inputs.promote
+        shell: bash
+        run: |
+          echo 'Private qualification requires promotion to be off.' >&2
+          exit 1
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
@@ -104,7 +110,7 @@ jobs:
   qualify-private:
     needs: candidate
     if: >-
-      github.event_name == 'workflow_dispatch' && inputs.qualify_private &&
+      github.event_name == 'workflow_dispatch' && inputs.qualify_private && !inputs.promote &&
       needs.candidate.outputs.source != ''
     environment: accesslobby-staging
     runs-on:
@@ -114,6 +120,10 @@ jobs:
     permissions:
       contents: read
       actions: read
+    env:
+      SOURCE_SHA: ${{ needs.candidate.outputs.source }}
+      SOURCE_TREE: ${{ needs.candidate.outputs.tree }}
+      IDENTITY_SHA256: ${{ needs.candidate.outputs.checksum }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -126,6 +136,22 @@ jobs:
           github-token: ${{ github.token }}
           run-id: ${{ env.PUBLISHER_RUN }}
           path: ${{ runner.temp }}/accesslobby-qualify-identity-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Recheck main and the successful publisher after waiting for private access
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          identity="$RUNNER_TEMP/accesslobby-qualify-identity-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/release-identity.json"
+          echo "$IDENTITY_SHA256  $identity" | sha256sum --check --status
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$SOURCE_TREE"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$SOURCE_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PUBLISHER_RUN" \
+            | jq -e --arg sha "$SOURCE_SHA" --arg attempt "$PUBLISHER_ATTEMPT" '
+                .head_sha == $sha and .status == "completed" and .conclusion == "success" and
+                (.run_attempt|tostring) == $attempt
+              ' >/dev/null
       - name: Read the enrolled staging service without changing it
         shell: bash
         env:
@@ -133,21 +159,14 @@ jobs:
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
           DOKPLOY_STAGING_COMPOSE_ID: ${{ vars.DOKPLOY_STAGING_COMPOSE_ID }}
           ACCESSLOBBY_STAGING_POLICY: ${{ vars.ACCESSLOBBY_STAGING_POLICY }}
-          SOURCE_SHA: ${{ needs.candidate.outputs.source }}
-          SOURCE_TREE: ${{ needs.candidate.outputs.tree }}
-          IDENTITY_SHA256: ${{ needs.candidate.outputs.checksum }}
         run: |
           set -euo pipefail
           identity="$RUNNER_TEMP/accesslobby-qualify-identity-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/release-identity.json"
-          echo "$IDENTITY_SHA256  $identity" | sha256sum --check --status
-          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
-          test "$(git rev-parse 'HEAD^{tree}')" = "$SOURCE_TREE"
           report_dir="$RUNNER_TEMP/accesslobby-private-qualification-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           mkdir -m 700 "$report_dir"
           python3 infra/operations/promote_staging.py --qualify-private \
             --identity "$identity" --source "$SOURCE_SHA" --tree "$SOURCE_TREE" \
             --receipt "$report_dir/qualification.json"
-          echo "REPORT_DIR=$report_dir" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -160,7 +179,8 @@ jobs:
     needs: candidate
     if: >-
       needs.candidate.outputs.source != '' && vars.ACCESSLOBBY_STAGING_CD_ENABLED == 'true' &&
-      (github.event_name == 'workflow_run' || inputs.promote)
+      (github.event_name == 'workflow_run' ||
+       (github.event_name == 'workflow_dispatch' && inputs.promote && !inputs.qualify_private))
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -189,6 +209,10 @@ jobs:
 
   install:
     needs: [candidate, pin]
+    if: >-
+      needs.candidate.outputs.source != '' && vars.ACCESSLOBBY_STAGING_CD_ENABLED == 'true' &&
+      (github.event_name == 'workflow_run' ||
+       (github.event_name == 'workflow_dispatch' && inputs.promote && !inputs.qualify_private))
     environment: accesslobby-staging
     runs-on:
       group: accesslobby-staging-deployment

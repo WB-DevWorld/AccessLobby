@@ -1,8 +1,10 @@
 import copy
 import inspect
+import io
 import json
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
@@ -269,14 +271,16 @@ class StageTests(unittest.TestCase):
 
 
 class PrivateQualificationTests(StageTests):
+    ORIGIN = "https://enrolled.example.test"
+
     def enrolled(self):
         row = copy.deepcopy(self.row)
         row["composeId"] = stage.QUALIFICATION_COMPOSE
         row["environmentId"] = stage.QUALIFICATION_ENVIRONMENT
-        _, fingerprint = stage.target_snapshot(row, stage.QUALIFICATION_ENVIRONMENT, stage.QUALIFICATION_COMPOSE)
-        pins, _ = stage.target_snapshot(row, stage.QUALIFICATION_ENVIRONMENT, stage.QUALIFICATION_COMPOSE)
+        pins, fingerprint = stage.target_snapshot(row, stage.QUALIFICATION_ENVIRONMENT, stage.QUALIFICATION_COMPOSE)
         policy = {"contract": "accesslobby.staging-enrollment.v1", "composeId": stage.QUALIFICATION_COMPOSE,
                   "environmentId": stage.QUALIFICATION_ENVIRONMENT, "configurationFingerprint": fingerprint,
+                  "origin": self.ORIGIN, "stateDirectory": str(self.journal.parent),
                   "preserve": {key: pins[key] for key in ("IAM_IMAGE", "IAM_GATEWAY_IMAGE")},
                   "bootstrap": {"phase": "installed", "branch": "main", "pins": pins}}
         images = {"api": {"reference": pins["API_IMAGE"]}, "web": {"reference": pins["WEB_IMAGE"]}}
@@ -289,24 +293,162 @@ class PrivateQualificationTests(StageTests):
             if write or method != "compose.one":
                 raise AssertionError(method)
             return copy.deepcopy(row)
-        with patch.dict("os.environ", {"DOKPLOY_STAGING_COMPOSE_ID": stage.QUALIFICATION_COMPOSE}):
+        with patch.dict("os.environ", DOKPLOY_STAGING_COMPOSE_ID=stage.QUALIFICATION_COMPOSE,
+                        DOKPLOY_ORIGIN=self.ORIGIN):
             result = stage.private_qualification(policy, images, source, call)
         return result, calls
 
+    def invoke(self, row, policy, *, origin=ORIGIN, audited=True):
+        root = self.journal.parent
+        stage.atomic_json(root / "policy.json", policy)
+        args = SimpleNamespace(source=OLD, tree=TREE, identity=root / "identity.json", receipt=root / "receipt.json")
+        images = [{"role": role, "reference": image(role, "1"), "manifest": {
+            "platform": "linux/amd64", "kind": "single-manifest", "configDigest": "sha256:" + "1" * 64}}
+            for role in stage.ROLES]
+        args.identity.write_text(json.dumps(dict(contract="accesslobby.published-release-identity.v1",
+            sourceSha=OLD, sourceTree=TREE, auditPassed=audited, promotionAuthorized=False,
+            liveIamSelected=False, images=images)))
+        env = dict(DOKPLOY_API_KEY="dummy-key", DOKPLOY_ORIGIN=origin, ACCESSLOBBY_STAGING_POLICY=str(root / "policy.json"),
+                   DOKPLOY_STAGING_COMPOSE_ID=stage.QUALIFICATION_COMPOSE)
+        with patch.dict("os.environ", env, clear=True), patch.object(stage, "control", return_value=row) as control, \
+                patch("sys.stdout", new_callable=io.StringIO) as out:
+            status = stage.qualify_private(args)
+        receipt = json.loads(args.receipt.read_text())
+        args.receipt.unlink()
+        self.assertEqual(receipt, json.loads(out.getvalue()))
+        self.assertEqual(status, int(receipt["status"] == "failed"))
+        self.assertIs(receipt["deploymentAuthorized"], False)
+        self.assertIs(receipt["productionAuthorized"], False)
+        for private in ("dummy-key", self.ORIGIN, stage.QUALIFICATION_COMPOSE, stage.QUALIFICATION_ENVIRONMENT,
+                        "not shown", "OPERATOR_MFA_REQUIRED", "ghcr.io", policy["configurationFingerprint"]):
+            self.assertNotIn(private, out.getvalue())
+        return receipt, control
+
+    def test_control_requires_exact_protected_origin_even_for_valid_https(self):
+        row, policy, _, _ = self.enrolled()
+        for configured, supplied in ((self.ORIGIN, "https://other.example.test"), (self.ORIGIN, self.ORIGIN + ":8443"),
+                                     (None, self.ORIGIN), ("http://example.test", "http://example.test")):
+            with self.subTest(configured=configured, supplied=supplied):
+                changed = dict(policy, origin=configured)
+                if configured is None:
+                    del changed["origin"]
+                receipt, control = self.invoke(row, changed, origin=supplied)
+                control.assert_not_called()
+                self.assertEqual(receipt["reason"], "invalid_control_plane_origin")
+        receipt, control = self.invoke(row, policy)
+        control.assert_called_once_with(self.ORIGIN, "dummy-key", "compose.one", {"composeId": stage.QUALIFICATION_COMPOSE})
+        self.assertEqual(receipt["status"], "passed")
+
+    def test_unverified_publication_and_missing_state_prevent_transport(self):
+        row, policy, _, _ = self.enrolled()
+        receipt, control = self.invoke(row, policy, audited=False)
+        control.assert_not_called()
+        self.assertEqual(receipt["reason"], "audited_publication_required")
+        receipt, control = self.invoke(row, dict(policy, stateDirectory=""))
+        control.assert_not_called()
+        self.assertEqual(receipt["reason"], "staging_enrollment_required")
+
+    def test_transport_boundary_denies_other_operations_targets_and_writes(self):
+        row, policy, _, _ = self.enrolled()
+        for method, target, write in (("compose.update", stage.QUALIFICATION_COMPOSE, False),
+                                      ("compose.one", "other", False), ("compose.one", stage.QUALIFICATION_COMPOSE, True)):
+            def mutate(_policy, _images, _source, call):
+                return call(method, {"composeId": target}, write=write)
+            with patch.object(stage, "private_qualification", side_effect=mutate):
+                receipt, control = self.invoke(row, policy)
+                control.assert_not_called()
+                self.assertEqual(receipt["reason"], "private_qualification_mutation_refused")
+
     def test_read_only_comparison_keeps_secrets_out_of_the_result(self):
-        row, policy, pins, images = self.enrolled()
+        row, policy, _, images = self.enrolled()
         result, calls = self.qualify(row, policy, images)
         self.assertEqual(calls, [("compose.one", False, {"composeId": stage.QUALIFICATION_COMPOSE})])
-        self.assertEqual(result["source"], OLD)
-        self.assertEqual(result["apiImage"], pins["API_IMAGE"])
-        self.assertEqual(result["iamImage"], pins["IAM_IMAGE"])
-        self.assertEqual(result["policyFlags"]["OPERATOR_MFA_REQUIRED"], "false")
-        self.assertTrue(result["readOnly"])
+        self.assertEqual(result, dict(installedSource=OLD, candidateSource=OLD, candidateRelation="same_release",
+                                      baseline="bootstrap", readOnly=True))
+        self.assertEqual(list(self.journal.parent.iterdir()), [])
         encoded = json.dumps(result)
         self.assertNotIn("not shown", encoded)
         self.assertNotIn("postgres://", encoded)
         self.assertNotIn("compose.update", inspect.getsource(stage.private_qualification))
         self.assertNotIn("compose.deploy", inspect.getsource(stage.private_qualification))
+
+    def test_new_publisher_requires_proven_ancestry_and_unchanged_enrollment(self):
+        row, policy, pins, _ = self.enrolled()
+        with patch.object(stage, "run_tool", return_value=b"") as git:
+            result, calls = self.qualify(row, policy, self.images, NEW)
+            git.assert_called_once_with(["git", "merge-base", "--is-ancestor", OLD, NEW], timeout=30)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(result, dict(installedSource=OLD, candidateSource=NEW, baseline="bootstrap",
+                                          candidateRelation="newer_publisher", readOnly=True))
+            for key, value in (("GIT_SHA", NEW), ("API_IMAGE", image("api", "9")), ("WEB_IMAGE", image("web", "9"))):
+                with self.subTest(key=key), self.assertRaisesRegex(stage.OpsError, "enrolled_baseline_drift"):
+                    changed = row["env"].replace(f"{key}={pins[key]}", f"{key}={value}")
+                    self.qualify(dict(row, env=changed), policy, self.images, NEW)
+        with patch.object(stage, "run_tool", side_effect=stage.OpsError("operation_command_failed")):
+            with self.assertRaisesRegex(stage.OpsError, "installed_ancestry_unverified"):
+                self.qualify(row, policy, self.images, NEW)
+
+    def test_completed_installation_uses_its_tag_and_pins_instead_of_bootstrap(self):
+        row, policy, _, _ = self.enrolled()
+        # Exercise the actual installer's journal format using the local fake service.
+        self.assertEqual(self.promote(), "installed")
+        row.update(branch=self.row["branch"], env=self.row["env"])
+        before = {p: p.read_bytes() for p in self.journal.parent.iterdir()}
+        tag = "refs/tags/" + stage.TAG_PREFIX + NEW
+        shadow = "refs/remotes/origin/" + stage.TAG_PREFIX + NEW
+        resolved = (tag + " commit " + NEW + "\n").encode()
+        with patch.object(stage, "run_tool", side_effect=[resolved, TREE.encode()] * 2) as git:
+            result, _ = self.qualify(row, policy, self.images, NEW)
+            self.assertEqual(result, dict(installedSource=NEW, candidateSource=NEW, baseline="journal",
+                                          candidateRelation="same_release", readOnly=True))
+            git.assert_any_call(["git", "for-each-ref", "--format=%(refname) %(objecttype) %(objectname)",
+                                 tag, shadow], timeout=30)
+            git.assert_called_with(["git", "rev-parse", "--verify", NEW + "^{tree}"], timeout=30)
+            with self.assertRaisesRegex(stage.OpsError, "enrolled_baseline_drift"):
+                self.qualify(dict(row, branch="main"), policy, self.images, NEW)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.journal.parent.iterdir()})
+        with patch.object(stage, "run_tool", side_effect=[resolved, OLD.encode()]):
+            with self.assertRaisesRegex(stage.OpsError, "installed_tree_mismatch"):
+                self.qualify(row, policy, self.images, NEW)
+
+    def test_missing_moved_annotated_or_shadowed_tag_prevents_control_plane_lookup(self):
+        row, policy, _, _ = self.enrolled()
+        self.assertEqual(self.promote(), "installed")
+        tag = "refs/tags/" + stage.TAG_PREFIX + NEW
+        shadow = "refs/remotes/origin/" + stage.TAG_PREFIX + NEW
+        for refs in ("", tag + " commit " + OLD, tag + " tag " + OLD,
+                     shadow + " commit " + NEW + "\n" + tag + " commit " + NEW):
+            with self.subTest(refs=refs), patch.object(stage, "run_tool", return_value=refs.encode()):
+                receipt, control = self.invoke(row, policy)
+                control.assert_not_called()
+                self.assertEqual(receipt["reason"], "installed_tag_mismatch")
+
+    def test_uncertain_journal_never_falls_back_to_bootstrap(self):
+        row, policy, _, _ = self.enrolled()
+        self.assertEqual(self.promote(), "installed")
+        completed = stage.read_json(self.journal)
+        for updates, error in (({"phase": "queue-intent"}, "unfinished_promotion_requires_reconciliation"),
+                               ({"branch": "main"}, "invalid_installed_baseline"),
+                               ({"deploymentId": "other"}, "installed_record_mismatch")):
+            with self.subTest(updates=updates):
+                stage.atomic_json(self.journal, {**completed, **updates})
+                receipt, control = self.invoke(row, policy)
+                control.assert_not_called()
+                self.assertEqual(receipt["reason"], error)
+        self.journal.unlink()
+        receipt, control = self.invoke(row, policy)
+        control.assert_not_called()
+        self.assertEqual(receipt["reason"], "missing_promotion_journal")
+
+    def test_journal_is_rechecked_after_private_lookup(self):
+        row, policy, _, images = self.enrolled()
+        def racing_lookup(*args, **kwargs):
+            stage.atomic_json(self.journal, {"phase": "config-intent"})
+            return row
+        with patch.dict("os.environ", DOKPLOY_STAGING_COMPOSE_ID=stage.QUALIFICATION_COMPOSE,
+                        DOKPLOY_ORIGIN=self.ORIGIN):
+            with self.assertRaisesRegex(stage.OpsError, "unfinished_promotion_requires_reconciliation"):
+                stage.private_qualification(policy, images, OLD, racing_lookup)
 
     def test_missing_flag_malformed_response_and_drift_fail_closed(self):
         row, policy, _pins, images = self.enrolled()
@@ -322,15 +464,8 @@ class PrivateQualificationTests(StageTests):
             self.qualify(row, policy, images)
         row, policy, _pins, images = self.enrolled()
         images["web"]["reference"] = image("web", "8")
-        with self.assertRaisesRegex(stage.OpsError, "installed_source_mismatch"):
+        with self.assertRaisesRegex(stage.OpsError, "same_source_different_publication"):
             self.qualify(row, policy, images)
-        def mutating(method, params, *, write=False):
-            if write or method != "compose.one":
-                raise stage.OpsError("private_qualification_mutation_refused")
-            return {}
-        with patch.dict("os.environ", {"DOKPLOY_STAGING_COMPOSE_ID": stage.QUALIFICATION_COMPOSE}):
-            with self.assertRaisesRegex(stage.OpsError, "private_qualification_mutation_refused"):
-                stage.private_qualification(policy, images, OLD, lambda *args, **kwargs: mutating("compose.update", {}, write=True))
 
 
 if __name__ == "__main__":
