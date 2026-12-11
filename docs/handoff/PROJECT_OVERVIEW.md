@@ -28,7 +28,7 @@ POII and DonLoft are intended later adopters. They are not dependencies of this 
 | First-party realm `accesslobby-first-party` per environment | A finished global realm topology. ADR 002 is provisional. |
 | AccessLobby's own authentication. Upstream social login and brokered enterprise login are excluded by ADR 021. | Machine, SAML, and enterprise federation profiles. The contract defers them. |
 | First-party application registry, review, private activation, grants, suspension | External publishers. ADR 013 kept first-party delivery independent of the closed external preview. Migrations `007` and `008` stay reserved. |
-| Staging candidate verification and controlled promotion. Private qualification is proposed in [PR 139](https://github.com/WB-DevWorld/AccessLobby/pull/139). | Production promotion. Issue [10](https://github.com/WB-DevWorld/AccessLobby/issues/10) is open. |
+| Staging candidate verification and controlled promotion. Manual private qualification is covered by [PR 139](https://github.com/WB-DevWorld/AccessLobby/pull/139). | Production promotion. Issue [10](https://github.com/WB-DevWorld/AccessLobby/issues/10) is open. |
 
 The UI pack in [docs/ui/00-UI-IMPLEMENTATION-README.md](../ui/00-UI-IMPLEMENTATION-README.md) still describes an early wave covering account overview, identity profile and recovery. The same file says the running app also has contexts, organizations, and app routes, and that those later slices were not accepted on staging merely by existing. Do not delete the later routes to "return to wave 1." Do not present visual-reference numbers as live facts.
 
@@ -59,7 +59,7 @@ A peer registers an exact redirect URI, uses Code + PKCE, validates tokens, call
 
 ### Operator of the platform itself
 
-Deployment, backup, monitoring, and IAM recovery are procedures under `docs/runbooks/` and tools under `infra/operations/`. They are not implied by a merged pull request. The staging workflow can verify a published release without installing it. PR 139 proposes a manual qualification job. Review its [open findings](ISSUES_AND_KNOWN_LIMITATIONS.md#private-qualification-review) before any dispatch decision. See [docs/runbooks/staging-delivery-workflow.md](../runbooks/staging-delivery-workflow.md).
+Deployment, backup, monitoring, and IAM recovery are procedures under `docs/runbooks/` and tools under `infra/operations/`. They are not implied by a merged pull request. The staging workflow can verify a published release without installing it. The manual qualification job compares the enrolled service with its protected installation record. Review its [open findings](ISSUES_AND_KNOWN_LIMITATIONS.md#private-qualification-review) before any dispatch decision. See [docs/runbooks/staging-delivery-workflow.md](../runbooks/staging-delivery-workflow.md).
 
 ## Technology stack
 

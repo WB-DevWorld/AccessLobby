@@ -84,6 +84,15 @@ The same CI finding affected independently scoped PRs. Changing scanner policy o
 
 The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies of a streamed form or accept an empty selection. A DOM load event alone cannot establish readiness. Wait for one main region, a single rendered editor and no skeleton, then inspect all non-hidden inputs and selects. Require each of the ten expected IDs exactly once. Evaluate label associations independently. A missing control or label still fails. Fixed sleeps, retries until labels pass and filtering away the duplicate would weaken the check. The expected ID list must evolve with deliberate UI changes. See the [reproduction and negative tests](../../CURRENT-WORK.md#app-management-label-verification).
 
+## R-002
+
+**11 December 2026 · Private staging qualification · [PR 139](https://github.com/WB-DevWorld/AccessLobby/pull/139)**
+
+- **Problem** — The latest verified publisher may be ahead of the installation. A bootstrap record alone becomes stale after the first promotion. A read-only Compose request would still expose a credential to the wrong control origin if the environment drifted. Independent manual inputs could also select an installation job.
+- **Choice** — Keep manual qualification and promotion mutually exclusive. Recheck the selected publisher after the runner wait. Refuse a different HTTPS origin before transport. Compare durable Compose settings against protected enrollment, using bootstrap only before promotion and a completed journal plus matching archived installed record thereafter. Require the expected tag, tree and ancestry. For equal source require matching published image digests. Detect concurrent journal changes. Report only source identities and comparison status.
+- **Alternatives** — Comparing every installed pin with the newest publisher would reject normal release lag. Trusting any earlier version would admit drift. A missing tag or shadowing branch could misidentify an installed release. Preserve the existing installation policy and fail closed when records are ambiguous.
+- **Consequence** — An operator needs the protected state directory and a complete checkout. A passing receipt confirms durable configuration at observation time. Verify actual running containers, database health, recovery and authorization independently. Revisit on changes to the runner checkout, journal format, reference policy or supported Dokploy version. See [the runbook](../runbooks/staging-delivery-workflow.md) and [fixtures](../../infra/operations/test_promote_staging.py).
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

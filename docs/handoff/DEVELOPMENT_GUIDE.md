@@ -117,7 +117,7 @@ Run that inside `integrations/wordpress/`. The zip is a release artifact. Do not
 | `.github/workflows/wordpress.yml` | Plugin matrix. |
 | `.github/workflows/publish.yml` | Immutable application images. |
 | `.github/workflows/publish-iam.yml` | IAM publication. |
-| `.github/workflows/promote-staging.yml` | Candidate verification, pin and install. PR 139 proposes private qualification. |
+| `.github/workflows/promote-staging.yml` | Candidate verification, manual private comparison, pin and install. |
 | `.github/workflows/rehearse-release.yml` | Weekly evidence-branch rehearsal. |
 | `.github/workflows/staging-preflight.yml` | Public preflight. |
 | `.github/workflows/pwa-staging-browser.yml` | PWA browser job. |
@@ -158,7 +158,7 @@ Deployment is not a local command in this guide.
 2. Publish immutable images. Record the identity on `delivery/published-evidence`.
 3. Compare that packet with the installed pins. The 5 December checkpoint and the 11 December public health SHA are different. Refresh the checkpoint from the protected host before any install.
 4. Staging install goes through [docs/runbooks/staging-delivery-workflow.md](../runbooks/staging-delivery-workflow.md) and the private runner. Leave `ACCESSLOBBY_STAGING_CD_ENABLED` false until enrollment and a recovery rehearsal are accepted.
-5. Hold private qualification pending the [PR 139 review](ISSUES_AND_KNOWN_LIMITATIONS.md#private-qualification-review). Verify exact source, permission, runner enrollment and mutually exclusive dispatch inputs before any later operator action.
+5. Review [the private comparison](../runbooks/staging-delivery-workflow.md#interpret-a-private-qualification) independently. Verify source, specific permission, runner enrollment and mutually exclusive dispatch inputs before any operator action. Keep promotion off for qualification.
 6. Production stays **NO_GO** until issue 10's backup, restore, rollback, monitoring, and consumer evidence exist for the candidate that would actually ship. `infra/compose.production.yaml` only defines a baseline.
 
 Before any host work consult [docs/runbooks/deployment.md](../runbooks/deployment.md), [docs/runbooks/recovery.md](../runbooks/recovery.md), [docs/runbooks/production-operations.md](../runbooks/production-operations.md), [docs/runbooks/operator-console.md](../runbooks/operator-console.md), [docs/runbooks/privileged-mfa.md](../runbooks/privileged-mfa.md), [docs/runbooks/iam-security-upgrade.md](../runbooks/iam-security-upgrade.md).
