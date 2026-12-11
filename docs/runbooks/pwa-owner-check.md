@@ -28,7 +28,7 @@ Report the device and browser, and what happened at steps 3–5. Keep AccessLobb
 
 Keep the first version installed. The release engineer must deploy the next qualified version to the same website. Reopen AccessLobby afterward. It should show **Update ready**. While you are on an account or access-management step, it must let you finish. Return home and choose **Update now**. Your normal sign-in session and display preference should survive unless the server session expired independently.
 
-Exact release pins and technical checks are in [the rollout handoff](pwa-staging-handoff-2026-09-30.md) and [the staging runbook](pwa-staging-acceptance.md).
+Exact release pins and technical checks are in [the rollout handoff](../history/runbooks/pwa-staging-handoff-2026-09-30.md) and [the staging runbook](pwa-staging-acceptance.md).
 
 ## Only if asked for the running web image
 

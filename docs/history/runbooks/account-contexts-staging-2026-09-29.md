@@ -1,10 +1,12 @@
+> **Historical — superseded, kept for evidence.** Do not follow it as a current instruction; use the [runbook index](../../runbooks/README.md) and the [implementation status](../../handoff/IMPLEMENTATION_STATUS.md).
+
 # Account contexts staging handoff — 2026-09-29
 
 Current disposition: this earlier candidate is superseded by the later [account-routing baseline](account-routing-staging-2026-09-29.md), observed running with owner acceptance at `936aae1`. No separate live inventory for this `2d35213` candidate is inferred. Preserve its manifest/history; use the [onboarding candidate](app-onboarding-staging-handoff-2026-09-29.md) for next rollout. The original 10:47 UTC checkpoint below is historical.
 
 This is the immutable candidate for the first-party organization lifecycle (PR #37) and the read-only peer membership display (PR #38). It is **published, not deployed or accepted**. At 2026-09-29 10:47 UTC the public staging API still reported source `4debd6eaf154f82c82c20579c4fe08a89fb25c9e`. Keep the previous [branded IAM cutover record](auth-theme-staging-cutover-2026-09-28.md) and its manifest for comparison and rollback.
 
-Source `2d35213d69170f3b0058ce590445517b18656d7e` passed [main CI](https://github.com/WB-DevWorld/AccessLobby/actions/runs/36557269966) and [Keycloak theme qualification](https://github.com/WB-DevWorld/AccessLobby/actions/runs/36557269970). The guarded [application publisher](https://github.com/WB-DevWorld/AccessLobby/actions/runs/36557445967) and [IAM publisher](https://github.com/WB-DevWorld/AccessLobby/actions/runs/36557464508) succeeded. The [release manifest](../../infra/releases/staging-2026-09-29-account-contexts.json) records this set:
+Source `2d35213d69170f3b0058ce590445517b18656d7e` passed [main CI](https://github.com/WB-DevWorld/AccessLobby/actions/runs/36557269966) and [Keycloak theme qualification](https://github.com/WB-DevWorld/AccessLobby/actions/runs/36557269970). The guarded [application publisher](https://github.com/WB-DevWorld/AccessLobby/actions/runs/36557445967) and [IAM publisher](https://github.com/WB-DevWorld/AccessLobby/actions/runs/36557464508) succeeded. The [release manifest](../../../infra/releases/staging-2026-09-29-account-contexts.json) records this set:
 
 | Dokploy value | Immutable reference |
 |---|---|
@@ -30,7 +32,7 @@ Source `2d35213d69170f3b0058ce590445517b18656d7e` passed [main CI](https://githu
      --output /var/tmp/accesslobby-account-contexts-runtime.json
    ```
 
-5. Later, run the credential-free public preflight and the controlled [bulk staging acceptance matrix](bulk-staging-acceptance.md) as one account pass. Record categorical results and UTC times without account details. In particular, test owner transfer and last-owner protection, person-specific invitation acceptance, member removal, peer display context, the peer's separate local 403, and selected-context revocation/outage. A public API health SHA or a successful image pull does not establish those authenticated workflows.
+5. Later, run the credential-free public preflight and the controlled [bulk staging acceptance matrix](../../runbooks/bulk-staging-acceptance.md) as one account pass. Record categorical results and UTC times without account details. In particular, test owner transfer and last-owner protection, person-specific invitation acceptance, member removal, peer display context, the peer's separate local 403, and selected-context revocation/outage. A public API health SHA or a successful image pull does not establish those authenticated workflows.
 
    ```sh
    python3 infra/scripts/staging_preflight.py \

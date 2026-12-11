@@ -62,7 +62,7 @@ Future rounds can select two or three bounded slices from verified recovery, str
 
 ## Round 3 — four assigned lanes, 2026-11-25
 
-The owner requested the Cursor prompt first, then3–4agents immediately. [Cursor handoff](runbooks/wordpress-collision-and-registration-cursor-handoff.md) preserves accepted mail/Join and scopes collision/new registration separately. Issue76 tracks branch feat/operator-round-3, based on qualified PR75 source750f51a with14passing checks.
+The owner requested the Cursor prompt first, then3–4agents immediately. [Cursor handoff](history/runbooks/wordpress-collision-and-registration-cursor-handoff.md) preserves accepted mail/Join and scopes collision/new registration separately. Issue76 tracks branch feat/operator-round-3, based on qualified PR75 source750f51a with14passing checks.
 
 | Agent lane | Owned increment | Independent live gate |
 |---|---|---|

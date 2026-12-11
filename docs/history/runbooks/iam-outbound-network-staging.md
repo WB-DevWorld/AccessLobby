@@ -1,8 +1,10 @@
+> **Historical — superseded, kept for evidence.** Do not follow it as a current instruction; use the [runbook index](../../runbooks/README.md) and the [implementation status](../../handoff/IMPLEMENTATION_STATUS.md).
+
 # IAM outbound network — controlled staging rollout
 
-Relates to #59 and [ADR014](../adr/014-private-iam-outbound-network.md). This is a network-only change. It is not an image, Keycloak, WordPress or production upgrade. Use private operator access; keep protected configuration, raw Docker inspections and logs outside Git.
+Relates to #59 and [ADR014](../../adr/014-private-iam-outbound-network.md). This is a network-only change. It is not an image, Keycloak, WordPress or production upgrade. Use private operator access; keep protected configuration, raw Docker inspections and logs outside Git.
 
-Current checkpoint: the operator reports this procedure completed with source423b9ac8 and unchanged images, including signed training logout after recreation, preserved independent browser and local data. [Acceptance/provenance](../qa/iam-egress-2026-11-25/README.md). Do not repeat the rollout simply because this runbook exists. The two missing completed-job containers remain a separate evidence limitation; other-site linking/SSO and Join/JIT are still open.
+Current checkpoint: the operator reports this procedure completed with source423b9ac8 and unchanged images, including signed training logout after recreation, preserved independent browser and local data. [Acceptance/provenance](../../qa/iam-egress-2026-11-25/README.md). Do not repeat the rollout simply because this runbook exists. The two missing completed-job containers remain a separate evidence limitation; other-site linking/SSO and Join/JIT are still open.
 
 ## Before recreation
 

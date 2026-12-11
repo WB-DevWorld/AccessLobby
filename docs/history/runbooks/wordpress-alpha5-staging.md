@@ -1,3 +1,5 @@
+> **Historical — superseded, kept for evidence.** Do not follow it as a current instruction; use the [runbook index](../../runbooks/README.md) and the [implementation status](../../handoff/IMPLEMENTATION_STATUS.md).
+
 # Alpha.5 controlled staging qualification
 
 Use this runbook with the exact source/ZIP/CI revisions in the alpha.5 acceptance record. This candidate remains independent from Cursor PR60; do not install competing versions on one site at the same time or merge/select a candidate through this runbook. Production authorization and real backup/recovery rehearsal remain separate gates.
