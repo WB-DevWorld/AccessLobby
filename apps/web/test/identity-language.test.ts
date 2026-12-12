@@ -31,3 +31,14 @@ test('owner-selected logout choices remain visible without overclaiming', () => 
   assert.match(signOut, /Connected apps may take time to sign out/);
   assert.match(signOut, /This does not sign you out on every device/);
 });
+
+test('identity page lists every account setting with where it is managed or that it is missing', () => {
+  assert.match(identity, /id="account-settings"/);
+  for (const label of ['Name and email', 'Password', 'Two-step sign-in and passkeys', 'Signed-in devices', 'Download my data', 'Delete my AccessLobby account'])
+    assert.match(identity, new RegExp(`label="${label}"`));
+  assert.match(identity, /\/account\/`/);
+  assert.match(identity, /Keep me signed in on this device for 30 days/);
+  assert.match(identity, /To undo it on this device:/);
+  assert.match(identity, /Not available yet/);
+  assert.doesNotMatch(identity, /Profile editing and identity-check results are unavailable here/);
+});
