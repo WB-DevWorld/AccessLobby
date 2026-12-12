@@ -7,8 +7,11 @@ const record = (value: unknown): value is Record<string, unknown> => value !== n
 const date = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
 export type InvitationStatus = 'pending' | 'expired' | 'accepted' | 'declined' | 'revoked' | 'unavailable';
+/** Why an invitation is unavailable. Older APIs omit it; the organization wording is then kept. */
+export type InvitationUnavailableReason = 'organization' | 'inviter_authority';
 export type InvitationLink = { invitation: { id: string; organizationId: string; organizationName: string;
-  role: 'member' | 'administrator'; status: InvitationStatus; expiresAt: string; decidedAt: string | null }; canRespond: boolean };
+  role: 'member' | 'administrator'; status: InvitationStatus; expiresAt: string; decidedAt: string | null;
+  unavailableReason?: InvitationUnavailableReason }; canRespond: boolean };
 
 export function invitationPath(id: unknown): string | null { return invitationId(id) ? `/invitations/${id.toLowerCase()}` : null; }
 export function invitationLoginPath(id: unknown): string | null {
@@ -31,8 +34,11 @@ export function parseInvitationLink(value: unknown, expectedId: string): Invitat
       /[\x00-\x1f\x7f]/.test(item.organizationName) || (item.role !== 'member' && item.role !== 'administrator') ||
       typeof item.status !== 'string' || !['pending', 'expired', 'accepted', 'declined', 'revoked', 'unavailable'].includes(item.status) ||
       !date(item.expiresAt) || !(item.decidedAt === null || date(item.decidedAt)) || (value.canRespond && item.status !== 'pending')) return null;
+  const reason = item.unavailableReason;
+  if (reason !== undefined && (item.status !== 'unavailable' || (reason !== 'organization' && reason !== 'inviter_authority'))) return null;
   return { invitation: { id: item.id, organizationId: item.organizationId, organizationName: item.organizationName,
-    role: item.role, status: item.status as InvitationStatus, expiresAt: item.expiresAt, decidedAt: item.decidedAt }, canRespond: value.canRespond };
+    role: item.role, status: item.status as InvitationStatus, expiresAt: item.expiresAt, decidedAt: item.decidedAt,
+    ...(reason ? { unavailableReason: reason as InvitationUnavailableReason } : {}) }, canRespond: value.canRespond };
 }
 
 export const invitationStateText: Record<InvitationStatus, string> = {
@@ -40,6 +46,12 @@ export const invitationStateText: Record<InvitationStatus, string> = {
   accepted: 'You accepted this invitation.', declined: 'You declined this invitation.', revoked: 'This invitation was revoked.',
   unavailable: 'This organization is currently unavailable.',
 };
+export const invitationInviterAuthorityText = 'This invitation is no longer valid. Ask a current owner or administrator to invite you again.';
+/** The visible state for one parsed invitation, including why it is unavailable. */
+export function invitationStateMessage(invitation: InvitationLink['invitation']): string {
+  return invitation.status === 'unavailable' && invitation.unavailableReason === 'inviter_authority'
+    ? invitationInviterAuthorityText : invitationStateText[invitation.status];
+}
 export const invitationNotices: Record<string, string> = {
   accepted: 'Invitation accepted.', declined: 'Invitation declined.',
   invitation_not_found: 'This invitation can no longer be answered. Check its current status.',

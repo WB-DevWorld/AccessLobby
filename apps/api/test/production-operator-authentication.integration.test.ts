@@ -17,7 +17,20 @@ import { ActivationJobStore } from '../src/activation-jobs.js';
 import { PeerSessions } from '../src/peer-sessions.js';
 import { OperatorAccessDirectoryStore } from '../src/operator-access-directory.js';
 import { PersonRelationshipsStore } from '../src/person-relationships.js';
-import { suspendRegistry } from '../src/suspend-app.js';
+
+/** The private CLI and console refuse to suspend the protected core client.
+ * Model a stored-client suspension (for example a direct protected database
+ * change) with the same locked registry write the CLI used before. */
+async function suspendStoredClient(pool: { connect(): Promise<import('pg').PoolClient> }, id: string, reference: string) {
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    await db.query('SELECT id FROM applications WHERE id=$1 FOR UPDATE', [id]);
+    await db.query(`UPDATE applications SET status='suspended',suspended_at=now(),suspension_reference=$2 WHERE id=$1`, [id, reference]);
+    await db.query('COMMIT');
+  } catch (error) { await db.query('ROLLBACK'); throw error; }
+  finally { db.release(); }
+}
 
 const ended = (error: unknown) => error instanceof OperatorError && error.status === 401 && error.code === 'session_ended';
 async function waitForBlock(pool: Pool, pid: number) {
@@ -261,7 +274,7 @@ test('every operator mutation refuses a suspended authenticating client before c
   const f = await fixture();
   try {
     const web = await registerWebClient(f);
-    await suspendRegistry(f.pool, web, 'round17-client-suspended');
+    await suspendStoredClient(f.pool, web, 'round17-client-suspended');
     const before = await f.snapshot();
     for (const [name, mutate] of Object.entries(f.mutations)) await assert.rejects(mutate(f.auth), ended, name);
     assert.deepEqual(await f.snapshot(), before);
@@ -282,7 +295,7 @@ test('operator private reads require the current stored client while missing-row
     for (const read of reads) await read(f.auth);
     const web = await registerWebClient(f);
     for (const read of reads) await read(f.auth);
-    await suspendRegistry(f.pool, web, 'round17-client-read-suspended');
+    await suspendStoredClient(f.pool, web, 'round17-client-read-suspended');
     for (const read of reads) await assert.rejects(read(f.auth), ended);
     await f.pool.query("UPDATE applications SET status='requested',trust_class='unreviewed' WHERE id=$1", [web]);
     for (const read of reads) await assert.rejects(read(f.auth), ended);
@@ -328,7 +341,7 @@ test('an authorized operator mutation fences client suspension until its audit a
     const mutation = (await f.pool.query('SELECT pid,query FROM pg_stat_activity WHERE $1::int=ANY(pg_blocking_pids(pid))', [pid])).rows
       .find(row => row.query.includes('INSERT INTO operator_audit_events'));
     assert(mutation, 'business mutation reached its controlled audit wait');
-    suspended = suspendRegistry(f.pool, web, 'round17-client-serialized');
+    suspended = suspendStoredClient(f.pool, web, 'round17-client-serialized');
     await waitForBlock(f.pool, mutation.pid);
     await auditBlocker.query('COMMIT');
     await pending; await suspended;

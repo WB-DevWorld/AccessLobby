@@ -39,14 +39,6 @@ function search(value: unknown): string {
   return value.trim();
 }
 
-function numericCursor(value: unknown): string | null {
-  if (value === undefined || value === '') return null;
-  if (typeof value !== 'string' || !/^[1-9][0-9]{0,18}$/.test(value) || BigInt(value) > 9223372036854775807n) {
-    return fail(400, 'invalid_admin_cursor');
-  }
-  return value;
-}
-
 const iso = (value: Date): string => value.toISOString();
 
 /** No token/organization role or email can confer platform operator authority. */
@@ -167,18 +159,5 @@ export class OperatorStore {
         status: row.status, createdAt: iso(row.created_at), memberCount: row.member_count, ownerCount: row.owner_count })),
         nextCursor: result.rows.length > pageSize ? rows.at(-1)!.id : null };
     }, auth);
-  }
-
-  async audit(actorId: string, after?: unknown) {
-    await this.require(actorId, 'read');
-    const next = numericCursor(after);
-    const result = await this.pool.query<{ id: string; actor_person_id: string | null; action: string;
-      target_type: string; target_id: string; reference: string; occurred_at: Date }>(`SELECT id, actor_person_id,
-      action, target_type, target_id, reference, occurred_at FROM operator_audit_events
-      WHERE ($1::bigint IS NULL OR id < $1::bigint) ORDER BY id DESC LIMIT $2`, [next, pageSize + 1]);
-    const rows = result.rows.slice(0, pageSize);
-    return { contract: operatorContract, events: rows.map(row => ({ id: row.id, actorPersonId: row.actor_person_id,
-      action: row.action, targetType: row.target_type, targetId: row.target_id, reference: row.reference,
-      occurredAt: iso(row.occurred_at) })), nextCursor: result.rows.length > pageSize ? rows.at(-1)!.id : null };
   }
 }

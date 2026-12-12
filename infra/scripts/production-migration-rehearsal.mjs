@@ -127,11 +127,13 @@ try {
   // The previous file list comes from the previous binary; it cannot name appended files.
   const { migrationFiles: oldFiles } = await import(pathToFileURL(join(oldApi, 'dist/migration-files.js')).href);
   const manifest = runner.loadMigrationManifest(),
-    oldManifest = oldFiles.map(name => runner.migrationSource(name, readFileSync(join(oldApi, 'migrations', name), 'utf8')));
+    oldManifest = oldFiles.map(name => runner.migrationSource(name,
+      new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(join(oldApi, 'migrations', name)))));
   const publicManifest = manifest.map(({ name, version, sha256 }) => ({ name, version, sha256 }));
   // The previous release's files stay byte-identical and in order. A candidate
   // may only append later, additive migrations (for example 019 organisation types).
   const oldPublic = oldManifest.map(({ name, version, sha256 }) => ({ name, version, sha256 }));
+  assert(oldPublic.length <= publicManifest.length, 'Candidate manifest dropped a previous migration');
   assert.deepEqual(publicManifest.slice(0, oldPublic.length), oldPublic);
   const appended = publicManifest.slice(oldPublic.length);
   assert(appended.every((row, index) => row.version > (index ? appended[index - 1] : oldPublic.at(-1)).version && !/^(007|008)_/.test(row.name)));

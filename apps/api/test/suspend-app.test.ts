@@ -70,3 +70,71 @@ test('registry suspension denies an active client before IAM disable and is idem
       assert.equal(events.rowCount, 1);
     } finally { await close(); }
   });
+
+async function activeRegistryFixture(clientId = `cli-${randomUUID().slice(0, 12)}`) {
+  const database = await openIsolatedDatabase();
+  const owner = randomUUID(), other = randomUUID(), appId = randomUUID(), otherApp = randomUUID();
+  await database.pool.query("INSERT INTO persons(id,status) SELECT unnest($1::uuid[]),'active'", [[owner, other]]);
+  for (const [id, client] of [[appId, clientId], [otherApp, `kept-${randomUUID().slice(0, 12)}`]] as const) {
+    await database.pool.query(`INSERT INTO applications(id,client_id,name,owner_person_id,redirect_uri,logout_uri,
+      visibility,admission,trust_class,status,activated_at,origin_challenge,origin_verified_at,origin_verified_host,review_reference)
+      VALUES($1,$2,'CLI suspension fixture',$3,'https://cli-suspension.example.test/callback','https://cli-suspension.example.test/',
+      'hidden','authenticated_open','first_party','active',now(),'fixture-proof',now(),'_accesslobby-verify.cli-suspension.example.test','fixture-approved')`,
+    [id, client, owner]);
+  }
+  const otherClient = (await database.pool.query<{ client_id: string }>('SELECT client_id FROM applications WHERE id=$1', [otherApp])).rows[0]!.client_id;
+  // Synthetic receipt digests only; no bearer or receipt value exists in this fixture.
+  const receipt = async (client: string, person: string) => database.pool.query(`INSERT INTO peer_session_receipts(receipt_hash,issuer,sid,client_id,person_id,expires_at)
+    VALUES(encode(sha256(gen_random_uuid()::text::bytea),'hex'),'https://iam.cli.example.test/realms/accesslobby-first-party',$3,$1,$2,now()+interval '5 minutes')`,
+  [client, person, randomUUID()]);
+  for (const person of [owner, other]) { await receipt(clientId, person); await receipt(otherClient, person); }
+  const count = async (sql: string, values: unknown[]) => (await database.pool.query<{ n: number }>(sql, values)).rows[0]!.n;
+  return { ...database, owner, appId, clientId, otherClient, count };
+}
+
+test('CLI suspension matches the console registry effects: receipts, audit, CLI actor and idempotent retry',
+  { skip: !process.env.TEST_DATABASE_URL }, async () => {
+    const f = await activeRegistryFixture();
+    try {
+      assert.equal(await suspendRegistry(f.pool, f.appId, 'change:cli-4321'), f.clientId);
+      const row = (await f.pool.query('SELECT status,suspension_reference,suspended_by,suspended_at IS NOT NULL AS stamped FROM applications WHERE id=$1', [f.appId])).rows[0];
+      assert.deepEqual(row, { status: 'suspended', suspension_reference: 'change:cli-4321', suspended_by: null, stamped: true });
+      assert.equal(await f.count('SELECT count(*)::int AS n FROM peer_session_receipts WHERE client_id=$1', [f.clientId]), 0);
+      assert.equal(await f.count('SELECT count(*)::int AS n FROM peer_session_receipts WHERE client_id=$1', [f.otherClient]), 2,
+        'Another client keeps its receipts');
+      const audit = (await f.pool.query(`SELECT actor_person_id,action,target_type,target_id,reference FROM operator_audit_events
+        WHERE target_id=$1`, [f.appId])).rows;
+      assert.deepEqual(audit, [{ actor_person_id: null, action: 'application.suspended', target_type: 'application', target_id: f.appId, reference: 'change:cli-4321' }]);
+      // A retry to finish the IAM disable changes nothing and writes no duplicate history.
+      assert.equal(await suspendRegistry(f.pool, f.appId, 'change:cli-4321'), f.clientId);
+      assert.equal(await f.count('SELECT count(*)::int AS n FROM operator_audit_events WHERE target_id=$1', [f.appId]), 1);
+      assert.equal(await f.count("SELECT count(*)::int AS n FROM application_events WHERE application_id=$1 AND action='application.suspended'", [f.appId]), 1);
+      await assert.rejects(suspendRegistry(f.pool, f.appId, 'change:other-ref'), /original reference/);
+      await assert.rejects(suspendRegistry(f.pool, f.appId, 'unsafe free text'), /reference required/);
+    } finally { await f.close(); }
+  });
+
+for (const clientId of ['accesslobby-web', 'accesslobby-api']) {
+  test(`CLI suspension refuses the protected ${clientId} registration without any change`, { skip: !process.env.TEST_DATABASE_URL }, async () => {
+    const f = await activeRegistryFixture(clientId);
+    try {
+      await assert.rejects(suspendRegistry(f.pool, f.appId, 'change:protected-1'), /protected/);
+      assert.equal((await f.pool.query('SELECT status FROM applications WHERE id=$1', [f.appId])).rows[0].status, 'active');
+      assert.equal(await f.count('SELECT count(*)::int AS n FROM peer_session_receipts WHERE client_id=$1', [clientId]), 2);
+      assert.equal(await f.count('SELECT count(*)::int AS n FROM operator_audit_events', []), 0);
+    } finally { await f.close(); }
+  });
+}
+
+test('CLI suspension audit failure rolls back status, receipts and application history together', { skip: !process.env.TEST_DATABASE_URL }, async () => {
+  const f = await activeRegistryFixture();
+  try {
+    await f.pool.query(`CREATE FUNCTION fail_cli_suspension_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+      RAISE EXCEPTION 'synthetic audit failure'; END $$;
+      CREATE TRIGGER fail_cli_suspension_audit BEFORE INSERT ON operator_audit_events FOR EACH ROW EXECUTE FUNCTION fail_cli_suspension_audit();`);
+    await assert.rejects(suspendRegistry(f.pool, f.appId, 'change:cli-audit'), /synthetic audit failure/);
+    assert.equal((await f.pool.query('SELECT status FROM applications WHERE id=$1', [f.appId])).rows[0].status, 'active');
+    assert.equal(await f.count('SELECT count(*)::int AS n FROM peer_session_receipts WHERE client_id=$1', [f.clientId]), 2);
+    assert.equal(await f.count('SELECT count(*)::int AS n FROM application_events WHERE application_id=$1', [f.appId]), 0);
+  } finally { await f.close(); }
+});

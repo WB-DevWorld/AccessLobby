@@ -148,8 +148,20 @@ export async function runRound14OrganizationWorkspaceSmoke({ pool, issuer, apiOr
   } finally {
     for (const context of contexts) await context.close();
     if (organizationId) {
-      for (const table of ['organization_events', 'organization_invitations', 'organization_memberships']) await pool.query(`DELETE FROM ${table} WHERE organization_id=$1`, [organizationId]);
-      await pool.query('DELETE FROM organizations WHERE id=$1', [organizationId]);
+      // Organization history is append-only (migration 018). This owned
+      // disposable fixture removes its own rows so later checks in the shared
+      // smoke schema see no extra records. As the schema owner it suspends the
+      // history trigger only inside this transaction; a failure rolls it back.
+      const cleanup = await pool.connect();
+      try {
+        await cleanup.query('BEGIN');
+        await cleanup.query('ALTER TABLE organization_events DISABLE TRIGGER organization_events_append_only');
+        for (const table of ['organization_events', 'organization_invitations', 'organization_memberships']) await cleanup.query(`DELETE FROM ${table} WHERE organization_id=$1`, [organizationId]);
+        await cleanup.query('ALTER TABLE organization_events ENABLE TRIGGER organization_events_append_only');
+        await cleanup.query('DELETE FROM organizations WHERE id=$1', [organizationId]);
+        await cleanup.query('COMMIT');
+      } catch (error) { await cleanup.query('ROLLBACK'); throw error; }
+      finally { cleanup.release(); }
     }
     for (const actor of Object.values(actors)) await pool.query('DELETE FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2', [issuer, actor.sid]);
     await pool.query('DELETE FROM iam_subject_links WHERE person_id=ANY($1::uuid[])', [people]);
