@@ -139,17 +139,24 @@ class AtomicInputEmissionTests(unittest.TestCase):
 
 
 class BuildContextWiringTests(unittest.TestCase):
-    def test_all_actual_ci_and_publication_paths_share_new_context(self):
-        for name, count in [('.github/workflows/ci.yml', 6),
-                            ('.github/workflows/keycloak-theme.yml', 2),
-                            ('.github/workflows/publish-iam.yml', 2)]:
+    def test_default_ci_and_publication_no_longer_build_the_archived_owned_image(self):
+        # Owner decision, 11 December 2026: the default IAM image is the official
+        # build. The retained owned source build is reachable only explicitly.
+        for name in ['.github/workflows/ci.yml', '.github/workflows/keycloak-theme.yml',
+                     '.github/workflows/publish-iam.yml']:
             text = (emitter.ROOT / name).read_text()
-            self.assertEqual(text.count('source_build_inputs='), count)
-            self.assertNotIn('source_build_inputs="$RUNNER_TEMP/accesslobby-iam-source-inputs"', text)
-            self.assertNotIn('source_build_inputs=${{ runner.temp }}/accesslobby-iam-source-inputs', text)
-            self.assertIn('mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"', text)
-            self.assertEqual(text.count('name: Retain source and package acquisition evidence even before Docker'),
-                             3 if name.endswith('/ci.yml') else 1)
+            self.assertEqual(text.count('source_build_inputs='), 0, name)
+            self.assertNotIn('owned-iam.Dockerfile', text, name)
+            self.assertNotIn('emit_build_inputs.py', text, name)
+        manual = (emitter.ROOT / '.github/workflows/iam-build-inputs-qualification.yml').read_text()
+        self.assertIn('  workflow_dispatch:\n', manual)
+        self.assertNotIn('  push:', manual)
+        self.assertEqual(manual.count('source_build_inputs='), 1)
+        self.assertIn('-f infra/keycloak/source-build/owned-iam.Dockerfile', manual)
+        self.assertIn('mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"', manual)
+        overlay = (emitter.ROOT / 'infra/compose.iam-build.yaml').read_text()
+        self.assertIn('source_build_inputs: ${IAM_BUILD_INPUTS_DIR:?', overlay)
+        self.assertIn('dockerfile: infra/keycloak/source-build/owned-iam.Dockerfile', overlay)
 
     @unittest.skipUnless(shutil.which('docker'), 'actual image-only Compose config requires Docker')
     def test_image_only_compose_needs_no_source_input_variable(self):

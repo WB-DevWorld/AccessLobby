@@ -18,14 +18,9 @@ import stat
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlsplit
 import uuid
-
-if __package__:
-    from .iam_archive_runtime import parse_runtime_fence, RuntimeFenceRefusal
-else:
-    from iam_archive_runtime import parse_runtime_fence, RuntimeFenceRefusal
 
 
 SCANNER_COMMIT = "3f6334d223b52188324af3b9923b4249cd206652"
@@ -33,6 +28,7 @@ SCANNER_VERSION = "0.76.2"
 SCANNER_GO_MOD_SHA256 = "fd931d9b670a0173e962fef43268ac8ff8b6bbf22bd600d9617e61abae8f1897"
 NODE_VERSION = "24.22.3"
 NGINX_VERSION = "1.31.10"
+KEYCLOAK_VERSION = "26.8.2"
 ROLES = ("api", "web", "iam", "iam-gateway", "reference-consumer")
 DOCKER = "/usr/bin/docker"
 GIT = "/usr/bin/git"
@@ -47,6 +43,21 @@ REPORT_FIELDS = frozenset({"unknown", "os_family", "os_version", "result_type", 
 # Permit equals ONLY as part of < or > comparison operators, never assignments.
 FIXED_VERSION = re.compile(r"(?:[A-Za-z0-9._+~:@/!#,* -]|[<>]=?)*\Z")
 MAX_JSON = 256 * 1024 * 1024
+# Reviewed, expiring scanner exceptions (owner decision, 11 December 2026).
+# Every entry names one finding in one image role and package version, carries
+# a justification and review state, and lapses after at most 30 days. Missing,
+# malformed, duplicate or expired entries fail the audit; HIGH/CRITICAL
+# findings without a matching entry still fail it.
+EXCEPTIONS_PATH = "infra/security/image-audit-exceptions.json"
+EXCEPTIONS_CONTRACT = "accesslobby.image-audit-exceptions.v1"
+EXCEPTION_FIELDS = frozenset({"id", "package", "installedVersion", "role", "severity",
+                              "justification", "reviewer", "recorded", "expires"})
+EXCEPTION_ID = re.compile(r"(?:CVE-[0-9]{4}-[0-9]{4,7}|GHSA(?:-[23456789cfghjmpqrvwx]{4}){3})\Z")
+EXCEPTION_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
+REVIEW_PENDING = "owner approval pending"
+REVIEW_APPROVED = re.compile(r"owner approved ([0-9]{4}-[0-9]{2}-[0-9]{2})\Z")
+MAX_EXCEPTION_DAYS = 30
+MAX_EXCEPTIONS = 200
 
 
 class Refusal(Exception):
@@ -335,6 +346,77 @@ def sanitize_report(raw, role, image_id, expected, now, started):
             "vulnerabilityCoverageComplete": unknown_versions == 0, "results": output}
 
 
+def exception_date(value):
+    require(isinstance(value, str) and EXCEPTION_DATE.fullmatch(value) is not None,
+            "image_audit_exceptions_invalid")
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise Refusal("image_audit_exceptions_invalid") from None
+
+
+def load_exceptions(raw, today):
+    """Validate the complete committed list; one bad or lapsed entry refuses all."""
+    require(isinstance(raw, dict) and set(raw) == {"contract", "exceptions"}
+            and raw["contract"] == EXCEPTIONS_CONTRACT and isinstance(raw["exceptions"], list)
+            and len(raw["exceptions"]) <= MAX_EXCEPTIONS, "image_audit_exceptions_invalid")
+    result, seen = [], set()
+    for entry in raw["exceptions"]:
+        require(isinstance(entry, dict) and set(entry) == EXCEPTION_FIELDS,
+                "image_audit_exceptions_invalid")
+        require(isinstance(entry["id"], str) and EXCEPTION_ID.fullmatch(entry["id"]) is not None
+                and entry["role"] in ROLES and entry["severity"] in {"HIGH", "CRITICAL"}
+                and all(isinstance(entry[key], str) and TOKEN.fullmatch(entry[key]) is not None
+                        for key in ("package", "installedVersion")), "image_audit_exceptions_invalid")
+        justification = entry["justification"]
+        require(isinstance(justification, str) and 40 <= len(justification) <= 2000
+                and all(32 <= ord(c) < 127 for c in justification), "image_audit_exceptions_invalid")
+        recorded, expires = exception_date(entry["recorded"]), exception_date(entry["expires"])
+        require(recorded <= today and timedelta(days=1) <= expires - recorded
+                <= timedelta(days=MAX_EXCEPTION_DAYS), "image_audit_exceptions_invalid")
+        reviewer = entry["reviewer"]
+        approved = REVIEW_APPROVED.fullmatch(reviewer) if isinstance(reviewer, str) else None
+        require(reviewer == REVIEW_PENDING or (approved is not None
+                and recorded <= exception_date(approved[1]) <= today), "image_audit_exceptions_invalid")
+        key = (entry["role"], entry["id"], entry["package"], entry["installedVersion"])
+        require(key not in seen, "image_audit_exceptions_invalid")
+        seen.add(key)
+        require(today < expires, "image_audit_exception_expired")
+        result.append({field: entry[field] for field in sorted(EXCEPTION_FIELDS)})
+    return result
+
+
+def apply_exceptions(images, exceptions):
+    """Mark exactly matching HIGH/CRITICAL findings; return the unwaived count and summary."""
+    index = {(e["role"], e["id"], e["package"], e["installedVersion"]): e for e in exceptions}
+    used, unwaived = set(), 0
+    for image in images:
+        remaining = 0
+        for result in image["results"]:
+            for finding in result["vulnerabilities"]:
+                if finding["severity"] not in {"HIGH", "CRITICAL"}:
+                    continue
+                key = (image["role"], finding["id"], finding["package"], finding["installedVersion"])
+                entry = index.get(key)
+                if entry is not None and entry["severity"] == finding["severity"]:
+                    finding["exception"] = {"expires": entry["expires"], "reviewer": entry["reviewer"]}
+                    used.add(key)
+                else:
+                    remaining += 1
+        image["unwaivedHighCriticalCount"] = remaining
+        unwaived += remaining
+    def project(entry):
+        return {"role": entry["role"], "id": entry["id"], "package": entry["package"],
+                "installedVersion": entry["installedVersion"], "severity": entry["severity"],
+                "expires": entry["expires"], "reviewer": entry["reviewer"],
+                "ownerApproved": entry["reviewer"] != REVIEW_PENDING}
+    applied = [project(index[key]) for key in sorted(used)]
+    summary = {"source": EXCEPTIONS_PATH, "applied": applied,
+               "unused": [project(index[key]) for key in sorted(set(index) - used)],
+               "ownerApprovalPending": any(not item["ownerApproved"] for item in applied)}
+    return unwaived, summary
+
+
 def ci_profile(env, root):
     require(all(env.get(k) == v for k, v in {"GITHUB_ACTIONS": "true", "CI": "true",
             "RUNNER_ENVIRONMENT": "github-hosted", "RUNNER_OS": "Linux"}.items()),
@@ -412,22 +494,55 @@ def validate_gateway_dockerfile(document):
             and re.fullmatch(expected, stages[0]) is not None, "runtime_source_version_invalid")
 
 
+def validate_iam_dockerfile(document):
+    """Exactly two stages: builder and final, both one digest-pinned official release."""
+    _, stages = runtime_from_lines(document)
+    reference = (r"(quay\.io/keycloak/keycloak:" + re.escape(KEYCLOAK_VERSION) +
+                 r"(?:-[0-9]{1,3})?@sha256:[0-9a-f]{64})")
+    builder = re.fullmatch(r"FROM[ \t]+" + reference + r"[ \t]+AS[ \t]+builder[ \t]*", stages[0]) if stages else None
+    final = re.fullmatch(r"FROM[ \t]+" + reference + r"[ \t]*", stages[1]) if len(stages) == 2 else None
+    require(builder is not None and final is not None and builder[1] == final[1],
+            "runtime_source_version_invalid")
+
+
 def runtime_source_inputs(root, report=None):
     """Validate every candidate runtime Dockerfile and bind the complete input set."""
     paths = ("pnpm-lock.yaml", "apps/api/package.json", "apps/web/package.json",
              "examples/reference-consumer/package.json", "apps/api/Dockerfile", "apps/web/Dockerfile",
              "examples/reference-consumer/Dockerfile", "infra/iam-gateway/Dockerfile",
-             "infra/keycloak/Dockerfile", "infra/scripts/container_image_audit.py",
-             "infra/scripts/iam_archive_runtime.py", "infra/keycloak/runtime/RuntimeFence.java",
-             "infra/keycloak/runtime/runtime-inputs.json", "infra/keycloak/runtime/packages.lock.json",
-             "infra/keycloak/source-build/pins.json", "infra/keycloak/source-build/BuildSource.java")
+             "infra/keycloak/Dockerfile", "infra/scripts/container_image_audit.py", EXCEPTIONS_PATH)
     inputs = {path: sha256(root / path) for path in paths}
     if report is not None:
         report["inputSha256"] = inputs
     for path in ("apps/api/Dockerfile", "apps/web/Dockerfile", "examples/reference-consumer/Dockerfile"):
         validate_node_dockerfile((root / path).read_text())
     validate_gateway_dockerfile((root / "infra/iam-gateway/Dockerfile").read_text())
+    validate_iam_dockerfile((root / "infra/keycloak/Dockerfile").read_text())
     return inputs
+
+
+# Official image probe: the build user, both Keycloak CLIs and the theme exist,
+# then the image's own Java reports its version. Bash builtins only besides java.
+IAM_RUNTIME_PROBE = ('set -eu; test "$EUID" = 1000; test -x /opt/keycloak/bin/kc.sh; '
+                     'test -x /opt/keycloak/bin/kcadm.sh; '
+                     'test -f /opt/keycloak/themes/accesslobby/login/theme.properties; '
+                     'exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" -version 2>&1')
+JAVA_VERSION_LINE = re.compile(r'openjdk version "(21\.[0-9]+\.[0-9]+(?:\.[0-9]+)*)" [0-9]{4}-[0-9]{2}-[0-9]{2}(?: LTS)?\Z')
+JAVA_RUNTIME_LINE = re.compile(r"OpenJDK Runtime Environment [A-Za-z0-9_.+() -]{0,200}\(build (21\.[0-9A-Za-z.+-]{1,60})\)\Z")
+
+
+def official_iam_runtime(out, err):
+    """Parse only the fixed java -version shape; refuse anything else."""
+    require(err == b"" and 0 < len(out) <= 1024, "iam_runtime_invalid")
+    try:
+        lines = out.decode("ascii").splitlines()
+    except UnicodeError:
+        raise Refusal("iam_runtime_invalid") from None
+    version = JAVA_VERSION_LINE.fullmatch(lines[0]) if lines else None
+    build = JAVA_RUNTIME_LINE.fullmatch(lines[1]) if len(lines) >= 2 else None
+    require(version is not None and build is not None and len(lines) == 3
+            and lines[2].startswith("OpenJDK 64-Bit Server VM "), "iam_runtime_invalid")
+    return version[1], build[1]
 
 
 class Audit:
@@ -539,7 +654,7 @@ class Audit:
 
     def runtime(self, role, image_id):
         name = "accesslobby-image-audit-" + role + "-" + uuid.uuid4().hex[:12]
-        executable, args = (("/opt/java/openjdk/bin/java", ("-XX:-UsePerfData", "-cp", "/opt/accesslobby-runtime", "RuntimeFence"))
+        executable, args = (("/bin/bash", ("-c", IAM_RUNTIME_PROBE))
                             if role == "iam" else ("nginx", ("-v",)) if role == "iam-gateway" else ("node", ("--version",)))
         try:
             _, out, err = self.docker("run", "--rm", "--pull", "never", "--name", name,
@@ -547,15 +662,11 @@ class Audit:
                 "no-new-privileges", "--pids-limit", "32", "--memory", "128m", "--cpus", "0.5",
                 "--user", "1000:0" if role == "iam" else "65534:65534", "--entrypoint", executable, image_id, *args, timeout=20)
             if role == "iam":
-                require(err == b"", "iam_archive_runtime_invalid")
-                try:
-                    proof = parse_runtime_fence(out)
-                except RuntimeFenceRefusal:
-                    raise Refusal("iam_archive_runtime_invalid") from None
-                return {"name": "java", "version": proof["runtime"], "vendor": proof["vendor"],
+                version, build = official_iam_runtime(out, err)
+                return {"name": "java", "version": version, "build": build,
                         "imageId": image_id, "network": "none", "readOnly": True,
-                        "scope": "actual immutable-image separate JVM; engine/native/TLS/SMTP gates remain required",
-                        "archiveRuntimeProof": proof}
+                        "checks": ["uid_1000", "kc_sh", "kcadm_sh", "accesslobby_theme"],
+                        "scope": "official-image JVM and Keycloak tools present; engine/native/TLS/SMTP gates remain required"}
             expected = (b"nginx version: nginx/" + NGINX_VERSION.encode() + b"\n"
                         if role == "iam-gateway" else b"v" + NODE_VERSION.encode() + b"\n")
             require((err == expected and out == b"") if role == "iam-gateway" else
@@ -568,9 +679,21 @@ class Audit:
                                     "--format", "{{.ID}}")[1]
             require(remaining == b"", "runtime_container_cleanup_failed")
 
+    def audit_exceptions(self):
+        try:
+            raw = read_json(self.root / EXCEPTIONS_PATH)
+        except OSError:
+            raise Refusal("image_audit_exceptions_invalid") from None
+        except Refusal as error:
+            raise Refusal("image_audit_exceptions_invalid" if error.args[0] in
+                          {"json_invalid", "json_duplicate_key", "file_boundary_invalid", "report_too_large"}
+                          else error.args[0]) from None
+        return load_exceptions(raw, utcnow().date())
+
     def run(self):
         self.phase, self.role = "source_provenance", None
         self.provenance()
+        self.exceptions = self.audit_exceptions()
         self.phase = "vulnerability_database"
         self.scanner_command("image", "--download-db-only", "--db-repository", "ghcr.io/aquasecurity/trivy-db:2")
         self.phase = "java_database"
@@ -616,8 +739,8 @@ class Audit:
                 "candidate_checkout_dirty")
         self.report["vulnerabilityCoverageComplete"] = not any(
             item["unknownVersionCount"] for item in self.report["images"])
-        require(not any(item["highCriticalCount"] for item in self.report["images"]),
-                "high_critical_vulnerability")
+        unwaived, self.report["auditExceptions"] = apply_exceptions(self.report["images"], self.exceptions)
+        require(unwaived == 0, "high_critical_vulnerability")
         require(self.report["vulnerabilityCoverageComplete"], "unknown_runtime_package_version")
         self.report["passed"] = True
 

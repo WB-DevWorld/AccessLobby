@@ -1,5 +1,17 @@
 # Owned Keycloak source build
 
+> **Retained / archived — not built by default (owner decision, 11 December 2026).**
+> The default AccessLobby IAM image is now the official
+> `quay.io/keycloak/keycloak` 26.8.2 image built by `infra/keycloak/Dockerfile`
+> (theme plus `kc.sh build` only). This owned source build, its Dockerfile
+> (`owned-iam.Dockerfile`), inputs and tests are kept so the Guava-patched
+> derivative can be reproduced on demand. CI still runs this folder's unit
+> tests, but no workflow builds or publishes the owned image automatically; the
+> input qualification workflow is manual only. Scanner findings in the official
+> image are handled by the reviewed, expiring list in
+> `infra/security/image-audit-exceptions.json`. See
+> `docs/runbooks/iam-official-image-staging-plan.md`.
+
 This candidate is **26.8.2-accesslobby.guava1**, an AccessLobby-maintained
 derivative of upstream Keycloak 26.8.2. It is not an official patched Keycloak
 release. No running release, realm, grant, SMTP setting or WordPress site is
@@ -118,7 +130,7 @@ actual repository Dockerfile with the same named context:
 ```sh
 docker build --platform linux/amd64 \
   --build-context source_build_inputs="$iam_build_root/inputs" \
-  -f infra/keycloak/Dockerfile -t accesslobby-iam:local .
+  -f infra/keycloak/source-build/owned-iam.Dockerfile -t accesslobby-iam:local .
 ```
 
 Source builds through local Compose explicitly add the build overlay:

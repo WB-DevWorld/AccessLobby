@@ -36,6 +36,9 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${IAM_ADMIN_USERNAME:?set IAM_ADMIN_USERNAME}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${IAM_ADMIN_PASSWORD:?set IAM_ADMIN_PASSWORD}
       KC_HEALTH_ENABLED: "true"
+    # Same limit as staging; kc.sh sizes the heap at 70% of it.
+    mem_limit: 2g
+    memswap_limit: 2g
     volumes:
       - ./keycloak/generated:/opt/keycloak/data/import:ro
     ports: ["127.0.0.1:8080:8080"]

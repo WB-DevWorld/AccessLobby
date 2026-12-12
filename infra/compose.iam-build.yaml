@@ -1,7 +1,10 @@
-# Explicit source-build overlay. The normal pinned-image configuration does not
-# parse this required input or acquire packages implicitly.
+# RETAINED / ARCHIVED owned source-build overlay (owner decision, 11 December
+# 2026). The default IAM image is the official-image build in
+# infra/keycloak/Dockerfile; use this overlay only to reproduce the retained
+# owned build explicitly. It never acquires packages implicitly.
 services:
   iam:
     build:
+      dockerfile: infra/keycloak/source-build/owned-iam.Dockerfile
       additional_contexts:
         source_build_inputs: ${IAM_BUILD_INPUTS_DIR:?prepare the verified IAM input context first}
