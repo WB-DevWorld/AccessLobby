@@ -1,5 +1,6 @@
 export const operatorDirectoryContract = 'accesslobby.operator-directory.v0.1';
-export const directoryRoles = ['support_reader', 'application_reviewer', 'identity_operator', 'application_operator'] as const;
+import { operatorRoles } from './admin-model';
+export const directoryRoles = operatorRoles;
 export type DirectoryRole = typeof directoryRoles[number];
 export interface OperatorDirectory {
   contract: typeof operatorDirectoryContract;
@@ -32,7 +33,7 @@ export function parseOperatorDirectory(value: unknown): OperatorDirectory | null
   const seen = new Set<string>();
   for (const person of v.operators) {
     if (!person || !uuid(person.personId) || seen.has(person.personId) || !['active', 'suspended'].includes(person.personStatus) ||
-        !Array.isArray(person.grants) || person.grants.length < 1 || person.grants.length > 4) return null;
+        !Array.isArray(person.grants) || person.grants.length < 1 || person.grants.length > directoryRoles.length) return null;
     seen.add(person.personId);
     const roles = new Set<string>();
     for (const grant of person.grants) {

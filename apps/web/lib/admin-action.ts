@@ -5,7 +5,7 @@ import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect
 type AccessResult = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
 type Dependencies = { getAccess: () => Promise<AccessResult>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 
-async function boundedForm(request: Request): Promise<URLSearchParams | null> {
+export async function boundedForm(request: Request): Promise<URLSearchParams | null> {
   if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded' || !request.body) return null;
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = []; let length = 0;
