@@ -11,6 +11,7 @@ This page lists every status code and `error` value that a peer app can receive 
 
   Log the request ID and show it to people as a reference.
 - **Rate limits.** Every 429 `request_budget_exceeded` carries `Retry-After` in seconds (`main.ts:225-231`, `request-budget.ts:217`). Pending PR #147 changes which requests count against which budget, not the codes.
+- **Unverified email is not an API error.** No endpoint returns a code for it. An app that requires `email_verified` checks the ID token itself and follows [Email not verified](README.md#email-not-verified).
 - **Unknown codes.** New codes may appear. Treat an unknown code as an unexpected failure. Log it and show a generic message. **Never read an unknown code as a permission decision.**
 - **Unknown routes.** These return the framework's default 404. Its body is not part of the contract.
 
