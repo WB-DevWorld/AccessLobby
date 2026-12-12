@@ -46,4 +46,4 @@ The first committed-head CI run [46026032355](https://github.com/WB-DevWorld/Acc
 
 The minimum is now `min(20rem, 100%)`. The retained browser test waits for fonts and two animation frames, requires the actual 32-pixel resized font and bounds the root width while retaining the original document-scroll-width assertion. Diagnostics include only element classes and geometry, not account content. Before the product correction it deterministically failed at document/root width 640; after rebuilding, all 14 retained UI groups pass at document/root width 390 with no overflowing elements or browser runtime/hydration errors. The before/after local screenshot was visually inspected. This is an additional narrow-screen correction, not evidence that the staging overview stall was a layout failure.
 
-[Protected rollout and visible-acceptance handoff](../../runbooks/operator-overview-worker-followup.md).
+[Protected rollout and visible-acceptance handoff](../../history/runbooks/operator-overview-worker-followup.md).

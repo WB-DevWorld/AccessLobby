@@ -1,5 +1,7 @@
 # Operator staging rollout — 27–28 November 2026
 
+> Public-copy note: local WordPress user IDs, order numbers and user counts are replaced with labels (T = CETECH training, S = CETECH staging, F = FLAIROC training; N, M and P are each site's baseline user count). Mailbox addresses, proof tokens and workstation details are redacted.
+
 **Latest accepted rollout and visible reads — 28 November:** committed observations [d8ebd66](https://github.com/WB-DevWorld/AccessLobby/commit/d8ebd66a95d18903f3ff8caae405a4db6233b79c) and [65bedeb](https://github.com/WB-DevWorld/AccessLobby/commit/65bedeb65b945f456229a7d79aaab6c5b09b6bab) confirm source `713140ad93ba1ade406ec6af4cfffb052a817a9c` running at the exact API `d8147b06…` and web `5319c727…` digests in [the immutable release manifest](../../releases/operator-rendering-copy-staging-2026-11-27.json). Live/ready source, runtime images and effective/durable pins match. Only API and web were recreated; no migration or operator regrant ran. The normal **Update now** flow activated the matching published worker.
 
 From **11:21:16 to 11:21:52 UTC**, the confirmed owner visibly used the console with that worker active and no waiting worker. All three capability sentences were visible with recorded 1152×26 boxes. A normal hard reload and People → Overview navigation passed. The recorded tables were visible:
@@ -64,9 +66,9 @@ The three public domains use Let’s Encrypt. A compatible protected certificate
 
 ## Training user count — 27 November observation
 
-Training remains on plugin `0.1.0-alpha.9`, hybrid mode, JIT off and enforced mode off. Its three accepted mappings still belong to local users 45, 47 and 49. Order 50402 remains on-hold for customer 45, and guest checkout remains on.
+Training remains on plugin `0.1.0-alpha.9`, hybrid mode, JIT off and enforced mode off. Its three accepted mappings still belong to local users T1, T2 and T4. Order TO1 remains on-hold for customer T1, and guest checkout remains on.
 
-At that observation, the total was **42 users**. Local customer 50 registered at 13:37:56 UTC, outside this deployment, and has no AccessLobby link. Preserve that account. The earlier 41-user Jane qualification remains a dated test result; the new total does not establish additional AccessLobby provisioning.
+At that observation, the total was **N+3 users**. Local customer T5 registered at 13:37:56 UTC, outside this deployment, and has no AccessLobby link. Preserve that account. The earlier N+2-user qualification-mailbox result remains a dated test result; the new total does not establish additional AccessLobby provisioning.
 
 ## Remaining acceptance
 
@@ -79,7 +81,7 @@ The selected `713140ad` API/web rollout, durable pins, activated matching worker
 
 Do not repeat the accepted rollout, bootstrap, normal worker update or visible read flows merely to fill these unrelated gates. Issues 59, 72, 74 and 76 stay open for their remaining scope. The owner was confirmed privately; no synthetic identity, email match or WordPress administrator name was substituted.
 
-[Earlier operator confirmation](https://github.com/WB-DevWorld/AccessLobby/commit/f88b36f09a750411744aede20ea0d5ae0a417862) establishes that Jane’s accepted registration used a targeted verification send. Fully unassisted public verification remains unqualified. This rollout does not change that policy or repeat the accepted mail and WordPress tests.
+[Earlier operator confirmation](https://github.com/WB-DevWorld/AccessLobby/commit/f88b36f09a750411744aede20ea0d5ae0a417862) establishes that the qualification mailbox's accepted registration used a targeted verification send. Fully unassisted public verification remains unqualified. This rollout does not change that policy or repeat the accepted mail and WordPress tests.
 
 ## Human access follow-up and visible overview defect — 27 November
 

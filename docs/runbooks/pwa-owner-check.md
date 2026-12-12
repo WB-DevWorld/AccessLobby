@@ -28,18 +28,18 @@ Report the device and browser, and what happened at steps 3–5. Keep AccessLobb
 
 Keep the first version installed. The release engineer must deploy the next qualified version to the same website. Reopen AccessLobby afterward. It should show **Update ready**. While you are on an account or access-management step, it must let you finish. Return home and choose **Update now**. Your normal sign-in session and display preference should survive unless the server session expired independently.
 
-Exact release pins and technical checks are in [the rollout handoff](pwa-staging-handoff-2026-09-30.md) and [the staging runbook](pwa-staging-acceptance.md).
+Exact release pins and technical checks are in [the rollout handoff](../history/runbooks/pwa-staging-handoff-2026-09-30.md) and [the staging runbook](pwa-staging-acceptance.md).
 
 ## Only if asked for the running web image
 
 Copy this one command into the server terminal. It prints only the web image reference and no secrets:
 
 ```bash
-docker ps -q --filter label=com.docker.compose.project=accesslobby-accesslobbystaging-beass9 --filter label=com.docker.compose.service=web | xargs -r docker inspect --format '{{.Config.Image}}'
+docker ps -q --filter label=com.docker.compose.project=<main-staging-compose-project> --filter label=com.docker.compose.service=web | xargs -r docker inspect --format '{{.Config.Image}}'
 ```
 
 Before running repository scripts on this host, enter the code folder:
 
 ```bash
-cd /etc/dokploy/compose/accesslobby-accesslobbystaging-beass9/code
+cd <dokploy-compose-root>/<main-staging-compose-project>/code
 ```
