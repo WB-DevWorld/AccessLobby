@@ -109,7 +109,7 @@ Y = allowed, — = refused, Y¹ = with the conditions in section 5. "Step-up" me
 | First sign-in from a connected app | The app sends the person to AccessLobby sign-in, which offers sign-up when open. The same just-in-time person creation happens. AccessLobby administrators do not approve it. | The same personal account. Entry to the app that sent them follows that app's admission: `authenticated_open` admits any active person; `grant_required` needs a grant from the app owner. The app maps the person to its own local account and decides local permissions (ADR 004, 024). |
 | Invitation to an organisation | The person signs in or signs up first, then accepts (ADR 006). | Membership with the invited organisation role only. |
 
-When sign-up is **closed**, Keycloak refuses new credentials, so neither path can create a new person; existing people still sign in. Closing sign-up does not affect existing accounts, sessions or grants.
+When sign-up is **closed**, the sign-in gateway (or Keycloak, when the deployment forbids sign-up) refuses new credentials, so neither path can create a new person; existing people still sign in. Closing sign-up does not affect existing accounts, sessions or grants.
 
 Administrators act **after** creation: grant platform roles (sections 3–5), suspend or reinstate a person (`identity_operator`), and, under ADR 024, review referrals from apps. An app cannot give anyone a platform role, and a platform role gives nothing inside an app.
 
@@ -119,22 +119,29 @@ Administrators act **after** creation: grant platform roles (sections 3–5), su
 
 - `platform_registration_setting` (migration 021) holds the operator's saved choice: on or off, a version, a reference, who saved it, and which version was last applied to the IAM realm.
 - `GET/POST /v1/admin/registration`: owners and administrators save a choice with an expected version (stale pages get 409), a reference and step-up. Each save writes `operator.registration.opened` or `operator.registration.closed`.
-- `/admin/registration` shows the saved choice, whether it has been applied, and the deployment default, and warns when they differ.
+- `/admin/registration` shows whether sign-up is open now, the saved choice and whether the deployment allows sign-up.
 - `node dist/apply-registration.js --check|--apply --token-stdin`, run on the protected runner with a short-lived realm-management token on stdin, the same pattern as the activation worker. It reads the realm, refuses to open sign-up while the realm does not require a verified email (ADR 028), writes only `registrationAllowed`, reads it back, records the applied version and writes `operator.registration.applied`. `--check` changes nothing and exits 3 on drift. It also reports whether `PUBLIC_REGISTRATION_ENABLED` matches the saved choice.
 
 ### Why the console does not change Keycloak directly
 
-IAM administration credentials never enter the public API or web configuration (ADR 015, privileged MFA runbook). A browser click therefore saves the decision, and the protected step carries it out, as review and activation already work.
+IAM administration credentials never enter the public API or web configuration (ADR 015, privileged MFA runbook). A browser click therefore saves the decision, and the gateway in front of Keycloak enforces it.
+
+### How a saved choice takes effect (12 December 2026 follow-up)
+
+Keycloak creates a password account only through `protocol/openid-connect/registrations` and `login-actions/registration`. The public IAM gateway asks the API (`GET /v1/public/registration`) before passing either path on. Only a success passes. A closed setting, an error or an unreachable API gives a short "New accounts are not open right now" page. Ordinary sign-in never depends on the check. Other spellings of the two paths return 404. The API keeps the answer for two seconds.
+
+The gateway reaches the API over a separate internal network, `registration-gate`, which neither database joins. No IAM credential is involved, so the ADR 015 boundary is unchanged. `infra/scripts/registration_gate_smoke.py` runs the real gateway image through the open, closed, failing and missing API cases in CI.
 
 ### Precedence
 
-1. With **no saved choice**, `PUBLIC_REGISTRATION_ENABLED` decides, applied by iam-config at each deployment (unchanged).
-2. Once an operator **saves a choice**, that choice is the operator's intent. `apply-registration --apply` makes the realm match it.
-3. **Known gap:** iam-config still writes `PUBLIC_REGISTRATION_ENABLED` at each deployment, and the web "Create account" button still follows it. Until the follow-up below lands, keep the deployment value equal to the saved choice, and run `apply-registration --apply` after each deployment. The console and `--check` show any difference.
+1. `PUBLIC_REGISTRATION_ENABLED` is the deployment's upper limit: iam-config applies it to the realm, and `false` keeps sign-up closed whatever is saved.
+2. Within that limit, the operator's saved choice decides, at the gateway and on the home page, and it survives deployments. With no saved choice, sign-up is open when the deployment allows it.
+3. `apply-registration` stays available as an optional second lock inside the realm. After it closes the realm, reopening also needs that step or a deployment; the console says so.
 
-### Follow-up (not in this PR)
+### Known limits
 
-PR #165 has merged and its `reconcile-realm.sh` now refuses registration without email verification. In a separate PR, run the apply step in the deployment sequence after iam-config, so each deployment re-applies the saved choice, and have the web read the effective state from the API instead of the environment. A one-click runtime change would need a private worker that holds a realm-management credential and polls for saved changes; that is decision 2.
+- Keycloak's own sign-in page still shows its **Register** link while the console has sign-up closed. Following it leads to the closed page. A `prompt=create` request can show the form, but submitting it is refused.
+- The check covers the public gateway. The private administration route can still create people, as before.
 
 ## 8. Bootstrap and the "3 more admin accounts"
 
@@ -152,7 +159,7 @@ The [operator console runbook](../runbooks/operator-console.md#platform-roles-an
 | # | Decision | Recommendation | Default until decided |
 | --- | --- | --- | --- |
 | 1 | Role model | Accept sections 2–5 | Implemented as written |
-| 2 | One-click runtime sign-up change | A private worker with a realm-management credential that applies saved changes within a minute | Protected `apply-registration` step |
+| 2 | One-click runtime sign-up change | Built as a gateway check; no realm-management credential needed (section 7) | The gateway check |
 | 3 | Second owner approval for new owners | Yes, once there are two owners | One owner suffices |
 | 4 | `security_auditor` role | Add when an auditor who must not see person detail exists | `support_reader` |
 | 5 | Settings role for legal links | Governance roles hold it | Governance roles |

@@ -3,7 +3,7 @@ import { cache, Suspense } from 'react';
 import { PublicShell } from '@/components/public-shell';
 import { HomeNotice } from '@/components/home-notice';
 import { getCurrentIdentity } from '@/lib/current-identity';
-import { isPublicRegistrationEnabled } from '@/lib/features';
+import { isRegistrationOpen } from '@/lib/registration';
 
 export const metadata = { title: 'Your identity. Your apps. One sign-in.', description: 'Use AccessLobby to sign in to supported apps with one identity and fewer passwords to manage.' };
 const landingIdentity = cache(getCurrentIdentity);
@@ -11,11 +11,12 @@ async function EntryActions({ compact = false }: { compact?: boolean }) {
   const identity = await landingIdentity();
   if (identity.state === 'ready') return <Link className="button button-primary" href="/account">Open your account <span aria-hidden="true">↗</span></Link>;
   return <><a className={`button button-primary ${compact ? 'button-compact' : ''}`} href="/auth/login">Sign in <span aria-hidden="true">→</span></a>
-    {!compact && isPublicRegistrationEnabled() && <a className="button button-secondary" href="/auth/login?intent=register">Create account</a>}</>;
+    {!compact && await isRegistrationOpen() && <a className="button button-secondary" href="/auth/login?intent=register">Create account</a>}</>;
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string | string[]; notice?: string | string[]; returnTo?: string | string[] }> }) {
   const query = await searchParams;
+  const registrationOpen = await isRegistrationOpen();
   return <PublicShell action={<Suspense fallback={<a className="button button-primary button-compact" href="/auth/login">Sign in</a>}><EntryActions compact /></Suspense>}>
     <HomeNotice error={query.error} notice={query.notice} returnTo={query.returnTo} />
     <section className="public-hero">
@@ -24,7 +25,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         <h1 aria-label="Your identity. Your apps. One sign-in.">Your identity.<br />Your apps.<br /><span>One sign-in.</span></h1>
         <p className="hero-lede">Sign in to supported apps with one lasting identity.</p>
         <div className="hero-actions"><Suspense fallback={<a className="button button-primary" href="/auth/login">Sign in →</a>}><EntryActions /></Suspense></div>
-        <p className="hero-note">{isPublicRegistrationEnabled() ? 'New to AccessLobby? Create an account to get started.' : 'Access is currently by invitation.'}</p>
+        <p className="hero-note">{registrationOpen ? 'New to AccessLobby? Create an account to get started.' : 'New accounts are not open right now.'}</p>
       </div>
       <div className="product-illustration" role="img" aria-label="Illustration: one AccessLobby identity connects to supported apps, each with its own account and permissions.">
         <div className="illustration-caption">ONE IDENTITY <span>Illustration</span></div>

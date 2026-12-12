@@ -296,17 +296,18 @@ jobs:
           import json, os, subprocess
           with open('/tmp/accesslobby-compose.json') as source:
               config = json.load(source)
-          assert set(config['networks']) == {'backend', 'iam-edge', 'iam-egress'}, 'No shared proxy network belongs in source Compose'
+          assert set(config['networks']) == {'backend', 'iam-edge', 'iam-egress', 'registration-gate'}, 'No shared proxy network belongs in source Compose'
           assert config['networks']['backend']['internal'] is True
           assert config['networks']['iam-edge']['internal'] is True
+          assert config['networks']['registration-gate']['internal'] is True
           assert config['networks']['iam-egress'].get('internal', False) is False
           assert config['networks']['iam-egress']['driver'] == 'bridge'
           assert not any(network.get('external') for network in config['networks'].values())
           expected = {
               'iam-db': {'backend'}, 'identity-db': {'backend'},
               'iam': {'backend', 'iam-edge', 'iam-egress'}, 'iam-config': {'backend'},
-              'iam-gateway': {'iam-edge'}, 'migrate': {'backend'},
-              'api': {'backend'}, 'web': {'backend'},
+              'iam-gateway': {'iam-edge', 'registration-gate'}, 'migrate': {'backend'},
+              'api': {'backend', 'registration-gate'}, 'web': {'backend'},
           }
           assert set(config['services']) == set(expected)
           for name, service in config['services'].items():
@@ -974,6 +975,8 @@ jobs:
               *) echo "Unexpected IAM path $path: $status"; exit 1 ;;
             esac
           done
+      - name: Verify the operator registration switch at the gateway
+        run: python3 infra/scripts/registration_gate_smoke.py accesslobby-iam-gateway:ci
       - name: Verify excluded SAML, registration and broker surfaces and the supported OIDC paths
         run: |
           set -euo pipefail

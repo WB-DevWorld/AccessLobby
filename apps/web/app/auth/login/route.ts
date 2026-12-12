@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { isPublicRegistrationEnabled } from '@/lib/features';
+import { isRegistrationOpen } from '@/lib/registration';
 import { authorizationUrl, challenge, discover, flowCookie, flowSeconds, origin, seal, secureCookie } from '@/lib/oidc';
 import { emailVerificationPath } from '@/lib/email-verification';
 import { accountLoginReturn, invitationLoginReturn, operatorLoginReturn, sealedLoginReturn } from '@/lib/auth-return';
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
       query.getAll('returnTo').length > 1 || (query.has('returnTo') && !returnTo)) {
     return NextResponse.redirect(new URL('/?error=login_failed', origin()));
   }
-  if (intent === 'register' && !isPublicRegistrationEnabled()) {
+  if (intent === 'register' && !await isRegistrationOpen()) {
     return NextResponse.redirect(new URL('/?error=registration_unavailable', origin()));
   }
 
