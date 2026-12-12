@@ -17,7 +17,8 @@ async function callbackAcrossWait(options, elapsed) {
     await f.advanceClock(elapsed);
     pause.release();
     const result = await completing;
-    assert.equal(result.status, 502, 'A successful API reply cannot renew exhausted authentication');
+    assert.equal(result.status, 401, 'A successful API reply cannot renew exhausted authentication');
+    assert.match(await result.clone().text(), /Sign-in session ended/);
     assert.equal(result.headers.get('location'), null);
     assert.equal(result.headers.get('set-cookie'), null, 'No local session or setup handle may be issued');
     f.assertPrivate(await result.text());

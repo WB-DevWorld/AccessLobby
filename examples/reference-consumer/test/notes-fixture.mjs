@@ -21,7 +21,8 @@ export async function notesFixture(options = {}) {
   const receipts = new Map(), privateValues = new Set(), statusByUser = new Map();
   let receiptVariant = options.receiptVariant || 'absent', statusMode = 'active', negotiations = 0, statusChecks = 0;
   let identityRequests = 0, receiptlessRequests = 0, entryChecks = 0, entryAfterCheck, entryAfterReceipt;
-  let pausedEntry, pausedSessionEnd, discoveryRequests = 0;
+  let pausedEntry, pausedSessionEnd, discoveryRequests = 0, jwksRequests = 0, identityReply, tokenReply;
+  const apiRequestIds = [];
   const checkAfterSeconds = options.checkAfterSeconds ?? 1, offlineGraceSeconds = options.offlineGraceSeconds ?? 2;
   let origin, upstreamOrigin, issuer, entry = 'allowed', browserUser = 'alice';
   const jwt = async (claims, audience, user, lifetime = options.tokenSeconds ?? 600) => {
@@ -40,7 +41,7 @@ export async function notesFixture(options = {}) {
         authorization_endpoint: `${issuer}/protocol/openid-connect/auth`, token_endpoint: `${issuer}/protocol/openid-connect/token`,
         jwks_uri: `${issuer}/protocol/openid-connect/certs`, end_session_endpoint: `${issuer}/protocol/openid-connect/logout` });
       }
-      if (path.pathname.endsWith('/certs')) return json(response, { keys: [jwk] });
+      if (path.pathname.endsWith('/certs')) { jwksRequests++; return json(response, { keys: [jwk] }); }
       if (path.pathname.endsWith('/auth')) {
         if (path.searchParams.get('client_id') !== clientId || path.searchParams.get('redirect_uri') !== `${origin}/callback` || path.searchParams.get('code_challenge_method') !== 'S256') return json(response, {}, 400);
         const user = path.searchParams.get('fixture_user') || browserUser;
@@ -54,6 +55,7 @@ export async function notesFixture(options = {}) {
       }
       if (path.pathname.endsWith('/token')) {
         if (options.callbackFailure === 'token_exchange') return json(response, { error: 'owned-failure' }, 503);
+        if (tokenReply) return json(response, { error: tokenReply.error }, tokenReply.status);
         let body = ''; for await (const chunk of request) body += chunk;
         const fields = new URLSearchParams(body), code = codes.get(fields.get('code'));
         codes.delete(fields.get('code'));
@@ -100,6 +102,15 @@ export async function notesFixture(options = {}) {
       }
       if (path.pathname === '/v1/me') {
         identityRequests++;
+        apiRequestIds.push(request.headers['x-request-id']);
+        // Exact API refusals: status/error pairs, a dropped connection or a slow reply.
+        if (identityReply === 'reset') { request.socket.destroy(); return; }
+        if (identityReply === 'slow') { await delay(5300); if (response.destroyed) return; }
+        if (identityReply?.status) {
+          response.writeHead(identityReply.status, { 'content-type': 'application/json',
+            ...(identityReply.retryAfter ? { 'retry-after': String(identityReply.retryAfter) } : {}) });
+          return response.end(JSON.stringify({ error: identityReply.error, requestId: 'api-fixture' }));
+        }
         if (options.callbackFailure === 'identity_resolution') return json(response, { error: 'owned-failure' }, 503);
         if (options.identityRedirect) {
           response.writeHead(307, { location: options.identityRedirect });
@@ -133,9 +144,14 @@ export async function notesFixture(options = {}) {
           pause.entered();
           await pause.untilReleased;
         }
+        apiRequestIds.push(request.headers['x-request-id']);
+        // Mirror the API's exact entry refusals; every other state is an ungranted/revoked/expired grant.
+        const refusals = { unavailable: [503, 'identity_unavailable'], application_unavailable: [403, 'application_unavailable'],
+          identity_suspended: [403, 'identity_suspended'], session_ended: [401, 'session_ended'] };
+        const [status, error] = refusals[observed] ?? [403, 'application_entry_denied'];
         return observed === 'allowed'
           ? json(response, { contract: 'accesslobby.app-entry.v0.1', applicationId: '8b233ee8-3333-4444-8888-e53089a74eca', clientId, admitted: true })
-          : json(response, { error: 'application_entry_denied' }, observed === 'unavailable' ? 503 : 403);
+          : json(response, { error }, status);
       }
       return json(response, {}, 404);
     } catch { return json(response, {}, 401); }
@@ -149,9 +165,11 @@ export async function notesFixture(options = {}) {
       ? ['--import', fileURLToPath(new URL('./controlled-clock-fixture.mjs', import.meta.url)), 'server.mjs']
       : ['server.mjs'];
     const spawned = spawn(process.execPath, arguments_, { cwd: fileURLToPath(new URL('..', import.meta.url)),
-      env: { ...process.env, PORT: String(port), CONSUMER_ORIGIN: origin, OIDC_ISSUER: issuer, OIDC_CLIENT_ID: clientId,
+      env: { ...process.env, PORT: String(port), CONSUMER_ORIGIN: origin + (options.originSuffix ?? ''), OIDC_ISSUER: issuer, OIDC_CLIENT_ID: clientId,
         ACCESSLOBBY_API_URL: upstreamOrigin, NOTES_ENABLED: options.notesEnabled === false ? 'false' : 'true',
-        APP_ENTRY_REQUIRED: 'true', PUBLIC_REGISTRATION_ENABLED: 'false', GRANTED_PERSON_IDS: '' },
+        APP_ENTRY_REQUIRED: options.entryRequired === false ? 'false' : 'true', PUBLIC_REGISTRATION_ENABLED: 'false', GRANTED_PERSON_IDS: '',
+        ...(options.discoveryCacheSeconds !== undefined ? { OIDC_DISCOVERY_CACHE_SECONDS: String(options.discoveryCacheSeconds) } : {}),
+        ...(options.appsUrl ? { ACCESSLOBBY_APPS_URL: options.appsUrl } : {}) },
       stdio: ['ignore', 'pipe', 'pipe', ...(options.controlledClock ? ['ipc'] : [])] });
     spawned.stderr.on('data', chunk => { childStderr = (childStderr + chunk).slice(-4000); });
     spawned.stdout.on('data', chunk => { childLogs += chunk; });
@@ -183,6 +201,14 @@ export async function notesFixture(options = {}) {
     get identityRequests() { return identityRequests; }, get receiptlessRequests() { return receiptlessRequests; },
     get entryChecks() { return entryChecks; },
     get failureRecords() { return childStderr.trim().split('\n').filter(Boolean).map(line => JSON.parse(line)); },
+    async waitForFailureRecords(count) {
+      for (let attempt = 0; attempt < 50 && this.failureRecords.length < count; attempt++) await delay(10);
+      assert.equal(this.failureRecords.length, count);
+      return this.failureRecords;
+    },
+    get discoveryRequests() { return discoveryRequests; }, get jwksRequests() { return jwksRequests; },
+    get apiRequestIds() { return [...apiRequestIds]; },
+    setIdentityReply: value => { identityReply = value; }, setTokenReply: value => { tokenReply = value; },
     setReceiptVariant: value => { receiptVariant = value; },
     setStatus(value, user) { if (user) statusByUser.set(user, value); else statusMode = value; },
     assertPrivate(...outputs) {
