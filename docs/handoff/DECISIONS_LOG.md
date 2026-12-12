@@ -93,6 +93,14 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives** — Comparing every installed pin with the newest publisher would reject normal release lag. Trusting any earlier version would admit drift. A missing tag or shadowing branch could misidentify an installed release. Preserve the existing installation policy and fail closed when records are ambiguous.
 - **Consequence** — An operator needs the protected state directory and a complete checkout. A passing receipt confirms durable configuration at observation time. Verify actual running containers, database health, recovery and authorization independently. Revisit on changes to the runner checkout, journal format, reference policy or supported Dokploy version. See [the runbook](../runbooks/staging-delivery-workflow.md) and [fixtures](../../infra/operations/test_promote_staging.py).
 
+## H-004
+
+**12 December 2026 · Owner decisions · Environments and mail for the first production release**
+
+- **Decision.** Production runs on an existing shared host chosen by the owner, with fixed memory limits on every AccessLobby container; a dedicated host was recommended and declined. New staging uses staging.accesslobby.com, stagingiam.accesslobby.com and stagingapi.accesslobby.com. The realjanelove.com staging retires after its peer fixtures (Enben notes, reference consumer) move to new staging. Keycloak mail uses Forward Email, entered privately by the owner, never in Git.
+- **Trade-off.** Sharing a host saves cost but lets a resource problem on that host affect sign-in. Revisit if load grows or an incident occurs.
+- **Housekeeping.** An incomplete earlier staging copy on the production host was backed up and stopped with owner approval; nothing was deleted. Deletion needs a later owner decision.
+
 ## MOD-001
 
 **12 December 2026 · Owner decisions, accepted in part · Moderation boundary as a platform contract · [ADR 024](../adr/024-moderation-boundary.md), [peer moderation guide](../peers/moderation.md)**
@@ -158,6 +166,41 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 
 - **Owner's words.** "lets plan for this and start working towards it but its not a priority now."
 - **Plan.** Native public clients with PKCE through the system browser (RFC 8252), claimed HTTPS redirects preferred; a static "Sign in with AccessLobby" button kit; Node and PHP server libraries extracted from the reference consumer and WordPress connector; mobile libraries only when a peer needs one. Not scheduled; each step is a separate small PR when capacity allows.
+
+## I-001
+
+**11 December 2026 · Owner decision · Official Keycloak image, gateway protocol block and reviewed scanner exceptions · [PR 149](https://github.com/WB-DevWorld/AccessLobby/pull/149)**
+
+- **Owner's words.** "Yes prepare the official-image change and the gateway block on a branch, with a staging plan. I won't deploy anything." Later: "GO AHEAD with all the five above. They are approved."
+- **Context.** Staging runs Keycloak 26.7.4, which lacks the 33 security fixes published in upstream 26.8.2. The owned `26.8.2-accesslobby.guava1` source build ([R-001](#r-001)) was not yet qualified and carried a large ongoing patch, inventory and CI burden. Its mail reason was resolved upstream in 26.8.1. The public gateway also routed SAML, dynamic client registration and broker endpoints that ADR 021 and the contract exclude.
+- **Decision.** Use the official digest-pinned Keycloak 26.8.2 image with the theme and `kc.sh build`. Keep the owned build as archived tooling. Allow HIGH/CRITICAL audit findings only through `infra/security/image-audit-exceptions.json`, with exact matching, justification, owner review and expiry within 30 days. Block SAML, client registration and broker paths at the gateway and pass the real client address.
+- **Superseded.** The owned-build-as-default direction and the "no waivers" audit rule. R-001 remains history.
+- **Consequences.** Each exception needs the owner's sign-off and renewal or removal by repinning official rebuilds. The Keycloak schema upgrade is one-way; rollback restores the pre-upgrade backup to the old image and compose revision. Nothing is deployed by this decision.
+
+## P-001
+
+**11 December 2026 · Owner decision · Public repository and slimmer documentation · [PR 146](https://github.com/WB-DevWorld/AccessLobby/pull/146)**
+
+- **Owner's words.** "We should stay public. so clean it for to be suitable for public." and "yes slim, keep the current process."
+- **Decision.** The repository stays public. Private operational and personal data are removed from the current tree using labels or `[redacted]`, keeping evidence structure. Completed runbooks are archived under `docs/history/runbooks/`. The shared memory process ([M-001](#m-001), [H-003](#h-003)) is unchanged; "keep the current process" is read as keeping it.
+- **Open.** Git history still contains the removed values; a history rewrite needs a separate owner decision. Dokploy IDs, the private runner label and the qualification username remain in code and should move to protected variables. Moving `docs/qa` evidence out of main is proposed, not done.
+- **Alternatives.** Making the repository private (declined by the owner; it would also lose free Actions minutes, free secret scanning and rule enforcement on the free plan). Deleting evidence files (loses provenance).
+
+## S-001
+
+**11 December 2026 · Owner decision · Session model · [ADR 022](https://github.com/WB-DevWorld/AccessLobby/blob/docs/adr-022-session-receipts-20261211/docs/adr/022-session-following-receipts.md), [PR 145](https://github.com/WB-DevWorld/AccessLobby/pull/145), [PR 150](https://github.com/WB-DevWorld/AccessLobby/pull/150)**
+
+- **Owner's words.** "Pick B? Yes, B." "Use 2 hours idle and 12 hours maximum? Yes." "Stop-gap while B is built: raise the token from 5 to 15 minutes for all apps … Yes."
+- **Decision.** Session receipts will follow the person's AccessLobby sign-in session instead of the access token, with server-side refresh only for confidential backends that call AccessLobby APIs (including the web portal). Standard profile: 2 hours idle, 12 hours maximum. Until B ships, the realm access token is 900 seconds for all clients.
+- **Open.** ADR 022 decisions 3–11 (remember-me, privileged, shared device, portal token store, reopening after idle, Keycloak alignment, WordPress interim, Matlao-type peers). Prerequisites found: revocation markers (2 h) and WordPress `revoked_sid` (3,900 s) must outlive receipts, and the `iat`-only person cutoff must also fence refreshed tokens.
+- **Consequences.** Bearers stay valid for up to 15 minutes instead of 5; per-request revocation, admission and suspension checks still apply. Effort for B is estimated at 26–44 engineer-days.
+
+## O-001
+
+**11 December 2026 · Owner direction · Readiness for peer apps**
+
+- **Owner's words.** "AccessLobby should immediately become ready for our peer apps to use. Matlao and others are waiting for it." "Be ready for all peer apps." The owner also asked to fix the 5-minute session and the test app's 502 first.
+- **Consequence.** Peer readiness is the near-term priority ahead of a single-consumer pilot. Supporting work: [PR 147](https://github.com/WB-DevWorld/AccessLobby/pull/147) (sign-in could be blocked platform-wide by one caller), [PR 148](https://github.com/WB-DevWorld/AccessLobby/pull/148) (refusal handling that peers copy), [PR 150](https://github.com/WB-DevWorld/AccessLobby/pull/150) and ADR 022. A peer-facing quick start, error catalogue and API description are still missing from the contract.
 
 ## How to append
 
