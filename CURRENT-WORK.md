@@ -8,6 +8,16 @@
 - **Not done.** No DNS, Dokploy service, secret, realm render, SMTP, backup, restore, deployment or sign-in. The production environment, its reviewer, runner, tag ruleset and enrollment do not exist yet.
 - **Next action.** The owner follows [go-live runbook](docs/runbooks/go-live-accesslobby-com.md) section 5 after merge.
 
+# Merges and environment decisions
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10), [issue 11](https://github.com/WB-DevWorld/AccessLobby/issues/11), [issue 59](https://github.com/WB-DevWorld/AccessLobby/issues/59) · Main `e40949f`**
+
+- **Merged.** 155, 159, 160, 161 and 158 (see [12 December merge record](docs/handoff/IMPLEMENTATION_STATUS.md#12-december-2026-merge-record)). Draft 162 is open and unfinished.
+- **Checks.** All required hosted checks green at each merged head. PR 158 first failed `iam-smoke` and the application job at `36524c8` because three fixtures pinned 16 migrations; fixed at `01e730d`, then green.
+- **Decisions.** [H-004](docs/handoff/DECISIONS_LOG.md#h-004). Server inventory details stay in the owner's private records, not in Git.
+- **Not done.** Nothing published to staging or installed; no new staging; no production.
+- **Next action.** Build new staging and do the first manual rollout of current main with a backup first.
+
 # Moderation boundary design
 
 **12 December 2026 UTC · Relates to [issue 11](https://github.com/WB-DevWorld/AccessLobby/issues/11) · Design only**
@@ -29,6 +39,24 @@
 - **Matlao facts.** Read at ContentDomains main `8d09f52` and memory branch `0120874`. The companion draft PR is ContentDomains #32.
 - **Checks.** `python3 -m unittest discover -s infra/scripts -p 'test_project_memory.py' -v`, the full `infra/scripts` suite including `test_peer_openapi.py`, and `git diff --check`. Results are in the PR description. No application, contract, migration or live change was made.
 - **Next action.** The owner answers the open decisions in ADR 024 section 9. PR 158 carries `organizationStatus`. Phase 1 starts after that.
+
+# Claude review and owner-approved branches
+
+**11 December 2026 UTC · Base `a610a43` · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10), [issue 11](https://github.com/WB-DevWorld/AccessLobby/issues/11), [issue 12](https://github.com/WB-DevWorld/AccessLobby/issues/12), [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25).**
+
+A read-only review read every source file in `apps/`, `examples/`, `integrations/wordpress/`, `infra/keycloak`, `infra/iam-gateway`, `infra/private-iam`, `infra/operations`, the Compose files, workflows, ADRs, runbooks and handoff files in full, and sampled the JSON evidence under `docs/qa`. Two typechecks passed; no test suite was run during the review. No host, Dokploy, bucket or Keycloak console was accessed.
+
+Owner-approved work, each on its own branch, all hosted CI green at the recorded head, none merged or installed: [145](https://github.com/WB-DevWorld/AccessLobby/pull/145) ADR 022, [146](https://github.com/WB-DevWorld/AccessLobby/pull/146) public cleanup and runbook archive, [147](https://github.com/WB-DevWorld/AccessLobby/pull/147) failure-only socket budgets, [148](https://github.com/WB-DevWorld/AccessLobby/pull/148) reference consumer refusal handling, [149](https://github.com/WB-DevWorld/AccessLobby/pull/149) official Keycloak image and gateway block, [150](https://github.com/WB-DevWorld/AccessLobby/pull/150) 900-second access tokens. Local checks reported by the branch authors: infra/scripts 247–257 OK, infra/operations 277 OK, API tests 292/292 (Node 22, PostgreSQL 16), consumer tests 107/107 (Node 22). Image builds and scans ran only in hosted CI.
+
+Review findings not yet addressed by these branches (confirmed in source unless marked):
+
+- Sign-out page shows "Sign in to continue" after the web cookie expires, so shared sign-out is unreachable; `?notice=session_ended` is never rendered; action handlers redirect to login without `returnTo`, losing submitted forms.
+- WordPress connector: sessions follow the access token; enforced mode still accepts real passwords over XML-RPC; links cannot be revoked by the victim or an admin; the default-role check runs even with JIT off; no `delete_user` cleanup.
+- API: the DNS origin lookup runs inside a database transaction (pool of 10); operator, application and organization event tables are not append-only and the API connects as the database owner; client IDs can be reserved indefinitely; `suspend-app` CLI skips receipt deletion and audit; pending invitations outlive the inviter's authority; no HTTP-layer tests for `main.ts`.
+- Platform: API and web containers run as root; no CSP, frame-ancestors, HSTS or Referrer-Policy on web or API; realm has no password policy and admin events are off; `infra/compose.production.yaml` lacks the gateway and migration job; no disk, memory or monitor-heartbeat alerts; backup upload and delete share one credential.
+- Docs: five different "current runtime" statements; contract and plugin docs claimed one-hour sessions; `consumer-onboarding.md` misdescribes the realm template; README quick start fails without the IAM image; owner UI decisions (29 November priorities, Chameleon adoption on 30 November) are not in repository memory.
+
+Next action: the owner reviews and merges the six PRs; the operator then follows each PR's staging steps with backups. Then implement ADR 022 prerequisites and the sign-out/expiry fixes above.
 
 # Verified main and recovery evidence
 
@@ -64,6 +92,16 @@ The [workflow](.github/workflows/promote-staging.yml) and [adapter](infra/operat
 **Previously published candidate** — At `d0a1de9` the [main checks](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48808197036), [publisher](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48813384237) and [candidate](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48815263323) passed. Verified the [packet](https://github.com/WB-DevWorld/AccessLobby/tree/948f79c70ef4af78bf230fc75594056a79cda541/releases/d0a1de97f80b4f538a36dbd729961df8ed56df33/48813384237/1) against the source, tree, 16 input hashes and report digest. Five images had zero high or critical findings. Pin, install and public readback were skipped. This result cannot establish installed state.
 
 Review the exact hosted checks and read back main before treating the PR as accepted. Keep issue 7 open pending authorized private and installation evidence. No deployment, private runner dispatch, host access or production approval accompanies this change. Check operator custody and the shared clock before resuming recovery.
+
+# Shared-host API isolation
+
+**12 December 2026 UTC · Relates to [issue 7](https://github.com/WB-DevWorld/AccessLobby/issues/7) and [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Base `e40949f`**
+
+- **Fault.** Dokploy attaches `api` and `web` to the proxy network shared by every project on a host. Web called `http://api:3001`. A read-only check on staging showed web resolving `api` to its address on that shared network. Another project on the chosen production host already answers to `api` there, so web could have sent bearer tokens to it. No AccessLobby web container runs on that host.
+- **Change.** `compose.dokploy.yaml` gives the API the alias `accesslobby-api` on the project's internal `backend` network only, and web uses it. The two consumer Compose files get a 512 MiB memory limit. Limits for the main stack belong to PR 163.
+- **Memory.** Consumers used 25 to 29 MiB idle on staging. Not measured under load.
+- **Checks.** `infra/scripts/test_dokploy_compose_isolation.py` and `docker compose config` on the main file passed locally. Hosted checks are on the PR.
+- **Remaining gate.** After the first new-staging install, confirm that web resolves `accesslobby-api` to a `backend` address. Nothing was deployed.
 
 # App management label verification
 
