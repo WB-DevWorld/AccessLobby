@@ -1,3 +1,13 @@
+# Merges and environment decisions
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10), [issue 11](https://github.com/WB-DevWorld/AccessLobby/issues/11), [issue 59](https://github.com/WB-DevWorld/AccessLobby/issues/59) · Main `e40949f`**
+
+- **Merged.** 155, 159, 160, 161 and 158 (see [12 December merge record](docs/handoff/IMPLEMENTATION_STATUS.md#12-december-2026-merge-record)). Draft 162 is open and unfinished.
+- **Checks.** All required hosted checks green at each merged head. PR 158 first failed `iam-smoke` and the application job at `36524c8` because three fixtures pinned 16 migrations; fixed at `01e730d`, then green.
+- **Decisions.** [H-004](docs/handoff/DECISIONS_LOG.md#h-004). Server inventory details stay in the owner's private records, not in Git.
+- **Not done.** Nothing published to staging or installed; no new staging; no production.
+- **Next action.** Build new staging and do the first manual rollout of current main with a backup first.
+
 # Moderation boundary design
 
 **12 December 2026 UTC · Relates to [issue 11](https://github.com/WB-DevWorld/AccessLobby/issues/11) · Design only**
@@ -48,6 +58,18 @@ Next action: the owner reviews and merges the six PRs; the operator then follows
 - Verified the downloaded archive digests. Audit artifact `16544155455`, report SHA-256 `543825b50ab89ddef01b29af9aaf62b672f2ab7467b0f8dfc74523058446ce7b`, matched all 16 inputs. API, web, IAM, IAM gateway and reference consumer each had zero high or critical findings with complete coverage.
 - Recovery artifact `16540493789`, report SHA-256 `22c6b89221f0c3dda91f6c077a5d72a3b70fcf20a875780ddca30b9083d54e67`, identified the tested merge. The [recovery evidence](docs/handoff/IMPLEMENTATION_STATUS.md#recovery-evidence) separates the disposable result from live acceptance. No new deployment, private dispatch, account or credential operation was performed.
 - Keep both issues open. Reconcile the protected operator return with [the canonical clock](docs/handoff/IMPLEMENTATION_STATUS.md#mission-accounting-and-discrepancies). Verify the isolated issuer, corresponding backup pair and rollback. The [next action](docs/handoff/IMPLEMENTATION_STATUS.md#next-action) identifies the exact owners and evidence. No current remaining time or release approval is inferred.
+
+# Sessions, apps and accounts design
+
+**12 December 2026 UTC · Relates to [issue 11](https://github.com/WB-DevWorld/AccessLobby/issues/11) and [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Design only**
+
+- **Base.** Main `4576008`. Branch `docs/adr-025-027-sessions-apps-accounts-20261212`. ADR 024 is reserved for the parallel moderation design (PR #160).
+- **Paths.** [ADR 025](docs/adr/025-long-sessions-per-app-length-and-step-up.md), [ADR 026](docs/adr/026-ecosystem-and-external-apps.md), [ADR 027](docs/adr/027-more-than-one-account-in-a-browser.md), [SES-001, APP-001, ACC-001 and RDM-001](docs/handoff/DECISIONS_LOG.md#ses-001), one row and a checkpoint line in [implementation status](docs/handoff/IMPLEMENTATION_STATUS.md#session-checkpoint), the status table, sections 9, 10, 12 and new section 13 of the [peer guide](docs/peers/README.md), and this section.
+- **Checked in source.** `apps/web/lib/oidc.ts:81-83` (switch is `prompt=login`), `account-menu.tsx:36`, `auth/logout/route.ts:32-34` (RP logout without `id_token_hint`), `004_applications.sql` (`trust_class`, active requires `first_party`), `provision-app.ts:25-51` (public PKCE clients, no consent fields), `account-application-access.ts` (grants only), `account-sessions.ts`, `organizations.ts:233-268` (owner changes), `logout.ts:11-16` and WordPress `Sessions.php:12` (13-hour markers), `peer-sessions.ts:34` (one-hour receipt cap), `identity.ts:20-29` (`auth_time` cutoff), `infra/keycloak/realm.template.json` and `reconcile-realm.sh` (no SSO, remember-me or consent settings), `infra/iam-gateway/default.conf` (Account Console reachable), `docs/runbooks/privileged-mfa.md` (LoA2 for operators).
+- **Keycloak facts.** Checked against the Keycloak server administration and upgrading guides and REST API reference (via Context7, `/websites/keycloak` and `/keycloak/keycloak`) and against source at tag `26.8.2` (`AuthenticationProcessor`, `AuthenticationManager`, `OIDCLoginProtocol`, `OIDCWellKnownProvider`, `TokenManager`, `AbstractRefreshTokenProvider`, `UserConsentManager`, `AccountRestService`, `RequiredActionProvider`, `UpdatePassword`, `Profile`, `OIDCClientRepresentation`). Upstream issues keycloak/keycloak#42064 and #55503 (`select_account`) were open. None of this was run against an engine.
+- **Unverified finding.** "Sign in as another person" probably shows Keycloak's different-user error while the first session lives. Needs a browser test against the pinned engine.
+- **Checks.** See the PR description for `python3 -m unittest discover -s infra/scripts -p 'test_project_memory.py' -v`, `test_peer_openapi.py`, a relative-link check over the changed files and `git diff --check`. No application, contract, migration, realm or live change.
+- **Next action.** The owner answers the open decisions in ADR 025 section 12, ADR 026 section 10 and ADR 027 section 8. ADR 027 decision 6 (fix the switch link) can go first after a browser test.
 
 # Private staging qualification review
 
