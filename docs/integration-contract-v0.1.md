@@ -58,6 +58,7 @@ An allowlisted interactive client can call `GET /v1/my-organizations` with the s
 
 **Organisation profile (opt-in, [ADR 023](adr/023-organisation-types.md)).** A peer may send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to `GET /v1/my-organizations`. The response is the same self-scoped projection with `"contract":"accesslobby.memberships.v0.2"`. Each organization also carries:
 
+- `"organizationStatus"`: `active` or `suspended`. `closed` is reserved and not emitted. v0.1 omits suspended organizations. v0.2 includes them so the peer can show the state. A peer must treat a suspended organization as no authority to act for it (see [ADR 024](https://github.com/WB-DevWorld/AccessLobby/pull/160) (proposed moderation boundary, PR #160)).
 - `"organizationType"`: `null` or one of `business`, `sole_proprietor`, `nonprofit`, `educational_institution`, `association`, `cooperative`, `community_organization`, `government_institution`, `project_organization`, `informal_group`.
 - `"typeStatus"`: `self_described`, `pending`, `verified` or `rejected`. A `null` type is always `self_described`.
 - `"businessCategory"`: `null` or trimmed free text of 2–80 characters.

@@ -462,7 +462,7 @@
           }
         ],
         "summary": "Read-only active memberships of the signed-in person (optional)",
-        "description": "For display and context choice only. Grants no entry, role or permission; recheck before context-sensitive actions. Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to also receive each organization's ADR 023 profile (`organizationType`, `typeStatus`, `businessCategory`). Without the header the response is exactly v0.1.",
+        "description": "For display and context choice only. Grants no entry, role or permission; recheck before context-sensitive actions. Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to also receive each organization's status and ADR 023 profile (`organizationStatus`, `organizationType`, `typeStatus`, `businessCategory`); v0.2 also lists memberships in suspended organizations. Without the header the response is exactly v0.1.",
         "parameters": [
           {
             "name": "x-accesslobby-memberships-contract",
@@ -1378,11 +1378,19 @@
           {
             "type": "object",
             "required": [
+              "organizationStatus",
               "organizationType",
               "typeStatus",
               "businessCategory"
             ],
             "properties": {
+              "organizationStatus": {
+                "enum": [
+                  "active",
+                  "suspended"
+                ],
+                "description": "Organization status. v0.2 includes memberships in suspended organizations (v0.1 omits them). Treat `suspended` as no authority to act for the organization. `closed` is reserved and not emitted."
+              },
               "organizationType": {
                 "type": [
                   "string",

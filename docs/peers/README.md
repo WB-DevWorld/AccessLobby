@@ -244,6 +244,7 @@ The realm issues 5-minute access tokens, so a receipt-backed session lasts about
 
 **Organisation type (opt-in v0.2, [ADR 023](../adr/023-organisation-types.md)).** Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to receive `accesslobby.memberships.v0.2`. Each organization then also carries:
 
+- `organizationStatus`: `active` or `suspended` (`closed` is reserved, not emitted yet). v0.1 leaves suspended organizations out. v0.2 lists them so you can show an honest "suspended" state. Never act for a suspended organization: treat it as no authority, and refuse context-sensitive actions for it. Moderation ownership is proposed in [ADR 024](https://github.com/WB-DevWorld/AccessLobby/pull/160) (proposed moderation boundary, PR #160).
 - `organizationType`: `null` (not set) or one of `business`, `sole_proprietor`, `nonprofit`, `educational_institution`, `association`, `cooperative`, `community_organization`, `government_institution`, `project_organization`, `informal_group`. These codes are fixed for v0.2.
 - `typeStatus`: `self_described`, `pending`, `verified` or `rejected`. A `null` type is always `self_described`. Today only `self_described` occurs.
 - `businessCategory`: `null` or unverified free text of 2–80 characters, such as "Salon".

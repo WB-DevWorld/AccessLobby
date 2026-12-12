@@ -164,14 +164,30 @@ test('first-party reads, operator inspection and the self-scoped projection carr
       const peer = { ...actors.member!, client: 'peer-app', sid: undefined };
       assert.deepEqual(await store.activeMemberships(people.member!, peer), [{ id: typed.id, name: 'Village cooperative', role: 'member' }]);
       // v0.2: opt-in profile, still only the caller's own active memberships.
-      assert.deepEqual(await store.activeMemberships(people.member!, peer, true), [{ id: typed.id, name: 'Village cooperative', role: 'member',
-        organizationType: 'cooperative', typeStatus: 'self_described', businessCategory: 'Cocoa farming' }]);
+      assert.equal(JSON.stringify(await store.activeMemberships(people.member!, peer, true)), JSON.stringify([{ id: typed.id, name: 'Village cooperative', role: 'member',
+        organizationStatus: 'active', organizationType: 'cooperative', typeStatus: 'self_described', businessCategory: 'Cocoa farming' }]));
       assert.deepEqual(await store.activeMemberships(people.owner!, undefined, true), [
-        { id: untyped.id, name: 'Book club', role: 'owner', organizationType: null, typeStatus: 'self_described', businessCategory: null },
-        { id: typed.id, name: 'Village cooperative', role: 'owner', organizationType: 'cooperative', typeStatus: 'self_described', businessCategory: 'Cocoa farming' }]);
+        { id: untyped.id, name: 'Book club', role: 'owner', organizationStatus: 'active', organizationType: null, typeStatus: 'self_described', businessCategory: null },
+        { id: typed.id, name: 'Village cooperative', role: 'owner', organizationStatus: 'active', organizationType: 'cooperative', typeStatus: 'self_described', businessCategory: 'Cocoa farming' }]);
+
+      // A suspended organization: v0.1 still omits it; v0.2 includes it with organizationStatus 'suspended'.
+      await pool.query("UPDATE organizations SET status='suspended' WHERE id=$1", [untyped.id]);
+      assert.equal(JSON.stringify(await store.activeMemberships(people.owner!)), JSON.stringify([{ id: typed.id, name: 'Village cooperative', role: 'owner' }]));
+      assert.deepEqual((await store.activeMemberships(people.owner!, undefined, true)).map(row => [row.id, row.organizationStatus]),
+        [[untyped.id, 'suspended'], [typed.id, 'active']]);
+      // Only the caller's own memberships appear.
+      assert.deepEqual(await store.activeMemberships(people.outsider!, undefined, true), [{ id: hidden.id, name: 'Unrelated nonprofit', role: 'owner',
+        organizationStatus: 'active', organizationType: 'nonprofit', typeStatus: 'self_described', businessCategory: null }]);
+      // First-party reads of a suspended organization remain unavailable.
+      await assert.rejects(workspace.overview(people.owner!, untyped.id, actors.owner), denied(404, 'organization_not_found'));
+      await pool.query("UPDATE organizations SET status='active' WHERE id=$1", [untyped.id]);
       assert.deepEqual(await store.activeMemberships(people.admin!, undefined, true), []);
       await pool.query("UPDATE organization_memberships SET status='removed',ended_at=now() WHERE organization_id=$1 AND person_id=$2", [typed.id, people.member]);
       assert.deepEqual(await store.activeMemberships(people.member!, peer, true), []);
+      // An ended membership stays hidden in v0.2 even when its organization is suspended.
+      await pool.query("UPDATE organizations SET status='suspended' WHERE id=$1", [typed.id]);
+      assert.deepEqual(await store.activeMemberships(people.member!, peer, true), []);
+      await pool.query("UPDATE organizations SET status='active' WHERE id=$1", [typed.id]);
 
       await manageOperatorRole(pool, people.operator!, 'grant', 'support_reader', 'organisation-types-fixture');
       const inspection = new OrganizationInspectionStore(pool, new OperatorStore(pool));

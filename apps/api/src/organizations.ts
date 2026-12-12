@@ -123,18 +123,23 @@ export class OrganizationStore {
     });
   }
 
-  /** Self-scoped peer projection. v0.1 rows stay exactly id/name/role; the
-   * organisation profile is added only when a caller negotiates v0.2. */
+  /** Self-scoped peer projection. v0.1 rows stay exactly id/name/role and
+   * omit suspended organizations. v0.2 (opt-in) adds the organisation profile
+   * and organizationStatus, and includes suspended organizations so a peer can
+   * show an honest state; a suspended organization confers no authority to act. */
   async activeMemberships(personId: string, auth?: AuthenticatedSubject): Promise<{ id: string; name: string; role: OrganizationRole }[]>;
   async activeMemberships(personId: string, auth: AuthenticatedSubject | undefined, withProfile: true):
-    Promise<({ id: string; name: string; role: OrganizationRole } & ReturnType<typeof organizationProfile>)[]>;
+    Promise<({ id: string; name: string; role: OrganizationRole; organizationStatus: 'active' | 'suspended' } & ReturnType<typeof organizationProfile>)[]>;
   async activeMemberships(personId: string, auth?: AuthenticatedSubject, withProfile = false) {
     return this.transaction(auth, async db => {
       const { person } = await this.people(db, personId, auth, [], false);
-      const result = await db.query<{ id: string; name: string; role: OrganizationRole } & OrganizationProfileRow>(
-        "SELECT o.id, o.name, m.role, o.organization_type, o.type_status, o.business_category FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id WHERE m.person_id = $1 AND m.status = 'active' AND o.status = 'active' ORDER BY o.name, o.id", [personId]);
+      const result = await db.query<{ id: string; name: string; role: OrganizationRole; status: 'active' | 'suspended' } & OrganizationProfileRow>(
+        `SELECT o.id, o.name, m.role, o.status, o.organization_type, o.type_status, o.business_category FROM organization_memberships m
+          JOIN organizations o ON o.id = m.organization_id WHERE m.person_id = $1 AND m.status = 'active'
+          AND (o.status = 'active' OR ($2::boolean AND o.status = 'suspended')) ORDER BY o.name, o.id`, [personId, withProfile]);
       await this.current(db, person, auth, false);
-      return result.rows.map(row => withProfile ? { id: row.id, name: row.name, role: row.role, ...organizationProfile(row) }
+      return result.rows.map(row => withProfile
+        ? { id: row.id, name: row.name, role: row.role, organizationStatus: row.status, ...organizationProfile(row) }
         : { id: row.id, name: row.name, role: row.role });
     });
   }

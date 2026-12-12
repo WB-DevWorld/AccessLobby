@@ -10,11 +10,13 @@ export const membershipsProfileContract = 'accesslobby.memberships.v0.2';
 export const organizationTypes = new Set(['business', 'sole_proprietor', 'nonprofit', 'educational_institution', 'association',
   'cooperative', 'community_organization', 'government_institution', 'project_organization', 'informal_group']);
 export const typeStatuses = new Set(['self_described', 'pending', 'verified', 'rejected']);
+// v0.2 includes memberships in suspended organizations; `closed` is reserved and not emitted yet.
+export const organizationStatuses = new Set(['active', 'suspended']);
 const unsafeCodePoint = n => n < 0x20 || n >= 0x7f && n <= 0x9f || n === 0x2028 || n === 0x2029 ||
   n === 0x200e || n === 0x200f || n >= 0x202a && n <= 0x202e || n >= 0x2066 && n <= 0x2069;
 const category = value => value === null || typeof value === 'string' && value === value.trim() &&
   [...value].length >= 2 && [...value].length <= 80 && ![...value].some(c => unsafeCodePoint(c.codePointAt(0)));
-const profileValid = org => (org.organizationType === null || organizationTypes.has(org.organizationType)) &&
+const profileValid = org => organizationStatuses.has(org.organizationStatus) && (org.organizationType === null || organizationTypes.has(org.organizationType)) &&
   typeStatuses.has(org.typeStatus) && (org.organizationType !== null || org.typeStatus === 'self_described') && category(org.businessCategory);
 
 export async function loadMemberships(api, session, fetcher = fetch, { organizationProfile = false } = {}) {
@@ -40,6 +42,10 @@ export async function loadMemberships(api, session, fetcher = fetch, { organizat
 
 export const selectedMembership = (session, organizations) =>
   organizations.find(org => org.id === session.selectedOrganizationId);
+
+/** A suspended organization is shown honestly but confers no authority to act
+ * for it (ADR 023, ADR 024). v0.1 rows omit suspended organizations entirely. */
+export const mayActForOrganization = org => !!org && (org.organizationStatus === undefined || org.organizationStatus === 'active');
 
 /** Display only. A self-described type is the owner's claim, never proof and
  * never a local permission; only typeStatus 'verified' may be shown as verified. */
