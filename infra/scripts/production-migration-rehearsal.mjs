@@ -81,7 +81,8 @@ async function snapshot() {
   const functions = (await pool.query(`SELECT p.proname,pg_get_functiondef(p.oid) AS definition FROM pg_proc p
     JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname=current_schema() ORDER BY p.proname`)).rows;
   const sequences = (await pool.query('SELECT sequencename,last_value FROM pg_sequences WHERE schemaname=current_schema() ORDER BY sequencename')).rows;
-  return { dataSha256: hash(JSON.stringify({ rows, sequences })), schemaSha256: hash(JSON.stringify({ columns, indexes, constraints, triggers, functions })), tables: rows.map(({ table, count }) => ({ table, count })) };
+  return { dataSha256: hash(JSON.stringify({ rows, sequences })), schemaSha256: hash(JSON.stringify({ columns, indexes, constraints, triggers, functions })), tables: rows.map(({ table, count }) => ({ table, count })),
+    tableRows: rows, sequences };
 }
 function privateAbsent(value) {
   const text = typeof value === 'string' ? value : JSON.stringify(value);
@@ -114,16 +115,26 @@ try {
       candidate: { sourceSha256: treeDigest(join(api, 'src')), compiledSha256: treeDigest(join(api, 'dist')) }, dependenciesIdentical: true };
   });
   const runner = await import(pathToFileURL(join(api, 'dist/migration-runner.js')).href);
-  const manifest = runner.loadMigrationManifest(), oldManifest = runner.loadMigrationManifest(join(oldApi, 'migrations'));
+  // Read the previous release's own file list; the candidate list may append files the previous tree lacks.
+  const { migrationFiles: previousFiles } = await import(pathToFileURL(join(oldApi, 'dist/migration-files.js')).href);
+  const manifest = runner.loadMigrationManifest(), oldManifest = previousFiles.map(name => runner.migrationSource(name,
+    new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(join(oldApi, 'migrations', name)))));
   const publicManifest = manifest.map(({ name, version, sha256 }) => ({ name, version, sha256 }));
-  assert.deepEqual(publicManifest, oldManifest.map(({ name, version, sha256 }) => ({ name, version, sha256 })));
-  report.manifest = { sha256: runner.migrationManifestDigest(manifest), files: publicManifest, identicalToPrevious: true, reserved007008Absent: true };
+  // Every previous migration must be retained byte-for-byte in the same order.
+  // The candidate may only append new files after the previous manifest.
+  const previousManifest = oldManifest.map(({ name, version, sha256 }) => ({ name, version, sha256 }));
+  assert(previousManifest.length <= publicManifest.length, 'Candidate manifest dropped a previous migration');
+  assert.deepEqual(publicManifest.slice(0, previousManifest.length), previousManifest);
+  const additive = publicManifest.slice(previousManifest.length);
+  assert(additive.every(row => !/^(007|008)_/.test(row.name) && row.name > previousManifest.at(-1).name), 'Additive migrations must follow the previous manifest');
+  report.manifest = { sha256: runner.migrationManifestDigest(manifest), files: publicManifest, identicalToPrevious: additive.length === 0,
+    previousPrefixRetained: true, additiveFiles: additive.map(row => row.name), reserved007008Absent: true };
   schema = 'alproduction_' + randomBytes(8).toString('hex'); await admin.query('CREATE SCHEMA ' + schema); schemaCreated = true;
   base.searchParams.set('options', '-c search_path=' + schema); pool = new Pool({ connectionString: base.href, max: 5 });
   const migrate = directory => command([join(directory, 'dist/migrate.js')], directory, { DATABASE_URL: base.href });
-  await check('previous release binary installs the complete actual fifteen-file schema with reserved gaps intact', async () => {
+  await check('previous release binary installs its complete actual schema with reserved gaps intact', async () => {
     assert.equal((await migrate(oldApi)).code, 0);
-    assert.deepEqual((await pool.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(row => row.version), manifest.map(row => row.version));
+    assert.deepEqual((await pool.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(row => row.version), oldManifest.map(row => row.version));
     assert.equal((await pool.query("SELECT count(*)::int AS count FROM schema_migrations WHERE version ~ '^(007|008)_'")).rows[0].count, 0);
   });
   const pair = await generateKeyPair('RS256'), jwk = { ...await exportJWK(pair.publicKey), kid: 'production-migration-local', alg: 'RS256', use: 'sig' };
@@ -189,6 +200,9 @@ try {
     return { syntheticProofAndActiveRegistry: true, realApiWrites: true, queuedJobNotExecuted: true };
   });
   const before = await snapshot(); report.before = before; await stop(running);
+  // After the candidate upgrade, compare against this retained state. Without
+  // additive migrations it must equal the previous snapshot exactly.
+  let upgraded = before;
   await check('injected late migration failure preserves complete previous schema data ledger and immutable history', async () => {
     const broken = manifest.map((row, index) => index === manifest.length - 1 ? runner.migrationSource(row.name, row.sql + '\nSELECT migration_rehearsal_missing_function();') : row);
     let failed = false;
@@ -198,8 +212,26 @@ try {
   });
   await check('candidate migration CLI rerun and concurrent invocations preserve all previous records and ledger', async () => {
     assert.equal((await migrate(api)).code, 0);
+    upgraded = await snapshot();
+    if (!additive.length) assert.deepEqual(upgraded, before);
+    else {
+      // Additive SQL may add schema objects and its own ledger rows only. Every
+      // previous table keeps identical rows, and the earlier ledger rows remain.
+      const previousRows = new Map(before.tableRows.map(row => [row.table, row]));
+      for (const row of upgraded.tableRows) {
+        if (row.table === 'schema_migrations') continue;
+        const old = previousRows.get(row.table);
+        if (old) assert.deepEqual(row, old, 'Additive migration changed existing table rows');
+        else assert.equal(row.count, 0, 'A new table must start empty');
+      }
+      assert(before.tableRows.every(row => upgraded.tableRows.some(next => next.table === row.table)), 'Additive migration removed a table');
+      const ledger = (await pool.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(row => row.version);
+      assert.deepEqual(ledger, manifest.map(row => row.version));
+      assert.deepEqual(upgraded.sequences, before.sequences);
+    }
     const results = await Promise.all([migrate(api), migrate(api)]); assert(results.every(row => row.code === 0));
-    assert.deepEqual(await snapshot(), before); return { concurrentInvocations: 2, schemaAndDataUnchanged: true };
+    assert.deepEqual(await snapshot(), upgraded);
+    return { concurrentInvocations: 2, previousRecordsUnchanged: true, additiveMigrations: additive.length, rerunUnchanged: true };
   });
   async function commonProbe() {
     assert.equal((await json('/v1/me')).person.id, ids.owner);
@@ -210,7 +242,7 @@ try {
     assert.equal((await json('/v1/account/security-events', tokens.reviewer)).events.length, 1);
     assert.equal((await json('/v1/applications/' + active.id + '/grants')).grants.length, 1);
     assert.equal((await json('/v1/admin/activation-jobs')).jobs.length, 1);
-    await json('/v1/admin/people', null, 401); assert.deepEqual(await snapshot(), before);
+    await json('/v1/admin/people', null, 401); assert.deepEqual(await snapshot(), upgraded);
   }
   await check('candidate actual API reads old records and new readiness/access projections on the upgraded schema', async () => {
     origin = await start(api); await commonProbe();
@@ -232,7 +264,7 @@ try {
     assert.equal(result.code, 0); assert.equal(count('tests'), 5); assert.equal(count('pass'), 5); assert.equal(count('fail'), 0); assert.equal(count('skipped'), 0);
     return { tests: 5, passed: 5, failed: 0, skipped: 0 };
   });
-  report.after = await snapshot(); assert.deepEqual(report.after, before); report.result = 'PASS';
+  report.after = await snapshot(); assert.deepEqual(report.after, upgraded); report.result = 'PASS';
 } catch (error) {
   report.failure = { phase, kind: ['AssertionError', 'Error', 'TypeError'].includes(error?.name) ? error.name : 'Error',
     sqlState: /^[0-9A-Z]{5}$/.test(error?.code ?? '') ? error.code : null,

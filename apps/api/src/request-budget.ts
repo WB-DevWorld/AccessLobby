@@ -143,6 +143,17 @@ interface ClassState {
   buckets: Map<string, Bucket>;
   cursor?: MapIterator<[string, Bucket]>;
 }
+/** Socket-keyed failure buckets and verified-subject buckets of an anonymous
+ * class use separate bounded tables, so hostile address churn on failed
+ * credentials cannot fill the table that admits verified callers. */
+type BudgetTable = RequestBudgetClass | `${AnonymousBudgetClass}:verified`;
+const TABLES: readonly BudgetTable[] = [...REQUEST_BUDGET_CLASSES, 'auth-resolution:verified', 'capability:verified'];
+
+function verifiedSubject(subject: VerifiedBudgetSubject): boolean {
+  return Boolean(subject) && typeof subject.personId === 'string' && PERSON_ID.test(subject.personId)
+    && typeof subject.clientId === 'string' && subject.clientId.length > 0
+    && Buffer.byteLength(subject.clientId, 'utf8') <= 512 && !/[\u0000-\u0020\u007f]/.test(subject.clientId);
+}
 
 /**
  * In-memory and per instance. No global quota, durable ban, authorization decision,
@@ -152,29 +163,43 @@ export class RequestBudgets {
   readonly #config: RequestBudgetConfig;
   readonly #now: () => number;
   readonly #key = randomBytes(32);
-  readonly #states = new Map<RequestBudgetClass, ClassState>();
+  readonly #states = new Map<BudgetTable, ClassState>();
   #observedAt = 0;
 
   constructor(config: RequestBudgetConfig = DEFAULT_REQUEST_BUDGET_CONFIG,
     options: Readonly<{ now?: () => number }> = {}) {
     this.#config = configuration(config);
     this.#now = options.now ?? (() => performance.now());
-    for (const name of REQUEST_BUDGET_CLASSES) this.#states.set(name, { buckets: new Map() });
+    for (const name of TABLES) this.#states.set(name, { buckets: new Map() });
   }
 
+  /**
+   * Socket-keyed anonymous work. HTTP integration charges this only for a
+   * credential (bearer or peer-session capability) that FAILED verification, and
+   * for the static public capability document; never for a verified request.
+   */
   decideAnonymous(name: AnonymousBudgetClass, serverRemoteAddress: string | undefined): RequestBudgetDecision {
     if (name !== 'auth-resolution' && name !== 'capability') throw new RequestBudgetInputError();
-    return this.#decide(name, ['remote', remoteIdentity(serverRemoteAddress)]);
+    return this.#decide(name, name, ['remote', remoteIdentity(serverRemoteAddress)]);
+  }
+
+  /**
+   * The same anonymous class after its credential verified: keyed by the durable
+   * person and verified client in a table separate from socket failure buckets.
+   */
+  decideVerified(name: AnonymousBudgetClass, subject: VerifiedBudgetSubject): RequestBudgetDecision {
+    if ((name !== 'auth-resolution' && name !== 'capability') || !verifiedSubject(subject)) {
+      throw new RequestBudgetInputError();
+    }
+    return this.#decide(name, `${name}:verified`, ['person-client', subject.personId.toLowerCase(), subject.clientId]);
   }
 
   decidePrivate(name: PrivateBudgetClass, subject: VerifiedBudgetSubject): RequestBudgetDecision {
     if (!['private-read', 'expensive-export', 'invitation-write', 'app-registration-write'].includes(name)
-        || !subject || typeof subject.personId !== 'string' || !PERSON_ID.test(subject.personId)
-        || typeof subject.clientId !== 'string' || subject.clientId.length === 0
-        || Buffer.byteLength(subject.clientId, 'utf8') > 512 || /[\u0000-\u0020\u007f]/.test(subject.clientId)) {
+        || !verifiedSubject(subject)) {
       throw new RequestBudgetInputError();
     }
-    return this.#decide(name, ['person-client', subject.personId.toLowerCase(), subject.clientId]);
+    return this.#decide(name, name, ['person-client', subject.personId.toLowerCase(), subject.clientId]);
   }
 
   #time(): number {
@@ -217,10 +242,10 @@ export class RequestBudgets {
     return Object.freeze({ allowed: false, status: 429, error: 'request_budget_exceeded', retryAfterSeconds });
   }
 
-  #decide(name: RequestBudgetClass, identity: readonly string[]): RequestBudgetDecision {
-    const now = this.#time(), state = this.#states.get(name)!, limit = this.#config.limits[name];
+  #decide(name: RequestBudgetClass, table: BudgetTable, identity: readonly string[]): RequestBudgetDecision {
+    const now = this.#time(), state = this.#states.get(table)!, limit = this.#config.limits[name];
     this.#prune(state, limit, now, false);
-    const key = createHmac('sha256', this.#key).update(JSON.stringify([name, ...identity])).digest('hex');
+    const key = createHmac('sha256', this.#key).update(JSON.stringify([table, ...identity])).digest('hex');
     let bucket = state.buckets.get(key);
     if (!bucket) {
       if (state.buckets.size >= this.#config.maxBucketsPerClass) this.#prune(state, limit, now, true);

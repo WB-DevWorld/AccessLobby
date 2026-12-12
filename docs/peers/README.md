@@ -1,0 +1,288 @@
+# Connect a peer app to AccessLobby
+
+This is the quick start for developers of peer apps: separate applications that let people sign in with AccessLobby. Read it from start to finish once, then use the [error catalogue](errors.md) and the [OpenAPI description](openapi.json) as references.
+
+The authoritative contract is still [integration contract v0.1](../integration-contract-v0.1.md). This kit reorganises its peer-facing parts and checks them against the API source. If the two disagree, the source code and the contract win. Please report the difference.
+
+## What is on main and what is not
+
+This kit describes main at `a610a43` (11 December 2026). Several related changes are still open. Each one is labelled where it matters.
+
+| Item | State |
+| --- | --- |
+| Sign-in, `/v1/me`, application entry, memberships, session receipts, shared sign-out marker | **On main.** Provisional (MVP) contract, see the status of each section below. |
+| Reference consumer refusal pages (`sign-in-failures.mjs`) | **Pending.** PR #148, branch `fix/consumer-entry-refusal-20261211`, not merged. |
+| Access tokens last 15 minutes instead of 5 | **Pending.** PR #150, not merged. The owner has approved it. |
+| Sessions that follow the AccessLobby sign-in (2 hours idle, 12 hours maximum) | **Proposed.** Draft ADR 022 on PR #145, not merged. The owner has approved the approach and the times. Nothing is built yet. |
+| Request-budget accounting by verified person | **Pending.** PR #147. The status codes and `error` values do not change. |
+| [Versioning policy](#versioning-policy-proposed) | **Proposed** in this kit. Not yet agreed by the owner. |
+| External (third-party) publishers | **Not open.** See [Register your app](#1-register-your-app). |
+| [Moderation](moderation.md): hide a suspended person's content, build your own moderation, refer, send verification to ZeroTrust Verify | **Owner decisions of 12 December 2026 apply to every app.** The referral, standing and verification-result contracts are **proposed** in [ADR 024](../adr/024-moderation-boundary.md) and not built. |
+
+## What AccessLobby gives you and what stays with you
+
+AccessLobby gives your app:
+
+- **Sign-in.** It uses standard OpenID Connect (OIDC). AccessLobby runs the issuer; today the engine is Keycloak. You integrate through the protocol and the versioned API only, never Keycloak's database or admin API.
+- **A durable person ID.** `GET /v1/me` returns `person.id`, an opaque UUID that stays the same for the same human. It is not the token `sub` and not the email address.
+- **Admission (application entry).** `GET /v1/application-entry` says whether this person may enter your app at all. This is broad entry, not a role.
+- **Session receipts.** These are optional. They let your server check every 30 seconds whether the person's AccessLobby session is still valid. They also tell you when the person was suspended, had their entry revoked or signed out elsewhere.
+- **Shared sign-out.** RP-initiated logout and signed backchannel logout.
+
+Your app keeps:
+
+- **Local accounts and profiles.** You create them and own them.
+- **Permissions.** Roles, staff/customer rules, subscriptions and resource checks stay in your app. Signing in with AccessLobby never grants access to your resources.
+- **Your data.** Never share a database with AccessLobby or with another peer.
+- **Your session.** You set its own secure cookie and expiry, within the limits below.
+
+Store one mapping per linked account: `(issuer, sub, person.id, your local user ID)`. Make it unique on both sides and audit every change.
+
+## 1. Register your app
+
+**Today only first-party apps can register.** First-party means the app is operated by the AccessLobby owner's organisation. **External publishers are not open yet.** `/v1/me` returns the same universal person ID to every app. The privacy and consent profile for outside publishers is still an [open decision](../external-app-contract-decision.md). Do not ask for an external app to be activated through this path.
+
+The first-party path, from [consumer onboarding](../consumer-onboarding.md):
+
+1. **Request.** Sign in to AccessLobby and open **Developer tools** (`/apps`). Enter the following:
+   - **Client ID.** Lowercase letters, digits, `_` or `-`, at most 80 characters. `accesslobby-web` and `accesslobby-api` are reserved.
+   - **Exact callback URL** and **exact sign-out return URL**, on the same origin.
+   - **Backchannel logout URL** (optional), on the same origin. Add it only once your endpoint already verifies logout tokens.
+   - **Visibility:** `discoverable` or `hidden`.
+   - **Admission:** `authenticated_open` (every active signed-in person may enter) or `grant_required` (only people the owner grants).
+
+   Each person can have at most ten pending requests.
+2. **Prove the domain.** Publish the exact DNS TXT record shown, at `_accesslobby-verify.<callback hostname>` with value `accesslobby-verify=<challenge>`. Then select **Verify DNS record**. The callback must be a public HTTPS hostname. A missing record gives 409 `origin_proof_missing`. A DNS outage gives 503.
+3. **Review.** An independent reviewer classifies the publisher as first party. DNS control alone proves the hostname, not who the publisher is.
+4. **Activation.** A private operator runner rechecks DNS and creates or verifies the OIDC client. It then reads back the exact URLs, PKCE and API audience before it activates the app. No public route can activate an app.
+
+**URL rules.** These are enforced in `exactApplicationUrl`, `apps/api/src/applications.ts`. Use HTTPS. Plain HTTP is accepted only for `localhost` and `127.0.0.1` during development. Do not use a fragment, credentials, `*` or a query string. WordPress uses its own fixed query profile, see [ADR 010](../adr/010-wordpress-registration-and-session-receipts.md). Write each URL in canonical form, so a bare origin needs its trailing `/`. Send exactly the registered callback URL at sign-in.
+
+One AccessLobby realm serves each environment. Registering an app never creates a new realm ([ADR 008](../adr/008-realm-boundaries-and-automation.md)). Staging and production need separate registrations.
+
+## 2. Sign people in
+
+Use **Authorization Code with PKCE S256**, keeping token exchange on your server.
+
+1. Pin the exact issuer URL and your client ID. Fetch `${OIDC_ISSUER}/.well-known/openid-configuration`. Reject it if `issuer` differs, or if the authorization, token, JWKS or end-session endpoints are on another origin.
+2. Send `response_type=code`, the exact `redirect_uri`, `scope=openid profile email`, an unpredictable `state`, a `nonce` and `code_challenge` with `code_challenge_method=S256`.
+3. For a **Join** button, add `prompt=create` so new people register first.
+4. At the callback, check `state` and exchange the code with the verifier. Refuse redirects on server-to-server calls.
+
+## 3. Validate the tokens
+
+Validate both tokens with the issuer's JWKS before you use any claim. Refresh cached keys when they rotate. Never authorize from an unverified JWT.
+
+| Check | ID token | Access token (what the API also enforces) |
+| --- | --- | --- |
+| Signature | RS256 only | RS256 only (`auth.ts:23-26`) |
+| `iss` | Exactly your pinned issuer | Exactly the issuer (`auth.ts:24`, `:40`) |
+| Audience | Your client ID only | Must include `accesslobby-api` (`auth.ts:24`) |
+| `azp` | If present, your client ID | Must be your client ID. The API accepts it only if your app is active and first party in the registry, or on the legacy allowlist when no registry row exists (`auth.ts:27-41`, `applications.ts:113-120`). |
+| `exp` | Required, in the future | Required positive integer (`auth.ts:25`, `:42`) |
+| `iat` | Not more than 5 s in the future | If present: integer, not negative, not more than 5 s in the future (`auth.ts:43-44`) |
+| `nonce` | Equals the value you sent | Not used |
+| `sub` | Non-empty; same as the access token's | Non-empty (`auth.ts:39`) |
+| `sid` | Required if you use receipts | If present, a non-empty string. Required for receipts (`auth.ts:45`, `peer-sessions.ts:22`). |
+
+Clock tolerance is 5 seconds. A person who was suspended and later re-enabled has a cutoff. Tokens issued before it get 401 `session_ended` (`identity.ts:12-16`).
+
+## 4. Find out who the person is: `GET /v1/me`
+
+Call it from your server with the access token.
+
+```http
+GET /v1/me
+Authorization: Bearer <access token>
+x-request-id: optional-safe-id-1   (letters, digits, _ or -, up to 80)
+```
+
+```json
+{ "contract": "accesslobby.identity.v0.1",
+  "person": { "id": "3f0c…-uuid", "status": "active" },
+  "requestId": "optional-safe-id-1" }
+```
+
+Check `contract`, `person.id` and `status` before you trust the response. The first valid sign-in by a subject creates the person. Later calls return the same ID.
+
+**With a session receipt (recommended).** Add `x-accesslobby-session-receipt: 1`. Any other value is ignored. The response then also contains:
+
+```json
+"peerSession": { "contract": "accesslobby.peer-session.v0.1",
+  "receipt": "<43 characters, A-Z a-z 0-9 _ ->", "expiresAt": 1765450000,
+  "checkAfterSeconds": 30, "offlineGraceSeconds": 90 }
+```
+
+Refuse the sign-in if `peerSession` is present but malformed. Use the reference consumer's `negotiatePeerSession` in `examples/reference-consumer/peer-sessions.mjs` as the model:
+
+- The receipt matches `^[A-Za-z0-9_-]{43}$`.
+- `expiresAt` is a future integer that is no later than the access token's `exp` and no more than one hour away.
+- `checkAfterSeconds` is between 1 and 30.
+- `offlineGraceSeconds` is at least the check interval and at most 90.
+- The ID and access tokens carry the same non-empty `sid`.
+
+Treat only a genuinely **absent** `peerSession` as an older API. Never retry without the header to get around a refusal.
+
+The receipt is a secret capability. Keep it on your server only. Do not put it in cookies, browser storage, URLs, HTML or logs.
+
+Before it issues a receipt, the API checks application entry. A person without entry, or an app with no active registry row, gets 401 `invalid_peer_session` here. There can be at most 64 live receipts per browser session per app; beyond that you get 429 `session_receipt_limit`. See the [catalogue](errors.md#get-v1me).
+
+## 5. Check entry: `GET /v1/application-entry`
+
+Call it with the same access token. Do this at sign-in, before you create a local account, and again before sensitive actions.
+
+```json
+{ "contract": "accesslobby.app-entry.v0.1", "applicationId": "uuid",
+  "clientId": "your-client-id", "admitted": true, "requestId": "…" }
+```
+
+The API works out the app from the token's `azp`. You cannot ask about another app or person. Check that `clientId` is yours and `admitted` is `true`.
+
+- 403 `application_entry_denied`: the person has no current grant.
+- 403 `application_unavailable`: your client has no active first-party registry row.
+
+A 200 means broad entry only. Still run your own permission checks. Revoking a grant does not end a local session you never recheck, so recheck it.
+
+## 6. Keep the session honest: receipt status every 30 seconds
+
+When a receipt's check is due, call:
+
+```http
+POST /v1/peer-sessions/status
+Authorization: PeerSession <receipt>
+x-accesslobby-client-id: <your client ID>
+(no body)
+```
+
+The response is `{ "contract": "accesslobby.peer-session.v0.1", "active": true|false, "expiresAt": …, "checkAfterSeconds": 30, "requestId": "…" }`.
+
+| Result | What to do |
+| --- | --- |
+| 200 `active: true` | Continue. Keep your expiry: the reply may shorten it but never extends it. |
+| 200 `active: false`, or 401 `invalid_peer_session` | Delete **that** local session and sign the person out of your app. Causes include sign-out elsewhere, suspension, entry revoked, app suspended or the receipt expired. |
+| Timeout, 5xx, 429 or an invalid reply | Keep serving for **less than 90 seconds** since the last successful check. Count time spent waiting. After that, refuse authenticated requests (the reference consumer returns 503). Keep the cookie so a later successful check can resume the same session, which still cannot pass its expiry. If the clock moves backwards, treat it as unavailable. |
+
+Check only when the person makes a request and a check is due; do not poll in the background. Send one check at a time per session and bound each request: the reference consumer uses 3 seconds and 4 KiB. Retry a failed check at most once every 15 seconds. The WordPress plugin follows the same rules.
+
+`POST /v1/peer-sessions/end`, with the same headers, durably ends that browser sign-in session (its `sid`) for every participating app. It returns `{ "active": false, "ended": true }`. A retry with the same receipt is safe.
+
+## 7. Sign-out
+
+Offer two choices at every sign-out button ([ADR 005](../adr/005-peer-join-link-and-logout-choice.md)):
+
+- **This app only.** Clear your local session. The AccessLobby sign-in stays, so the person can come back without typing a password.
+- **AccessLobby and connected apps.** Clear your local session and record the ending first:
+  - with a stored access token, call `POST /v1/session/end` (bearer, no body), which returns `accesslobby.browser-session.v0.1`, `ended: true`;
+  - with only a receipt, call `POST /v1/peer-sessions/end`.
+
+  Then redirect to the issuer's `end_session_endpoint` with `client_id` and your registered `post_logout_redirect_uri`.
+
+"All connected apps" means this browser's sign-in session. It does not mean all devices.
+
+**Backchannel logout.** This is the issuer calling your server, not the other way round. If you registered a backchannel URL, the issuer POSTs `application/x-www-form-urlencoded` with a `logout_token`. Before you end any session, verify all of these (`examples/reference-consumer/logout.mjs`):
+
+- The token is RS256, signed by the issuer's JWKS, with `iss` equal to your issuer.
+- `aud` is your client ID.
+- `iat` is no more than 5 minutes old, with 5 s tolerance.
+- `events` has exactly one entry, `http://schemas.openid.net/event/backchannel-logout`, whose value is an empty object.
+- `jti` is present. Remember it until the token could no longer validate, and reject a replay.
+- There is no `nonce`.
+- There is a `sid` and/or `sub`. When both are present, end only sessions that match both.
+
+Reply 200 when it is accepted, 400 when it is invalid or replayed, and 415 for other content types. An invalid, replayed or unrelated token must never clear sessions.
+
+AccessLobby's own `POST /v1/backchannel-logout` accepts tokens for its web portal only. Peers must not call it.
+
+Delivery to an offline peer is not guaranteed. Receipts and short sessions cover that gap.
+
+## 8. Linking existing accounts
+
+- **Never link or merge by email.** Email is a changeable attribute. Matching emails prove nothing.
+- **New person (Join).** Sign in with `prompt=create`. Create the local account only after token checks, `/v1/me` and the entry check succeed.
+- **Existing local account (Connect AccessLobby).** Require **two proofs in one short flow**: the person's live session in your old sign-in, and a fresh AccessLobby sign-in. The reference consumer sends `prompt=login` and `max_age=0`, and checks that `auth_time` falls within the flow. At the callback, recheck that the old session is the same one, then bind atomically.
+- Unique constraints on both `(issuer, sub)` and your local user ID must reject a second link. Conflicts stop for manual recovery with an audit trail.
+- Keep your old sign-in working until your real users have a safe way to link.
+
+## 9. Show refusals to people
+
+> **Pending merge.** The classifier is `examples/reference-consumer/sign-in-failures.mjs` on PR #148 (branch `fix/consumer-entry-refusal-20261211`). It is not on main yet. The table below follows it.
+
+| API reply | Show | HTTP status your app returns |
+| --- | --- | --- |
+| 403 `application_entry_denied`, 403 `application_unavailable`, 403 `identity_suspended`, 401 `invalid_peer_session` (at sign-in), 401 `unauthorized` | "You don't have access to this app yet". Tell the person to ask the app owner, or that their account is not active. No local account was created. | 403 |
+| 401 `session_ended`, 401 `missing_session` | "Sign-in session ended" and a **Sign in** button | 401 |
+| 429 `request_budget_exceeded`, 429 `session_receipt_limit` | "Please wait before trying again" (for the receipt limit, suggest closing other tabs); respect `Retry-After` | 429 |
+| 400 `session_receipt_unavailable`, unknown 4xx | "This app's sign-in setup needs attention" plus the request ID; this is your bug, not the person's | 500 |
+| 5xx, timeout, malformed reply | "The sign-in service is temporarily unavailable" | 502 (503 if only the entry check failed) |
+
+Show the `x-request-id` as a reference. Never show tokens, upstream text or URLs. **Never treat an unknown code as a permission decision.**
+
+## 10. Session length today and what to do now
+
+**Today (main).** There are no refresh tokens. Your session must end no later than all of the following:
+
+- the access token's `exp`
+- the ID token's `exp`
+- the receipt's `expiresAt`, which is at most `min(now + 1 hour, access token exp)` (`peer-sessions.ts:30`)
+
+The realm issues 5-minute access tokens, so a receipt-backed session lasts about 5 minutes.
+
+**Stop-gap.** This is pending in PR #150 and approved by the owner. It raises access tokens to 15 minutes for every client, so sessions will last about 15 minutes. You do not need to change code.
+
+**Coming.** This is proposed in draft ADR 022, PR #145, which is not merged. With option B, receipts follow the AccessLobby sign-in instead of the token: 2 hours idle and 12 hours maximum. A new receipt version `accesslobby.peer-session.v0.2` would be requested with `x-accesslobby-session-receipt: 2`. Version 1 stays unchanged. Peers that only need identity would need no new secret. Peers that call AccessLobby APIs later would refresh tokens on their server only. Status checks would continue as now.
+
+**What to do now:**
+
+- Use receipts.
+- Cap your session as described above.
+- When the session ends, send the person through normal sign-in. While their AccessLobby sign-in is still alive, they are normally not asked for a password again.
+- Do not add refresh tokens, longer token overrides or browser-side tokens on your own.
+- Write your session code so the expiry comes from the receipt, which will make v0.2 a small change.
+
+## 11. Optional: organization memberships
+
+`GET /v1/my-organizations` (same bearer) returns `accesslobby.memberships.v0.1` with the person's active memberships: `id`, a self-asserted `name` and a `role` of `owner`, `administrator` or `member`. Use it only to display a context or let the person choose one inside your app. It grants no entry or permission. Recheck the membership before a context-sensitive action, and fail closed if the check is unavailable. Other organization routes (`/v1/contexts`, `/v1/organizations/…`) are for the AccessLobby portal only and return 403 `first_party_only` to peers. If a person is suspended, or an organisation is suspended (`organizationStatus` in v0.2, pending in PR #158), follow the [moderation guide](moderation.md#2-react-to-accesslobby-signals).
+
+## 12. Conformance checklist
+
+Before you ask for real users, pass these cases against a registered test client. They come from [consumer onboarding](../consumer-onboarding.md#independent-conformance-evidence) and ADR 005. Record the commit, issuer, client ID, API version and result. Leave out tokens and personal data.
+
+- [ ] A valid sign-in creates or uses the local account, and the same `person.id` comes back on the next sign-in.
+- [ ] `person.id` stays the same after an email change. A new subject is a separate person.
+- [ ] Tampered, expired, wrong-issuer, wrong-audience and wrong-`azp` tokens are rejected.
+- [ ] A wrong `state` or `nonce` is rejected, and a callback URL that differs from the registered one is rejected.
+- [ ] Join (`prompt=create`) creates a local account only after all checks pass.
+- [ ] Connect requires both proofs; a conflicting link is refused; nothing links by email.
+- [ ] A signed-in person without local permission is denied a protected resource.
+- [ ] With `grant_required`, a person without a grant is shown the access-needed page and no local account is created.
+- [ ] A malformed receipt fails sign-in. `active: false` or 401 `invalid_peer_session` ends only that local session.
+- [ ] During an API outage, access continues for less than 90 s and is then refused. The session recovers after a successful check, without extending its expiry.
+- [ ] "This app only" sign-out leaves other apps signed in. "All apps" ends the session in a second participating app (by backchannel and/or receipt check), and re-entry works.
+- [ ] Invalid, replayed or unrelated logout tokens clear nothing.
+- [ ] Each refusal shows the right page (section 9), and an outage never shows as "no access".
+
+A reference consumer proves interoperability. It does not prove that a named production peer has adopted AccessLobby.
+
+## Versioning policy (proposed)
+
+> **Proposed, not yet agreed by the owner.** Items marked *existing* are already in the [contract](../integration-contract-v0.1.md#session-and-logout-choice).
+
+- Every response body carries a `contract` string such as `accesslobby.identity.v0.1`. Check it. Contracts today:
+  - `accesslobby.identity.v0.1`
+  - `accesslobby.app-entry.v0.1`
+  - `accesslobby.memberships.v0.1`
+  - `accesslobby.peer-session.v0.1`
+  - `accesslobby.browser-session.v0.1`
+  - `accesslobby.consumer-capabilities.v0.1`
+- *Existing:* adding optional fields is not a breaking change, so ignore fields you do not know. Changing the meaning of `person.id` or the token audience needs a new contract and an explicit migration.
+- Optional features are opt-in through a request header (for example, the receipt header value `1` or `2`). `GET /v1/consumer-capabilities` advertises what the API supports. An older version keeps its exact shape while it is supported.
+- Error `error` codes are stable within a contract version. New codes may be added; treat unknown codes as unexpected, never as permission.
+- Deprecation: a notice in this folder and in the release notes, an entry in `/v1/consumer-capabilities` while both versions run, and at least one release in which both work before removal. Notice periods are still to be agreed.
+
+## Reference
+
+- [Error catalogue](errors.md), [OpenAPI 3.1 description](openapi.json)
+- [Moderation guide](moderation.md): what every app must build and do about moderation and verification
+- [Integration contract v0.1](../integration-contract-v0.1.md), [consumer onboarding](../consumer-onboarding.md)
+- Worked example: [reference consumer](../../examples/reference-consumer/README.md); WordPress: [connector](../../integrations/wordpress/README.md)
+- Decisions: [ADR 005](../adr/005-peer-join-link-and-logout-choice.md) sign-out and linking, [ADR 008](../adr/008-realm-boundaries-and-automation.md) realms and onboarding, [ADR 010](../adr/010-wordpress-registration-and-session-receipts.md) receipts, [ADR 019](../adr/019-operator-round5-and-receipt-clients.md) receipt clients, [ADR 021](../adr/021-own-authentication-policy.md) AccessLobby's own authentication (no social or external identity providers)

@@ -5,19 +5,21 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { mayViewPrivate } from './policy.mjs';
 import { verifyLogoutToken, removeSessions, matchesLogout } from './logout.mjs';
 import { AccountLinks } from './account-links.mjs';
-import { appEntryRequired, publicRegistrationEnabled, notesEnabled } from './config.mjs';
+import { appEntryRequired, publicRegistrationEnabled, notesEnabled, consumerOrigin, optionalLink, discoveryCacheSeconds } from './config.mjs';
 import { Notes, NoteError, notesList, noteEditor, testNotesNotice } from './notes.mjs';
 import { traceRequest } from './diagnostics.mjs';
 import { loadMemberships, selectedMembership } from './memberships.mjs';
 import { AppEntryError, loadAppEntry } from './app-entry.mjs';
-import { negotiatePeerSession, PeerSessionReconciler } from './peer-sessions.mjs';
+import { InvalidSessionReceipt, negotiatePeerSession, PeerSessionReconciler } from './peer-sessions.mjs';
+import { SignInFailure, apiRefusal, classifyApiRefusal, classifyCallbackError, failurePage, tokenRefusal } from './sign-in-failures.mjs';
+import { setBounded, sweepExpired } from './bounded-maps.mjs';
 
 const required = name => {
   const value = process.env[name];
   if (!value) throw new Error(`Missing ${name}`);
   return value;
 };
-const origin = required('CONSUMER_ORIGIN');
+const origin = consumerOrigin(required('CONSUMER_ORIGIN'));
 const issuer = required('OIDC_ISSUER');
 const clientId = required('OIDC_CLIENT_ID');
 const api = required('ACCESSLOBBY_API_URL');
@@ -28,6 +30,8 @@ const grants = new Set((process.env.GRANTED_PERSON_IDS || '').split(',').filter(
 const registrationEnabled = publicRegistrationEnabled();
 const entryRequired = appEntryRequired();
 const notesMode = notesEnabled();
+const appsUrl = optionalLink(process.env.ACCESSLOBBY_APPS_URL, 'ACCESSLOBBY_APPS_URL');
+const discoveryReuseMs = discoveryCacheSeconds() * 1000;
 if (notesMode && !entryRequired) throw new Error('Enben Notes requires APP_ENTRY_REQUIRED=true');
 const notes = new Notes();
 const secure = new URL(origin).protocol === 'https:';
@@ -44,13 +48,23 @@ const links = new AccountLinks();
 const processedLogoutTokens = new Map();
 const callbackAttempts = new Set();
 const peerSessions = new PeerSessionReconciler(api, clientId);
+// Caps bound memory under anonymous load; the periodic sweep drops expired entries.
+const limits = { flows: 10000, sessions: 10000, pendingAccounts: 10000, legacySessions: 1000, legacyFailures: 10000 };
+setInterval(() => {
+  const now = Date.now();
+  sweepExpired(flows, flow => flow.expires <= now, now);
+  sweepExpired(sessions, session => !(session.expires > now), now);
+  sweepExpired(pendingAccounts, pending => !(pending.expires > now && pending.setupExpires > now), now);
+  sweepExpired(legacySessions, legacy => legacy.expires <= now, now);
+  sweepExpired(legacyFailures, attempts => attempts.until <= now, now);
+  sweepExpired(processedLogoutTokens, until => until < now, now);
+}, 60000).unref();
 for (const url of [origin, issuer, api]) {
   const parsed = new URL(url);
   if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname))) {
     throw new Error('HTTPS required outside localhost');
   }
 }
-if (new URL(origin).pathname !== '/' || new URL(origin).search) throw new Error('CONSUMER_ORIGIN must be an origin');
 const random = () => randomBytes(32).toString('base64url');
 const cookie = (name, value, maxAge) => `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
 const cookies = request => Object.fromEntries((request.headers.cookie || '').split(';').map(part => part.trim().split('=', 2)).filter(pair => pair.length === 2));
@@ -138,6 +152,11 @@ async function checkAppEntry(response, session) {
   try { await loadAppEntry(api, session, clientId); return true; }
   catch (error) {
     const denied = error instanceof AppEntryError && error.status === 403;
+    if (error instanceof AppEntryError && error.httpStatus === 401) {
+      sendPage(response, 401, { title: 'Sign in required', message: 'Sign in again to continue using this app.',
+        content: '<div class="actions"><a class="button button-primary" href="/login">Sign in</a><a class="button" href="/">Return home</a></div>' });
+      return false;
+    }
     sendPage(response, denied ? 403 : 503, {
       title: denied ? 'Entry to this app is unavailable' : 'App entry check unavailable',
       message: denied ? 'Your access to this app has not been granted or has ended.' : 'The app cannot check entry now. Please try again later.',
@@ -146,15 +165,45 @@ async function checkAppEntry(response, session) {
   }
 }
 
-async function discover() {
+// Discovery metadata is reused briefly and one key set is kept per JWKS URI, so
+// a callback does not refetch issuer metadata and keys on every request. jose's
+// remote key set refreshes itself on key rotation (unknown kid) and on expiry.
+let discoveryCache, discoveryInFlight;
+const keySets = new Map();
+async function fetchDiscovery() {
   const response = await fetch(`${issuer}/.well-known/openid-configuration`, { signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error('Discovery failed');
   const doc = await response.json();
-  if (doc.issuer !== issuer) throw new Error('Issuer mismatch');
+  const mismatch = () => new SignInFailure('configuration', 'issuer_metadata_mismatch');
+  if (doc.issuer !== issuer) throw mismatch();
   for (const item of [doc.authorization_endpoint, doc.token_endpoint, doc.jwks_uri, doc.end_session_endpoint]) {
-    if (new URL(item).origin !== new URL(issuer).origin) throw new Error('OIDC endpoint origin mismatch');
+    let itemOrigin;
+    try { itemOrigin = new URL(item).origin; } catch { throw mismatch(); }
+    if (itemOrigin !== new URL(issuer).origin) throw mismatch();
   }
   return doc;
+}
+async function discover({ fresh = false } = {}) {
+  if (!fresh && discoveryCache && discoveryCache.until > Date.now()) return discoveryCache.doc;
+  if (!fresh && discoveryInFlight) return discoveryInFlight;
+  const pending = fetchDiscovery().then(doc => {
+    if (discoveryReuseMs > 0) discoveryCache = { doc, until: Date.now() + discoveryReuseMs };
+    return doc;
+  });
+  if (!fresh) {
+    discoveryInFlight = pending;
+    pending.finally(() => { if (discoveryInFlight === pending) discoveryInFlight = undefined; }).catch(() => {});
+  }
+  return pending;
+}
+function issuerKeys(doc) {
+  let keys = keySets.get(doc.jwks_uri);
+  if (!keys) {
+    if (keySets.size >= 4) keySets.clear();
+    keys = createRemoteJWKSet(new URL(doc.jwks_uri));
+    keySets.set(doc.jwks_uri, keys);
+  }
+  return keys;
 }
 
 async function sharedLogoutDestination(session) {
@@ -176,7 +225,7 @@ async function sharedLogoutDestination(session) {
 
 function createConsumerSession(person, localUserId) {
   const id = random();
-  sessions.set(id, {
+  setBounded(sessions, id, {
     personId: person.personId,
     localUserId,
     issuer: person.issuer,
@@ -186,7 +235,7 @@ function createConsumerSession(person, localUserId) {
     accessToken: person.accessToken, // Server memory only; the cookie holds an opaque session key.
     ...(Object.hasOwn(person, 'peerSession') ? { peerSession: person.peerSession } : {}),
     selectedOrganizationId: null,
-  });
+  }, limits.sessions);
   return id;
 }
 
@@ -198,7 +247,7 @@ async function handle(request, response, trace) {
   if (request.method === 'GET' && path.pathname === '/health/ready') {
     try {
       const [, apiResponse] = await Promise.all([
-        discover(),
+        discover({ fresh: true }),
         fetch(`${api}/health/ready`, { signal: AbortSignal.timeout(5000) }),
       ]);
       if (!apiResponse.ok || (await apiResponse.json()).status !== 'ready') throw new Error('API unavailable');
@@ -230,12 +279,12 @@ async function handle(request, response, trace) {
     if (!process.env.LEGACY_TEST_USERNAME || fields.get('username') !== process.env.LEGACY_TEST_USERNAME ||
         !actual || !expectedBytes || expectedBytes.length !== 32 || !timingSafeEqual(actual, expectedBytes)) {
       attempts.count++;
-      legacyFailures.set(remote, attempts);
+      setBounded(legacyFailures, remote, attempts, limits.legacyFailures);
       return sendPage(response, 401, { title: 'We could not sign in to the existing app account', message: 'Check the username and password and try again.' });
     }
     legacyFailures.delete(remote);
     const id = random();
-    legacySessions.set(id, { localUserId: 'legacy-pilot', expires: Date.now() + 300000 });
+    setBounded(legacySessions, id, { localUserId: 'legacy-pilot', expires: Date.now() + 300000 }, limits.legacySessions);
     return redirect(response, activePending ? '/account-choice' : '/', [cookie(legacyName, id, 300)]);
   }
 
@@ -254,9 +303,9 @@ async function handle(request, response, trace) {
     const id = random(), state = random(), nonce = random(), verifier = random();
     const challenge = createHash('sha256').update(verifier).digest('base64url');
     const intent = path.pathname === '/connect' ? 'link' : path.pathname === '/register' ? 'join' : 'login';
-    flows.set(id, { state, nonce, verifier, intent, localUserId: activeLegacy?.localUserId,
+    setBounded(flows, id, { state, nonce, verifier, intent, localUserId: activeLegacy?.localUserId,
       legacySessionId: intent === 'link' ? jar[legacyName] : undefined, startedAt: Math.floor(Date.now() / 1000),
-      expires: Date.now() + 300000 });
+      expires: Date.now() + 300000 }, limits.flows);
     const authorization = new URL(doc.authorization_endpoint);
     for (const [name, value] of Object.entries({ client_id: clientId, redirect_uri: callback, response_type: 'code',
       scope: 'openid profile email', state, nonce, code_challenge: challenge, code_challenge_method: 'S256' })) {
@@ -271,23 +320,39 @@ async function handle(request, response, trace) {
   }
 
   if (path.pathname === '/callback' && request.method === 'GET') {
+    // Every refusal below is thrown as a SignInFailure, logged once with a fixed
+    // reason and shown as a page matching its cause. Nothing is stored locally
+    // before the final redirect, so a refusal creates no account or session.
+    trace.callbackStage = 'state_validation';
     const pendingFlow = flows.get(jar[flowName]);
     flows.delete(jar[flowName]);
     if (!pendingFlow || pendingFlow.expires < Date.now() ||
         path.searchParams.getAll('state').length !== 1 || path.searchParams.getAll('code').length !== 1 ||
         path.searchParams.get('state') !== pendingFlow.state ||
         !path.searchParams.get('code') || path.searchParams.has('error')) {
-      return sendPage(response, 400, {
-        title: 'We could not complete sign-in',
-        message: 'The sign-in request may have expired or already been used.',
-        content: '<div class="actions"><a class="button button-primary" href="/login">Try signing in again</a><a class="button" href="/">Return home</a></div>',
-      });
+      const authorizationError = path.searchParams.getAll('error').length === 1 ? path.searchParams.get('error') : undefined;
+      throw new SignInFailure('invalid_callback', authorizationError ? 'authorization_error' : 'callback_state_invalid',
+        { upstreamError: authorizationError });
     }
     const attempt = { flowId: jar[flowName], logouts: [], closed: false, cancelled: false };
     callbackAttempts.add(attempt);
     const finishAttempt = () => { attempt.closed = true; callbackAttempts.delete(attempt); };
     response.once('finish', finishAttempt);
     response.once('close', finishAttempt);
+    const apiHeaders = accessToken => ({ authorization: `Bearer ${accessToken}`, 'x-request-id': trace.requestId });
+    // Entry refusals keep the API's exact status/code; an unconfirmed check stays 503.
+    const requireEntry = async accessToken => {
+      try { await loadAppEntry(api, { accessToken }, clientId, fetch, { requestId: trace.requestId }); }
+      catch (error) {
+        if (error instanceof AppEntryError && error.httpStatus !== undefined && error.httpStatus < 500) {
+          const refusal = classifyApiRefusal(error.httpStatus, error.code);
+          if (refusal.outcome !== 'configuration') throw refusal;
+          // Any other 403 still denies entry; it never falls through to a receipt.
+          if (error.httpStatus === 403) throw new SignInFailure('access_denied', 'api_unexpected_refusal');
+        }
+        throw new SignInFailure('entry_unavailable', 'entry_check_unavailable');
+      }
+    };
     trace.callbackStage = 'discovery';
     const doc = await discover();
     trace.callbackStage = 'token_exchange';
@@ -295,11 +360,11 @@ async function handle(request, response, trace) {
       code: path.searchParams.get('code'), code_verifier: pendingFlow.verifier });
     const tokenResponse = await fetch(doc.token_endpoint, { method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(5000) });
     const tokenReceivedAt = Date.now();
-    if (!tokenResponse.ok) throw new Error('Token exchange rejected');
+    if (!tokenResponse.ok) throw await tokenRefusal(tokenResponse);
     const tokens = await tokenResponse.json();
-    if (!tokens.id_token || !tokens.access_token) throw new Error('Missing tokens');
+    if (!tokens.id_token || !tokens.access_token) throw new SignInFailure('configuration', 'token_response_incomplete');
     trace.callbackStage = 'id_token_validation';
-    const jwks = createRemoteJWKSet(new URL(doc.jwks_uri));
+    const jwks = issuerKeys(doc);
     const { payload: identity } = await jwtVerify(tokens.id_token, jwks,
       { issuer, audience: clientId, algorithms: ['RS256'], clockTolerance: 5, requiredClaims: ['sub', 'exp', 'iat', 'nonce'] });
     // Additional ID-token audiences have not been configured as trusted here.
@@ -308,10 +373,10 @@ async function handle(request, response, trace) {
         (identity.azp !== undefined && identity.azp !== clientId) ||
         identity.nonce !== pendingFlow.nonce || typeof identity.sub !== 'string' || !identity.sub ||
         !Number.isSafeInteger(identity.iat) || identity.iat < 0 || identity.iat > Math.floor(Date.now() / 1000) + 5 || typeof identity.sid !== 'string' || !identity.sid ||
-        !Number.isSafeInteger(identity.exp) || identity.exp * 1000 <= Date.now()) throw new Error('ID token subject/nonce/session rejected');
+        !Number.isSafeInteger(identity.exp) || identity.exp * 1000 <= Date.now()) throw new SignInFailure('invalid_callback', 'id_token_rejected');
     if (pendingFlow.intent === 'link' && (!Number.isSafeInteger(identity.auth_time) ||
         identity.auth_time < pendingFlow.startedAt - 5 || identity.auth_time > Math.floor(Date.now() / 1000) + 5)) {
-      throw new Error('Fresh authentication required');
+      throw new SignInFailure('invalid_callback', 'fresh_authentication_required');
     }
     trace.callbackStage = 'access_token_validation';
     const { payload: access } = await jwtVerify(tokens.access_token, jwks,
@@ -319,27 +384,48 @@ async function handle(request, response, trace) {
     if (access.azp !== clientId || access.sub !== identity.sub ||
         (access.iat !== undefined && (!Number.isSafeInteger(access.iat) || access.iat < 0 || access.iat > Math.floor(Date.now() / 1000) + 5)) ||
         !Number.isSafeInteger(access.exp) || access.exp * 1000 <= Date.now() ||
-        (access.sid !== undefined && access.sid !== identity.sid)) throw new Error('Access token client/subject/session rejected');
-    // Receipt issuance also enforces admission. Check it explicitly first so
-    // an authenticated person without entry sees the access-needed response.
-    // Keep the check below too: entry may end while identity/receipt work runs.
+        (access.sid !== undefined && access.sid !== identity.sid)) throw new SignInFailure('invalid_callback', 'access_token_rejected');
+    // Receipt issuance also enforces admission. With APP_ENTRY_REQUIRED=true,
+    // check it explicitly first so a person without entry is refused before any
+    // receipt. Keep the check below too: entry may end while identity work runs.
     trace.callbackStage = 'entry_preflight';
-    if (!await checkAppEntry(response, { accessToken: tokens.access_token })) return;
+    if (entryRequired) await requireEntry(tokens.access_token);
     trace.callbackStage = 'identity_resolution';
     const requestedAt = Date.now();
     const personResponse = await fetch(`${api}/v1/me`, {
       redirect: 'error',
-      headers: { authorization: `Bearer ${tokens.access_token}`, 'x-accesslobby-session-receipt': '1' }, signal: AbortSignal.timeout(5000),
+      headers: { ...apiHeaders(tokens.access_token), 'x-accesslobby-session-receipt': '1' }, signal: AbortSignal.timeout(5000),
     });
-    if (!personResponse.ok) throw new Error('Identity resolution rejected');
-    const result = await personResponse.json();
+    if (!personResponse.ok) {
+      const refusal = await apiRefusal(personResponse);
+      // A refused receipt means the API would not admit this person/app session.
+      // One self-scoped entry read names the precise cause for the log and page;
+      // it never retries identity without a receipt and grants nothing.
+      if (refusal.reason === 'receipt_refused') {
+        try { await loadAppEntry(api, { accessToken: tokens.access_token }, clientId, fetch, { requestId: trace.requestId }); }
+        catch (error) {
+          const precise = error instanceof AppEntryError && error.httpStatus !== undefined && error.httpStatus < 500
+            ? classifyApiRefusal(error.httpStatus, error.code) : null;
+          if (precise && ['access_denied', 'session_ended'].includes(precise.outcome)) throw precise;
+        }
+      }
+      throw refusal;
+    }
+    let result;
+    try { result = await personResponse.json(); }
+    catch { throw new SignInFailure('unavailable', 'upstream_invalid_response'); }
     if (result.contract !== 'accesslobby.identity.v0.1' || !result.person?.id || result.person.status !== 'active') {
-      throw new Error('Identity response rejected');
+      throw new SignInFailure('unavailable', 'upstream_invalid_response');
     }
     trace.callbackStage = 'receipt_validation';
-    const peerSession = negotiatePeerSession(result, access.exp, requestedAt);
+    let peerSession;
+    try { peerSession = negotiatePeerSession(result, access.exp, requestedAt); }
+    catch (error) {
+      if (error instanceof InvalidSessionReceipt) throw new SignInFailure('unavailable', 'upstream_invalid_response');
+      throw error;
+    }
     if (peerSession && (typeof access.sid !== 'string' || !access.sid || access.sid !== identity.sid)) {
-      throw new Error('Receipt token session rejected');
+      throw new SignInFailure('configuration', 'access_token_session_missing');
     }
     // Token/JWKS/API work consumes the response's lifetime; neither a legacy
     // identity reply nor account choice may extend the signed access expiry.
@@ -354,13 +440,12 @@ async function handle(request, response, trace) {
       ...(peerSession ? { peerSession } : {}),
     };
     trace.callbackStage = 'entry_completion';
-    if (!await checkAppEntry(response, authenticated)) return;
+    if (entryRequired) await requireEntry(tokens.access_token);
     trace.callbackStage = 'authentication_completion';
-    if (!Number.isFinite(authenticated.expires) || authenticated.expires <= Date.now()) throw new Error('Authentication expired');
+    if (!Number.isFinite(authenticated.expires) || authenticated.expires <= Date.now()) throw new SignInFailure('session_ended', 'authentication_expired');
     if (attempt.closed) return;
     if (attempt.cancelled || attempt.logouts.some(logout => matchesLogout(authenticated, logout))) {
-      return sendPage(response, 401, { title: 'Sign-in session ended', message: 'Sign in again to continue using this app.',
-        content: '<div class="actions"><a class="button button-primary" href="/login">Sign in</a><a class="button" href="/">Return home</a></div>' });
+      throw new SignInFailure('session_ended', 'signed_out_during_sign_in');
     }
     trace.callbackStage = 'local_mapping';
     let localUserId;
@@ -379,8 +464,8 @@ async function handle(request, response, trace) {
       if (!localUserId) {
         const pendingId = random();
         pendingAccounts.delete(jar[pendingName]);
-        pendingAccounts.set(pendingId, { ...authenticated,
-          setupExpires: Math.min(authenticated.expires, Date.now() + 300000) });
+        setBounded(pendingAccounts, pendingId, { ...authenticated,
+          setupExpires: Math.min(authenticated.expires, Date.now() + 300000) }, limits.pendingAccounts);
         return redirect(response, '/account-choice', [cookie(pendingName, pendingId, 300)]);
       }
     }
@@ -486,7 +571,7 @@ async function handle(request, response, trace) {
     if (!token) return send(response, 400, 'Missing logout token');
     try {
       const doc = await discover();
-      const event = await verifyLogoutToken(token, createRemoteJWKSet(new URL(doc.jwks_uri)), issuer, clientId);
+      const event = await verifyLogoutToken(token, issuerKeys(doc), issuer, clientId);
       const now = Date.now();
       for (const [jti, until] of processedLogoutTokens) if (until < now) processedLogoutTokens.delete(jti);
       if (processedLogoutTokens.has(event.jti)) return send(response, 400, 'Replay rejected');
@@ -672,11 +757,21 @@ http.createServer((request, response) => {
   const requestId = traceRequest(request, response);
   // This object is private to the request. Only fixed source stages enter it;
   // upstream errors, URLs, callback fields and credentials never become labels.
-  const trace = {};
+  const trace = { requestId };
   return handle(request, response, trace).catch(error => {
-    // Keep logged errors categorical; callback query strings can contain OIDC codes.
-    console.error(JSON.stringify({ event: 'consumer.failure', requestId, kind: error instanceof Error ? error.name : 'Error',
-      ...(trace.callbackStage ? { callbackStage: trace.callbackStage } : {}) }));
+    const kind = error instanceof Error ? error.name : 'Error';
+    if (trace.callbackStage) {
+      // Keep logged errors categorical; callback query strings can contain OIDC codes.
+      const failure = classifyCallbackError(error, trace.callbackStage);
+      const log = failure.outcome === 'unavailable' || failure.outcome === 'configuration' ? console.error : console.warn;
+      log(JSON.stringify({ event: 'consumer.failure', requestId, kind, callbackStage: trace.callbackStage,
+        outcome: failure.outcome, reason: failure.reason, status: failure.status,
+        ...(failure.upstreamError ? { upstreamError: failure.upstreamError } : {}) }));
+      if (response.headersSent) return response.destroy();
+      return sendPage(response, failure.status, failurePage(failure, { requestId, appsUrl }),
+        failure.retryAfter ? { 'retry-after': String(failure.retryAfter) } : {});
+    }
+    console.error(JSON.stringify({ event: 'consumer.failure', requestId, kind }));
     if (response.headersSent) return response.destroy();
     sendPage(response, 502, {
       title: 'The sign-in service is temporarily unavailable',

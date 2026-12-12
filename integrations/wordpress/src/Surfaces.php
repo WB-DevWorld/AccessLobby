@@ -2,6 +2,8 @@
 namespace AccessLobby\WordPress;
 
 final class Surfaces {
+	private static int $application_password_user = 0;
+
 	public function __construct( private readonly Store $store ) {}
 
 	public function register(): void {
@@ -35,7 +37,7 @@ final class Surfaces {
 		add_filter( 'lostpassword_url', fn( $url ) => 'enforced' === Config::get()['mode'] ? Config::route( 'start' ) : $url );
 		add_action( 'template_redirect', array( $this, 'frontend_redirect' ), 1 );
 		add_action( 'template_redirect', array( $this, 'private_surfaces' ), 0 );
-		add_filter( 'authenticate', array( $this, 'password_policy' ), PHP_INT_MAX, 3 );
+		self::register_password_policy( $this );
 		add_action( 'wp_enqueue_scripts', array( $this, 'assets' ) );
 		add_action( 'login_enqueue_scripts', array( $this, 'assets' ) );
 		add_action(
@@ -82,8 +84,14 @@ final class Surfaces {
 	public function registration_errors( \WP_Error $errors ): \WP_Error {
 		$background = ( defined( 'WP_CLI' ) && WP_CLI ) || wp_doing_cron();
 		if ( 'enforced' === Config::get()['mode'] && ! is_user_logged_in() && ! $background ) {
-			$this->store->audit( 'local_registration_rejected' );
+			// Refuse first. Unavailable audit storage must not turn the refusal into a fatal error page.
 			$errors->add( 'accesslobby_sso_required', __( 'Create your account through AccessLobby, then return to this journey.', 'accesslobby-sso' ) );
+			try {
+				$this->store->audit( 'local_registration_rejected' );
+			} catch ( \Throwable $error ) {
+				// The registration stays refused; only the audit row is missing.
+				unset( $error );
+			}
 		}
 		return $errors;
 	}
@@ -112,17 +120,31 @@ final class Surfaces {
 		$link   = $this->store->link_for_user( get_current_user_id() );
 		$active = $link && 'active' === $link['link_state'];
 		echo '<section class="accesslobby-account"><h2>' . esc_html__( 'AccessLobby', 'accesslobby-sso' ) . '</h2><p>' . esc_html( $active ? __( 'Connected. Your site account and permissions stay here.', 'accesslobby-sso' ) : __( 'Connect your existing account to use AccessLobby next time.', 'accesslobby-sso' ) ) . '</p>';
-		if ( ! $active || 'hybrid' === Config::get()['mode'] ) {
-			$intent = $active ? 'unlink' : 'link';
+		$action = $this->account_action( $active );
+		if ( 'link' === $action || 'unlink' === $action ) {
 			if ( $profile ) {
 				// Native form association avoids nesting a second form inside WordPress's profile form.
 				echo '<button type="submit" class="button" form="alwp-profile-link">' . esc_html( $active ? __( 'Disconnect AccessLobby', 'accesslobby-sso' ) : __( 'Connect AccessLobby', 'accesslobby-sso' ) ) . '</button>';
 			} else {
 				$destination = Security::origin( home_url() ) . ( $_SERVER['REQUEST_URI'] ?? '/' );
-				$this->link_form( $intent, '', Security::destination( $destination, home_url( '/' ), site_url( '/' ) ) );
+				$this->link_form( $action, '', Security::destination( $destination, home_url( '/' ), site_url( '/' ) ) );
 			}
+		} elseif ( $active ) {
+			echo '<p>' . esc_html__( 'Only a site administrator can remove this connection. Contact them if you did not expect it.', 'accesslobby-sso' ) . '</p>';
 		}
 		echo '</section>';
+	}
+
+	/**
+	 * Which self-service control the current person may see. Anyone signed in locally may
+	 * connect with fresh dual proof. Disconnecting is a site control: only administrators
+	 * (manage_options), and only in WordPress + AccessLobby mode.
+	 */
+	private function account_action( bool $active ): string {
+		if ( ! $active ) {
+			return 'link';
+		}
+		return 'hybrid' === Config::get()['mode'] && current_user_can( 'manage_options' ) ? 'unlink' : '';
 	}
 
 	public function profile_form(): void {
@@ -130,8 +152,9 @@ final class Surfaces {
 			return; }
 		$link   = $this->store->link_for_user( get_current_user_id() );
 		$active = $link && 'active' === $link['link_state'];
-		if ( ! $active || 'hybrid' === Config::get()['mode'] ) {
-			$this->link_form( $active ? 'unlink' : 'link', 'alwp-profile-link', get_edit_profile_url() );
+		$action = $this->account_action( $active );
+		if ( '' !== $action ) {
+			$this->link_form( $action, 'alwp-profile-link', get_edit_profile_url() );
 		}
 	}
 
@@ -194,17 +217,51 @@ final class Surfaces {
 		}
 	}
 
+	/** Install the final authentication gate. Also used when the connector cannot run normally. */
+	public static function register_password_policy( self $policy ): void {
+		add_filter( 'authenticate', array( self::class, 'begin_authentication' ), PHP_INT_MIN, 1 );
+		add_action( 'application_password_did_authenticate', array( self::class, 'application_password_authenticated' ), 0, 1 );
+		add_filter( 'authenticate', array( $policy, 'password_policy' ), PHP_INT_MAX, 3 );
+	}
+
+	/** Each wp_authenticate() call starts without Application Password evidence, including XML-RPC multicall. */
+	public static function begin_authentication( mixed $user ): mixed {
+		self::$application_password_user = 0;
+		return $user;
+	}
+
+	/** Core fires this only after a valid Application Password, never after the account password. */
+	public static function application_password_authenticated( mixed $user ): void {
+		self::$application_password_user = $user instanceof \WP_User ? (int) $user->ID : 0;
+	}
+
 	public function password_policy( mixed $user, string $username = '', string $password = '' ): mixed {
 		$c = Config::get();
 		if ( 'enforced' !== $c['mode'] ) {
 			return $user;
 		}
-		$machine = ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST ) ||
-			( defined( 'WP_CLI' ) && WP_CLI ) || wp_doing_cron();
-		if ( $machine && $c['machine_auth'] ) {
+		$refusal = new \WP_Error( 'accesslobby_sso_required', __( 'Use AccessLobby to sign in to this site.', 'accesslobby-sso' ) );
+		if ( ! $c['machine_auth'] ) {
+			return $refusal;
+		}
+		// Host-level CLI and cron keep their separate machine policy.
+		if ( ( defined( 'WP_CLI' ) && WP_CLI ) || wp_doing_cron() ) {
 			return $user;
 		}
-		return new \WP_Error( 'accesslobby_sso_required', __( 'Use AccessLobby to sign in to this site.', 'accesslobby-sso' ) );
+		$api = ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST );
+		if ( ! $api ) {
+			return $refusal;
+		}
+		// XML-RPC and REST accept only Application Passwords. A real account password is an
+		// interactive credential, even when a script sends it, and enforced mode refuses it.
+		if ( $user instanceof \WP_User ) {
+			$application = self::$application_password_user;
+			return $application > 0 && (int) $user->ID === $application ? $user : new \WP_Error(
+				'accesslobby_application_password_required',
+				__( 'This site accepts only Application Passwords for API access. Use AccessLobby to sign in interactively.', 'accesslobby-sso' )
+			);
+		}
+		return $user;
 	}
 
 	public function assets(): void {

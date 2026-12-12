@@ -1,21 +1,12 @@
 import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
 import { cache, Suspense } from 'react';
 import { PublicShell } from '@/components/public-shell';
-import { AvailabilityPanel } from '@/components/ui';
+import { HomeNotice } from '@/components/home-notice';
 import { getCurrentIdentity } from '@/lib/current-identity';
 import { isPublicRegistrationEnabled } from '@/lib/features';
 
 export const metadata = { title: 'Your identity. Your apps. One sign-in.', description: 'Use AccessLobby to sign in to supported apps with one identity and fewer passwords to manage.' };
 const landingIdentity = cache(getCurrentIdentity);
-const errors: Record<string, { title: string; description: string }> = {
-  shared_logout_unavailable: { title: 'You are signed out of this app', description: 'Shared sign-out could not finish. Your shared AccessLobby sign-in may still be active. Try again when the service is available.' },
-  issuer_unavailable: { title: 'Sign-in is temporarily unavailable', description: 'Please try again in a moment.' },
-  registration_unavailable: { title: 'Account creation is not open here yet', description: 'Existing invited users can still sign in.' },
-  account_unavailable: { title: 'Your account could not be checked', description: 'Please try again later. Your account information has not been changed.' },
-  account_restricted: { title: 'This account cannot continue', description: 'Contact your account administrator, or sign in as another person.' },
-  login_failed: { title: 'Sign-in could not be completed', description: 'Start sign-in again to continue.' },
-};
-
 async function EntryActions({ compact = false }: { compact?: boolean }) {
   const identity = await landingIdentity();
   if (identity.state === 'ready') return <Link className="button button-primary" href="/account">Open your account <span aria-hidden="true">↗</span></Link>;
@@ -23,11 +14,10 @@ async function EntryActions({ compact = false }: { compact?: boolean }) {
     {!compact && isPublicRegistrationEnabled() && <a className="button button-secondary" href="/auth/login?intent=register">Create account</a>}</>;
 }
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
-  const notice = error ? errors[error] : undefined;
+export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string | string[]; notice?: string | string[]; returnTo?: string | string[] }> }) {
+  const query = await searchParams;
   return <PublicShell action={<Suspense fallback={<a className="button button-primary button-compact" href="/auth/login">Sign in</a>}><EntryActions compact /></Suspense>}>
-    {notice && <div className="public-alert" role="alert"><AvailabilityPanel {...notice} /></div>}
+    <HomeNotice error={query.error} notice={query.notice} returnTo={query.returnTo} />
     <section className="public-hero">
       <div className="hero-copy">
         <p className="eyebrow"><span className="eyebrow-dot" aria-hidden="true" /> Welcome to AccessLobby</p>

@@ -1,0 +1,1333 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AccessLobby peer-facing API",
+    "version": "0.1.0",
+    "summary": "Endpoints a peer (relying-party) app calls. MVP-PROVISIONAL contract v0.1.",
+    "description": "Peer-facing subset of the AccessLobby identity API, derived from `apps/api/src/main.ts` at main `a610a43` (11 December 2026). First-party portal, owner and operator routes are deliberately excluded. Start with the quick start (docs/peers/README.md); every error code is explained in docs/peers/errors.md. The authoritative contract is docs/integration-contract-v0.1.md. Items marked PROPOSED or PENDING are not on main. Moderation duties, signals and the PROPOSED referral, standing and verification-result contracts (not on main, so not listed here) are in docs/peers/moderation.md and ADR 024."
+  },
+  "externalDocs": {
+    "description": "Peer quick start",
+    "url": "https://github.com/WB-DevWorld/AccessLobby/blob/main/docs/peers/README.md"
+  },
+  "servers": [
+    {
+      "url": "{apiBase}",
+      "description": "The AccessLobby API base URL for your environment.",
+      "variables": {
+        "apiBase": {
+          "default": "https://api.accesslobby.example"
+        }
+      }
+    }
+  ],
+  "tags": [
+    {
+      "name": "identity",
+      "description": "Who is signed in."
+    },
+    {
+      "name": "admission",
+      "description": "Broad application entry. Not a role or resource permission."
+    },
+    {
+      "name": "sessions",
+      "description": "Optional session receipts and shared sign-out."
+    },
+    {
+      "name": "discovery",
+      "description": "Capabilities and health."
+    }
+  ],
+  "paths": {
+    "/health/live": {
+      "get": {
+        "tags": [
+          "discovery"
+        ],
+        "operationId": "healthLive",
+        "security": [],
+        "summary": "Liveness",
+        "responses": {
+          "200": {
+            "description": "Process is running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthLive"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "discovery"
+        ],
+        "operationId": "healthReady",
+        "security": [],
+        "summary": "Readiness (database reachable)",
+        "responses": {
+          "200": {
+            "description": "Ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthReady"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database check failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/consumer-capabilities": {
+      "get": {
+        "tags": [
+          "discovery"
+        ],
+        "operationId": "consumerCapabilities",
+        "security": [],
+        "summary": "Advertised optional peer contracts",
+        "description": "Anonymous. A peer can use this to decide whether to request session receipts.",
+        "responses": {
+          "200": {
+            "description": "Capabilities.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumerCapabilities"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted (no requestId in this body). Codes: `request_budget_exceeded`. See errors.md.",
+            "x-error-codes": [
+              "request_budget_exceeded"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "getMe",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Resolve the signed-in person's durable ID",
+        "description": "Resolves only the token's own subject. The first valid call for an (issuer, sub) creates the person. With `x-accesslobby-session-receipt: 1` the response adds `peerSession`; issuance also enforces application entry. Only an absent `peerSession` means an older API; a malformed one must fail sign-in.",
+        "parameters": [
+          {
+            "name": "x-accesslobby-session-receipt",
+            "in": "header",
+            "required": false,
+            "description": "Send `1` to request an optional `accesslobby.peer-session.v0.1` receipt. Any other value is ignored. A future `2` (v0.2) is PROPOSED in draft ADR 022 and not implemented.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          },
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "required": false,
+            "description": "Optional correlation ID, echoed if it matches the pattern; otherwise the API generates one.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Identity resolved.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Identity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Receipt cannot be issued for this token (no sid, wrong issuer or expired). Codes: `session_receipt_unavailable`. See errors.md.",
+            "x-error-codes": [
+              "session_receipt_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer missing, invalid or ended; or receipt refused (client/person not admitted). Codes: `unauthorized`, `session_ended`, `invalid_peer_session`. See errors.md.",
+            "x-error-codes": [
+              "unauthorized",
+              "session_ended",
+              "invalid_peer_session"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "403": {
+            "description": "Person suspended. Codes: `identity_suspended`. See errors.md. End local sessions and hide the person's public content while suspended (owner decision, docs/peers/moderation.md).",
+            "x-error-codes": [
+              "identity_suspended"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted, or 64 live receipts already exist for this sid and client. Codes: `request_budget_exceeded`, `session_receipt_limit`. See errors.md.",
+            "x-error-codes": [
+              "request_budget_exceeded",
+              "session_receipt_limit"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`. See errors.md.",
+            "x-error-codes": [
+              "identity_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/application-entry": {
+      "get": {
+        "tags": [
+          "admission"
+        ],
+        "operationId": "getApplicationEntry",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Check broad entry for the calling app",
+        "description": "The application is derived from the token's verified `azp`; no app or person can be requested.",
+        "parameters": [
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "required": false,
+            "description": "Optional correlation ID, echoed if it matches the pattern; otherwise the API generates one.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Admitted.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer missing, invalid or ended. Codes: `unauthorized`, `session_ended`. See errors.md.",
+            "x-error-codes": [
+              "unauthorized",
+              "session_ended"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "403": {
+            "description": "Suspended person, no current grant, or no active first-party registry row. Codes: `identity_suspended`, `application_entry_denied`, `application_unavailable`. See errors.md.",
+            "x-error-codes": [
+              "identity_suspended",
+              "application_entry_denied",
+              "application_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`. See errors.md.",
+            "x-error-codes": [
+              "request_budget_exceeded"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`. See errors.md.",
+            "x-error-codes": [
+              "identity_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/my-organizations": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "getMyOrganizations",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read-only active memberships of the signed-in person (optional)",
+        "description": "For display and context choice only. Grants no entry, role or permission; recheck before context-sensitive actions.",
+        "parameters": [
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "required": false,
+            "description": "Optional correlation ID, echoed if it matches the pattern; otherwise the API generates one.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Memberships.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Memberships"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer missing, invalid or ended. Codes: `unauthorized`, `session_ended`. See errors.md.",
+            "x-error-codes": [
+              "unauthorized",
+              "session_ended"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "403": {
+            "description": "Person suspended. Codes: `identity_suspended`. See errors.md.",
+            "x-error-codes": [
+              "identity_suspended"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`. See errors.md.",
+            "x-error-codes": [
+              "request_budget_exceeded"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`. See errors.md.",
+            "x-error-codes": [
+              "identity_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/peer-sessions/status": {
+      "post": {
+        "tags": [
+          "sessions"
+        ],
+        "operationId": "peerSessionStatus",
+        "security": [
+          {
+            "peerSessionReceipt": [],
+            "peerClientId": []
+          }
+        ],
+        "summary": "Check a session receipt (when due, at most every 30 s)",
+        "description": "Send no body. `active:false` means end that local session. On outage, keep serving for less than 90 s since the last successful check, then deny.",
+        "responses": {
+          "200": {
+            "description": "Current receipt state.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeerSessionStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Receipt header malformed, unknown, for another client, removed, or (end) no longer active; or a body was sent. Codes: `invalid_peer_session`. See errors.md.",
+            "x-error-codes": [
+              "invalid_peer_session"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`. See errors.md.",
+            "x-error-codes": [
+              "request_budget_exceeded"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "Session store or client registry unavailable. Codes: `session_service_unavailable`. See errors.md.",
+            "x-error-codes": [
+              "session_service_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/peer-sessions/end": {
+      "post": {
+        "tags": [
+          "sessions"
+        ],
+        "operationId": "peerSessionEnd",
+        "security": [
+          {
+            "peerSessionReceipt": [],
+            "peerClientId": []
+          }
+        ],
+        "summary": "Durably end the receipt's browser sign-in session (all participating apps)",
+        "description": "Send no body. Idempotent for the same receipt. Not an all-devices sign-out.",
+        "responses": {
+          "200": {
+            "description": "Ended.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeerSessionEnded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Receipt header malformed, unknown, for another client, removed, or (end) no longer active; or a body was sent. Codes: `invalid_peer_session`. See errors.md.",
+            "x-error-codes": [
+              "invalid_peer_session"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`. See errors.md.",
+            "x-error-codes": [
+              "request_budget_exceeded"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "Session store or client registry unavailable. Codes: `session_service_unavailable`. See errors.md.",
+            "x-error-codes": [
+              "session_service_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/session/end": {
+      "post": {
+        "tags": [
+          "sessions"
+        ],
+        "operationId": "endBrowserSession",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Record shared sign-out for the bearer's own sid",
+        "description": "Call before redirecting to the issuer's end_session_endpoint for 'all connected apps'. Send no body; the API derives the sid from the token. Idempotent.",
+        "responses": {
+          "200": {
+            "description": "Ended.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserSessionEnded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer missing/invalid, body present, no sid, or session ended. Codes: `unauthorized`, `missing_session`, `session_ended`. See errors.md.",
+            "x-error-codes": [
+              "unauthorized",
+              "missing_session",
+              "session_ended"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "403": {
+            "description": "Person suspended. Codes: `identity_suspended`. See errors.md.",
+            "x-error-codes": [
+              "identity_suspended"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`. See errors.md.",
+            "x-error-codes": [
+              "request_budget_exceeded"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "Session store or client registry unavailable. Codes: `session_service_unavailable`. See errors.md.",
+            "x-error-codes": [
+              "session_service_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "backchannelLogout": {
+      "post": {
+        "summary": "Issuer to peer: OIDC back-channel logout (implemented by the peer)",
+        "description": "The issuer POSTs to the peer's registered backchannel URL. Verify RS256 signature with issuer JWKS, `iss`, `aud` = your client ID, `iat` within 5 minutes (5 s tolerance), exactly one `http://schemas.openid.net/event/backchannel-logout` event with an empty object, `jti` (reject replays), no `nonce`, and `sid` and/or `sub`. AccessLobby's own `POST /v1/backchannel-logout` accepts only tokens for its web portal; peers must not call it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "logout_token"
+                ],
+                "properties": {
+                  "logout_token": {
+                    "type": "string",
+                    "maxLength": 16384,
+                    "description": "Signed logout token (JWT)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verified and new; matching local sessions ended."
+          },
+          "400": {
+            "description": "Missing, invalid or replayed token. End nothing."
+          },
+          "415": {
+            "description": "Not form-encoded."
+          },
+          "503": {
+            "description": "Peer session store unavailable."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "AccessLobby access token: RS256, exact issuer, `aud` includes `accesslobby-api`, `azp` = an active first-party registry client (or legacy allowlist), integer `exp`, optional `iat` no more than 5 s ahead, optional non-empty `sid` (required for receipts)."
+      },
+      "peerSessionReceipt": {
+        "type": "http",
+        "scheme": "PeerSession",
+        "description": "`Authorization: PeerSession <receipt>` where the receipt matches `^[A-Za-z0-9_-]{43}$`. AccessLobby-specific scheme name. Server-side secret."
+      },
+      "peerClientId": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-accesslobby-client-id",
+        "description": "Your registered client ID (`^[a-z0-9_-]{1,80}$`). Must match the receipt's client."
+      }
+    },
+    "headers": {
+      "RequestId": {
+        "description": "Request correlation ID. Log it and show it as a support reference.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "CacheControlNoStore": {
+        "description": "Always `no-store`.",
+        "schema": {
+          "type": "string",
+          "const": "no-store"
+        }
+      },
+      "RetryAfter": {
+        "description": "Seconds to wait before retrying.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error",
+          "requestId"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "pattern": "^[a-z_]+$",
+            "description": "Stable code; see docs/peers/errors.md. Treat unknown codes as unexpected, never as permission."
+          },
+          "requestId": {
+            "type": "string"
+          }
+        }
+      },
+      "BudgetError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "const": "request_budget_exceeded"
+          }
+        }
+      },
+      "HealthLive": {
+        "type": "object",
+        "required": [
+          "status",
+          "version"
+        ],
+        "properties": {
+          "status": {
+            "const": "ok"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "HealthReady": {
+        "type": "object",
+        "required": [
+          "status",
+          "version"
+        ],
+        "properties": {
+          "status": {
+            "const": "ready"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "HealthUnavailable": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "unavailable"
+          }
+        }
+      },
+      "ConsumerCapabilities": {
+        "type": "object",
+        "required": [
+          "contract",
+          "peerSessions"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.consumer-capabilities.v0.1"
+          },
+          "peerSessions": {
+            "type": "string",
+            "const": "accesslobby.peer-session.v0.1",
+            "description": "Receipt contract this API issues."
+          }
+        }
+      },
+      "Identity": {
+        "type": "object",
+        "required": [
+          "contract",
+          "person",
+          "requestId"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.identity.v0.1"
+          },
+          "person": {
+            "type": "object",
+            "required": [
+              "id",
+              "status"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "Durable AccessLobby person ID. Not `sub`, not email."
+              },
+              "status": {
+                "const": "active"
+              }
+            }
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "peerSession": {
+            "$ref": "#/components/schemas/PeerSessionIssued"
+          }
+        }
+      },
+      "PeerSessionIssued": {
+        "type": "object",
+        "required": [
+          "contract",
+          "receipt",
+          "expiresAt",
+          "checkAfterSeconds",
+          "offlineGraceSeconds"
+        ],
+        "description": "Present only when requested. Expiry is min(issue time + 3600 s, access token exp).",
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.peer-session.v0.1"
+          },
+          "receipt": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Opaque capability. Server-side only; never in cookies, browser storage, URLs or logs."
+          },
+          "expiresAt": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Unix time in seconds."
+          },
+          "checkAfterSeconds": {
+            "type": "integer",
+            "const": 30
+          },
+          "offlineGraceSeconds": {
+            "type": "integer",
+            "const": 90
+          }
+        }
+      },
+      "PeerSessionStatus": {
+        "type": "object",
+        "required": [
+          "contract",
+          "active",
+          "expiresAt",
+          "checkAfterSeconds",
+          "requestId"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.peer-session.v0.1"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Receipt expiry. May shorten, never extend, the local session."
+          },
+          "checkAfterSeconds": {
+            "type": "integer",
+            "const": 30
+          },
+          "requestId": {
+            "type": "string"
+          }
+        }
+      },
+      "PeerSessionEnded": {
+        "type": "object",
+        "required": [
+          "contract",
+          "active",
+          "ended",
+          "requestId"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.peer-session.v0.1"
+          },
+          "active": {
+            "const": false
+          },
+          "ended": {
+            "const": true
+          },
+          "requestId": {
+            "type": "string"
+          }
+        }
+      },
+      "BrowserSessionEnded": {
+        "type": "object",
+        "required": [
+          "contract",
+          "ended",
+          "requestId"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.browser-session.v0.1"
+          },
+          "ended": {
+            "const": true
+          },
+          "requestId": {
+            "type": "string"
+          }
+        }
+      },
+      "AppEntry": {
+        "type": "object",
+        "required": [
+          "contract",
+          "applicationId",
+          "clientId",
+          "admitted",
+          "requestId"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.app-entry.v0.1"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientId": {
+            "type": "string",
+            "description": "The calling token's `azp`; check it is yours."
+          },
+          "admitted": {
+            "const": true
+          },
+          "requestId": {
+            "type": "string"
+          }
+        }
+      },
+      "Memberships": {
+        "type": "object",
+        "required": [
+          "contract",
+          "person",
+          "organizations",
+          "requestId"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.memberships.v0.1"
+          },
+          "person": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "organizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Membership"
+            }
+          },
+          "requestId": {
+            "type": "string"
+          }
+        }
+      },
+      "Membership": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Self-asserted organization name."
+          },
+          "role": {
+            "enum": [
+              "owner",
+              "administrator",
+              "member"
+            ],
+            "description": "AccessLobby organization role. Grants nothing in your app."
+          }
+        }
+      }
+    }
+  }
+}

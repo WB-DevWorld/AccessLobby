@@ -40,16 +40,31 @@ class KeycloakThemeTests(unittest.TestCase):
         self.assertIn("prefers-color-scheme: dark", css)
         self.assertIn("prefers-reduced-motion: reduce", css)
 
-    def test_custom_iam_image_is_pinned_and_copies_theme(self) -> None:
+    def test_custom_iam_image_is_pinned_official_optimized_build_with_theme(self) -> None:
         dockerfile = (ROOT / "infra/keycloak/Dockerfile").read_text()
+        stages = [line.split()[1] for line in dockerfile.splitlines() if line.startswith("FROM ")]
+        self.assertEqual(len(stages), 2)
+        self.assertEqual(stages[0], stages[1])
+        self.assertRegex(stages[0], r"^quay\.io/keycloak/keycloak:26\.8\.2(-[0-9]+)?@sha256:[0-9a-f]{64}$")
+        self.assertIn(" AS builder\n", dockerfile)
+        self.assertIn("COPY --chown=1000:0 infra/keycloak/themes/accesslobby /opt/keycloak/themes/accesslobby", dockerfile)
+        self.assertIn("RUN /opt/keycloak/bin/kc.sh build", dockerfile)
+        self.assertIn("COPY --from=builder --chown=1000:0 /opt/keycloak/ /opt/keycloak/", dockerfile)
+        self.assertIn('ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]', dockerfile)
+        self.assertLess(dockerfile.index("KC_DB=postgres"), dockerfile.index("RUN /opt/keycloak/bin/kc.sh build"))
+        self.assertEqual(dockerfile.count("KC_DB=postgres"), 1, "KC_DB stays a runtime setting in the final stage")
+        self.assertNotIn("source_build_inputs", dockerfile)
+
+    def test_retained_owned_source_build_is_archived_not_default(self) -> None:
+        owned = (ROOT / "infra/keycloak/source-build/owned-iam.Dockerfile").read_text()
         pins = json.loads((ROOT / "infra/keycloak/source-build/pins.json").read_text())
+        self.assertTrue(owned.startswith("# RETAINED / ARCHIVED"))
         self.assertEqual(pins["upstreamVersion"], "26.8.2")
         self.assertEqual(pins["derivativeVersion"], "26.8.2-accesslobby.guava1")
-        self.assertIn("FROM " + pins["builder"]["image"] + " AS keycloak_source_build", dockerfile)
-        self.assertIn('org.opencontainers.image.version="26.8.2-accesslobby.guava1"', dockerfile)
-        self.assertIn("COPY --from=keycloak_source_build --chown=1000:0 /out/keycloak /opt/keycloak", dockerfile)
-        self.assertIn("COPY --chown=1000:0 infra/keycloak/themes/accesslobby", dockerfile)
-        self.assertNotIn("FROM quay.io/keycloak/keycloak", dockerfile)
+        self.assertIn("FROM " + pins["builder"]["image"] + " AS keycloak_source_build", owned)
+        self.assertIn('org.opencontainers.image.version="26.8.2-accesslobby.guava1"', owned)
+        overlay = (ROOT / "infra/compose.iam-build.yaml").read_text()
+        self.assertIn("dockerfile: infra/keycloak/source-build/owned-iam.Dockerfile", overlay)
 
     def test_reconciliation_preserves_theme_selection(self) -> None:
         script = (ROOT / "infra/keycloak/reconcile-realm.sh").read_text()

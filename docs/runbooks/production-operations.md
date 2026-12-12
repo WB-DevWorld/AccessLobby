@@ -2,7 +2,7 @@
 
 This is executable preparation for R5.04/R5.08, not evidence of a host installation, scheduled delivery, OVH access, human alert response or full IAM recovery. The runners make no IAM/application mutation and never restore a database. Preserve the selected release, issuer, current users, operator grants, WordPress state and existing SMTP settings.
 
-The historical off-host destination is the existing OVH S3 `devbackups` storage in `rbx`. Its current endpoint, authorized environment prefix, credentials, bucket policy and recovery access must be discovered privately by Cursor. Do not infer permission for another bucket, provider, prefix or recipient. Discover the existing approved alert destination privately; no address is invented here. Recovery credentials and the private decryption key must remain usable through independent operator access without AccessLobby sign-in.
+The historical off-host destination is the existing OVH S3 storage in `rbx` (bucket name kept private). Its bucket name, current endpoint, authorized environment prefix, credentials, bucket policy and recovery access must be discovered privately by Cursor. Do not infer permission for another bucket, provider, prefix or recipient. Discover the existing approved alert destination privately; no address is invented here. Recovery credentials and the private decryption key must remain usable through independent operator access without AccessLobby sign-in.
 
 ## Machinery and exact success meaning
 
@@ -79,7 +79,7 @@ The JSON shape below is illustrative and **will fail until real protected settin
   "configuration_files": [{"label": "deployment-environment", "path": "/etc/accesslobby-operations/approved-config-snapshot"}],
   "s3": {
     "endpoint": "https://REPLACE_WITH_EXISTING_AUTHORIZED_ENDPOINT",
-    "region": "rbx", "bucket": "devbackups", "prefix": "REPLACE_WITH_AUTHORIZED_PREFIX",
+    "region": "rbx", "bucket": "REPLACE_WITH_EXISTING_AUTHORIZED_BUCKET", "prefix": "REPLACE_WITH_AUTHORIZED_PREFIX",
     "credentials_file": "/etc/accesslobby-operations/s3.json",
     "retention_days": 30, "minimum_copies": 2
   },

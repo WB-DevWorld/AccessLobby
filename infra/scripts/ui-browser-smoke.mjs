@@ -157,7 +157,8 @@ try {
   });
   await check('protected routes do not assert identity without a session', async () => {
     for (const path of ['/account', '/apps', '/apps/manage', '/identity', '/contexts', `/organizations/${organizationId}`, '/sign-out']) {
-      await page.goto(origin + path); await page.getByRole('heading', { name: 'Sign in to continue', exact: true }).waitFor();
+      // Signed-out /sign-out deliberately keeps shared sign-out reachable instead of a sign-in gate.
+      await page.goto(origin + path); await page.getByRole('heading', { name: path === '/sign-out' ? 'Sign out of shared sign-in' : 'Sign in to continue', exact: true }).waitFor();
       assert.equal(await page.getByRole('heading', { name: "You're signed in", exact: true }).count(), 0);
       assert.match((await page.request.get(origin + path)).headers()['cache-control'] ?? '', /no-store/);
     }

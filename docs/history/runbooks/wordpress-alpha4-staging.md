@@ -1,3 +1,5 @@
+> **Historical — superseded, kept for evidence.** Do not follow it as a current instruction; use the [runbook index](../../runbooks/README.md) and the [implementation status](../../handoff/IMPLEMENTATION_STATUS.md).
+
 # Controlled alpha.4 staging adoption
 
 This runbook is prepared for the executor that reaches the approved estate hosts. It is not an installation record or production authorization. Keep Cursor PR60 and Codex PR61 separate until comparison/selection; do not overwrite another lane's client, plugin or evidence.

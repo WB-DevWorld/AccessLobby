@@ -1,4 +1,5 @@
 import { adminHash, adminUuid, type AdminAccess } from './admin-model';
+import { actionNotSavedRedirect } from './auth-return';
 import { activationNotices, parseActivationJob } from './activation-model';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
@@ -18,7 +19,7 @@ export async function handleActivationAction(request:Request,origin:string,depen
   if(request.method!=='POST')return response('Method not allowed',405);
   if(request.headers.get('origin')!==origin)return response('Origin rejected',403);
   let access:Access;try{access=await dependencies.getAccess();}catch{return response('Administration unavailable',503);}
-  if(access.state==='signed-out')return redirect('/auth/login',origin);
+  if(access.state==='signed-out')return actionNotSavedRedirect('/admin/activations',origin);
   if(needsOperatorVerification(access))return operatorStepUpRedirect('/admin/activations');
   if(access.state==='forbidden')return response('Operator access required',403);
   if(access.state!=='ready')return response('Administration unavailable',503);
@@ -39,7 +40,7 @@ export async function handleActivationAction(request:Request,origin:string,depen
   let notice='unavailable';
   try{
     const result=await dependencies.api(path,{method:'POST',body});
-    if(result.status===401)return redirect('/auth/login',origin);
+    if(result.status===401)return actionNotSavedRedirect(back,origin);
     if(result.status===403){
       const denied=await result.json().catch(()=>null);
       if(operatorStepUpDenied(result.status,denied))return operatorStepUpRedirect(back);

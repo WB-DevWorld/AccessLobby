@@ -3,6 +3,10 @@ import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { recordSessionRevocation } from './logout.js';
 import { lockRequestAuthentication, RequestAuthenticationError } from './request-authentication.js';
+import type { VerifiedBudgetSubject } from './request-budget.js';
+
+/** Called once the presented receipt matched a stored capability for this client. */
+export type ReceiptAdmission = (subject: VerifiedBudgetSubject) => void;
 
 export class PeerSessionError extends Error {
   constructor(public readonly status: number, public readonly code: string) { super(code); }
@@ -111,8 +115,9 @@ export class PeerSessions {
     return row;
   }
 
-  async status(receipt: string, client: string) {
+  async status(receipt: string, client: string, admit?: ReceiptAdmission) {
     const previous = await this.find(receipt, client);
+    admit?.({ personId: previous.person_id, clientId: client });
     const policy = await this.allowedClient(client) && await this.admitted(previous.person_id, client);
     const db = await this.pool.connect();
     try {
@@ -125,8 +130,9 @@ export class PeerSessions {
     finally { db.release(); }
   }
 
-  async end(receipt: string, client: string) {
+  async end(receipt: string, client: string, admit?: ReceiptAdmission) {
     const previous = await this.find(receipt, client);
+    admit?.({ personId: previous.person_id, clientId: client });
     if (!await this.allowedClient(client) || !await this.admitted(previous.person_id, client)) {
       throw new PeerSessionError(401, 'invalid_peer_session');
     }

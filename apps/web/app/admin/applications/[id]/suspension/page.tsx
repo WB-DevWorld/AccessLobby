@@ -14,7 +14,7 @@ export default async function ApplicationSuspension({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string }>;
 }) {
   const context = await getAdminContext();
-  if (context.state !== 'ready') return <AdminAccessState context={context} />;
+  if (context.state !== 'ready') return <AdminAccessState returnTo={`/admin/applications/${(await params).id}/suspension`} context={context} />;
   const { id } = await params; if (!adminUuid(id)) notFound();
   const detail = await getAdminData(`/v1/admin/applications/${id}/suspension`, parseApplicationSuspensionDetail);
   if (!detail) return <AdminFrame active="applications" title="Application suspension" description="Manage this app’s AccessLobby access.">

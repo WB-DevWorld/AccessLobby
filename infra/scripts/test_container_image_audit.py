@@ -71,7 +71,8 @@ class RuntimeSourceTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         inputs = audit.runtime_source_inputs(root)
         targets = ("apps/api/Dockerfile", "apps/web/Dockerfile",
-                   "examples/reference-consumer/Dockerfile", "infra/iam-gateway/Dockerfile")
+                   "examples/reference-consumer/Dockerfile", "infra/iam-gateway/Dockerfile",
+                   "infra/keycloak/Dockerfile")
         with tempfile.TemporaryDirectory() as folder:
             candidate = Path(folder)
             for name in inputs:
@@ -112,9 +113,7 @@ class RuntimeSourceTests(unittest.TestCase):
             "examples/reference-consumer/package.json", "apps/api/Dockerfile", "apps/web/Dockerfile",
             "examples/reference-consumer/Dockerfile", "infra/iam-gateway/Dockerfile",
             "infra/keycloak/Dockerfile", "infra/scripts/container_image_audit.py",
-            "infra/scripts/iam_archive_runtime.py", "infra/keycloak/runtime/RuntimeFence.java",
-            "infra/keycloak/runtime/runtime-inputs.json", "infra/keycloak/runtime/packages.lock.json",
-            "infra/keycloak/source-build/pins.json", "infra/keycloak/source-build/BuildSource.java",
+            "infra/security/image-audit-exceptions.json",
         }
         self.assertEqual(set(inputs), expected)
         self.assertEqual(inputs, {name: audit.sha256(root / name) for name in expected})
@@ -183,6 +182,37 @@ class RuntimeSourceTests(unittest.TestCase):
                          valid + "FROM node:24.22.2-alpine AS final\n", valid + " FROM ubuntu:latest\n"):
             with self.subTest(document=document), self.assertRaisesRegex(audit.Refusal, "runtime_source_version_invalid"):
                 audit.validate_node_dockerfile(document)
+
+
+    def test_iam_dockerfile_is_two_stages_of_one_digest_pinned_official_release(self):
+        root = Path(__file__).resolve().parents[2]
+        document = (root / "infra/keycloak/Dockerfile").read_text()
+        audit.validate_iam_dockerfile(document)
+        audit.validate_iam_dockerfile(document.rstrip("\n"))
+        stages = [line for line in document.splitlines() if line.startswith("FROM ")]
+        self.assertEqual(len(stages), 2)
+        builder, final = stages
+        reference = final.split()[1]
+        other = reference[:-64] + ("b" * 64 if reference[-64:] != "b" * 64 else "c" * 64)
+        replacements = [
+            (builder, "FROM quay.io/keycloak/keycloak:26.8.2 AS builder"),
+            (final, "FROM quay.io/keycloak/keycloak:26.8.2"),
+            (final, "FROM quay.io/keycloak/keycloak:latest@sha256:" + "a" * 64),
+            (final, "FROM quay.io/keycloak/keycloak:26.7.4@sha256:" + "a" * 64),
+            (final, "FROM docker.io/keycloak/keycloak:26.8.2@sha256:" + "a" * 64),
+            (final, "FROM " + reference[:-1] + "A"),
+            (final, "FROM " + other),
+            (final, "FROM " + reference + " AS final"),
+            (builder, "FROM --platform=linux/amd64 " + reference + " AS builder"),
+            (builder, "FROM " + reference),
+            (final, final + "\nFROM scratch"),
+            (final, "# " + final),
+        ]
+        for old, new in replacements:
+            with self.subTest(new=new), self.assertRaisesRegex(audit.Refusal, "runtime_source_version_invalid"):
+                audit.validate_iam_dockerfile(document.replace(old, new, 1))
+        with self.assertRaisesRegex(audit.Refusal, "runtime_source_version_invalid"):
+            audit.validate_iam_dockerfile("")
 
 
 class MetadataTests(unittest.TestCase):
@@ -542,35 +572,46 @@ class InvocationTests(unittest.TestCase):
         self.assertEqual(calls[0][-2:], (IMAGE, "-v"))
         self.assertNotIn("-V", calls[0])
 
-    def test_iam_archive_jre_is_a_real_isolated_image_command_with_exact_vendor_and_ca_proof(self):
-        from infra.scripts.test_iam_archive_runtime import native_shape as valid_report
+    JAVA = (b'openjdk version "21.0.13.1" 2026-10-20 LTS\n'
+            b"OpenJDK Runtime Environment (Red_Hat-21.0.13.1.2-1) (build 21.0.13.1+2-LTS)\n"
+            b"OpenJDK 64-Bit Server VM (Red_Hat-21.0.13.1.2-1) (build 21.0.13.1+2-LTS, mixed mode, sharing)\n")
+
+    def test_official_iam_image_is_probed_in_isolation_for_java_tools_and_theme(self):
         instance = audit.Audit.__new__(audit.Audit)
         calls = []
         def docker(*args, **kwargs):
             calls.append(args)
-            return (0, json.dumps(valid_report()).encode(), b"") if args[0] == "run" else (0, b"", b"")
+            return (0, self.JAVA, b"") if args[0] == "run" else (0, b"", b"")
         instance.docker = docker
         result = instance.runtime("iam", IMAGE)
-        self.assertEqual(result["version"], "21.0.13.1+2-LTS")
-        self.assertTrue(result["archiveRuntimeProof"]["rsaAesHmacRoundTrip"])
+        self.assertEqual(result["version"], "21.0.13.1")
+        self.assertEqual(result["build"], "21.0.13.1+2-LTS")
         run = calls[0]
         self.assertEqual(run[run.index("--user") + 1], "1000:0")
         self.assertEqual(run[run.index("--network") + 1], "none")
+        self.assertEqual(run[run.index("--entrypoint") + 1], "/bin/bash")
         self.assertIn("--read-only", run)
-        self.assertEqual(run[-5:], (IMAGE, "-XX:-UsePerfData", "-cp", "/opt/accesslobby-runtime", "RuntimeFence"))
+        self.assertEqual(run[-3:], (IMAGE, "-c", audit.IAM_RUNTIME_PROBE))
+        for check in ("kcadm.sh", "kc.sh", "themes/accesslobby", '"$EUID" = 1000', "-version"):
+            self.assertIn(check, audit.IAM_RUNTIME_PROBE)
         self.assertEqual(len(calls), 3)
 
-    def test_missing_or_invalid_jre_proof_or_stderr_never_passes_and_owned_cleanup_still_runs(self):
-        from infra.scripts.test_iam_archive_runtime import native_shape as valid_report
-        for raw, err in ((b"{}", b""), (b"not-json", b""),
-                         (json.dumps(valid_report()).encode(), PRIVATE.encode())):
+    def test_wrong_java_extra_output_or_stderr_never_passes_and_cleanup_still_runs(self):
+        bad = (
+            (b"", b""), (b"not java\n", b""), (self.JAVA, PRIVATE.encode()),
+            (self.JAVA.replace(b'"21.', b'"17.'), b""),
+            (b"Picked up JAVA_TOOL_OPTIONS: " + PRIVATE.encode() + b"\n" + self.JAVA, b""),
+            (self.JAVA + b"extra\n", b""), (self.JAVA.replace(b"OpenJDK 64-Bit", b"Other"), b""),
+            (b"\xff" + self.JAVA, b""), (self.JAVA * 20, b""),
+        )
+        for raw, err in bad:
             instance = audit.Audit.__new__(audit.Audit)
             calls = []
             def docker(*args, **kwargs):
                 calls.append(args)
                 return (0, raw, err) if args[0] == "run" else (0, b"", b"")
             instance.docker = docker
-            with self.assertRaisesRegex(audit.Refusal, "^iam_archive_runtime_invalid$") as raised:
+            with self.subTest(raw=raw[:40]), self.assertRaisesRegex(audit.Refusal, "^iam_runtime_invalid$") as raised:
                 instance.runtime("iam", IMAGE)
             self.assertNotIn(PRIVATE, str(raised.exception))
             self.assertEqual(len(calls), 3)
@@ -649,9 +690,27 @@ class InvocationTests(unittest.TestCase):
         self.assertNotIn(PRIVATE, output.getvalue() + json.dumps(saved))
 
 
+def write_exceptions(root, entries, *, document=None):
+    target = Path(root) / audit.EXCEPTIONS_PATH
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps({"contract": audit.EXCEPTIONS_CONTRACT, "exceptions": entries})
+                      if document is None else document)
+    os.chmod(target, 0o644)
+    return target
+
+
+def exception(**overrides):
+    value = {"id": "CVE-2026-12345", "package": "jose", "installedVersion": "6.2.12", "role": "api",
+             "severity": "CRITICAL", "reviewer": audit.REVIEW_PENDING, "recorded": "2026-11-20",
+             "expires": "2026-12-15",
+             "justification": "Scanner-flagged finding observed in the audited image; not reachable in this use."}
+    value.update(overrides)
+    return value
+
+
 class FakeFlow(audit.Audit):
     """No subprocesses; exercises orchestration and sanitized outcome handling."""
-    def __init__(self, folder, *, severe=None, failure=None, change_tag=None):
+    def __init__(self, folder, *, severe=None, failure=None, change_tag=None, exceptions=None):
         self.private = Path(folder)
         self.scanner = self.private / "scanner-placeholder-not-executable"
         self.scanner.write_text("source-only fixture, never executed")
@@ -659,6 +718,7 @@ class FakeFlow(audit.Audit):
         self.severe, self.failure, self.change_tag = severe, failure, change_tag
         self.calls, self.identities = [], {}
         self.report = {"passed": False, "images": [], "scanner": {"binarySha256": audit.sha256(self.scanner)}}
+        write_exceptions(self.private, exceptions or [])
     def provenance(self):
         pass
     def scanner_command(self, *args, **kwargs):
@@ -783,6 +843,121 @@ class FlowTests(unittest.TestCase):
             if "env -i" in line:
                 for item in ("GOTOOLCHAIN=local", "GOWORK=off", "GOENV=off"):
                     self.assertIn(item, line)
+
+
+class ExceptionTests(unittest.TestCase):
+    TODAY = NOW.date()
+
+    def load(self, entries):
+        return audit.load_exceptions({"contract": audit.EXCEPTIONS_CONTRACT, "exceptions": entries}, self.TODAY)
+
+    def test_committed_list_is_valid_today_and_every_entry_is_bounded(self):
+        root = Path(__file__).resolve().parents[2]
+        raw = audit.read_json(root / audit.EXCEPTIONS_PATH)
+        entries = audit.load_exceptions(raw, audit.utcnow().date())
+        for entry in entries:
+            recorded = datetime.fromisoformat(entry["recorded"]).date()
+            expires = datetime.fromisoformat(entry["expires"]).date()
+            self.assertLessEqual((expires - recorded).days, audit.MAX_EXCEPTION_DAYS)
+
+    def test_valid_pending_and_approved_entries_load(self):
+        loaded = self.load([exception(), exception(id="GHSA-xxph-c9ww-hj94", role="iam",
+                            package="com.google.guava:guava", installedVersion="33.6.0-jre", severity="HIGH",
+                            reviewer="owner approved 2026-11-27")])
+        self.assertEqual(len(loaded), 2)
+
+    def test_expired_entries_fail_even_when_otherwise_valid(self):
+        for expires in ("2026-11-28", "2026-11-21"):
+            with self.subTest(expires=expires), self.assertRaisesRegex(audit.Refusal, "^image_audit_exception_expired$"):
+                self.load([exception(expires=expires)])
+
+    def test_malformed_entries_and_documents_fail(self):
+        invalid = [
+            exception(expires="2026-12-21"),  # 31 days
+            exception(recorded="2026-11-29", expires="2026-12-10"),  # recorded in the future
+            exception(recorded="2026-11-20", expires="2026-11-20"),
+            exception(expires="2026-13-01"), exception(expires="15/12/2026"), exception(expires=20261215),
+            exception(id="CVE-2026-1"), exception(id="cve-2026-12345"), exception(id="CVE-2026-12345 "),
+            exception(id="GHSA-0000-0000-0000"), exception(role="database"), exception(severity="MEDIUM"),
+            exception(package=""), exception(package="a b"), exception(installedVersion=None),
+            exception(justification="too short"), exception(justification="x" * 2001),
+            exception(justification="Contains a control character\n" + "x" * 40),
+            exception(reviewer=""), exception(reviewer="A Person"), exception(reviewer="owner approved"),
+            exception(reviewer="owner approved 2026-11-29"), exception(reviewer="owner approved 2026-11-19"),
+        ]
+        extra = exception(); extra["note"] = "unexpected"
+        missing = exception(); del missing["justification"]
+        invalid += [extra, missing, "CVE-2026-12345", None]
+        for entry in invalid:
+            with self.subTest(entry=entry), self.assertRaisesRegex(audit.Refusal, "^image_audit_exceptions_invalid$"):
+                self.load([entry])
+        with self.assertRaisesRegex(audit.Refusal, "^image_audit_exceptions_invalid$"):
+            self.load([exception(), exception(justification="A second justification for the very same finding key.")])
+        for document in ({}, [], {"contract": audit.EXCEPTIONS_CONTRACT}, {"contract": "other", "exceptions": []},
+                         {"contract": audit.EXCEPTIONS_CONTRACT, "exceptions": {}},
+                         {"contract": audit.EXCEPTIONS_CONTRACT, "exceptions": [], "extra": True},
+                         {"contract": audit.EXCEPTIONS_CONTRACT, "exceptions": [exception()] * 201}):
+            with self.subTest(document=str(document)[:60]), self.assertRaisesRegex(audit.Refusal, "^image_audit_exceptions_invalid$"):
+                audit.load_exceptions(document, self.TODAY)
+
+    def test_only_exact_role_id_package_version_and_severity_are_waived(self):
+        def images():
+            return [audit.sanitize_report(report(severity="CRITICAL"), "api", IMAGE, {("jose", "6.2.12")}, NOW, NOW),
+                    audit.sanitize_report(report(role="iam", severity="HIGH"), "iam", IMAGE,
+                                          {("org.keycloak:keycloak-core", "26.8.2")}, NOW, NOW)]
+        exact = self.load([exception()])
+        observed = images()
+        unwaived, summary = audit.apply_exceptions(observed, exact)
+        self.assertEqual(unwaived, 1)
+        self.assertEqual([item["unwaivedHighCriticalCount"] for item in observed], [0, 1])
+        self.assertEqual(observed[0]["highCriticalCount"], 1)
+        self.assertEqual(observed[0]["results"][1]["vulnerabilities"][0]["exception"]["reviewer"], audit.REVIEW_PENDING)
+        self.assertTrue(summary["ownerApprovalPending"])
+        self.assertEqual(len(summary["applied"]), 1)
+        self.assertEqual(summary["unused"], [])
+        for change in ({"role": "web"}, {"id": "CVE-2026-54321"}, {"package": "pg"},
+                       {"installedVersion": "6.2.11"}, {"severity": "HIGH"}):
+            with self.subTest(change=change):
+                unwaived, summary = audit.apply_exceptions(images(), self.load([exception(**change)]))
+                self.assertEqual(unwaived, 2)
+                self.assertEqual(summary["applied"], [])
+                self.assertEqual(len(summary["unused"]), 1)
+        approved = self.load([exception(reviewer="owner approved 2026-11-25")])
+        self.assertFalse(audit.apply_exceptions(images(), approved)[1]["ownerApprovalPending"])
+
+    def test_flow_passes_only_with_matching_valid_entry_and_reports_it(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(audit, "utcnow", return_value=NOW):
+            instance = FakeFlow(folder, severe="api", exceptions=[exception()])
+            instance.run()
+            self.assertTrue(instance.report["passed"])
+            self.assertEqual(instance.report["images"][0]["highCriticalCount"], 1)
+            self.assertEqual(instance.report["images"][0]["unwaivedHighCriticalCount"], 0)
+            self.assertTrue(instance.report["auditExceptions"]["ownerApprovalPending"])
+        with tempfile.TemporaryDirectory() as folder, patch.object(audit, "utcnow", return_value=NOW):
+            instance = FakeFlow(folder, severe="web", exceptions=[exception()])
+            with self.assertRaisesRegex(audit.Refusal, "^high_critical_vulnerability$"):
+                instance.run()
+            self.assertEqual(len(instance.report["auditExceptions"]["unused"]), 1)
+
+    def test_flow_refuses_expired_malformed_or_missing_list_before_any_scan(self):
+        cases = (({"exceptions": [exception(expires="2026-11-28")]}, "image_audit_exception_expired"),
+                 ({"document": "{not json"}, "image_audit_exceptions_invalid"),
+                 ({"document": '{"contract": "%s", "exceptions": [], "exceptions": []}' % audit.EXCEPTIONS_CONTRACT},
+                  "image_audit_exceptions_invalid"),
+                 ({"missing": True}, "image_audit_exceptions_invalid"))
+        for option, code in cases:
+            with self.subTest(code=code, option=str(option)[:40]), tempfile.TemporaryDirectory() as folder, \
+                    patch.object(audit, "utcnow", return_value=NOW):
+                instance = FakeFlow(folder, severe="api")
+                target = Path(folder) / audit.EXCEPTIONS_PATH
+                if option.get("missing"):
+                    target.unlink()
+                else:
+                    write_exceptions(folder, option.get("exceptions", []), document=option.get("document"))
+                with self.assertRaisesRegex(audit.Refusal, "^" + code + "$"):
+                    instance.run()
+                self.assertEqual([args for args in instance.calls if "--output" in args], [])
+                self.assertFalse(instance.report["passed"])
 
 
 if __name__ == "__main__":

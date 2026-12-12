@@ -5,6 +5,24 @@ import { lockRequestAuthentication, RequestAuthenticationError } from './request
 
 const eventName = 'http://schemas.openid.net/event/backchannel-logout';
 
+/** Longest sign-in session or receipt the API may honour: the owner-approved
+ * standard maximum of 12 hours (ADR 022, decision 2). Nothing may outlive a
+ * revocation marker, or an ended session would become active again. */
+export const maximumSessionLifetimeSeconds = 12 * 60 * 60;
+/** Margin for clock skew, a receipt issued just before the session ended and
+ * slow transactions. */
+export const revocationMarkerMarginSeconds = 60 * 60;
+/** The single lifetime of a `revoked_oidc_sessions` marker. */
+export const revocationMarkerLifetimeSeconds = maximumSessionLifetimeSeconds + revocationMarkerMarginSeconds;
+/** Replay detection for logout events and own-ending keys lasts at least as
+ * long as the marker it created, so an expired event cannot recreate or
+ * extend a marker that is still in force. */
+export const logoutEventRetentionSeconds = revocationMarkerLifetimeSeconds;
+/** Expired rows removed per revocation write. Expired rows are never read as
+ * current, so bounded cleanup keeps each logout transaction short while the
+ * longer window multiplies table size. */
+export const revocationCleanupBatchSize = 500;
+
 export function logoutVerifier(issuer: string, jwksUri: string, clientId: string) {
   const keys = createRemoteJWKSet(new URL(jwksUri));
   return async (token: string) => {
@@ -70,15 +88,26 @@ export class SessionRevocations {
  * out a second pool connection or retries an uncertain write. */
 export async function recordSessionRevocation(db: PoolClient, issuer: string, sid: string, eventKey: string,
   options: { requireCurrentSession?: boolean } = {}): Promise<boolean> {
-  await db.query("DELETE FROM oidc_logout_events WHERE received_at < now() - interval '2 hours'");
-  await db.query('DELETE FROM revoked_oidc_sessions WHERE expires_at < now()');
-  const prior = await db.query('INSERT INTO oidc_logout_events (issuer, jti) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING jti', [issuer, eventKey]);
+  // Bounded, oldest-first cleanup by primary key. SKIP LOCKED keeps a
+  // concurrent revocation from waiting on another transaction's cleanup of
+  // the same expired rows; any remainder is removed by later writes.
+  await db.query(`DELETE FROM oidc_logout_events WHERE (issuer, jti) IN (SELECT issuer, jti FROM oidc_logout_events
+    WHERE received_at < now() - make_interval(secs => $1) ORDER BY received_at LIMIT $2 FOR UPDATE SKIP LOCKED)`,
+  [logoutEventRetentionSeconds, revocationCleanupBatchSize]);
+  await db.query(`DELETE FROM revoked_oidc_sessions WHERE (issuer, sid) IN (SELECT issuer, sid FROM revoked_oidc_sessions
+    WHERE expires_at < now() ORDER BY expires_at LIMIT $1 FOR UPDATE SKIP LOCKED)`, [revocationCleanupBatchSize]);
+  // An event older than the retention window that cleanup has not reached yet
+  // is treated as absent, exactly as if it had been deleted.
+  const prior = await db.query(`INSERT INTO oidc_logout_events (issuer, jti) VALUES ($1, $2)
+    ON CONFLICT (issuer, jti) DO UPDATE SET received_at = EXCLUDED.received_at
+    WHERE oidc_logout_events.received_at < now() - make_interval(secs => $3)
+    RETURNING jti`, [issuer, eventKey, logoutEventRetentionSeconds]);
   if (!prior.rowCount) return false;
   const marker = await db.query(`INSERT INTO revoked_oidc_sessions (issuer, sid, expires_at)
-    VALUES ($1, $2, now() + interval '2 hours')
+    VALUES ($1, $2, now() + make_interval(secs => $3))
     ON CONFLICT (issuer, sid) DO UPDATE SET expires_at = GREATEST(revoked_oidc_sessions.expires_at, EXCLUDED.expires_at)
     ${options.requireCurrentSession ? 'WHERE revoked_oidc_sessions.expires_at<=clock_timestamp()' : ''}
-    RETURNING sid`, [issuer, sid]);
+    RETURNING sid`, [issuer, sid, revocationMarkerLifetimeSeconds]);
   if (!marker.rowCount) throw new RequestAuthenticationError(401, 'session_ended');
   return true;
 }

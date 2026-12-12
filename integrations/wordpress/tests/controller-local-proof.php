@@ -56,6 +56,8 @@ namespace {
 	function wp_get_session_token() { return $GLOBALS['alwp_local_token']; }
 	function get_current_user_id() { return 7; }
 	function is_user_logged_in() { return true; }
+	// Disconnecting is an administrator control; the demoted case loses the role during upstream I/O.
+	function current_user_can( $capability ) { return 'manage_options' === $capability && 'unlink_demoted' !== $GLOBALS['alwp_case']; }
 	function wp_unslash( $value ) { return $value; }
 	function wp_safe_remote_request( $url, $args ) {
 		$c = Config::get();
@@ -108,7 +110,7 @@ namespace {
 	}
 
 	$case = $GLOBALS['alwp_case'];
-	if ( ! in_array( $case, array( 'link_valid', 'unlink_valid', 'link_expires', 'unlink_expires', 'link_revoked', 'unlink_revoked' ), true ) ) {
+	if ( ! in_array( $case, array( 'link_valid', 'unlink_valid', 'link_expires', 'unlink_expires', 'link_revoked', 'unlink_revoked', 'unlink_demoted' ), true ) ) {
 		throw new \RuntimeException( 'Unknown owned fixture case' );
 	}
 	$c = Config::get();
@@ -149,10 +151,11 @@ namespace {
 		$error_code = $error->getMessage();
 	}
 	$positive = str_ends_with( $case, '_valid' );
+	$expected = 'unlink_demoted' === $case ? 'administrator_required' : 'invalid_local_proof';
 	$passed = 1 === $GLOBALS['alwp_identity_requests'] && 1 === $GLOBALS['alwp_entry_requests'] &&
 		2 === $GLOBALS['alwp_local_verifications'] && ( $positive
 		? 'owned_mapping_boundary' === $error_code && 1 === $GLOBALS['alwp_mapping_entries']
-		: 'invalid_local_proof' === $error_code && 0 === $GLOBALS['alwp_mapping_entries'] );
+		: $expected === $error_code && 0 === $GLOBALS['alwp_mapping_entries'] );
 	echo json_encode( array( 'case' => $case, 'passed' => $passed, 'error' => $error_code,
 		'localVerifications' => $GLOBALS['alwp_local_verifications'], 'mappingEntries' => $GLOBALS['alwp_mapping_entries'],
 		'identityRequests' => $GLOBALS['alwp_identity_requests'], 'entryRequests' => $GLOBALS['alwp_entry_requests'] ), JSON_THROW_ON_ERROR ) . "\n";

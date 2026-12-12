@@ -65,9 +65,8 @@ export default async function Security({ searchParams }: { searchParams: Promise
               <input type="hidden" name="expectedState" value={session.expectedState} />
               {filters?.q && <input type="hidden" name="q" value={filters.q} />}
               {filters?.browser === 'current' && <input type="hidden" name="browser" value="current" />}
-              <label htmlFor={`confirm-session-${session.handle}`} style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}>
-                <input id={`confirm-session-${session.handle}`} type="checkbox" aria-describedby={`session-scope-${session.handle}`} name="confirmEnd" value="yes" required
-                  style={{ width: '1.1rem', minHeight: '1.1rem', padding: 0, flexShrink: 0 }} /> Confirm ending this recorded session
+              <label htmlFor={`confirm-session-${session.handle}`} className="recorded-session-confirm">
+                <input id={`confirm-session-${session.handle}`} type="checkbox" aria-describedby={`session-scope-${session.handle}`} name="confirmEnd" value="yes" required /> Confirm ending this recorded session
               </label>
               <button className="button button-danger" type="submit">End recorded session</button>
             </ActionForm>

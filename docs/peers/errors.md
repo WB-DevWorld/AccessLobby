@@ -1,0 +1,119 @@
+# Peer-facing error catalogue
+
+This page lists every status code and `error` value that a peer app can receive from AccessLobby's peer-facing API endpoints. For each one it gives the meaning and what the peer should do. It was derived from the source at main `a610a43`. Citations are `file:line` under `apps/api/src/` at that revision; lines move as the code changes. Start with the [quick start](README.md). The [OpenAPI description](openapi.json) lists the same codes per response, under `x-error-codes`.
+
+## General rules
+
+- **Body shape.** API errors are JSON of the form `{ "error": "<code>", "requestId": "<id>" }`. There are two exceptions. A 429 from `GET /v1/consumer-capabilities` has no `requestId` (`main.ts:96`, `:229`). The health endpoints return `{ "status": … }`.
+- **Headers.** Every peer-facing `/v1` route sends `cache-control: no-store`. All except `/v1/consumer-capabilities` also send `x-request-id`.
+  - `/v1/me`, `/v1/application-entry` and `/v1/my-organizations` reuse a caller's `x-request-id` if it matches `^[a-zA-Z0-9_-]{1,80}$`. Otherwise they generate one (`main.ts:162-165`).
+  - The peer-session and session-end routes always generate their own (`main.ts:116-117`, `:142-143`).
+
+  Log the request ID and show it to people as a reference.
+- **Rate limits.** Every 429 `request_budget_exceeded` carries `Retry-After` in seconds (`main.ts:225-231`, `request-budget.ts:217`). Pending PR #147 changes which requests count against which budget, not the codes.
+- **Unknown codes.** New codes may appear. Treat an unknown code as an unexpected failure. Log it and show a generic message. **Never read an unknown code as a permission decision.**
+- **Unknown routes.** These return the framework's default 404. Its body is not part of the contract.
+
+## Code index
+
+| Status | `error` | Endpoints | Meaning | What the peer should do |
+| --- | --- | --- | --- | --- |
+| 400 | `session_receipt_unavailable` | `/v1/me` with the receipt header | A receipt cannot be issued for this token: it has no `sid`, the issuer is wrong or the token has expired (`peer-sessions.ts:22-24`). | A configuration fault. Make sure your client's tokens carry `sid`. Refuse the sign-in and show "setup needs attention". |
+| 401 | `unauthorized` | Bearer routes | The `Authorization: Bearer` header is missing or malformed, or the token failed verification. Verification covers signature, issuer, audience, expiry, `azp` admission, `iat` and `sid` shape (`main.ts:167`, `:174`, `auth.ts:22-49`). For `POST /v1/session/end`, any request body also gives this code (`main.ts:119`, `:125`). | Do not retry with the same token. At sign-in, show "no access" (PR #148 classes it with access refusals). Later, end the local session and sign in again. |
+| 401 | `session_ended` | Bearer routes | Several conditions give this code (`main.ts:179-184`, `request-authentication.ts:13-49`, `applications.ts:245`):<br>• the token's `sid` was signed out<br>• the token predates the person's cutoff<br>• the subject link no longer matches<br>• the token expired during the request<br>• the app's registry row stopped being active | End the local session and send the person to sign in again. |
+| 401 | `missing_session` | `POST /v1/session/end` (any client); `/v1/me` etc. only for `accesslobby-web` | The bearer has no `sid` claim (`main.ts:127`, `:178`). | Peers: your client's access tokens must carry `sid`. Treat this as session ended. |
+| 401 | `invalid_peer_session` | `/v1/peer-sessions/*`; `/v1/me` with the receipt header | **Status and end:** the header is malformed, the client ID is missing, a body was sent, or the receipt is unknown or belongs to another client (`main.ts:144-147`, `peer-sessions.ts:103-111`, `:86-87`). Receipts are deleted when an app is suspended, when a person's status changes, or when the person or an operator ends that app session. After that, the old receipt also gets this code. For **end**, the session is also no longer active (`peer-sessions.ts:130-131`, `:142`, `:147`).<br>**Issuance at `/v1/me`:** the client is not allowed, or the person is not admitted. This includes a client with no active registry row and a person without a grant (`peer-sessions.ts:27-28`, `:37`, `:45-47`, `main.ts:48-56`). | **Status/end:** delete that local session (it has ended); do not retry with the same receipt.<br>**At sign-in:** show "no access". Never retry without the receipt header. |
+| 403 | `identity_suspended` | Bearer routes | The person is suspended (`main.ts:130`, `:183`, `request-authentication.ts:38`). | Refuse. End local sessions. Show "your account is not active". Hide their public content while the suspension lasts ([moderation guide](moderation.md)). |
+| 403 | `application_entry_denied` | `/v1/application-entry` | Your app is `grant_required`, and this person has no active, unexpired grant (`applications.ts:260-261`). | Show "you don't have access to this app yet; ask the app owner". Create no local account. |
+| 403 | `application_unavailable` | `/v1/application-entry` | Your client has no active first-party registry row, for example a legacy allowlisted pilot (`applications.ts:250`). | Treat as no access. If unexpected, check your registration with the AccessLobby operator. |
+| 403 | `first_party_only` | Portal-only routes such as `/v1/contexts` and `/v1/organizations/*` | These routes serve only `accesslobby-web` (`main.ts:176`). | Do not call them. Peers use only the routes in [openapi.json](openapi.json). |
+| 429 | `request_budget_exceeded` | All peer-facing `/v1` routes | A bounded request budget refused the call before any work. The limits are per server socket for authentication and capability attempts, and per verified person and client for private reads (`main.ts:96`, `:120`, `:149`, `:168`, `:185-186`). | Wait for `Retry-After`. Do not retry in a tight loop. For receipt status, this counts as an outage within the 90 s grace. |
+| 429 | `session_receipt_limit` | `/v1/me` with the receipt header | This browser session already has 64 live receipts for your client (`peer-sessions.ts:40-42`). | Usually a retry loop or many tabs. Do not request receipts repeatedly. Ask the person to close other tabs or sign out, then retry later. |
+| 503 | `identity_unavailable` | `/v1/me`, `/v1/application-entry`, `/v1/my-organizations` | The client registry or the database is unavailable, or another unexpected server failure occurred (`main.ts:172`, `:205-206`). | Fail **new** sign-in closed. For existing sessions, apply your outage policy: with a receipt, the less-than-90-seconds grace applies. |
+| 503 | `session_service_unavailable` | `/v1/peer-sessions/*`, `/v1/session/end` | The session store or client registry is unavailable (`main.ts:125`, `:137`, `:154-155`). | **Status:** outage; apply the grace.<br>**Sign-out:** still clear your local session, tell the person that shared sign-out may be incomplete, and let them retry. |
+| 503 | (`status: "unavailable"`) | `/health/ready` | Database check failed (`main.ts:88-91`). | Report as not ready. |
+
+## Per-endpoint lists
+
+### GET /v1/me
+
+| Status | Codes |
+| --- | --- |
+| 200 | `accesslobby.identity.v0.1`, with `peerSession` only when you sent `x-accesslobby-session-receipt: 1` (`main.ts:100-106`) |
+| 400 | `session_receipt_unavailable` (receipt only) |
+| 401 | `unauthorized`, `session_ended`, `invalid_peer_session` (receipt only) |
+| 403 | `identity_suspended` |
+| 429 | `request_budget_exceeded`, `session_receipt_limit` (receipt only) |
+| 503 | `identity_unavailable` |
+
+### GET /v1/application-entry
+
+| Status | Codes |
+| --- | --- |
+| 200 | `accesslobby.app-entry.v0.1` (`main.ts:482-487`, `applications.ts:244-264`) |
+| 401 | `unauthorized`, `session_ended` |
+| 403 | `identity_suspended`, `application_entry_denied`, `application_unavailable` |
+| 429 | `request_budget_exceeded` |
+| 503 | `identity_unavailable` |
+
+### GET /v1/my-organizations
+
+| Status | Codes |
+| --- | --- |
+| 200 | `accesslobby.memberships.v0.1` (`main.ts:435-444`, `organizations.ts:124-132`) |
+| 401 | `unauthorized`, `session_ended` |
+| 403 | `identity_suspended` |
+| 429 | `request_budget_exceeded` |
+| 503 | `identity_unavailable` |
+
+### POST /v1/peer-sessions/status
+
+| Status | Codes |
+| --- | --- |
+| 200 | `accesslobby.peer-session.v0.1` with `active` `true` or `false` (`peer-sessions.ts:114-126`). `active: false` covers several cases (`peer-sessions.ts:91-101`):<br>• the person is suspended<br>• the app is no longer admitting the person (inactive app, missing or expired grant)<br>• the `sid` was signed out<br>• the receipt has expired |
+| 401 | `invalid_peer_session` |
+| 429 | `request_budget_exceeded` |
+| 503 | `session_service_unavailable` |
+
+### POST /v1/peer-sessions/end
+
+| Status | Codes |
+| --- | --- |
+| 200 | `accesslobby.peer-session.v0.1` with `active: false, ended: true`. A retry with the same receipt also returns 200 (`peer-sessions.ts:128-156`). |
+| 401 | `invalid_peer_session` |
+| 429 | `request_budget_exceeded` |
+| 503 | `session_service_unavailable` |
+
+### POST /v1/session/end
+
+| Status | Codes |
+| --- | --- |
+| 200 | `accesslobby.browser-session.v0.1`, `ended: true`. Repeating it for the same session also returns 200 (`main.ts:114-139`, `logout.ts:34-49`). |
+| 401 | `unauthorized`, `missing_session`, `session_ended` |
+| 403 | `identity_suspended` |
+| 429 | `request_budget_exceeded` |
+| 503 | `session_service_unavailable` |
+
+### GET /v1/consumer-capabilities
+
+| Status | Codes |
+| --- | --- |
+| 200 | `accesslobby.consumer-capabilities.v0.1` (`main.ts:93-98`) |
+| 429 | `request_budget_exceeded` (no `requestId`) |
+
+### GET /health/live and GET /health/ready
+
+`/health/live` always returns 200 `{ "status": "ok", "version": … }`. `/health/ready` returns 200 `{ "status": "ready", "version": … }` or 503 `{ "status": "unavailable" }` (`main.ts:84-91`).
+
+## Backchannel logout (issuer to your app)
+
+The issuer calls **your** registered backchannel URL. AccessLobby's own `POST /v1/backchannel-logout` (`main.ts:624-638`) accepts only tokens whose audience is its web portal (`main.ts:45`, `logout.ts:8-23`), so peers must not call it. Mirror its replies at your endpoint:
+
+| Your reply | When |
+| --- | --- |
+| 200 `OK` | Token verified and new; matching sessions ended. |
+| 400 | Token missing, invalid or already seen (replay). |
+| 415 | Content type is not `application/x-www-form-urlencoded`. |
+| 503 | Your session store is unavailable. |
+
+See [the quick start](README.md#7-sign-out) for the token checks.

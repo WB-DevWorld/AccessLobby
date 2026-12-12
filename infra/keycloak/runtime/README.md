@@ -1,5 +1,10 @@
 # Owned IAM runtime candidate
 
+> **Retained / archived — not built by default (owner decision, 11 December 2026).**
+> The default IAM image uses the official Keycloak container's own Red Hat UBI
+> runtime and Java. This locked Ubuntu runtime and archive JRE are kept only
+> for the explicit owned build in `../source-build/owned-iam.Dockerfile`.
+
 Relates to #90. This is an AccessLobby-owned runtime proposal, not the official
 Keycloak container or an accepted release. The integrator owns the main
 Dockerfile, workflow and shared execution ledger.

@@ -11,6 +11,7 @@
   "resetPasswordAllowed": false,
   "loginWithEmailAllowed": true,
   "bruteForceProtected": true,
+  "accessTokenLifespan": 900,
   "eventsEnabled": true,
   "eventsExpiration": 604800,
   "identityProviders": [],

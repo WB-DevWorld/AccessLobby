@@ -9,7 +9,20 @@ import { ApplicationGrantsStore } from '../src/application-grants.js';
 import { openIsolatedDatabase } from './isolated-database.js';
 import { OwnedApplicationPageStore } from '../src/owned-application-page.js';
 import { OwnerApplicationProgressStore } from '../src/owner-application-progress.js';
-import { suspendRegistry } from '../src/suspend-app.js';
+
+/** The private CLI and console refuse to suspend the protected core client.
+ * Model a stored-client suspension (for example a direct protected database
+ * change) with the same locked registry write the CLI used before. */
+async function suspendStoredClient(pool: { connect(): Promise<import('pg').PoolClient> }, id: string, reference: string) {
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    await db.query('SELECT id FROM applications WHERE id=$1 FOR UPDATE', [id]);
+    await db.query(`UPDATE applications SET status='suspended',suspended_at=now(),suspension_reference=$2 WHERE id=$1`, [id, reference]);
+    await db.query('COMMIT');
+  } catch (error) { await db.query('ROLLBACK'); throw error; }
+  finally { db.release(); }
+}
 
 const fields = { name: 'Production owner fixture', redirectUri: 'https://owner.fixture.invalid/callback',
   logoutUri: 'https://owner.fixture.invalid/', visibility: 'hidden', admission: 'grant_required' };
@@ -142,7 +155,7 @@ test('all owner mutations and private projections refuse a suspended stored acco
       VALUES($1,'accesslobby-web','First-party account client',$2,'https://web.fixture.invalid/callback',
         'https://web.fixture.invalid/','hidden','authenticated_open','active','first_party','fixture-proof',now(),now())`,
     [web, f.owner]);
-    await suspendRegistry(f.pool, web, 'round17-owner-client-suspended');
+    await suspendStoredClient(f.pool, web, 'round17-owner-client-suspended');
     const before = (await f.pool.query(`SELECT
       (SELECT json_agg(a ORDER BY a.id) FROM applications a) AS applications,
       (SELECT json_agg(g ORDER BY g.person_id) FROM application_grants g) AS grants,

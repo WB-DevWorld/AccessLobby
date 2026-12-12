@@ -51,15 +51,20 @@ test('CSV parser requires the seven-column quoted schema, count agreement and sp
   assert.equal(validAuditCsv(csv, 0), false);
 });
 
-test('downloads require current operator read access before fetching; denial and errors remain JSON', async () => {
+test('downloads require current operator read access before fetching; denial and errors are readable pages, never downloads', async () => {
   let reads = 0;
   const api = async () => { reads++; return csvResponse(); };
   for (const [state, status] of [['signed-out', 401], ['forbidden', 403], ['unavailable', 503]] as const) {
     const response = await handleAuditExport(request(), { getAccess: async () => ({ state }), api });
     assert.equal(response.status, status);
-    assert.match(response.headers.get('content-type')!, /application\/json/);
+    assert.match(response.headers.get('content-type')!, /^text\/html/);
     assert.equal(response.headers.has('content-disposition'), false);
     assert.match(response.headers.get('cache-control')!, /private, no-store/);
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(response.headers.get('content-security-policy')!, /default-src 'none'/);
+    const page = await response.text();
+    assert.match(page, /<h1>/); assert.match(page, /href="\/admin\/audit"/); assert.doesNotMatch(page, /<script|style=|\{"error"/);
+    if (state === 'signed-out') assert.match(page, /href="\/auth\/login\?returnTo=%2Fadmin%2Faudit"/);
   }
   assert.equal(reads, 0);
   assert.equal((await handleAuditExport(request('', 'POST'), { getAccess: ready, api })).status, 405);
@@ -74,7 +79,8 @@ test('export rejects duplicate/unknown/malformed query parameters and cannot for
     '?from=2026-02-29', '?actorPersonId=not-a-person', '?after=-2', `?reference=${'x'.repeat(121)}`]) {
     const result = await handleAuditExport(request(query), dependencies);
     assert.equal(result.status, 400, query);
-    assert.match(result.headers.get('content-type')!, /application\/json/);
+    assert.match(result.headers.get('content-type')!, /^text\/html/);
+    assert.doesNotMatch(await result.text(), /evil|__proto__|administrator/);
   }
   assert.equal(reads, 0);
 });

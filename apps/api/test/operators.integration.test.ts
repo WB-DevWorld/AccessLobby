@@ -5,6 +5,7 @@ import { openIsolatedDatabase } from './isolated-database.js';
 import { OperatorError, OperatorStore } from '../src/operators.js';
 import { manageOperatorRole } from '../src/manage-operator.js';
 import { OrganizationStore } from '../src/organizations.js';
+import { AuditToolsStore } from '../src/audit-tools.js';
 
 const live = { skip: !process.env.TEST_DATABASE_URL };
 const rejected = (status: number, code: string) => (error: unknown) =>
@@ -21,7 +22,7 @@ test('platform authority is explicit, current, least-privilege and independent o
       await assert.rejects(store.access(person), rejected(403, 'operator_access_denied'));
       await assert.rejects(store.people(person), rejected(403, 'operator_access_denied'));
       await assert.rejects(store.organizations(person), rejected(403, 'operator_access_denied'));
-      await assert.rejects(store.audit(person), rejected(403, 'operator_access_denied'));
+      await assert.rejects(new AuditToolsStore(pool, store).list(person), rejected(403, 'operator_access_denied'));
     }
     await manageOperatorRole(pool, reader, 'grant', 'support_reader', 'owner-reviewed-101');
     assert.deepEqual(await store.access(reader!), { contract: 'accesslobby.admin.v0.1', roles: ['support_reader'],
@@ -129,21 +130,23 @@ test('protected role changes are idempotent under concurrency and fail atomicall
       rejected(400, 'invalid_operator_role_change'));
     await assert.rejects(manageOperatorRole(pool, randomUUID(), 'grant', 'support_reader', 'reference-123'),
       rejected(404, 'active_operator_person_required'));
-    const store = new OperatorStore(pool);
+    // The supported bounded history route replaces the removed unfiltered OperatorStore.audit read.
+    const history = new AuditToolsStore(pool, new OperatorStore(pool));
     for (let i = 0; i < 30; i++) {
       await manageOperatorRole(pool, target, i % 2 ? 'revoke' : 'grant', 'support_reader', `audit-${i}`);
     }
-    const first = await store.audit(actor);
+    const first = await history.list(actor);
     assert.equal(first.events.length, 25);
     assert.notEqual(first.nextCursor, null);
-    const second = await store.audit(actor, first.nextCursor);
+    const second = await history.list(actor, { after: first.nextCursor! });
     assert.equal(second.events.length, 6);
     assert.equal(second.nextCursor, null);
     const ids = [...first.events, ...second.events].map(event => BigInt(event.id));
     assert.equal(new Set(ids).size, 31);
     assert.ok(ids.every((id, i) => i === 0 || id < ids[i - 1]!));
-    for (const after of ['0', '-1', '1 OR 1=1', '9223372036854775808', [], null]) {
-      await assert.rejects(store.audit(actor, after), rejected(400, 'invalid_admin_cursor'));
+    for (const after of ['0', '-1', '1 OR 1=1', '9223372036854775808']) {
+      await assert.rejects(history.list(actor, { after }), rejected(400, 'invalid_admin_cursor'));
     }
+    for (const after of [[], null]) await assert.rejects(history.list(actor, { after }), rejected(400, 'invalid_audit_query'));
   } finally { await close(); }
 });

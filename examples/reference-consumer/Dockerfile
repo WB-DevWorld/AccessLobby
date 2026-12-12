@@ -35,6 +35,7 @@ COPY examples/reference-consumer/server.mjs examples/reference-consumer/policy.m
   examples/reference-consumer/config.mjs examples/reference-consumer/diagnostics.mjs \
   examples/reference-consumer/memberships.mjs examples/reference-consumer/app-entry.mjs \
   examples/reference-consumer/notes.mjs examples/reference-consumer/peer-sessions.mjs \
+  examples/reference-consumer/sign-in-failures.mjs examples/reference-consumer/bounded-maps.mjs \
   examples/reference-consumer/
 USER node
 WORKDIR /app/examples/reference-consumer

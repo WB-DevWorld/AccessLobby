@@ -13,6 +13,10 @@ export const validId = (id: unknown): id is string => typeof id === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 const inviteRole = (role: unknown): role is 'administrator' | 'member' =>
   role === 'administrator' || role === 'member';
+/** SQL form of the acceptance-time rule in invitation-links.ts for alias `i`. */
+const inviterAuthorityPredicate = `EXISTS (SELECT 1 FROM persons ip JOIN organization_memberships im
+  ON im.person_id = ip.id AND im.organization_id = i.organization_id AND im.status = 'active'
+  WHERE ip.id = i.invited_by AND ip.status = 'active' AND (im.role = 'owner' OR (im.role = 'administrator' AND i.role = 'member')))`;
 interface OrganizationPerson { id: string; status: string; session_not_before: string }
 
 export class OrganizationStore {
@@ -113,7 +117,7 @@ export class OrganizationStore {
         "SELECT o.id, o.name, m.role FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id WHERE m.person_id = $1 AND m.status = 'active' AND o.status = 'active' ORDER BY o.name, o.id",
         [personId]);
       const invitations = await db.query<{ id: string; organizationId: string; organizationName: string; role: string; expiresAt: string }>(
-        "SELECT i.id, i.organization_id AS \"organizationId\", o.name AS \"organizationName\", i.role, i.expires_at AS \"expiresAt\" FROM organization_invitations i JOIN organizations o ON o.id = i.organization_id WHERE i.invited_person_id = $1 AND i.status = 'pending' AND i.expires_at > clock_timestamp() AND o.status = 'active' ORDER BY i.created_at",
+        "SELECT i.id, i.organization_id AS \"organizationId\", o.name AS \"organizationName\", i.role, i.expires_at AS \"expiresAt\" FROM organization_invitations i JOIN organizations o ON o.id = i.organization_id WHERE i.invited_person_id = $1 AND i.status = 'pending' AND i.expires_at > clock_timestamp() AND o.status = 'active' AND " + inviterAuthorityPredicate + " ORDER BY i.created_at",
         [personId]);
       await this.current(db, person, auth);
       return { person: { id: personId }, contexts: [{ type: 'personal' as const },
@@ -185,34 +189,6 @@ export class OrganizationStore {
     });
   }
 
-  async respond(personId: string, invitationId: string, accept: boolean, auth?: AuthenticatedSubject) {
-    return this.transaction(auth, async db => {
-      const lookup = await db.query<{ organization_id: string }>(
-        'SELECT organization_id FROM organization_invitations WHERE id = $1 AND invited_person_id = $2', [invitationId, personId]);
-      if (!lookup.rows[0]) return fail(404, 'invitation_not_found');
-      // Keep the same lock order as every other organization writer: organization, then invitation.
-      const org = await db.query('SELECT status FROM organizations WHERE id = $1 FOR UPDATE', [lookup.rows[0].organization_id]);
-      if (org.rows[0]?.status !== 'active') return fail(404, 'invitation_not_found');
-      const invite = await db.query<{ organization_id: string; role: OrganizationRole; expires_at: Date }>(
-        "SELECT organization_id, role, expires_at FROM organization_invitations WHERE id = $1 AND invited_person_id = $2 AND status = 'pending' AND expires_at > clock_timestamp() FOR UPDATE", [invitationId, personId]);
-      const row = invite.rows[0];
-      if (!row) return fail(404, 'invitation_not_found');
-      const { person } = await this.people(db, personId, auth);
-      if (accept) {
-        const membership = await db.query("SELECT 1 FROM organization_memberships WHERE organization_id = $1 AND person_id = $2 AND status = 'active'", [row.organization_id, personId]);
-        if (membership.rows[0]) return fail(409, 'already_a_member');
-        await db.query("INSERT INTO organization_memberships (organization_id, person_id, role, status) VALUES ($1,$2,$3,'active') ON CONFLICT (organization_id, person_id) DO UPDATE SET role = EXCLUDED.role, status = 'active', joined_at = now(), ended_at = NULL", [row.organization_id, personId, row.role]);
-      }
-      await db.query('UPDATE organization_invitations SET status = $2, decided_at = now() WHERE id = $1', [invitationId, accept ? 'accepted' : 'declined']);
-      await this.event(db, row.organization_id, personId, accept ? 'invitation.accepted' : 'invitation.declined', personId);
-      await this.current(db, person, auth);
-      // Authentication and event writes can wait past the invitation deadline.
-      // A late decision must roll back the membership and its event together.
-      if (row.expires_at.getTime() <= Date.now()) return fail(404, 'invitation_not_found');
-      return { organizationId: row.organization_id, accepted: accept };
-    });
-  }
-
   async revoke(actor: string, orgId: string, invitationId: string, auth?: AuthenticatedSubject) {
     return this.transaction(auth, async db => {
       const role = await this.membership(db, orgId, actor, 'update');
@@ -242,9 +218,24 @@ export class OrganizationStore {
       if (member.rows[0].role === 'owner' && role !== 'owner') this.requireAnotherOwner(people, owners);
       await db.query('UPDATE organization_memberships SET role = $3 WHERE organization_id = $1 AND person_id = $2', [orgId, target, role]);
       await this.event(db, orgId, actor, `membership.role.${role}`, target);
+      await this.revokeIssuedInvitations(db, orgId, actor, target, role === 'owner' ? [] : role === 'administrator' ? ['administrator'] : ['administrator', 'member']);
       await this.current(db, person, auth);
       return { personId: target, role };
     });
+  }
+
+  /** A pending invitation must not outlive the authority that issued it. The
+   * caller holds the organization row FOR UPDATE, which every invitation writer
+   * takes first. Acceptance also rechecks, covering inviter suspension and rows
+   * stored before this revocation existed. */
+  private async revokeIssuedInvitations(db: PoolClient, orgId: string, actor: string, inviter: string, roles: string[]) {
+    if (!roles.length) return;
+    const revoked = await db.query<{ invited_person_id: string }>(`UPDATE organization_invitations SET status = 'revoked', decided_at = clock_timestamp()
+      WHERE organization_id = $1 AND invited_by = $2 AND status = 'pending' AND role = ANY($3::text[])
+      RETURNING invited_person_id`, [orgId, inviter, roles]);
+    for (const row of [...revoked.rows].sort((a, b) => a.invited_person_id.localeCompare(b.invited_person_id))) {
+      await this.event(db, orgId, actor, 'invitation.revoked', row.invited_person_id);
+    }
   }
 
   private async otherOwners(db: PoolClient, orgId: string, personId: string): Promise<string[]> {
@@ -269,6 +260,7 @@ export class OrganizationStore {
       const status = actor.toLowerCase() === target.toLowerCase() ? 'left' : 'removed';
       await db.query('UPDATE organization_memberships SET status = $3, ended_at = now() WHERE organization_id = $1 AND person_id = $2', [orgId, target, status]);
       await this.event(db, orgId, actor, `membership.${status}`, target);
+      await this.revokeIssuedInvitations(db, orgId, actor, target, ['administrator', 'member']);
       await this.current(db, person, auth);
       return { personId: target, status };
     });

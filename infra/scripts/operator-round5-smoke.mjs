@@ -233,9 +233,11 @@ export async function runOperatorRound5Smoke({ browser, pool, issuer, apiOrigin,
   }
 
   async function runSelfServiceChecks() {
-    const invitationId = randomUUID(), expiredId = randomUUID(), foreignId = randomUUID();
-    for (const [id, person, expired] of [[invitationId, actors.foreign.id, false], [expiredId, actors.foreign.id, true], [foreignId, actors.reader.id, false]]) {
-      const org = id === expiredId ? foreignOrganizationId : organizationId;
+    const invitationId = randomUUID(), expiredId = randomUUID(), foreignId = randomUUID(), lostAuthorityId = randomUUID();
+    for (const [id, person, expired] of [[invitationId, actors.foreign.id, false], [expiredId, actors.foreign.id, true], [foreignId, actors.reader.id, false],
+      // The owner of the first organization is not a member of the foreign one, so this invitation lacks inviter authority.
+      [lostAuthorityId, actors.reader.id, false]]) {
+      const org = id === expiredId || id === lostAuthorityId ? foreignOrganizationId : organizationId;
       await pool.query("INSERT INTO organization_invitations(id,organization_id,invited_person_id,invited_by,role,status,expires_at) VALUES($1,$2,$3,$4,'member','pending',clock_timestamp()+$5::interval)",
         [id, org, person, actors.owner.id, expired ? '-1 minute' : '1 hour']);
     }
@@ -256,6 +258,24 @@ export async function runOperatorRound5Smoke({ browser, pool, issuer, apiOrigin,
       await json(`/v1/invitations/${invitationId}/respond`, tokens.foreign, 404, post({ decision: 'accept' }));
       await json(`/v1/invitations/${expiredId}/respond`, tokens.foreign, 404, post({ decision: 'accept' }));
       privateAbsent(await foreignPage.content()); scope.invitationLinks = true;
+    });
+    await check('round5 invitation without current inviter authority explains itself under the enforced nonce CSP and cannot be accepted', async () => {
+      const text = 'This invitation is no longer valid. Ask a current owner or administrator to invite you again.';
+      const lost = await json(`/v1/invitations/${lostAuthorityId}`, tokens.reader);
+      assert.equal(lost.invitation.status, 'unavailable'); assert.equal(lost.invitation.unavailableReason, 'inviter_authority'); assert.equal(lost.canRespond, false);
+      const violations = [], onConsole = message => { if (/content security policy/i.test(message.text())) violations.push(message.type()); };
+      readerPage.on('console', onConsole);
+      try {
+        const rendered = await document(readerPage, `/invitations/${lostAuthorityId}`, 'Organization invitation');
+        const policy = rendered.headers()['content-security-policy'] ?? '';
+        assert.match(policy, /script-src[^;]*'nonce-[A-Za-z0-9+/=]+'/); assert.doesNotMatch(policy, /script-src[^;]*'unsafe-inline'/);
+        await readerPage.getByText(text, { exact: true }).waitFor({ state: 'visible' });
+        assert.equal(await readerPage.getByRole('button', { name: 'Accept invitation', exact: true }).count(), 0);
+      } finally { readerPage.off('console', onConsole); }
+      assert.deepEqual(violations, []);
+      await json(`/v1/invitations/${lostAuthorityId}/respond`, tokens.reader, 404, post({ decision: 'accept' }));
+      assert.equal((await pool.query('SELECT status FROM organization_invitations WHERE id=$1', [lostAuthorityId])).rows[0].status, 'pending');
+      scope.inviterAuthorityMessage = true;
     });
 
     await json(`/v1/applications/${activeApp.id}/grants`, tokens.owner, 201, post({ personId: actors.foreign.id }));

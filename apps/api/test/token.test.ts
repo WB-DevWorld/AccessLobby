@@ -39,6 +39,17 @@ test('cryptographic verification rejects wrong issuer, audience, expiry and sign
       'a signed future issue time must not predate and survive a later person-authentication cutoff');
     assert.equal((await verify(await sign({ issuedAt: now + 2 }))).issuedAt, now + 2,
       'the existing five-second issuer clock tolerance remains supported');
+    const signedIn = now - 1800;
+    const refreshed = await new SignJWT({ azp: 'pilot', auth_time: signedIn }).setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
+      .setIssuer(settings.issuer).setSubject('subject').setAudience(settings.audience).setIssuedAt(now).setExpirationTime('5m').sign(privateKey);
+    const verified = await verify(refreshed);
+    assert.equal(verified.authTime, signedIn, 'jose passes auth_time through; validateClaims must carry the signed sign-in time');
+    assert.equal(verified.issuedAt, now);
+    for (const auth_time of [now + 60, now + 1, String(signedIn), -5, 1.5]) {
+      const malformed = await new SignJWT({ azp: 'pilot', auth_time } as any).setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
+        .setIssuer(settings.issuer).setSubject('subject').setAudience(settings.audience).setIssuedAt(now).setExpirationTime('5m').sign(privateKey);
+      await assert.rejects(verify(malformed), `signed auth_time ${String(auth_time)} must be refused`);
+    }
     for (const exp of [null, '1795630300', Number.MAX_SAFE_INTEGER + 1, Math.floor(Date.now() / 1000) + 60.5]) {
       const malformedExpiry = await new SignJWT({ azp: 'pilot', exp } as any).setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
         .setIssuer(settings.issuer).setSubject('subject').setAudience(settings.audience).setIssuedAt().sign(privateKey);

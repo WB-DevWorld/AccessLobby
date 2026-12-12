@@ -1,5 +1,7 @@
 import { lifecycleUuid } from './application-lifecycle';
 import { handleApplicationAction } from './application-lifecycle-action';
+import { actionNotSavedRedirect } from './auth-return';
+import { exportFailurePage } from './export-failure';
 import type { CurrentIdentityResult } from './current-identity-model';
 
 export const applicationGrantsContract = 'accesslobby.application-grants.v0.1' as const;
@@ -75,8 +77,14 @@ async function formBody(request: Request) {
 export async function handleApplicationGrantAction(request: Request, expectedOrigin: string, dependencies: Dependencies) {
   if (request.method !== 'POST') return error('Method not allowed', 405);
   if (request.headers.get('origin') !== expectedOrigin) return error('Origin rejected', 403);
-  try { if (!await dependencies.hasSession()) return redirect('/auth/login', expectedOrigin); } catch { return error('Account access unavailable', 503); }
+  let signedIn: boolean;
+  try { signedIn = await dependencies.hasSession(); } catch { return error('Account access unavailable', 503); }
   const form = await formBody(request);
+  if (!signedIn) {
+    // Nothing is forwarded. Return the person to the app page they were using.
+    const appId = form?.getAll('applicationId');
+    return actionNotSavedRedirect(appId?.length === 1 && lifecycleUuid(appId[0]?.trim()) ? `/apps/manage/${appId[0]!.trim().toLowerCase()}` : '/apps/manage', expectedOrigin);
+  }
   if (!form || [...new Set(form.keys())].some(key => form.getAll(key).length !== 1)) return error('Invalid app action', 400);
   const intent = form.get('intent')?.trim();
   if (intent !== 'grant' && intent !== 'revoke') {
@@ -95,7 +103,7 @@ export async function handleApplicationGrantAction(request: Request, expectedOri
     const response = await dependencies.api(`/v1/applications/${appId}/grants${intent === 'revoke' ? `/${personId}` : ''}`, {
       method: intent === 'revoke' ? 'DELETE' : 'POST', ...(intent === 'grant' ? { body: { personId, ...(expiry ? { expiresAt: expiry } : {}) } } : {}),
     });
-    if (response.status === 401) return redirect('/auth/login', expectedOrigin);
+    if (response.status === 401) return actionNotSavedRedirect(view === 'detail' ? `/apps/manage/${appId}` : '/apps/manage', expectedOrigin);
     if (response.status === 403) return error('Current account access required', 403);
     const body: unknown = await response.json().catch(() => null);
     if (!response.ok) notice = record(body) && typeof body.error === 'string' && Object.hasOwn(applicationGrantNotices, body.error) ? body.error : 'identity_unavailable';
@@ -163,7 +171,9 @@ async function boundedGrantCsv(response: Response): Promise<string | null> {
 type ExportDependencies = { getIdentity: () => Promise<CurrentIdentityResult>; api: (path: string) => Promise<Response> };
 export async function handleApplicationGrantsExport(request: Request, appId: unknown, dependencies: ExportDependencies): Promise<Response> {
   const exportHeaders = { ...headers, 'x-content-type-options': 'nosniff' };
-  const failure = (status: number, code: string) => Response.json({ error: code }, { status, headers: exportHeaders });
+  const back = lifecycleUuid(appId) ? { href: `/apps/manage/${appId.toLowerCase()}/grants`, label: 'Return to entry grants', returnTo: `/apps/manage/${appId.toLowerCase()}` }
+    : { href: '/apps/manage', label: 'Return to developer tools', returnTo: '/apps/manage' };
+  const failure = (status: number, code: string) => exportFailurePage(status, code, back, exportHeaders);
   if (request.method !== 'GET') return failure(405, 'method_not_allowed');
   if (!lifecycleUuid(appId)) return failure(404, 'application_not_found');
   if (new URL(request.url).search) return failure(400, 'invalid_grant_export_query');

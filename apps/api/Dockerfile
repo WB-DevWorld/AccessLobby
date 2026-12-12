@@ -41,5 +41,8 @@ COPY --from=production-dependencies /app/apps/api/package.json ./apps/api/packag
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY --from=build /app/apps/api/migrations ./apps/api/migrations
 WORKDIR /app/apps/api
+# The API and `node dist/migrate.js` only read the root-owned compiled code and
+# SQL migrations, so both run as the base image's unprivileged node user (uid 1000).
+USER node
 EXPOSE 3001
 CMD ["node", "dist/main.js"]
