@@ -1,3 +1,12 @@
+# Release evidence cleanup no longer fails a verified release
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Source only**
+
+- **Problem.** `Publish immutable images` runs 49011913361 (`18b10e1`) and the run for `0e28fb6` failed in `durable-release-evidence`, after the evidence had been pushed and read back. Python's `TemporaryDirectory` cleanup hit `OSError: Directory not empty: objects/pack`. Git's background maintenance, started by the fetch, was still writing a pack.
+- **Change.** `infra/operations/release_evidence.py`: Git runs with `maintenance.auto=false`, `gc.auto=0` and `fetch.writeCommitGraph=false`, and the scratch directory ignores cleanup errors. The push, readback and refusal rules are unchanged.
+- **Checks.** `infra/operations` unittest discovery passed locally, including `test_release_evidence.py` (5 tests). Hosted CI is in the pull request.
+- **Next action.** After merge, confirm that the next `Publish immutable images` run succeeds end to end.
+
 # Sign-up switch takes effect at the gateway
 
 **12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-jai6uo` · Source only, not deployed**

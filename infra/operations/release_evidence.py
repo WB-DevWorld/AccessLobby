@@ -68,12 +68,16 @@ def packet(inputs, source, tree, run_id, attempt):
 
 def append_packet(remote, prefix, files):
     """Use a temporary Git index only. No remote file is checked out or executed."""
-    with tempfile.TemporaryDirectory() as directory:
+    # Fetching can start Git's background maintenance, which may still be
+    # writing a pack when the block ends. The remote readback is the evidence;
+    # a leftover scratch file on the runner must not fail a verified release.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
         def git(*args, data=None, check=True):
             # The hosted job supplies a short-lived GH_TOKEN through gh's helper.
             # Git never persists it in a remote URL, config file, log or commit.
             return subprocess.run(
-                ["git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
+                ["git", "-c", "maintenance.auto=false", "-c", "gc.auto=0", "-c", "fetch.writeCommitGraph=false",
+                 "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
                  "-c", "user.name=AccessLobby release publisher",
                  "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com", *args],
                 cwd=directory, input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
