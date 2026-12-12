@@ -16,6 +16,7 @@ ${appName?has_content?then(appName, "AccessLobby")}
 ${title}
 
 ${intro}
+${msg("accesslobbyAccount", user.email)}
 
 ${button}:
 ${link}

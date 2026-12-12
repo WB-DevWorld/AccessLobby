@@ -8,8 +8,8 @@ A person who came from Matlao received a verification email that never mentioned
 
 ## Decision
 
-1. **The app's name leads.** Pages show the app name first, with "*App* uses AccessLobby for secure sign-in." and a smaller AccessLobby mark. The headings become "Sign in to *App*" and "Create an account to use *App*". The browser tab names the app.
-2. **Emails follow.** Verification and password-reset emails open with the app name and say what the person can continue to. AccessLobby is named as the sender in the last line. A password reset also says that the password is shared by every connected app.
+1. **The app's name leads.** Pages show the app name first, then one quieter line, "Secure sign-in by AccessLobby", with its mark. Long names are set smaller so the form stays on the first screen. The headings become "Sign in to *App*" and "Create an account to use *App*". The browser tab names the app.
+2. **Emails follow.** Verification and password-reset emails open with the app name and say what the person can continue to. They state which account they are for, and name AccessLobby as the sender in the last line. They follow the reader's dark mode where the mail app supports it. A password reset also says that the password is shared by every connected app.
 3. **Only the registered name is shown.** It is the Keycloak client name, which comes from a reviewed AccessLobby registration. Nothing in the sign-in request can change it. AccessLobby's own clients, unnamed clients and clients whose name is only their ID keep the AccessLobby wording.
 4. **No engine extension.** The change is theme files and message texts on the official image. Keycloak gives pages the client, but gives email templates only a link. The template reads the client ID from that engine-made link and looks up a name that `reconcile-realm.sh` stored in the realm's message texts.
 

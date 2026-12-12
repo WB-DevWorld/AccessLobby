@@ -51,8 +51,8 @@ class AppBrandingThemeTests(unittest.TestCase):
         body = head + rest.split(end)[1]
         body = body.replace('<#if alApp?has_content>${alApp} · </#if>', "")
         body = body.replace('<#if alApp?has_content> al-has-app</#if>', "")
-        head, rest = body.split('<#if alApp?has_content>\n      <p id="al-app-name">')
-        body = head + rest.split("</#if>\n", 1)[1]
+        head, rest = body.split('<#if alApp?has_content>\n      <p id="al-app-name"')
+        body = head + rest.split("\n</#if>\n", 1)[1]
         head, rest = body.split('<#if alApp?has_content && pageId == "login">')
         body = head + '<#nested "header">' + rest.split('<#else><#nested "header"></#if>', 1)[1]
         self.assertEqual(hashlib.sha256(body.encode()).hexdigest(),

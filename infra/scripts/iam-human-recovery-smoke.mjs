@@ -205,6 +205,7 @@ function assertAppMail(raw, subject, sentence) {
     .replaceAll('&#39;', "'");
   assert(new RegExp(`^Subject: ${subject}\\r?$`, 'm').test(text), 'Unexpected mail subject');
   assert.equal(text.split(sentence).length - 1, 2, 'Both mail bodies must name the app');
+  assert.equal(text.split(`Account: ${recipient}`).length - 1, 2, 'Both mail bodies must identify the account');
   assert.equal(text.split(`${appName} uses AccessLobby for secure sign-in.`).length - 1, 2, 'Both mail bodies must name AccessLobby');
 }
 async function page() {

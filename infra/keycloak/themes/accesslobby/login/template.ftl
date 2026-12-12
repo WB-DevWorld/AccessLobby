@@ -165,8 +165,8 @@
   <div class="${properties.kcLoginContainer!}">
     <header id="kc-header" class="pf-v5-c-login__header<#if alApp?has_content> al-has-app</#if>">
 <#if alApp?has_content>
-      <p id="al-app-name">${alApp}</p>
-      <p id="al-app-note">${msg("accesslobbyAppNote", alApp)}</p>
+      <p id="al-app-name"<#if (alApp?length > 28)> class="al-long"</#if>>${alApp}</p>
+      <p id="al-app-note">${msg("accesslobbyAppNote")}</p>
 </#if>
       <div id="kc-header-wrapper"
               class="pf-v5-c-brand">${kcSanitize(msg("loginTitleHtml",(realm.displayNameHtml!'')))?no_esc}</div>

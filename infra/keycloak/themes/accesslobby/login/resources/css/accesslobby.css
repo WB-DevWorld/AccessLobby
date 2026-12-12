@@ -362,8 +362,9 @@ input[aria-invalid="true"], .pf-v5-c-form-control.pf-m-error { border-color: #b6
   #kc-info, .pf-v5-c-login__main-footer-band { border-color: var(--al-border); }
 }
 
-/* The app the person came from leads; AccessLobby stays visible but smaller (ADR 029). */
+/* The app the person came from leads; one quieter line names AccessLobby (ADR 029). */
 #kc-header.al-has-app { text-align: center; }
+.al-has-app #kc-header-wrapper { display: none; }
 #al-app-name {
   margin: 0;
   color: var(--al-ink);
@@ -373,7 +374,22 @@ input[aria-invalid="true"], .pf-v5-c-form-control.pf-m-error { border-color: #b6
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
-#al-app-note { margin: 0.35rem 0 0; color: var(--al-muted); font-size: 0.95rem; overflow-wrap: anywhere; }
-.al-has-app #kc-header-wrapper { min-height: 2rem; justify-content: center; gap: 0.4rem; }
-.al-has-app #kc-header-wrapper::before { width: 1.25rem; height: 1.25rem; flex-basis: 1.25rem; }
-.al-has-app #kc-header-wrapper::after { font-size: 0.9rem; }
+/* A long registered name must not push the form off a phone screen. */
+#al-app-name.al-long { font-size: 1.25rem; letter-spacing: -0.02em; }
+.al-has-app:has(.al-long) ~ main #kc-page-title { font-size: 1.35rem; }
+#al-app-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0;
+  color: var(--al-muted);
+  font-size: 0.95rem;
+}
+#al-app-note::before {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 1.25rem;
+  content: "";
+  background: url("../img/accesslobby-mark.svg") center / contain no-repeat;
+}
