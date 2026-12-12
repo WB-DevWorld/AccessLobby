@@ -54,6 +54,14 @@ test('post-authentication refuses a restricted, mismatched, or unavailable ident
   await assert.rejects(resolveAccountLanding('token', 'http://api', offline), AccountResolutionError);
 });
 
+test('a sign-in AccessLobby already ended is told apart from an outage', async () => {
+  const resolve = (body: unknown) => resolveAccountLanding('token', 'http://api', service(body, personal, 401).fetcher);
+  await assert.rejects(resolve({ error: 'session_ended' }),
+    (error: unknown) => error instanceof AccountResolutionError && error.code === 'sign_in_ended');
+  for (const body of [{ error: 'unauthorized' }, {}, null]) await assert.rejects(resolve(body),
+    (error: unknown) => error instanceof AccountResolutionError && error.code === 'account_unavailable');
+});
+
 test('genuine callback negotiates its receipt exactly once and retains its original check baseline', async () => {
   const now = 1_800_000_000;
   const peerSession = { contract: 'accesslobby.peer-session.v0.1', receipt: 'A'.repeat(43),

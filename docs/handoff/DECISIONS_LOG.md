@@ -165,6 +165,7 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
   2. Wait at least 11 hours. Markers written by the older API keep their short life, and the realm's current 10-hour maximum ends the sign-ins they cover. Keycloak applies a raised limit to existing sign-ins too, so raising it sooner could revive one.
   3. Raise the realm's SSO idle and maximum to 30 days, with readback, then test.
 - **Check before step 3.** Someone whose shared sign-out did not finish in Keycloak keeps the same sign-in in that browser, and AccessLobby keeps refusing it. Today that clears within 10 hours; afterwards it could take 30 days unless they close the browser. Prove a way out first.
+- **Result, 12 December 2026.** On a local Keycloak 26.8.2 with 30-day limits, leaving the "Do you want to log out?" page without confirming kept the same `sid`, and the next sign-in returned it with no password. `prompt=login` asked for the password and gave a new `sid`. AccessLobby's own site now explains this and offers a password sign-in. Peers should do the same ([peer guide](../peers/README.md), section 9). The WordPress plugin does not yet; signing in with a password on AccessLobby's site first is expected to clear it there too, not tested.
 - **WordPress.** The plugin's own 13-hour marker is unchanged. Its sessions last no longer than the receipt, and the API refuses a receipt for an ended sign-in.
 - **Still open.** The realm limits themselves, ADR 025's other decisions and production.
 
