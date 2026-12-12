@@ -755,6 +755,18 @@ jobs:
           assert data['attributes']['actionTokenGeneratedByUserLifespan.verify-email'] == '1800', data['attributes']
           print('Existing realm branding, registration, recovery and 900-second token settings reconciled')
           PY
+      - name: Verify used refresh tokens are refused by the reconciled realm
+        env:
+          CI: 'true'
+        run: |
+          IAM_SMOKE_TOKEN=$(curl --fail --silent --show-error \
+            -d grant_type=password -d client_id=admin-cli \
+            -d username=ci-admin -d password=ci-admin-password \
+            http://127.0.0.1:8080/realms/master/protocol/openid-connect/token \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+          echo "::add-mask::$IAM_SMOKE_TOKEN"
+          export IAM_SMOKE_TOKEN
+          node infra/scripts/refresh-rotation-live-smoke.mjs
       - name: Check branded pages and exact callback registration
         run: |
           issuer=http://localhost:8080/realms/accesslobby-first-party

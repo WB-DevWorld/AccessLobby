@@ -13,6 +13,8 @@
   "loginWithEmailAllowed": true,
   "bruteForceProtected": true,
   "accessTokenLifespan": 900,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
   "eventsEnabled": true,
   "eventsExpiration": 604800,
   "identityProviders": [],
