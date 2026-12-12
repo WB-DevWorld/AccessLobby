@@ -13,7 +13,7 @@ export const metadata = { ...adminMetadata, title: 'Application readiness · Ope
 
 export default async function AdminApplicationReadiness({ params }: { params: Promise<{ id: string }> }) {
   const context = await getAdminContext();
-  if (context.state !== 'ready') return <AdminAccessState context={context} />;
+  if (context.state !== 'ready') return <AdminAccessState returnTo={`/admin/applications/${(await params).id}/readiness`} context={context} />;
   const { id } = await params;
   if (!adminUuid(id)) notFound();
   const readiness = await getAdminData(`/v1/admin/applications/${id}/readiness`, parseApplicationReadiness);

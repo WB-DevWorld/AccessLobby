@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { handleContextAction } from '../lib/context-action';
 import type { CurrentIdentityResult } from '../lib/current-identity-model';
+const notSaved = (base: string, page: string) => `${base}/?${new URLSearchParams({ notice: 'action_not_saved', returnTo: page })}`;
 
 const origin = 'https://account.organization.example.test', personId = '11111111-1111-4111-8111-111111111111',
   organizationId = '22222222-2222-4222-8222-222222222222', target = '33333333-3333-4333-8333-333333333333',
@@ -55,7 +56,7 @@ test('CSRF, stale account, exact fields, bounded encoding and claimed leave scop
   for (const state of ['signed-out', 'restricted', 'unavailable'] as const) {
     const response = await handleContextAction(request(valid), origin, { getIdentity: async () => ({ state }), api, select });
     assert.equal(response.status, state === 'signed-out' ? 303 : state === 'restricted' ? 403 : 503);
-    if (state === 'signed-out') assert.equal(response.headers.get('location'), origin + '/auth/login');
+    if (state === 'signed-out') assert.equal(response.headers.get('location'), notSaved(origin, `/organizations/${organizationId}`));
   }
   const bodies: Array<Record<string, string> | URLSearchParams> = [
     { ...valid, role: 'owner' }, { ...valid, personId: 'person@example.test' }, { ...valid, organizationId: '../admin' },
@@ -103,7 +104,7 @@ test('changed authority, last-owner failures and uncertain upstream data have sa
     api: async () => Response.json({ error: 'last_owner' }, { status: 409 }) });
   assert.equal(last.headers.get('location'), `${origin}/organizations/${organizationId}?error=last_owner`);
   const expired = await handleContextAction(request(fields), origin, { getIdentity: async () => identity, select, api: async () => new Response(null, { status: 401 }) });
-  assert.equal(expired.headers.get('location'), origin + '/auth/login');
+  assert.equal(expired.headers.get('location'), notSaved(origin, `/organizations/${organizationId}`));
   const blocked = await handleContextAction(request(fields), origin, { getIdentity: async () => identity, select, api: async () => new Response(null, { status: 403 }) });
   assert.equal(blocked.status, 403);
   const outage = await handleContextAction(request(fields), origin, { getIdentity: async () => identity, select, api: async () => { throw new Error('private network detail'); } });

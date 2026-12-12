@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
 import { sealUntil, unseal } from '../lib/oidc';
 import { negotiatedSessionReceipt, normalizeWebSession, peerSessionContract, protectedWebSession, SessionReceiptVerifier,
   webReceiptSessionContract, webSessionPayload, type SessionReceipt } from '../lib/session-receipt';
-import { proxy, config } from '../proxy';
+import { proxy, config, protectedPath } from '../proxy';
 
 const issuedAt = 1_800_000_000;
 const receipt = (value = 'A'): SessionReceipt => ({ contract: peerSessionContract, receipt: value.repeat(43),
@@ -273,7 +273,7 @@ test('protected proxy denies inactive sessions without cookie writes, IAM logout
     const cookie = await sealUntil(webSessionPayload('token', active, now), active.expiresAt);
     const allowed = await proxy(new NextRequest('http://localhost:3000/invitations/example', { headers: { cookie: `al-session=${cookie}` } }));
     assert.equal(allowed.headers.get('x-middleware-next'), '1'); assert.equal(allowed.headers.get('set-cookie'), null);
-    assert.ok(config.matcher.includes('/invitations/:path*'));
+    assert.ok(protectedPath('/invitations/example')); assert.equal(config.matcher.length, 1);
     assert.equal((await proxy(new NextRequest('http://localhost:3000/account'))).headers.get('x-middleware-next'), '1');
   } finally {
     globalThis.fetch = oldFetch;

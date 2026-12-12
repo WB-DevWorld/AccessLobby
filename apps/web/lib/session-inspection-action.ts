@@ -1,4 +1,5 @@
 import { adminContract, adminUuid, type AdminAccess } from './admin-model';
+import { actionNotSavedRedirect } from './auth-return';
 import { validPersonReference } from './person-controls-model';
 import { sessionInspectionNotices, validSessionSnapshot } from './session-inspection-model';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
@@ -26,7 +27,7 @@ export async function handleSessionEnd(request: Request, origin: string, personI
   if (!adminUuid(personId)) return error('Person unavailable', 404);
   let access: Access;
   try { access = await dependencies.getAccess(); } catch { return error('Administration unavailable', 503); }
-  if (access.state === 'signed-out') return redirect('/auth/login', origin);
+  if (access.state === 'signed-out') return actionNotSavedRedirect(`/admin/people/${personId}/sessions`, origin);
   if (needsOperatorVerification(access)) return operatorStepUpRedirect(`/admin/people/${personId}/sessions`);
   if (access.state === 'forbidden') return error('Operator access required', 403);
   if (access.state !== 'ready') return error('Administration unavailable', 503);
@@ -39,7 +40,7 @@ export async function handleSessionEnd(request: Request, origin: string, personI
   let notice = 'unavailable';
   try {
     const response = await dependencies.api(`/v1/admin/people/${target}/sessions/${normalizedHandle}/end`, { method: 'POST', body: { expectedState, reference } });
-    if (response.status === 401) return redirect('/auth/login', origin);
+    if (response.status === 401) return actionNotSavedRedirect(`/admin/people/${target}/sessions`, origin);
     const value = await response.json().catch(() => ({})) as { contract?: string; personId?: string; handle?: string; ended?: boolean; changed?: boolean; error?: string };
     if (operatorStepUpDenied(response.status, value)) return operatorStepUpRedirect(`/admin/people/${target}/sessions`);
     if (response.status === 403 && !['self_session_end_forbidden', 'protected_operator_person'].includes(value.error ?? '')) return error('Person administration access required', 403);

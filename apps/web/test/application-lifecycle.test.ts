@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { handleApplicationAction } from '../lib/application-lifecycle-action';
 import { applicationLifecycleContract, parseApplicationLifecycle, ownerApplicationState } from '../lib/application-lifecycle';
+const notSaved = (base: string, page: string) => `${base}/?${new URLSearchParams({ notice: 'action_not_saved', returnTo: page })}`;
 
 const origin = 'https://accesslobby.example.test';
 const id = '18b72d01-8ac8-4afe-b75b-779c2ec09745';
@@ -34,7 +35,9 @@ test('owner actions deny cross-origin and signed-out requests before making writ
   assert.equal((await handleApplicationAction(request(undefined, 'https://other.example.test'), origin, deps)).status, 403);
   assert.equal(reads, 0); assert.equal(writes, 0);
   const signedOut = await handleApplicationAction(request(), origin, { ...deps, hasSession: async () => false });
-  assert.equal(signedOut.status, 303); assert.equal(signedOut.headers.get('location'), origin + '/auth/login');
+  assert.equal(signedOut.status, 303); assert.equal(signedOut.headers.get('location'), notSaved(origin, `/apps/manage/${id}`));
+  const signedOutRequest = await handleApplicationAction(request(new URLSearchParams({ intent: 'request', ...fields, clientId: 'lifecycle-example' })), origin, { ...deps, hasSession: async () => false });
+  assert.equal(signedOutRequest.headers.get('location'), notSaved(origin, '/apps/manage'));
   assert.match(signedOut.headers.get('cache-control')!, /no-store/); assert.equal(writes, 0);
 });
 
@@ -80,7 +83,7 @@ test('stale, revoked, malformed success and uncertain writes cannot produce a su
   const denied = await handleApplicationAction(request(), origin, { hasSession: async () => true, api: async () => new Response(null, { status: 403 }) });
   assert.equal(denied.status, 403);
   const expired = await handleApplicationAction(request(), origin, { hasSession: async () => true, api: async () => new Response(null, { status: 401 }) });
-  assert.equal(expired.headers.get('location'), origin + '/auth/login');
+  assert.equal(expired.headers.get('location'), notSaved(origin, `/apps/manage/${id}`));
 });
 
 test('an old exact mutation replay reports no new change even if the current application is now active', async () => {

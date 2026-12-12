@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { adminContract, type AdminAccess } from '../lib/admin-model';
 import { applicationLaunchContract, applicationLaunchLink, handleApplicationLaunch, parseApplicationLaunch, safeApplicationLaunchUrl } from '../lib/application-launch';
+const notSaved = (base: string, page: string) => `${base}/?${new URLSearchParams({ notice: 'action_not_saved', returnTo: page })}`;
 
 const id = '18b72d01-8ac8-4afe-b75b-779c2ec09745', origin = 'https://accesslobby.example.test', entry = 'https://launch.example.test/account';
 const access: AdminAccess = { contract: adminContract, roles: ['application_operator'], capabilities: { read: true, reviewApplications: false, managePeople: false, activateApplications: true } };
@@ -59,7 +60,7 @@ test('launch forms reject cross-origin, signed-out and current read-only authori
   const readOnly = { ...access, roles: ['support_reader' as const], capabilities: { ...access.capabilities, activateApplications: false } };
   assert.equal((await handleApplicationLaunch(request(), origin, id, { ...counted, getAccess: async () => ({ state: 'ready', access: readOnly }) })).status, 403);
   assert.equal((await handleApplicationLaunch(request(), origin, id, { ...counted, getAccess: async () => ({ state: 'forbidden' }) })).status, 403);
-  assert.equal((await handleApplicationLaunch(request(), origin, id, { ...counted, getAccess: async () => ({ state: 'signed-out' }) })).headers.get('location'), origin + '/auth/login');
+  assert.equal((await handleApplicationLaunch(request(), origin, id, { ...counted, getAccess: async () => ({ state: 'signed-out' }) })).headers.get('location'), notSaved(origin, `/admin/applications/${id}/launch`));
   assert.equal((await handleApplicationLaunch(request(), origin, '../other', counted)).status, 404);
   assert.equal(writes, 0);
 });
@@ -95,7 +96,7 @@ test('stale, protected and revoked results remain explicit while transport and u
     assert.equal(result.headers.get('location'), origin + `/admin/applications/${id}/launch?notice=${error}`);
   }
   assert.equal((await handleApplicationLaunch(request(), origin, id, { ...dependencies, api: async () => Response.json({ error: 'operator_access_denied' }, { status: 403 }) })).status, 403);
-  assert.equal((await handleApplicationLaunch(request(), origin, id, { ...dependencies, api: async () => new Response(null, { status: 401 }) })).headers.get('location'), origin + '/auth/login');
+  assert.equal((await handleApplicationLaunch(request(), origin, id, { ...dependencies, api: async () => new Response(null, { status: 401 }) })).headers.get('location'), notSaved(origin, `/admin/applications/${id}/launch`));
   for (const api of [async () => Response.json({ error: 'private-canary' }, { status: 500 }), async () => { throw new Error('private transport token'); }]) {
     assert.equal((await handleApplicationLaunch(request(), origin, id, { ...dependencies, api })).headers.get('location'), origin + `/admin/applications/${id}/launch?notice=unavailable`);
   }

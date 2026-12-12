@@ -2,8 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { accountLoginReturn } from './lib/auth-return';
 import { origin, sessionCookie, unseal } from './lib/oidc';
 import { normalizeWebSession, protectedWebSession } from './lib/session-receipt';
+import { contentSecurityPolicy, createNonce, proxyHandlesPath, strictTransportSecurity } from './lib/security-headers';
 
 const noStore = 'private, no-store, max-age=0';
+const protectedPrefixes = ['/account', '/admin', '/organizations', '/apps', '/security', '/contexts', '/identity', '/invitations'];
+
+/** The same set of routes as the earlier protected matcher (`/account/:path*` etc.). */
+export function protectedPath(pathname: string): boolean {
+  return protectedPrefixes.some(prefix => pathname === prefix || pathname.startsWith(prefix + '/'));
+}
 
 function resumableAccountGet(request: NextRequest): boolean {
   return request.method === 'GET' && !request.url.includes('?') &&
@@ -13,10 +20,11 @@ function resumableAccountGet(request: NextRequest): boolean {
       (request.headers.get(name) ?? '').toLowerCase().split(/[;,\s]+/).includes('prefetch'));
 }
 
-export async function proxy(request: NextRequest) {
+/** Protected-route session gate. `next` continues the request with the CSP request header. */
+async function sessionGate(request: NextRequest, next: () => NextResponse): Promise<NextResponse> {
   const cookie = request.cookies.get(sessionCookie())?.value;
   // Existing signed-out pages/actions retain their own normal response.
-  if (!cookie) return NextResponse.next();
+  if (!cookie) return next();
   let renderSignedOutPage = false;
   if (resumableAccountGet(request)) {
     // Classify local expiry/malformed data before any receipt-status await.
@@ -26,14 +34,14 @@ export async function proxy(request: NextRequest) {
     catch { renderSignedOutPage = true; }
   }
   const session = await protectedWebSession(cookie);
-  if (session.state === 'active') return NextResponse.next();
+  if (session.state === 'active') return next();
   if (session.state === 'unavailable') return new NextResponse('Your session could not be checked. Try again.', {
     status: 503, headers: { 'cache-control': noStore, 'retry-after': '30' },
   });
   if (session.state === 'signed-out' && renderSignedOutPage) {
     // The finite account GET rechecks protectedWebSession and renders its
     // signed-out gate. This starts no OIDC flow and supplies no API authority.
-    const response = NextResponse.next();
+    const response = next();
     response.headers.set('cache-control', noStore);
     return response;
   }
@@ -45,7 +53,31 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  // Direct calls (tests) follow the same exclusions as the matcher below.
+  if (!proxyHandlesPath(pathname)) return NextResponse.next();
+  const nonce = createNonce();
+  let https = false;
+  try { https = origin().startsWith('https://'); } catch { /* Route handlers report missing configuration. */ }
+  const policy = contentSecurityPolicy({ nonce, issuer: process.env.OIDC_ISSUER, https,
+    development: process.env.NODE_ENV === 'development' });
+  // Next.js extracts the nonce from the request CSP header while rendering.
+  const next = () => {
+    const headers = new Headers(request.headers);
+    headers.set('content-security-policy', policy);
+    headers.set('x-nonce', nonce); // For the root layout's no-script style.
+    return NextResponse.next({ request: { headers } });
+  };
+  const response = protectedPath(pathname) ? await sessionGate(request, next) : next();
+  response.headers.set('content-security-policy', policy);
+  const hsts = https ? strictTransportSecurity(process.env.WEB_BASE_URL) : null;
+  if (hsts) response.headers.set('strict-transport-security', hsts);
+  return response;
+}
+
 export const config = {
-  matcher: ['/account/:path*', '/admin/:path*', '/organizations/:path*', '/apps/:path*',
-    '/security/:path*', '/contexts/:path*', '/identity/:path*', '/invitations/:path*'],
+  // Every rendered document needs a fresh nonce. Hashed build output and public
+  // non-document files keep their fixed headers from next.config.ts.
+  matcher: ['/((?!_next/static/|_next/image|icons/|favicon\\.ico|sw\\.js|offline\\.html|manifest\\.webmanifest|robots\\.txt).*)'],
 };

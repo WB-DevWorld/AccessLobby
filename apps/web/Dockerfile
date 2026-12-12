@@ -34,5 +34,10 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/pnpm /usr
 COPY --from=build /app/apps/web/.next/standalone ./
 COPY --from=build /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build /app/apps/web/public ./apps/web/public
+# Run as the base image's unprivileged node user (uid 1000). Application files
+# stay root-owned and read-only to it. Every page renders per request, but Next
+# may still create its cache directory, so only that directory is writable.
+RUN mkdir -p apps/web/.next/cache && chown node:node apps/web/.next/cache
+USER node
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]
