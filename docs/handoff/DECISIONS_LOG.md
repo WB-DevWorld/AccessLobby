@@ -174,10 +174,30 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Owner's words.** "OPEN TO EVERYONE but the admin can turn on and turn off registration" and "CREATE 3 MORE ADMIN ACCOUNTS.. ALSO REFINE ALL THE ROLES, PERMISSIONS, ETC THAT ACCESSLOBBY USERS CAN BE GRANTED BY THE ADMIN... REMEMBER THAT SOME USERS WILL BE COMING FROM VARIOUS APPS AND WILL NOT BE DIRECTLY APPROVED OR CONTROLLED BY THE ACCESSLOBBY ADMINS AT THE POINT OF ACCOUNT CREATION"
 - **Decision.** Add governance roles `platform_owner` and `platform_admin` that manage grants and sign-up only, alongside the four existing capability roles, which they do not imply. Console role changes: no self-change, owner-only escalation and changes to governance holders, last active owner protected (console and CLI), always native step-up, audited. New accounts, whether from sign-up or a connected app's first sign-in, are personal accounts with no platform role, organisation role or grant; administrators act afterwards.
 - **Sign-up switch.** The console saves the choice (versioned, audited, step-up); a protected `apply-registration` step writes `registrationAllowed` with readback and refuses to open sign-up without verified email (ADR 028). IAM admin credentials stay out of the API and web.
-- **Alternatives.** Giving the API an IAM admin credential for a one-click change (rejected: ADR 015 boundary); making `platform_admin` imply all capability roles (rejected: changes every existing role lock and weakens separation); changing `reconcile-realm.sh` now (deferred to avoid conflicting with PR 165).
+- **Alternatives.** Giving the API an IAM admin credential for a one-click change (rejected: ADR 015 boundary); making `platform_admin` imply all capability roles (rejected: changes every existing role lock and weakens separation); changing `reconcile-realm.sh` in the same PR (deferred to avoid conflicting with PR 165, which has since merged).
 - **Known gap.** iam-config and the web button still follow `PUBLIC_REGISTRATION_ENABLED` at deployment; keep it equal to the saved choice and re-run the apply step after deployments until the follow-up lands.
 - **Accounts.** The three administrator accounts are created by the people themselves and granted by the owner after merge and deployment; this decision creates no account and sets no password.
 - **Open.** Six decisions in ADR 030 section 9.
+
+## EML-001
+
+**12 December 2026 · Proposed, implementation on a pull request · Verified email for open sign-up · [ADR 028](../adr/028-verified-email-for-open-sign-up.md)**
+
+- **Owner's words.** "solve this problem once and for all (whether it is through UI, backend, database, integrations, etc ... whatever needed) so that it does not happen again."
+- **Problem.** A new staging account was refused by Matlao because its email was unverified. Staging had registration on and verification off, so no email was ever sent. App access was not the cause.
+- **Choice.** Registration cannot be switched on without verification, nor verification without mail settings. People verify themselves through Keycloak's own action from the account page or the public `/verify-email` page. Peers name the reason and link there. Links and the portal's pending flow last 30 minutes.
+- **Rejected.** Marking accounts verified by hand, an operator button, and peers dropping the check. Reasons are in the ADR.
+- **Risk.** Switching verification on makes every unverified account verify at its next sign-in. Unreadable test mailboxes will be locked out.
+- **Revisit.** If a peer needs a different proof, or the engine's action changes.
+
+## BRD-001
+
+**12 December 2026 · Proposed, implementation on a pull request · The sending app leads sign-in pages and emails · [ADR 029](../adr/029-sending-app-leads-sign-in.md)**
+
+- **Owner's words.** "the app sending the user should be much more prominent even if AccessLobby is also mentioned."
+- **Choice.** Pages and the verification and reset emails lead with the reviewed app name and still name AccessLobby. Theme and message texts only, on the official image.
+- **Open.** The email subject and sender cannot name the app without a Keycloak extension, which [I-001](#i-001) excludes. The owner decides.
+- **Risk.** The login layout is a copy of the 26.8.2 file and must be compared at each Keycloak upgrade. A test pins it.
 
 ## I-001
 

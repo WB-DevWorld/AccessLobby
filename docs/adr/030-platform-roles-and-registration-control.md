@@ -1,6 +1,6 @@
 # ADR 030 — Platform roles, permissions and the sign-up switch
 
-Status: **Proposed, first step implemented — 12 December 2026.** Written against main `5ca40cb`. Builds on ADR 006, 007, 008, 015, 016, 017, 020, 021, 024, 025 and 026, and on the verified-email rule proposed in ADR 028 ([PR #165](https://github.com/WB-DevWorld/AccessLobby/pull/165)). Numbers 028 and 029 are claimed by PR #165, so this record takes 030. Relates to issue #10.
+Status: **Proposed, first step implemented — 12 December 2026.** Written against main `5ca40cb`. Builds on ADR 006, 007, 008, 015, 016, 017, 020, 021, 024, 025 and 026, and on the verified-email rule in ADR 028 ([PR #165](https://github.com/WB-DevWorld/AccessLobby/pull/165), merged at `c4b26d6` while this record was in review; main was merged into this branch). ADR 028 and 029 came from that PR, so this record takes 030. Relates to issue #10.
 
 ## Owner requests
 
@@ -134,7 +134,7 @@ IAM administration credentials never enter the public API or web configuration (
 
 ### Follow-up (not in this PR)
 
-After PR #165 merges (it rewrites `reconcile-realm.sh`), run the apply step in the deployment sequence after iam-config, so each deployment re-applies the saved choice, and have the web read the effective state from the API instead of the environment. A one-click runtime change would need a private worker that holds a realm-management credential and polls for saved changes; that is decision 2.
+PR #165 has merged and its `reconcile-realm.sh` now refuses registration without email verification. In a separate PR, run the apply step in the deployment sequence after iam-config, so each deployment re-applies the saved choice, and have the web read the effective state from the API instead of the environment. A one-click runtime change would need a private worker that holds a realm-management credential and polls for saved changes; that is decision 2.
 
 ## 8. Bootstrap and the "3 more admin accounts"
 
