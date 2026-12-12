@@ -13,6 +13,7 @@ class KeycloakThemeTests(unittest.TestCase):
         self.assertEqual(realm["displayName"], "AccessLobby")
         self.assertEqual(realm["displayNameHtml"], "AccessLobby")
         self.assertEqual(realm["loginTheme"], "accesslobby")
+        self.assertEqual(realm["emailTheme"], "accesslobby")
 
     def test_theme_has_supported_parent_and_assets(self) -> None:
         properties = (THEME / "theme.properties").read_text()

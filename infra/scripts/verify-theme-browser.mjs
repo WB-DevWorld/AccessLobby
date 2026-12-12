@@ -129,6 +129,48 @@ async function main() {
       }
     }
 
+    // The app a person came from leads, including a long name, dark mode and forced colours (ADR 029).
+    const apps = { 'named-app': "Ama's Shop",
+      'long-name-app': 'Greater Accra Regional Wholesale Hardware and Building Supplies Cooperative Members Portal' };
+    for (const [clientId, name] of Object.entries(apps)) {
+      for (const [width, height, colorScheme, forcedColors] of [[360, 800, 'light', 'none'], [360, 800, 'dark', 'none'],
+        [390, 844, 'light', 'active'], [1366, 768, 'light', 'none'], [1366, 768, 'dark', 'none']]) {
+        const context = await browser.newContext({ viewport: { width, height }, colorScheme, forcedColors, reducedMotion: 'reduce' });
+        try {
+          for (const kind of ['login', 'registration']) {
+            const page = await context.newPage();
+            const entry = { kind: `${clientId}-${kind}`, colorScheme, forcedColors, viewport: { width, height }, passed: false };
+            report.checks.push(entry);
+            try {
+              const url = new URL(authorization);
+              url.searchParams.set('client_id', clientId);
+              if (kind === 'registration') url.searchParams.set('prompt', 'create');
+              const response = await page.goto(url.href, { waitUntil: 'networkidle', timeout: 30_000 });
+              requireTrue(response?.status() === 200, `${entry.kind}: unexpected HTTP status`);
+              const shown = await page.evaluate(() => ({ name: document.querySelector('#al-app-name')?.innerText,
+                note: document.querySelector('#al-app-note')?.innerText, heading: document.querySelector('#kc-page-title')?.innerText,
+                title: document.title, width: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+                firstField: document.querySelector('#kc-form-login input:not([type="hidden"]), #kc-register-form input:not([type="hidden"])')
+                  ?.getBoundingClientRect().bottom }));
+              await page.screenshot({ path: join(output, `${entry.kind}-${width}-${colorScheme}${forcedColors === 'active' ? '-forced' : ''}.png`), fullPage: true });
+              requireTrue(shown.name === name && shown.title.startsWith(name), `${entry.kind}: app name does not lead`);
+              requireTrue(shown.note === 'Secure sign-in by AccessLobby', `${entry.kind}: AccessLobby is not named`);
+              requireTrue(shown.heading === (kind === 'login' ? `Sign in to ${name}` : `Create an account to use ${name}`), `${entry.kind}: wrong heading`);
+              requireTrue(shown.width <= width + 1, `${entry.kind}: horizontal overflow`);
+              requireTrue(shown.firstField <= height, `${entry.kind}: the first field is below the first screen`);
+              entry.passed = true;
+            } catch (error) {
+              entry.reason = error instanceof Error ? error.message : 'named app check failed';
+            } finally {
+              await page.close();
+            }
+          }
+        } finally {
+          await context.close();
+        }
+      }
+    }
+
     // An unregistered callback is a public error route, safe to exercise without an account.
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
     try {

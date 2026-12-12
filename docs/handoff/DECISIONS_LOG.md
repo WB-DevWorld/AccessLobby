@@ -167,6 +167,26 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Owner's words.** "lets plan for this and start working towards it but its not a priority now."
 - **Plan.** Native public clients with PKCE through the system browser (RFC 8252), claimed HTTPS redirects preferred; a static "Sign in with AccessLobby" button kit; Node and PHP server libraries extracted from the reference consumer and WordPress connector; mobile libraries only when a peer needs one. Not scheduled; each step is a separate small PR when capacity allows.
 
+## EML-001
+
+**12 December 2026 · Proposed, implementation on a pull request · Verified email for open sign-up · [ADR 028](../adr/028-verified-email-for-open-sign-up.md)**
+
+- **Owner's words.** "solve this problem once and for all (whether it is through UI, backend, database, integrations, etc ... whatever needed) so that it does not happen again."
+- **Problem.** A new staging account was refused by Matlao because its email was unverified. Staging had registration on and verification off, so no email was ever sent. App access was not the cause.
+- **Choice.** Registration cannot be switched on without verification, nor verification without mail settings. People verify themselves through Keycloak's own action from the account page or the public `/verify-email` page. Peers name the reason and link there. Links and the portal's pending flow last 30 minutes.
+- **Rejected.** Marking accounts verified by hand, an operator button, and peers dropping the check. Reasons are in the ADR.
+- **Risk.** Switching verification on makes every unverified account verify at its next sign-in. Unreadable test mailboxes will be locked out.
+- **Revisit.** If a peer needs a different proof, or the engine's action changes.
+
+## BRD-001
+
+**12 December 2026 · Proposed, implementation on a pull request · The sending app leads sign-in pages and emails · [ADR 029](../adr/029-sending-app-leads-sign-in.md)**
+
+- **Owner's words.** "the app sending the user should be much more prominent even if AccessLobby is also mentioned."
+- **Choice.** Pages and the verification and reset emails lead with the reviewed app name and still name AccessLobby. Theme and message texts only, on the official image.
+- **Open.** The email subject and sender cannot name the app without a Keycloak extension, which [I-001](#i-001) excludes. The owner decides.
+- **Risk.** The login layout is a copy of the 26.8.2 file and must be compared at each Keycloak upgrade. A test pins it.
+
 ## I-001
 
 **11 December 2026 · Owner decision · Official Keycloak image, gateway protocol block and reviewed scanner exceptions · [PR 149](https://github.com/WB-DevWorld/AccessLobby/pull/149)**
