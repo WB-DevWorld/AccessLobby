@@ -22,12 +22,14 @@ from urllib.request import build_opener
 MAX_BODY = 1024 * 1024
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 OPENER = build_opener(NoRedirect)
+# The proxy in front of the public hosts refuses Python's default client name.
+USER_AGENT = "accesslobby-preflight/1.0"
 SAFE_HEADERS = ("content-type", "cache-control", "service-worker-allowed", "x-content-type-options")
 PNG = b"\x89PNG\r\n\x1a\n"
 
 
 def read_url(url):
-    request = Request(url, headers={"Accept": "*/*", "Cache-Control": "no-store"})
+    request = Request(url, headers={"Accept": "*/*", "Cache-Control": "no-store", "User-Agent": USER_AGENT})
     try:
         response = OPENER.open(request, timeout=8)
     except HTTPError as error:
