@@ -63,14 +63,25 @@ function treeDigest(directory) {
   }
   walk(directory); return hash(JSON.stringify(entries));
 }
-async function snapshot() {
+/** With `previous`, project the current data onto the previous release's
+ * tables, columns and ledger versions; appended migrations may only add. */
+async function snapshot(previous) {
   const tables = (await pool.query("SELECT tablename FROM pg_tables WHERE schemaname=current_schema() ORDER BY tablename")).rows;
   const rows = [];
+  const { columns, indexes, constraints, triggers, functions } = await schemaObjects();
   for (const { tablename } of tables) {
     assert(/^[a-z][a-z0-9_]*$/.test(tablename));
-    const result = await pool.query(`SELECT count(*)::int AS count,COALESCE(jsonb_agg(to_jsonb(r) ORDER BY to_jsonb(r)::text),'[]')::text AS body FROM ${tablename} r`);
+    if (previous && !previous.columns.has(tablename)) continue;
+    const added = previous ? columns.filter(row => row.table_name === tablename && !previous.columns.get(tablename).has(row.column_name)).map(row => row.column_name) : [];
+    const ledger = previous && tablename === 'schema_migrations' ? 'WHERE version = ANY($2::text[])' : '';
+    const result = await pool.query(`SELECT count(*)::int AS count,COALESCE(jsonb_agg(p ORDER BY p::text),'[]')::text AS body
+      FROM (SELECT to_jsonb(r) - $1::text[] AS p FROM ${tablename} r ${ledger}) x`, ledger ? [added, previous.versions] : [added]);
     rows.push({ table: tablename, count: result.rows[0].count, sha256: hash(result.rows[0].body) });
   }
+  const sequences = (await pool.query('SELECT sequencename,last_value FROM pg_sequences WHERE schemaname=current_schema() ORDER BY sequencename')).rows;
+  return { dataSha256: hash(JSON.stringify({ rows, sequences })), schemaSha256: hash(JSON.stringify({ columns, indexes, constraints, triggers, functions })), tables: rows.map(({ table, count }) => ({ table, count })) };
+}
+async function schemaObjects() {
   const columns = (await pool.query(`SELECT table_name,column_name,ordinal_position,data_type,is_nullable,column_default
     FROM information_schema.columns WHERE table_schema=current_schema() ORDER BY table_name,ordinal_position`)).rows;
   const indexes = (await pool.query('SELECT indexname,indexdef FROM pg_indexes WHERE schemaname=current_schema() ORDER BY indexname')).rows;
@@ -80,8 +91,7 @@ async function snapshot() {
     JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=current_schema() AND NOT t.tgisinternal ORDER BY c.relname,t.tgname`)).rows;
   const functions = (await pool.query(`SELECT p.proname,pg_get_functiondef(p.oid) AS definition FROM pg_proc p
     JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname=current_schema() ORDER BY p.proname`)).rows;
-  const sequences = (await pool.query('SELECT sequencename,last_value FROM pg_sequences WHERE schemaname=current_schema() ORDER BY sequencename')).rows;
-  return { dataSha256: hash(JSON.stringify({ rows, sequences })), schemaSha256: hash(JSON.stringify({ columns, indexes, constraints, triggers, functions })), tables: rows.map(({ table, count }) => ({ table, count })) };
+  return { columns, indexes, constraints, triggers, functions };
 }
 function privateAbsent(value) {
   const text = typeof value === 'string' ? value : JSON.stringify(value);
@@ -114,16 +124,25 @@ try {
       candidate: { sourceSha256: treeDigest(join(api, 'src')), compiledSha256: treeDigest(join(api, 'dist')) }, dependenciesIdentical: true };
   });
   const runner = await import(pathToFileURL(join(api, 'dist/migration-runner.js')).href);
-  const manifest = runner.loadMigrationManifest(), oldManifest = runner.loadMigrationManifest(join(oldApi, 'migrations'));
+  // The previous file list comes from the previous binary; it cannot name appended files.
+  const { migrationFiles: oldFiles } = await import(pathToFileURL(join(oldApi, 'dist/migration-files.js')).href);
+  const manifest = runner.loadMigrationManifest(),
+    oldManifest = oldFiles.map(name => runner.migrationSource(name, readFileSync(join(oldApi, 'migrations', name), 'utf8')));
   const publicManifest = manifest.map(({ name, version, sha256 }) => ({ name, version, sha256 }));
-  assert.deepEqual(publicManifest, oldManifest.map(({ name, version, sha256 }) => ({ name, version, sha256 })));
-  report.manifest = { sha256: runner.migrationManifestDigest(manifest), files: publicManifest, identicalToPrevious: true, reserved007008Absent: true };
+  // The previous release's files stay byte-identical and in order. A candidate
+  // may only append later, additive migrations (for example 019 organisation types).
+  const oldPublic = oldManifest.map(({ name, version, sha256 }) => ({ name, version, sha256 }));
+  assert.deepEqual(publicManifest.slice(0, oldPublic.length), oldPublic);
+  const appended = publicManifest.slice(oldPublic.length);
+  assert(appended.every((row, index) => row.version > (index ? appended[index - 1] : oldPublic.at(-1)).version && !/^(007|008)_/.test(row.name)));
+  report.manifest = { sha256: runner.migrationManifestDigest(manifest), files: publicManifest, previousPrefixIdentical: true,
+    appended: appended.map(row => row.name), reserved007008Absent: true };
   schema = 'alproduction_' + randomBytes(8).toString('hex'); await admin.query('CREATE SCHEMA ' + schema); schemaCreated = true;
   base.searchParams.set('options', '-c search_path=' + schema); pool = new Pool({ connectionString: base.href, max: 5 });
   const migrate = directory => command([join(directory, 'dist/migrate.js')], directory, { DATABASE_URL: base.href });
-  await check('previous release binary installs the complete actual fifteen-file schema with reserved gaps intact', async () => {
+  await check('previous release binary installs its complete actual schema with reserved gaps intact', async () => {
     assert.equal((await migrate(oldApi)).code, 0);
-    assert.deepEqual((await pool.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(row => row.version), manifest.map(row => row.version));
+    assert.deepEqual((await pool.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(row => row.version), oldManifest.map(row => row.version));
     assert.equal((await pool.query("SELECT count(*)::int AS count FROM schema_migrations WHERE version ~ '^(007|008)_'")).rows[0].count, 0);
   });
   const pair = await generateKeyPair('RS256'), jwk = { ...await exportJWK(pair.publicKey), kid: 'production-migration-local', alg: 'RS256', use: 'sig' };
@@ -189,6 +208,10 @@ try {
     return { syntheticProofAndActiveRegistry: true, realApiWrites: true, queuedJobNotExecuted: true };
   });
   const before = await snapshot(); report.before = before; await stop(running);
+  const previousSchema = await schemaObjects(), previousColumns = new Map();
+  for (const row of previousSchema.columns) previousColumns.set(row.table_name, (previousColumns.get(row.table_name) ?? new Set()).add(row.column_name));
+  const previous = { columns: previousColumns, versions: oldManifest.map(row => row.version) };
+  let expected = before;
   await check('injected late migration failure preserves complete previous schema data ledger and immutable history', async () => {
     const broken = manifest.map((row, index) => index === manifest.length - 1 ? runner.migrationSource(row.name, row.sql + '\nSELECT migration_rehearsal_missing_function();') : row);
     let failed = false;
@@ -198,8 +221,20 @@ try {
   });
   await check('candidate migration CLI rerun and concurrent invocations preserve all previous records and ledger', async () => {
     assert.equal((await migrate(api)).code, 0);
+    const upgraded = await snapshot();
+    // Every previous row, column value, ledger entry and schema object is retained unchanged.
+    const retained = await snapshot(previous);
+    assert.equal(retained.dataSha256, before.dataSha256); assert.deepEqual(retained.tables, before.tables);
+    const current = await schemaObjects();
+    for (const kind of Object.keys(previousSchema)) {
+      const now = new Set(current[kind].map(row => JSON.stringify(row)));
+      assert(previousSchema[kind].every(row => now.has(JSON.stringify(row))), 'Previous ' + kind + ' changed');
+    }
+    assert.deepEqual((await pool.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(row => row.version), manifest.map(row => row.version));
     const results = await Promise.all([migrate(api), migrate(api)]); assert(results.every(row => row.code === 0));
-    assert.deepEqual(await snapshot(), before); return { concurrentInvocations: 2, schemaAndDataUnchanged: true };
+    assert.deepEqual(await snapshot(), upgraded); expected = upgraded;
+    return { concurrentInvocations: 2, previousSchemaAndDataRetained: true, appendedMigrations: manifest.length - oldManifest.length,
+      rerunSchemaAndDataUnchanged: true };
   });
   async function commonProbe() {
     assert.equal((await json('/v1/me')).person.id, ids.owner);
@@ -210,7 +245,7 @@ try {
     assert.equal((await json('/v1/account/security-events', tokens.reviewer)).events.length, 1);
     assert.equal((await json('/v1/applications/' + active.id + '/grants')).grants.length, 1);
     assert.equal((await json('/v1/admin/activation-jobs')).jobs.length, 1);
-    await json('/v1/admin/people', null, 401); assert.deepEqual(await snapshot(), before);
+    await json('/v1/admin/people', null, 401); assert.deepEqual(await snapshot(), expected);
   }
   await check('candidate actual API reads old records and new readiness/access projections on the upgraded schema', async () => {
     origin = await start(api); await commonProbe();
@@ -232,7 +267,7 @@ try {
     assert.equal(result.code, 0); assert.equal(count('tests'), 5); assert.equal(count('pass'), 5); assert.equal(count('fail'), 0); assert.equal(count('skipped'), 0);
     return { tests: 5, passed: 5, failed: 0, skipped: 0 };
   });
-  report.after = await snapshot(); assert.deepEqual(report.after, before); report.result = 'PASS';
+  report.after = await snapshot(); assert.deepEqual(report.after, expected); report.result = 'PASS';
 } catch (error) {
   report.failure = { phase, kind: ['AssertionError', 'Error', 'TypeError'].includes(error?.name) ? error.name : 'Error',
     sqlState: /^[0-9A-Z]{5}$/.test(error?.code ?? '') ? error.code : null,
