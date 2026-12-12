@@ -103,7 +103,7 @@ composer install --no-interaction
 python3 scripts/prefix-jwt.py
 composer test
 composer analyze
-python3 scripts/package.py --output dist/accesslobby-sso-0.1.0-alpha.9.zip
+python3 scripts/package.py --output dist/accesslobby-sso-0.1.0-alpha.10.zip
 ```
 
 Run that inside `integrations/wordpress/`. The zip is a release artifact. Do not treat a local zip as a qualified estate rollout.
