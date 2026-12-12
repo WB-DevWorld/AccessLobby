@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadMemberships, selectedMembership } from '../memberships.mjs';
+import { describeOrganizationType, loadMemberships, membershipsContractHeader, selectedMembership } from '../memberships.mjs';
 import { mayViewPrivate } from '../policy.mjs';
 
 const personId = '76257b81-2222-4444-aaaa-638fa68c529c';
@@ -29,4 +29,33 @@ test('reject mismatched person, malformed membership and unavailable API', async
   await assert.rejects(loadMemberships('https://api.example.test', session, async () => answer(personId, [{ ...organization, role: 'owner', id: 'invalid' }])));
   await assert.rejects(loadMemberships('https://api.example.test', session, async () => answer(personId, [organization, organization])));
   await assert.rejects(loadMemberships('https://api.example.test', session, async () => answer(personId, [], 401)));
+});
+
+test('v0.1 sends no contract header; the organisation profile is an explicit v0.2 opt-in', async () => {
+  await loadMemberships('https://api.example.test', session, async (_url, options) => {
+    assert.deepEqual(Object.keys(options.headers), ['authorization']);
+    return answer();
+  });
+  // A v0.1 caller refuses a v0.2 reply rather than silently reading new fields.
+  await assert.rejects(loadMemberships('https://api.example.test', session, async () => ({ ok: true, status: 200,
+    json: async () => ({ contract: 'accesslobby.memberships.v0.2', person: { id: personId }, organizations: [organization] }) })));
+
+  const typed = { ...organization, organizationType: 'cooperative', typeStatus: 'self_described', businessCategory: 'Cocoa farming' };
+  const untyped = { id: '29d98b15-3333-4444-bbbb-7dad53c3fc97', name: 'Book club', role: 'owner', organizationType: null, typeStatus: 'self_described', businessCategory: null };
+  const v2 = (organizations, contract = 'accesslobby.memberships.v0.2') => async (_url, options) => {
+    assert.equal(options.headers[membershipsContractHeader], 'accesslobby.memberships.v0.2');
+    return { ok: true, status: 200, json: async () => ({ contract, person: { id: personId }, organizations }) };
+  };
+  const organizations = await loadMemberships('https://api.example.test', session, v2([typed, untyped]), { organizationProfile: true });
+  assert.deepEqual(organizations, [typed, untyped]);
+  assert.equal(describeOrganizationType(organizations[0]), 'cooperative (self-described)');
+  assert.equal(describeOrganizationType(organizations[1]), 'Type not set');
+  assert.equal(describeOrganizationType({ ...typed, typeStatus: 'verified' }), 'cooperative (verified)');
+  // The profile is display context only: it never becomes a local permission.
+  assert.equal(mayViewPrivate(personId, new Set()), false);
+  for (const bad of [{ ...typed, organizationType: 'supplier' }, { ...typed, typeStatus: 'trusted' }, { ...untyped, typeStatus: 'verified' },
+    { ...typed, businessCategory: ' x' }, { ...typed, businessCategory: 'a'.repeat(81) }, { id: typed.id, name: typed.name, role: typed.role }]) {
+    await assert.rejects(loadMemberships('https://api.example.test', session, v2([bad]), { organizationProfile: true }), undefined, JSON.stringify(bad));
+  }
+  await assert.rejects(loadMemberships('https://api.example.test', session, v2([typed], 'accesslobby.memberships.v0.1'), { organizationProfile: true }));
 });
