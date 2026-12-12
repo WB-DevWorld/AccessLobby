@@ -15,10 +15,10 @@ A person who came from Matlao received a verification email that never mentioned
 
 ## Limits
 
-- **Subject and sender.** The engine builds the subject before the template runs and passes no app to it. The subject is "Verify your email to continue" and the sender stays AccessLobby. Naming the app there needs a small Keycloak extension in the image, which I-001 excludes. That is an open owner decision.
+- **Subject and sender.** The engine builds the subject before the template runs and passes no app to it. The subject is "Verify your email to continue" and the sender stays AccessLobby. Naming the app there needs a small Keycloak extension in the image, which I-001 excludes. The owner chose on 12 December 2026 to keep the official image.
 - **New or renamed apps.** Emails use the neutral wording until the `iam-config` job runs again. Pages follow the client name at once.
 - **Names with quotes, braces, angle brackets or backslashes** are not stored for emails.
-- **Logos and colours.** AccessLobby stores no app logo. Adding one needs a reviewed field and safe hosting.
+- **Colours.** Pages keep AccessLobby's colours. Logos are covered by [ADR 030](030-app-logos.md).
 - **Administrator-sent action emails** keep the engine's own wording.
 
 ## Upgrade note

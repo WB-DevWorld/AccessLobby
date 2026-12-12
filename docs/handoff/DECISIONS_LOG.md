@@ -178,6 +178,14 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Risk.** Switching verification on makes every unverified account verify at its next sign-in. Unreadable test mailboxes will be locked out.
 - **Revisit.** If a peer needs a different proof, or the engine's action changes.
 
+## BRD-002
+
+**12 December 2026 · Owner decision, implementation on a pull request · App logos, and keep the official Keycloak image · [ADR 030](../adr/030-app-logos.md)**
+
+- **Owner's words.** On keeping the official image: "CARRY OUT YOUR RECOMMENDATION". On branding: "ACCESSLOBBY SHOULD IMPLEMENT APP LOGOS", with sign-in and account pages that "CLEARLY SHOW THOSE APPS BRANDING ALONG WITH ACCESSLOBBY'S BRANDING" and say that AccessLobby sends the verification email.
+- **Settled.** The email subject and sender stay AccessLobby. This closes the open point in [BRD-001](#brd-001).
+- **Choice.** An application operator uploads a PNG per active app. AccessLobby stores it and serves it from its own address.
+
 ## BRD-001
 
 **12 December 2026 · Proposed, implementation on a pull request · The sending app leads sign-in pages and emails · [ADR 029](../adr/029-sending-app-leads-sign-in.md)**

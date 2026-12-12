@@ -49,6 +49,7 @@ jobs:
           docker run -d --name accesslobby-theme-iam -p 127.0.0.1:18080:8080 \
             -v "$PWD/infra/keycloak/generated:/opt/keycloak/data/import:ro" \
             -e KC_BOOTSTRAP_ADMIN_USERNAME=ci-admin \
+            -e ACCESSLOBBY_WEB_ORIGIN=http://127.0.0.1:18101 \
             -e KC_BOOTSTRAP_ADMIN_PASSWORD=ci-admin-password \
             accesslobby-iam:ci start-dev --import-realm
           for attempt in $(seq 1 60); do

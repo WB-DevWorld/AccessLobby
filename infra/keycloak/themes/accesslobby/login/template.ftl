@@ -2,7 +2,7 @@
   Derived from Keycloak26.8.2 theme/keycloak.v2/login/template.ftl.
   SPDX-License-Identifier: Apache-2.0
   Upstream: https://github.com/keycloak/keycloak/blob/26.8.2/themes/src/main/resources/theme/keycloak.v2/login/template.ftl
-  Only name the app the person came from, in the tab title, header and heading (ADR 029).
+  Only shows the app the person came from: name and logo, and who sends the verification email (ADR 029 and 030).
 -->
 <#import "field.ftl" as field>
 <#import "footer.ftl" as loginFooter>
@@ -165,6 +165,9 @@
   <div class="${properties.kcLoginContainer!}">
     <header id="kc-header" class="pf-v5-c-login__header<#if alApp?has_content> al-has-app</#if>">
 <#if alApp?has_content>
+<#if properties.appLogoOrigin?has_content>
+      <img id="al-app-logo" src="${properties.appLogoOrigin?remove_ending("/")}/app-logo/${client.clientId?url('UTF-8')}" alt="" onerror="this.remove()">
+</#if>
       <p id="al-app-name"<#if (alApp?length > 28)> class="al-long"</#if>>${alApp}</p>
       <p id="al-app-note">${msg("accesslobbyAppNote")}</p>
 </#if>
@@ -259,6 +262,11 @@
             </div>
         </#if>
 
+<#-- accesslobby-app:start -->
+<#if alApp?has_content && ["login", "register", "login-verify-email"]?seq_contains(pageId)>
+        <p id="al-email-note">${msg((pageId == "login")?then("accesslobbyEmailNoteLogin", (pageId == "register")?then("accesslobbyEmailNoteRegister", "accesslobbyEmailNoteVerify")), alApp)}</p>
+</#if>
+<#-- accesslobby-app:end -->
         <#nested "form">
 
         <#if auth?has_content && auth.showTryAnotherWayLink()>
