@@ -9,6 +9,7 @@ const errors: Record<string, { title: string; description: string }> = {
   registration_unavailable: { title: 'Account creation is not open here yet', description: 'Existing invited users can still sign in.' },
   account_unavailable: { title: 'Your account could not be checked', description: 'Please try again later. Your account information has not been changed.' },
   account_restricted: { title: 'This account cannot continue', description: 'Contact your account administrator, or sign in as another person.' },
+  sign_in_ended: { title: 'This sign-in was already ended', description: 'This browser still held a sign-in that has ended. Enter your password to start a new one.' },
   login_failed: { title: 'Sign-in could not be completed', description: 'Start sign-in again to continue.' },
 };
 
@@ -21,6 +22,8 @@ const single = (value: unknown) => typeof value === 'string' ? value : undefined
 /** Fixed copy for known codes only. A return destination is accepted only from the sign-in allowlists. */
 export function NoticeAction({ code, returnTo }: { code: string; returnTo?: string }) {
   if (code === 'shared_logout_unavailable') return <SharedSignOutForm />;
+  // Only a fresh password starts a new issuer session; plain sign-in would loop.
+  if (code === 'sign_in_ended') return <a className="button button-primary" href="/auth/login?intent=switch">Sign in with your password</a>;
   if (code !== 'session_ended' && code !== 'action_not_saved') return null;
   const destination = sealedLoginReturn(returnTo);
   return <><a className="button button-primary" href={loginHref(destination)}>

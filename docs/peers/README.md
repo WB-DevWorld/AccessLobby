@@ -213,7 +213,7 @@ Delivery to an offline peer is not guaranteed. Receipts and short sessions cover
 | API reply | Show | HTTP status your app returns |
 | --- | --- | --- |
 | 403 `application_entry_denied`, 403 `application_unavailable`, 403 `identity_suspended`, 401 `invalid_peer_session` (at sign-in), 401 `unauthorized` | "You don't have access to this app yet". Tell the person to ask the app owner, or that their account is not active. No local account was created. | 403 |
-| 401 `session_ended`, 401 `missing_session` | "Sign-in session ended" and a **Sign in** button | 401 |
+| 401 `session_ended`, 401 `missing_session` | "Sign-in session ended" and a **Sign in** button. If a new sign-in gets `session_ended` straight away, send `prompt=login` on the next attempt: the browser still holds a sign-in that AccessLobby ended, and a plain retry returns the same one | 401 |
 | 429 `request_budget_exceeded`, 429 `session_receipt_limit` | "Please wait before trying again" (for the receipt limit, suggest closing other tabs); respect `Retry-After` | 429 |
 | 400 `session_receipt_unavailable`, unknown 4xx | "This app's sign-in setup needs attention" plus the request ID; this is your bug, not the person's | 500 |
 | 5xx, timeout, malformed reply | "The sign-in service is temporarily unavailable" | 502 (503 if only the entry check failed) |

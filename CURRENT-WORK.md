@@ -63,9 +63,10 @@
 - **Staging before this change.** A read-only database check at about 15:55 UTC showed `revoke_refresh_token=false`, reuse 0, 300-second access tokens, and `matlao-staging` as a public client.
 - **Checks.** `infra/scripts/refresh-rotation-live-smoke.mjs` passed on a local 26.8.2 engine; results and the 26.7.4 limit are in SES-002. Hosted CI runs it against the repository's IAM image.
 - **Applied on staging, 12 December 2026, after 16:13 UTC.** Set through `kcadm.sh` in the running 26.7.4 engine. Database readback: `revoke_refresh_token=true`, reuse 0; access-token, idle and maximum lifetimes unchanged. Discovery returned 200. No replay was attempted on staging itself; Matlao retests renewal next. The next staging release must include this change, or be followed by a readback.
-- **Longer blocks on ended sign-ins.** Markers now last 30 days and 1 hour, ahead of any longer sign-in. The order and the remaining check are in [SES-003](docs/handoff/DECISIONS_LOG.md#ses-003). Source only, not installed.
+- **Longer blocks on ended sign-ins.** Markers now last 30 days and 1 hour, ahead of any longer sign-in. The order and the remaining check are in [SES-003](docs/handoff/DECISIONS_LOG.md#ses-003). Installed on staging: the running API, started 12 December 2026 17:53 UTC, has the 30-day constants, read back from its container. The realm limits are unchanged (idle 1800, maximum 36000 seconds), so they may be raised from 04:55 UTC on 13 December.
+- **Way out of an ended sign-in.** If a person leaves Keycloak's "Do you want to log out?" page, AccessLobby has ended the sign-in but the browser still holds it, and plain sign-in is refused each time. AccessLobby's site now says so and offers a password sign-in, which starts a new one. Browser check on a local Keycloak 26.8.2; 324 website tests passed. Source only.
 - **Not done.** Matlao's client secret, the realm's 30-day limits, a replay check on staging, and production.
-- **Next action.** Review, merge and install the API, then follow SES-003. Separately, give Matlao its secret in the environment it launches on.
+- **Next action.** Merge and install the password sign-in, then raise the staging limits (SES-003). Separately, give Matlao its secret in the environment it launches on.
 
 # Verified email for open sign-up
 
