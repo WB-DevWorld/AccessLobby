@@ -5,7 +5,38 @@ export type MemberFilters = { role?: OrganizationRole; personIdPrefix?: string; 
 export type InvitationFilters = { role?: InvitationRole; personIdPrefix?: string; status?: InvitationState; after?: string; invitationId?: string };
 export type WorkspaceQuery = { section: 'overview' | 'members' | 'invitations';
   members: MemberFilters; invitations: InvitationFilters; error?: string; notice?: string };
-export type OrganizationOverview = { organization: { id: string; name: string }; viewerRole: OrganizationRole };
+/** ADR 023 version-1 organisation type codes. Labels live in organization-profile.ts.
+ * Kept here, dependency-free, because smoke scripts import this module directly. */
+export const organizationTypeCodes = ['business', 'sole_proprietor', 'nonprofit', 'educational_institution', 'association',
+  'cooperative', 'community_organization', 'government_institution', 'project_organization', 'informal_group'] as const;
+export type OrganizationType = typeof organizationTypeCodes[number];
+export type OrganizationTypeStatus = 'self_described' | 'pending' | 'verified' | 'rejected';
+export type OrganizationProfile = { organizationType: OrganizationType | null; typeStatus: OrganizationTypeStatus; businessCategory: string | null };
+export const isOrganizationType = (value: unknown): value is OrganizationType =>
+  typeof value === 'string' && (organizationTypeCodes as readonly string[]).includes(value);
+const typeStatuses = ['self_described', 'pending', 'verified', 'rejected'];
+// C0/C1 controls, line/paragraph separators and bidirectional overrides can hide or reorder text.
+const unsafeCodePoint = (n: number) => n < 0x20 || n >= 0x7f && n <= 0x9f || n === 0x2028 || n === 0x2029 ||
+  n === 0x200e || n === 0x200f || n >= 0x202a && n <= 0x202e || n >= 0x2066 && n <= 0x2069;
+/** Returns the trimmed category, null for blank, or undefined when invalid (2–80 characters). */
+export function businessCategoryInput(value: string): string | null | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const points = [...trimmed];
+  return points.length < 2 || points.length > 80 || points.some(c => unsafeCodePoint(c.codePointAt(0)!)) ? undefined : trimmed;
+}
+/** Reads the additive profile fields of a first-party organization record. A
+ * missing or malformed profile is unavailable, never a guessed default. */
+export function parseOrganizationProfile(value: unknown): OrganizationProfile | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const item = value as Record<string, unknown>;
+  if (!(item.organizationType === null || isOrganizationType(item.organizationType)) || typeof item.typeStatus !== 'string' ||
+      !typeStatuses.includes(item.typeStatus) || item.organizationType === null && item.typeStatus !== 'self_described' ||
+      !(item.businessCategory === null || typeof item.businessCategory === 'string' && businessCategoryInput(item.businessCategory) === item.businessCategory)) return null;
+  return { organizationType: item.organizationType, typeStatus: item.typeStatus as OrganizationTypeStatus, businessCategory: item.businessCategory };
+}
+/** profile is null when the API omitted or malformed the ADR 023 fields. */
+export type OrganizationOverview = { organization: { id: string; name: string }; viewerRole: OrganizationRole; profile: OrganizationProfile | null };
 export type OrganizationMember = { personId: string; role: OrganizationRole };
 export type OrganizationMembers = { viewerRole: OrganizationRole; members: OrganizationMember[]; nextCursor: string | null };
 export type OrganizationInvitation = { id: string; personId: string; role: InvitationRole;
@@ -85,7 +116,8 @@ export function parseOrganizationOverview(value: unknown, orgId: string, personI
   if (!base(value, 'accesslobby.organization-overview.v0.1', orgId, personId) || !record(value.organization) ||
       value.organization.id !== orgId.toLowerCase() || typeof value.organization.name !== 'string' ||
       value.organization.name.length < 2 || value.organization.name.length > 120 || /[\x00-\x1f\x7f]/.test(value.organization.name)) return null;
-  return { organization: { id: value.organization.id, name: value.organization.name }, viewerRole: value.viewerRole };
+  return { organization: { id: value.organization.id, name: value.organization.name }, viewerRole: value.viewerRole,
+    profile: parseOrganizationProfile(value.organization) };
 }
 function cursor(value: unknown, ids: string[]): value is string | null {
   return value === null || canonicalId(value) && ids.length === 25 && value === ids.at(-1);

@@ -17,7 +17,14 @@ const invitationEnvelope = (invitations: unknown[], nextCursor: string | null = 
 
 test('member pages bind the actor and organization without deriving viewer authority from their rows', () => {
   const overview = { ...envelope('accesslobby.organization-overview.v0.1'), organization: { id: org, name: 'A real organization' } };
-  assert.deepEqual(parseOrganizationOverview(overview, org, person), { organization: overview.organization, viewerRole: 'owner' });
+  assert.deepEqual(parseOrganizationOverview(overview, org, person), { organization: overview.organization, viewerRole: 'owner', profile: null });
+  const profiled = { ...overview, organization: { ...overview.organization, organizationType: 'cooperative', typeStatus: 'self_described', businessCategory: 'Cocoa farming' } };
+  assert.deepEqual(parseOrganizationOverview(profiled, org, person), { organization: overview.organization, viewerRole: 'owner',
+    profile: { organizationType: 'cooperative', typeStatus: 'self_described', businessCategory: 'Cocoa farming' } });
+  // A malformed profile is unavailable; it never invalidates the overview or invents a value.
+  for (const patch of [{ organizationType: 'supplier' }, { typeStatus: 'trusted' }, { organizationType: null, typeStatus: 'verified' }, { businessCategory: ' x' }]) {
+    assert.equal(parseOrganizationOverview({ ...profiled, organization: { ...profiled.organization, ...patch } }, org, person)?.profile, null);
+  }
   assert.equal(parseOrganizationOverview({ ...overview, person: { id: other } }, org, person), null);
   assert.equal(parseOrganizationOverview({ ...overview, organization: { id: other, name: 'Other organization' } }, org, person), null);
   assert.equal(parseOrganizationOverview({ ...overview, viewerRole: 'realm_admin' }, org, person), null);
