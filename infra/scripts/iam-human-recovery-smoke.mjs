@@ -22,6 +22,8 @@ const execute = promisify(execFile), repository = resolve(new URL('../..', impor
 const require = createRequire(import.meta.url);
 const { createRemoteJWKSet, jwtVerify } = await import(pathToFileURL(require.resolve('jose', { paths: [join(repository, 'apps/web')] })).href);
 const tag = randomUUID(), realm = `al-human-${tag}`, clientId = 'accesslobby-human-fixture';
+// The apostrophe proves the name survives message formatting and HTML escaping.
+const appName = "Ama's Shop";
 const username = `al-human-${tag}`, recipient = `${username}@example.test`;
 const password = 'Human1!' + randomBytes(20).toString('hex'), nextPassword = 'Human2!' + randomBytes(20).toString('hex');
 const pilotPassword = 'Human3!' + randomBytes(20).toString('hex');
@@ -197,6 +199,14 @@ async function admin(path = '', init = {}) {
   }, signal: AbortSignal.timeout(8000) });
   assert(response.ok, 'Disposable realm operation failed'); return response;
 }
+/** Both bodies must name the app and AccessLobby. Never print the message: it holds a live link. */
+function assertAppMail(raw, subject, sentence) {
+  const text = raw.replace(/=\r?\n/g, '').replace(/=([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replaceAll('&#39;', "'");
+  assert(new RegExp(`^Subject: ${subject}\\r?$`, 'm').test(text), 'Unexpected mail subject');
+  assert.equal(text.split(sentence).length - 1, 2, 'Both mail bodies must name the app');
+  assert.equal(text.split(`${appName} uses AccessLobby for secure sign-in.`).length - 1, 2, 'Both mail bodies must name AccessLobby');
+}
 async function page() {
   const context = await browser.newContext(); contexts.push(context);
   const tab = await context.newPage(); diagnosticTab = tab; tab.setDefaultTimeout(15000); tab.on('pageerror', () => { runtimeErrors++; }); return tab;
@@ -326,16 +336,31 @@ try {
     registrationAllowed: true, verifyEmail: true, resetPasswordAllowed: true, duplicateEmailsAllowed: false, bruteForceProtected: true,
     accessTokenLifespan: 300, actionTokenGeneratedByUserLifespan: 180,
     smtpServer: { host: mailbox.host, port: String(mailbox.port), from: 'fixture@example.test', auth: 'false', ssl: 'false', starttls: 'false' },
-    clients: [{ clientId, enabled: true, protocol: 'openid-connect', publicClient: true, standardFlowEnabled: true,
+    clients: [{ clientId, name: appName, enabled: true, protocol: 'openid-connect', publicClient: true, standardFlowEnabled: true,
       implicitFlowEnabled: false, directAccessGrantsEnabled: false, serviceAccountsEnabled: false,
       redirectUris: [callback.origin + '/callback'], webOrigins: [callback.origin],
       defaultClientScopes: ['basic', 'profile', 'email'], attributes: { 'pkce.code.challenge.method': 'S256' } }] }) });
+  // Run the real deployment job against this real engine: it stores the app names that emails use.
+  phase = 'owned_realm_reconciliation';
+  await docker(['cp', 'infra/keycloak/reconcile-realm.sh', `${container}:/tmp/reconcile-realm.sh`]);
+  const reconciled = await command('docker', ['exec', '-e', 'IAM_ADMIN_USERNAME=al-human-fixture-admin', '-e', `IAM_INTERNAL_URL=${base}`,
+    '-e', `IAM_REALM=${realm}`, '-e', 'PUBLIC_REGISTRATION_ENABLED=true', '-e', 'IAM_VERIFY_EMAIL=true', '-e', 'IAM_RESET_PASSWORD_ENABLED=true',
+    '-e', 'IAM_ACCESS_TOKEN_LIFESPAN=300', container, '/bin/bash', '-c',
+    'IAM_ADMIN_PASSWORD="$KC_BOOTSTRAP_ADMIN_PASSWORD" exec /bin/bash /tmp/reconcile-realm.sh'], 180000);
+  assert(reconciled.includes('App names available to emails: 1'), 'Reconciliation did not store the app name');
+  const reconciledRealm = await (await admin(`/${realm}`)).json();
+  assert.equal(reconciledRealm.attributes?.['actionTokenGeneratedByUserLifespan.verify-email'], '1800');
+  report.checks.reconciliationAcceptedByNativeEngine = true;
   browser = await chromium.launch({ headless: true, executablePath: process.env.AL_HUMAN_CHROMIUM || undefined });
   phase = 'registration_signup_open';
   const signup = await page(), signupState = await start(signup, 'create');
   await diagnose(phase, signup);
   phase = 'registration_signup_form'; await signup.locator('#kc-register-form').waitFor({ state: 'visible' });
   await diagnose('registration_signup_before_fields', signup);
+  phase = 'registration_app_branding';
+  assert.equal(await signup.locator('#kc-page-title').innerText(), `Create an account to use ${appName}`);
+  assert.equal(await signup.locator('#al-app-name').innerText(), appName);
+  await signup.locator('#kc-header').screenshot({ path: join(output, 'app-header.png') });
   phase = 'registration_signup_fields';
   for (const [field, value] of Object.entries({ username, email: recipient, firstName: 'Human', lastName: 'Fixture', password, 'password-confirm': password })) {
     const input = signup.locator(`#kc-register-form [name="${field}"]`); if (await input.count()) await input.fill(value);
@@ -354,6 +379,9 @@ try {
   phase = 'registration_verification_mail_delivery';
   const verificationMessage = await mailbox.waitFor(recipient);
   boundedNote(report.browserDiagnostics, { stage: phase, messageCaptured: true });
+  phase = 'registration_verification_mail_branding';
+  assertAppMail(verificationMessage.raw, 'Verify your email to continue', `to continue to ${appName}.`);
+  report.checks.verificationMailAndPagesNameTheApp = true;
   phase = 'registration_verification_action_extract';
   const verification = humanActionLink(verificationMessage.raw, issuer);
   boundedNote(report.browserDiagnostics, { stage: phase, ownedActionExtracted: true });
@@ -380,7 +408,10 @@ try {
   phase = 'reset_request_enumeration';
   const recovery = await page(), beforeReset = await reset(recovery);
   phase = 'reset_request_mail_delivery';
-  const resetLink = humanActionLink((await mailbox.waitFor(recipient, beforeReset)).raw, issuer);
+  const resetMessage = await mailbox.waitFor(recipient, beforeReset);
+  assertAppMail(resetMessage.raw, 'Reset your password', `to get back into ${appName}.`);
+  report.checks.resetMailNamesTheApp = true;
+  const resetLink = humanActionLink(resetMessage.raw, issuer);
   boundedNote(report.browserDiagnostics, { stage: phase, ownedActionExtracted: true });
   phase = 'reset_request_unknown_account';
   const unknown = await page(), beforeUnknown = await reset(unknown, 'al-human-absent-' + randomUUID());

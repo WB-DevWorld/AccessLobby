@@ -133,6 +133,7 @@ kcadm_run update "realms/$realm" \
   -s "displayName=$display_name" \
   -s "displayNameHtml=$display_name" \
   -s "loginTheme=$login_theme" \
+  -s emailTheme=accesslobby \
   -s "registrationAllowed=$registration" \
   -s "verifyEmail=$verify_email" \
   -s "resetPasswordAllowed=$reset_password" \
@@ -143,7 +144,7 @@ kcadm_run update "realms/$realm" \
   -s "accessTokenLifespan=$access_token_lifespan" >/dev/null
 
 settings=$(kcadm_run get "realms/$realm" \
-  --fields realm,displayName,displayNameHtml,loginTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,duplicateEmailsAllowed,bruteForceProtected,accessTokenLifespan)
+  --fields realm,displayName,displayNameHtml,loginTheme,emailTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,duplicateEmailsAllowed,bruteForceProtected,accessTokenLifespan)
 
 expect_boolean() {
   local key="$1" expected="$2"
@@ -176,6 +177,7 @@ expect_string() {
 expect_string displayName "$display_name"
 expect_string displayNameHtml "$display_name"
 expect_string loginTheme "$login_theme"
+expect_string emailTheme accesslobby
 expect_boolean registrationAllowed "$registration"
 expect_boolean verifyEmail "$verify_email"
 expect_boolean resetPasswordAllowed "$reset_password"
@@ -185,5 +187,39 @@ expect_boolean bruteForceProtected true
 expect_integer accessTokenLifespan "$access_token_lifespan"
 require_verify_link_lifespan
 require_own_authentication
+
+# Email templates cannot see the app's name, so store each registered name in the
+# realm's message texts, which they can read (ADR 029). Names come from reviewed
+# registrations. Only names without quotes, braces, angle brackets or escapes are
+# stored; any other app gets the neutral AccessLobby wording. Wording must never
+# block a deployment, so a failure only warns.
+sync_app_names() {
+  local rows line id="" name="" body="" count=0
+  local id_pattern='"clientId"[[:space:]]*:[[:space:]]*"([A-Za-z0-9._-]+)"'
+  local name_pattern='"name"[[:space:]]*:[[:space:]]*"([^"\\{}<>]{2,120})"'
+  if ! rows=$(kcadm_run get clients -r "$realm" --fields clientId,name 2>/dev/null); then
+    echo 'Warning: app names for emails were not updated' >&2
+    return 0
+  fi
+  while IFS= read -r line; do
+    if [[ "$line" =~ $id_pattern ]]; then id="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" =~ $name_pattern ]]; then name="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" == *'}'* ]]; then
+      if [[ -n "$id" && -n "$name" && "$name" != "$id" && "$id" != accesslobby-* ]]; then
+        # Message texts use an apostrophe as an escape; double it to keep it.
+        body+="${body:+,}\"accesslobbyApp.$id\":\"${name//\'/\'\'}\""
+        count=$((count + 1))
+      fi
+      id="" name=""
+    fi
+  done <<<"$rows"
+  if [[ -n "$body" ]] && ! kcadm_run create localization/en -r "$realm" -b "{$body}" >/dev/null 2>&1; then
+    echo 'Warning: app names for emails were not updated' >&2
+    return 0
+  fi
+  echo "App names available to emails: $count"
+}
+
+sync_app_names
 
 echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan"

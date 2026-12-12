@@ -1,0 +1,30 @@
+# ADR 029 — The app that sends a person leads sign-in pages and emails
+
+Status: **Proposed — 12 December 2026.** Implements the owner's request of that day; the choices below are recommendations until the owner accepts them by merging. Relates to issue #25. Builds on ADR 021 and 028 and decision I-001 (official Keycloak image).
+
+## Problem
+
+A person who came from Matlao received a verification email that never mentioned Matlao. The sign-in and registration pages named only AccessLobby too. The owner asked that "the app sending the user should be much more prominent even if AccessLobby is also mentioned", for connected apps of every kind.
+
+## Decision
+
+1. **The app's name leads.** Pages show the app name first, with "*App* uses AccessLobby for secure sign-in." and a smaller AccessLobby mark. The headings become "Sign in to *App*" and "Create an account to use *App*". The browser tab names the app.
+2. **Emails follow.** Verification and password-reset emails open with the app name and say what the person can continue to. AccessLobby is named as the sender in the last line. A password reset also says that the password is shared by every connected app.
+3. **Only the registered name is shown.** It is the Keycloak client name, which comes from a reviewed AccessLobby registration. Nothing in the sign-in request can change it. AccessLobby's own clients, unnamed clients and clients whose name is only their ID keep the AccessLobby wording.
+4. **No engine extension.** The change is theme files and message texts on the official image. Keycloak gives pages the client, but gives email templates only a link. The template reads the client ID from that engine-made link and looks up a name that `reconcile-realm.sh` stored in the realm's message texts.
+
+## Limits
+
+- **Subject and sender.** The engine builds the subject before the template runs and passes no app to it. The subject is "Verify your email to continue" and the sender stays AccessLobby. Naming the app there needs a small Keycloak extension in the image, which I-001 excludes. That is an open owner decision.
+- **New or renamed apps.** Emails use the neutral wording until the `iam-config` job runs again. Pages follow the client name at once.
+- **Names with quotes, braces, angle brackets or backslashes** are not stored for emails.
+- **Logos and colours.** AccessLobby stores no app logo. Adding one needs a reviewed field and safe hosting.
+- **Administrator-sent action emails** keep the engine's own wording.
+
+## Upgrade note
+
+`login/template.ftl` is a copy of the 26.8.2 layout. A test removes the additions and checks the rest against the upstream hash. Repeat that comparison when Keycloak is upgraded.
+
+## Verification
+
+The native recovery smoke runs the real reconcile script against a real engine, registers a person through a named app, and checks the page heading and both bodies of both emails. Results belong in the pull request, not here.
