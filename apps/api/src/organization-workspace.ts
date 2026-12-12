@@ -1,5 +1,6 @@
 import type { AuthenticatedSubject } from './auth.js';
 import { OrganizationError, OrganizationStore, validId, type OrganizationRole } from './organizations.js';
+import { organizationProfile, organizationProfileColumns, type OrganizationProfileRow } from './organization-profile.js';
 
 export const organizationOverviewContract = 'accesslobby.organization-overview.v0.1' as const;
 export const organizationMembersContract = 'accesslobby.organization-members.v0.1' as const;
@@ -70,9 +71,12 @@ export class OrganizationWorkspaceStore {
 
   async overview(personId: string, organizationId: string, auth?: AuthenticatedSubject) {
     return this.organizations.readWorkspace(personId, organizationId, false, auth, async (db, viewerRole) => {
-      const row = (await db.query<{ id: string; name: string }>('SELECT id,name FROM organizations WHERE id=$1', [organizationId])).rows[0];
+      const row = (await db.query<{ id: string; name: string } & OrganizationProfileRow>(
+        `SELECT id,name,${organizationProfileColumns} FROM organizations WHERE id=$1`, [organizationId])).rows[0];
       if (!row) return fail(404, 'organization_not_found');
-      return { contract: organizationOverviewContract, person: { id: personId }, organization: row, viewerRole };
+      // Additive first-party fields; the web parser ignores keys it does not know.
+      return { contract: organizationOverviewContract, person: { id: personId },
+        organization: { id: row.id, name: row.name, ...organizationProfile(row) }, viewerRole };
     });
   }
 

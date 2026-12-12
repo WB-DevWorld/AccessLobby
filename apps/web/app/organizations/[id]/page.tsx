@@ -7,6 +7,7 @@ import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components
 import { contextError, contextNotice } from '@/lib/context-errors';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { InvitationShareLink } from '@/components/invitation-share-link';
+import { OrganizationProfileCard } from '@/components/organization-profile';
 import { invitationUrl } from '@/lib/invitation-links';
 import { origin } from '@/lib/oidc';
 import { invitationState, loadOrganizationOverview, loadOrganizationMembers, loadOrganizationInvitations,
@@ -168,6 +169,7 @@ export default async function OrganizationPage({ params, searchParams }: {
           </>}
         </SurfaceCard>}
       </section>}
+    {query?.section === 'overview' && <OrganizationProfileCard id={id} profile={overview.data.profile} owner={role === 'owner'} />}
     <details className="information-details"><summary>Membership and ownership rules</summary>
       <p>Only owners can assign owner or administrator roles. The last owner must appoint another before leaving. App access and billing stay separate.</p>
       <p>Organization ID: <code>{id}</code>. Lists show up to 25 records at a time; a page is not the complete owner count.</p>

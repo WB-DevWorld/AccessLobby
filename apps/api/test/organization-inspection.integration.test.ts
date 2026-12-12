@@ -91,7 +91,7 @@ test('organization member paging retains separate person and membership states a
     assert.equal(organization.status, 'suspended'); assert.equal(organization.createdByPersonId, f.owner);
     assert.equal(organization.activeMemberCount, 28); assert.equal(organization.activeOwnerCount, 2);
     assert.equal(organization.totalMembershipCount, 31); assert.equal(organization.totalInvitationCount, 0);
-    assert.deepEqual(Object.keys(organization).sort(), ['activeMemberCount', 'activeOwnerCount', 'createdAt', 'createdByPersonId', 'id', 'name', 'status', 'totalInvitationCount', 'totalMembershipCount']);
+    assert.deepEqual(Object.keys(organization).sort(), ['activeMemberCount', 'activeOwnerCount', 'businessCategory', 'createdAt', 'createdByPersonId', 'id', 'name', 'organizationType', 'status', 'totalInvitationCount', 'totalMembershipCount', 'typeDeclaredAt', 'typeDeclaredByPersonId', 'typeStatus']);
     assert.equal((await f.members(f.actor, f.organization.id, { after: personId(99) })).members.length, 0);
   } finally { await f.close(); }
 });

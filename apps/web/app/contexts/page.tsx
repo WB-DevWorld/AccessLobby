@@ -2,6 +2,7 @@ import { ActionForm } from '@/components/action-form';
 import { RetryButton } from '@/components/retry-button';
 import Link from 'next/link';
 import { AppShell } from '@/components/app-shell';
+import { OrganizationCreateForm } from '@/components/organization-profile';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { contextError, contextNotice } from '@/lib/context-errors';
 import { getContexts, selectedContext } from '@/lib/contexts';
@@ -61,12 +62,7 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
         </SurfaceCard>
         <SurfaceCard title="Create an organization">
           <p>You become its first owner.</p>
-          <ActionForm action="/contexts/action" method="post" className="context-form">
-            <input type="hidden" name="intent" value="create" />
-            <label htmlFor="organization-name">Organization name</label>
-            <input id="organization-name" name="name" type="text" minLength={2} maxLength={120} required />
-            <button className="button button-primary" type="submit">Create organization</button>
-          </ActionForm>
+          <OrganizationCreateForm />
         </SurfaceCard>
       </section>
     </>}

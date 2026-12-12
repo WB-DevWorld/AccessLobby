@@ -13,8 +13,10 @@ const messages: Record<string, string> = {
   identity_unavailable: 'Account information is temporarily unavailable. Please try again.',
   cannot_invite_self: 'You already belong to this organization.',
   action_unconfirmed: 'The change could not be confirmed. Check the current page before trying again.',
+  invalid_organization_type: 'Choose one of the listed organization types, or leave it not set.',
+  invalid_business_category: 'Enter a business category between 2 and 80 characters, or leave it blank.',
 };
 export function contextError(code?: string): string | null { return typeof code === 'string' && Object.hasOwn(messages, code) ? messages[code]! : null; }
 
-const notices: Record<string, string> = { selected: 'Account view updated.', created: 'Organization created. You are its first owner.', invite: 'Invitation created.', accept: 'Invitation accepted.', decline: 'Invitation declined.', revoke: 'Invitation revoked.', role: 'Organization role updated.', remove: 'Member removed.', leave: 'You have left the organization.' };
+const notices: Record<string, string> = { selected: 'Account view updated.', created: 'Organization created. You are its first owner.', invite: 'Invitation created.', accept: 'Invitation accepted.', decline: 'Invitation declined.', revoke: 'Invitation revoked.', role: 'Organization role updated.', remove: 'Member removed.', leave: 'You have left the organization.', profile: 'Organization type and category saved.' };
 export function contextNotice(code?: string): string | null { return typeof code === 'string' && Object.hasOwn(notices, code) ? notices[code]! : null; }

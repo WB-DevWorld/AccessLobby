@@ -462,8 +462,21 @@
           }
         ],
         "summary": "Read-only active memberships of the signed-in person (optional)",
-        "description": "For display and context choice only. Grants no entry, role or permission; recheck before context-sensitive actions.",
+        "description": "For display and context choice only. Grants no entry, role or permission; recheck before context-sensitive actions. Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to also receive each organization's status and ADR 023 profile (`organizationStatus`, `organizationType`, `typeStatus`, `businessCategory`); v0.2 also lists memberships in suspended organizations. Without the header the response is exactly v0.1.",
         "parameters": [
+          {
+            "name": "x-accesslobby-memberships-contract",
+            "in": "header",
+            "required": false,
+            "description": "Optional contract negotiation. Omit it, or send `accesslobby.memberships.v0.1`, for the unchanged v0.1 response. Send `accesslobby.memberships.v0.2` for the organisation profile. Any other value returns 400 `unsupported_memberships_contract`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "accesslobby.memberships.v0.1",
+                "accesslobby.memberships.v0.2"
+              ]
+            }
+          },
           {
             "name": "x-request-id",
             "in": "header",
@@ -477,7 +490,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Memberships.",
+            "description": "Memberships: v0.1 by default, v0.2 when negotiated.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -489,8 +502,36 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Memberships"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Memberships"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MembershipsProfile"
+                    }
+                  ]
                 }
+              }
+            }
+          },
+          "400": {
+            "description": "Unsupported `x-accesslobby-memberships-contract` value. Codes: `unsupported_memberships_contract`. See errors.md.",
+            "x-error-codes": [
+              "unsupported_memberships_contract"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
               }
             }
           },
@@ -1325,6 +1366,106 @@
               "member"
             ],
             "description": "AccessLobby organization role. Grants nothing in your app."
+          }
+        }
+      },
+      "MembershipProfile": {
+        "description": "A membership with the ADR 023 organisation profile (`accesslobby.memberships.v0.2` only). The profile is display context: it grants nothing in AccessLobby or in your app. Show `self_described` as self-described and say \"verified\" only for `verified`.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Membership"
+          },
+          {
+            "type": "object",
+            "required": [
+              "organizationStatus",
+              "organizationType",
+              "typeStatus",
+              "businessCategory"
+            ],
+            "properties": {
+              "organizationStatus": {
+                "enum": [
+                  "active",
+                  "suspended"
+                ],
+                "description": "Organization status. v0.2 includes memberships in suspended organizations (v0.1 omits them). Treat `suspended` as no authority to act for the organization. `closed` is reserved and not emitted."
+              },
+              "organizationType": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "business",
+                  "sole_proprietor",
+                  "nonprofit",
+                  "educational_institution",
+                  "association",
+                  "cooperative",
+                  "community_organization",
+                  "government_institution",
+                  "project_organization",
+                  "informal_group",
+                  null
+                ],
+                "description": "Shared organisation type, or null when not set. The list is part of v0.2; a new code requires a new contract version."
+              },
+              "typeStatus": {
+                "enum": [
+                  "self_described",
+                  "pending",
+                  "verified",
+                  "rejected"
+                ],
+                "description": "Type status. Always `self_described` when the type is null. Only `self_described` occurs today; no verification process exists yet."
+              },
+              "businessCategory": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 2,
+                "maxLength": 80,
+                "description": "Optional, unverified free-text description of what the organization does (trimmed, no control characters)."
+              }
+            }
+          }
+        ]
+      },
+      "MembershipsProfile": {
+        "type": "object",
+        "required": [
+          "contract",
+          "person",
+          "organizations",
+          "requestId"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.memberships.v0.2"
+          },
+          "person": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "organizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MembershipProfile"
+            }
+          },
+          "requestId": {
+            "type": "string"
           }
         }
       }
