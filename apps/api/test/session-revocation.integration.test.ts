@@ -33,19 +33,19 @@ test('a revoked session stays revoked, and its event stays a replay, for the ful
     const stored = (await pool.query<{ remaining: number }>(`SELECT extract(epoch FROM expires_at-now())::float8 AS remaining
       FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2`, [issuer, sid])).rows[0]!;
     assert.ok(Math.abs(stored.remaining - revocationMarkerLifetimeSeconds) < 30, `marker lifetime ${stored.remaining}`);
-    assert.ok(revocationMarkerLifetimeSeconds > 12 * 3600, 'longer than the approved 12-hour maximum session');
-    // The former two-hour marker would have lapsed here; a 12-hour receipt would revive.
+    assert.ok(revocationMarkerLifetimeSeconds > 30 * 86400, 'longer than a 30-day maximum sign-in');
+    // The former two-hour marker would have lapsed here; a long sign-in would revive.
     await age(2 * 3600 + 60);
     assert.equal(await store.isRevoked(issuer, sid), true);
-    await age(12 * 3600 - 2 * 3600 - 60 + 1800);
-    assert.equal(await store.isRevoked(issuer, sid), true, 'still revoked 12.5 hours after ending');
+    await age(30 * 86400 - 2 * 3600 - 60 + 1800);
+    assert.equal(await store.isRevoked(issuer, sid), true, 'still revoked 30 days and 30 minutes after ending');
     assert.equal(await store.revoke(issuer, sid, jti), false, 'the same event remains a replay while its marker is in force');
     // Other writes clean up only rows outside the window, never this marker or event.
     assert.equal(await store.revoke(issuer, crypto.randomUUID(), crypto.randomUUID()), true);
     assert.equal(await store.isRevoked(issuer, sid), true);
     assert.equal((await pool.query('SELECT 1 FROM oidc_logout_events WHERE issuer=$1 AND jti=$2', [issuer, jti])).rowCount, 1);
     // Past the whole window the marker lapses and a later write removes both rows.
-    await age(revocationMarkerLifetimeSeconds - 12 * 3600 - 1800 + 60);
+    await age(revocationMarkerLifetimeSeconds - 30 * 86400 - 1800 + 60);
     assert.equal(await store.isRevoked(issuer, sid), false);
     assert.equal(await store.revoke(issuer, crypto.randomUUID(), crypto.randomUUID()), true);
     assert.equal((await pool.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2', [issuer, sid])).rowCount, 0);

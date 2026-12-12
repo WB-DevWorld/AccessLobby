@@ -35,10 +35,10 @@ test('the person cutoff fences auth_time as well as iat and keeps the legacy iat
   }
 });
 
-test('revocation markers and replay detection outlive the approved 12-hour maximum session', () => {
-  assert.equal(maximumSessionLifetimeSeconds, 12 * 3600, 'owner-approved standard maximum, ADR 022 decision 2');
+test('revocation markers and replay detection outlive a 30-day maximum sign-in', () => {
+  assert.equal(maximumSessionLifetimeSeconds, 30 * 86400, 'the longest sign-in the realm may allow, SES-003');
   assert.ok(revocationMarkerLifetimeSeconds > maximumSessionLifetimeSeconds);
-  assert.equal(revocationMarkerLifetimeSeconds, 13 * 3600);
+  assert.equal(revocationMarkerLifetimeSeconds, 30 * 86400 + 3600);
   assert.ok(logoutEventRetentionSeconds >= revocationMarkerLifetimeSeconds);
   assert.ok(Number.isSafeInteger(revocationCleanupBatchSize) && revocationCleanupBatchSize > 0 && revocationCleanupBatchSize <= 5000);
 });
