@@ -112,7 +112,9 @@ services:
     memswap_limit: 128m
     cpus: 0.5
     expose: ["8080"]
-    networks: [iam-edge]
+    # The gateway asks the API whether registration is open. It has no route
+    # to the databases.
+    networks: [iam-edge, registration-gate]
     depends_on:
       iam: { condition: service_started }
       iam-config: { condition: service_completed_successfully }
@@ -150,6 +152,8 @@ services:
     networks:
       backend:
         aliases: [accesslobby-api]
+      registration-gate:
+        aliases: [accesslobby-registration]
     depends_on:
       migrate: { condition: service_completed_successfully }
       iam-config: { condition: service_completed_successfully }
@@ -180,6 +184,8 @@ networks:
   backend:
     internal: true
   iam-edge:
+    internal: true
+  registration-gate:
     internal: true
   iam-egress:
     driver: bridge

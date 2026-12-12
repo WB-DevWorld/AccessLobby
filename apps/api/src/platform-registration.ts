@@ -30,10 +30,28 @@ export async function readRegistrationSetting(db: Pool | PoolClient, lock = fals
   return (await db.query<SettingRow>(`${select}${lock ? ' FOR UPDATE' : ''}`)).rows[0];
 }
 
+const cacheMilliseconds = 2_000;
+
 /** The operator's recorded sign-up choice (ADR 031). Recording never touches
- * the IAM realm: the protected apply-registration step writes and reads it back. */
+ * the IAM realm. The sign-in gateway asks admits() before any request that
+ * creates an account, so a saved choice takes effect within seconds. */
 export class PlatformRegistrationStore {
+  private cached?: { until: number; open: boolean };
+  private pending?: Promise<boolean>;
   constructor(private readonly pool: Pool, private readonly operators: OperatorStore) {}
+
+  /** False only when an operator has closed sign-up. With no saved choice the
+   * realm's own deployment setting decides. Failures reject and are not cached,
+   * so the gateway refuses rather than guesses. */
+  async admits(): Promise<boolean> {
+    if (this.cached && this.cached.until > Date.now()) return this.cached.open;
+    this.pending ??= readRegistrationSetting(this.pool).then(row => {
+      const open = row?.enabled ?? true;
+      this.cached = { until: Date.now() + cacheMilliseconds, open };
+      return open;
+    }).finally(() => { this.pending = undefined; });
+    return this.pending;
+  }
 
   async detail(actor: string, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'read');
@@ -86,6 +104,7 @@ export class PlatformRegistrationStore {
       [actor, enabled ? 'operator.registration.opened' : 'operator.registration.closed', reference]);
       await currentOperatorAuthentication(db, actor, auth);
       await db.query('COMMIT');
+      this.cached = undefined;
       return { contract: operatorContract, registration: registrationView(written.rows[0]), changed: true };
     } catch (error) { await db.query('ROLLBACK'); throw error; }
     finally { db.release(); }

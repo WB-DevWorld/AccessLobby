@@ -28,7 +28,7 @@ export const roleChangeNotices: Record<string, string> = {
 };
 
 export const registrationNotices: Record<string, string> = {
-  saved: 'Saved. Sign-up changes once the protected apply step writes it to sign-in.',
+  saved: 'Saved. Sign-up follows this setting within a few seconds.',
   unchanged: 'Nothing changed: that is already the saved setting.',
   operator_step_up_required: 'Changing sign-up needs a fresh second sign-in step. Verify access, then submit again.',
   stale_registration_change: 'The setting changed after this page loaded. Review it and try again.',

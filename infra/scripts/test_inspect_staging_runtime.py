@@ -36,6 +36,8 @@ def complete_inventory(manifest):
             networks = [MAIN + "_iam-edge", "dokploy-network"]
         if service in {"api", "web"}:
             networks.append("dokploy-network")
+        if service in {"api", "iam-gateway"}:
+            networks.append(MAIN + "_registration-gate")
         main.append(container(MAIN, service, image, job=service in inspector.JOBS,
                               health="healthy" if service.endswith("-db") else None,
                               networks=networks))
@@ -47,7 +49,7 @@ def complete_inventory(manifest):
 def complete_network_inventory():
     return [{"name": MAIN + "_" + name, "driver": "bridge", "internal": internal, "peerCount": peers}
             for name, internal, peers in (("backend", True, 5), ("iam-edge", True, 2),
-                                          ("iam-egress", False, 1))]
+                                          ("iam-egress", False, 1), ("registration-gate", True, 2))]
 
 
 class RuntimeInventoryTests(unittest.TestCase):
@@ -64,6 +66,18 @@ class RuntimeInventoryTests(unittest.TestCase):
         self.assertTrue(report["networkPolicyPassed"])
         self.assertEqual(len(report["services"]), 9)
         self.assertNotIn("never-export-this", json.dumps(report))
+
+    def test_registration_gate_joins_only_the_gateway_and_api(self):
+        for service, attached in (("api", False), ("iam-gateway", False), ("web", True), ("identity-db", True)):
+            inventory = complete_inventory(self.manifest)
+            networks = next(item for item in inventory["main"] if item["service"] == service)["networks"]
+            if attached:
+                networks[MAIN + "_registration-gate"] = {}
+            else:
+                del networks[MAIN + "_registration-gate"]
+            report = self.assess(inventory)
+            self.assertFalse(report["networkPolicyPassed"])
+            self.assertIn({"code": "registration_gate_mismatch", "projectRole": "main", "service": service}, report["failures"])
 
     def test_wrong_image_failed_job_and_exposed_database_fail(self):
         inventory = complete_inventory(self.manifest)

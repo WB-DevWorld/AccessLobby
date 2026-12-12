@@ -1,3 +1,14 @@
+# Sign-up switch takes effect at the gateway
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-jai6uo` · Source only, not deployed**
+
+- **Change.** The choice saved at `/admin/registration` is enforced by the public IAM gateway and followed by the home page within seconds. See [ROLE-002](docs/handoff/DECISIONS_LOG.md#role-002) and [ADR 031 section 7](docs/adr/031-platform-roles-and-registration-control.md#7-the-sign-up-switch). No migration, no new credential.
+- **Paths.** `infra/iam-gateway/default.conf`, `compose.dokploy.yaml` (internal network `registration-gate`), `apps/api/src/{platform-registration,main}.ts`, `apps/web/lib/registration.ts`, the home page, sign-in route and `/admin/registration`, `infra/scripts/registration_gate_smoke.py` and its CI step.
+- **Local checks, Windows with PostgreSQL 17.11.** Web: 330/330, typecheck and production build passed. API: typecheck passed, 323 of 325; the two failures are the private request-file permission tests, which also failed on unchanged main on this computer earlier today. The real gateway configuration passed `registration_gate_smoke.py` with the stock nginx image. The staging inspection tests passed in a Linux container. The full Python suites were left to hosted CI.
+- **Real engine check, local.** Keycloak 26.8.2 behind this gateway configuration with a substitute API. Open: an account was created. Closed: the registration path, the `prompt=create` form and a form loaded before closing were all refused; the same form sent to three other sign-in actions created nobody; an existing person signed in. Reopened: an account was created.
+- **Not checked.** The changed pages were not viewed in a browser. No environment runs this.
+- **Next action.** Pass hosted CI, then merge on the owner's word. On new staging set `PUBLIC_REGISTRATION_ENABLED=true` and `IAM_VERIFY_EMAIL=true`, then close and reopen sign-up from the console. The console needs native step-up, so the privileged MFA flow must be applied to that realm first.
+
 # Legal documents and admin legal links
 
 **12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `feat/legal-pages-admin-links-20261212` from main `5ca40cb`**

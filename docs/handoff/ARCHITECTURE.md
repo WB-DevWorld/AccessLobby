@@ -20,7 +20,7 @@ flowchart TD
   A --> I["Identity database"]
 ```
 
-The IAM gateway is nginx. Public routes that must stay closed (admin, master realm, metrics, health, root discovery) are a repeated staging preflight in [LIVE-ENVIRONMENT-FACTS.md](../../LIVE-ENVIRONMENT-FACTS.md). This audit did not repeat that preflight.
+The IAM gateway is nginx. Before it passes on a request that creates an account, it asks the API whether sign-up is open, over the internal `registration-gate` network, and refuses unless the API says yes (ADR 031 section 7). Public routes that must stay closed (admin, master realm, metrics, health, root discovery) are a repeated staging preflight in [LIVE-ENVIRONMENT-FACTS.md](../../LIVE-ENVIRONMENT-FACTS.md). This audit did not repeat that preflight.
 
 Local Compose (`infra/compose.local.yaml`) runs only `iam-db`, `identity-db`, `iam`, and a one-shot `iam-config` reconciler. Start the API and web on the host with pnpm. Identity Postgres is published on `127.0.0.1:5433`. Keycloak is published on `127.0.0.1:8080`. Local IAM uses `start-dev --import-realm`. Production is specified to use `start` behind a trusted HTTPS proxy. An import creates a realm only when it is absent.
 

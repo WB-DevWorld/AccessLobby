@@ -7,8 +7,8 @@ import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../_comp
 export const dynamic = 'force-dynamic';
 export const metadata = { ...adminMetadata, title: 'Sign-up · AccessLobby' };
 
-/** ADR 031: the saved choice is applied to sign-in by a protected step, so the
- * page always distinguishes "saved" from "applied" and from the deploy default. */
+/** ADR 031: the sign-in gateway checks the saved choice before any new account,
+ * so it takes effect at once, within what this deployment allows. */
 export default async function Registration({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   const context = await getAdminContext();
   if (context.state !== 'ready') return <AdminAccessState returnTo="/admin/registration" context={context} />;
@@ -16,21 +16,22 @@ export default async function Registration({ searchParams }: { searchParams: Pro
   const notice = typeof noticeKey === 'string' && Object.hasOwn(registrationNotices, noticeKey) ? noticeKey : null;
   const data = await getAdminData('/v1/admin/registration', parseRegistration);
   const deployDefault = isPublicRegistrationEnabled();
+  const open = deployDefault && data !== null && data.enabled !== false;
   const canManage = context.access.capabilities.manageRegistration === true;
   return <AdminFrame active="registration" title="Sign-up" description="Whether anyone can create an AccessLobby account.">
     {notice && <div className="context-alert" role={['saved', 'unchanged'].includes(notice) ? 'status' : 'alert'}>
       <p>{registrationNotices[notice]}</p>{notice === 'operator_step_up_required' && <OperatorVerificationAction />}</div>}
     {!data ? <p role="alert">The sign-up setting could not be checked. Try again.</p> : <>
       <dl className="admin-detail">
-        <div><dt>Saved setting</dt><dd>{data.recorded ? data.enabled ? 'Open to everyone' : 'Closed' : 'None saved; the deployment default applies'}</dd></div>
+        <div><dt>Sign-up now</dt><dd>{open ? 'Open to everyone' : 'Closed'}</dd></div>
+        <div><dt>Saved setting</dt><dd>{data.recorded ? data.enabled ? 'Open to everyone' : 'Closed' : 'None saved; this deployment decides'}</dd></div>
         {data.recorded && <div><dt>Saved</dt><dd><AdminDate value={data.changedAt!} /> · {data.reference}</dd></div>}
-        <div><dt>Applied to sign-in</dt><dd>{!data.recorded ? 'Not applicable' : !data.applied ? 'Not yet applied' :
-          data.applied.current ? <>Yes, <AdminDate value={data.applied.appliedAt} /></> : 'Waiting for the protected apply step'}</dd></div>
-        <div><dt>Deployment default</dt><dd>{deployDefault ? 'Open' : 'Closed'} (shown on the home page and applied at each deployment)</dd></div>
+        <div><dt>This deployment</dt><dd>{deployDefault ? 'Allows sign-up' : 'Does not allow sign-up'}</dd></div>
       </dl>
-      {data.recorded && data.enabled !== deployDefault && <p className="context-alert" role="note">
-        The saved setting differs from the deployment default. Until the deployment default is changed to match, each deployment
-        resets sign-up and the protected apply step must run again.</p>}
+      {!deployDefault && <p className="context-alert" role="note">
+        This deployment does not allow sign-up, so the saved setting cannot open it. Turn on sign-up and email verification for the deployment first.</p>}
+      {deployDefault && open && data.applied?.enabled === false && <p className="context-alert" role="note">
+        Sign-up was also closed inside the sign-in service. It reopens there at the next deployment or when the protected apply step runs.</p>}
       <details className="information-details"><summary>Who can create an account</summary>
         <p>When sign-up is open, anyone can create a personal account after verifying their email. People can also arrive from a connected app and get an account the first time they sign in. No new account gets an operator role, organisation role or access to an app that requires a grant.</p>
       </details>
