@@ -239,7 +239,7 @@ The realm issues 5-minute access tokens, so a receipt-backed session lasts about
 - Use receipts.
 - Cap your session as described above.
 - When the session ends, send the person through normal sign-in. While their AccessLobby sign-in is still alive, they are normally not asked for a password again.
-- Do not add refresh tokens, longer token overrides or browser-side tokens on your own.
+- Do not add refresh tokens, longer token overrides or browser-side tokens on your own. A reviewed server-side app may renew sign-ins under the [refresh token rules](../integration-contract-v0.1.md#refresh-tokens).
 - Write your session code so the expiry comes from the receipt, which will make v0.2 a small change.
 
 ## 11. Optional: organization memberships

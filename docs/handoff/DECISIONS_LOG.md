@@ -141,6 +141,18 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Supersedes, if accepted.** The numbers of ADR 022 decision 2 as the default; ADR 022 decisions 3–5 are folded into ADR 025 decisions 1, 2 and 7. Access tokens stay short (PR #150, approved, still open).
 - **Open.** Eleven decisions in ADR 025 section 12, with defaults. Effort about 23.5–39.5 engineer-days on top of ADR 022's 26–44 (about 50–84 in total). Nothing is built or deployed.
 
+## SES-002
+
+**12 December 2026 · Owner chose renewal on staging, client secret before launch · Single-use refresh tokens**
+
+- **Problem.** Matlao staging renews sign-ins with refresh tokens. The realm accepted a refresh token again after use, so a copied token could be replayed. Matlao's own rule needs replay to be refused.
+- **Owner's choice.** "Renew on staging now; secret later": renewal on for staging, and Matlao gets its own client secret from an AccessLobby administrator before launch.
+- **Implementation.** `revokeRefreshToken=true` and `refreshTokenMaxReuse=0` in the realm template and reconciler, with readback and no off switch. This carries out the rotation part of ADR 022 decision 9 only. Sign-in lengths are unchanged and still open (SES-001).
+- **Evidence.** Local disposable engines, development mode. On 26.8.2 a used token was refused in every trial, for public and confidential clients. On 26.7.4, the version staging was last reported on, a just-used token was always refused, but a token two renewals old was accepted in 47 of 60 trials when both renewals fell within about a second, and in none of 12 trials with 1.1 seconds between renewals.
+- **Consequences.** It applies to every client in the realm. A replay also ends that app's part of the sign-in. The same-second gap on 26.7.4 closes with the planned move to 26.8.2.
+- **Session length not changed.** A per-client session limit longer than the realm limit is refused by both engine versions (HTTP 400), so a 30-day Matlao sign-in needs the realm-wide limit raised for every app. Revocation markers last 13 hours on main (`apps/api/src/logout.ts`), so ADR 025 section 6 item 1 must come first.
+- **Reverse if.** A peer cannot store the replacement token reliably. Turn that peer's renewal off first; do not allow reuse for the whole realm.
+
 ## APP-001
 
 **12 December 2026 · Owner direction, proposal not yet accepted · Ecosystem and external apps · [ADR 026](../adr/026-ecosystem-and-external-apps.md)**

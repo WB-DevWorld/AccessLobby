@@ -1,3 +1,13 @@
+# Single-use refresh tokens
+
+**12 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Base `5ca40cb`**
+
+- **Change.** New and existing realms refuse a used refresh token ([SES-002](docs/handoff/DECISIONS_LOG.md#ses-002)). Added [client secret steps](docs/runbooks/confidential-client-secret.md) for server-side apps.
+- **Staging before this change.** A read-only database check at about 15:55 UTC showed `revoke_refresh_token=false`, reuse 0, 300-second access tokens, and `matlao-staging` as a public client.
+- **Checks.** `infra/scripts/refresh-rotation-live-smoke.mjs` passed on a local 26.8.2 engine; results and the 26.7.4 limit are in SES-002. Hosted CI runs it against the repository's IAM image.
+- **Not done.** Matlao's client secret, the sign-in length decision, and production.
+- **Next action.** Review and merge, then give Matlao its secret in the environment it launches on.
+
 # Merges and environment decisions
 
 **12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10), [issue 11](https://github.com/WB-DevWorld/AccessLobby/issues/11), [issue 59](https://github.com/WB-DevWorld/AccessLobby/issues/59) · Main `e40949f`**

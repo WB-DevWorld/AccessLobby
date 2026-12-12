@@ -93,6 +93,8 @@ fi
 
 require_own_authentication
 
+# Every refresh token works once, for every client in the realm (ADR 022 section
+# 3.5). Peers may renew sign-ins only while this holds, so it has no off switch.
 kcadm_run update "realms/$realm" \
   -s "displayName=$display_name" \
   -s "displayNameHtml=$display_name" \
@@ -103,10 +105,12 @@ kcadm_run update "realms/$realm" \
   -s loginWithEmailAllowed=true \
   -s duplicateEmailsAllowed=false \
   -s bruteForceProtected=true \
-  -s "accessTokenLifespan=$access_token_lifespan" >/dev/null
+  -s "accessTokenLifespan=$access_token_lifespan" \
+  -s revokeRefreshToken=true \
+  -s refreshTokenMaxReuse=0 >/dev/null
 
 settings=$(kcadm_run get "realms/$realm" \
-  --fields realm,displayName,displayNameHtml,loginTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,duplicateEmailsAllowed,bruteForceProtected,accessTokenLifespan)
+  --fields realm,displayName,displayNameHtml,loginTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,duplicateEmailsAllowed,bruteForceProtected,accessTokenLifespan,revokeRefreshToken,refreshTokenMaxReuse)
 
 expect_boolean() {
   local key="$1" expected="$2"
@@ -146,6 +150,8 @@ expect_boolean loginWithEmailAllowed true
 expect_boolean duplicateEmailsAllowed false
 expect_boolean bruteForceProtected true
 expect_integer accessTokenLifespan "$access_token_lifespan"
+expect_boolean revokeRefreshToken true
+expect_integer refreshTokenMaxReuse 0
 require_own_authentication
 
-echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan"
+echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true"
