@@ -1,3 +1,4 @@
+import { actionNotSavedRedirect } from './auth-return';
 import type { CurrentIdentityResult } from './current-identity-model';
 import { businessCategoryInput, isOrganizationType, parseOrganizationProfile, workspacePath, workspaceUuid,
   type OrganizationProfile, type OrganizationType, type OrganizationTypeStatus } from './organization-workspace';
@@ -68,7 +69,8 @@ export async function handleOrganizationCreateAction(request: Request, expectedO
   const redirect = (href: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(href, expectedOrigin).href } });
   const identity = await signedIn(dependencies);
   if (identity instanceof Response) return identity;
-  if (identity.state === 'signed-out') return redirect(`/auth/login?${new URLSearchParams({ returnTo: '/contexts' })}`);
+  // A form posted after its session ended is never replayed through sign-in.
+  if (identity.state === 'signed-out') return actionNotSavedRedirect('/contexts', expectedOrigin);
   if (identity.state === 'restricted') return error('Current account access required', 403);
   if (identity.state !== 'ready' || identity.person.status !== 'active' || !workspaceUuid(identity.person.id)) return error('Account unavailable', 503);
   const form = await readForm(request);
@@ -83,7 +85,7 @@ export async function handleOrganizationCreateAction(request: Request, expectedO
     ...(profile.businessCategory ? { businessCategory: profile.businessCategory } : {}) };
   try {
     const response = await dependencies.api('/v1/organizations', { method: 'POST', body });
-    if (response.status === 401) return redirect(`/auth/login?${new URLSearchParams({ returnTo: '/contexts' })}`);
+    if (response.status === 401) return actionNotSavedRedirect('/contexts', expectedOrigin);
     const value: unknown = await response.json().catch(() => null);
     if (!response.ok) {
       if (record(value) && typeof value.error === 'string' && knownErrors.has(value.error)) return failure(value.error);
@@ -109,7 +111,7 @@ export async function handleOrganizationProfileAction(request: Request, expected
   if (!path || !workspaceUuid(sourceId)) return error('Organization unavailable', 404);
   const id = sourceId.toLowerCase();
   const redirect = (href: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(href, expectedOrigin).href } });
-  const login = () => redirect(`/auth/login?${new URLSearchParams({ returnTo: path })}`);
+  const login = () => actionNotSavedRedirect(path, expectedOrigin);
   const identity = await signedIn(dependencies);
   if (identity instanceof Response) return identity;
   if (identity.state === 'signed-out') return login();

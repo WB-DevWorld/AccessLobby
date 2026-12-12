@@ -20,7 +20,7 @@ Allowlisted peers can also read `GET /v1/my-organizations`, which returns only t
 
 ## Organisation types
 
-**Owner decision, 11 December 2026.** The design record is ADR 023 (`docs/adr/023-organisation-types.md`, proposed in a separate pull request). Every organization can carry one shared organisation **type**. It says what kind of body the organization is, so every connected app reads it the same way. It is optional: organizations created before this change, or without a choice, show "not set".
+**Owner decision, 11 December 2026.** The design record is [ADR 023](adr/023-organisation-types.md). Every organization can carry one shared organisation **type**. It says what kind of body the organization is, so every connected app reads it the same way. It is optional: organizations created before this change, or without a choice, show "not set".
 
 | Code | Label shown to people | Short hint |
 |---|---|---|

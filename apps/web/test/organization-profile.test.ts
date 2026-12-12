@@ -78,7 +78,7 @@ test('create rejects hostile, oversized and invalid forms without calling the AP
   assert.equal(calls, 0);
   const signedOut = await handleOrganizationCreateAction(form('/organizations/create/action', valid), origin,
     { getIdentity: async () => ({ state: 'signed-out' }), api: dependencies.api });
-  assert.equal(location(signedOut).pathname, '/auth/login'); assert.equal(calls, 0);
+  assert.equal(location(signedOut).pathname, '/'); assert.equal(location(signedOut).searchParams.get('notice'), 'action_not_saved'); assert.equal(calls, 0);
 });
 
 test('owner profile change sends an exact PATCH and redirects to a fresh read of the stored values', async () => {
@@ -105,7 +105,8 @@ test('owner profile change sends an exact PATCH and redirects to a fresh read of
   }
   const expired = await handleOrganizationProfileAction(form(`/organizations/${org}/profile/action`, { organizationType: 'cooperative', businessCategory: '' }),
     origin, org, { getIdentity: async () => identity, api: async () => Response.json({ error: 'session_ended' }, { status: 401 }) });
-  assert.equal(location(expired).pathname, '/auth/login'); assert.equal(location(expired).searchParams.get('returnTo'), `/organizations/${org}`);
+  assert.equal(location(expired).pathname, '/'); assert.equal(location(expired).searchParams.get('notice'), 'action_not_saved');
+  assert.equal(location(expired).searchParams.get('returnTo'), `/organizations/${org}`);
 });
 
 test('owner profile route rejects cross-origin, unknown fields, bad ids and invalid values without calling the API', async () => {
