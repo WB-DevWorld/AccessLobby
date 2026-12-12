@@ -95,14 +95,33 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 
 ## MOD-001
 
-**12 December 2026 · Proposed, not accepted · Moderation boundary between AccessLobby and peer apps · [ADR 024](../adr/024-moderation-boundary.md)**
+**12 December 2026 · Owner decisions, accepted in part · Moderation boundary as a platform contract · [ADR 024](../adr/024-moderation-boundary.md), [peer moderation guide](../peers/moderation.md)**
 
-- **Owner's words.** "Also setup all that is needed for all types of account moderation (and every other types of Moderations on Matlao app) and all kinds of moderations on Matlao; ensure they also dont conflict with AccessLobby and ownership or features and fuctions is not breached or duplicated or confused between AccessLobby and Matlao."
-- **Proposal.** AccessLobby owns platform standing: person warn, AccessLobby-feature restriction, suspension (optionally temporary), closure and reinstatement; organisation suspension, closure, kind verification through a ratified verifier and ownership disputes; admission and app suspension. Peers own their own account standing, all content, messages, reviews, reports, appeals, blocks, curated accounts and staff roles. AccessLobby never stores or judges peer content. Peers never change AccessLobby state. No status with the same meaning exists in both.
-- **Contracts proposed.** `organizationStatus` in `accesslobby.memberships.v0.2` (before PR 158 merges, else v0.3); `accesslobby.standing.v0.1` with a disclosure rule; `accesslobby.moderation-referral.v0.1` carrying IDs, a category, a short summary and the peer's case reference, never content.
-- **Verified facts it rests on.** A suspended person gets 403 `identity_suspended` on bearer routes and 401 `invalid_peer_session` on receipt checks, because receipts are deleted. `organizations.status` has no write path, and a suspended organisation silently leaves `/v1/my-organizations`. No reports, cases, reasons, notices, appeals or referrals exist.
-- **Alternatives.** A cross-app content blocklist in AccessLobby, using admission grants as peer bans, and mirroring AccessLobby suspension as peer sanctions were rejected in the proposal because each duplicates or blurs ownership.
-- **Open.** Eighteen owner decisions in ADR 024 section 8, with defaults. Phases 1–5, 33.5–55 engineering days (36.5–60 with a webhook). Companion Matlao design [M-036](https://github.com/WB-DevWorld/ContentDomains/blob/docs/moderation-boundary-20261212/docs/handoff/DECISIONS_LOG.md) on a draft branch. Nothing is built or deployed.
+- **Owner's request.** "Also setup all that is needed for all types of account moderation (and every other types of Moderations on Matlao app) and all kinds of moderations on Matlao; ensure they also dont conflict with AccessLobby and ownership or features and fuctions is not breached or duplicated or confused between AccessLobby and Matlao."
+- **Owner's decisions, 12 December 2026, 09:08 Accra time (accepted):**
+  - Scope: "This should be designed and built for AccessLobby and all apps that connects to it. Especially for our ecosystem of peer apps." ADR 024 is a platform contract for every connected app. Ecosystem peer apps are first. External apps get the signals, and get referrals only if an operator enables them.
+  - Verification: "Individual and organisation verifications are handled by ZeroTrust Verify. Even other peer app send the task or the individuals and organisations to ZeroTrust Verify for verification and background checks." ZeroTrust Verify is the ratified verifier. This resolves ADR 023 decision 8 and roadmap B37. AccessLobby runs no KYC, KYB or background checks, and operators do not verify.
+  - "Yes hide." Every app hides a suspended person's public content while the suspension lasts and restores it when the suspension is lifted. On closure the content is hidden permanently. This supersedes the earlier recommendation to keep it visible.
+  - "Yes that split." Each system hears appeals about its own decisions.
+  - "Yes." Peer staff may refer a person to AccessLobby. Only an AccessLobby operator decides.
+- **Still proposed.** The contracts are proposed:
+  - `organizationStatus` in `accesslobby.memberships.v0.2` (being added in PR 158)
+  - `accesslobby.standing.v0.1`
+  - `accesslobby.moderation-referral.v0.1`
+  - `accesslobby.verification-result.v0.1`, a verifier-only write that records an outcome and an opaque evidence reference, never evidence
+
+  All other AccessLobby features are proposed, and ADR 024 section 9 keeps the remaining decisions open with their defaults. Phases total 36.5–60 engineering days, or 42.5–70 with a webhook and person verification.
+- **Verified facts it rests on.**
+  - A suspended person gets 403 `identity_suspended` on bearer routes and 401 `invalid_peer_session` on receipt checks, because receipts are deleted.
+  - `organizations.status` has no write path, and a suspended organisation silently leaves `/v1/my-organizations`.
+  - No reports, cases, reasons, notices, appeals, referrals or verifier writes exist.
+- **Alternatives.** The proposal rejected three options because each duplicates or blurs ownership:
+  - a cross-app content blocklist in AccessLobby
+  - using admission grants as app bans
+  - mirroring an AccessLobby suspension as an app sanction
+
+  Operator verification was rejected by the owner's ZeroTrust Verify decision.
+- **Consequence.** Hiding content for people who are not signed in depends on the standing signal (ADR 024 decision 5). Matlao's companion is [M-036](https://github.com/WB-DevWorld/ContentDomains/blob/docs/moderation-boundary-20261212/docs/handoff/DECISIONS_LOG.md), on a draft branch. Nothing is built or deployed.
 
 ## How to append
 
