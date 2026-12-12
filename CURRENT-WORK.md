@@ -1,3 +1,17 @@
+# Matlao sign-up accepted on staging
+
+**12 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Staging runs `8401005`**
+
+- **Installed.** Existing staging, through Dokploy, about 17:53 UTC: API, web, gateway and IAM images from main `8401005`, pinned by digest. Keycloak moved from 26.7.4 to 26.8.2. `IAM_VERIFY_EMAIL` is now `true`, which open sign-up requires. The access-token lifetime went from 300 to 900 seconds, the approved default.
+- **Before installing.** Both databases were backed up on the server. The Keycloak upgrade, realm reconciliation, migrations and API start were rehearsed on restored copies. An off-host copy of these backups was not made.
+- **After installing.** User, credential, client, person and application counts were unchanged. 18 migrations are recorded, web reaches the API on the `backend` network, and public admin and SAML paths return 404.
+- **Logo.** An operator added Matlao's logo at 18:41 UTC. Its live sign-in and registration pages show the logo, the name and the note that AccessLobby sends the email, checked at phone and desktop sizes.
+- **New person.** The owner signed up with a new address and reported that all went well. Keycloak recorded `REGISTER` 19:29:52, `VERIFY_EMAIL` 19:31:49, `UPDATE_PASSWORD` and `LOGIN` 19:32:18. AccessLobby created an active person and Matlao a session in the same second.
+- **Keycloak behaviour.** With verification on, 26.8.2 asks for the password after the email link is opened, not on the registration form.
+- **Rollback.** Restore the pre-install databases before starting the 26.7.4 image. It cannot run on the upgraded database.
+- **Not checked after this install.** Other apps' sign-in, shared sign-out and a replayed refresh token. Production is unchanged.
+- **Next action.** Repeat this on the new staging. Do not raise the sign-in limits before 04:55 UTC on 13 December ([SES-003](docs/handoff/DECISIONS_LOG.md#ses-003)).
+
 # Legal documents and admin legal links
 
 **12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `feat/legal-pages-admin-links-20261212` from main `5ca40cb`**

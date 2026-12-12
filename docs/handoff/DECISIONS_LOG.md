@@ -229,7 +229,7 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 
 ## BRD-002
 
-**12 December 2026 · Owner decision, implementation on a pull request · App logos, and keep the official Keycloak image · [ADR 030](../adr/030-app-logos.md)**
+**12 December 2026 · Owner decision, merged and on staging · App logos, and keep the official Keycloak image · [ADR 030](../adr/030-app-logos.md)**
 
 - **Owner's words.** On keeping the official image: "CARRY OUT YOUR RECOMMENDATION". On branding: "ACCESSLOBBY SHOULD IMPLEMENT APP LOGOS", with sign-in and account pages that "CLEARLY SHOW THOSE APPS BRANDING ALONG WITH ACCESSLOBBY'S BRANDING" and say that AccessLobby sends the verification email.
 - **Settled.** The email subject and sender stay AccessLobby. This closes the open point in [BRD-001](#brd-001).
