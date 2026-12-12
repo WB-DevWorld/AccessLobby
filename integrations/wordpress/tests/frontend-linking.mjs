@@ -70,30 +70,63 @@ export async function qualifyHybrid(s) {
     assert.equal(linkState(s).link.link_state, 'active');
     assert.equal(await identity(a), a.legacyUser);
   });
-  await test('a different freshly authenticated person cannot disconnect the existing local account', async () => {
-    const { tab } = await isolated(s);
+  let localControl;
+  await test('an account holder cannot remove their own link by any route', async () => {
+    localControl = await isolated(s);
+    const { tab, context: holder } = localControl;
     await localLogin(a, 'legacy_shopper', tab);
-    await tab.getByRole('button', { name: 'Disconnect AccessLobby', exact: true }).click();
-    stage('different_identity_proof'); await submitProof(s, tab, 'staff');
-    await tab.getByText('account_link_conflict', { exact: true }).waitFor();
+    await tab.goto(a.account);
+    assert.equal(await tab.getByRole('button', { name: 'Disconnect AccessLobby', exact: true }).count(), 0);
+    assert.equal(await tab.locator('input[type="password"]').count(), 0);
+    await tab.getByText('Only a site administrator can remove this connection.', { exact: false }).first().waitFor();
+    stage('holder_fresh_proof_route');
+    const nonce = await tab.locator('#fixture-unlink-nonce').inputValue();
+    const started = await holder.request.post(a.base + '/wp-login.php?action=al_start', { form: { intent: 'unlink', _wpnonce: nonce } });
+    assert.equal(started.status(), 400);
+    assert.match(await started.text(), /administrator_required/);
+    stage('holder_admin_route');
+    const revoked = await holder.request.post(a.base + '/wp-admin/admin-post.php', { form: { action: 'alwp_revoke_link', user: String(a.legacyUser) }, maxRedirects: 0 });
+    assert.equal(revoked.status(), 403);
+    stage('holder_removed_route');
+    // The earlier draft's self-removal action no longer exists; a password cannot remove the link.
+    await holder.request.post(a.base + '/wp-admin/admin-post.php', { form: { action: 'alwp_remove_link', alwp_password: s.fixture.password }, maxRedirects: 0 });
     assert.equal(linkState(s).link.link_state, 'active');
     assert.equal(await identity(a, tab), a.legacyUser);
   });
-  await test('disconnect loses authority when the original local browser proof disappears', async () => {
-    const { tab, context: lost } = await isolated(s);
-    await localLogin(a, 'legacy_shopper', tab);
-    await tab.getByRole('button', { name: 'Disconnect AccessLobby', exact: true }).click();
-    await tab.locator('#username').waitFor();
-    await lost.clearCookies({ name: /^wordpress_/ });
-    stage('lost_local_proof'); await submitProof(s, tab, 'shopper');
-    await tab.getByText('invalid_local_proof', { exact: true }).waitFor();
-    assert.equal(linkState(s).link.link_state, 'active');
+  let retained;
+  await test('administrator removal ends linked sessions while preserving commerce and the peer site', async () => {
+    const other = await isolated(s);
+    stage('other_linked_session');
+    await other.tab.goto(a.base + '/wp-login.php?action=al_start&redirect_to=' + encodeURIComponent(a.account));
+    await iamLogin(other.tab, 'shopper');
+    assert.equal(await identity(a, other.tab), a.legacyUser);
+    retained = linkState(s);
+    stage('administrator_session');
+    const operator = await isolated(s);
+    await localLogin(a, 'fixture_admin', operator.tab);
+    await operator.tab.goto(a.base + '/wp-admin/options-general.php?page=accesslobby-sso');
+    stage('administrator_remove');
+    const row = operator.tab.locator('#accesslobby-links ~ table tr', { hasText: 'legacy_shopper (#' + a.legacyUser + ')' });
+    await row.getByRole('button', { name: 'Remove link', exact: true }).click();
+    await operator.tab.waitForURL(url => url.searchParams.get('accesslobby_link') === 'removed');
+    assert.equal(await identity(a), 0);
+    assert.equal(await identity(a, other.tab), 0);
+    assert.equal(await identity(a, localControl.tab), a.legacyUser);
+    assert.equal(await identity(b), s.bUser);
+    const after = linkState(s);
+    assert.equal(after.link, null);
+    for (const key of ['roles', 'count', 'address', 'business', ...(a.woo ? ['orderCustomer', 'orderTotal'] : [])]) assert.deepEqual(after[key], retained[key]);
   });
-  let localControl;
-  await test('bounded OIDC denial leaves the original account link and local session intact', async () => {
-    localControl = await isolated(s);
-    await localLogin(a, 'legacy_shopper', localControl.tab);
-    await localControl.tab.getByRole('button', { name: 'Disconnect AccessLobby', exact: true }).click();
+  await test('a removed link cannot silently attach SSO to the existing account or create another', async () => {
+    await page.goto(a.base + '/wp-login.php?action=al_start&redirect_to=' + encodeURIComponent(a.account));
+    await page.getByText('account_link_required', { exact: true }).waitFor();
+    assert.equal(await identity(a), 0);
+    const after = linkState(s);
+    assert.equal(after.link, null); assert.equal(after.count, retained.count);
+  });
+  await test('bounded OIDC denial during reconnect leaves the account unlinked and the local session intact', async () => {
+    await localControl.tab.goto(a.account);
+    await localControl.tab.getByRole('button', { name: 'Connect AccessLobby', exact: true }).click();
     await localControl.tab.locator('#username').waitFor();
     const callback = new URL(a.base + '/wp-login.php');
     callback.searchParams.set('action', 'al_callback');
@@ -101,46 +134,16 @@ export async function qualifyHybrid(s) {
     callback.searchParams.set('error', 'access_denied');
     const response = await localControl.tab.goto(callback.href);
     assert.equal(response.status(), 400);
-    assert.equal(linkState(s).link.link_state, 'active');
+    assert.equal(linkState(s).link, null);
     assert.equal(await identity(a, localControl.tab), a.legacyUser);
   });
-  let retained;
-  await test('fresh disconnect invalidates linked sessions while preserving commerce and the peer site', async () => {
-    const other = await isolated(s);
-    stage('other_linked_session');
-    await other.tab.goto(a.base + '/wp-login.php?action=al_start&redirect_to=' + encodeURIComponent(a.account));
-    await iamLogin(other.tab, 'shopper');
-    assert.equal(await identity(a, other.tab), a.legacyUser);
-    retained = linkState(s);
-    stage('disconnect_form');
-    await page.goto(a.account);
-    await page.getByRole('button', { name: 'Disconnect AccessLobby', exact: true }).click();
-    // Keycloak's fresh reauthentication retains the current username and asks for its password.
-    stage('fresh_disconnect'); await submitProof(s, page, 'shopper');
-    await page.waitForURL(a.account);
-    assert.equal(await identity(a), 0);
-    assert.equal(await identity(a, other.tab), 0);
-    assert.equal(await identity(a, localControl.tab), a.legacyUser);
-    assert.equal(await identity(b), s.bUser);
-    const after = linkState(s);
-    assert.equal(after.link.link_state, 'unlinked');
-    assert.equal(after.link.id, retained.link.id);
-    for (const key of ['roles', 'count', 'address', 'business', ...(a.woo ? ['orderCustomer', 'orderTotal'] : [])]) assert.deepEqual(after[key], retained[key]);
-  });
-  await test('unlinked SSO cannot silently recreate or reactivate a local account', async () => {
-    await page.goto(a.base + '/wp-login.php?action=al_start&redirect_to=' + encodeURIComponent(a.account));
-    await page.getByText('account_link_required', { exact: true }).waitFor();
-    assert.equal(await identity(a), 0);
-    const after = linkState(s);
-    assert.equal(after.link.link_state, 'unlinked'); assert.equal(after.count, retained.count);
-  });
-  await test('explicit fresh reconnect reuses the original local user and mapping without duplicates', async () => {
+  await test('explicit fresh reconnect reuses the original local user without duplicates', async () => {
     await localControl.tab.goto(a.account);
     await localControl.tab.getByRole('button', { name: 'Connect AccessLobby', exact: true }).click();
     stage('fresh_reconnect'); await iamLogin(localControl.tab, 'shopper');
     assert.equal(await identity(a, localControl.tab), a.legacyUser);
     const after = linkState(s);
-    assert.equal(after.link.link_state, 'active'); assert.equal(after.link.id, retained.link.id);
+    assert.equal(after.link.link_state, 'active'); assert.equal(Number(after.link.user_id), a.legacyUser);
     assert.equal(after.count, retained.count); assert.deepEqual(after.roles, retained.roles);
     await page.goto(a.base + '/wp-login.php?action=al_start&redirect_to=' + encodeURIComponent(a.account));
     await page.waitForURL(a.account); assert.equal(await identity(a), a.legacyUser);
@@ -277,7 +280,7 @@ export async function qualifyUpgrade(s) {
     }
     assert.equal(observed.runningVersion, expected);
   };
-  await test('real alpha.6 to alpha.9 ZIP upgrade preserves an established SSO session and local data', async () => {
+  await test('real alpha.6 to alpha.10 ZIP upgrade preserves an established SSO session and local data', async () => {
     try {
       stage('install_previous_qualified_zip');
       wpCommand(a, ['plugin', 'install', fixture.upgradePackage, '--force']);
@@ -295,16 +298,16 @@ export async function qualifyUpgrade(s) {
       wpCommand(a, ['plugin', 'install', fixture.package, '--force']);
       wpCommand(a, ['plugin', 'is-active', 'accesslobby-sso']);
       observed.headerVersion = version(); diagnose({ ...observed });
-      assert.equal(observed.headerVersion, '0.1.0-alpha.9');
-      stage('upgraded_web_runtime'); await runningVersion(tab, '0.1.0-alpha.9', a.account);
+      assert.equal(observed.headerVersion, '0.1.0-alpha.10');
+      stage('upgraded_web_runtime'); await runningVersion(tab, '0.1.0-alpha.10', a.account);
       assert.equal(await identity(a, tab), a.legacyUser);
-      assert.equal(await tab.locator('#fixture-runtime').getAttribute('data-plugin-version'), '0.1.0-alpha.9');
+      assert.equal(await tab.locator('#fixture-runtime').getAttribute('data-plugin-version'), '0.1.0-alpha.10');
       const after = linkState(s);
       assert.equal(after.link.id, before.link.id); assert.equal(after.link.link_state, 'active');
       for (const key of ['roles', 'count', 'address', 'business', ...(a.woo ? ['orderCustomer', 'orderTotal'] : [])]) assert.deepEqual(after[key], before[key]);
     } finally {
       // Restore the disposable site's candidate even if an upgrade assertion fails.
-      if (version() !== '0.1.0-alpha.9') wpCommand(a, ['plugin', 'install', fixture.package, '--force', '--activate']);
+      if (version() !== '0.1.0-alpha.10') wpCommand(a, ['plugin', 'install', fixture.package, '--force', '--activate']);
     }
   });
 }

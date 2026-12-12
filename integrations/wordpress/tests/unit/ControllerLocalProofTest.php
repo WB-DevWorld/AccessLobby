@@ -5,7 +5,7 @@ use PHPUnit\Framework\TestCase;
 final class ControllerLocalProofTest extends TestCase {
 	public static function boundaries(): array {
 		return array_map( static fn( $name ) => array( $name ), array(
-			'link_valid', 'unlink_valid', 'link_expires', 'unlink_expires', 'link_revoked', 'unlink_revoked',
+			'link_valid', 'unlink_valid', 'link_expires', 'unlink_expires', 'link_revoked', 'unlink_revoked', 'unlink_demoted',
 		) );
 	}
 

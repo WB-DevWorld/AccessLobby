@@ -453,6 +453,25 @@ try {
       wp(a, 'WP_Application_Passwords::delete_application_password(' + a.legacyUser + ',' + JSON.stringify(created.uuid) + ');');
     }
   });
+  await test('enforced XML-RPC refuses the account password and accepts only an Application Password', async () => {
+    const created = JSON.parse(wp(a, '$r=WP_Application_Passwords::create_new_application_password(' + a.legacyUser + ',["name"=>"Disposable XML-RPC acceptance"]);echo wp_json_encode(["password"=>$r[0],"uuid"=>$r[1]["uuid"]]);'));
+    const machineContext = await browser.newContext({ ignoreHTTPSErrors: true }); browsers.push(machineContext);
+    const escape = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const call = password => machineContext.request.post(a.base + '/xmlrpc.php', { headers: { 'Content-Type': 'text/xml' },
+      data: '<?xml version="1.0"?><methodCall><methodName>wp.getUsersBlogs</methodName><params>' +
+        '<param><value><string>legacy_shopper</string></value></param><param><value><string>' + escape(password) +
+        '</string></value></param></params></methodCall>' });
+    try {
+      phase = 'account_password';
+      const refused = await (await call(fixture.password)).text();
+      assert(refused.includes('<fault>') && !refused.includes('blogName'));
+      phase = 'application_password';
+      const accepted = await (await call(created.password)).text();
+      assert(!accepted.includes('<fault>') && accepted.includes('blogName'));
+    } finally {
+      wp(a, 'WP_Application_Passwords::delete_application_password(' + a.legacyUser + ',' + JSON.stringify(created.uuid) + ');');
+    }
+  });
   for (const [name, target] of [['wp-login', a.base + '/wp-login.php'], ['wp-admin', a.base + '/wp-admin/'],
     ['My Account', a.wooAccount], ['generic frontend', a.frontend]]) {
     if (!target) continue;

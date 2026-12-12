@@ -381,6 +381,71 @@ final class Store {
 		);
 	}
 
+	/**
+	 * Delete a user's link row, active or retained-unlinked, so the account and the identity can
+	 * be linked again. Runs under the same lock and transaction as link creation. The audit row
+	 * commits with the deletion; if it cannot be written the row stays.
+	 */
+	public function remove_link( int $user, string $actor ): bool {
+		if ( $user < 1 || ! in_array( $actor, array( 'administrator', 'host', 'password_reset', 'user_deleted' ), true ) ) {
+			throw new Failure( 'invalid_link_removal' );
+		}
+		return (bool) $this->lock(
+			'links',
+			fn() => $this->transaction(
+				function () use ( $user, $actor ) {
+					$link = $this->link_for_user( $user );
+					if ( '' !== $this->db->last_error ) {
+						throw new Failure( 'storage_unavailable' );
+					}
+					if ( ! $link ) {
+						return false;
+					}
+					if ( 1 !== $this->db->delete( $this->table( 'links' ), array( 'id' => (int) $link['id'] ) ) ) {
+						throw new Failure( 'storage_unavailable' );
+					}
+					$this->audit( 'account_link_removed_' . $actor, $user );
+					return true;
+				}
+			)
+		);
+	}
+
+	/** Rows whose durable AccessLobby person ID matches exactly. */
+	public function links_for_identity( string $identity ): array {
+		$rows = $this->db->get_results( $this->db->prepare( 'SELECT * FROM %i WHERE identity=%s', $this->table( 'links' ), $identity ), ARRAY_A );
+		if ( '' !== $this->db->last_error ) {
+			throw new Failure( 'storage_unavailable' );
+		}
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/** Non-secret link rows for administrators, oldest first. */
+	public function links( int $limit, int $offset ): array {
+		$rows = $this->db->get_results(
+			$this->db->prepare(
+				'SELECT id, user_id, identity, link_state, provenance, created_at, updated_at FROM %i ORDER BY id LIMIT %d OFFSET %d',
+				$this->table( 'links' ),
+				max( 1, min( 500, $limit ) ),
+				max( 0, $offset )
+			),
+			ARRAY_A
+		);
+		if ( '' !== $this->db->last_error ) {
+			throw new Failure( 'storage_unavailable' );
+		}
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	public function link_count(): int {
+		return (int) $this->db->get_var( $this->db->prepare( 'SELECT COUNT(*) FROM %i', $this->table( 'links' ) ) );
+	}
+
+	/** Forget connector session associations for an account that no longer exists. */
+	public function remove_user_sessions( int $user ): void {
+		$this->db->delete( $this->table( 'sessions' ), array( 'user_id' => $user ) );
+	}
+
 	public function sessions( string $sid_key ): array {
 		$table = $this->table( 'sessions' );
 		return $this->db->get_results( $this->db->prepare( "SELECT * FROM $table WHERE sid_key=%s", $sid_key ), ARRAY_A );

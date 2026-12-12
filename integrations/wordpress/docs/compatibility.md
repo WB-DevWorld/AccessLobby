@@ -1,6 +1,8 @@
-# Consolidated alpha.7 qualification
+# Qualification record — source 0.1.0-alpha.10
 
-Alpha.7 adds rollback for blank usernames introduced by late WordPress hooks. The earlier alpha.6 passes do not include this newly discovered case; only the release record's exact new revision and CI qualify the fix. Alpha.8 keeps that behavior and treats Wordfence Login Security's own-account capabilities as non-elevating so a real subscriber or customer role can be saved and used for JIT.
+Alpha.10 is prepared in source only. It changes enforced-mode API authentication, account-link removal and notices, the JIT role check, logout marker lifetime and schema-failure handling. None of the runtime passes below covers those changes. Only this revision's own WordPress workflow run qualifies them, and only within that fixture. Installing it on a site is a separate owner action with its own evidence.
+
+Earlier increments, for history: alpha.7 rolls back blank usernames introduced by late WordPress hooks. Alpha.8 treats Wordfence Login Security's own-account capabilities as non-elevating so a real subscriber or customer role can be saved and used for JIT. Alpha.9 ignores trailing-slash-only site address changes when recognizing a session. The 2026-12-02 receipt-retirement correction ships in alpha.10.
 
 This package is a reviewed first-party pilot candidate. Its exact consolidated source, ZIP and results are recorded in the [consolidation acceptance record](https://github.com/WB-DevWorld/AccessLobby/tree/feat/wordpress-consolidation/docs/qa/wordpress-consolidation-2026-11-24). The earlier alpha.3/alpha.4/alpha.5 records below are historical evidence for the retained connector; they do not substitute for the combined branch's own checks.
 

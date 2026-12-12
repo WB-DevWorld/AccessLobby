@@ -1,6 +1,6 @@
 # External publisher boundary
 
-Alpha.6 is the consolidated first-party release candidate. WordPress consumes the reviewed first-party AccessLobby contract; external publishers cannot activate or receive its universal identity data.
+The connector (consolidated at alpha.6 and maintained since) is first-party only. WordPress consumes the reviewed first-party AccessLobby contract; external publishers cannot activate or receive its universal identity data.
 
 The closed consent/app-identity preview is preserved at PR61 commit3131df44bb7f6bb006a2dac6bcbac29591f288e9, described by ADR011/012. It is intentionally excluded from this release's runtime and migration list. No external profile/consent tables are created on a fresh database, no consent UI/CLI is exposed, and `/v1/preview` remains404 even if an obsolete preview environment flag is present. Existing preview data is not deleted when applying the first-party additive migrations.
 

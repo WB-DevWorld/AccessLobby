@@ -70,7 +70,31 @@ final class Config {
 				throw new Failure( 'invalid_login_pages' );
 			}
 		}
-		self::safe_role( $c['default_role'] );
+		// The JIT role is not checked here. Every SSO start, callback and shared logout runs
+		// this method, so another plugin adding a capability to subscriber/customer would
+		// otherwise stop all sign-in, not only new-account creation. Store::resolve() checks
+		// the role on the JIT path and validate_settings() checks it when an administrator saves.
+	}
+
+	/** Administrator-saved settings: the endpoint checks plus the JIT role when JIT is on. */
+	public static function validate_settings( array $c ): void {
+		self::validate( $c );
+		if ( ! empty( $c['jit'] ) ) {
+			self::safe_role( (string) $c['default_role'] );
+		}
+	}
+
+	/** Whether JIT is on and its role currently fails the safety check. Never throws. */
+	public static function jit_role_unsafe( array $c ): bool {
+		if ( empty( $c['jit'] ) ) {
+			return false;
+		}
+		try {
+			self::safe_role( (string) $c['default_role'] );
+			return false;
+		} catch ( Failure $error ) {
+			return true;
+		}
 	}
 
 	public static function elevating_capability( string $capability ): bool {
