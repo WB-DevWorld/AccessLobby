@@ -66,7 +66,7 @@ class StorageHandler(BaseHTTPRequestHandler):
             return self.reply(403)
         if self.headers.get('x-amz-acl') != 'private' or self.headers.get('if-none-match') != '*':
             return self.reply(400)
-        key = self.path.split('/devbackups/', 1)[-1]
+        key = self.path.split('/fixture-backups/', 1)[-1]
         if key in self.server.objects:
             return self.reply(412)
         self.server.objects[key] = body
@@ -86,7 +86,7 @@ class StorageHandler(BaseHTTPRequestHandler):
         if not self.authorize(b''):
             return self.reply(403)
         target = urlsplit(self.path)
-        key = target.path.split('/devbackups/', 1)[-1]
+        key = target.path.split('/fixture-backups/', 1)[-1]
         query = parse_qs(target.query, keep_blank_values=True)
         if 'list-type' in query:
             prefix = query['prefix'][0]
@@ -117,7 +117,7 @@ class StorageHandler(BaseHTTPRequestHandler):
     def do_DELETE(self):
         if not self.authorize(b'') or self.server.refuse_delete:
             return self.reply(403)
-        key = self.path.split('/devbackups/', 1)[-1]
+        key = self.path.split('/fixture-backups/', 1)[-1]
         self.server.deleted.append(key)
         self.server.objects.pop(key, None)
         self.reply(204)
@@ -155,7 +155,7 @@ class OperationsTests(unittest.TestCase):
         self.state.mkdir(mode=0o700)
         self.credentials = self.case / 'credentials.json'
         self.write(self.credentials, {'access_key': 'fixture-access', 'secret_key': 'fixture-secret'})
-        self.storage = {'endpoint': f'https://backup.test:{self.server.server_port}', 'region': 'rbx', 'bucket': 'devbackups',
+        self.storage = {'endpoint': f'https://backup.test:{self.server.server_port}', 'region': 'rbx', 'bucket': 'fixture-backups',
                         'prefix': 'qualification', 'credentials_file': str(self.credentials), 'retention_days': 30, 'minimum_copies': 2,
                         'ca_file': str(self.cert)}
         self.config = {'contract': CONTRACT, 'environment': 'isolated-test', 'source': 'a' * 40, 'state_dir': str(self.state), 'work_dir': str(self.work),

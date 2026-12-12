@@ -3,25 +3,29 @@ import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { notesFixture } from './notes-fixture.mjs';
 
-for (const [expectedStage, options] of [
-  ['discovery', { callbackFailure: 'discovery' }],
-  ['token_exchange', { callbackFailure: 'token_exchange' }],
-  ['id_token_validation', { idSeconds: -10 }],
-  ['access_token_validation', { accessSid: 'different' }],
-  ['identity_resolution', { callbackFailure: 'identity_resolution' }],
-  ['receipt_validation', { receiptVariant: 'malformed' }],
+// Outages stay 502; tokens that fail local validation are a 400, not an outage.
+for (const [expectedStage, options, expectedStatus, expectedOutcome, expectedReason] of [
+  ['discovery', { callbackFailure: 'discovery', discoveryCacheSeconds: 0 }, 502, 'unavailable', 'upstream_unavailable'],
+  ['token_exchange', { callbackFailure: 'token_exchange' }, 502, 'unavailable', 'upstream_unavailable'],
+  ['id_token_validation', { idSeconds: -10 }, 400, 'invalid_callback', 'id_token_rejected'],
+  ['access_token_validation', { accessSid: 'different' }, 400, 'invalid_callback', 'access_token_rejected'],
+  ['identity_resolution', { callbackFailure: 'identity_resolution' }, 502, 'unavailable', 'upstream_unavailable'],
+  ['receipt_validation', { receiptVariant: 'malformed' }, 502, 'unavailable', 'upstream_invalid_response'],
 ]) {
   test(`real callback failure reports only its bounded ${expectedStage} stage and correlation`, async () => {
     const f = await notesFixture(options);
     try {
       const response = await f.callback('alice');
-      assert.equal(response.status, 502);
+      assert.equal(response.status, expectedStatus);
       assert.equal(response.headers.get('set-cookie'), null);
       assert.equal(response.headers.get('location'), null);
       for (let attempt = 0; attempt < 20 && !f.failureRecords.length; attempt++) await delay(10);
       assert.equal(f.failureRecords.length, 1);
       const [record] = f.failureRecords;
-      assert.deepEqual(Object.keys(record).sort(), ['callbackStage', 'event', 'kind', 'requestId']);
+      assert.deepEqual(Object.keys(record).sort(), ['callbackStage', 'event', 'kind', 'outcome', 'reason', 'requestId', 'status']);
+      assert.equal(record.status, expectedStatus);
+      assert.equal(record.outcome, expectedOutcome);
+      assert.equal(record.reason, expectedReason);
       assert.equal(record.event, 'consumer.failure');
       assert.equal(record.callbackStage, expectedStage);
       assert.equal(record.requestId, response.headers.get('x-request-id'));

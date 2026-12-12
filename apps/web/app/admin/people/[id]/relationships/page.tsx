@@ -37,7 +37,7 @@ export default async function AdminPersonRelationships({ params, searchParams }:
   params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const context = await getAdminContext();
-  if (context.state !== 'ready') return <AdminAccessState context={context} />;
+  if (context.state !== 'ready') return <AdminAccessState returnTo={`/admin/people/${(await params).id}/relationships`} context={context} />;
   const { id } = await params;
   if (!adminUuid(id)) notFound();
   const personId = id.toLowerCase();
@@ -46,7 +46,7 @@ export default async function AdminPersonRelationships({ params, searchParams }:
     <InvalidAdminQuery /><Link className="text-link" href={`/admin/people/${personId}/relationships`}>First page</Link>
   </AdminFrame>;
   const records = await loadPersonRelationships(personId, query.section, query.after, identityApi);
-  if (records.state === 'signed-out' || records.state === 'forbidden') return <AdminAccessState context={{ state: records.state }} />;
+  if (records.state === 'signed-out' || records.state === 'forbidden') return <AdminAccessState returnTo={`/admin/people/${(await params).id}/relationships`} context={{ state: records.state }} />;
   if (records.state === 'not-found') notFound();
   return <AdminFrame active="people" title="Person relationships" description="Inspect stored memberships and applications.">
     <div className="context-actions"><Link className="text-link" href={`/admin/people/${personId}`}>Back to person</Link>

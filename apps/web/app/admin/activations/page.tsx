@@ -8,7 +8,7 @@ import { AdminAccessState, AdminDate, AdminFrame, AdminTable, InvalidAdminQuery,
 export const dynamic='force-dynamic';
 export const metadata={...adminMetadata,title:'Activation jobs · Operator console'};
 export default async function ActivationJobs({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
-  const context=await getAdminContext();if(context.state!=='ready')return <AdminAccessState context={context}/>;
+  const context=await getAdminContext();if(context.state!=='ready')return <AdminAccessState returnTo={'/admin/activations'} context={context}/>;
   const source=await searchParams;
   const query=parseActivationQueueQuery(Object.fromEntries(Object.entries(source).filter(([,value])=>value!==undefined)));
   const data=query?await getAdminData(activationQueueApiPath(query),value=>parseActivationJobs(value,query)):null;

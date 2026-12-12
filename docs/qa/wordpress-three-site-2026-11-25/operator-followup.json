@@ -13,8 +13,8 @@
   "jitEnabled": false,
   "enforcedModeEnabled": false,
   "flairoc": {
-    "customerId": 122,
-    "administratorSignedOutId": 77,
+    "customerId": "[redacted]",
+    "administratorSignedOutId": "[redacted]",
     "administratorSiteLogout": {
       "auditId": 4,
       "at": 1795634208
@@ -27,8 +27,8 @@
       "at": 1795634332
     },
     "role": "customer",
-    "userCount": 49,
-    "orderId": 4043,
+    "userCount": "[redacted]",
+    "orderId": "[redacted]",
     "orderStatus": "on-hold",
     "guestCheckout": false,
     "comingSoon": true
@@ -36,7 +36,7 @@
   "quietEntry": {
     "from": "training.flairoc.com",
     "to": "training.cetechbpa.com",
-    "localCustomerId": 45,
+    "localCustomerId": "[redacted]",
     "authStartedAudit": 105,
     "sessionStartedAudit": 106,
     "callbackAudit": 107,
@@ -70,16 +70,16 @@
       "checkedAt": 1795634870,
       "secondsRemaining": 205,
       "freshOrdersRequestAuthenticated": true,
-      "orderId": 50402,
+      "orderId": "[redacted]",
       "passwordFormObserved": false,
       "sessionReconciledEndedObserved": false
     }
   },
   "trainingPreservation": {
-    "customerId": 45,
+    "customerId": "[redacted]",
     "role": "customer",
-    "userCount": 39,
-    "orderId": 50402,
+    "userCount": "[redacted]",
+    "orderId": "[redacted]",
     "orderStatus": "on-hold",
     "guestCheckout": true,
     "jitEnabled": false
@@ -87,8 +87,8 @@
   "stagingScope": "Existing accepted link and flows preserved; last recorded audit23. No new simultaneous three-site logout or fresh staging-control proof claimed.",
   "email": {
     "provider": "Existing Forward Email account",
-    "senderAlias": "official@cetechbpa.com",
-    "otherSavedMailbox": "jane@cetechbpa.com",
+    "senderAlias": "[redacted]",
+    "otherSavedMailbox": "[redacted]",
     "mxAtOperatorCheck": [
       "mx1.forwardemail.net",
       "mx2.forwardemail.net"
@@ -107,7 +107,7 @@
     "genuineVerificationCompleted": false,
     "emailVerifiedManuallySet": false,
     "freshVerifiedJoinStarted": false,
-    "ownerSelectedAccessRoute": "Sign in to Forward Email in Cursor existing Edge qualification profile",
+    "ownerSelectedAccessRoute": "Sign in to Forward Email in Cursor existing qualification browser profile",
     "signedInSessionConfirmed": false,
     "existingCredentialsRotated": false
   },

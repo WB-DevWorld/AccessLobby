@@ -5,6 +5,7 @@ import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { applicationGrantsContract, applicationGrantsHref, grantExpiry, handleApplicationGrantAction, parseApplicationGrants,
   applicationGrantsCsvFilename, applicationGrantsCsvHeader, applicationGrantsExportHref, handleApplicationGrantsExport, validApplicationGrantsCsv } from '../lib/application-grants';
 import { applicationLifecycleContract } from '../lib/application-lifecycle';
+const notSaved = (base: string, page: string) => `${base}/?${new URLSearchParams({ notice: 'action_not_saved', returnTo: page })}`;
 
 const origin = 'https://accesslobby.example.test';
 const applicationId = '18b72d01-8ac8-4afe-b75b-779c2ec09745';
@@ -83,7 +84,7 @@ test('native grant/revoke actions deny CSRF and signed-out or unavailable sessio
   assert.equal((await handleApplicationGrantAction(new Request(`${origin}/apps/action`), origin, dependencies)).status, 405);
   assert.equal(reads, 0);
   const signedOut = await handleApplicationGrantAction(request(), origin, { ...dependencies, hasSession: async () => false });
-  assert.equal(signedOut.status, 303); assert.equal(signedOut.headers.get('location'), `${origin}/auth/login`);
+  assert.equal(signedOut.status, 303); assert.equal(signedOut.headers.get('location'), notSaved(origin, `/apps/manage/${applicationId}`));
   assert.match(signedOut.headers.get('cache-control')!, /private, no-store/);
   const unavailable = await handleApplicationGrantAction(request(), origin, { ...dependencies, hasSession: async () => { throw new Error('private-store-details'); } });
   assert.equal(unavailable.status, 503); assert.equal(writes, 0);
@@ -135,7 +136,7 @@ test('expired authority, mismatched replies and uncertain writes cannot claim gr
   const denied = await handleApplicationGrantAction(request(), origin, { hasSession: async () => true, api: async () => new Response(null, { status: 403 }) });
   assert.equal(denied.status, 403);
   const expired = await handleApplicationGrantAction(request(), origin, { hasSession: async () => true, api: async () => new Response(null, { status: 401 }) });
-  assert.equal(expired.headers.get('location'), `${origin}/auth/login`);
+  assert.equal(expired.headers.get('location'), notSaved(origin, `/apps/manage/${applicationId}`));
   const outage = await handleApplicationGrantAction(request(), origin, { hasSession: async () => true, api: async () => { throw new Error('private transport'); } });
   assert.equal(outage.headers.get('location'), `${origin}/apps/manage/${applicationId}/grants?notice=identity_unavailable`);
   const unknownRevoke = await handleApplicationGrantAction(request(new URLSearchParams({ intent: 'revoke', applicationId, personId })), origin,
@@ -239,7 +240,8 @@ test('grant CSV adapter refuses inconsistent identity byte declarations while ab
     assert.equal(result.status, 502);
     assert.equal(result.headers.get('content-disposition'), null);
     assert.match(result.headers.get('cache-control')!, /private.*no-store/);
-    assert.deepEqual(await result.json(), { error: 'grant_export_unavailable' });
+    assert.equal(result.headers.get('x-accesslobby-export-error'), 'grant_export_unavailable');
+    assert.match(await result.text(), /<h1>The download could not be created<\/h1>/);
   }
   for (const length of [null, String(bytes.byteLength), '0' + bytes.byteLength]) {
     const result = await handleApplicationGrantsExport(exportRequest(), applicationId, {

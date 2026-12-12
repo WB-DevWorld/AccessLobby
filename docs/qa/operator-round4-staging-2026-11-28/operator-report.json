@@ -65,7 +65,7 @@
     "txt": {
       "type": "TXT",
       "name": "_accesslobby-verify.al-qual-consumer.realjanelove.com",
-      "value": "accesslobby-verify=5j9xrJjc2xV_FzY6lmXejLW74DRXo2Zv-UkFRisdlnE",
+      "value": "accesslobby-verify=[redacted]",
       "purpose": "public hostname ownership challenge; not an authentication credential",
       "ttlSelection": "Auto",
       "ttlScope": "provider default selection, not an AccessLobby product rule"
@@ -73,7 +73,7 @@
     "a": {
       "type": "A",
       "name": "al-qual-consumer.realjanelove.com",
-      "desiredAddress": "49.12.212.170",
+      "desiredAddress": "[redacted]",
       "desiredProxyMode": "DNS only",
       "ownerReportedBeforeManualAction": "host record missing",
       "publicationConfirmed": false

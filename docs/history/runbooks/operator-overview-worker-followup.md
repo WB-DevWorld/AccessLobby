@@ -1,10 +1,12 @@
+> **Historical — superseded, kept for evidence.** Do not follow it as a current instruction; use the [runbook index](../../runbooks/README.md) and the [implementation status](../../handoff/IMPLEMENTATION_STATUS.md).
+
 # ACCESSLOBBY DEV — deploy the optional-cache fix and finish visible operator acceptance
 
 **Fresh-session follow-up:** 5f6008d confirms the real signed-in owner but records the overview and all directory tables hidden behind the route loading screen, with zero failed assets. Preserve that evidence. Before changing the existing tab, record safe visibility/focus, hidden-ancestor and pending reveal-queue booleans/counts; bring its actual window/tab to the foreground and re-observe without manually revealing nodes or executing React completion functions. Do not repeat accepted deployment or grants. A separately qualified server-rendering correction and fresh visible acceptance are still needed if the boundary remains stuck.
 
 **Rollout completed:** ba39cd8 records this exact release and activated worker running. Continue at the fresh-session visible checks below; do not repeat accepted deployment, migrations or grants. Keep the worker in place. The signed-out “Sign in to continue” page is not signed-in acceptance.
 
-**Qualified release:** source `c4206d9a0aaaf3455d45554bc792a23fd57f87f4`, exact immutable API/web pins and compatible rollback pair in [the release manifest](../releases/operator-worker-staging-2026-11-27.json). PR81 passed all five head checks; main CI46028104519 and publisher46028704657 passed. The publisher's actual checkout and all four image tags match this source. Promote only API/web. This documentation handoff does not establish host promotion or visible staging overview acceptance.
+**Qualified release:** source `c4206d9a0aaaf3455d45554bc792a23fd57f87f4`, exact immutable API/web pins and compatible rollback pair in [the release manifest](../../releases/operator-worker-staging-2026-11-27.json). PR81 passed all five head checks; main CI46028104519 and publisher46028704657 passed. The publisher's actual checkout and all four image tags match this source. Promote only API/web. This documentation handoff does not establish host promotion or visible staging overview acceptance.
 
 Continue implementation and protected staging qualification, rather than another plan. Preserve existing checkouts and the qualification branch. The owner has already authorized this continuation.
 
@@ -18,7 +20,7 @@ The currently accepted application runtime is29292fbe80a99804eaf069144f9103b9359
 
 Privately inspect the actual AccessLobby Dokploy project, effective and encrypted durable pins and the existing rollback references. Reuse the accepted001–006/009–015 schema and restore rehearsal: this fix adds no migration, so do not rerun broad configuration or restore live databases. Pull/read back the exact new API/web digests. Update only API_IMAGE, WEB_IMAGE and GIT_SHA through the supported effective and durable configuration mechanism, preserving all other settings and routing. Recreate only API and web with the full actual Compose file list and --no-deps; read back both image IDs/source/health. Retain the29292fbe API/web digests as the compatible rollback pair.
 
-Preserve IAM/gateway/consumer/database images and volumes, current session secret, issuer, clients, audiences, SMTP587/auth/STARTTLS and certificate verification, verification policy, duplicate-email prohibition and300second token lifetime. No WordPress settings, customer records, mappings, JIT or enforced-mode changes. Training was42users/3mappings45/47/49 with independent unlinked local50; preserve real later customer activity rather than force a historical total. Order50402 remains on-hold for45 and guest checkout stays on. Preserve staging and FLAIROC.
+Preserve IAM/gateway/consumer/database images and volumes, current session secret, issuer, clients, audiences, SMTP587/auth/STARTTLS and certificate verification, verification policy, duplicate-email prohibition and300second token lifetime. No WordPress settings, customer records, mappings, JIT or enforced-mode changes. Training was N+3 users/3mappings T1/T2/T4 with independent unlinked local T5; preserve real later customer activity rather than force a historical total. Order TO1 remains on-hold for T1 and guest checkout stays on. Preserve staging and FLAIROC.
 
 ## Existing installed worker and fresh-session test
 

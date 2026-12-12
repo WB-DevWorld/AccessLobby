@@ -2037,7 +2037,7 @@
     },
     "RECEIVING_INBOX": {
       "result": "NOT RUN",
-      "scope": "Existing approved jane inbox/account retained; Cursor confirms current private receiving/fixture session without new mailbox."
+      "scope": "Existing approved qualification mailbox/account retained; Cursor confirms current private receiving/fixture session without new mailbox."
     },
     "RECOVERY_KEY": {
       "result": "NOT RUN",

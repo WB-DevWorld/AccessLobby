@@ -6,7 +6,7 @@ Relates to #59. Operational guidance for reviewed first-party test sites. Connec
 
 Published cfd71f0 qualifies the bounded CETECH two-site quiet-SSO/signed-removal cases. Latest follow-up d3650bb confirms the old control expired before the reverse logout; its later unauthenticated Orders request is inconclusive for valid live isolation. Training Join correctly refuses verified_email_required with no local creation; JIT is restored off. [Verification/control diagnosis](wordpress-verified-join-qualification.md).
 
-FLAIROC's latest observed page is coming-soon with an unidentified WordPress toolbar, not a customer form or an observed challenge. Use site-only logout for that local context, reach wp-login.php, and confirm synthetic customer122 before linking. Request manual verification only when a challenge is actually visible. Preserve coming-soon policy and the account exemption; the toolbar alone does not prove Administrator privileges. The older Ray a6024847dd2b3175 is historical, not the current page classification.
+FLAIROC's latest observed page is coming-soon with an unidentified WordPress toolbar, not a customer form or an observed challenge. Use site-only logout for that local context, reach wp-login.php, and confirm synthetic customer F1 before linking. Request manual verification only when a challenge is actually visible. Preserve coming-soon policy and the account exemption; the toolbar alone does not prove Administrator privileges. The older Ray a6024847dd2b3175 is historical, not the current page classification.
 
 ## Identify the actual challenge
 
@@ -74,7 +74,7 @@ At 19:21 UTC the same executor's credential-free GETs to all three wp-login.php 
 
 Keep accepted cfd71f0 signed target-removal cases. The one later control request has already been made and follows an expiry that predates the event. Do not repeat requests to that expired session or extend lifetimes. Any later bounded reverse-isolation test needs a fresh independent same-person control, prepared last and confirmed valid through the planned event/request window.
 
-For FLAIROC, first establish the correct local session context. After genuine customer122 authentication, Connect AccessLobby starts a fresh bounded dual-proof flow. Do not connect an unidentified toolbar account. Keep actual cold/warm profile conditions, issuer events and endpoint observations separate. A challenge elsewhere or earlier is not evidence that the current homepage is challenged.
+For FLAIROC, first establish the correct local session context. After genuine customer F1 authentication, Connect AccessLobby starts a fresh bounded dual-proof flow. Do not connect an unidentified toolbar account. Keep actual cold/warm profile conditions, issuer events and endpoint observations separate. A challenge elsewhere or earlier is not evidence that the current homepage is challenged.
 
 For training Join, preserve the verified-email guard and use the [private read-only email metadata procedure](wordpress-verified-join-qualification.md). Diagnose SMTP/action/account flags, then use the approved real verification channel and fresh tokens. Configuration presence does not prove delivery. Keep JIT off outside the controlled case, restore it afterward, and preserve local roles/commerce/guest policy.
 

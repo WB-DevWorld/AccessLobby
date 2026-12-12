@@ -253,3 +253,6 @@ p { text-wrap: pretty; }
 
 .install-offer button { min-width: 44px; }
 .noscript-notice { padding: 1rem; background: var(--surface); color: var(--text); border-bottom: 1px solid var(--border); }
+.recorded-session-confirm { display: flex; align-items: center; gap: .6rem; }
+.recorded-session-confirm input[type="checkbox"] { width: 1.1rem; min-height: 1.1rem; padding: 0; flex-shrink: 0; }
+.public-alert .availability-action { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }

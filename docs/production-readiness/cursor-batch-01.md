@@ -22,7 +22,7 @@ If all actual prerequisites pass, use the materializer and renderer from the sam
 
 ## Lane B — genuine delivered password recovery
 
-Existing Forward Email delivery and genuine WordPress registration/verification are accepted; do not repeat those passes. Inspect current realm reset capability privately without printing SMTP credentials. Use the existing verified synthetic IAM qualification account `al-qual-jane` with the already approved `jane@cetechbpa.com` receiving inbox if its protected fixture custody is confirmed. This test changes only that synthetic IAM credential: preserve its lasting person, WordPress subscriber49 mapping and all local account data. Update only its protected fixture credential reference after successful recovery. Do not delete or recreate accepted fixtures. Do not reset the real operator, shared WordPress identity or any WordPress local password. A new mailbox/address is not needed. Do not create aliases, generate mailbox passwords or rotate existing credentials.
+Existing Forward Email delivery and genuine WordPress registration/verification are accepted; do not repeat those passes. Inspect current realm reset capability privately without printing SMTP credentials. Use the existing verified synthetic IAM qualification account `al-qual-jane` with the already approved qualification receiving mailbox if its protected fixture custody is confirmed. This test changes only that synthetic IAM credential: preserve its lasting person, WordPress subscriber T4 mapping and all local account data. Update only its protected fixture credential reference after successful recovery. Do not delete or recreate accepted fixtures. Do not reset the real operator, shared WordPress identity or any WordPress local password. A new mailbox/address is not needed. Do not create aliases, generate mailbox passwords or rotate existing credentials.
 
 Prepare a recoverable fixture baseline. Through the genuine supported password-reset flow, request the delivered message, complete it privately, prove the old credential no longer signs in and the new credential does, then check re-entry/durable person continuity. Test single-use/expired behavior on controlled links without publishing them or weakening token/action lifetimes. Record actual behavior; SMTP connection, delivered mail, reset completion and fresh authentication are separate facts. Keep fixture credentials in the established private route.
 
@@ -44,7 +44,7 @@ Prepare the exact current independent-review, worker and separate consumer input
 
 Use only `al-fixture-status-20261128` for the later person cycle; if it owns the fixture app, complete ownership tests first. Never suspend the real operator or shared WordPress person. Use fresh owned session groups and authenticate independent controls last, with actual remaining validity spanning each test.
 
-Preserve WordPress alpha.9, hybrid/JIT-off/enforced-off, all accepted45/47/49 mappings, later legitimate users, roles/orders/guest/coming-soon policy. Do not enforce SSO or reset counts to earlier observations.
+Preserve WordPress alpha.9, hybrid/JIT-off/enforced-off, all accepted T1/T2/T4 mappings, later legitimate users, roles/orders/guest/coming-soon policy. Do not enforce SSO or reset counts to earlier observations.
 
 ## Lane D — adjudicate only the reviewed historical secret findings
 

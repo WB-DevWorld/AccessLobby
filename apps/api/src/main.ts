@@ -4,10 +4,11 @@ import { NestFactory } from '@nestjs/core';
 import { createDatabasePool } from './database.js';
 import { lockRequestAuthentication, RequestAuthenticationError } from './request-authentication.js';
 import { RequestBudgets, loadRequestBudgetConfig, type PrivateBudgetClass, type RequestBudgetDecision } from './request-budget.js';
+import { attemptCapability, authenticateBearer, sendRejection } from './request-budget-gate.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { config } from './config.js';
 import { discovery, tokenVerifier, type AuthenticatedSubject, type VerifyToken } from './auth.js';
-import { PostgresIdentityStore, isCurrentPersonAuthentication, type IdentityStore } from './identity.js';
+import { PostgresIdentityStore, type IdentityStore } from './identity.js';
 import { logoutVerifier, SessionRevocations } from './logout.js';
 import { OrganizationError, OrganizationStore, validId } from './organizations.js';
 import { OrganizationWorkspaceStore } from './organization-workspace.js';
@@ -117,20 +118,18 @@ class ApiController {
   async endBrowserSession(@Req() req: any, @Res() res: any) {
     const requestId = randomUUID();
     res.setHeader('x-request-id', requestId); res.setHeader('cache-control', 'no-store');
-    const match = /^Bearer ([^\s]+)$/.exec(req.headers.authorization ?? '');
-    if (!match || Object.keys(req.body ?? {}).length) return res.status(401).json({ error: 'unauthorized', requestId });
-    if (!this.acceptBudget(res, requestBudgets.decideAnonymous('auth-resolution', req.socket?.remoteAddress), requestId)) return;
-    let actor;
-    try { actor = await this.verifyToken(match[1]!); }
-    catch (error) {
-      const unavailable = error instanceof ClientRegistryUnavailable;
-      return res.status(unavailable ? 503 : 401).json({ error: unavailable ? 'session_service_unavailable' : 'unauthorized', requestId });
-    }
-    if (!actor.sid) return res.status(401).json({ error: 'missing_session', requestId });
+    if (Object.keys(req.body ?? {}).length) return res.status(401).json({ error: 'unauthorized', requestId });
     try {
-      const person = await this.identities.resolve(actor);
-      if (person.status !== 'active') return res.status(403).json({ error: 'identity_suspended', requestId });
-      if (!isCurrentPersonAuthentication(person, actor)) return res.status(401).json({ error: 'session_ended', requestId });
+      // A failed bearer is charged to the socket; a verified one only to its
+      // person and client, so failures from a shared proxy socket cannot block
+      // another person's sign-out.
+      const authenticated = await authenticateBearer({ budgets: requestBudgets, verifyToken: this.verifyToken,
+        isUnavailable: error => error instanceof ClientRegistryUnavailable, resolve: actor => this.identities.resolve(actor),
+      }, { authorization: req.headers.authorization, serverRemoteAddress: req.socket?.remoteAddress, requireSession: true,
+        unavailableError: 'session_service_unavailable',
+        charge: subject => requestBudgets.decideVerified('auth-resolution', subject) });
+      if (!authenticated.ok) return sendRejection(res, authenticated.rejection, requestId);
+      const { actor, person } = authenticated;
       const event = 'self-end:' + createHash('sha256').update(JSON.stringify([actor.issuer, actor.client, actor.sid])).digest('hex');
       await revocations.revokeAuthenticated(actor, person.id, event);
       return res.status(200).json({ contract: 'accesslobby.browser-session.v0.1', ended: true, requestId });
@@ -148,14 +147,16 @@ class ApiController {
     if (!match || typeof client !== 'string' || Object.keys(req.body ?? {}).length) {
       return res.status(401).json({ error: 'invalid_peer_session', requestId });
     }
-    if (!this.acceptBudget(res, requestBudgets.decideAnonymous('capability', req.socket?.remoteAddress), requestId)) return;
-    try {
-      const result = end ? await peerSessions.end(match[1]!, client) : await peerSessions.status(match[1]!, client);
-      return res.status(200).json({ ...result, requestId });
-    } catch (error) {
-      const known = error instanceof PeerSessionError;
-      return res.status(known ? error.status : 503).json({ error: known ? error.code : 'session_service_unavailable', requestId });
-    }
+    // An invalid receipt is charged to the socket; a matching receipt only to its
+    // durable person and verified client, before any further policy work.
+    const outcome = await attemptCapability(requestBudgets, req.socket?.remoteAddress,
+      async (admit): Promise<object> => end ? peerSessions.end(match[1]!, client, admit) : peerSessions.status(match[1]!, client, admit),
+      error => error instanceof PeerSessionError && error.status === 401);
+    if (outcome.ok) return res.status(200).json({ ...outcome.value, requestId });
+    if ('rejection' in outcome) return sendRejection(res, outcome.rejection, requestId);
+    const known = outcome.error instanceof PeerSessionError;
+    return res.status(known ? (outcome.error as PeerSessionError).status : 503)
+      .json({ error: known ? (outcome.error as PeerSessionError).code : 'session_service_unavailable', requestId });
   }
 
   private async withPerson(req: any, res: any,
@@ -165,27 +166,19 @@ class ApiController {
       ? req.headers['x-request-id'] : randomUUID();
     res.setHeader('x-request-id', requestId);
     res.setHeader('cache-control', 'no-store');
-    const match = /^Bearer ([^\s]+)$/.exec(req.headers.authorization ?? '');
-    if (!match) return res.status(401).json({ error: 'unauthorized', requestId });
-    if (!this.acceptBudget(res, requestBudgets.decideAnonymous('auth-resolution', req.socket?.remoteAddress), requestId)) return;
-    let actor;
-    try { actor = await this.verifyToken(match[1]!); }
-    catch (error) {
-      if (error instanceof ClientRegistryUnavailable) return res.status(503).json({ error: 'identity_unavailable', requestId });
-      console.warn(JSON.stringify({ event: 'identity.rejected', requestId, kind: error instanceof Error ? error.name : 'Error' }));
-      return res.status(401).json({ error: 'unauthorized', requestId });
-    }
-    if (firstParty && actor.client !== 'accesslobby-web') return res.status(403).json({ error: 'first_party_only', requestId });
     try {
-      if (actor.client === 'accesslobby-web' && !actor.sid) return res.status(401).json({ error: 'missing_session', requestId });
-      if (actor.sid && await revocations.isRevoked(actor.issuer, actor.sid)) {
-        return res.status(401).json({ error: 'session_ended', requestId });
-      }
-      const person = await this.identities.resolve(actor);
-      if (person.status !== 'active') return res.status(403).json({ error: 'identity_suspended', requestId });
-      if (!isCurrentPersonAuthentication(person, actor)) return res.status(401).json({ error: 'session_ended', requestId });
-      if (!this.acceptBudget(res, requestBudgets.decidePrivate(budgetClass ?? (req.method === 'GET' ? 'private-read' : 'invitation-write'),
-        { personId: person.id, clientId: actor.client }), requestId)) return;
+      // Only a failed bearer, wrong client, ended session or suspended person is
+      // charged to the socket-keyed auth-resolution class. A verified current
+      // person is charged only to the private class below, never to a shared
+      // proxy/BFF socket that unauthenticated callers can exhaust.
+      const authenticated = await authenticateBearer({ budgets: requestBudgets, verifyToken: this.verifyToken,
+        isUnavailable: error => error instanceof ClientRegistryUnavailable,
+        isRevoked: (issuer, sid) => revocations.isRevoked(issuer, sid), resolve: actor => this.identities.resolve(actor),
+        onRejected: error => console.warn(JSON.stringify({ event: 'identity.rejected', requestId, kind: error instanceof Error ? error.name : 'Error' })),
+      }, { authorization: req.headers.authorization, serverRemoteAddress: req.socket?.remoteAddress, firstParty,
+        charge: subject => requestBudgets.decidePrivate(budgetClass ?? (req.method === 'GET' ? 'private-read' : 'invitation-write'), subject) });
+      if (!authenticated.ok) return sendRejection(res, authenticated.rejection, requestId);
+      const { actor, person } = authenticated;
       const result = await work(person.id, requestId, actor);
       // Domain mutations check authority inside their own transactions. This
       // final bounded read also covers responses with later metadata enrichment.

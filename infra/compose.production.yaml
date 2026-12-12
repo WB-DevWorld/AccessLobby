@@ -28,7 +28,11 @@ services:
   iam:
     image: ${IAM_IMAGE:?pin qualified image digest}
     restart: unless-stopped
-    command: ["start", "--import-realm"]
+    # Official Keycloak image built by infra/keycloak/Dockerfile with
+    # `kc.sh build` (PostgreSQL, health, metrics), so it starts --optimized.
+    # Do NOT start an older, non-optimized image with this command: see the
+    # rollback section of docs/runbooks/iam-official-image-staging-plan.md.
+    command: ["start", "--optimized", "--import-realm"]
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://iam-db:5432/keycloak
@@ -41,6 +45,12 @@ services:
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
       KC_METRICS_ENABLED: "true"
+    # Host: 4 vCPU / ~15 GiB shared with both databases, API, web, gateway,
+    # consumers and Dokploy. kc.sh sizes the heap at 70% of this limit
+    # (about 1.4 GiB) and leaves about 600 MiB for metaspace, threads and
+    # buffers. Raise the limit, not the heap percentage, if IAM needs more.
+    mem_limit: 2g
+    memswap_limit: 2g
     volumes: ["./keycloak/generated:/opt/keycloak/data/import:ro"]
     ports: ["127.0.0.1:8080:8080"]
     depends_on:

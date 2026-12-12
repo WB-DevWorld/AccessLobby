@@ -1,3 +1,4 @@
+import { actionNotSavedRedirect } from './auth-return';
 import { applicationLifecycleContract, applicationLifecycleNotices, lifecycleHash, lifecycleUuid } from './application-lifecycle';
 
 type Dependencies = { hasSession: () => Promise<boolean>; api: (path: string, init: { method: string; body?: object }) => Promise<Response> };
@@ -29,9 +30,14 @@ async function form(request: Request): Promise<URLSearchParams | null> {
 export async function handleApplicationAction(request: Request, expectedOrigin: string, dependencies: Dependencies) {
   if (request.method !== 'POST') return error('Method not allowed', 405);
   if (request.headers.get('origin') !== expectedOrigin) return error('Origin rejected', 403);
-  try { if (!await dependencies.hasSession()) return redirect('/auth/login', expectedOrigin); }
+  let signedIn: boolean;
+  try { signedIn = await dependencies.hasSession(); }
   catch { return error('Account access unavailable', 503); }
   const data = await form(request);
+  if (!signedIn) {
+    const appId = data?.getAll('applicationId');
+    return actionNotSavedRedirect(appId?.length === 1 && lifecycleUuid(appId[0]?.trim()) ? `/apps/manage/${appId[0]!.trim().toLowerCase()}` : '/apps/manage', expectedOrigin);
+  }
   if (!data || [...new Set(data.keys())].some(key => data.getAll(key).length !== 1)) return error('Invalid app action', 400);
   const value = (key: string) => data.get(key)?.trim() ?? '';
   const intent = value('intent'), appId = value('applicationId').toLowerCase(), personId = value('personId').toLowerCase();
@@ -61,7 +67,7 @@ export async function handleApplicationAction(request: Request, expectedOrigin: 
     intent === 'edit' ? 'edited' : intent === 'cancel' ? 'cancelled' : 'resubmitted';
   try {
     const response = await dependencies.api(path, { method, ...(body ? { body } : {}) });
-    if (response.status === 401) return redirect('/auth/login', expectedOrigin);
+    if (response.status === 401) return actionNotSavedRedirect(lifecycleUuid(appId) ? `/apps/manage/${appId}` : '/apps/manage', expectedOrigin);
     if (response.status === 403) return error('Current account access required', 403);
     const result: unknown = await response.json().catch(() => null);
     if (!record(result)) notice = 'identity_unavailable';

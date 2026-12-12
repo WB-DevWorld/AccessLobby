@@ -1,4 +1,5 @@
 import { adminUuid, type AdminAccess } from './admin-model';
+import { actionNotSavedRedirect } from './auth-return';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
 export const applicationLaunchContract = 'accesslobby.application-launch.v0.1' as const;
@@ -85,7 +86,7 @@ export async function handleApplicationLaunch(request: Request, expectedOrigin: 
   if (!adminUuid(appId)) return error('Application unavailable', 404);
   let access: Access;
   try { access = await dependencies.getAccess(); } catch { return error('Administration is unavailable', 503); }
-  if (access.state === 'signed-out') return redirect('/auth/login', expectedOrigin);
+  if (access.state === 'signed-out') return actionNotSavedRedirect(`/admin/applications/${appId}/launch`, expectedOrigin);
   if (needsOperatorVerification(access)) return operatorStepUpRedirect(`/admin/applications/${appId}/launch`);
   if (access.state === 'forbidden') return error('Operator access required', 403);
   if (access.state !== 'ready') return error('Administration is unavailable', 503);
@@ -100,7 +101,7 @@ export async function handleApplicationLaunch(request: Request, expectedOrigin: 
     const response = await dependencies.api(`/v1/admin/applications/${appId.toLowerCase()}/launch`, {
       method: 'POST', body: { launchUrl, expectedVersion, reference: changeReference },
     });
-    if (response.status === 401) return redirect('/auth/login', expectedOrigin);
+    if (response.status === 401) return actionNotSavedRedirect(`/admin/applications/${appId}/launch`, expectedOrigin);
     const body: unknown = await response.json().catch(() => null);
     if (operatorStepUpDenied(response.status, body)) return operatorStepUpRedirect(`/admin/applications/${appId}/launch`);
     const code = record(body) && typeof body.error === 'string' ? body.error : '';

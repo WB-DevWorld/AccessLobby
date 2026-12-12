@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { handlePersonStatusChange } from '../lib/person-controls-action';
 import { parseAdminPersonDetail } from '../lib/person-controls-model';
 import { adminContract, type AdminAccess } from '../lib/admin-model';
+const notSaved = (base: string, page: string) => `${base}/?${new URLSearchParams({ notice: 'action_not_saved', returnTo: page })}`;
 
 const id = '18b72d01-8ac8-4afe-b75b-779c2ec09745', origin = 'https://accesslobby.example.test';
 const access: AdminAccess = { contract: adminContract, roles: ['identity_operator'],
@@ -31,7 +32,7 @@ test('person status actions reject origin, reader and revoked authority before f
   assert.equal((await handlePersonStatusChange(request(), origin, { ...dependencies, getAccess: async () => ({ state: 'ready', access: reader }) })).status, 403);
   assert.equal(writes, 0);
   const response = await handlePersonStatusChange(request(), origin, { ...dependencies, getAccess: async () => ({ state: 'signed-out' }) });
-  assert.equal(response.headers.get('location'), origin + '/auth/login');
+  assert.equal(response.headers.get('location'), notSaved(origin, '/admin/people'));
 });
 
 test('person status form refuses duplicate authority/return fields, invalid versions and oversized bodies', async () => {

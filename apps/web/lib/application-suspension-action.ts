@@ -1,4 +1,5 @@
 import { adminUuid, type AdminAccess } from './admin-model';
+import { actionNotSavedRedirect } from './auth-return';
 import { applicationSuspensionNotices, parseApplicationSuspensionDetail, validApplicationVersion, validSuspensionReference } from './application-suspension-model';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
@@ -27,7 +28,7 @@ export async function handleApplicationSuspension(request: Request, expectedOrig
   if (!adminUuid(applicationId)) return error('Application unavailable', 404);
   let access: Access;
   try { access = await dependencies.getAccess(); } catch { return error('Administration is unavailable', 503); }
-  if (access.state === 'signed-out') return redirect('/auth/login', expectedOrigin);
+  if (access.state === 'signed-out') return actionNotSavedRedirect(`/admin/applications/${applicationId}/suspension`, expectedOrigin);
   if (needsOperatorVerification(access)) return operatorStepUpRedirect(`/admin/applications/${applicationId}/suspension`);
   if (access.state === 'forbidden') return error('Operator access required', 403);
   if (access.state !== 'ready') return error('Administration is unavailable', 503);
@@ -42,7 +43,7 @@ export async function handleApplicationSuspension(request: Request, expectedOrig
     const response = await dependencies.api(`/v1/admin/applications/${applicationId}/suspension`, {
       method: 'POST', body: { expectedStatus: 'active', expectedVersion, confirmationClientId, reference },
     });
-    if (response.status === 401) return redirect('/auth/login', expectedOrigin);
+    if (response.status === 401) return actionNotSavedRedirect(`/admin/applications/${applicationId}/suspension`, expectedOrigin);
     const body: unknown = await response.json().catch(() => null);
     if (operatorStepUpDenied(response.status, body)) return operatorStepUpRedirect(`/admin/applications/${applicationId}/suspension`);
     const code = body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : '';

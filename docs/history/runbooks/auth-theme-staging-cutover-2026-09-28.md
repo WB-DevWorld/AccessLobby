@@ -1,6 +1,8 @@
+> **Historical — superseded, kept for evidence.** Do not follow it as a current instruction; use the [runbook index](../../runbooks/README.md) and the [implementation status](../../handoff/IMPLEMENTATION_STATUS.md).
+
 # Branded IAM staging cutover — 2026-09-28
 
-Historical image/deployment record. Current source network policy is [ADR014](../adr/014-private-iam-outbound-network.md); use the [network-only staging procedure](iam-outbound-network-staging.md) for that change. Do not restore September image pins or remove current IAM egress to run the updated runtime inspector.
+Historical image/deployment record. Current source network policy is [ADR014](../../adr/014-private-iam-outbound-network.md); use the [network-only staging procedure](iam-outbound-network-staging.md) for that change. Do not restore September image pins or remove current IAM egress to run the updated runtime inspector.
 
 This is the operator handoff for issues #25, #27 and #29. It records a qualified candidate, the owner-reported staging deployment and a public smoke check, **not** a production approval. The protected Dokploy environment and the running container digests are visible only through the owner's private operator access. Do not paste environment exports, credentials, tokens, cookies or person IDs into GitHub.
 
@@ -57,7 +59,7 @@ When the controlled testing window begins, run these **read-only** checks from t
 
 ```sh
 python3 infra/scripts/inspect_staging_runtime.py \
-  --main-project accesslobby-accesslobbystaging-beass9 \
+  --main-project <main-staging-compose-project> \
   --consumer-project accesslobby-referenceconsumerstaging-yuxqwo \
   --manifest infra/releases/staging-2026-09-28.json \
   --output /var/tmp/accesslobby-runtime-check.json
@@ -78,6 +80,6 @@ python3 infra/scripts/staging_preflight.py \
   --output /var/tmp/accesslobby-consumer-repeat.json
 ```
 
-The ordered account, logout, identity and viewport cases are in the [bulk staging acceptance matrix](bulk-staging-acceptance.md). Keep blocked prerequisites explicit; no case in that matrix is marked as executed by this preparation.
+The ordered account, logout, identity and viewport cases are in the [bulk staging acceptance matrix](../../runbooks/bulk-staging-acceptance.md). Keep blocked prerequisites explicit; no case in that matrix is marked as executed by this preparation.
 
-The manual **Public staging preflight** workflow also accepts `consumer_home_samples=5`. The resulting home checks include safe request IDs for private log correlation. Leave `check_consumer_health=false` against the current deployed consumer image; turn it on only after publishing and deploying the diagnostic consumer image described in [the consumer runbook](reference-consumer-staging.md#consumer-availability-diagnostics-prepared-not-yet-deployed). If that image replaces the consumer, prepare a separate five-image manifest with the new digest before using the private inventory command as a pass/fail gate.
+The manual **Public staging preflight** workflow also accepts `consumer_home_samples=5`. The resulting home checks include safe request IDs for private log correlation. Leave `check_consumer_health=false` against the current deployed consumer image; turn it on only after publishing and deploying the diagnostic consumer image described in [the consumer runbook](../../runbooks/reference-consumer-staging.md#diagnose-the-existing-consumer-without-replacing-it). If that image replaces the consumer, prepare a separate five-image manifest with the new digest before using the private inventory command as a pass/fail gate.

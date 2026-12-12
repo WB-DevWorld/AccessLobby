@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { ...adminMetadata, title: 'Operator access · AccessLobby' };
 export default async function Operators({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const context = await getAdminContext();
-  if (context.state !== 'ready') return <AdminAccessState context={context} />;
+  if (context.state !== 'ready') return <AdminAccessState returnTo={'/admin/operators'} context={context} />;
   const query = await searchParams, path = operatorDirectoryPath(query);
   const data = path ? await getAdminData(path, parseOperatorDirectory) : null;
   const next = data?.nextCursor ? operatorDirectoryPath(query, true, data.nextCursor) : null;

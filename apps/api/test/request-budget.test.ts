@@ -201,3 +201,48 @@ test('decision and limiter serialization expose no raw subjects, client, address
     assert.equal(output.includes(value), false);
   }
 });
+
+test('verified anonymous-class buckets are per person and client and independent of the socket failure bucket', () => {
+  const f = fixture({}, { capability: { capacity: 2, refillPerMinute: 1 }, 'auth-resolution': { capacity: 1, refillPerMinute: 1 } });
+  // A drained socket failure bucket never blocks a verified person on the same class.
+  assert.equal(f.budgets.decideAnonymous('capability', '192.0.2.9').allowed, true);
+  assert.equal(f.budgets.decideAnonymous('capability', '192.0.2.9').allowed, true);
+  denied(f.budgets.decideAnonymous('capability', '192.0.2.9'), 60);
+  assert.equal(f.budgets.decideVerified('capability', subject).allowed, true);
+  assert.equal(f.budgets.decideVerified('capability', subject).allowed, true);
+  denied(f.budgets.decideVerified('capability', subject), 60);
+  // Case-insensitive person, exact client: another person or client is unaffected.
+  denied(f.budgets.decideVerified('capability', { ...subject, personId: PERSON.toUpperCase() }), 60);
+  assert.equal(f.budgets.decideVerified('capability', { ...subject, personId: OTHER_PERSON }).allowed, true);
+  assert.equal(f.budgets.decideVerified('capability', { ...subject, clientId: 'peer-two' }).allowed, true);
+  // Verified buckets of one anonymous class do not spend another class or the private classes.
+  assert.equal(f.budgets.decideVerified('auth-resolution', subject).allowed, true);
+  denied(f.budgets.decideVerified('auth-resolution', subject), 60);
+  assert.equal(f.budgets.decideAnonymous('auth-resolution', '192.0.2.9').allowed, true);
+  assert.equal(f.budgets.decidePrivate('private-read', subject).allowed, true);
+  f.at(60_000);
+  assert.equal(f.budgets.decideVerified('capability', subject).allowed, true);
+});
+
+test('hostile socket churn filling the failure table cannot refuse new verified subjects', () => {
+  const f = fixture({}, { capability: { capacity: 1, refillPerMinute: 1 } });
+  for (let index = 1; index <= 16; index++) {
+    assert.equal(f.budgets.decideAnonymous('capability', `192.0.2.${index}`).allowed, true);
+  }
+  denied(f.budgets.decideAnonymous('capability', '198.51.100.1'), 60);
+  for (let index = 1; index <= 16; index++) {
+    const value = { personId: `a0000000-0000-4000-8000-${index.toString(16).padStart(12, '0')}`, clientId: 'peer' };
+    assert.equal(f.budgets.decideVerified('capability', value).allowed, true);
+  }
+  // The verified table has its own bound and conservatively refuses a seventeenth depleted identity.
+  denied(f.budgets.decideVerified('capability', { personId: PERSON, clientId: 'peer-new' }), 60);
+});
+
+test('verified decisions reject unverified-looking inputs and private classes', () => {
+  const f = fixture();
+  for (const value of [{ personId: 'provider-sub', clientId: 'web' }, { personId: PERSON, clientId: '' },
+    { personId: PERSON, clientId: 'bad client' }, { personId: PERSON, clientId: 'x'.repeat(513) }, null as never]) {
+    assert.throws(() => f.budgets.decideVerified('capability', value), RequestBudgetInputError);
+  }
+  assert.throws(() => f.budgets.decideVerified('private-read' as never, subject), RequestBudgetInputError);
+});
