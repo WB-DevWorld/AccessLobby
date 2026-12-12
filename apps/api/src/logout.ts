@@ -5,10 +5,11 @@ import { lockRequestAuthentication, RequestAuthenticationError } from './request
 
 const eventName = 'http://schemas.openid.net/event/backchannel-logout';
 
-/** Longest sign-in session or receipt the API may honour: the owner-approved
- * standard maximum of 12 hours (ADR 022, decision 2). Nothing may outlive a
- * revocation marker, or an ended session would become active again. */
-export const maximumSessionLifetimeSeconds = 12 * 60 * 60;
+/** Longest AccessLobby sign-in this API is ready for: 30 days (SES-003). The
+ * realm's SSO maximum must never exceed it. Nothing may outlive a revocation
+ * marker, or an ended session would become active again. This does not lengthen
+ * any session or receipt. */
+export const maximumSessionLifetimeSeconds = 30 * 24 * 60 * 60;
 /** Margin for clock skew, a receipt issued just before the session ended and
  * slow transactions. */
 export const revocationMarkerMarginSeconds = 60 * 60;

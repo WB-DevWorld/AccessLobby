@@ -8,6 +8,18 @@
 - **Not checked.** The console upload page was not viewed in a browser, and no real logo has been uploaded.
 - **Next action.** Deploy migration 020 and the three images, then upload Matlao's logo and view its sign-in page.
 
+# Single-use refresh tokens
+
+**12 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Base `5ca40cb`**
+
+- **Change.** New and existing realms refuse a used refresh token ([SES-002](docs/handoff/DECISIONS_LOG.md#ses-002)). Added [client secret steps](docs/runbooks/confidential-client-secret.md) for server-side apps.
+- **Staging before this change.** A read-only database check at about 15:55 UTC showed `revoke_refresh_token=false`, reuse 0, 300-second access tokens, and `matlao-staging` as a public client.
+- **Checks.** `infra/scripts/refresh-rotation-live-smoke.mjs` passed on a local 26.8.2 engine; results and the 26.7.4 limit are in SES-002. Hosted CI runs it against the repository's IAM image.
+- **Applied on staging, 12 December 2026, after 16:13 UTC.** Set through `kcadm.sh` in the running 26.7.4 engine. Database readback: `revoke_refresh_token=true`, reuse 0; access-token, idle and maximum lifetimes unchanged. Discovery returned 200. No replay was attempted on staging itself; Matlao retests renewal next. The next staging release must include this change, or be followed by a readback.
+- **Longer blocks on ended sign-ins.** Markers now last 30 days and 1 hour, ahead of any longer sign-in. The order and the remaining check are in [SES-003](docs/handoff/DECISIONS_LOG.md#ses-003). Source only, not installed.
+- **Not done.** Matlao's client secret, the realm's 30-day limits, a replay check on staging, and production.
+- **Next action.** Review, merge and install the API, then follow SES-003. Separately, give Matlao its secret in the environment it launches on.
+
 # Verified email for open sign-up
 
 **12 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Source only, not deployed**

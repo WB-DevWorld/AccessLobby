@@ -32,6 +32,16 @@ Call `GET /v1/me` with `Authorization: Bearer <access token>` from the authentic
 
 Each application establishes its own secure session and performs its own app entry and resource authorization. Authentication alone never grants any application's resource access. A failed identity resolution fails new login closed; existing application sessions follow that application's documented expiry policy. During an AccessLobby outage, new login fails safely; out-of-band administrative recovery must not depend on this service.
 
+## Refresh tokens
+
+Every refresh token works once, for every client in the realm. `infra/keycloak/reconcile-realm.sh` sets and checks this on each deployment. A peer that renews sign-ins must:
+
+- renew only on its server, keep the refresh token encrypted there and never send it to a browser;
+- replace the stored token with the one in each renewal response;
+- allow one renewal at a time per session, and never retry with a token that may already have been used.
+
+Sending a used token returns `400 invalid_grant`. It also ends that app's part of the AccessLobby sign-in, so the newest token stops working too and the person signs in again. Renewal does not extend the AccessLobby sign-in maximum or the receipt rules below.
+
 ## Join and account linking
 
 A new user can start at the peer's Join action. The peer starts its usual OIDC code + PKCE request with `prompt=create`, preserves its return context in a short-lived server-side flow, and completes the callback only after email verification, ID/access token checks and `/v1/me` resolution. The peer creates its own local profile only after those checks; an AccessLobby identity alone never grants peer entry.

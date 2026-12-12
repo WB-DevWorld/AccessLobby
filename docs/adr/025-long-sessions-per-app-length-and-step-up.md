@@ -34,7 +34,7 @@ Access tokens stay short (15 minutes once PR #150 merges; 5 minutes on main toda
 | Reopening after idle needs a later `auth_time` (decision 8) | Open | Recommended again, and extended to records ended remotely from the device list (section 7). |
 | Keycloak alignment (decision 9) | Open | Updated values in section 3.2. |
 | Access token 900 s stop-gap | Approved, PR #150 **open, not merged** | Unchanged. Access tokens stay short after B; long sessions never mean long tokens. |
-| Revocation marker 13 h (PR #154, merged) | On main | Must grow to cover the longest record (section 6). |
+| Revocation marker 13 h (PR #154, merged) | On main | Must grow to cover the longest record (section 6). *Update, 12 December 2026:* extended to 30 days + 1 hour in source, [SES-003](../handoff/DECISIONS_LOG.md#ses-003). |
 
 ## 2. What Keycloak 26.8.2 can and cannot do
 
