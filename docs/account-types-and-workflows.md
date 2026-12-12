@@ -18,6 +18,30 @@ The first-party organization API requires a validated `accesslobby-api` token fr
 
 Allowlisted peers can also read `GET /v1/my-organizations`, which returns only the active human's active organization memberships. The reference app demonstrates selecting one as its own display context, checking live membership again before a selected-context resource request, and still requiring its independent local grant. It cannot use that response to administer an organization or infer app admission. See [ADR 007](adr/007-peer-membership-projection.md).
 
+## Organisation types
+
+**Owner decision, 11 December 2026.** The design record is ADR 023 (`docs/adr/023-organisation-types.md`, proposed in a separate pull request). Every organization can carry one shared organisation **type**. It says what kind of body the organization is, so every connected app reads it the same way. It is optional: organizations created before this change, or without a choice, show "not set".
+
+| Code | Label shown to people | Short hint |
+|---|---|---|
+| `business` | Business or company | A registered company or trading business, such as a hardware retailer |
+| `sole_proprietor` | Sole proprietor | One person running their own business, registered or not |
+| `nonprofit` | Nonprofit, charity or NGO | Works for a cause rather than for profit |
+| `educational_institution` | School or training centre | Teaches or trains learners |
+| `association` | Association | A professional, trade or membership association |
+| `cooperative` | Cooperative | Owned and run jointly by its members |
+| `community_organization` | Community organization | A local community or neighbourhood group |
+| `government_institution` | Government institution | A government body or public agency |
+| `project_organization` | Project organization | A temporary project or initiative |
+| `informal_group` | Informal group | A small group or team without separate incorporation |
+
+- **Business category is separate.** An optional free-text description of what the organization does, such as "Salon" or "Hardware retail" (trimmed, 2–80 characters, no control or text-direction characters). It is never verified.
+- **Not types.** Supplier, marketplace seller, logistics company, warehouse partner and agency are roles or relationships inside a peer app, which keeps them locally. Household or family is deferred until safeguarding rules exist. There is no `other`.
+- **Self-described until verified.** Each type has a status: `self_described` (the default) or, later, `pending`, `verified` or `rejected`. Only a future, separately approved verification process may set the last three; none is built. AccessLobby routes set `self_described` only, and changing the type always returns it to `self_described`. Interfaces say "Verified" only when the status is `verified`. AccessLobby stores no registration documents or numbers.
+- **Who can change it.** Any person creating an organization may choose a type and category. Afterwards only an active **owner** can change them, through `PATCH /v1/organizations/{id}/profile` (`accesslobby-web` only; exact keys `organizationType` and `businessCategory`, `null` clears). Administrators and members can read them. Each change is recorded in `organization_events` as `organization.type_declared`, `organization.type_cleared` or `organization.category_changed`, with the owner as actor.
+- **No authority.** The type grants nothing in AccessLobby: membership powers, application admission and operator roles do not depend on it. A peer may use the type and its status as one input to its own policy, and the decision stays in the peer.
+- **How peers read it.** `GET /v1/my-organizations` is unchanged by default (`accesslobby.memberships.v0.1`). A peer that sends `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` receives the same self-scoped list with `organizationType`, `typeStatus` and `businessCategory` added to each organization. An unknown value is refused with `400 unsupported_memberships_contract`. The type list belongs to v0.2; adding a code requires a new contract version. Organisation data never appears in OIDC tokens or `/v1/me`. The [reference consumer](../examples/reference-consumer/memberships.mjs) shows the opt-in.
+
 Current state after PR42: first-party app owners can request/prove a hostname and manage provisional entry grants; protected reviewed activation/suspension remain operator-triggered. External publishers, organization seats and delegation are not implemented. See [the broader account matrix](ACCESSLOBBY-BROADER-ROADMAP-STATUS.md) and [#44 acceptance](runbooks/app-onboarding-staging-acceptance.md).
 
 ## Human workflows implemented
