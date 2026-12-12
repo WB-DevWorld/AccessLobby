@@ -1,3 +1,25 @@
+# Moderation boundary design
+
+**12 December 2026 UTC · Relates to [issue 11](https://github.com/WB-DevWorld/AccessLobby/issues/11) · Design only**
+
+- **Base.** Main `a80dcb3`; main is now at `4576008`, a WordPress-only change. Branch `docs/adr-024-moderation-boundary-20261212`, [PR 160](https://github.com/WB-DevWorld/AccessLobby/pull/160).
+- **Paths.**
+  - [ADR 024](docs/adr/024-moderation-boundary.md) and the [peer moderation guide](docs/peers/moderation.md)
+  - links from the [quick start](docs/peers/README.md), the [error catalogue](docs/peers/errors.md) and the [OpenAPI description](docs/peers/openapi.json) (description text only; no proposed path is listed)
+  - [ADR 023](docs/adr/023-organisation-types.md) decision 8 and [roadmap B37](docs/ACCESSLOBBY-BROADER-ROADMAP-STATUS.md) updated with the owner's ZeroTrust Verify decision
+  - [MOD-001](docs/handoff/DECISIONS_LOG.md#mod-001), one row in [implementation status](docs/handoff/IMPLEMENTATION_STATUS.md#what-is-implemented-and-verified), and this section
+- **Owner decisions recorded.** Given 12 December 2026 at 09:08 Accra time and relayed by the coordinator: platform-wide scope; ZeroTrust Verify as the verifier; "Yes hide."; "Yes that split."; "Yes." (referrals). The quotes are in MOD-001.
+- **Checked in source.**
+  - `person-controls.ts`: status change, receipt deletion and audit
+  - `request-authentication.ts:38`: 403 `identity_suspended`
+  - `peer-sessions.ts:107-128`: 401 for deleted receipts, `active:false` otherwise
+  - `003_organizations.sql` and `organizations.ts:113,128`: suspended organisations are left out, and there is no write path
+  - `application-grants.ts`, `application-suspension.ts`, `invalidate-person-authentication.ts`, and `realm.template.json` (`bruteForceProtected`)
+  - Draft PRs 155 and 158 claim migrations 018 and 019.
+- **Matlao facts.** Read at ContentDomains main `8d09f52` and memory branch `0120874`. The companion draft PR is ContentDomains #32.
+- **Checks.** `python3 -m unittest discover -s infra/scripts -p 'test_project_memory.py' -v`, the full `infra/scripts` suite including `test_peer_openapi.py`, and `git diff --check`. Results are in the PR description. No application, contract, migration or live change was made.
+- **Next action.** The owner answers the open decisions in ADR 024 section 9. PR 158 carries `organizationStatus`. Phase 1 starts after that.
+
 # Verified main and recovery evidence
 
 **11 December 2026 UTC · Relates to [issue 7](https://github.com/WB-DevWorld/AccessLobby/issues/7) and [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10)**

@@ -17,6 +17,7 @@ This kit describes main at `a610a43` (11 December 2026). Several related changes
 | Request-budget accounting by verified person | **Pending.** PR #147. The status codes and `error` values do not change. |
 | [Versioning policy](#versioning-policy-proposed) | **Proposed** in this kit. Not yet agreed by the owner. |
 | External (third-party) publishers | **Not open.** See [Register your app](#1-register-your-app). |
+| [Moderation](moderation.md): hide a suspended person's content, build your own moderation, refer, send verification to ZeroTrust Verify | **Owner decisions of 12 December 2026 apply to every app.** The referral, standing and verification-result contracts are **proposed** in [ADR 024](../adr/024-moderation-boundary.md) and not built. |
 
 ## What AccessLobby gives you and what stays with you
 
@@ -240,7 +241,7 @@ The realm issues 5-minute access tokens, so a receipt-backed session lasts about
 
 ## 11. Optional: organization memberships
 
-`GET /v1/my-organizations` (same bearer) returns `accesslobby.memberships.v0.1` with the person's active memberships: `id`, a self-asserted `name` and a `role` of `owner`, `administrator` or `member`. Use it only to display a context or let the person choose one inside your app. It grants no entry or permission. Recheck the membership before a context-sensitive action, and fail closed if the check is unavailable. Other organization routes (`/v1/contexts`, `/v1/organizations/…`) are for the AccessLobby portal only and return 403 `first_party_only` to peers.
+`GET /v1/my-organizations` (same bearer) returns `accesslobby.memberships.v0.1` with the person's active memberships: `id`, a self-asserted `name` and a `role` of `owner`, `administrator` or `member`. Use it only to display a context or let the person choose one inside your app. It grants no entry or permission. Recheck the membership before a context-sensitive action, and fail closed if the check is unavailable. Other organization routes (`/v1/contexts`, `/v1/organizations/…`) are for the AccessLobby portal only and return 403 `first_party_only` to peers. If a person is suspended, or an organisation is suspended (`organizationStatus` in v0.2, pending in PR #158), follow the [moderation guide](moderation.md#2-react-to-accesslobby-signals).
 
 ## 12. Conformance checklist
 
@@ -281,6 +282,7 @@ A reference consumer proves interoperability. It does not prove that a named pro
 ## Reference
 
 - [Error catalogue](errors.md), [OpenAPI 3.1 description](openapi.json)
+- [Moderation guide](moderation.md): what every app must build and do about moderation and verification
 - [Integration contract v0.1](../integration-contract-v0.1.md), [consumer onboarding](../consumer-onboarding.md)
 - Worked example: [reference consumer](../../examples/reference-consumer/README.md); WordPress: [connector](../../integrations/wordpress/README.md)
 - Decisions: [ADR 005](../adr/005-peer-join-link-and-logout-choice.md) sign-out and linking, [ADR 008](../adr/008-realm-boundaries-and-automation.md) realms and onboarding, [ADR 010](../adr/010-wordpress-registration-and-session-receipts.md) receipts, [ADR 019](../adr/019-operator-round5-and-receipt-clients.md) receipt clients, [ADR 021](../adr/021-own-authentication-policy.md) AccessLobby's own authentication (no social or external identity providers)
