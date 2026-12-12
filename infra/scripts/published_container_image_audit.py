@@ -90,6 +90,32 @@ def run_metadata(value, *, name, path, event, source, attempt=None, completed=Tr
     return {"runId": run_id, "attempt": run_attempt, "workflowPath": path, "sourceSha": source}
 
 
+def require_accepted_findings(report):
+    """Accept HIGH/CRITICAL findings only when each is covered by an owner-approved exception.
+
+    The audit has already matched findings to the reviewed, expiring list. Recheck its
+    recorded outcome here so that a release identity never hides an unwaived finding.
+    """
+    code = "public_release_identity_invalid"
+    summary = report.get("auditExceptions") if isinstance(report, dict) else None
+    scanner.require(isinstance(summary, dict) and summary.get("source") == scanner.EXCEPTIONS_PATH
+        and summary.get("ownerApprovalPending") is False and isinstance(summary.get("applied"), list), code)
+    covered = set()
+    for entry in summary["applied"]:
+        scanner.require(isinstance(entry, dict) and entry.get("ownerApproved") is True
+            and entry.get("role") in scanner.ROLES, code)
+        covered.add(entry["role"])
+    scanner.require(isinstance(report.get("images"), list) and len(report["images"]) == len(scanner.ROLES), code)
+    for image in report["images"]:
+        scanner.require(isinstance(image, dict) and image.get("role") in scanner.ROLES, code)
+        counts = [image.get(name) for name in
+                  ("highCriticalCount", "unwaivedHighCriticalCount", "unknownVersionCount")]
+        scanner.require(all(type(value) is int and value >= 0 for value in counts), code)
+        severe, unwaived, unknown = counts
+        scanner.require(unwaived == 0 and unknown == 0, code)
+        scanner.require((severe > 0) == (image["role"] in covered), code)
+
+
 def trigger_context(env, root, *, iam=False):
     runner_temp = scanner.ci_profile(env, root)
     scanner.require(env.get("GITHUB_REPOSITORY", "").lower() == REPOSITORY.lower()
