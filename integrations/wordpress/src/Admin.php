@@ -2,7 +2,7 @@
 namespace AccessLobby\WordPress;
 
 final class Admin {
-	public function __construct( private readonly Store $store, private readonly Oidc $oidc ) {}
+	public function __construct( private readonly Store $store, private readonly Oidc $oidc, private readonly ?Links $links = null ) {}
 
 	public function register(): void {
 		add_action( 'admin_menu', fn() => add_options_page( 'AccessLobby', 'AccessLobby', 'manage_options', 'accesslobby-sso', array( $this, 'page' ) ) );
@@ -40,7 +40,7 @@ final class Admin {
 				$c['login_pages'][] = (int) $id;
 			}
 			$c['login_pages'] = array_values( array_unique( $c['login_pages'] ) );
-			Config::validate( $c );
+			Config::validate_settings( $c );
 			if ( Config::fingerprint( $c ) !== Config::fingerprint( $old ) ) {
 				global $wpdb;
 				if ( $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $this->store->table( 'links' ) ) ) ) {
@@ -138,6 +138,7 @@ final class Admin {
 			'Session reconciliation'    => ! empty( $health['peer_sessions'] ) ? 'Available for fresh SSO sessions; 30-second checks, bounded outage grace' : 'API capability not confirmed; legacy sessions keep their original bounded expiry',
 			'Account links'             => $counts['linked'] . ' / ' . $counts['total'],
 			'Unlinked privileged users' => $counts['unlinked_privileged'],
+			'JIT local role'            => empty( $c['jit'] ) ? 'JIT off' : ( Config::jit_role_unsafe( $c ) ? 'UNSAFE: the role has gained capabilities; new-account sign-ups are refused, linked accounts still sign in' : 'Safe' ),
 			'Emergency recovery'        => Emergency::configured() ? 'Host-configured; rehearsal reference required' : 'Not configured',
 		);
 		foreach ( $rows as $label => $value ) {
@@ -188,6 +189,10 @@ final class Admin {
 		echo '</form><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="alwp_test">';
 		wp_nonce_field( 'alwp_test' );
 		submit_button( __( 'Test connection metadata', 'accesslobby-sso' ), 'secondary' );
-		echo '</form><p>' . esc_html__( 'No client secret is stored or displayed here. Registration and app admission must be approved in AccessLobby. Guest checkout and local roles are controlled by this site.', 'accesslobby-sso' ) . '</p></div>';
+		echo '</form><p>' . esc_html__( 'No client secret is stored or displayed here. Registration and app admission must be approved in AccessLobby. Guest checkout and local roles are controlled by this site.', 'accesslobby-sso' ) . '</p>';
+		if ( $this->links ) {
+			$this->links->admin_list();
+		}
+		echo '</div>';
 	}
 }

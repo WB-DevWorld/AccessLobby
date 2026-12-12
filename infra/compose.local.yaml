@@ -58,6 +58,7 @@ services:
       PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
       IAM_VERIFY_EMAIL: ${IAM_VERIFY_EMAIL:-false}
       IAM_RESET_PASSWORD_ENABLED: ${IAM_RESET_PASSWORD_ENABLED:-false}
+      IAM_ACCESS_TOKEN_LIFESPAN: ${IAM_ACCESS_TOKEN_LIFESPAN:-900}
     volumes:
       - ./keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro
     depends_on:

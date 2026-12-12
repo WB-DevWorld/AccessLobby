@@ -7,6 +7,10 @@
 - Enforced mode refuses to save: link the current administrator, run a fresh metadata check, configure/rehearse emergency recovery, record backup/rollback/rehearsal references and acknowledge unlinked users/privileged accounts/session invalidation.
 - Redirect loops/custom theme forms: use exact helpers/hooks, verify original destination path, modal visibility and signed-out/callback exclusions. Disable neither state validation nor local authorization to resolve a theme defect.
 - Shared logout incomplete: distinguish issuer confirmation/cancellation, invalid registration, denied backchannel transport, invalid/replayed JWT and unavailable peer. Another device must remain unaffected. A local logout or a redirect alone is not proof of cross-site propagation.
+- JIT sign-up fails with `unsafe_default_role`: a plugin added capabilities to the JIT role. Remove them or choose the other safe role. Linked people are unaffected.
+- XML-RPC or REST client refused in AccessLobby-only mode: it is sending the account password. Create an Application Password for it.
+- "AccessLobby sign-in is disabled because its database tables could not be created or verified": check InnoDB tables and database permissions; see recovery.md.
+- Someone reports an unexpected AccessLobby connection email: an administrator removes the link (Settings → AccessLobby → Account links, or `wp accesslobby link revoke` on the host), has them change their password and review `account_link*` audit events.
 - Outage: hybrid local login follows site policy; enforced login fails closed. Use the deliberate host recovery procedure. No outage should expose a normal local password screen.
 
 Report plugin/WP/PHP/Woo/theme versions, mode, exact source/package hash, route class and safe correlation ID. Do not include tokens, authorization codes, cookies, tickets, secrets or raw private account records.
