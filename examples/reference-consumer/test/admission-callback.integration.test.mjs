@@ -21,8 +21,9 @@ test('signed-in people without current app entry get access-needed refusal befor
         const denied = await f.callback('alice');
         assert.equal(denied.status, 403);
         const body = await denied.text();
-        assert.match(body, /Entry to this app is unavailable/);
+        assert.match(body, /You don&#39;t have access to this app yet/);
         assert.match(body, /Your access to this app has not been granted or has ended/);
+        assert.match(body, /Ask the app owner/);
         assert.doesNotMatch(body, /sign-in service is temporarily unavailable/);
         await noAccountChoiceOrSession(f, denied);
         assert.equal(f.entryChecks, 1);
@@ -80,10 +81,14 @@ test('receipt refusal after an allowed entry check never retries identity withou
       try {
         if (race) f.setEntryAfterCheck('revoked');
         const response = await f.callback('alice');
-        assert.equal(response.status, 502);
+        assert.equal(response.status, 403, 'A refused receipt is an access refusal, not an outage');
         const body = await response.text();
-        assert.match(body, /sign-in service is temporarily unavailable/);
-        assert.doesNotMatch(body, /Your access to this app has not been granted/);
+        assert.match(body, /You don&#39;t have access to this app yet/);
+        assert.doesNotMatch(body, /temporarily unavailable/);
+        const [record] = await f.waitForFailureRecords(1);
+        assert.equal(record.outcome, 'access_denied');
+        // The diagnostic entry read names a revoked grant; an allowed entry keeps the receipt reason.
+        assert.equal(record.reason, race ? 'application_entry_denied' : 'receipt_refused');
         await noAccountChoiceOrSession(f, response);
         assert.equal(f.identityRequests, 1);
         assert.equal(f.negotiations, 1);
@@ -122,7 +127,8 @@ test('access-token binding rejection reaches neither admission nor identity', as
   const f = await notesFixture({ notesEnabled: false, receiptVariant: 'valid', accessSid: 'different', enforceReceiptAdmission: true });
   try {
     const response = await f.callback('alice');
-    assert.equal(response.status, 502);
+    assert.equal(response.status, 400, 'A locally rejected token is not an outage');
+    assert.match(await response.clone().text(), /We could not complete sign-in/);
     await noAccountChoiceOrSession(f, response);
     assert.equal(f.entryChecks, 0);
     assert.equal(f.identityRequests, 0);

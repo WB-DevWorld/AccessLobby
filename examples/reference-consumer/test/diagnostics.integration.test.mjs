@@ -82,11 +82,12 @@ test('health separates process and dependency failure; logs correlate without ca
       headers: { 'x-request-id': 'callback_1' },
     });
     assert.equal(invalidCallback.status, 400);
-    for (let attempt = 0; attempt < 20 && !logs.includes('"requestId":"callback_1"'); attempt++) {
+    for (let attempt = 0; attempt < 20 && !/"requestId":"callback_1".*"route":"\/callback"/.test(logs); attempt++) {
       await delay(20);
     }
     assert.match(logs, /"requestId":"probe_1".*"route":"\/health\/live".*"status":200/);
     assert.match(logs, /"requestId":"callback_1".*"route":"\/callback".*"status":400/);
+    assert.match(logs, /"event":"consumer.failure","requestId":"callback_1".*"callbackStage":"state_validation","outcome":"invalid_callback","reason":"callback_state_invalid","status":400/);
     assert.doesNotMatch(logs, /do-not-log|sensitive=/);
   } finally {
     if (child.exitCode === null && child.signalCode === null) {
