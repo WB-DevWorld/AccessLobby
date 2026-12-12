@@ -122,3 +122,14 @@ test('an administrator invitation accepted after the inviter is demoted in a con
     assert.equal(await f.invitation(invite.id), 'pending'); assert.equal(await f.member(f.invitee), null);
   } finally { await blocker.query('ROLLBACK').catch(() => {}); blocker.release(); await pending; await f.close(); }
 });
+
+test('an expired invitation keeps its expired state even when its inviter no longer has authority', live, async () => {
+  const f = await fixture();
+  try {
+    const invite = await f.store.invite(f.admin, f.org.id, f.invitee, 'member');
+    await f.pool.query("UPDATE organization_invitations SET expires_at=clock_timestamp()-interval '1 minute' WHERE id=$1", [invite.id]);
+    await f.pool.query("UPDATE organization_memberships SET status='removed',ended_at=now() WHERE organization_id=$1 AND person_id=$2", [f.org.id, f.admin]);
+    const view = await f.links.get(f.invitee, f.actors.invitee, invite.id);
+    assert.equal(view.invitation.status, 'expired'); assert.equal(view.canRespond, false);
+  } finally { await f.close(); }
+});

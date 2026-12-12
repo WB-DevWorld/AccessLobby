@@ -79,9 +79,11 @@ export class InvitationLinksStore {
         authorized = await this.inviterAuthorized(db, row);
       }
       await lockSelfServicePerson(db, personId, actor);
-      // An invitation whose inviter no longer holds the authority is not offered.
-      const status = row.organization_status !== 'active' || !authorized ? 'unavailable' as const :
-        row.status === 'pending' && row.expires_at.getTime() <= Date.now() ? 'expired' as const : row.status;
+      // Expiry keeps its own state. An unexpired invitation whose inviter no
+      // longer holds the authority is not offered.
+      const expired = row.status === 'pending' && row.expires_at.getTime() <= Date.now();
+      const status = row.organization_status !== 'active' ? 'unavailable' as const : expired ? 'expired' as const :
+        !authorized ? 'unavailable' as const : row.status;
       const canRespond = status === 'pending' && !alreadyMember;
       return { contract: invitationLinkContract, invitation: { id: row.id, organizationId: row.organization_id,
         organizationName: row.organization_name, role: row.role, status, expiresAt: row.expires_at.toISOString(),
