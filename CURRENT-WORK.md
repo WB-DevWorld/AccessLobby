@@ -8,6 +8,15 @@
 - **Checks.** `apps/web`: `tsc --noEmit` passed; `node --import tsx --test test/*.test.ts` 339 of 339 passed. Hosted CI is in the pull request.
 - **Next action.** Owner review. Then a signed-in check of the stock console on staging (personal info edit, password, authenticator, device activity, applications) before telling peers to link it; PR 162 and branded self-service replace the interim link.
 
+# Branded emails for admin steps, email change and test sends
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Source only, not deployed**
+
+- **Gap.** Only the verification and password-reset emails used the AccessLobby layout. An administrator's "complete these steps" email, the email-change confirmation and the console's test email fell back to Keycloak's default wording, and the test email named the internal realm.
+- **Change.** `infra/keycloak/themes/accesslobby/email/{html,text}/executeActions.ftl`, `email-update-confirmation.ftl` and `email-test.ftl` reuse `accesslobby-app.ftl`; new subjects and text in `email/messages/messages_en.properties`.
+- **Checks.** Every email template, old and new, rendered in FreeMarker 2.3.34 with a stub model for a known app and an unknown app, in HTML and text. `python3 -m unittest infra.scripts.test_keycloak_theme` passed locally, including the new branding test. Keycloak itself did not render these locally (no container runtime here); hosted CI builds the image.
+- **Next action.** After release, send the console's test email on new staging and confirm the AccessLobby layout.
+
 # Release evidence cleanup no longer fails a verified release
 
 **12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Source only**
@@ -138,11 +147,13 @@
 - **Checks.** `infra/scripts/refresh-rotation-live-smoke.mjs` passed on a local 26.8.2 engine; results and the 26.7.4 limit are in SES-002. Hosted CI runs it against the repository's IAM image.
 - **Applied on staging, 12 December 2026, after 16:13 UTC.** Set through `kcadm.sh` in the running 26.7.4 engine. Database readback: `revoke_refresh_token=true`, reuse 0; access-token, idle and maximum lifetimes unchanged. Discovery returned 200. No replay was attempted on staging itself; Matlao retests renewal next. The next staging release must include this change, or be followed by a readback.
 - **Longer blocks on ended sign-ins.** Markers now last 30 days and 1 hour, ahead of any longer sign-in. The order and the remaining check are in [SES-003](docs/handoff/DECISIONS_LOG.md#ses-003). Installed on staging: the running API, started 12 December 2026 17:53 UTC, has the 30-day constants, read back from its container. The ordinary realm limits stay as they are (idle 1800, maximum 36000 seconds).
-- **Way out of an ended sign-in.** If a person leaves Keycloak's "Do you want to log out?" page, AccessLobby has ended the sign-in but the browser still holds it, and plain sign-in is refused each time. AccessLobby's site now says so and offers a password sign-in, which starts a new one. Browser check on a local Keycloak 26.8.2; 324 website tests passed. Source only.
+- **Way out of an ended sign-in.** If a person leaves Keycloak's "Do you want to log out?" page, AccessLobby has ended the sign-in but the browser still holds it, and plain sign-in is refused each time. AccessLobby's site now says so and offers a password sign-in, which starts a new one. Browser check on a local Keycloak 26.8.2; 324 website tests passed. On existing staging since 12 December 2026 22:42 UTC with release 59493cf; the journey was not tried there.
 - **Matlao's client secret.** Required on existing staging since 12 December 2026 20:37 UTC, following the runbook. Probes with a made-up refresh token: the right secret passed client authentication; a wrong or missing one got 401. PKCE, flow settings and the client's enabled state read back as expected. Matlao repeats a real sign-in and renewal.
-- **Opt-in 30-day sign-in.** The sign-in page gets an unticked "Keep me signed in on this device for 30 days" box ([SES-004](docs/handoff/DECISIONS_LOG.md#ses-004)). Checked in Edge on a local Keycloak 26.8.2 set up by `reconcile-realm.sh`: unticked, closing the browser ended the sign-in; ticked, it survived and the refresh token had 30 days; signing out ended it. Realm and theme tests passed in a Linux container, except one verified-registration test that needed a web file missing from that container; hosted CI runs it in full. Source only.
-- **Not done.** Installing the box, a replay check on staging, and production, where Matlao needs its own secret.
-- **Next action.** Merge, install with the password sign-in (PR 171), read the settings back, then test the box on staging with Matlao.
+- **Opt-in 30-day sign-in.** The sign-in page gets an unticked "Keep me signed in on this device for 30 days" box ([SES-004](docs/handoff/DECISIONS_LOG.md#ses-004)). Checked in Edge on a local Keycloak 26.8.2 set up by `reconcile-realm.sh`: unticked, closing the browser ended the sign-in; ticked, it survived and the refresh token had 30 days; signing out ended it. Realm and theme tests passed in a Linux container, except one verified-registration test that needed a web file missing from that container; hosted CI passed.
+- **Box installed on existing staging, 12 December 2026 22:42 UTC, release 59493cf.** Read back at 22:43: `remembered_session=2592000` in the reconcile log; database shows Remember Me on, 30 days idle and maximum for ticked sign-ins, ordinary limits 1800 and 36000 seconds, used refresh tokens still refused. The "Sign in to Matlao" page shows the box. `matlao-staging` is still confidential, and a request without the secret got 401. At 23:11 UTC no ticked sign-in had happened there yet.
+- **Matlao's reports (not checked here).** With the secret required, sign-ins and renewals passed; background tabs stayed signed in; both sign-out choices led to a password prompt.
+- **Not done.** A real ticked sign-in on staging, a replay check there, and production, where Matlao needs its own secret.
+- **Next action.** A person signs in to Matlao's staging with the box ticked; confirm it is stored as remembered; then close the browser completely, and separately let the computer sleep for more than 30 minutes. Matlao keeps its one-hour member limit until both pass.
 
 # Verified email for open sign-up
 
