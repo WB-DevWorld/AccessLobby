@@ -44,33 +44,36 @@ const within = <T>(work: Promise<T>, ms = 2000) => Promise.race([work,
 
 test('origin verification holds no pooled connection, transaction or row lock while DNS is pending', { skip: !process.env.TEST_DATABASE_URL }, async () => {
   const f = await fixture();
+  let verifying: Promise<unknown> | undefined;
   try {
-    const verifying = f.apps.verifyOrigin(f.owner, f.app.id);
+    verifying = f.apps.verifyOrigin(f.owner, f.app.id);
     await f.resolver.entered();
     assert.equal(f.single.totalCount - f.single.idleCount, 0, 'No connection may be checked out during the lookup');
-    // The only pooled connection remains usable by other requests.
-    assert.equal((await within(f.single.query<{ one: number }>('SELECT 1 AS one'))).rows[0]!.one, 1);
+    // The store's only pooled connection remains usable by other requests and
+    // is not inside a transaction. Other test files share this database, so
+    // inspect only this pool's own backend.
+    const own = await within(f.single.query<{ pid: number }>('SELECT pg_backend_pid() AS pid'));
+    const state = await f.pool.query<{ state: string }>('SELECT state FROM pg_stat_activity WHERE pid=$1', [own.rows[0]!.pid]);
+    assert.equal(state.rows[0]?.state, 'idle', 'The store connection may not stay in a transaction across the lookup');
     // No row lock survives the read phase.
     const other = await f.pool.connect();
     try {
       await other.query('BEGIN');
       await within(other.query('SELECT id FROM applications WHERE id=$1 FOR UPDATE NOWAIT', [f.app.id]));
-      const open = await other.query(`SELECT count(*)::int AS n FROM pg_stat_activity
-        WHERE datname=current_database() AND state LIKE 'idle in transaction%' AND pid<>pg_backend_pid()`);
-      assert.equal(open.rows[0].n, 0, 'No other transaction may stay open across the lookup');
     } finally { await other.query('ROLLBACK'); other.release(); }
     f.resolver.release();
     assert.deepEqual(await verifying, { applicationId: f.app.id, originVerified: true, originVerificationHost: f.app.originVerificationHost });
     const after = await f.state();
     assert.ok(after.origin_verified_at); assert.equal(after.events, 1);
-  } finally { f.resolver.release(); await f.close(); }
+  } finally { f.resolver.release(); await verifying?.catch(() => {}); await f.close(); }
 });
 
 for (const change of ['challenge', 'route', 'resubmission', 'cancellation', 'owner suspension'] as const) {
   test(`origin verification refuses to record proof after a concurrent ${change} during DNS`, { skip: !process.env.TEST_DATABASE_URL }, async () => {
     const f = await fixture();
+    let verifying: Promise<unknown> | undefined;
     try {
-      const verifying = f.apps.verifyOrigin(f.owner, f.app.id).then(value => value, (error: unknown) => error);
+      verifying = f.apps.verifyOrigin(f.owner, f.app.id).then(value => value, (error: unknown) => error);
       await f.resolver.entered();
       // The edit completes promptly because verification holds no lock during DNS.
       await within(f.pool.query(change === 'challenge'
@@ -84,7 +87,7 @@ for (const change of ['challenge', 'route', 'resubmission', 'cancellation', 'own
       const expected = change === 'owner suspension' ? fails(403, 'application_owner_unavailable') : fails(409, 'application_verification_unavailable');
       assert(expected(result), `${change}: ${String(result)}`);
       assert.deepEqual(await f.state(), { origin_verified_at: null, events: 0 });
-    } finally { f.resolver.release(); await f.close(); }
+    } finally { f.resolver.release(); await verifying; await f.close(); }
   });
 }
 
