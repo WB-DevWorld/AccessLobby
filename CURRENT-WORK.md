@@ -10,6 +10,11 @@
   - Migration count fixtures 17 to 18: `apps/api/test/migration-runner.integration.test.ts`, `infra/scripts/request-budgets-smoke.mjs`, `api-image-runtime-smoke.mjs`, `iam-privileged-mfa-api.mjs`, `iam-database-recovery.mjs`, `infra/operations/ci_postgres_backup.py`
   - Docs: `docs/peers/openapi.json`, `errors.md`, `README.md` section 14; `docs/runbooks/operator-console.md`; `docs/handoff/ARCHITECTURE.md` migration table
 - **Local checks (this session, Node 22, PostgreSQL 16 in a disposable local cluster; CI uses Node 24 and PostgreSQL 17.11).** `pnpm install --frozen-lockfile`; `pnpm typecheck` passed; API `node --test test/*.test.ts` with `TEST_DATABASE_URL`: 324 pass, 0 fail, 0 skipped; web tests: 322 pass, 0 fail; `next build` passed; `python3 -m unittest discover -s infra/scripts -p 'test_*.py'`: 275 OK; `infra/operations`: 277 OK. The browser smokes, IAM smoke, image builds and the production migration rehearsal run only in hosted CI; results are in the PR.
+- **Hosted CI.** The first push (`40530e9`) failed three checks:
+  - `iam-smoke` and the application job, because two fixtures still assumed the old migration set: the ledger count in `iam-privileged-mfa-api.mjs` and the manifest pattern in `request-budgets-smoke.mjs`.
+  - GitGuardian, which reported a "generic password" for a reference to the URL credential property. This was a false positive.
+
+  Commit `37b4457` fixed all three. At `37b4457`, every check passed except GitGuardian: `verify`, application and release tests, `iam-smoke`, `iam-theme`, fast checks, native PostgreSQL, private IAM console and WordPress. GitGuardian still fails, because it still reports the earlier commit `40530e9`. No real secret is involved. The owner can mark the incident as a false positive in GitGuardian. Rewriting the branch history was not done.
 - **Not done.** Keycloak login theme links (documented in `docs/legal/README.md`, waits for PR 165). No legal review. Nothing merged, published or deployed; no operator has saved a link.
 - **Next action.** Owner fills the **[OWNER TO CONFIRM]** placeholders and arranges legal review; after merge and rollout, an `application_operator` saves the hosted page addresses at `/admin/legal` and checks the footer and `/legal/privacy` redirect on staging.
 
