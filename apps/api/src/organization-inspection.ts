@@ -2,11 +2,13 @@ import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { OperatorError, OperatorStore, operatorContract } from './operators.js';
 import { validId } from './organizations.js';
+import { organizationProfile, type OrganizationProfileRow } from './organization-profile.js';
 
 const pageSize = 25;
 const safeActions = new Set([
   'organization.created', 'invitation.created', 'invitation.accepted', 'invitation.declined', 'invitation.revoked',
   'membership.role.owner', 'membership.role.administrator', 'membership.role.member', 'membership.left', 'membership.removed',
+  'organization.type_declared', 'organization.type_cleared', 'organization.category_changed',
 ]);
 
 function uuidCursor(value: unknown): string | null {
@@ -75,7 +77,9 @@ export class OrganizationInspectionStore {
     return this.operators.read(actor, async db => {
       const organizationId = await this.organization(id, db);
       const result = await db.query<{ id: string; name: string; status: 'active' | 'suspended'; created_by: string; created_at: Date;
-        active_member_count: number; active_owner_count: number; total_membership_count: number; total_invitation_count: number }>(`SELECT o.id, o.name, o.status, o.created_by, o.created_at,
+        active_member_count: number; active_owner_count: number; total_membership_count: number; total_invitation_count: number;
+        type_declared_by: string | null; type_declared_at: Date | null } & OrganizationProfileRow>(`SELECT o.id, o.name, o.status, o.created_by, o.created_at,
+        o.organization_type, o.type_status, o.business_category, o.type_declared_by, o.type_declared_at,
         (SELECT count(*)::int FROM organization_memberships m JOIN persons p ON p.id = m.person_id
           WHERE m.organization_id = o.id AND m.status = 'active' AND p.status = 'active') AS active_member_count,
         (SELECT count(*)::int FROM organization_memberships m JOIN persons p ON p.id = m.person_id
@@ -87,7 +91,9 @@ export class OrganizationInspectionStore {
       if (!row) throw new OperatorError(404, 'organization_not_found');
       return { contract: operatorContract, organization: { id: row.id, name: row.name, status: row.status,
         createdByPersonId: row.created_by, createdAt: iso(row.created_at), activeMemberCount: row.active_member_count,
-        activeOwnerCount: row.active_owner_count, totalMembershipCount: row.total_membership_count, totalInvitationCount: row.total_invitation_count } };
+        activeOwnerCount: row.active_owner_count, totalMembershipCount: row.total_membership_count, totalInvitationCount: row.total_invitation_count,
+        ...organizationProfile(row), typeDeclaredByPersonId: row.type_declared_by,
+        typeDeclaredAt: row.type_declared_at === null ? null : iso(row.type_declared_at) } };
     }, auth);
   }
 

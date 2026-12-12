@@ -120,7 +120,7 @@ test('every new organization view refuses a SID revoked after its actual selecti
         const db = await f.pool.connect(), originalQuery = db.query, execute = db.query.bind(db) as (...args: any[]) => Promise<any>, release = db.release;
         (db as any).query = async (...args: any[]) => {
           const result = await execute(...args), text = typeof args[0] === 'string' ? args[0] : '';
-          const dataRead = kind === 'overview' ? text.startsWith('SELECT id,name FROM organizations') :
+          const dataRead = kind === 'overview' ? /^SELECT id,name\b[^;]* FROM organizations/.test(text) :
             kind === 'members' ? text.startsWith('SELECT person_id,role') : text.startsWith('SELECT i.id,i.invited_person_id');
           if (dataRead && !selected++) await f.pool.query(`INSERT INTO revoked_oidc_sessions(issuer,sid,expires_at)
             VALUES($1,$2,clock_timestamp()+interval '1 hour')`, [f.actors.owner!.issuer, f.actors.owner!.sid]);

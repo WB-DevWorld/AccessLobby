@@ -3,6 +3,8 @@ import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
 import { lockRequestClientAuthentication, RequestAuthenticationError } from './request-authentication.js';
+import { organizationProfile, organizationProfileColumns, type OrganizationProfileInput,
+  type OrganizationProfileRow } from './organization-profile.js';
 
 export type OrganizationRole = 'owner' | 'administrator' | 'member';
 export class OrganizationError extends Error {
@@ -121,27 +123,68 @@ export class OrganizationStore {
     });
   }
 
-  async activeMemberships(personId: string, auth?: AuthenticatedSubject) {
+  /** Self-scoped peer projection. v0.1 rows stay exactly id/name/role; the
+   * organisation profile is added only when a caller negotiates v0.2. */
+  async activeMemberships(personId: string, auth?: AuthenticatedSubject): Promise<{ id: string; name: string; role: OrganizationRole }[]>;
+  async activeMemberships(personId: string, auth: AuthenticatedSubject | undefined, withProfile: true):
+    Promise<({ id: string; name: string; role: OrganizationRole } & ReturnType<typeof organizationProfile>)[]>;
+  async activeMemberships(personId: string, auth?: AuthenticatedSubject, withProfile = false) {
     return this.transaction(auth, async db => {
       const { person } = await this.people(db, personId, auth, [], false);
-      const result = await db.query<{ id: string; name: string; role: OrganizationRole }>(
-        "SELECT o.id, o.name, m.role FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id WHERE m.person_id = $1 AND m.status = 'active' AND o.status = 'active' ORDER BY o.name, o.id", [personId]);
+      const result = await db.query<{ id: string; name: string; role: OrganizationRole } & OrganizationProfileRow>(
+        "SELECT o.id, o.name, m.role, o.organization_type, o.type_status, o.business_category FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id WHERE m.person_id = $1 AND m.status = 'active' AND o.status = 'active' ORDER BY o.name, o.id", [personId]);
       await this.current(db, person, auth, false);
-      return result.rows;
+      return result.rows.map(row => withProfile ? { id: row.id, name: row.name, role: row.role, ...organizationProfile(row) }
+        : { id: row.id, name: row.name, role: row.role });
     });
   }
 
-  async create(personId: string, input: unknown, auth?: AuthenticatedSubject) {
+  async create(personId: string, input: unknown, auth?: AuthenticatedSubject,
+    profile: OrganizationProfileInput = { organizationType: null, businessCategory: null }) {
     const name = typeof input === 'string' ? input.trim() : '';
     if (name.length < 2 || name.length > 120 || /[\x00-\x1f\x7f]/.test(name)) return fail(400, 'invalid_organization_name');
     return this.transaction(auth, async db => {
       const { person } = await this.people(db, personId, auth);
-      const id = randomUUID();
-      await db.query('INSERT INTO organizations (id, name, created_by) VALUES ($1,$2,$3)', [id, name, personId]);
+      const id = randomUUID(), type = profile.organizationType;
+      // The creator becomes the first owner, so a type supplied at creation is
+      // declared by that owner and is always self-described.
+      await db.query(`INSERT INTO organizations (id, name, created_by, organization_type, business_category, type_status,
+        type_declared_by, type_declared_at) VALUES ($1,$2,$3,$4,$5,'self_described',$6,CASE WHEN $4::text IS NULL THEN NULL ELSE clock_timestamp() END)`,
+      [id, name, personId, type, profile.businessCategory, type === null ? null : personId]);
       await db.query("INSERT INTO organization_memberships (organization_id, person_id, role, status) VALUES ($1,$2,'owner','active')", [id, personId]);
       await this.event(db, id, personId, 'organization.created', personId);
+      if (type !== null) await this.event(db, id, personId, 'organization.type_declared');
+      if (profile.businessCategory !== null) await this.event(db, id, personId, 'organization.category_changed');
       await this.current(db, person, auth);
-      return { id, name, role: 'owner' as const };
+      return { id, name, role: 'owner' as const, organizationType: type, typeStatus: 'self_described' as const,
+        businessCategory: profile.businessCategory };
+    });
+  }
+
+  /** Owner-only. Changing the type always returns it to self_described; the
+   * category is a separate, unverified description. Unchanged fields write nothing. */
+  async updateProfile(actor: string, orgId: string, input: OrganizationProfileInput, auth?: AuthenticatedSubject) {
+    return this.transaction(auth, async db => {
+      if (await this.membership(db, orgId, actor, 'update') !== 'owner') return fail(403, 'membership_permission_denied');
+      const { person } = await this.people(db, actor, auth);
+      const current = (await db.query<OrganizationProfileRow>(`SELECT ${organizationProfileColumns} FROM organizations WHERE id = $1`, [orgId])).rows[0];
+      if (!current) return fail(404, 'organization_not_found');
+      const typeChanged = current.organization_type !== input.organizationType,
+        categoryChanged = current.business_category !== input.businessCategory;
+      if (typeChanged) {
+        await db.query(`UPDATE organizations SET organization_type = $2, type_status = 'self_described',
+          type_declared_by = CASE WHEN $2::text IS NULL THEN NULL ELSE $3::uuid END,
+          type_declared_at = CASE WHEN $2::text IS NULL THEN NULL ELSE clock_timestamp() END WHERE id = $1`,
+        [orgId, input.organizationType, actor]);
+        await this.event(db, orgId, actor, input.organizationType === null ? 'organization.type_cleared' : 'organization.type_declared');
+      }
+      if (categoryChanged) {
+        await db.query('UPDATE organizations SET business_category = $2 WHERE id = $1', [orgId, input.businessCategory]);
+        await this.event(db, orgId, actor, 'organization.category_changed');
+      }
+      const saved = (await db.query<OrganizationProfileRow>(`SELECT ${organizationProfileColumns} FROM organizations WHERE id = $1`, [orgId])).rows[0]!;
+      await this.current(db, person, auth);
+      return { organizationId: orgId.toLowerCase(), ...organizationProfile(saved), changed: typeChanged || categoryChanged };
     });
   }
 
@@ -151,13 +194,15 @@ export class OrganizationStore {
       // share lock until roster and invitations are read so removal cannot race disclosure.
       const role = await this.membership(db, orgId, personId, 'share');
       const { person } = await this.people(db, personId, auth);
-      const org = await db.query<{ id: string; name: string }>('SELECT id, name FROM organizations WHERE id = $1', [orgId]);
+      const org = await db.query<{ id: string; name: string } & OrganizationProfileRow>(
+        `SELECT id, name, ${organizationProfileColumns} FROM organizations WHERE id = $1`, [orgId]);
       const members = await db.query<{ personId: string; role: OrganizationRole }>(
         "SELECT person_id AS \"personId\", role FROM organization_memberships WHERE organization_id = $1 AND status = 'active' ORDER BY joined_at, person_id", [orgId]);
       const invitations = role === 'member' ? [] : (await db.query(
         "SELECT id, invited_person_id AS \"personId\", role, expires_at AS \"expiresAt\" FROM organization_invitations WHERE organization_id = $1 AND status = 'pending' AND expires_at > clock_timestamp() ORDER BY created_at", [orgId])).rows;
       await this.current(db, person, auth);
-      return { ...org.rows[0], role, members: members.rows, invitations };
+      const row = org.rows[0]!;
+      return { id: row.id, name: row.name, ...organizationProfile(row), role, members: members.rows, invitations };
     });
   }
 

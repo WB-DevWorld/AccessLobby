@@ -11,6 +11,8 @@ import { PostgresIdentityStore, isCurrentPersonAuthentication, type IdentityStor
 import { logoutVerifier, SessionRevocations } from './logout.js';
 import { OrganizationError, OrganizationStore, validId } from './organizations.js';
 import { OrganizationWorkspaceStore } from './organization-workspace.js';
+import { membershipsContract, membershipsContractHeader, parseOrganizationCreateBody,
+  parseOrganizationProfileBody } from './organization-profile.js';
 import { ApplicationError, ApplicationStore, ClientRegistryUnavailable } from './applications.js';
 import { PeerSessions, PeerSessionError } from './peer-sessions.js';
 import { OperatorError, OperatorStore } from './operators.js';
@@ -435,12 +437,14 @@ class ApiController {
   @Get('v1/my-organizations')
   myOrganizations(@Req() req: any, @Res() res: any) {
     res.setHeader('cache-control', 'no-store');
-    return this.withPerson(req, res, async (id, requestId, actor) => ({
-      contract: 'accesslobby.memberships.v0.1',
-      person: { id },
-      organizations: await organizations.activeMemberships(id, actor),
-      requestId,
-    }));
+    return this.withPerson(req, res, async (id, requestId, actor) => {
+      // v0.1 stays byte-identical. A peer opts in to the organisation profile
+      // (ADR 023) explicitly; an unknown request fails closed, never downgrades.
+      const contract = membershipsContract(req.headers[membershipsContractHeader]);
+      return contract === 'accesslobby.memberships.v0.1'
+        ? { contract, person: { id }, organizations: await organizations.activeMemberships(id, actor), requestId }
+        : { contract, person: { id }, organizations: await organizations.activeMemberships(id, actor, true), requestId };
+    });
   }
 
   @Post('v1/applications')
@@ -560,7 +564,16 @@ class ApiController {
 
   @Post('v1/organizations')
   createOrganization(@Req() req: any, @Res() res: any, @Body() body: any) {
-    return this.withPerson(req, res, (id, _requestId, actor) => organizations.create(id, body?.name, actor), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      const input = parseOrganizationCreateBody(body);
+      return organizations.create(id, input.name, actor, input.profile);
+    }, true);
+  }
+
+  @Patch('v1/organizations/:organizationId/profile')
+  updateOrganizationProfile(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) =>
+      organizations.updateProfile(id, this.id(orgId), parseOrganizationProfileBody(body), actor), true);
   }
 
   @Get('v1/organizations/:organizationId')

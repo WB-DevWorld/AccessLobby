@@ -15,4 +15,5 @@ export const migrationFiles = [
   '015_session_inspection.sql',
   '016_application_launch.sql',
   '017_account_sessions.sql',
+  '019_organisation_types.sql',
 ] as const;
