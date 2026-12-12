@@ -194,6 +194,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Owner's words.** "lets plan for this and start working towards it but its not a priority now."
 - **Plan.** Native public clients with PKCE through the system browser (RFC 8252), claimed HTTPS redirects preferred; a static "Sign in with AccessLobby" button kit; Node and PHP server libraries extracted from the reference consumer and WordPress connector; mobile libraries only when a peer needs one. Not scheduled; each step is a separate small PR when capacity allows.
 
+## GO-001
+
+**12 December 2026 · Owner decisions; implementation prepared, nothing deployed · Go live on accesslobby.com · [go-live runbook](../runbooks/go-live-accesslobby-com.md)**
+
+- **Owner's decisions.** New staging is `staging.accesslobby.com` (web), `stagingiam.accesslobby.com` (Keycloak issuer host) and `stagingapi.accesslobby.com` (API), as a new Dokploy service on the existing staging host. The realjanelove.com staging retires later. Production is `app.accesslobby.com`, `accounts.accesslobby.com` and `api.accesslobby.com`, as a Dokploy Compose service on an existing shared business host. Every container gets explicit memory and CPU limits, and the Keycloak heap stays below its limit. Mail uses Forward Email SMTP (`smtp.forwardemail.net:587`, STARTTLS), with credentials only in Keycloak or Dokploy. Sign-up, email verification and password reset are turned on only after a real mail test passes.
+- **Chosen.** One Compose file for both environments: the root `compose.dokploy.yaml`, which already takes every origin and secret from the environment and keeps Keycloak behind the restricted gateway. It now caps every service (worst case for the long-running services is 4480 MiB) and pins Keycloak's container heap at 70% of its 2 GiB limit. `infra/compose.production.yaml` has no gateway and is marked as not for this deployment. Production promotion reuses `promote_staging.py` with `--target production` and `staging_candidate.py`, through a new manual-only workflow gated by the GitHub environment `accesslobby-production` with a required reviewer.
+- **Rejected.** Adding the gateway to `infra/compose.production.yaml`. That would keep two production files in step and still need new CI checks. A separate production promotion script was also rejected, because it would duplicate the audited checks.
+- **Consequences.** A Compose change sits outside the staging promotion scope guard, so the old staging needs a new `qualifiedSource` before its next automated install. Staging automation still targets the old origins until a separate PR re-enrolls the new service. Production stays **NO_GO** until the runbook's backup, restore, mail and sign-in steps have observed evidence.
+
 ## ROLE-001
 
 **12 December 2026 · Owner direction, design proposed and first step built · Platform roles and the sign-up switch · [ADR 031](../adr/031-platform-roles-and-registration-control.md)**

@@ -20,6 +20,7 @@ Check the [implementation status](../handoff/IMPLEMENTATION_STATUS.md) for the d
 | Give a server-side app its own client secret | [Client secret](confidential-client-secret.md) |
 | Release, pause and resume | [Release checkpoint](release-checkpoint.md) |
 | Deliver a published build to staging | [Staging delivery workflow](staging-delivery-workflow.md), [automatic staging promotion](staging-auto-promotion.md). For a narrow API/web-only change, see [the operator rollout](operator-staging-rollout-2026-11-25.md) |
+| Go live on accesslobby.com (new staging, then production) | [Go-live runbook](go-live-accesslobby-com.md), with the manual `Promote audited production application` workflow |
 | Prepare or rebuild a host | [Deployment](deployment.md), [Dokploy staging preparation](dokploy-staging.md) |
 | Back up, restore and roll back | [Recovery](recovery.md), [production backup and monitoring jobs](production-operations.md), [off-host object inspection](offhost-object-inspection.md), [provider key diagnostic](provider-current-key-diagnostic.md) |
 | Monitoring | [Native login monitoring](native-login-monitoring-qualification.md), [API request budgets](request-budgets.md) |

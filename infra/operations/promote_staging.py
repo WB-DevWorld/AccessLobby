@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Advance the existing AccessLobby staging API and web through Dokploy 0.31.1."""
+"""Advance the AccessLobby staging or production API and web through Dokploy 0.31.1.
+
+Staging is the default target. ``--target production`` reuses the same checks for
+the production Dokploy Compose service, selected only by a protected GitHub
+environment with a required reviewer (see docs/runbooks/go-live-accesslobby-com.md).
+"""
 from __future__ import annotations
 
 import argparse
@@ -28,6 +33,20 @@ API = "https://api.accesslobby.realjanelove.com"
 ISSUER = "https://iam.accesslobby.realjanelove.com/realms/accesslobby-first-party"
 QUALIFICATION_COMPOSE = "JmgbKJWsIDLQmmJ4aiC-3"
 QUALIFICATION_ENVIRONMENT = "CHKa4alsMLuQ9domokuKM"
+TARGET = "staging"
+# Public origins and selectors per target. Private identifiers (Compose,
+# environment and Dokploy application names) stay in the private policy for
+# production and are never committed.
+TARGETS = {
+    "staging": {"project": PROJECT, "web": WEB, "api": API, "issuer": ISSUER, "tagPrefix": TAG_PREFIX,
+                "composeVar": "DOKPLOY_STAGING_COMPOSE_ID", "policyVar": "ACCESSLOBBY_STAGING_POLICY",
+                "tagVar": "STAGING_APPROVED_TAG"},
+    "production": {"project": None, "web": "https://app.accesslobby.com", "api": "https://api.accesslobby.com",
+                   "issuer": "https://accounts.accesslobby.com/realms/accesslobby-first-party",
+                   "tagPrefix": "accesslobby-production-", "composeVar": "DOKPLOY_PRODUCTION_COMPOSE_ID",
+                   "policyVar": "ACCESSLOBBY_PRODUCTION_POLICY", "tagVar": "PRODUCTION_APPROVED_TAG"},
+}
+APP_NAME = re.compile(r"[a-z0-9][a-z0-9-]{2,62}")
 POLICY_FLAGS = ("PUBLIC_REGISTRATION_ENABLED", "IAM_VERIFY_EMAIL", "IAM_RESET_PASSWORD_ENABLED", "OPERATOR_MFA_REQUIRED")
 # These paths can advance automatically after an operator has qualified a baseline.
 # All other changes require a new qualifiedSource, e.g. migrations, dependencies,
@@ -38,6 +57,17 @@ STYLE_DIRS = (b"apps/web/app/", b"apps/web/components/")
 def need(ok, code):
     if not ok:
         raise OpsError(code)
+
+
+def configure(name, app_name=None):
+    """Select the target whose public origins, tag prefix and project are checked."""
+    global TARGET, PROJECT, WEB, API, ISSUER, TAG_PREFIX
+    need(name in TARGETS, "unknown_target")
+    target = TARGETS[name]
+    project = target["project"] if target["project"] else app_name
+    need(isinstance(project, str) and APP_NAME.fullmatch(project), "target_application_name_required")
+    TARGET, PROJECT, TAG_PREFIX = name, project, target["tagPrefix"]
+    WEB, API, ISSUER = target["web"], target["api"], target["issuer"]
 
 
 class NoRedirect(request.HTTPRedirectHandler):
@@ -86,7 +116,14 @@ def git_refs(source):
     base = "https://api.github.com/repos/" + REPO + "/git/ref/"
     headers = {"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"], "User-Agent": "AccessLobby-Staging"}
     tag = TAG_PREFIX + source
-    for name in ("heads/main", "tags/" + tag):
+    names = ("heads/main", "tags/" + tag)
+    if TARGET == "production":
+        # Production promotes an earlier audited main commit. Main must contain it.
+        names = ("tags/" + tag,)
+        compare = http_json("https://api.github.com/repos/" + REPO + "/compare/" + source + "...main", headers)
+        need(isinstance(compare, dict) and compare.get("status") in ("ahead", "identical")
+             and compare.get("behind_by") == 0, "source_not_on_main")
+    for name in names:
         ref = http_json(base + name, headers)
         obj = ref.get("object", {})
         need(ref.get("ref") == "refs/" + name and obj.get("type") == "commit" and obj.get("sha") == source,
@@ -323,7 +360,7 @@ def promote(policy, journal, call, source, tree, images, *, refs=git_refs, runti
     need(idle_deployment_boundary(call, compose_id) == prior_ids, "competing_deployment")
     refs(source)
     atomic_json(journal, {**intent, "phase": "queue-intent"})
-    response = call("compose.deploy", {**args, "title": "AccessLobby staging " + source}, write=True)
+    response = call("compose.deploy", {**args, "title": "AccessLobby " + TARGET + " " + source}, write=True)
     need(isinstance(response, dict) and response.get("success") is True and
          response.get("composeId") == compose_id, "queue_receipt_ambiguous")
     job = await_job(call, compose_id, prior_ids, source)
@@ -464,12 +501,19 @@ def qualify_private(args):
 
 def snapshot_template(output):
     """Read the authorized target into a private, inactive enrollment template."""
-    origin, cid = os.environ["DOKPLOY_ORIGIN"], os.environ["DOKPLOY_STAGING_COMPOSE_ID"]
+    origin, cid = os.environ["DOKPLOY_ORIGIN"], os.environ[TARGETS[TARGET]["composeVar"]]
     need(re.fullmatch(r"https://[A-Za-z0-9.-]+(?::[0-9]+)?", origin), "invalid_control_plane_origin")
     row = control(origin, os.environ["DOKPLOY_API_KEY"], "compose.one", {"composeId": cid})
+    extra = {}
+    if TARGET == "production":
+        # The operator reviews this private Dokploy application name in the template.
+        configure("production", row.get("appName"))
+        need(cid != QUALIFICATION_COMPOSE, "staging_target_mismatch")
+        extra["appName"] = PROJECT
     pins, fingerprint = target_snapshot(row, row["environmentId"], cid)
     need(not output.exists(), "existing_enrollment_output")
-    atomic_json(output, {"contract": "accesslobby.staging-enrollment.v1", "origin": origin, "composeId": cid,
+    atomic_json(output, {"contract": "accesslobby." + TARGET + "-enrollment.v1", **extra,
+        "origin": origin, "composeId": cid,
         "environmentId": row["environmentId"], "configurationFingerprint": fingerprint,
         "bootstrap": {"phase": "installed", "branch": row[branch_field(row)], "pins": pins},
         "preserve": {k: pins[k] for k in ("IAM_IMAGE", "IAM_GATEWAY_IMAGE")},
@@ -482,9 +526,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot-enrollment", type=Path)
     parser.add_argument("--qualify-private", action="store_true")
+    parser.add_argument("--target", choices=tuple(TARGETS), default="staging")
     for name in ("identity", "source", "tree", "receipt"):
         parser.add_argument("--" + name)
     args = parser.parse_args()
+    if args.target == "production":
+        # The application name is read from the target or its private policy.
+        global TARGET
+        TARGET = "production"
     if args.snapshot_enrollment:
         try:
             snapshot_template(args.snapshot_enrollment)
@@ -494,30 +543,38 @@ def main():
     if not all((args.identity, args.source, args.tree, args.receipt)):
         parser.error("--identity, --source, --tree and --receipt are required")
     if args.qualify_private:
+        if args.target != "staging":
+            parser.error("--qualify-private applies to staging only")
         return qualify_private(args)
-    receipt = {"contract": "accesslobby.staging-installation.v1", "target": "staging",
-               "productionAuthorized": False, "status": "failed"}
+    target = TARGETS[args.target]
+    # productionAuthorized records that the protected production environment
+    # (required reviewer) released this job. It is never true for staging.
+    receipt = {"contract": "accesslobby." + args.target + "-installation.v1", "target": args.target,
+               "productionAuthorized": args.target == "production", "status": "failed"}
     try:
-        policy = read_json(os.environ["ACCESSLOBBY_STAGING_POLICY"])
-        need(policy["contract"] == "accesslobby.staging-enrollment.v1" and policy["composeId"] ==
-             os.environ["DOKPLOY_STAGING_COMPOSE_ID"] and policy["environmentId"] and
+        policy = read_json(os.environ[target["policyVar"]])
+        if args.target == "production":
+            configure("production", policy.get("appName"))
+            need(policy["composeId"] != QUALIFICATION_COMPOSE, "staging_target_mismatch")
+        need(policy["contract"] == "accesslobby." + args.target + "-enrollment.v1" and policy["composeId"] ==
+             os.environ[target["composeVar"]] and policy["environmentId"] and
              policy["origin"] == os.environ["DOKPLOY_ORIGIN"] and
              re.fullmatch(r"https://[A-Za-z0-9.-]+(?::[0-9]+)?", policy["origin"]) and
              all(re.fullmatch(r"[0-9a-f]{64}", policy[k]) for k in
                  ("recoveryEvidenceSha256", "compatibilityEvidenceSha256", "configurationFingerprint")),
              "staging_enrollment_required")
         need(SHA.fullmatch(args.source) and SHA.fullmatch(args.tree) and
-             os.environ["STAGING_APPROVED_TAG"] == TAG_PREFIX + args.source, "tag_selection_invalid")
+             os.environ[target["tagVar"]] == TAG_PREFIX + args.source, "tag_selection_invalid")
         receipt.update(source=args.source, tree=args.tree)
         images = release_data(parse(Path(args.identity).read_bytes()), args.source, args.tree)
-        verify_qualification(policy, args.source, images)
+        verify_qualification(policy, args.source, images, target=args.target)
         state = secure_path(policy["stateDirectory"], directory=True)
         secure_path(policy["docker"], private=False)
         key = os.environ["DOKPLOY_API_KEY"]
         need(bool(key) and bool(os.environ["GITHUB_TOKEN"]), "protected_credentials_required")
         def call(method, params, *, write=False):
             return control(policy["origin"], key, method, params, write=write)
-        with task_lock(state, "staging"):
+        with task_lock(state, args.target):
             status = promote(policy, state / "promotion.json", call, args.source, args.tree, images, smoke=public_readback)
             receipt.update(status=status, installedReadback=True)
     except OpsError as exc:

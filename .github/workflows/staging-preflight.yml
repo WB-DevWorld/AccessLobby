@@ -2,6 +2,12 @@ name: Public staging preflight
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: Which public staging names to check
+        required: true
+        default: legacy
+        type: choice
+        options: [legacy, accesslobby-com]
       expected_sha:
         description: Full deployed API source SHA, if known
         required: false
@@ -50,11 +56,22 @@ jobs:
           CHECK_AUTH_PAGES: ${{ inputs.check_auth_pages }}
           CONSUMER_HOME_SAMPLES: ${{ inputs.consumer_home_samples }}
           CHECK_CONSUMER_HEALTH: ${{ inputs.check_consumer_health }}
+          TARGET: ${{ inputs.target }}
         run: |
+          if [ "$TARGET" = accesslobby-com ]; then
+            web=https://staging.accesslobby.com api=https://stagingapi.accesslobby.com iam=https://stagingiam.accesslobby.com
+          else
+            web=https://accesslobby.realjanelove.com api=https://api.accesslobby.realjanelove.com iam=https://iam.accesslobby.realjanelove.com
+          fi
+          echo "WEB_ORIGIN=$web" >> "$GITHUB_ENV"
+          if [ "$TARGET" = accesslobby-com ] && [ "$INCLUDE_CONSUMER" = true ]; then
+            echo 'No reference consumer is defined for the accesslobby.com staging names. Set include_consumer to false.' >&2
+            exit 1
+          fi
           args=(
-            --web-origin https://accesslobby.realjanelove.com
-            --api-origin https://api.accesslobby.realjanelove.com
-            --issuer https://iam.accesslobby.realjanelove.com/realms/accesslobby-first-party
+            --web-origin "$web"
+            --api-origin "$api"
+            --issuer "$iam/realms/accesslobby-first-party"
             --output "$RUNNER_TEMP/accesslobby-staging-preflight/report.json"
             --consumer-home-samples "$CONSUMER_HOME_SAMPLES"
           )
@@ -71,7 +88,7 @@ jobs:
           EXPECTED_WEB_SHA: ${{ inputs.expected_web_sha }}
         run: |
           python3 infra/scripts/pwa_staging_preflight.py \
-            --web-origin https://accesslobby.realjanelove.com \
+            --web-origin "$WEB_ORIGIN" \
             --expected-web-sha "$EXPECTED_WEB_SHA" \
             --output "$RUNNER_TEMP/accesslobby-staging-preflight/pwa-report.json"
       - uses: actions/upload-artifact@v4

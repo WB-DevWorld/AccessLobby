@@ -1,3 +1,13 @@
+# Go-live preparation for accesslobby.com
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Repository preparation only, nothing deployed**
+
+- **Base.** Main `e40949f`, branch `feat/go-live-accesslobby-com-20261212`. Decision [GO-001](docs/handoff/DECISIONS_LOG.md#go-001).
+- **Paths.** `compose.dokploy.yaml` (limits and heap), `infra/compose.production.yaml` (header only), `.github/workflows/ci.yml` (limit assertions), `.github/workflows/promote-production.yml` (new), `.github/workflows/staging-preflight.yml` (`target` input), `.github/actionlint.yaml`, `infra/operations/promote_staging.py` and `staging_qualification.py` (`--target production`), their tests, [go-live runbook](docs/runbooks/go-live-accesslobby-com.md), and pointers in `deployment.md`, `dokploy-staging.md` and the runbook index.
+- **Checks run locally.** `infra/scripts` and `infra/operations` unittest discovery, actionlint 1.7.12, the CI Compose assertion script against `docker compose config` (Compose v5.7.1), and `git diff --check`. Exact counts are in the PR description. API/web tests, image builds and IAM smoke ran only in hosted CI.
+- **Not done.** No DNS, Dokploy service, secret, realm render, SMTP, backup, restore, deployment or sign-in. The production environment, its reviewer, runner, tag ruleset and enrollment do not exist yet.
+- **Next action.** The owner follows [go-live runbook](docs/runbooks/go-live-accesslobby-com.md) section 5 after merge.
+
 # Platform roles and sign-up switch
 
 **12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Base main `5ca40cb` · Branch `feat/platform-roles-registration-toggle-20261212`**

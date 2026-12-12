@@ -1,4 +1,4 @@
-"""Bind the private staging rehearsal approval to its actual release and target."""
+"""Bind the private staging or production approval to its actual release and target."""
 import hashlib
 
 from inspect_deployment import SHA, parse, reference
@@ -7,7 +7,7 @@ from ops_core import OpsError, read_private, run_tool
 MAX_ATTESTATION = 64 * 1024
 
 
-def verify_qualification(policy, source, images):
+def verify_qualification(policy, source, images, target="staging"):
     evidence = read_private(policy["recoveryEvidence"], limit=8 * 1024 * 1024)
     raw = read_private(policy["compatibilityEvidence"], limit=MAX_ATTESTATION)
     if (hashlib.sha256(evidence).hexdigest() != policy["recoveryEvidenceSha256"]
@@ -22,8 +22,8 @@ def verify_qualification(policy, source, images):
         raise OpsError("invalid_qualified_source")
     tree = run_tool(["git", "rev-parse", baseline + "^{tree}"], timeout=30).decode().strip()
     expected = {
-        "contract": "accesslobby.staging-qualification.v1",
-        "target": "staging",
+        "contract": "accesslobby." + target + "-qualification.v1",
+        "target": target,
         "composeId": policy["composeId"],
         "environmentId": policy["environmentId"],
         "configurationFingerprint": policy["configurationFingerprint"],

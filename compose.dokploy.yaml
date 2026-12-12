@@ -3,6 +3,11 @@
 # shared proxy network; route IAM through the restricted gateway, never `iam`.
 # No host ports are published.
 # Use a separate Dokploy service/project, secrets and volumes for each environment.
+# This one file serves staging and production (docs/runbooks/go-live-accesslobby-com.md);
+# only the Dokploy environment values differ.
+# Every service has a memory cap with swap disabled and a CPU cap so AccessLobby
+# cannot starve a shared host. Worst case for the six long-running services is
+# 4480 MiB (about 4.4 GiB); see the sizing table in the go-live runbook before changing a value.
 services:
   iam-db:
     image: postgres:17.11
@@ -12,6 +17,9 @@ services:
       POSTGRES_USER: keycloak
       POSTGRES_PASSWORD: ${IAM_DB_PASSWORD:?}
     volumes: [iam_data:/var/lib/postgresql/data]
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 1.0
     networks: [backend]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
@@ -26,6 +34,9 @@ services:
       POSTGRES_USER: accesslobby
       POSTGRES_PASSWORD: ${IDENTITY_DB_PASSWORD:?}
     volumes: [identity_data:/var/lib/postgresql/data]
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1.0
     networks: [backend]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U accesslobby -d accesslobby"]
@@ -53,12 +64,15 @@ services:
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
       KC_METRICS_ENABLED: "true"
-    # Host: 4 vCPU / ~15 GiB shared with both databases, API, web, gateway,
-    # consumers and Dokploy. kc.sh sizes the heap at 70% of this limit
-    # (about 1.4 GiB) and leaves about 600 MiB for metaspace, threads and
-    # buffers. Raise the limit, not the heap percentage, if IAM needs more.
+      # Pin the container heap sizing kc.sh 26.8.2 would otherwise default to, so the
+      # heap (70% of mem_limit, about 1.4 GiB) always stays below the limit.
+      JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=70 -XX:MinRAMPercentage=70 -XX:InitialRAMPercentage=50
+    # Shared with both databases, API, web, gateway and other apps on the host.
+    # The heap leaves about 600 MiB for metaspace, threads and buffers. Raise
+    # the limit, not the heap percentage, if IAM needs more.
     mem_limit: 2g
     memswap_limit: 2g
+    cpus: 2.0
     volumes: ["../files/keycloak-import:/opt/keycloak/data/import:ro"]
     expose: ["8080"]
     # Outbound DNS/HTTPS is required for signed logout delivery to registered peers.
@@ -83,6 +97,10 @@ services:
       IAM_RESET_PASSWORD_ENABLED: ${IAM_RESET_PASSWORD_ENABLED:-false}
       IAM_ACCESS_TOKEN_LIFESPAN: ${IAM_ACCESS_TOKEN_LIFESPAN:-900}
     volumes: ["./infra/keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro"]
+    # One-shot kcadm (JVM) job; exits after reconciling the realm.
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1.0
     networks: [backend]
     depends_on:
       iam: { condition: service_started }
@@ -90,6 +108,9 @@ services:
   iam-gateway:
     image: ${IAM_GATEWAY_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
     expose: ["8080"]
     networks: [iam-edge]
     depends_on:
@@ -100,6 +121,9 @@ services:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: "no"
     command: ["node", "dist/migrate.js"]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
     environment:
       DATABASE_URL: postgres://accesslobby:${IDENTITY_DB_PASSWORD:?}@identity-db:5432/accesslobby
     networks: [backend]
@@ -116,6 +140,9 @@ services:
       ALLOWED_CLIENT_IDS: ${ALLOWED_CLIENT_IDS:?}
       OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
       GIT_SHA: ${GIT_SHA:?}
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1.0
     expose: ["3001"]
     # Dokploy also attaches api and web to the proxy network shared by every
     # project on the host, where another app may answer to the name "api".
@@ -140,6 +167,9 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?}
       API_INTERNAL_URL: http://accesslobby-api:3001
       PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1.0
     expose: ["3000"]
     networks: [backend]
     depends_on:
