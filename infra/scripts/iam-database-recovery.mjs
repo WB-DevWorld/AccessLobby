@@ -349,8 +349,8 @@ export async function main() {
     for (const name of Object.values(sourceDbs)) await sql('postgres', 'CREATE DATABASE ' + name);
     checks.newSourceDatabasesCreated = true; phase = 'identity_manifest_import';
     const { migrationFiles } = await import(pathToFileURL(join(repository, 'apps/api/dist/migration-files.js')).href);
-    assert.equal(migrationFiles.length, 17); assert(migrationFiles.every(name => /^\d{3}_[a-z0-9_]+\.sql$/.test(name) && !/^(007|008)_/.test(name)));
-    report.identityMigrations = { expected: 17, applied: 0, manifestSha256: sha(JSON.stringify(migrationFiles)) };
+    assert.equal(migrationFiles.length, 18); assert(migrationFiles.every(name => /^\d{3}_[a-z0-9_]+\.sql$/.test(name) && !/^(007|008)_/.test(name)));
+    report.identityMigrations = { expected: 18, applied: 0, manifestSha256: sha(JSON.stringify(migrationFiles)) };
     phase = 'identity_migration_apply';
     for (const file of migrationFiles) {
       report.identityMigrations.currentVersion = file.slice(0, 3);

@@ -1,6 +1,7 @@
 """The app a person came from leads sign-in pages and emails (ADR 029)."""
 import hashlib
 from pathlib import Path
+import re
 import unittest
 
 from test_own_authentication_policy import run_reconciliation
@@ -47,12 +48,12 @@ class AppBrandingThemeTests(unittest.TestCase):
         self.assertIn("SPDX-License-Identifier: Apache-2.0", notice)
         self.assertIn("https://github.com/keycloak/keycloak/blob/26.8.2/", notice)
         start, end = "<#-- accesslobby-app:start -->\n", "<#-- accesslobby-app:end -->\n"
-        head, rest = body.split(start)
-        body = head + rest.split(end)[1]
+        self.assertEqual(body.count(start), 2)
+        body = re.sub(re.escape(start) + ".*?" + re.escape(end), "", body, flags=re.S)
         body = body.replace('<#if alApp?has_content>${alApp} · </#if>', "")
         body = body.replace('<#if alApp?has_content> al-has-app</#if>', "")
-        head, rest = body.split('<#if alApp?has_content>\n      <p id="al-app-name"')
-        body = head + rest.split("\n</#if>\n", 1)[1]
+        head, rest = body.split('<#if alApp?has_content>\n<#if properties.appLogoOrigin')
+        body = head + rest.split('</p>\n</#if>\n', 1)[1]
         head, rest = body.split('<#if alApp?has_content && pageId == "login">')
         body = head + '<#nested "header">' + rest.split('<#else><#nested "header"></#if>', 1)[1]
         self.assertEqual(hashlib.sha256(body.encode()).hexdigest(),

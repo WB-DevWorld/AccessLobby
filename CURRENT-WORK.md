@@ -1,3 +1,13 @@
+# App logos on sign-in pages
+
+**12 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Source only, not deployed**
+
+- **Change.** [ADR 030](docs/adr/030-app-logos.md): an operator uploads a PNG for an active app; sign-in and registration pages show it above AccessLobby's mark and say that AccessLobby sends the verification email.
+- **Decision.** [BRD-002](docs/handoff/DECISIONS_LOG.md#brd-002): keep the official Keycloak image, so the email subject and sender stay AccessLobby.
+- **Checks.** On Windows: 323 web tests passed. The real theme ran on Keycloak 26.8.2 with a substitute logo server, and all 46 browser cases passed in Edge. API results and hosted CI are in the pull request.
+- **Not checked.** The console upload page was not viewed in a browser, and no real logo has been uploaded.
+- **Next action.** Deploy migration 020 and the three images, then upload Matlao's logo and view its sign-in page.
+
 # Single-use refresh tokens
 
 **12 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Base `5ca40cb`**
