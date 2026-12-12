@@ -24,6 +24,11 @@ allow_unverified="${IAM_ALLOW_UNVERIFIED_REGISTRATION:-false}"
 # shorter than many mail deliveries. Equal to the engine's login timeout and to
 # flowSeconds in apps/web/lib/oidc.ts.
 verify_link_lifespan=1800
+# "Keep me signed in on this device for 30 days" (SES-004): only for a person who
+# ticks it. Never above maximumSessionLifetimeSeconds in apps/api/src/logout.ts,
+# or a sign-in AccessLobby ended could work again. Keep equal to
+# realm.template.json and to the number in the login theme's rememberMe text.
+remembered_session=2592000
 
 validate_boolean() {
   case "$2" in
@@ -145,10 +150,13 @@ kcadm_run update "realms/$realm" \
   -s "attributes.\"actionTokenGeneratedByUserLifespan.verify-email\"=$verify_link_lifespan" \
   -s "accessTokenLifespan=$access_token_lifespan" \
   -s revokeRefreshToken=true \
-  -s refreshTokenMaxReuse=0 >/dev/null
+  -s refreshTokenMaxReuse=0 \
+  -s rememberMe=true \
+  -s "ssoSessionIdleTimeoutRememberMe=$remembered_session" \
+  -s "ssoSessionMaxLifespanRememberMe=$remembered_session" >/dev/null
 
 settings=$(kcadm_run get "realms/$realm" \
-  --fields realm,displayName,displayNameHtml,loginTheme,emailTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,duplicateEmailsAllowed,bruteForceProtected,accessTokenLifespan,revokeRefreshToken,refreshTokenMaxReuse)
+  --fields realm,displayName,displayNameHtml,loginTheme,emailTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,duplicateEmailsAllowed,bruteForceProtected,accessTokenLifespan,revokeRefreshToken,refreshTokenMaxReuse,rememberMe,ssoSessionIdleTimeoutRememberMe,ssoSessionMaxLifespanRememberMe)
 
 expect_boolean() {
   local key="$1" expected="$2"
@@ -191,6 +199,9 @@ expect_boolean bruteForceProtected true
 expect_integer accessTokenLifespan "$access_token_lifespan"
 expect_boolean revokeRefreshToken true
 expect_integer refreshTokenMaxReuse 0
+expect_boolean rememberMe true
+expect_integer ssoSessionIdleTimeoutRememberMe "$remembered_session"
+expect_integer ssoSessionMaxLifespanRememberMe "$remembered_session"
 require_verify_link_lifespan
 require_own_authentication
 
@@ -228,4 +239,4 @@ sync_app_names() {
 
 sync_app_names
 
-echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true"
+echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session"

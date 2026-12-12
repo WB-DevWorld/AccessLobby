@@ -169,6 +169,21 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **WordPress.** The plugin's own 13-hour marker is unchanged. Its sessions last no longer than the receipt, and the API refuses a receipt for an ended sign-in.
 - **Still open.** The realm limits themselves, ADR 025's other decisions and production.
 
+## SES-004
+
+**12 December 2026 · Owner accepted · "Keep me signed in on this device for 30 days" · Replaces the realm-wide raise in SES-003**
+
+- **Owner's words.** The owner was asked whether 30 days should apply only to people who tick a box, and answered with its label: "Keep me signed in on this device for 30 days". The coordinator read this as a yes to the proposal.
+- **Why.** Without Keycloak's Remember Me, a sign-in ends when the browser closes, whatever the realm limits are. A realm-wide raise would not have given members 30 days, and would have lengthened sign-ins on shared computers.
+- **Behaviour.** The box starts unticked. Ticked: up to 30 days, idle and maximum, and the sign-in survives closing the browser. Not ticked: unchanged (30 minutes idle, 10 hours maximum, ends with the browser). It applies to every app using AccessLobby.
+- **Rollout.** No sign-in can be remembered before the realm change, so the 11-hour wait in SES-003 does not apply. The API with 30-day blocks and the password way out (PR 171) must be installed first or in the same release.
+- **Limits.**
+  - Apps cannot see whether the box was ticked.
+  - A new account's first sign-in comes from the registration page, which has no box.
+  - If the [privileged MFA flow](../runbooks/privileged-mfa.md) is bound to `accesslobby-web`, its first level lasts 36000 seconds, so AccessLobby's own site is expected to ask for a password after 10 hours even when the box was ticked. Lengthening that affects operator security and needs its own decision. Other apps do not use that flow.
+- **Undo.** Set `rememberMe=false`. Keycloak then refuses every remembered sign-in, and those people sign in again.
+- **ADR 025.** Decision 2 (no box) is replaced by this one. Its other decisions stay open.
+
 ## APP-001
 
 **12 December 2026 · Owner direction, proposal not yet accepted · Ecosystem and external apps · [ADR 026](../adr/026-ecosystem-and-external-apps.md)**

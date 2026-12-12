@@ -239,6 +239,7 @@ The realm issues 5-minute access tokens, so a receipt-backed session lasts about
 - Use receipts.
 - Cap your session as described above.
 - When the session ends, send the person through normal sign-in. While their AccessLobby sign-in is still alive, they are normally not asked for a password again.
+- People can tick "Keep me signed in on this device for 30 days" on AccessLobby's sign-in page. Their AccessLobby sign-in then survives closing the browser. Your app is not told, so never promise 30 days yourself; send the person through normal sign-in, or check quietly with `prompt=none`.
 - Do not add refresh tokens, longer token overrides or browser-side tokens on your own. A reviewed server-side app may renew sign-ins under the [refresh token rules](../integration-contract-v0.1.md#refresh-tokens).
 - Write your session code so the expiry comes from the receipt, which will make v0.2 a small change.
 
