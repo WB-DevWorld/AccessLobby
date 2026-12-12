@@ -1,3 +1,12 @@
+# Staging checks identify themselves
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-jai6uo`**
+
+- **Change.** `staging_preflight.py` and `pwa_staging_preflight.py` send `User-Agent: accesslobby-preflight/1.0`.
+- **Why.** New staging's proxy refused Python's default name with 403 (error 1010) at 21:19 UTC. Every real check failed, while the ten checks that accept a 403 passed without reaching AccessLobby. Disregard a run where `web.home` is 403.
+- **Staging evidence, source `1c877b0`.** With the same name set by a local wrapper: 11/11 and 11/11 at 21:20 UTC; after sign-up, verification and reset were turned on, 14/14 with `--check-auth-pages` and 11/11 at 21:56 UTC.
+- **Next action.** Pass hosted CI and merge. Then test a full sign-up, sign-in and password reset on new staging.
+
 # Matlao sign-up accepted on staging
 
 **12 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Staging runs `8401005`**

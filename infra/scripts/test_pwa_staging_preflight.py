@@ -118,6 +118,7 @@ class PwaStagingPreflightTests(unittest.TestCase):
         self.assertNotIn("secret-cookie", json.dumps(returned_headers))
         self.assertNotIn("Location", returned_headers)
         request = opened.call_args.args[0]
+        self.assertEqual(request.get_header("User-agent"), "accesslobby-preflight/1.0")
         self.assertNotIn("Cookie", request.headers)
         self.assertNotIn("Authorization", request.headers)
         self.assertIsNone(preflight.NoRedirect().redirect_request(request, None, 307, "Redirect", headers, headers["Location"]))
