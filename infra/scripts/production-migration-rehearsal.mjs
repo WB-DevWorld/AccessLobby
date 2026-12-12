@@ -93,6 +93,18 @@ async function schemaObjects() {
     JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname=current_schema() ORDER BY p.proname`)).rows;
   return { columns, indexes, constraints, triggers, functions };
 }
+/** A reviewed widening of an allow-list CHECK (for example migration 020's
+ * platform role list) keeps every previously allowed value. Only the named
+ * constraints qualify; anything else that changes still fails. */
+const widenableChecks = new Set(['platform_operator_roles.platform_operator_roles_role_check']);
+function widenedCheck(previousRow, currentRows) {
+  if (!widenableChecks.has(previousRow.relname + '.' + previousRow.conname)) return false;
+  const now = currentRows.find(row => row.relname === previousRow.relname && row.conname === previousRow.conname);
+  const values = definition => new Set([...definition.matchAll(/'([a-z_]+)'::text/g)].map(match => match[1]));
+  if (!now || !/^CHECK \(/.test(now.definition) || !/^CHECK \(/.test(previousRow.definition)) return false;
+  const before = values(previousRow.definition), after = values(now.definition);
+  return before.size > 0 && [...before].every(value => after.has(value));
+}
 function privateAbsent(value) {
   const text = typeof value === 'string' ? value : JSON.stringify(value);
   for (const secret of secrets) assert(!text.includes(secret), 'Private local authentication value reached ordinary output');
@@ -230,7 +242,8 @@ try {
     const current = await schemaObjects();
     for (const kind of Object.keys(previousSchema)) {
       const now = new Set(current[kind].map(row => JSON.stringify(row)));
-      assert(previousSchema[kind].every(row => now.has(JSON.stringify(row))), 'Previous ' + kind + ' changed');
+      assert(previousSchema[kind].every(row => now.has(JSON.stringify(row)) || (kind === 'constraints' && widenedCheck(row, current.constraints))),
+        'Previous ' + kind + ' changed');
     }
     assert.deepEqual((await pool.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(row => row.version), manifest.map(row => row.version));
     const results = await Promise.all([migrate(api), migrate(api)]); assert(results.every(row => row.code === 0));
