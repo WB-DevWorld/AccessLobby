@@ -19,4 +19,5 @@ export const migrationFiles = [
   '019_organisation_types.sql',
   '020_application_logos.sql',
   '021_platform_roles_and_registration.sql',
+  '022_platform_legal_links.sql',
 ] as const;

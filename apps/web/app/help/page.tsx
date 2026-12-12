@@ -1,8 +1,9 @@
 import { BrowsingModeControl, PublicNavigationLink as Link } from '@/components/browsing-preferences';
 import { PublicShell } from '@/components/public-shell';
+import { getLegalLinks } from '@/lib/legal-links';
 export const metadata = { title: 'Help & support' };
-export default function Help() {
-  return <PublicShell><article className="reading-page"><p className="eyebrow">AccessLobby help</p><h1>How can we help?</h1><p className="reading-lede">Choose a topic.</p>
+export default async function Help() {
+  return <PublicShell legal={await getLegalLinks()}><article className="reading-page"><p className="eyebrow">AccessLobby help</p><h1>How can we help?</h1><p className="reading-lede">Choose a topic.</p>
     <div className="faq-list">
       <details><summary>Signing in</summary><p>Choose AccessLobby sign-in in your app to return there after signing in. Or <a href="/auth/login">sign in here</a> to open your AccessLobby account.</p></details>
       <details><summary>Personal and organization accounts</summary><p>Your personal identity can belong to several organizations. Choose your account view in <Link href="/contexts">Personal & organizations</Link>. Membership does not automatically grant app access; each app manages its own permissions.</p><p>To use a different person’s account, choose “Sign in as another person” in the account menu.</p></details>

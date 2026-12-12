@@ -300,6 +300,12 @@ Only **one AccessLobby account is signed in per browser** at a time. The sign-in
 6. **Re-authentication must return the same person.** If a `max_age` or `acr_values` request returns a different `sub`, cancel the pending action and end the local session.
 7. **Other tabs.** A tab still showing the old person must fail its next request cleanly and reload as the new person.
 
+## 14. Legal documents
+
+AccessLobby's own [privacy notice](../legal/privacy-notice.md) and [terms of service](../legal/terms-of-service.md) are drafts awaiting legal review. They cover only what AccessLobby holds. Your app needs its own privacy notice and terms for the data it keeps.
+
+If you show AccessLobby's documents next to your "Sign in with AccessLobby" button, read the links from `GET /v1/legal-links` (anonymous, contract `accesslobby.legal-links.v0.1`, cache for up to 60 seconds). Each document has `url`, `anchorText` and `source`. `source` is `configured` when an AccessLobby operator has linked an externally hosted page, and `default` when it falls back to the Markdown files in this repository. Escape `anchorText`; it is plain text. If the call fails, link to the repository files above. The AccessLobby web portal also serves stable addresses, `/legal/privacy` and `/legal/terms`, that redirect to the current page.
+
 ## Versioning policy (proposed)
 
 > **Proposed, not yet agreed by the owner.** Items marked *existing* are already in the [contract](../integration-contract-v0.1.md#session-and-logout-choice).
@@ -311,6 +317,7 @@ Only **one AccessLobby account is signed in per browser** at a time. The sign-in
   - `accesslobby.peer-session.v0.1`
   - `accesslobby.browser-session.v0.1`
   - `accesslobby.consumer-capabilities.v0.1`
+  - `accesslobby.legal-links.v0.1` (section 14)
 - *Existing:* adding optional fields is not a breaking change, so ignore fields you do not know. Changing the meaning of `person.id` or the token audience needs a new contract and an explicit migration.
 - Optional features are opt-in through a request header (for example, the receipt header value `1` or `2`). `GET /v1/consumer-capabilities` advertises what the API supports. An older version keeps its exact shape while it is supported.
 - Error `error` codes are stable within a contract version. New codes may be added; treat unknown codes as unexpected, never as permission.

@@ -135,10 +135,11 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `019_organisation_types` | Organisation type, business category and self-described type status columns on `organizations` (ADR 023). |
 | `020_application_logos` | Reviewed app logos for sign-in pages (ADR 030, PR 170). |
 | `021_platform_roles_and_registration` | Role check widened with `platform_admin` and `platform_owner` (ADR 031). `platform_registration_setting`: the saved sign-up choice and the version last applied to the realm. |
+| `022_platform_legal_links` | `platform_legal_links`: operator-set URL and link text for the privacy notice and terms. No sequence; rows exist only after an operator saves. Changes are audited in `operator_audit_events` (`target_type` `legal_link`). |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 
-The tracked SQL set is `001`–`006` and `009`–`021` ([PR 155](https://github.com/WB-DevWorld/AccessLobby/pull/155) added `018`, PR 158 `019`, PR 170 `020`, the ADR 031 branch `021`). Dated staging evidence covers `001`–`006` and `009`–`017` only. This audit did not query a live `schema_migrations` table. Confirm checksums on the host before applying anything new.
+The tracked SQL set is `001`–`006` and `009`–`022` ([PR 155](https://github.com/WB-DevWorld/AccessLobby/pull/155) added `018`, PR 158 `019`, PR 170 `020`, the ADR 031 branch `021`, the legal links PR `022`). Dated staging evidence covers `001`–`006` and `009`–`017` only. This audit did not query a live `schema_migrations` table. Confirm checksums on the host before applying anything new.
 
 Operator, application and organization history is append-only from `018` onward. The API only inserts into these tables. A correction is a new event, never an edit. The runtime still connects as the schema owner, so an owner can disable the triggers; the least-privilege runtime role described in PR 155 is not deployed. The first `018` run briefly blocks writes to the three tables while it builds their indexes, because the runner applies every migration in one transaction.
 
