@@ -1,6 +1,6 @@
 # ADR 023 — Organisation types: one shared kind, self-described until verified
 
-Status: **Accepted — 11 December 2026** for the points in "Owner decision" below. Every other choice in this record is an open decision (section 7); its default applies until the owner decides. Written against main `a610a43`. This record itself changes no code, contract or live setting. Implementation is under way separately on branch `feat/organisation-types-20261211`. Builds on ADR 006 and ADR 007. Relates to issue #11. The code spells the entity `organization`; this record follows the code for field and route names.
+Status: **Accepted — 11 December 2026** for the points in "Owner decision" below. Every other choice in this record is an open decision (section 7); its default applies until the owner decides. Written against main `a610a43`. This record itself changes no code, contract or live setting. Implemented in [PR #158](https://github.com/WB-DevWorld/AccessLobby/pull/158) (migration `019_organisation_types.sql`); see **Implementation** below, which supersedes the sketch names in sections 4 and 5. Builds on ADR 006 and ADR 007. Relates to issue #11. The code spells the entity `organization`; this record follows the code for field and route names.
 
 ## Owner decision
 
@@ -12,6 +12,17 @@ On 11 December 2026 the owner approved this design: "yes, as described above. an
 4. Each type carries a status that is either self-described or verified.
 5. Household and family types come later, once safeguarding rules exist.
 6. Matlao uses option A now. It records a self-described value in Matlao, and copies it to AccessLobby later only with the organisation owner's confirmation.
+
+## Implementation (PR #158, 12 December 2026)
+
+[PR #158](https://github.com/WB-DevWorld/AccessLobby/pull/158) implements the accepted points with the open-decision defaults: optional at creation (4), owner only (5), negotiated v0.2 with v0.1 unchanged (6), no peer write path (7), only `self_described` until a verifier exists (8), reset on change (9), and free-text category (12). Country (10) and the verification path (8) are **not built**. Where this section and the sketches in sections 4 and 5 differ, this section is authoritative.
+
+- **Migration `019_organisation_types.sql`.** It adds columns to `organizations`. `organization_type` is NULL or one of the ten codes in section 3. `business_category` is NULL or trimmed text of 2–80 characters with no control characters. `type_status` is `self_described` (default), `pending`, `verified` or `rejected`. `type_declared_by` and `type_declared_at` record the declaration. A non-default status requires a type. A type always has a declarer and a time. Existing organizations keep a NULL type.
+- **Codes.** Codes use the code base's US spelling: `community_organization` and `project_organization`. They are part of the v0.2 contract and **must not change**. Matlao (WB-DevWorld/ContentDomains, `apps/api/src/auth/organization-types.ts`) already stores exactly these ten codes and reads memberships v0.1 only.
+- **API.** `POST /v1/organizations` accepts optional `organizationType` and `businessCategory`. Unknown keys are refused. The owner-only, first-party `PATCH /v1/organizations/{id}/profile` takes exactly `organizationType` and `businessCategory`, and `null` clears either one. A type change resets `typeStatus` to `self_described`. Administrators and members receive `403 membership_permission_denied`.
+- **Audit.** `organization_events` records `organization.type_declared`, `organization.type_cleared` and `organization.category_changed`, with the owner as actor and no target person.
+- **Peers.** `GET /v1/my-organizations` with `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` returns `"contract":"accesslobby.memberships.v0.2"`. Each organization adds flat `organizationType`, `typeStatus` and `businessCategory` fields. Without the header, or with `accesslobby.memberships.v0.1`, the response is exactly v0.1. Any other value returns `400 unsupported_memberships_contract`. Nothing is added to OIDC tokens or `/v1/me`.
+- **Superseded sketch names.** `kind`, `kind_declared_by`, `kind_declared_at` and `kind_verification` became `organization_type`, `type_declared_by`, `type_declared_at` and `type_status`. The nested JSON `kind: { value, verification, … }` became flat fields. The example header `x-accesslobby-memberships: 2` became the full contract string above. The events `organization.kind_declared` and `organization.kind_changed` became the three events above. The verification fields and events in section 4 remain a future design.
 
 ## In plain English
 
@@ -85,6 +96,8 @@ P2 mixes structural kinds with business roles and industries. This record adopts
 
 ### Data model sketch
 
+*Superseded naming: see **Implementation** above. Kept as the original proposal.*
+
 Add the following additive, nullable columns to `organizations` in the next free migration. ADR 022 may also claim a number, so coordinate before choosing it.
 
 ```text
@@ -110,12 +123,14 @@ AccessLobby stores **no** documents, registration numbers or certificates, only 
 - **Who can change it:** only an active `owner`, through a first-party `accesslobby-web` route. The route uses the existing row lock and live membership check. Administrators and members can read the kind but cannot change it.
 - **A change resets trust.** Setting a different kind or country returns the kind to `self_described` and clears the verified fields. A verification never carries over to a new claim. Any future rename route must do the same.
 - **Only a verifier moves state.** `pending`, `verified` and `rejected` are set only through a protected server-to-server path that a registered verification provider uses. Neither a browser nor a peer can set them. This path is **not built** until the owner ratifies the verification owner (decision 8). Until then, every kind is `self_described`.
-- **Audit:** record each change in `organization_events`. The actions are `organization.kind_declared`, `organization.kind_changed`, `organization.kind_verification_requested`, `organization.kind_verified`, `organization.kind_verification_rejected` and `organization.kind_verification_withdrawn`. A provider event has no person actor. It therefore needs a nullable actor plus an `actor_provider` column, or a separate provider event table.
+- **Audit:** record each change in `organization_events`. The proposed actions were `organization.kind_declared`, `organization.kind_changed` (superseded by `organization.type_declared`, `organization.type_cleared` and `organization.category_changed`; see **Implementation**), `organization.kind_verification_requested`, `organization.kind_verified`, `organization.kind_verification_rejected` and `organization.kind_verification_withdrawn`. A provider event has no person actor. It therefore needs a nullable actor plus an `actor_provider` column, or a separate provider event table.
 - **No effect on AccessLobby authority.** Membership powers, application admission and operator roles do not depend on the kind. As P3 envisaged, a peer may use the kind together with its verification state as one input to its own policy. The policy and its decision stay in the peer.
 
 ### How peers receive it
 
-Add the kind to the self-scoped membership projection, as a negotiated `accesslobby.memberships.v0.2`. A peer opts in with a request header (for example, `x-accesslobby-memberships: 2`). Without the header, the response stays exactly v0.1, which the reference consumer requires.
+Add the kind to the self-scoped membership projection, as a negotiated `accesslobby.memberships.v0.2`. A peer opts in with a request header (sketched as `x-accesslobby-memberships: 2`; implemented as `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2`, see **Implementation**). Without the header, the response stays exactly v0.1, which the reference consumer requires.
+
+Original sketch (superseded by the flat fields in **Implementation**; `country` is not built):
 
 ```json
 { "id": "…", "name": "self-asserted name", "role": "owner",
