@@ -35,3 +35,18 @@ test('every validated bearer has a finite explicit integer expiry while legacy i
   assert.equal(accepted.expiresAt, expiresAt);
   assert.equal(accepted.issuedAt, undefined);
 });
+
+test('a signed sign-in time is carried only when it is a current safe integer no later than the issue time', () => {
+  const now = Math.floor(Date.now() / 1000);
+  const base = { iss: settings.issuer, sub: 'subject', azp: 'poii', exp: now + 300, iat: now - 60 };
+  assert.equal(validateClaims({ ...base, auth_time: now - 3600 }, settings).authTime, now - 3600);
+  assert.equal(validateClaims({ ...base, auth_time: base.iat }, settings).authTime, base.iat, 'a first token may be issued in its sign-in second');
+  assert.equal(validateClaims(base, settings).authTime, undefined, 'absent auth_time keeps the legacy issue-time rule');
+  assert.equal(validateClaims({ ...base, iat: undefined, auth_time: now - 10 }, settings).authTime, now - 10);
+  for (const auth_time of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1, Number.NaN, Number.POSITIVE_INFINITY, String(now - 10), null, true, {},
+    now + 60, base.iat + 1]) {
+    assert.throws(() => validateClaims({ ...base, auth_time } as any, settings),
+      `malformed, future or post-issue auth_time ${String(auth_time)} must be refused, not discarded into the legacy path`);
+  }
+  assert.throws(() => validateClaims({ ...base, iat: undefined, auth_time: now + 60 } as any, settings));
+});

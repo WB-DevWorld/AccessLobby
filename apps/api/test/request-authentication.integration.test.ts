@@ -119,3 +119,46 @@ test('own shared logout is concurrent-idempotent but never accepts a foreign sub
     await assert.rejects(f.check(), ended);
   } finally { await f.close(); }
 });
+
+test('a person cutoff refuses a token refreshed after it from an earlier sign-in, keeps legacy tokens without auth_time, and accepts a real new sign-in', async () => {
+  const f = await fixture();
+  try {
+    await manageOperatorRole(f.pool, f.operator, 'grant', 'identity_operator', 'owned-request-fixture');
+    const controls = new PersonControlStore(f.pool, new OperatorStore(f.pool));
+    const signedIn = f.actor.issuedAt! - 600;
+    await f.check({ ...f.actor, authTime: signedIn });
+    await controls.change(f.operator, f.person, { status: 'suspended', expectedVersion: '0', reference: 'cutoff-suspend' });
+    await controls.change(f.operator, f.person, { status: 'active', expectedVersion: '1', reference: 'cutoff-resume' });
+    const cutoff = Number((await f.pool.query('SELECT session_not_before FROM persons WHERE id=$1', [f.person])).rows[0].session_not_before);
+    assert.ok(cutoff > signedIn);
+    // Refresh or IAM single sign-on reuse after the cutoff: new iat, old auth_time.
+    const refreshed = { ...f.actor, issuedAt: cutoff + 1, authTime: signedIn };
+    await assert.rejects(f.check(refreshed), ended);
+    await assert.rejects(f.check({ ...refreshed, authTime: cutoff - 1 }), ended);
+    await assert.rejects(f.check({ ...f.actor, authTime: signedIn }), ended, 'the old token itself stays refused');
+    // A token without auth_time keeps the legacy iat-only rule.
+    await f.check({ ...f.actor, issuedAt: cutoff });
+    await assert.rejects(f.check({ ...f.actor, issuedAt: cutoff - 1 }), ended);
+    // A real sign-in at or after the cutoff.
+    await f.check({ ...f.actor, issuedAt: cutoff + 1, authTime: cutoff });
+    await f.check({ ...f.actor, issuedAt: cutoff + 5, authTime: cutoff + 5 });
+    // A hand-built malformed sign-in time cannot skip the fence.
+    await assert.rejects(f.check({ ...refreshed, authTime: Number.NaN }), ended);
+    // Own logout uses the same fence; an old sign-in cannot end the new session.
+    await assert.rejects(f.revocations.revokeAuthenticated(refreshed, f.person, 'refreshed-end'), ended);
+    assert.deepEqual(await f.markers(), { events: 0, revoked: 0 });
+    assert.equal(await f.revocations.revokeAuthenticated({ ...f.actor, issuedAt: cutoff + 1, authTime: cutoff }, f.person, 'fresh-end'), true);
+  } finally { await f.close(); }
+});
+
+test('an ended session marker refuses the same SID for the whole window, including a token refreshed with a later iat', async () => {
+  const f = await fixture();
+  try {
+    const actor = { ...f.actor, authTime: f.actor.issuedAt! - 60 };
+    assert.equal(await f.revocations.revokeAuthenticated(actor, f.person, 'own-end'), true);
+    await f.pool.query(`UPDATE revoked_oidc_sessions SET expires_at=expires_at-make_interval(secs => $1)`, [12 * 3600]);
+    await assert.rejects(f.check({ ...actor, issuedAt: actor.issuedAt! + 12 * 3600 }), ended);
+    await f.pool.query(`UPDATE revoked_oidc_sessions SET expires_at=clock_timestamp()-interval '1 second'`);
+    await f.check(actor);
+  } finally { await f.close(); }
+});
