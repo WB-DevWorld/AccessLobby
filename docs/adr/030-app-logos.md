@@ -1,6 +1,6 @@
 # ADR 030 — App logos on sign-in pages
 
-Status: **Proposed — 12 December 2026.** Implements the owner's request of that day: people coming from another app should clearly see that app's branding beside AccessLobby's, and be told that the verification email comes from AccessLobby. The choices below are recommendations until the owner accepts them by merging. Relates to issue #25. Extends ADR 029.
+Status: **Accepted — 12 December 2026**, when the owner approved merging PR 170. Implements the owner's request of that day: people coming from another app should clearly see that app's branding beside AccessLobby's, and be told that the verification email comes from AccessLobby. Relates to issue #25. Extends ADR 029.
 
 ## Decision
 
