@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { validOperatorRole } from '@/lib/admin-model';
 import { identityApi } from '@/lib/current-identity';
 
 /** A render-local navigation hint; API and console routes enforce authority anew. */
@@ -15,7 +16,7 @@ export async function operatorNavigationVisible(): Promise<boolean> {
     if (!response.ok) return false;
     const body = await response.json();
     if (body?.contract !== 'accesslobby.admin.v0.1' || body?.capabilities?.read !== true ||
-        !Array.isArray(body.roles) || !body.roles.some((role: unknown) => ['support_reader', 'application_reviewer', 'identity_operator', 'application_operator'].includes(String(role)))) return false;
+        !Array.isArray(body.roles) || !body.roles.some(validOperatorRole)) return false;
     return true;
   } catch { return false; }
 }

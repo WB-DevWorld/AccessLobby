@@ -34,7 +34,7 @@ async function waiting(admin: Pool, pid: number, kind: string) {
 const backend = async (pool: Pool) => (await pool.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]!.pid;
 
 test('reviewed manifest hashes exact SQL bytes and excludes reserved migrations', () => {
-  assert.equal(manifest.length, 18);
+  assert.equal(manifest.length, 19);
   for (const row of manifest) {
     assert.equal(row.sha256, createHash('sha256').update(readFileSync(new URL('../migrations/' + row.name, import.meta.url))).digest('hex'));
     assert(!/^(007|008)_/.test(row.name));
@@ -68,7 +68,7 @@ test('middle-of-manifest SQL failure rolls back schema and ledger together and p
     assert.equal((await pool.query("SELECT to_regclass('persons') AS people")).rows[0].people, null);
     assert.equal((await pool.query('SELECT value FROM owned_survivor')).rows[0].value, 7);
     await applyMigrations(pool, manifest);
-    assert.equal((await pool.query('SELECT count(*)::int AS count FROM schema_migrations')).rows[0].count, 18);
+    assert.equal((await pool.query('SELECT count(*)::int AS count FROM schema_migrations')).rows[0].count, 19);
   } finally { await f.close(); }
 });
 
@@ -90,7 +90,7 @@ test('native blocked migration serializes competing runners before DDL and lock 
     assert.equal((await timed.query('SELECT 1 AS usable')).rows[0].usable, 1);
     await release(); await Promise.all([firstRun, secondRun]);
     await applyMigrations(timed, manifest);
-    assert.equal((await timed.query('SELECT count(*)::int AS count FROM schema_migrations')).rows[0].count, 18);
+    assert.equal((await timed.query('SELECT count(*)::int AS count FROM schema_migrations')).rows[0].count, 19);
   } finally { await release?.(); await f.close(); }
 });
 
@@ -109,6 +109,6 @@ test('terminating only the owned in-flight migration backend rolls back DDL and 
     assert.equal(await run, true); await release();
     assert.equal((await control.query("SELECT to_regclass('schema_migrations') AS ledger")).rows[0].ledger, null);
     await applyMigrations(migrating, manifest);
-    assert.equal((await migrating.query('SELECT count(*)::int AS count FROM schema_migrations')).rows[0].count, 18);
+    assert.equal((await migrating.query('SELECT count(*)::int AS count FROM schema_migrations')).rows[0].count, 19);
   } finally { await release?.(); await f.close(); }
 });

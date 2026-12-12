@@ -18,4 +18,5 @@ export const migrationFiles = [
   '018_append_only_history.sql',
   '019_organisation_types.sql',
   '020_application_logos.sql',
+  '021_platform_roles_and_registration.sql',
 ] as const;
