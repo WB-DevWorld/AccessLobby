@@ -1,3 +1,14 @@
+# Updates keep working after an owner or admin is granted
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-jai6uo`**
+
+- **Fault.** Every deploy reruns every migration. `011_person_controls.sql` puts back the original four-role list before `021` widens it, so once anyone held `platform_owner` or `platform_admin`, `migrate` failed with SQLSTATE 23514 and the application services did not start. Any database with such a grant is affected, whichever release is deployed, including a rollback to an earlier image.
+- **Seen on new staging.** The first owner was granted at 22:11 UTC. Deploying `59493cf` failed at 22:26:40 UTC. The failed transaction rolled back and the schema stayed at 022. Web and API were down until about 22:32 UTC, when the three containers already created for that release were started by hand. After that, 14/14 with `--check-auth-pages` and 11/11 passed on `59493cf`.
+- **Change.** `apps/api/src/migration-runner.ts` leaves out that one statement from `011` once `021` is recorded. Released SQL files and the manifest hash are unchanged, because the release rehearsal requires them to stay byte-identical.
+- **Local checks, Windows with PostgreSQL 17.11.** The new test in `platform-roles.integration.test.ts` failed with 23514 before the change and passes after it. The compiled `migrate.js` on a database with both roles: released code exits 1, changed code exits 0 twice and keeps both grants. API: typecheck passed, 327 of 329; the two failures are the private request-file tests, which also fail on unchanged main on this computer.
+- **Not checked.** The release rehearsal stopped in its own preflight on Windows; hosted CI runs it. No environment runs this change.
+- **Next action.** Pass hosted CI, merge on the owner's word and publish a release. Until a release contains this, do not redeploy a database that holds either role.
+
 # Staging checks identify themselves
 
 **12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-jai6uo`**
@@ -5,7 +16,8 @@
 - **Change.** `staging_preflight.py` and `pwa_staging_preflight.py` send `User-Agent: accesslobby-preflight/1.0`.
 - **Why.** New staging's proxy refused Python's default name with 403 (error 1010) at 21:19 UTC. Every real check failed, while the ten checks that accept a 403 passed without reaching AccessLobby. Disregard a run where `web.home` is 403.
 - **Staging evidence, source `1c877b0`.** With the same name set by a local wrapper: 11/11 and 11/11 at 21:20 UTC; after sign-up, verification and reset were turned on, 14/14 with `--check-auth-pages` and 11/11 at 21:56 UTC.
-- **Next action.** Pass hosted CI and merge. Then test a full sign-up, sign-in and password reset on new staging.
+- **Owner's test.** The owner reported at 22:00 UTC that sign-up, sign-in and password reset all worked on new staging.
+- **Next action.** Merge with the change above.
 
 # Matlao sign-up accepted on staging
 

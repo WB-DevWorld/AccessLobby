@@ -34,6 +34,30 @@ function timeout(value: number | undefined, fallback: number): number {
   return result;
 }
 
+/** Every deployment reruns every file, and released files never change. A file
+ * that narrows an allow-list which a later file widened would refuse rows the
+ * later release accepted. Once the later version is recorded, its statement is
+ * authoritative and the earlier one is left out; nothing else is skipped. */
+const supersededStatements = [{
+  name: '011_person_controls.sql', by: '021_platform_roles_and_registration',
+  statement: `ALTER TABLE platform_operator_roles DROP CONSTRAINT IF EXISTS platform_operator_roles_role_check;
+ALTER TABLE platform_operator_roles ADD CONSTRAINT platform_operator_roles_role_check
+  CHECK (role IN ('support_reader', 'application_reviewer', 'identity_operator', 'application_operator'));
+`,
+}] as const;
+
+function replaySql(migration: MigrationSource, migrations: readonly MigrationSource[], recorded: ReadonlySet<string>): string {
+  let sql = migration.sql;
+  for (const row of supersededStatements) {
+    // The later file must also be in this run, so the constraint is always set.
+    if (row.name !== migration.name || !recorded.has(row.by) || !migrations.some(item => item.version === row.by)) continue;
+    const parts = sql.split(row.statement);
+    if (parts.length !== 2) throw new Error('invalid_migration_source');
+    sql = parts.join('');
+  }
+  return sql;
+}
+
 /** Full-batch atomicity is retained. A transaction-scoped lock serializes all
  * first-party runners in the same database, including first table creation.
  * It cannot survive COMMIT, rollback, connection loss or a killed migrator.
@@ -59,7 +83,10 @@ export async function applyMigrations(pool: Pool, migrations: readonly Migration
     // or current_schema: different paths can resolve the same unqualified
     // existing tables, and must not bypass first-party serialization.
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [migrationLockNamespace]);
-    for (const migration of migrations) await client.query(migration.sql);
+    const ledger = await client.query<{ present: boolean }>("SELECT to_regclass('schema_migrations') IS NOT NULL AS present");
+    const recorded = new Set(ledger.rows[0]?.present
+      ? (await client.query<{ version: string }>('SELECT version FROM schema_migrations')).rows.map(row => row.version) : []);
+    for (const migration of migrations) await client.query(replaySql(migration, migrations, recorded));
     await client.query('COMMIT');
     return { contract: 'accesslobby.migration-run.v0.1' as const, applied: migrations.length,
       manifestSha256: migrationManifestDigest(migrations), files: names };
