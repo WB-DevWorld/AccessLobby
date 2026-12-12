@@ -11,7 +11,7 @@ const error = (text: string, status: number) => new Response(text, { status, hea
 const redirect = (path: string, expectedOrigin: string) => new Response(null,
   { status: 303, headers: { ...headers, location: new URL(path, expectedOrigin).href } });
 
-/** ADR 030 notices. Step-up is asked for on the page itself, because these
+/** ADR 031 notices. Step-up is asked for on the page itself, because these
  * actions need native verification even where the console as a whole does not. */
 export const roleChangeNotices: Record<string, string> = {
   granted: 'Role granted. The person’s next console request uses it.',

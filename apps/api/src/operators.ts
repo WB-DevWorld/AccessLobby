@@ -7,7 +7,7 @@ import { validId } from './organizations.js';
 export type OperatorRole = 'support_reader' | 'application_reviewer' | 'identity_operator' | 'application_operator' |
   'platform_admin' | 'platform_owner';
 export type OperatorPermission = 'read' | 'review' | 'people' | 'activate' | 'roles' | 'registration';
-/** ADR 030. Each role is one explicit grant; no role implies another. */
+/** ADR 031. Each role is one explicit grant; no role implies another. */
 export const operatorRoles: readonly OperatorRole[] = ['support_reader', 'application_reviewer', 'identity_operator',
   'application_operator', 'platform_admin', 'platform_owner'];
 /** Governance roles manage grants and the sign-up setting, nothing else. */

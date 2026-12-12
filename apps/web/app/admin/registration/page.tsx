@@ -7,7 +7,7 @@ import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../_comp
 export const dynamic = 'force-dynamic';
 export const metadata = { ...adminMetadata, title: 'Sign-up · AccessLobby' };
 
-/** ADR 030: the saved choice is applied to sign-in by a protected step, so the
+/** ADR 031: the saved choice is applied to sign-in by a protected step, so the
  * page always distinguishes "saved" from "applied" and from the deploy default. */
 export default async function Registration({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   const context = await getAdminContext();

@@ -30,7 +30,7 @@ export async function readRegistrationSetting(db: Pool | PoolClient, lock = fals
   return (await db.query<SettingRow>(`${select}${lock ? ' FOR UPDATE' : ''}`)).rows[0];
 }
 
-/** The operator's recorded sign-up choice (ADR 030). Recording never touches
+/** The operator's recorded sign-up choice (ADR 031). Recording never touches
  * the IAM realm: the protected apply-registration step writes and reads it back. */
 export class PlatformRegistrationStore {
   constructor(private readonly pool: Pool, private readonly operators: OperatorStore) {}

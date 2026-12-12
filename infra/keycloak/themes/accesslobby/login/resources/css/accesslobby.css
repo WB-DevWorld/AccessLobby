@@ -398,3 +398,16 @@ input[aria-invalid="true"], .pf-v5-c-form-control.pf-m-error { border-color: #b6
   content: "";
   background: url("../img/accesslobby-mark.svg") center / contain no-repeat;
 }
+
+/* Logos are made for light backgrounds, so the tile stays white in dark mode (ADR 030). */
+#al-app-logo {
+  display: block;
+  max-width: 11rem;
+  max-height: 4.25rem;
+  margin: 0 auto 0.6rem;
+  padding: 0.4rem;
+  background: #fff;
+  border: 1px solid var(--al-border);
+  border-radius: 0.9rem;
+}
+#al-email-note { margin: 0 0 1rem; color: var(--al-muted); font-size: 0.95rem; line-height: 1.45; overflow-wrap: anywhere; }

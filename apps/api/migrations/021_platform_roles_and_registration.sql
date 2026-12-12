@@ -1,4 +1,4 @@
--- ADR 030: named platform governance roles and the operator-recorded sign-up
+-- ADR 031: named platform governance roles and the operator-recorded sign-up
 -- setting. Additive only: existing grants, audit rows and roles are unchanged.
 ALTER TABLE platform_operator_roles DROP CONSTRAINT IF EXISTS platform_operator_roles_role_check;
 ALTER TABLE platform_operator_roles ADD CONSTRAINT platform_operator_roles_role_check
@@ -22,4 +22,4 @@ CREATE TABLE IF NOT EXISTS platform_registration_setting (
   CHECK ((applied_version IS NULL) = (applied_at IS NULL) AND (applied_version IS NULL) = (applied_enabled IS NULL))
 );
 
-INSERT INTO schema_migrations(version) VALUES ('020_platform_roles_and_registration') ON CONFLICT (version) DO NOTHING;
+INSERT INTO schema_migrations(version) VALUES ('021_platform_roles_and_registration') ON CONFLICT (version) DO NOTHING;

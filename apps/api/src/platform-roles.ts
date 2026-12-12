@@ -9,7 +9,7 @@ const fail = (status: number, code: string): never => { throw new OperatorError(
 export type RoleOperation = 'grant' | 'revoke';
 
 /** Console role changes need fresh native second-factor assurance even where
- * the general operator MFA policy is still off (ADR 030). Internal callers
+ * the general operator MFA policy is still off (ADR 031). Internal callers
  * (protected CLI, tests) pass no browser subject and are not affected. */
 export function requirePrivilegedStepUp(auth: AuthenticatedSubject | undefined) {
   if (auth !== undefined && auth?.acr !== '2') fail(403, 'operator_step_up_required');
@@ -56,7 +56,7 @@ function parseChange(input: unknown) {
   return { operation: body.operation as RoleOperation, role: body.role, reference: body.reference };
 }
 
-/** Operator console role management (ADR 030). Governance roles only manage
+/** Operator console role management (ADR 031). Governance roles only manage
  * grants; they never imply directory, review, people or activation powers. */
 export class PlatformRoleStore {
   constructor(private readonly pool: Pool) {}

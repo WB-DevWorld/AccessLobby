@@ -108,9 +108,9 @@ The current gateway intentionally blocks public administrative and master-realm 
 
 For AccessLobby app onboarding, continue using registry review and private provisioning even when Keycloak's console is reachable. Creating an IAM client manually cannot substitute for AccessLobby's person, ownership, application-entry or publisher review contracts. Creating another realm also requires explicit issuer/mapping and consumer migration decisions under [ADR 008](../adr/008-realm-boundaries-and-automation.md).
 
-## Platform roles and sign-up (ADR 030)
+## Platform roles and sign-up (ADR 031)
 
-Source only until a release containing migration 020 is installed. [ADR 030](../adr/030-platform-roles-and-registration-control.md) defines the roles, the permission matrix and the precedence rules. Nothing here was run against a live environment when it was written.
+Source only until a release containing migration 021 is installed. [ADR 031](../adr/031-platform-roles-and-registration-control.md) defines the roles, the permission matrix and the precedence rules. Nothing here was run against a live environment when it was written.
 
 ### Roles
 
@@ -149,5 +149,5 @@ Console rules: no self-change; only an owner grants or revokes `platform_admin` 
    ```
 
    `--check` changes nothing; exit code 3 means the realm differs from the saved choice. `--apply` refuses to open sign-up while the realm does not require a verified email (`registration_requires_verified_email`, ADR 028), writes only `registrationAllowed`, reads it back and records the application.
-3. Set the deployment's `PUBLIC_REGISTRATION_ENABLED` to the same value before the next deployment. Until the ADR 030 follow-up lands, each deployment's iam-config writes that value, and the home page's **Create account** button follows it. After any deployment, run `--check` and, if needed, `--apply`.
+3. Set the deployment's `PUBLIC_REGISTRATION_ENABLED` to the same value before the next deployment. Until the ADR 031 follow-up lands, each deployment's iam-config writes that value, and the home page's **Create account** button follows it. After any deployment, run `--check` and, if needed, `--apply`.
 4. Record the source, the command outcome and a fresh sign-up attempt (refused when closed, verification email when open) as acceptance evidence.

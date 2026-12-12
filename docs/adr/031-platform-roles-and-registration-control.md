@@ -1,6 +1,6 @@
-# ADR 030 — Platform roles, permissions and the sign-up switch
+# ADR 031 — Platform roles, permissions and the sign-up switch
 
-Status: **Proposed, first step implemented — 12 December 2026.** Written against main `5ca40cb`. Builds on ADR 006, 007, 008, 015, 016, 017, 020, 021, 024, 025 and 026, and on the verified-email rule in ADR 028 ([PR #165](https://github.com/WB-DevWorld/AccessLobby/pull/165), merged at `c4b26d6` while this record was in review; main was merged into this branch). ADR 028 and 029 came from that PR, so this record takes 030. Relates to issue #10.
+Status: **Proposed, first step implemented — 12 December 2026.** Written against main `5ca40cb`. Builds on ADR 006, 007, 008, 015, 016, 017, 020, 021, 024, 025 and 026, and on the verified-email rule in ADR 028 ([PR #165](https://github.com/WB-DevWorld/AccessLobby/pull/165), merged at `c4b26d6` while this record was in review; main was merged into this branch). ADR 028 and 029 came from that PR and ADR 030 from PR #170 (app logos), so this record takes 031. Relates to issue #10.
 
 ## Owner requests
 
@@ -48,8 +48,8 @@ Existing roles keep their meaning. Two governance roles are added now; three mor
 
 | Role | Status | Purpose |
 | --- | --- | --- |
-| `platform_owner` | **Added (migration 020)** | Super-administrator for governance: grants and revokes every role, including administrator and owner. At least one active owner must always exist. |
-| `platform_admin` | **Added (migration 020)** | Day-to-day administrator for governance: grants and revokes the capability roles below for ordinary people, opens and closes sign-up. |
+| `platform_owner` | **Added (migration 021)** | Super-administrator for governance: grants and revokes every role, including administrator and owner. At least one active owner must always exist. |
+| `platform_admin` | **Added (migration 021)** | Day-to-day administrator for governance: grants and revokes the capability roles below for ordinary people, opens and closes sign-up. |
 | `support_reader` | Existing | Read-only console: directories, person and app detail, history, CSV export. |
 | `application_reviewer` | Existing | Records the independent review of an application. |
 | `identity_operator` | Existing | Suspends and reinstates people, ends their recorded app sessions. Proposed: organisation suspension (ADR 024 phase 1). |
@@ -117,7 +117,7 @@ Administrators act **after** creation: grant platform roles (sections 3–5), su
 
 ### What is built now
 
-- `platform_registration_setting` (migration 020) holds the operator's saved choice: on or off, a version, a reference, who saved it, and which version was last applied to the IAM realm.
+- `platform_registration_setting` (migration 021) holds the operator's saved choice: on or off, a version, a reference, who saved it, and which version was last applied to the IAM realm.
 - `GET/POST /v1/admin/registration`: owners and administrators save a choice with an expected version (stale pages get 409), a reference and step-up. Each save writes `operator.registration.opened` or `operator.registration.closed`.
 - `/admin/registration` shows the saved choice, whether it has been applied, and the deployment default, and warns when they differ.
 - `node dist/apply-registration.js --check|--apply --token-stdin`, run on the protected runner with a short-lived realm-management token on stdin, the same pattern as the activation worker. It reads the realm, refuses to open sign-up while the realm does not require a verified email (ADR 028), writes only `registrationAllowed`, reads it back, records the applied version and writes `operator.registration.applied`. `--check` changes nothing and exits 3 on drift. It also reports whether `PUBLIC_REGISTRATION_ENABLED` matches the saved choice.
@@ -145,7 +145,7 @@ Accounts are not created by AccessLobby administrators: each future administrato
 3. The owner enrols the second factor (privileged MFA runbook), signs in to `/admin/operators` with step-up and grants `platform_admin` plus the chosen capability roles to each of the three people. The CLI can do the same where step-up is not yet available.
 4. Each administrator enrols their own second factor before using governance actions.
 
-The [operator console runbook](../runbooks/operator-console.md#platform-roles-and-sign-up-adr-030) has the exact commands.
+The [operator console runbook](../runbooks/operator-console.md#platform-roles-and-sign-up-adr-031) has the exact commands.
 
 ## 9. Decisions
 
@@ -160,6 +160,6 @@ The [operator console runbook](../runbooks/operator-console.md#platform-roles-an
 
 ## 10. Consequences
 
-- Migration 020 is additive: a wider role check and one new table. Rollback is the previous API image; the extra roles then give console read only and the setting is ignored.
-- Every migration-count fixture moved from 17 to 18. Another branch adding a migration must renumber if it merges second.
+- Migration 021 is additive: a wider role check and one new table. Rollback is the previous API image; the extra roles then give console read only and the setting is ignored.
+- PR #170 took migration 020 first, so this record's migration is 021, and every migration-count fixture moved to 19. Another branch adding a migration must renumber if it merges second.
 - No IAM credential was added to the API or web. No realm, deployment file or live environment was changed.

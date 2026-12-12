@@ -1,4 +1,4 @@
-/** Protected-runner CLI only (ADR 030). Never expose this as an HTTP route.
+/** Protected-runner CLI only (ADR 031). Never expose this as an HTTP route.
  * Applies the operator-recorded sign-up setting to the IAM realm with the same
  * private admin path as other protected IAM work, then reads it back. */
 import { Pool } from 'pg';

@@ -12,6 +12,7 @@
 | Inspect prerequisites and activate | Application → **Check readiness** (`/admin/applications/{id}/readiness`) → **Queue private activation**; track `/admin/activations/{id}`; eligible failures offer **Retry activation** |
 | Manage your app's individual entry grants | `/apps/manage/{id}/grants` → **Grant or renew entry**, **Revoke entry**; **Download grants CSV** uses `/apps/manage/{id}/grants/export` |
 | Set an app's entry link | `/admin/applications/{id}/launch` → **Save launch link**; blank removes the link |
+| Set an app's logo | `/admin/applications/{id}/logo` → **Save logo** (PNG); sign-in pages show it within about five minutes |
 | Suspend an app's AccessLobby admission | `/admin/applications/{id}/suspension` → exact client ID + change reference → **Suspend application** |
 | Inspect another person's recorded sessions | `/admin/people/{id}/sessions` → reference → **End app association** |
 | End your own recorded app session | `/security` → **End recorded session** → confirmation; `/security/history` → own ending history |

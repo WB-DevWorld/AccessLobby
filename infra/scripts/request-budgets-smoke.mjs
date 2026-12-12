@@ -184,9 +184,9 @@ try {
   pool = new Pool({ connectionString: database.href, max: 2 }); pool.on('error', () => {});
   assert.equal((await pool.query('SELECT current_schema() AS value')).rows[0].value, schema);
   phase = 'migration_apply';
-  assert.equal(migrationFiles.length, 18);
+  assert.equal(migrationFiles.length, 19);
   for (const file of migrationFiles) {
-    assert(/^(?:00[1-6]|0(?:09|1[0-9]|20))_[a-z_]+\.sql$/.test(file), 'Expected current retained migration manifest');
+    assert(/^(?:00[1-6]|0(?:09|[12][0-9]))_[a-z_]+\.sql$/.test(file), 'Expected current retained migration manifest');
     await pool.query(readFileSync(join(apiRoot, 'apps/api/migrations', file), 'utf8'));
   }
   report.migrationsApplied = migrationFiles.length;
