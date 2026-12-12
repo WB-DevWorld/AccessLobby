@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Run the real gateway configuration against substitute IAM and API servers.
+
+Proves that a closed or unavailable registration setting stops new accounts at
+the gateway while ordinary sign-in keeps working. Needs Docker, no credentials.
+"""
+import subprocess
+import sys
+import time
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+IMAGE = sys.argv[1] if len(sys.argv) > 1 else "nginx:1.31.10-alpine-slim"
+REALM = "/realms/accesslobby-first-party"
+IAM = "server { listen 8080; location / { return 200 \"iam $request_method $request_uri\"; } }"
+API = "server { listen 3001; location / { return 404; } location = /v1/public/registration { return %s; } }"
+
+
+def docker(*args, check=True, **options):
+    return subprocess.run(["docker", *args], check=check, capture_output=True, text=True, timeout=120, **options)
+
+
+def main():
+    run = "al-gate-" + uuid.uuid4().hex[:8]
+    names = {name: f"{run}-{name}" for name in ("net", "iam", "api", "gateway")}
+    failures = []
+
+    def server(name, alias, config):
+        docker("rm", "--force", names[name], check=False)
+        docker("run", "--detach", "--name", names[name], "--network", names["net"], "--network-alias", alias,
+               "--env", "CONFIG=" + config, "--entrypoint", "/bin/sh", IMAGE, "-c",
+               'printf "%s" "$CONFIG" > /etc/nginx/conf.d/default.conf && exec nginx -g "daemon off;"')
+
+    def request(path, method="GET"):
+        # BusyBox wget reads the body on success and reports the status line on failure.
+        post = ["--post-data", "a=1"] if method == "POST" else []
+        result = docker("exec", names["gateway"], "wget", "-S", "-O", "-", "-T", "8", *post,
+                        "http://127.0.0.1:8080" + path, check=False)
+        status = next((line.split()[1] for line in result.stderr.splitlines() if line.strip().startswith("HTTP/")), "none")
+        return status, result.stdout
+
+    def expect(label, path, status, method="GET", body=None):
+        for _ in range(15):
+            seen, text = request(path, method)
+            if seen == status and (body is None or body in text):
+                return
+            time.sleep(1)
+        failures.append(f"{label}: expected {status}, saw {seen}")
+
+    gated = [(REALM + "/protocol/openid-connect/registrations?client_id=x", "GET"),
+             (REALM + "/login-actions/registration?session_code=x", "GET"),
+             (REALM + "/login-actions/registration?session_code=x", "POST")]
+    try:
+        docker("network", "create", "--internal", names["net"])
+        server("iam", "iam", IAM)
+        docker("create", "--name", names["gateway"], "--network", names["net"], IMAGE)
+        docker("cp", str(ROOT / "infra/iam-gateway/default.conf"), names["gateway"] + ":/etc/nginx/conf.d/default.conf")
+        docker("start", names["gateway"])
+        # The API does not exist yet: sign-in works and registration is refused.
+        expect("sign-in without API", REALM + "/protocol/openid-connect/auth?client_id=x", "200", body="iam GET")
+        expect("sign-in post without API", REALM + "/login-actions/authenticate?session_code=x", "200", "POST", "iam POST")
+        for path, method in gated:
+            expect("registration without API", path, "403", method)
+        for answer, status in (("204", "200"), ("403", "403"), ("503", "403"), ("200", "200")):
+            server("api", "accesslobby-registration", API % answer)
+            for path, method in gated:
+                expect(f"registration with API {answer}", path, status, method, f"iam {method} {path}" if status == "200" else None)
+            expect(f"sign-in with API {answer}", REALM + "/login-actions/authenticate?session_code=x", "200", "POST", "iam POST")
+        for path in ("/login-actions/registration/", "/login-actions/Registration", "/login-actions/registration/x",
+                     "/protocol/openid-connect/registrations/", "/protocol/OpenID-Connect/registrations"):
+            expect("other spelling " + path, REALM + path, "404")
+        # Encoded and dotted forms normalise to the exact path, so they are checked too.
+        server("api", "accesslobby-registration", API % "403")
+        for path in ("/login-actions/%72egistration", "/login-actions//registration", "/login-actions/x/../registration"):
+            expect("normalised spelling " + path, REALM + path, "403")
+        expect("internal check is private", "/_accesslobby_registration", "404")
+        if failures:
+            print(docker("logs", "--tail", "30", names["gateway"], check=False).stderr)
+    finally:
+        for name in ("gateway", "api", "iam"):
+            docker("rm", "--force", names[name], check=False)
+        docker("network", "rm", names["net"], check=False)
+    for failure in failures:
+        print("FAIL", failure)
+    print("registration gate:", "FAILED" if failures else "passed")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -109,6 +109,16 @@ class ApiController {
     return res.json({ contract: 'accesslobby.consumer-capabilities.v0.1', peerSessions: 'accesslobby.peer-session.v0.1' });
   }
 
+  /** The sign-in gateway asks this before any request that creates an account,
+   * and the web app before offering one. Only success admits; a refusal, an
+   * error or an unreachable API does not. Cached, so it cannot load the database. */
+  @Get('v1/public/registration')
+  async publicRegistration(@Res() res: any) {
+    res.setHeader('cache-control', 'no-store');
+    try { return res.status(await platformRegistration.admits() ? 204 : 403).end(); }
+    catch { return res.status(503).end(); }
+  }
+
   // Public, unauthenticated: where the privacy notice and terms are hosted.
   // Socket-charged like the capability document; first-party web caches it.
   @Get('v1/legal-links')

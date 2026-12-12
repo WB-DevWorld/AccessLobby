@@ -74,7 +74,7 @@ def inventory(project: str) -> list[dict]:
 
 
 def network_inventory(project: str) -> list[dict]:
-    names = [project + "_" + name for name in ("backend", "iam-edge", "iam-egress")]
+    names = [project + "_" + name for name in ("backend", "iam-edge", "iam-egress", "registration-gate")]
     return [json.loads(line) for line in docker("network", "inspect", "--format", NETWORK_INSPECT_FORMAT,
                                                *names).splitlines() if line.strip()]
 
@@ -93,7 +93,8 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
         report["failures"].append({"code": code, "projectRole": role, "service": service})
 
     expected_networks = {projects["main"] + "_" + name: internal for name, internal in
-                         (("backend", True), ("iam-edge", True), ("iam-egress", False))}
+                         (("backend", True), ("iam-edge", True), ("iam-egress", False),
+                          ("registration-gate", True))}
     found_networks = {}
     for network in network_metadata:
         name = network.get("name")
@@ -167,6 +168,9 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
                     fail("private_network_mismatch", role, service, network=True)
             if service in {"iam-gateway", "api", "web", "consumer"} and "dokploy-network" not in networks:
                 fail("public_service_off_proxy_network", role, service, network=True)
+            # The gateway asks the API whether sign-up is open; nothing else joins.
+            if (role == "main" and service in {"iam-gateway", "api"}) != (projects["main"] + "_registration-gate" in networks):
+                fail("registration_gate_mismatch", role, service, network=True)
             if service != "iam" and projects["main"] + "_iam-egress" in networks:
                 fail("iam_egress_not_exclusive", role, service, network=True)
 

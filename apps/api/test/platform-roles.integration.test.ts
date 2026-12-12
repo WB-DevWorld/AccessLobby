@@ -97,6 +97,7 @@ test('the sign-up setting is recorded by governance roles with versions and audi
     await assert.rejects(registration.change(admin, { enabled: true, reference: 'open-001', expectedVersion: '0' },
       { client: 'accesslobby-web', acr: '1' } as unknown as AuthenticatedSubject), rejected(403, 'operator_step_up_required'));
 
+    assert.equal(await registration.admits(), true, 'no saved choice leaves the decision to the deployment');
     const opened = await registration.change(admin, { enabled: true, reference: 'open-001', expectedVersion: '0' });
     assert.equal(opened.changed, true);
     assert.equal(opened.registration.version, '1');
@@ -132,7 +133,11 @@ test('the sign-up setting is recorded by governance roles with versions and audi
     assert.equal((await applyRegistration(pool, 'apply', options)).recordedApplication, false);
     assert.equal(realm.registrationAllowed, true);
 
+    assert.equal(await registration.admits(), true);
     const closed = await registration.change(admin, { enabled: false, reference: 'close-001', expectedVersion: '1' });
+    assert.equal(await registration.admits(), false, 'closing takes effect without the protected apply step');
+    const unavailable = new PlatformRegistrationStore({ query: async () => { throw new Error('down'); } } as never, operators);
+    await assert.rejects(unavailable.admits(), /down/, 'a failed read never admits');
     assert.equal(closed.registration.applied?.current, false, 'saved but not yet applied');
     await applyRegistration(pool, 'apply', options);
     assert.equal(realm.registrationAllowed, false);

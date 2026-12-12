@@ -17,11 +17,12 @@ test('only an explicit signed-in claim decides whether a person is asked to veri
 });
 
 async function withLogin(work: () => Promise<void>) {
-  const names = ['WEB_BASE_URL', 'OIDC_ISSUER', 'OIDC_CLIENT_ID', 'SESSION_SECRET', 'PUBLIC_REGISTRATION_ENABLED'] as const;
+  const names = ['WEB_BASE_URL', 'OIDC_ISSUER', 'OIDC_CLIENT_ID', 'SESSION_SECRET', 'PUBLIC_REGISTRATION_ENABLED', 'API_INTERNAL_URL'] as const;
   const previous = Object.fromEntries(names.map(name => [name, process.env[name]])), fetcher = globalThis.fetch;
   Object.assign(process.env, { WEB_BASE_URL: 'http://localhost:3000', OIDC_ISSUER: 'https://verify.iam.example.test/realms/accesslobby',
-    OIDC_CLIENT_ID: 'accesslobby-web', SESSION_SECRET: Buffer.alloc(32, 19).toString('base64url'), PUBLIC_REGISTRATION_ENABLED: 'true' });
-  globalThis.fetch = async () => Response.json({ issuer: process.env.OIDC_ISSUER,
+    OIDC_CLIENT_ID: 'accesslobby-web', SESSION_SECRET: Buffer.alloc(32, 19).toString('base64url'), PUBLIC_REGISTRATION_ENABLED: 'true',
+    API_INTERNAL_URL: 'http://api.example.test' });
+  globalThis.fetch = async input => String(input) === 'http://api.example.test/v1/public/registration' ? new Response(null, { status: 204 }) : Response.json({ issuer: process.env.OIDC_ISSUER,
     authorization_endpoint: 'https://verify.iam.example.test/auth', token_endpoint: 'https://verify.iam.example.test/token',
     jwks_uri: 'https://verify.iam.example.test/jwks', end_session_endpoint: 'https://verify.iam.example.test/logout' });
   try { await work(); }

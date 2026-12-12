@@ -84,7 +84,7 @@ Write each value unquoted on its own line. The promotion adapter refuses duplica
    - `stagingiam.accesslobby.com` → service `iam-gateway`, port `8080`
 
    Never add a domain for `iam`, `iam-db`, `identity-db`, `migrate` or `iam-config`.
-6. **Preview Compose before deploying.** Only `web`, `api` and `iam-gateway` may join `dokploy-network`. `iam` has exactly `backend`, `iam-edge` and `iam-egress`. No service publishes host ports. Every service shows `mem_limit`, `memswap_limit` and `cpus`. If the preview is different, stop.
+6. **Preview Compose before deploying.** Only `web`, `api` and `iam-gateway` may join `dokploy-network`. `iam` has exactly `backend`, `iam-edge` and `iam-egress`. Only `iam-gateway` and `api` join the internal `registration-gate`. No service publishes host ports. Every service shows `mem_limit`, `memswap_limit` and `cpus`. If the preview is different, stop.
 7. **[OWNER] Deploy.** In order: databases become healthy, `iam` starts, `iam-config` exits 0, `migrate` exits 0, then `api`, `web` and `iam-gateway` run.
 8. **Smoke tests**, from any machine, with no credentials:
 

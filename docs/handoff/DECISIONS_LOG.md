@@ -213,8 +213,19 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Sign-up switch.** The console saves the choice (versioned, audited, step-up); a protected `apply-registration` step writes `registrationAllowed` with readback and refuses to open sign-up without verified email (ADR 028). IAM admin credentials stay out of the API and web.
 - **Alternatives.** Giving the API an IAM admin credential for a one-click change (rejected: ADR 015 boundary); making `platform_admin` imply all capability roles (rejected: changes every existing role lock and weakens separation); changing `reconcile-realm.sh` in the same PR (deferred to avoid conflicting with PR 165, which has since merged).
 - **Known gap.** iam-config and the web button still follow `PUBLIC_REGISTRATION_ENABLED` at deployment; keep it equal to the saved choice and re-run the apply step after deployments until the follow-up lands.
+- **Follow-up.** [ROLE-002](#role-002) closes this gap.
 - **Accounts.** The three administrator accounts are created by the people themselves and granted by the owner after merge and deployment; this decision creates no account and sets no password.
 - **Open.** Six decisions in ADR 031 section 9.
+
+## ROLE-002
+
+**12 December 2026 · Implementation on a pull request · The saved sign-up choice takes effect at the sign-in gateway · [ADR 031 section 7](../adr/031-platform-roles-and-registration-control.md#7-the-sign-up-switch)**
+
+- **Decision.** The public IAM gateway asks the API before passing either Keycloak path that creates an account. Only a success passes; a closed setting, an error or a missing API refuses. The home page reads the same answer. `PUBLIC_REGISTRATION_ENABLED` becomes the deployment's upper limit, and the saved choice survives deployments.
+- **Why.** The owner asked that "the admin can turn on and turn off registration". The earlier switch needed a protected command after each save and each deployment.
+- **Alternatives.** A private worker holding a realm-management credential (rejected: a standing privileged credential and a delay for no extra control); hiding the button only (rejected: apps and direct links would still reach sign-up).
+- **Trade-off.** New accounts now depend on the API being up; sign-in does not. Keycloak's own page still shows its Register link while closed.
+- **Network.** New internal network `registration-gate` joins only the gateway and the API.
 
 ## EML-001
 

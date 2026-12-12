@@ -64,10 +64,11 @@ test('malformed and oversized denial bodies fail closed without reflecting upstr
 });
 
 test('real discovery HTTP and encrypted flow bind explicit step-up to fresh state, nonce, PKCE and a local return', async () => {
-  const keys = ['WEB_BASE_URL', 'OIDC_ISSUER', 'OIDC_CLIENT_ID', 'SESSION_SECRET', 'PUBLIC_REGISTRATION_ENABLED'] as const;
+  const keys = ['WEB_BASE_URL', 'OIDC_ISSUER', 'OIDC_CLIENT_ID', 'SESSION_SECRET', 'PUBLIC_REGISTRATION_ENABLED', 'API_INTERNAL_URL'] as const;
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   let issuer = '', discoveries = 0;
   const server = createServer((request, response) => {
+    if (request.url === '/v1/public/registration') { response.writeHead(204).end(); return; }
     assert.equal(request.url, '/realms/step-up-fixture/.well-known/openid-configuration'); discoveries++;
     response.writeHead(200, { 'content-type': 'application/json' });
     response.end(JSON.stringify({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`,
@@ -76,6 +77,7 @@ test('real discovery HTTP and encrypted flow bind explicit step-up to fresh stat
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   issuer = `http://127.0.0.1:${(server.address() as { port: number }).port}/realms/step-up-fixture`;
   process.env.WEB_BASE_URL = 'http://localhost:3000'; process.env.OIDC_ISSUER = issuer;
+  process.env.API_INTERNAL_URL = new URL(issuer).origin;
   process.env.OIDC_CLIENT_ID = 'accesslobby-web'; process.env.SESSION_SECRET = randomBytes(32).toString('base64url');
   const login = (query: string) => GET(new Request(`http://localhost:3000/auth/login${query ? '?' + query : ''}`));
   try {
