@@ -6,6 +6,7 @@
 - **Change.** `infra/keycloak/themes/accesslobby/email/{html,text}/executeActions.ftl`, `email-update-confirmation.ftl` and `email-test.ftl` reuse `accesslobby-app.ftl`; new subjects and text in `email/messages/messages_en.properties`.
 - **Checks.** Every email template, old and new, rendered in FreeMarker 2.3.34 with a stub model for a known app and an unknown app, in HTML and text. `python3 -m unittest infra.scripts.test_keycloak_theme` passed locally, including the new branding test. Keycloak itself did not render these locally (no container runtime here); hosted CI builds the image.
 - **Next action.** After release, send the console's test email on new staging and confirm the AccessLobby layout.
+
 # Release evidence cleanup no longer fails a verified release
 
 **12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Source only**
