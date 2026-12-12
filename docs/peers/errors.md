@@ -19,6 +19,7 @@ This page lists every status code and `error` value that a peer app can receive 
 | Status | `error` | Endpoints | Meaning | What the peer should do |
 | --- | --- | --- | --- | --- |
 | 400 | `session_receipt_unavailable` | `/v1/me` with the receipt header | A receipt cannot be issued for this token: it has no `sid`, the issuer is wrong or the token has expired (`peer-sessions.ts:22-24`). | A configuration fault. Make sure your client's tokens carry `sid`. Refuse the sign-in and show "setup needs attention". |
+| 400 | `unsupported_memberships_contract` | `/v1/my-organizations` with `x-accesslobby-memberships-contract` | The header names a contract other than `accesslobby.memberships.v0.1` or `accesslobby.memberships.v0.2` (`organization-profile.ts`, `membershipsContract`). The API never silently downgrades. | A client fault. Send exactly `accesslobby.memberships.v0.2`, or omit the header for v0.1. Do not retry the same value. |
 | 401 | `unauthorized` | Bearer routes | The `Authorization: Bearer` header is missing or malformed, or the token failed verification. Verification covers signature, issuer, audience, expiry, `azp` admission, `iat` and `sid` shape (`main.ts:167`, `:174`, `auth.ts:22-49`). For `POST /v1/session/end`, any request body also gives this code (`main.ts:119`, `:125`). | Do not retry with the same token. At sign-in, show "no access" (PR #148 classes it with access refusals). Later, end the local session and sign in again. |
 | 401 | `session_ended` | Bearer routes | Several conditions give this code (`main.ts:179-184`, `request-authentication.ts:13-49`, `applications.ts:245`):<br>• the token's `sid` was signed out<br>• the token predates the person's cutoff<br>• the subject link no longer matches<br>• the token expired during the request<br>• the app's registry row stopped being active | End the local session and send the person to sign in again. |
 | 401 | `missing_session` | `POST /v1/session/end` (any client); `/v1/me` etc. only for `accesslobby-web` | The bearer has no `sid` claim (`main.ts:127`, `:178`). | Peers: your client's access tokens must carry `sid`. Treat this as session ended. |
@@ -60,7 +61,8 @@ This page lists every status code and `error` value that a peer app can receive 
 
 | Status | Codes |
 | --- | --- |
-| 200 | `accesslobby.memberships.v0.1` (`main.ts:435-444`, `organizations.ts:124-132`) |
+| 200 | `accesslobby.memberships.v0.1` by default; `accesslobby.memberships.v0.2` when you sent `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` (`main.ts`, `organizations.ts` `activeMemberships`) |
+| 400 | `unsupported_memberships_contract` (contract header only) |
 | 401 | `unauthorized`, `session_ended` |
 | 403 | `identity_suspended` |
 | 429 | `request_budget_exceeded` |

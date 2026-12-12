@@ -56,6 +56,14 @@ On a successful first-party OIDC callback, the web server resolves `/v1/me` and 
 
 An allowlisted interactive client can call `GET /v1/my-organizations` with the same validated bearer token used for `/v1/me`. The API resolves that token's own active person and returns `{ "contract":"accesslobby.memberships.v0.1", "person":{"id":"same durable ID"}, "organizations":[{"id":"organization UUID","name":"self-asserted name","role":"owner|administrator|member"}], "requestId":"..." }`. Only active memberships in active organizations appear. There is no input person ID, roster, invitation or organization-management action. The first-party management routes above remain `accesslobby-web` only. `401`, `403` and `503` follow `/v1/me`; a consumer must check the contract and person ID before using the projection.
 
+**Organisation profile (opt-in, [ADR 023](adr/023-organisation-types.md)).** A peer may send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to `GET /v1/my-organizations`. The response is the same self-scoped projection with `"contract":"accesslobby.memberships.v0.2"`. Each organization also carries:
+
+- `"organizationType"`: `null` or one of `business`, `sole_proprietor`, `nonprofit`, `educational_institution`, `association`, `cooperative`, `community_organization`, `government_institution`, `project_organization`, `informal_group`.
+- `"typeStatus"`: `self_described`, `pending`, `verified` or `rejected`. A `null` type is always `self_described`.
+- `"businessCategory"`: `null` or trimmed free text of 2–80 characters.
+
+Without the header, or with `accesslobby.memberships.v0.1`, the response is exactly v0.1. Any other value returns `400 unsupported_memberships_contract`. The type list is part of v0.2; adding a code requires a new contract version. Today only `self_described` occurs. Peers must label it as self-described, must say "verified" only for `verified`, and must not grant anything because of it. Organisation data never appears in OIDC tokens or `/v1/me`.
+
 This response is for displaying and choosing a context in the consumer's own session. A consumer must recheck a selected membership before any context-sensitive operation and fail that operation closed if the membership service is unavailable or the membership ended. The response does **not** grant entry to the app, a resource role, delegation, a legal organization claim, or an entitlement. Those remain separate peer and future platform decisions. The reference app demonstrates the distinction with a peer-local protected-page grant; see [ADR 007](adr/007-peer-membership-projection.md). Its access token is retained only in server memory for membership checks, with no refresh, so context selection becomes unavailable when the token expires even if its local session has not yet expired.
 
 ## First-party application entry extension (MVP-PROVISIONAL; merged/CI-qualified, staging acceptance #44)

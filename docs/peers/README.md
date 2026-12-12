@@ -242,6 +242,14 @@ The realm issues 5-minute access tokens, so a receipt-backed session lasts about
 
 `GET /v1/my-organizations` (same bearer) returns `accesslobby.memberships.v0.1` with the person's active memberships: `id`, a self-asserted `name` and a `role` of `owner`, `administrator` or `member`. Use it only to display a context or let the person choose one inside your app. It grants no entry or permission. Recheck the membership before a context-sensitive action, and fail closed if the check is unavailable. Other organization routes (`/v1/contexts`, `/v1/organizations/…`) are for the AccessLobby portal only and return 403 `first_party_only` to peers.
 
+**Organisation type (opt-in v0.2, [ADR 023](../adr/023-organisation-types.md)).** Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to receive `accesslobby.memberships.v0.2`. Each organization then also carries:
+
+- `organizationType`: `null` (not set) or one of `business`, `sole_proprietor`, `nonprofit`, `educational_institution`, `association`, `cooperative`, `community_organization`, `government_institution`, `project_organization`, `informal_group`. These codes are fixed for v0.2.
+- `typeStatus`: `self_described`, `pending`, `verified` or `rejected`. A `null` type is always `self_described`. Today only `self_described` occurs.
+- `businessCategory`: `null` or unverified free text of 2–80 characters, such as "Salon".
+
+Without the header, or with `accesslobby.memberships.v0.1`, the response is exactly v0.1. Any other value returns 400 `unsupported_memberships_contract`. Check the `contract` string you asked for. Label a self-described type as such, and say "verified" only for `verified`. Never grant anything because of the type. Supplier, seller and similar roles stay in your app. Only an organization owner can set the type, in the AccessLobby portal; there is no peer write route. The [reference consumer](../../examples/reference-consumer/memberships.mjs) shows the opt-in (`loadMemberships(api, session, fetch, { organizationProfile: true })`).
+
 ## 12. Conformance checklist
 
 Before you ask for real users, pass these cases against a registered test client. They come from [consumer onboarding](../consumer-onboarding.md#independent-conformance-evidence) and ADR 005. Record the commit, issuer, client ID, API version and result. Leave out tokens and personal data.
@@ -269,7 +277,7 @@ A reference consumer proves interoperability. It does not prove that a named pro
 - Every response body carries a `contract` string such as `accesslobby.identity.v0.1`. Check it. Contracts today:
   - `accesslobby.identity.v0.1`
   - `accesslobby.app-entry.v0.1`
-  - `accesslobby.memberships.v0.1`
+  - `accesslobby.memberships.v0.1`, and `accesslobby.memberships.v0.2` (opt-in organisation profile, section 11)
   - `accesslobby.peer-session.v0.1`
   - `accesslobby.browser-session.v0.1`
   - `accesslobby.consumer-capabilities.v0.1`
