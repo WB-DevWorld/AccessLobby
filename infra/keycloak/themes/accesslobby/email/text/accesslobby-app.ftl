@@ -10,6 +10,11 @@
   </#list>
   <#return "">
 </#function>
+<#function actions requiredActions>
+  <#local names = []>
+  <#list requiredActions as action><#local names = names + [msg("requiredAction.${action}")]></#list>
+  <#return names?join(", ")>
+</#function>
 <#macro page title intro button link expiry appName>
 ${appName?has_content?then(appName, "AccessLobby")}
 
@@ -25,4 +30,13 @@ ${msg("accesslobbyExpiry", expiry)}
 ${msg("accesslobbyIgnore")}
 
 <#if appName?has_content>${msg("accesslobbyAppNote", appName)}<#else>${msg("accesslobbyPlainNote")}</#if>
+</#macro>
+<#macro notice title intro>
+AccessLobby
+
+${title}
+
+${intro}
+
+${msg("accesslobbyPlainNote")}
 </#macro>

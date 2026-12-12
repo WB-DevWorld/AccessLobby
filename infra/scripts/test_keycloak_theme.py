@@ -109,6 +109,19 @@ class KeycloakThemeTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(restored.encode()).hexdigest(),
                          "75661cb29cd3139aa7b8bcfed5bad9192cb3a2f4788f88c98777f0888725dc24")
 
+    def test_every_account_email_is_branded_and_hides_the_realm_name(self) -> None:
+        email = ROOT / "infra/keycloak/themes/accesslobby/email"
+        for name in ("email-verification", "password-reset", "executeActions",
+                     "email-update-confirmation", "email-test"):
+            for kind in ("html", "text"):
+                body = (email / kind / f"{name}.ftl").read_text()
+                self.assertIn('<#import "accesslobby-app.ftl" as app>', body, f"{kind}/{name}")
+                self.assertNotIn("realmName", body, f"{kind}/{name}")
+        messages = (email / "messages/messages_en.properties").read_text()
+        for key in ("executeActionsSubject=", "emailUpdateConfirmationSubject=", "emailTestSubject="):
+            self.assertIn(key, messages)
+        self.assertNotIn("ACCESSLOBBY-FIRST-PARTY", messages.upper())
+
 
 if __name__ == "__main__":
     unittest.main()
