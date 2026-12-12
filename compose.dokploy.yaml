@@ -116,7 +116,12 @@ services:
       OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
       GIT_SHA: ${GIT_SHA:?}
     expose: ["3001"]
-    networks: [backend]
+    # Dokploy also attaches api and web to the proxy network shared by every
+    # project on the host, where another app may answer to the name "api".
+    # Web must use this alias, which exists only on this project's backend.
+    networks:
+      backend:
+        aliases: [accesslobby-api]
     depends_on:
       migrate: { condition: service_completed_successfully }
       iam-config: { condition: service_completed_successfully }
@@ -132,7 +137,7 @@ services:
       OIDC_CLIENT_ID: accesslobby-web
       GIT_SHA: ${GIT_SHA:?}
       SESSION_SECRET: ${SESSION_SECRET:?}
-      API_INTERNAL_URL: http://api:3001
+      API_INTERNAL_URL: http://accesslobby-api:3001
       PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
     expose: ["3000"]
     networks: [backend]

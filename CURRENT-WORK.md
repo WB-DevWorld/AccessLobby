@@ -83,6 +83,16 @@ The [workflow](.github/workflows/promote-staging.yml) and [adapter](infra/operat
 
 Review the exact hosted checks and read back main before treating the PR as accepted. Keep issue 7 open pending authorized private and installation evidence. No deployment, private runner dispatch, host access or production approval accompanies this change. Check operator custody and the shared clock before resuming recovery.
 
+# Shared-host API isolation
+
+**12 December 2026 UTC · Relates to [issue 7](https://github.com/WB-DevWorld/AccessLobby/issues/7) and [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Base `e40949f`**
+
+- **Fault.** Dokploy attaches `api` and `web` to the proxy network shared by every project on a host. Web called `http://api:3001`. A read-only check on staging showed web resolving `api` to its address on that shared network. Another project on the chosen production host already answers to `api` there, so web could have sent bearer tokens to it. No AccessLobby web container runs on that host.
+- **Change.** `compose.dokploy.yaml` gives the API the alias `accesslobby-api` on the project's internal `backend` network only, and web uses it. The two consumer Compose files get a 512 MiB memory limit. Limits for the main stack belong to PR 163.
+- **Memory.** Consumers used 25 to 29 MiB idle on staging. Not measured under load.
+- **Checks.** `infra/scripts/test_dokploy_compose_isolation.py` and `docker compose config` on the main file passed locally. Hosted checks are on the PR.
+- **Remaining gate.** After the first new-staging install, confirm that web resolves `accesslobby-api` to a `backend` address. Nothing was deployed.
+
 # App management label verification
 
 **11 December 2026 UTC · Browser verification** — The first main push after [PR 142](https://github.com/WB-DevWorld/AccessLobby/pull/142) failed the [label assertion](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48802422014/job/150043706264). Its [retry](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48802422014/job/150060404655) passed that assertion but Maven Central returned HTTP 429 on the source build. The [PR 139 run](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48808472450/job/150065224826) at `2cdd44f` reproduced the UI failure. See [T-001](docs/handoff/DECISIONS_LOG.md#t-001). No application, IAM or deployment settings changed in this test correction.

@@ -3,6 +3,8 @@ services:
   consumer:
     image: ${CONSUMER_IMAGE:?pin the qualified Enben-capable consumer image digest}
     restart: unless-stopped
+    mem_limit: 512m
+    memswap_limit: 512m
     environment:
       CONSUMER_ORIGIN: https://enben.realjanelove.com
       OIDC_ISSUER: https://iam.accesslobby.realjanelove.com/realms/accesslobby-first-party
