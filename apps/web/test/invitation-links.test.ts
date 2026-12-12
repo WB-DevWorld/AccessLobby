@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { handleInvitationResponse, invitationLinkContract, invitationLoginPath, invitationPath, invitationUrl, parseInvitationLink } from '../lib/invitation-links';
+import { handleInvitationResponse, invitationInviterAuthorityText, invitationLinkContract, invitationLoginPath, invitationPath, invitationStateMessage,
+  invitationStateText, invitationUrl, parseInvitationLink } from '../lib/invitation-links';
 import type { CurrentIdentityResult } from '../lib/current-identity-model';
 
 const origin = 'https://account.example.test', id = '11111111-1111-4111-8111-111111111111', org = '22222222-2222-4222-8222-222222222222';
@@ -37,6 +38,26 @@ test('invitation parsing is recipient-bound, narrows data and rejects nonpending
     { ...payload, invitation: { ...invitation, expiresAt: '2026-02-30T10:00:00.000Z' } }, { ...payload, invitation: { ...invitation, decidedAt: 'yesterday' } }]) {
     assert.equal(parseInvitationLink(bad, id), null);
   }
+});
+
+test('an unavailable invitation explains a lost inviter authority precisely and keeps older API wording', () => {
+  const unavailable = { ...invitation, status: 'unavailable' };
+  const inviter = parseInvitationLink({ ...payload, invitation: { ...unavailable, unavailableReason: 'inviter_authority' }, canRespond: false }, id)!;
+  assert.equal(inviter.invitation.unavailableReason, 'inviter_authority');
+  assert.equal(invitationStateMessage(inviter.invitation), invitationInviterAuthorityText);
+  assert.equal(invitationInviterAuthorityText, 'This invitation is no longer valid. Ask a current owner or administrator to invite you again.');
+  const organization = parseInvitationLink({ ...payload, invitation: { ...unavailable, unavailableReason: 'organization' }, canRespond: false }, id)!;
+  assert.equal(invitationStateMessage(organization.invitation), invitationStateText.unavailable);
+  // An API without the additive reason keeps the earlier organization wording.
+  const legacy = parseInvitationLink({ ...payload, invitation: unavailable, canRespond: false }, id)!;
+  assert.equal(legacy.invitation.unavailableReason, undefined);
+  assert.equal(invitationStateMessage(legacy.invitation), invitationStateText.unavailable);
+  for (const status of ['pending', 'expired', 'accepted', 'declined', 'revoked'] as const) {
+    assert.equal(invitationStateMessage(parseInvitationLink({ ...payload, invitation: { ...invitation, status }, canRespond: false }, id)!.invitation), invitationStateText[status]);
+  }
+  // A reason is accepted only on an unavailable invitation and only from the known set.
+  for (const bad of [{ ...invitation, status: 'pending', unavailableReason: 'inviter_authority' }, { ...unavailable, unavailableReason: 'deleted' },
+    { ...unavailable, unavailableReason: null }]) assert.equal(parseInvitationLink({ ...payload, invitation: bad, canRespond: false }, id), null);
 });
 
 test('explicit confirmed native invitation actions send only decision and return to their own safe detail', async () => {

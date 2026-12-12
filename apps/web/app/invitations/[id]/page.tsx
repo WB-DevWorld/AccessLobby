@@ -5,7 +5,7 @@ import { ActionForm } from '@/components/action-form';
 import { AccountAccessState, AvailabilityPanel, BrandMark, DataRow, SkipLink, SurfaceCard } from '@/components/ui';
 import { RetryButton } from '@/components/retry-button';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
-import { invitationId, invitationLoginPath, invitationNotices, invitationStateText, parseInvitationLink, type InvitationLink } from '@/lib/invitation-links';
+import { invitationId, invitationLoginPath, invitationNotices, invitationStateMessage, parseInvitationLink, type InvitationLink } from '@/lib/invitation-links';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Organization invitation', robots: { index: false, follow: false } };
@@ -41,7 +41,7 @@ export default async function InvitationPage({ params, searchParams }: {
       <p>This invitation is not available to this account.</p><a className="text-link" href={`/auth/login?intent=switch&${new URLSearchParams({ returnTo: `/invitations/${id}` })}`}>Use a different account</a>
     </SurfaceCard> : <AvailabilityPanel title="Invitation could not be checked" description="Please try again before responding." action={<RetryButton />} /> :
       <SurfaceCard title={data.invitation.organizationName}>
-        <p role="status">{invitationStateText[data.invitation.status]}</p>
+        <p role="status">{invitationStateMessage(data.invitation)}</p>
         <dl><DataRow label="Organization role">{data.invitation.role}</DataRow>
           <DataRow label="Expires"><time dateTime={data.invitation.expiresAt}>{new Date(data.invitation.expiresAt).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC</time></DataRow></dl>
         {data.canRespond ? <ActionForm action={`/invitations/${id}/action`} method="post" className="context-form" pendingLabel="Responding…">

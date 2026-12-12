@@ -66,7 +66,8 @@ test('existing identity lookup preserves idempotent own logout without granting 
   } finally { await f.close(); }
 });
 
-for (const route of ['legacy', 'link'] as const) {
+// The legacy OrganizationStore.respond route was removed; the link route is the only invitation answer path.
+for (const route of ['link'] as const) {
   for (const decision of ['accept', 'decline'] as const) {
     test(`invitation ${route} ${decision} rolls back membership and decision when the invitation expires during its actual event write`, async () => {
       const f = await openIsolatedDatabase(), blocker = await f.pool.connect();
@@ -85,8 +86,7 @@ for (const route of ['legacy', 'link'] as const) {
         await blocker.query('BEGIN');
         await blocker.query('LOCK TABLE organization_events IN ACCESS EXCLUSIVE MODE');
         const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
-        const response = route === 'legacy' ? organizations.respond(recipient, invitation.id, decision === 'accept', actor) :
-          links.respond(recipient, actor, invitation.id, { decision });
+        const response = links.respond(recipient, actor, invitation.id, { decision });
         queued = response.then(value => value, error => error);
         await blockedQuery(f.pool, pid, 'INSERT INTO organization_events');
         assert(expiration.getTime() > Date.now(), 'The invitation must still be current when its event write begins waiting');

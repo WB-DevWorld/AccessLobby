@@ -111,7 +111,7 @@ export async function createNativeApiQualification({ source, repository, issuer,
   const files = await Promise.all([readFile(main), readFile(cutoff)]);
   const { migrationFiles } = await import(pathToFileURL(join(apiRoot, 'apps/api/dist/migration-files.js')).href);
   const { manageOperatorRole } = await import(pathToFileURL(join(apiRoot, 'apps/api/dist/manage-operator.js')).href);
-  assert.equal(migrationFiles.length, 15, 'Expected the selected fifteen identity migrations');
+  assert.equal(migrationFiles.length, 16, 'Expected the selected sixteen identity migrations');
   assert(migrationFiles.every(name => /^\d{3}_[a-z0-9_]+\.sql$/.test(name) && !name.startsWith('007_') && !name.startsWith('008_')));
   const store = await createOwnedPostgres({ source, apiRoot });
   const checks = {}, people = new Map();
@@ -170,7 +170,7 @@ export async function createNativeApiQualification({ source, repository, issuer,
       for (const name of migrationFiles) await client.query(await readFile(join(apiRoot, 'apps/api/migrations', name), 'utf8'));
       await client.query('COMMIT');
     } catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
-    assert.equal((await store.pool.query('SELECT count(*)::int AS count FROM schema_migrations')).rows[0].count, 15);
+    assert.equal((await store.pool.query('SELECT count(*)::int AS count FROM schema_migrations')).rows[0].count, 16);
     const port = await freePort(); apiOrigin = 'http://127.0.0.1:' + port;
     const env = { ...process.env, DATABASE_URL: store.databaseUrl, OIDC_ISSUER: issuer, OIDC_API_AUDIENCE: 'accesslobby-api',
       ALLOWED_CLIENT_IDS: 'accesslobby-web,mfa-peer-assurance', OPERATOR_MFA_REQUIRED: 'true', PORT: String(port), GIT_SHA: sourceSha };

@@ -2,17 +2,30 @@
 import { Pool } from 'pg';
 import { internalBase } from './provision-app.js';
 import { validId } from './organizations.js';
+import { validOperatorReference } from './operators.js';
 
+/** Core AccessLobby clients are protected here exactly as in the console route. */
+export const protectedSuspensionClients: ReadonlySet<string> = new Set(['accesslobby-web', 'accesslobby-api']);
+
+/** Registry effects match the console suspension in one transaction: status,
+ * removal of that client's receipts, application history and operator audit.
+ * A protected shell operation has no authenticated browser person, so the
+ * audit actor and `suspended_by` stay NULL, as for the other private CLIs. */
 export async function suspendRegistry(pool: Pool, appId: string, reference: string): Promise<string> {
-  if (!validId(appId) || !/^[A-Za-z0-9._:/-]{4,120}$/.test(reference)) {
+  if (!validId(appId) || !validOperatorReference(reference)) {
     throw new Error('Application UUID and suspension reference required');
   }
   const db = await pool.connect();
   try {
     await db.query('BEGIN');
+    await db.query("SET LOCAL statement_timeout = '5000ms'");
+    // Same first lock as the console route and receipt issuance: the application row.
     const result = await db.query<{ client_id: string; status: string; trust_class: string; suspension_reference: string | null }>(
       'SELECT client_id, status, trust_class, suspension_reference FROM applications WHERE id = $1 FOR UPDATE', [appId]);
     const app = result.rows[0];
+    if (app && protectedSuspensionClients.has(app.client_id)) {
+      throw new Error('Core AccessLobby clients are protected from suspension');
+    }
     if (!app || app.trust_class !== 'first_party' || !['active', 'suspended'].includes(app.status)) {
       throw new Error('Only an activated first-party application may be suspended');
     }
@@ -20,9 +33,14 @@ export async function suspendRegistry(pool: Pool, appId: string, reference: stri
       throw new Error('Suspension retry requires the original reference');
     }
     if (app.status === 'active') {
-      await db.query(`UPDATE applications SET status = 'suspended', suspended_at = now(), suspension_reference = $2 WHERE id = $1`,
-        [appId, reference]);
+      await db.query(`UPDATE applications SET status = 'suspended', suspended_at = clock_timestamp(), suspension_reference = $2,
+        suspended_by = NULL WHERE id = $1`, [appId, reference]);
+      // Receipt issuance locks the registered application first, so none can
+      // commit after this deletion using pre-suspension admission.
+      await db.query('DELETE FROM peer_session_receipts WHERE client_id = $1', [app.client_id]);
       await db.query(`INSERT INTO application_events (application_id, action) VALUES ($1, 'application.suspended')`, [appId]);
+      await db.query(`INSERT INTO operator_audit_events (actor_person_id, action, target_type, target_id, reference)
+        VALUES (NULL, 'application.suspended', 'application', $1, $2)`, [appId, reference]);
     }
     await db.query('COMMIT');
     return app.client_id;
