@@ -1,3 +1,8 @@
+# NOT the accesslobby.com production deployment. Production and staging both use
+# the repository-root compose.dokploy.yaml as a Dokploy Compose service, which adds
+# the restricted IAM gateway, private networks and per-service resource limits
+# (docs/runbooks/go-live-accesslobby-com.md). This file has no IAM gateway and
+# publishes loopback ports; keep it only for a single-host manual baseline.
 # Operate behind a trusted HTTPS reverse proxy. Never expose database ports.
 # Stage and production use distinct env files, hosts, volumes, credentials and deployments.
 services:

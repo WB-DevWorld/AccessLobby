@@ -318,6 +318,18 @@ jobs:
           assert iam_service['command'] == ['start', '--optimized', '--import-realm'], 'IAM must start the prebuilt optimized image'
           assert str(iam_service.get('mem_limit')) == str(2 * 1024 ** 3), 'IAM needs a container memory limit for heap sizing'
           assert str(iam_service.get('memswap_limit')) == str(2 * 1024 ** 3)
+          heap = iam_service['environment']['JAVA_OPTS_KC_HEAP'].split()
+          assert '-XX:MaxRAMPercentage=70' in heap and not any(o.startswith(('-Xmx', '-Xms')) for o in heap), 'IAM heap must stay a fraction of its limit'
+          # Shared hosts: every service is capped (memory without swap, and CPU).
+          limits = {'iam-db': 768, 'identity-db': 512, 'iam': 2048, 'iam-config': 512,
+                    'iam-gateway': 128, 'migrate': 256, 'api': 512, 'web': 512}
+          for name, service in config['services'].items():
+              memory = int(service.get('mem_limit') or 0)
+              assert memory == limits[name] * 1024 ** 2, f'{name} needs its reviewed memory limit'
+              assert int(service.get('memswap_limit') or 0) == memory, f'{name} must not use swap beyond its limit'
+              assert 0 < float(service.get('cpus') or 0) <= 2, f'{name} needs a CPU limit'
+          running = sum(limits[name] for name in ('iam-db', 'identity-db', 'iam', 'iam-gateway', 'api', 'web'))
+          assert running <= 4480, 'Long-running AccessLobby services must fit the shared-host budget'
           assert iam_service['environment']['KC_DB'] == 'postgres'
           assert str(iam_service['environment']['KC_HEALTH_ENABLED']) == 'true'
           assert str(iam_service['environment']['KC_METRICS_ENABLED']) == 'true'

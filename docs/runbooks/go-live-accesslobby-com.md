@@ -1,0 +1,171 @@
+# Go live on accesslobby.com: new staging, then production
+
+**Prepared procedure, 12 December 2026. Nothing here has been run.** It follows the owner's decisions of 12 December 2026 ([GO-001](../handoff/DECISIONS_LOG.md#go-001)). Following it needs separate evidence for each step (see [AGENTS.md](../../AGENTS.md)). A runbook gives no permission to operate a host.
+
+Steps marked **[OWNER]** need the owner: a Dokploy or DNS login, a secret, or an approval. An agent can prepare or check everything else, but only if it has been given access.
+
+## 1. What goes where
+
+| | New staging | Production |
+| --- | --- | --- |
+| Web (`web`, container port 3000) | `https://staging.accesslobby.com` | `https://app.accesslobby.com` |
+| Keycloak issuer host (`iam-gateway`, container port 8080) | `https://stagingiam.accesslobby.com` | `https://accounts.accesslobby.com` |
+| API (`api`, container port 3001) | `https://stagingapi.accesslobby.com` | `https://api.accesslobby.com` |
+| Host | The existing staging host, as a **new** Dokploy Compose service. Old staging (realjanelove.com names) keeps running until it is retired separately. | The existing shared business host, as a Dokploy Compose service. Other apps keep running there. |
+| Compose file | `./compose.dokploy.yaml` | `./compose.dokploy.yaml` (same file, different environment values) |
+
+The issuer is the Keycloak host plus `/realms/accesslobby-first-party`. Production and staging never share secrets, databases, volumes, realms, test accounts or backups.
+
+`infra/compose.production.yaml` is **not** used for these services. It has no IAM gateway and publishes loopback ports. The root `compose.dokploy.yaml` keeps Keycloak private behind the gateway. The gateway allows only `/realms/accesslobby-first-party/` and `/resources/`, so `/admin`, `/realms/master` and the management port are never public.
+
+## 2. Resource limits on a shared host
+
+Every service in `compose.dokploy.yaml` has a memory limit, an equal `memswap_limit` (so it cannot use swap) and a CPU limit. If a container goes over its memory limit, Docker kills and restarts only that container. Other apps on the host are not touched. CI enforces these values (`ci.yml`, step "Validate Dokploy Compose configuration").
+
+| Service | Memory | CPUs | Why |
+| --- | --- | --- | --- |
+| `iam` (Keycloak 26.8.2) | 2 GiB | 2.0 | `JAVA_OPTS_KC_HEAP` pins Keycloak's own container default: heap at most 70% of the limit, about 1.4 GiB. That leaves about 600 MiB for metaspace, threads and buffers, so the heap stays below the limit. Keycloak's operator also defaults to a 2 GiB limit. CPU is for startup and password hashing. |
+| `iam-db` (PostgreSQL 17) | 768 MiB | 1.0 | Default `shared_buffers` (128 MiB) plus headroom for Keycloak's connection pool. |
+| `identity-db` (PostgreSQL 17) | 512 MiB | 1.0 | Small identity schema. The API pool is small. |
+| `api` (NestJS) | 512 MiB | 1.0 | A single Node process. Normal use is well under 256 MiB. |
+| `web` (Next.js) | 512 MiB | 1.0 | A single Node process for server rendering. |
+| `iam-gateway` (nginx) | 128 MiB | 0.5 | Reverse proxy only. |
+| `iam-config` (one-shot kcadm JVM) | 512 MiB | 1.0 | Runs and exits on each deploy. |
+| `migrate` (one-shot Node) | 256 MiB | 0.5 | Runs and exits on each deploy. |
+
+The six long-running services can use at most 4480 MiB (about 4.4 GiB). On a host with about 8 GB, that leaves at least 3.5 GB for the operating system, Dokploy, Traefik and the other business apps, even in the worst case. Normal use is about 1.5–2 GiB. CPU limits are caps, not reservations. If Keycloak needs more memory, raise its limit **and** check the host budget. Never raise the heap percentage instead. Before the first production deploy, check the host's free memory and the other apps' use **[OWNER]**.
+
+## 3. Environment values (Dokploy → service → Environment)
+
+Each environment gets its own values. **S** marks a secret: generate it fresh, keep it only in Dokploy and the owner's password manager, and never put it in Git, chat, issues or logs.
+
+| Name | S | New staging | Production |
+| --- | --- | --- | --- |
+| `IAM_DB_PASSWORD` | S | `openssl rand -hex 32` | own value, same recipe |
+| `IDENTITY_DB_PASSWORD` | S | `openssl rand -hex 32` (hex only, because it is placed inside a URL) | own value |
+| `IAM_ADMIN_USERNAME` | S | private admin name | own value |
+| `IAM_ADMIN_PASSWORD` | S | long random | own value |
+| `SESSION_SECRET` | S | 32 random bytes, base64url | own value |
+| `IAM_PUBLIC_ORIGIN` | | `https://stagingiam.accesslobby.com` | `https://accounts.accesslobby.com` |
+| `OIDC_ISSUER` | | `https://stagingiam.accesslobby.com/realms/accesslobby-first-party` | `https://accounts.accesslobby.com/realms/accesslobby-first-party` |
+| `WEB_BASE_URL` | | `https://staging.accesslobby.com` | `https://app.accesslobby.com` |
+| `ALLOWED_CLIENT_IDS` | | `accesslobby-web` | `accesslobby-web` |
+| `IAM_IMAGE`, `IAM_GATEWAY_IMAGE`, `API_IMAGE`, `WEB_IMAGE` | | `ghcr.io/...@sha256:...` from one successful publisher run (section 4) | the digests accepted on staging |
+| `GIT_SHA` | | full source SHA of that publisher run | same |
+| `PUBLIC_REGISTRATION_ENABLED` | | `false` (until section 8) | `false` (until section 8) |
+| `IAM_VERIFY_EMAIL` | | `false` (until section 8) | `false` (until section 8) |
+| `IAM_RESET_PASSWORD_ENABLED` | | `false` (until section 8) | `false` (until section 8) |
+| `OPERATOR_MFA_REQUIRED` | | explicit `true` or `false` | explicit `true` or `false` |
+| `IAM_ACCESS_TOKEN_LIFESPAN` | | `900` (optional, default) | `900` |
+
+Write each value unquoted on its own line. The promotion adapter refuses duplicate, multi-line or missing pin values, and needs all four policy switches set explicitly. SMTP details are **not** environment values. They are set only in Keycloak (section 8).
+
+## 4. Choose the release
+
+1. Choose a main commit whose `CI` and `Publish immutable images` runs both succeeded. Download that run's `accesslobby-published-release-identity-<attempt>` artifact. It lists the five audited `sha256` references and `auditPassed: true`. Use only those digests, never `latest`. Record the run ID, attempt and source SHA. The same set is later promoted to production.
+2. The Keycloak image must be the official-image build that `compose.dokploy.yaml` starts with `--optimized` (see [the IAM plan](iam-official-image-staging-plan.md)).
+
+## 5. New staging on the accesslobby.com names
+
+1. **[OWNER] DNS.** Create `staging`, `stagingiam` and `stagingapi` records under `accesslobby.com`, pointing to the staging host. If a CDN proxy is used, keep it in DNS-only mode until Let's Encrypt has issued certificates.
+2. **[OWNER] Backup before deploying.** On the staging host, take a fresh off-host backup of the old staging `iam-db` and `identity-db`, and of the Dokploy configuration, using the existing backup route ([production-operations.md](production-operations.md), [recovery.md](recovery.md)). The new service shares this host, so a mistake could affect the old one. Record each backup's time and checksum privately.
+3. **[OWNER] Create the service.** In Dokploy, create a new project or environment, for example "AccessLobby staging (accesslobby.com)". Add a **Compose** service of type Docker Compose with source `WB-DevWorld/AccessLobby`, the release source SHA or a tag at it, and Compose path `./compose.dokploy.yaml`. Leave Isolated Deployment **off**, Auto Deploy **off** and per-service network selections empty. Enter the section 3 environment.
+4. **Render the realm.** Run this on a workstation, not in Git:
+
+   ```sh
+   WEB_BASE_URL=https://staging.accesslobby.com API_PUBLIC_ORIGIN=https://stagingapi.accesslobby.com \
+     python3 infra/scripts/render-realm.py
+   ```
+
+   Review `infra/keycloak/generated/accesslobby-first-party-realm.json`. Check that the redirect is `https://staging.accesslobby.com/auth/callback` and the backchannel logout is `https://stagingapi.accesslobby.com/v1/backchannel-logout`. **[OWNER]** In Dokploy → service → Advanced → Mounts, add a **file mount** at `keycloak-import/accesslobby-first-party-realm.json` with that content. Compose reads it from `../files/keycloak-import`. Do not commit the file. The import only runs on an empty IAM database. Later changes need a reviewed `kcadm` update.
+5. **[OWNER] Domains** (Dokploy → service → Domains, HTTPS with Let's Encrypt, Path `/`, Strip Path off):
+   - `staging.accesslobby.com` → service `web`, port `3000`
+   - `stagingapi.accesslobby.com` → service `api`, port `3001`
+   - `stagingiam.accesslobby.com` → service `iam-gateway`, port `8080`
+
+   Never add a domain for `iam`, `iam-db`, `identity-db`, `migrate` or `iam-config`.
+6. **Preview Compose before deploying.** Only `web`, `api` and `iam-gateway` may join `dokploy-network`. `iam` has exactly `backend`, `iam-edge` and `iam-egress`. No service publishes host ports. Every service shows `mem_limit`, `memswap_limit` and `cpus`. If the preview is different, stop.
+7. **[OWNER] Deploy.** In order: databases become healthy, `iam` starts, `iam-config` exits 0, `migrate` exits 0, then `api`, `web` and `iam-gateway` run.
+8. **Smoke tests**, from any machine, with no credentials:
+
+   ```sh
+   python3 infra/scripts/staging_preflight.py --web-origin https://staging.accesslobby.com \
+     --api-origin https://stagingapi.accesslobby.com \
+     --issuer https://stagingiam.accesslobby.com/realms/accesslobby-first-party \
+     --expected-sha <GIT_SHA> --output /tmp/staging-accesslobby-com.json
+   python3 infra/scripts/pwa_staging_preflight.py --web-origin https://staging.accesslobby.com \
+     --expected-web-sha <GIT_SHA> --output /tmp/staging-accesslobby-com-pwa.json
+   ```
+
+   These check discovery and the issuer, JWKS, `/health/live`, `/health/ready`, `401` from `/v1/me`, gateway denial of `/admin`, `/realms/master`, `/metrics`, `/health` and `/`, and the PWA assets. You can also run the **Public staging preflight** workflow with target `accesslobby-com` and `include_consumer` off. Then **[OWNER]**: create one test person in the realm through the private admin route, sign in at `https://staging.accesslobby.com`, open the account page, and sign out. Signing back in must ask for credentials again. Record the pass or failure, without the account details.
+9. Continue with sections 8 and 9 for staging. Production starts only after staging passes sections 5, 8 and 9.
+
+Automated staging promotion (`promote-staging.yml`) is still enrolled for the **old** staging service and its origins. It is switched off. Move it to the new service only after old staging retires: change the staging target in `infra/operations/promote_staging.py`, run a new enrollment snapshot, and get it reviewed in a separate PR.
+
+## 6. Production
+
+1. **[OWNER] DNS.** Create `app`, `accounts` and `api` records under `accesslobby.com`, pointing to the shared production host.
+2. **[OWNER] Backup before deploying.** Take a fresh backup or provider snapshot of the shared host's Dokploy configuration and of the other business apps' data. The first AccessLobby deploy changes a host that already runs them. Confirm free memory against the section 2 budget.
+3. **[OWNER] Create the service** as in 5.3, in a separate Dokploy project, for example "AccessLobby production". Enter the production column of section 3. Generate new secrets: never copy them from staging.
+4. **Render the realm** with `WEB_BASE_URL=https://app.accesslobby.com API_PUBLIC_ORIGIN=https://api.accesslobby.com` and review it as in 5.4. **[OWNER]** Add it as the file mount.
+5. **[OWNER] Domains:** `app.accesslobby.com` → `web:3000`, `api.accesslobby.com` → `api:3001`, `accounts.accesslobby.com` → `iam-gateway:8080`. HTTPS only, as in 5.5.
+6. Preview Compose as in 5.6.
+7. **[OWNER] First deploy**, using the same digests and `GIT_SHA` that passed staging. The first install is manual through Dokploy. The promotion workflow (section 10) handles later API/web releases once the service is enrolled.
+8. **Smoke tests.** Run the **Promote audited production application** workflow with the publisher run, attempt and source SHA, and with `smoke_only` set to true. Nothing is installed and no approval is needed. Or run the two section 5.8 commands with the production origins. **[OWNER]** Then sign in, view the account page and sign out at `https://app.accesslobby.com` with a private test account.
+9. Sections 8 and 9 for production.
+
+## 7. Rollback
+
+- **A first deploy fails** (new service, nothing depends on it yet): **[OWNER]** stop the service in Dokploy and remove its domains. Other apps on the host are not affected. Keep the volumes for diagnosis. Delete them only with a recorded decision. No data needs restoring.
+- **A later API/web release fails:** put back the previous `API_IMAGE`, `WEB_IMAGE` and `GIT_SHA` (recorded in the promotion journal or in Dokploy's deployment history), but only if the new migrations are compatible with the previous binary. Otherwise use a forward fix, or a verified restore of both databases with an explicit data-loss decision ([recovery.md](recovery.md)). Never downgrade a migrated database in place.
+- **Keycloak image change:** follow the [IAM rollback section](iam-official-image-staging-plan.md#rollback).
+- **Mail switches cause problems:** set the three switches back to `false` and redeploy. `iam-config` applies them again on every deploy.
+
+## 8. Mail (Forward Email), then enable sign-up, verification and reset
+
+Do this separately for each environment, with a sender mailbox for that environment.
+
+1. **[OWNER]** In Forward Email, create or confirm the sender alias and an SMTP password for the `accesslobby.com` domain. DNS needs SPF, DKIM and the return-path record that Forward Email lists. DMARC is recommended. Keep the password in the password manager only.
+2. **[OWNER] Set Keycloak SMTP.** Use the private admin route: [private IAM console](private-iam-console.md) → realm `accesslobby-first-party` → Realm settings → Email. Or use a shell in the running `iam` container (Dokploy container terminal or `docker exec`). With the shell, the password is typed, not stored in history or passed as an argument:
+
+   ```sh
+   KC=/opt/keycloak/bin/kcadm.sh CFG=$(mktemp -d)/kcadm.config
+   $KC config credentials --config "$CFG" --server http://localhost:8080 --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME"   # prompts for the password
+   read -r -s -p 'SMTP password: ' P; echo
+   $KC update realms/accesslobby-first-party --config "$CFG" -f - <<EOF
+   {"smtpServer":{"host":"smtp.forwardemail.net","port":"587","starttls":"true","ssl":"false","auth":"true",
+    "user":"<sender address>","password":"$P","from":"<sender address>","fromDisplayName":"AccessLobby"}}
+   EOF
+   unset P
+   ```
+
+   Settings: host `smtp.forwardemail.net`, port `587`, STARTTLS on, SSL off, authentication on.
+3. **[OWNER] Real mail test.** Create a test user in `accesslobby-first-party` with a mailbox the owner can read. Send it a verification email: in the console, Users → user → Credentials → Credential reset → Verify Email. In the CLI: `$KC update users/<id>/execute-actions-email --config "$CFG" -r accesslobby-first-party -b '["VERIFY_EMAIL"]'`. **Pass** means the message arrives (not in spam), shows the AccessLobby sender, and its link opens on the right issuer host and completes verification. Then `rm -rf "$(dirname "$CFG")"`. If it fails, stop here. Leave the switches off and check the Keycloak logs and Forward Email logs.
+4. **[OWNER] Enable the switches** only after step 3 passes. In Dokploy, set `PUBLIC_REGISTRATION_ENABLED=true`, `IAM_VERIFY_EMAIL=true` and `IAM_RESET_PASSWORD_ENABLED=true`, then redeploy. `iam-config` reconciles the realm.
+5. **Journey test:** register a new account from the web app, receive and follow the verification email, sign in, sign out, request a password reset, set a new password, and sign in again. Also run the smoke command from 5.8 with `--check-auth-pages`, which needs registration to be on. If any step fails, go back to step 4 with `false` values.
+
+## 9. Off-host backups and a restore test
+
+1. **[OWNER]** Configure scheduled, encrypted, off-host backups of `iam-db` and `identity-db` for this environment. Use either Dokploy's backup settings to the existing S3-compatible destination, under a prefix just for this environment, or the [backup jobs](production-operations.md). Also back up Dokploy's own configuration. Never put bucket names, keys or prefixes in Git.
+2. Wait for one scheduled run of each. Confirm the objects exist off-host and have a non-zero size and a checksum.
+3. **Restore test** ([recovery.md](recovery.md)): restore both dumps into isolated empty databases with no public route. Start the same pinned IAM and API against them, and check person and link counts, the issuer, and a test sign-in. Record the date, backup times, duration and result privately, with a safe reference in `CURRENT-WORK.md`. Production is not "live" until this has passed once.
+
+## 10. Later production releases (workflow)
+
+`.github/workflows/promote-production.yml` is manual only. It runs `infra/scripts/staging_candidate.py` and `infra/operations/promote_staging.py --target production`, the same checks as staging.
+
+1. `candidate` (hosted): the publisher run must be a successful `publish.yml` run on main for `expected_source`, and main must contain that commit. It verifies the release identity, the tree and all five audited image references.
+2. `pin` (hosted): creates the `accesslobby-production-<sha>` tag that Dokploy deploys from.
+3. `install` (private runner, environment **`accesslobby-production`**): waits for the required reviewer, then rechecks everything. It changes only `GIT_SHA`, `API_IMAGE` and `WEB_IMAGE` in the enrolled production service, queues one deployment, and reads back the running containers. It writes a receipt. The IAM, gateway and database images are kept as enrolled.
+4. `smoke` (hosted): the public checks against `app`, `api` and `accounts.accesslobby.com`, with the expected SHA.
+
+One-time setup, all **[OWNER]**:
+
+- Repository Settings → Environments → **New environment `accesslobby-production`**. Add **Required reviewers** (the owner), turn on "Prevent self-review" if others can dispatch, and limit deployment branches to `main`. Without a required reviewer, the workflow would deploy as soon as it is dispatched, so this rule must exist before the switch below is turned on.
+- In that environment: secret `DOKPLOY_API_KEY`, a production-only Dokploy key limited to the production service; variables `DOKPLOY_ORIGIN`, `DOKPLOY_PRODUCTION_COMPOSE_ID` and `ACCESSLOBBY_PRODUCTION_POLICY` (path of the private policy file on the runner).
+- A self-hosted runner in group `accesslobby-production-deployment` with label `accesslobby-private-production`. It needs Docker read access on the production host (the same interface as [staging](staging-auto-promotion.md#enroll-the-existing-target)) and a private state directory.
+- A tag ruleset protecting `refs/tags/accesslobby-production-*` from updates and deletion.
+- Enrollment: on the runner, run `python3 infra/operations/promote_staging.py --target production --snapshot-enrollment /private/production-policy.json` with the protected values in the environment. Review the `appName`, then fill in `stateDirectory`, `docker`, `qualifiedSource` (the SHA accepted on staging), and the recovery and compatibility evidence with their SHA-256 values. The approval document uses contract `accesslobby.production-qualification.v1` and target `production`, and is otherwise in the [staging format](staging-delivery-workflow.md#bind-approval-to-the-rehearsal).
+- Only then set the **repository** variable `ACCESSLOBBY_PRODUCTION_CD_ENABLED=true`. If it is unset or `false`, only `candidate` and `smoke_only` runs can happen.
+
+Nothing runs on push, and production is never reached from the staging workflow.
