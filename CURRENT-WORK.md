@@ -1,3 +1,14 @@
+# Moderation boundary design
+
+**12 December 2026 UTC · Relates to [issue 11](https://github.com/WB-DevWorld/AccessLobby/issues/11) · Design only**
+
+- **Base.** Main `a80dcb3`. Branch `docs/adr-024-moderation-boundary-20261212`.
+- **Paths.** [ADR 024](docs/adr/024-moderation-boundary.md), [MOD-001](docs/handoff/DECISIONS_LOG.md#mod-001), one row in [implementation status](docs/handoff/IMPLEMENTATION_STATUS.md#what-is-implemented-and-verified) and this section.
+- **Checked in source.** `person-controls.ts` (status change, receipt deletion, audit), `request-authentication.ts:38` (403 `identity_suspended`), `peer-sessions.ts:107-128` (401 for deleted receipts, `active:false` otherwise), `003_organizations.sql` and `organizations.ts:113,128` (suspended organisations omitted, no write path), `application-grants.ts`, `application-suspension.ts`, `invalidate-person-authentication.ts`, `realm.template.json` (`bruteForceProtected`). Draft PRs 155 and 158 claim migrations 018 and 019.
+- **Matlao facts.** Read at ContentDomains main `8d09f52` and memory branch `docs/merged-stack-20261212` (`0120874`). The companion design is a draft PR on `docs/moderation-boundary-20261212`.
+- **Checks.** `python3 -m unittest discover -s infra/scripts -p 'test_project_memory.py' -v` and `git diff --check`; results are in the PR description. No application, contract, migration or live change.
+- **Next action.** The owner answers ADR 024 section 8. If decision 4 is accepted before PR 158 merges, add `organizationStatus` to v0.2 there.
+
 # Verified main and recovery evidence
 
 **11 December 2026 UTC · Relates to [issue 7](https://github.com/WB-DevWorld/AccessLobby/issues/7) and [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10)**
