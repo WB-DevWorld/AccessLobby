@@ -19,3 +19,6 @@
   .admin-search-controls .button { flex: 1 1 auto; }
   .admin-sections .button { flex: 1 1 auto; }
 }
+
+/* The same white tile sign-in pages use, in light and dark. */
+.app-logo-preview { display: block; max-width: 12rem; max-height: 4rem; margin-bottom: 1rem; padding: 0.5rem; background: #fff; border: 1px solid #cddbf2; border-radius: 0.8rem; }

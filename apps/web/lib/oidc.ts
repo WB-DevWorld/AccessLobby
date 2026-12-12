@@ -63,6 +63,12 @@ export async function discover(): Promise<Discovery> {
   }
   return doc;
 }
+/** Registration and email verification wait for a person to open an email, so
+ * their pending flow lives as long as the engine's 30-minute login timeout and
+ * the 30-minute verification link set by reconcile-realm.sh. */
+export function flowSeconds(intent: string | null): number {
+  return intent === 'register' || intent === 'verify-email' ? 1800 : 300;
+}
 export function challenge() {
   const state = base64url(randomBytes(32));
   const nonce = base64url(randomBytes(32));
@@ -72,7 +78,7 @@ export function challenge() {
 }
 /** Request assurance from the issuer; this URL never establishes authority. */
 export function authorizationUrl(doc: Pick<Discovery, 'authorization_endpoint'>,
-  flow: { state: string; nonce: string; codeChallenge: string }, intent: 'register' | 'switch' | 'operator' | null) {
+  flow: { state: string; nonce: string; codeChallenge: string }, intent: 'register' | 'switch' | 'operator' | 'verify-email' | null) {
   const url = new URL(doc.authorization_endpoint);
   for (const [name, value] of Object.entries({ client_id: clientId(), redirect_uri: callbackUrl(), response_type: 'code',
     scope: 'openid profile email', state: flow.state, nonce: flow.nonce, code_challenge: flow.codeChallenge, code_challenge_method: 'S256' })) {
@@ -81,6 +87,8 @@ export function authorizationUrl(doc: Pick<Discovery, 'authorization_endpoint'>,
   if (intent === 'register') url.searchParams.set('prompt', 'create');
   if (intent === 'switch') url.searchParams.set('prompt', 'login');
   if (intent === 'operator') url.searchParams.set('acr_values', '2');
+  // Application-initiated action: the engine sends the email and proves the mailbox.
+  if (intent === 'verify-email') url.searchParams.set('kc_action', 'VERIFY_EMAIL');
   return url;
 }
 export async function exchange(code: string, verifier: string, nonce: string) {

@@ -89,7 +89,7 @@ Keycloak sends **no backchannel logout when a session merely idles out or reache
 
 - **SSO Session Idle / Max** = standard profile (2 h / 12 h *proposed*). The template sets neither, so Keycloak defaults (30 min / 10 h) apply unless the live realm differs; verify.
 - **Remember-me idle / max**: only if remember-me is approved. **Client Session Idle / Max** for `accesslobby-web`: no longer than SSO values.
-- **Revoke Refresh Token** on, reuse 0, before the first client refreshes (none does today).
+- **Revoke Refresh Token** on, reuse 0, before the first client refreshes (none does today). *Update, 12 December 2026:* Matlao staging now refreshes; the template and reconciler set this, see [SES-002](../handoff/DECISIONS_LOG.md#ses-002).
 - **Access token lifespan** stays 300 s, with the tooling checks unchanged.
 
 Keycloak's idle timer moves only on sign-in and refresh, not WordPress page views, so its session may lapse first. That affects only new sign-ins elsewhere and portal refresh (which falls back to signing in); the record stays authoritative for existing receipts. Keycloak console sign-outs reach the API only if the portal was in that session, so operators should use AccessLobby's cutoff and session-ending routes.

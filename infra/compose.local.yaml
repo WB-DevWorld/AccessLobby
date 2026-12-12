@@ -35,6 +35,7 @@ services:
       KC_DB_PASSWORD: ${IAM_DB_PASSWORD:?set IAM_DB_PASSWORD}
       KC_BOOTSTRAP_ADMIN_USERNAME: ${IAM_ADMIN_USERNAME:?set IAM_ADMIN_USERNAME}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${IAM_ADMIN_PASSWORD:?set IAM_ADMIN_PASSWORD}
+      ACCESSLOBBY_WEB_ORIGIN: ${WEB_BASE_URL:-http://localhost:3000}
       KC_HEALTH_ENABLED: "true"
     # Same limit as staging; kc.sh sizes the heap at 70% of it.
     mem_limit: 2g

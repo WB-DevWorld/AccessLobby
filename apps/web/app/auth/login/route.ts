@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isPublicRegistrationEnabled } from '@/lib/features';
-import { authorizationUrl, challenge, discover, flowCookie, origin, seal, secureCookie } from '@/lib/oidc';
+import { authorizationUrl, challenge, discover, flowCookie, flowSeconds, origin, seal, secureCookie } from '@/lib/oidc';
+import { emailVerificationPath } from '@/lib/email-verification';
 import { accountLoginReturn, invitationLoginReturn, operatorLoginReturn, sealedLoginReturn } from '@/lib/auth-return';
 
 export async function GET(request: Request) {
@@ -18,8 +19,9 @@ export async function GET(request: Request) {
   // That page still checks operator authority and offers its own step-up.
   const returnTo = query.has('returnTo') ? (intent === 'operator' ? operatorLoginReturn(query.get('returnTo')) :
     intent === 'register' ? invitationLoginReturn(query.get('returnTo')) ?? accountLoginReturn(query.get('returnTo')) :
-      sealedLoginReturn(query.get('returnTo'))) : intent === 'operator' ? '/admin' : null;
-  if ((intent !== null && intent !== 'register' && intent !== 'switch' && intent !== 'operator') || query.getAll('intent').length > 1 ||
+      sealedLoginReturn(query.get('returnTo'))) : intent === 'operator' ? '/admin' :
+      intent === 'verify-email' ? emailVerificationPath : null;
+  if ((intent !== null && intent !== 'register' && intent !== 'switch' && intent !== 'operator' && intent !== 'verify-email') || query.getAll('intent').length > 1 ||
       query.getAll('returnTo').length > 1 || (query.has('returnTo') && !returnTo)) {
     return NextResponse.redirect(new URL('/?error=login_failed', origin()));
   }
@@ -32,13 +34,13 @@ export async function GET(request: Request) {
     const flow = challenge();
     const { state, nonce, verifier } = flow;
     const url = authorizationUrl(doc, flow, intent);
-    const response = NextResponse.redirect(url);
-    response.cookies.set(flowCookie(), await seal({ state, nonce, verifier, ...(returnTo ? { returnTo } : {}) }, 300), {
+    const response = NextResponse.redirect(url), lifetime = flowSeconds(intent);
+    response.cookies.set(flowCookie(), await seal({ state, nonce, verifier, ...(returnTo ? { returnTo } : {}) }, lifetime), {
       httpOnly: true,
       secure: secureCookie(),
       sameSite: 'lax',
       path: '/',
-      maxAge: 300,
+      maxAge: lifetime,
     });
     return response;
   } catch {

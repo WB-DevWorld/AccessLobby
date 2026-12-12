@@ -809,5 +809,52 @@ class MappingTests(unittest.TestCase):
         self.assertLess(added.index("GOTOOLCHAIN=local GOWORK=off GOENV=off"), added.index('"$go_bin" version'))
 
 
+class AcceptedFindingsTests(unittest.TestCase):
+    def report(self):
+        """The shape recorded by publisher run 48984950728 for the official Keycloak image."""
+        return {"auditExceptions": {"source": audit.scanner.EXCEPTIONS_PATH, "ownerApprovalPending": False,
+                    "unused": [], "applied": [{"role": "iam", "id": "CVE-2026-136270", "ownerApproved": True}]},
+                "images": [{"role": role, "highCriticalCount": 5 if role == "iam" else 0,
+                            "unwaivedHighCriticalCount": 0, "unknownVersionCount": 0}
+                           for role in audit.scanner.ROLES]}
+
+    def image(self, report, role):
+        return next(item for item in report["images"] if item["role"] == role)
+
+    def test_owner_approved_findings_and_clean_reports_are_accepted(self):
+        audit.require_accepted_findings(self.report())
+        clean = self.report()
+        clean["auditExceptions"]["applied"] = []
+        self.image(clean, "iam")["highCriticalCount"] = 0
+        audit.require_accepted_findings(clean)
+
+    def test_anything_not_owner_approved_is_refused(self):
+        def change(target):
+            report = self.report()
+            target(report)
+            return report
+        cases = {
+            "unwaived": lambda r: self.image(r, "iam").update(unwaivedHighCriticalCount=1),
+            "unknown version": lambda r: self.image(r, "api").update(unknownVersionCount=1),
+            "finding in an uncovered role": lambda r: self.image(r, "web").update(highCriticalCount=1),
+            "approval pending": lambda r: r["auditExceptions"].update(ownerApprovalPending=True),
+            "unapproved entry": lambda r: r["auditExceptions"]["applied"][0].update(ownerApproved=False),
+            "unknown role": lambda r: r["auditExceptions"]["applied"][0].update(role="other"),
+            "other source": lambda r: r["auditExceptions"].update(source="elsewhere.json"),
+            "missing summary": lambda r: r.pop("auditExceptions"),
+            "missing count": lambda r: self.image(r, "iam").pop("unwaivedHighCriticalCount"),
+            "boolean count": lambda r: self.image(r, "iam").update(unwaivedHighCriticalCount=False),
+            "missing image": lambda r: r["images"].pop(),
+        }
+        for name, target in cases.items():
+            with self.subTest(name), self.assertRaisesRegex(audit.scanner.Refusal, "public_release_identity_invalid"):
+                audit.require_accepted_findings(change(target))
+
+    def test_publisher_uses_the_shared_rule(self):
+        workflow = (Path(__file__).parents[2] / ".github/workflows/publish.yml").read_text(encoding="utf-8")
+        self.assertEqual(workflow.count("p.require_accepted_findings(r)"), 1)
+        self.assertNotIn("highCriticalCount", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()

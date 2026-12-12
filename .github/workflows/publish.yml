@@ -272,6 +272,7 @@ jobs:
             scanned = {item['role']: item for item in r['images']}
             need(len(r['publishedImageMapping']) == len(r['images']) == len(s.ROLES))
             need(set(mapping) == set(scanned) == set(s.ROLES))
+            p.require_accepted_findings(r)
             images = []
             for role in s.ROLES:
                 item, scan = mapping[role], scanned[role]
@@ -280,7 +281,6 @@ jobs:
                 p.digest(reference[len(prefix):])
                 image_id = p.digest(item['imageId'])
                 need(p.digest(scan['imageId']) == image_id)
-                need(all(type(scan[name]) is int and scan[name] == 0 for name in ('highCriticalCount', 'unknownVersionCount')))
                 images.append({'role': role, 'reference': reference, 'imageId': image_id})
             result = {'contract': 'accesslobby.published-release-identity.v1', 'sourceSha': source, 'sourceTree': tree, 'images': images, 'publication': provenance, 'auditReportSha256': hashlib.sha256(raw).hexdigest(), 'auditPassed': True, 'promotionAuthorized': False, 'liveIamSelected': False}
         except Exception:

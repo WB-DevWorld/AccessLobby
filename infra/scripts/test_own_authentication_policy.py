@@ -34,8 +34,16 @@ if command == "update":
             written[key] = json.loads(value)
         except ValueError:
             written[key] = value
+    # kcadm treats a quoted segment as one key; realm attributes are strings.
+    prefix = 'attributes."'
+    for key in [name for name in written if name.startswith(prefix)]:
+        written.setdefault("attributes", {})[key[len(prefix):-1]] = str(written.pop(key))
     (fixture / "updated").write_text(json.dumps(written))
     sys.exit(0)
+if command == "create" and path == "localization/en":
+    (fixture / "calls.jsonl").open("a").write(json.dumps({"command": "names", "path": path, "config": config,
+        "homePreserved": True, "body": json.loads(args[args.index("-b") + 1])}) + "\n")
+    sys.exit(state.get("namesExit", 0))
 if command != "get":
     sys.exit(3)
 after = (fixture / "updated").exists()
@@ -44,6 +52,9 @@ if path == "identity-provider/instances":
     if any(value not in args for value in ["first=0", "max=1"]):
         sys.exit(3)
     key = "providersAfter" if after else "providers"
+elif path == "clients":
+    print(json.dumps(state.get("clients", []), indent=2))
+    sys.exit(0)
 elif path == "components":
     if "type=org.keycloak.storage.UserStorageProvider" not in args:
         sys.exit(3)
@@ -54,7 +65,8 @@ else:
         "displayNameHtml": "AccessLobby", "loginTheme": "accesslobby",
         "registrationAllowed": False, "verifyEmail": False,
         "resetPasswordAllowed": False, "loginWithEmailAllowed": True,
-        "duplicateEmailsAllowed": False, "bruteForceProtected": True, "accessTokenLifespan": 300}
+        "duplicateEmailsAllowed": False, "bruteForceProtected": True, "accessTokenLifespan": 300,
+        "smtpServer": state.get("smtpServer", {})}
     if after:
         realm.update(json.loads((fixture / "updated").read_text()))
         realm.update(state.get("readbackOverride", {}))

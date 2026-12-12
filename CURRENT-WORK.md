@@ -8,6 +8,39 @@
 - **Not done.** No DNS, Dokploy service, secret, realm render, SMTP, backup, restore, deployment or sign-in. The production environment, its reviewer, runner, tag ruleset and enrollment do not exist yet.
 - **Next action.** The owner follows [go-live runbook](docs/runbooks/go-live-accesslobby-com.md) section 5 after merge.
 
+# App logos on sign-in pages
+
+**12 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Source only, not deployed**
+
+- **Change.** [ADR 030](docs/adr/030-app-logos.md): an operator uploads a PNG for an active app; sign-in and registration pages show it above AccessLobby's mark and say that AccessLobby sends the verification email.
+- **Decision.** [BRD-002](docs/handoff/DECISIONS_LOG.md#brd-002): keep the official Keycloak image, so the email subject and sender stay AccessLobby.
+- **Checks.** On Windows: 323 web tests passed. The real theme ran on Keycloak 26.8.2 with a substitute logo server, and all 46 browser cases passed in Edge. API results and hosted CI are in the pull request.
+- **Not checked.** The console upload page was not viewed in a browser, and no real logo has been uploaded.
+- **Next action.** Deploy migration 020 and the three images, then upload Matlao's logo and view its sign-in page.
+
+# Single-use refresh tokens
+
+**12 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Base `5ca40cb`**
+
+- **Change.** New and existing realms refuse a used refresh token ([SES-002](docs/handoff/DECISIONS_LOG.md#ses-002)). Added [client secret steps](docs/runbooks/confidential-client-secret.md) for server-side apps.
+- **Staging before this change.** A read-only database check at about 15:55 UTC showed `revoke_refresh_token=false`, reuse 0, 300-second access tokens, and `matlao-staging` as a public client.
+- **Checks.** `infra/scripts/refresh-rotation-live-smoke.mjs` passed on a local 26.8.2 engine; results and the 26.7.4 limit are in SES-002. Hosted CI runs it against the repository's IAM image.
+- **Applied on staging, 12 December 2026, after 16:13 UTC.** Set through `kcadm.sh` in the running 26.7.4 engine. Database readback: `revoke_refresh_token=true`, reuse 0; access-token, idle and maximum lifetimes unchanged. Discovery returned 200. No replay was attempted on staging itself; Matlao retests renewal next. The next staging release must include this change, or be followed by a readback.
+- **Longer blocks on ended sign-ins.** Markers now last 30 days and 1 hour, ahead of any longer sign-in. The order and the remaining check are in [SES-003](docs/handoff/DECISIONS_LOG.md#ses-003). Source only, not installed.
+- **Not done.** Matlao's client secret, the realm's 30-day limits, a replay check on staging, and production.
+- **Next action.** Review, merge and install the API, then follow SES-003. Separately, give Matlao its secret in the environment it launches on.
+
+# Verified email for open sign-up
+
+**12 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Source only, not deployed**
+
+- **Base.** Main `e40949f`. Branch `claude/project-thread-3za2vg`.
+- **Observed on staging, read-only.** The refused account was enabled with an unverified email. Registration was on, verification off and SMTP configured. Matlao's registration was active and open to every account. No server, realm or account setting was changed. The person then verified through the existing emailed link: staging recorded `VERIFY_EMAIL` at 15:01:32 and a token exchange for `matlao-staging` at 15:04:32, and Matlao stored a session at 15:04:33. That used the deployed realm, not this change.
+- **Change.** [ADR 028](docs/adr/028-verified-email-for-open-sign-up.md): registration requires verification, verification requires mail settings, a self-service Verify email action and page, 30-minute links, and peer guidance.
+- **Sending app first.** [ADR 029](docs/adr/029-sending-app-leads-sign-in.md): sign-in pages and the verification and reset emails lead with the app's registered name. Re-run `iam-config` after registering or renaming an app so its emails use the name. The native smoke is the first real-engine run of this and of the reconcile change.
+- **Checks.** Web typecheck, 319 web tests and the production build passed locally. The eight new reconcile tests passed against the real script with a substitute `kcadm`. No local Keycloak was available, so the real engine is exercised by CI only. WordPress tests were not run locally.
+- **Next action.** Merge after CI. Set registration and verification on together when each environment passes its mail test. Keep issue 25 open until a new person completes sign-up on the deployed environment.
+
 # Merges and environment decisions
 
 **12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10), [issue 11](https://github.com/WB-DevWorld/AccessLobby/issues/11), [issue 59](https://github.com/WB-DevWorld/AccessLobby/issues/59) · Main `e40949f`**
@@ -80,6 +113,16 @@ Next action: the owner reviews and merges the six PRs; the operator then follows
 - **Unverified finding.** "Sign in as another person" probably shows Keycloak's different-user error while the first session lives. Needs a browser test against the pinned engine.
 - **Checks.** See the PR description for `python3 -m unittest discover -s infra/scripts -p 'test_project_memory.py' -v`, `test_peer_openapi.py`, a relative-link check over the changed files and `git diff --check`. No application, contract, migration, realm or live change.
 - **Next action.** The owner answers the open decisions in ADR 025 section 12, ADR 026 section 10 and ADR 027 section 8. ADR 027 decision 6 (fix the switch link) can go first after a browser test.
+
+# Release identity accepts owner-approved exceptions
+
+**12 December 2026 UTC · Relates to [issue 7](https://github.com/WB-DevWorld/AccessLobby/issues/7) · Base `e40949f`**
+
+- **Fault.** Since PR 149, every full `Publish immutable images` run on main failed at `Print validated public release identity`, for example [48984950728](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48984950728) at `6aa1293`. The audit passed with five IAM findings, all owner-approved on 11 December, and none unwaived. The inline check still required `highCriticalCount == 0`, so no durable release evidence was written.
+- **Change.** `require_accepted_findings` in `infra/scripts/published_container_image_audit.py` requires zero unwaived findings, zero unknown versions, no pending approval, and an owner-approved entry for every image role with a HIGH or CRITICAL finding. `publish.yml` calls it. Exceptions and expiry dates are unchanged.
+- **Not changed.** Runs refused with `publication_run_untrusted` started before the main CI run had finished. That refusal is correct.
+- **Checks.** The rule accepted the downloaded report of run 48984950728 and refused a copy with one unwaived finding. All 51 tests in `test_published_container_image_audit.py` passed on Ubuntu. Hosted checks are on the PR.
+- **Remaining gate.** A green main publisher run with durable evidence, then the new staging rollout. The glibc exceptions expire on 25 December 2026. Nothing was deployed.
 
 # Private staging qualification review
 
@@ -904,7 +947,6 @@ acceptance records. See [workflow enrollment](docs/runbooks/staging-delivery-wor
 ## Historical record
 
 The prior main-00f143a CURRENT-WORK content is preserved byte-for-byte in [the historical snapshot](docs/history/CURRENT-WORK-through-main-00f143a.md). Its older “current” paragraphs are historical evidence, not the latest disposition.
-
 
 ## Continuous integration gate — 7 December 2026
 

@@ -141,6 +141,33 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Supersedes, if accepted.** The numbers of ADR 022 decision 2 as the default; ADR 022 decisions 3–5 are folded into ADR 025 decisions 1, 2 and 7. Access tokens stay short (PR #150, approved, still open).
 - **Open.** Eleven decisions in ADR 025 section 12, with defaults. Effort about 23.5–39.5 engineer-days on top of ADR 022's 26–44 (about 50–84 in total). Nothing is built or deployed.
 
+## SES-002
+
+**12 December 2026 · Owner chose renewal on staging, client secret before launch · Single-use refresh tokens**
+
+- **Problem.** Matlao staging renews sign-ins with refresh tokens. The realm accepted a refresh token again after use, so a copied token could be replayed. Matlao's own rule needs replay to be refused.
+- **Owner's choice.** "Renew on staging now; secret later": renewal on for staging, and Matlao gets its own client secret from an AccessLobby administrator before launch.
+- **Implementation.** `revokeRefreshToken=true` and `refreshTokenMaxReuse=0` in the realm template and reconciler, with readback and no off switch. This carries out the rotation part of ADR 022 decision 9 only. Sign-in lengths are unchanged and still open (SES-001).
+- **Evidence.** Local disposable engines, development mode. On 26.8.2 a used token was refused in every trial, for public and confidential clients. On 26.7.4, the version staging was last reported on, a just-used token was always refused, but a token two renewals old was accepted in 47 of 60 trials when both renewals fell within about a second, and in none of 12 trials with 1.1 seconds between renewals.
+- **Consequences.** It applies to every client in the realm. A replay also ends that app's part of the sign-in. The same-second gap on 26.7.4 closes with the planned move to 26.8.2.
+- **Session length not changed.** A per-client session limit longer than the realm limit is refused by both engine versions (HTTP 400), so a 30-day Matlao sign-in needs the realm-wide limit raised for every app. Revocation markers last 13 hours on main (`apps/api/src/logout.ts`), so ADR 025 section 6 item 1 must come first.
+- **Reverse if.** A peer cannot store the replacement token reliably. Turn that peer's renewal off first; do not allow reuse for the whole realm.
+
+## SES-003
+
+**12 December 2026 · Owner accepted the order · Blocks on ended sign-ins outlast 30 days before any sign-in gets longer**
+
+- **Owner's words.** "AccessLobby's suggested order sounds right to me: make the block on ended sign-ins last longer than 30 days first, and only then raise the limit for all apps on staging."
+- **Problem.** When AccessLobby ends a sign-in it records a marker that refuses it. Markers lasted 13 hours on main and 2 hours in the API seen on staging. With 30-day sign-ins, an ended one could work again once its marker lapsed.
+- **Implementation.** `maximumSessionLifetimeSeconds` in `apps/api/src/logout.ts` is 30 days, so markers and logout replay records last 30 days and 1 hour. No session, receipt or token gets longer. No migration is needed.
+- **Order for each environment.**
+  1. Install this API.
+  2. Wait at least 11 hours. Markers written by the older API keep their short life, and the realm's current 10-hour maximum ends the sign-ins they cover. Keycloak applies a raised limit to existing sign-ins too, so raising it sooner could revive one.
+  3. Raise the realm's SSO idle and maximum to 30 days, with readback, then test.
+- **Check before step 3.** Someone whose shared sign-out did not finish in Keycloak keeps the same sign-in in that browser, and AccessLobby keeps refusing it. Today that clears within 10 hours; afterwards it could take 30 days unless they close the browser. Prove a way out first.
+- **WordPress.** The plugin's own 13-hour marker is unchanged. Its sessions last no longer than the receipt, and the API refuses a receipt for an ended sign-in.
+- **Still open.** The realm limits themselves, ADR 025's other decisions and production.
+
 ## APP-001
 
 **12 December 2026 · Owner direction, proposal not yet accepted · Ecosystem and external apps · [ADR 026](../adr/026-ecosystem-and-external-apps.md)**
@@ -175,6 +202,34 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Chosen.** One Compose file for both environments: the root `compose.dokploy.yaml`, which already takes every origin and secret from the environment and keeps Keycloak behind the restricted gateway. It now caps every service (worst case for the long-running services is 4480 MiB) and pins Keycloak's container heap at 70% of its 2 GiB limit. `infra/compose.production.yaml` has no gateway and is marked as not for this deployment. Production promotion reuses `promote_staging.py` with `--target production` and `staging_candidate.py`, through a new manual-only workflow gated by the GitHub environment `accesslobby-production` with a required reviewer.
 - **Rejected.** Adding the gateway to `infra/compose.production.yaml`. That would keep two production files in step and still need new CI checks. A separate production promotion script was also rejected, because it would duplicate the audited checks.
 - **Consequences.** A Compose change sits outside the staging promotion scope guard, so the old staging needs a new `qualifiedSource` before its next automated install. Staging automation still targets the old origins until a separate PR re-enrolls the new service. Production stays **NO_GO** until the runbook's backup, restore, mail and sign-in steps have observed evidence.
+
+## EML-001
+
+**12 December 2026 · Proposed, implementation on a pull request · Verified email for open sign-up · [ADR 028](../adr/028-verified-email-for-open-sign-up.md)**
+
+- **Owner's words.** "solve this problem once and for all (whether it is through UI, backend, database, integrations, etc ... whatever needed) so that it does not happen again."
+- **Problem.** A new staging account was refused by Matlao because its email was unverified. Staging had registration on and verification off, so no email was ever sent. App access was not the cause.
+- **Choice.** Registration cannot be switched on without verification, nor verification without mail settings. People verify themselves through Keycloak's own action from the account page or the public `/verify-email` page. Peers name the reason and link there. Links and the portal's pending flow last 30 minutes.
+- **Rejected.** Marking accounts verified by hand, an operator button, and peers dropping the check. Reasons are in the ADR.
+- **Risk.** Switching verification on makes every unverified account verify at its next sign-in. Unreadable test mailboxes will be locked out.
+- **Revisit.** If a peer needs a different proof, or the engine's action changes.
+
+## BRD-002
+
+**12 December 2026 · Owner decision, implementation on a pull request · App logos, and keep the official Keycloak image · [ADR 030](../adr/030-app-logos.md)**
+
+- **Owner's words.** On keeping the official image: "CARRY OUT YOUR RECOMMENDATION". On branding: "ACCESSLOBBY SHOULD IMPLEMENT APP LOGOS", with sign-in and account pages that "CLEARLY SHOW THOSE APPS BRANDING ALONG WITH ACCESSLOBBY'S BRANDING" and say that AccessLobby sends the verification email.
+- **Settled.** The email subject and sender stay AccessLobby. This closes the open point in [BRD-001](#brd-001).
+- **Choice.** An application operator uploads a PNG per active app. AccessLobby stores it and serves it from its own address.
+
+## BRD-001
+
+**12 December 2026 · Proposed, implementation on a pull request · The sending app leads sign-in pages and emails · [ADR 029](../adr/029-sending-app-leads-sign-in.md)**
+
+- **Owner's words.** "the app sending the user should be much more prominent even if AccessLobby is also mentioned."
+- **Choice.** Pages and the verification and reset emails lead with the reviewed app name and still name AccessLobby. Theme and message texts only, on the official image.
+- **Open.** The email subject and sender cannot name the app without a Keycloak extension, which [I-001](#i-001) excludes. The owner decides.
+- **Risk.** The login layout is a copy of the 26.8.2 file and must be compared at each Keycloak upgrade. A test pins it.
 
 ## I-001
 

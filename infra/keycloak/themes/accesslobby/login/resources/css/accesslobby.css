@@ -327,6 +327,7 @@ hr {
     background:
       radial-gradient(circle at 50% 16%, rgba(54, 103, 196, 0.2), transparent 30rem),
       linear-gradient(180deg, #071425 0%, #06101e 100%);
+    background-attachment: fixed;
   }
 
   .pf-v5-c-form-control,
@@ -348,7 +349,11 @@ hr {
 /* Match the quieter account UI without replacing engine-owned forms. */
 :root { --al-border: #d6deeb; --al-shadow: 0 12px 36px rgba(35, 66, 117, 0.08); }
 .pf-v5-c-login__main, .card-pf { border-radius: 1.1rem; }
-#kc-page-title { font-size: clamp(1.7rem, 5vw, 2.15rem); line-height: 1.2; }
+#kc-page-title { font-family: inherit; font-size: clamp(1.5rem, 5vw, 1.9rem); letter-spacing: -0.02em; line-height: 1.2; }
+.pf-v5-c-login__main-footer-band:last-child { padding-block-end: 1rem; }
+/* Fields start on the same line as the heading. */
+.pf-v5-c-login__main-body { padding-inline: clamp(1.25rem, 5vw, 2.5rem); }
+@media (max-width: 480px) { .pf-v5-c-login__main-body { padding-inline: 1rem; } }
 .pf-v5-c-button, .btn { border-radius: 0.7rem; }
 .pf-v5-c-button.pf-m-primary, .btn-primary, input[type="submit"] { box-shadow: 0 4px 12px rgba(21, 88, 214, 0.13); }
 .pf-v5-c-button:hover, .btn:hover, input[type="submit"]:hover { transform: none; }
@@ -361,3 +366,48 @@ input[aria-invalid="true"], .pf-v5-c-form-control.pf-m-error { border-color: #b6
   .pf-v5-c-button.pf-m-primary, .btn-primary, input[type="submit"] { color: #061526; }
   #kc-info, .pf-v5-c-login__main-footer-band { border-color: var(--al-border); }
 }
+
+/* The app the person came from leads; one quieter line names AccessLobby (ADR 029). */
+#kc-header.al-has-app { text-align: center; }
+.al-has-app #kc-header-wrapper { display: none; }
+#al-app-name {
+  margin: 0;
+  color: var(--al-ink);
+  font-size: clamp(1.7rem, 6vw, 2.4rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+/* A long registered name must not push the form off a phone screen. */
+#al-app-name.al-long { font-size: 1.25rem; letter-spacing: -0.02em; }
+.al-has-app:has(.al-long) ~ main #kc-page-title { font-size: 1.35rem; }
+#al-app-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0.5rem;
+  color: var(--al-muted);
+  font-size: 0.95rem;
+}
+#al-app-note::before {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 1.25rem;
+  content: "";
+  background: url("../img/accesslobby-mark.svg") center / contain no-repeat;
+}
+
+/* Logos are made for light backgrounds, so the tile stays white in dark mode (ADR 030). */
+#al-app-logo {
+  display: block;
+  max-width: 11rem;
+  max-height: 4.25rem;
+  margin: 0 auto 0.6rem;
+  padding: 0.4rem;
+  background: #fff;
+  border: 1px solid var(--al-border);
+  border-radius: 0.9rem;
+}
+#al-email-note { margin: 0 0 1rem; color: var(--al-muted); font-size: 0.95rem; line-height: 1.45; overflow-wrap: anywhere; }

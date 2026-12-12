@@ -239,8 +239,19 @@ The realm issues 5-minute access tokens, so a receipt-backed session lasts about
 - Use receipts.
 - Cap your session as described above.
 - When the session ends, send the person through normal sign-in. While their AccessLobby sign-in is still alive, they are normally not asked for a password again.
-- Do not add refresh tokens, longer token overrides or browser-side tokens on your own.
+- Do not add refresh tokens, longer token overrides or browser-side tokens on your own. A reviewed server-side app may renew sign-ins under the [refresh token rules](../integration-contract-v0.1.md#refresh-tokens).
 - Write your session code so the expiry comes from the receipt, which will make v0.2 a small change.
+
+### Email not verified
+
+AccessLobby does not refuse an unverified person at `/v1/me` or `/v1/application-entry`. If your app needs a proven address, check the validated ID token for `email_verified === true` ([ADR 028](../adr/028-verified-email-for-open-sign-up.md)). When it is not true:
+
+- Create no local account and no session.
+- Say the actual reason: "Verify your AccessLobby email to continue." Do not show a generic "sign-in failed" or "no access" page.
+- Link to `/verify-email` on the AccessLobby web origin for the same environment. The page works signed out. Add no parameters.
+- Offer "Sign in again". The claim changes only in a new sign-in. Never replay the old callback.
+
+A person who registers from your Join button may need several minutes to open the email. Keep that pending sign-in for 30 minutes. If it has expired when they return, start a new sign-in instead of showing an error. Do not send Keycloak-specific parameters yourself.
 
 ## 11. Optional: organization memberships
 
@@ -264,6 +275,7 @@ Before you ask for real users, pass these cases against a registered test client
 - [ ] Tampered, expired, wrong-issuer, wrong-audience and wrong-`azp` tokens are rejected.
 - [ ] A wrong `state` or `nonce` is rejected, and a callback URL that differs from the registered one is rejected.
 - [ ] Join (`prompt=create`) creates a local account only after all checks pass.
+- [ ] If your app requires a verified email, an unverified person sees that reason with the `/verify-email` link, and signs in after verifying.
 - [ ] Connect requires both proofs; a conflicting link is refused; nothing links by email.
 - [ ] A signed-in person without local permission is denied a protected resource.
 - [ ] With `grant_required`, a person without a grant is shown the access-needed page and no local account is created.

@@ -269,9 +269,12 @@ final class Controller {
 	private function fail( \Throwable $error ): void {
 		$code = $error instanceof Failure ? $error->getMessage() : 'authentication_failed';
 		$this->store->audit( $code, get_current_user_id() );
-		$message = 'account_link_required' === $code ?
-			__( 'This identity needs an explicit account link. Sign in with your existing site account in hybrid mode, then choose Connect AccessLobby, or contact the site administrator.', 'accesslobby-sso' ) :
-			__( 'AccessLobby could not complete this request. No new sign-in was established. Try again or contact the site administrator.', 'accesslobby-sso' );
+		$message = __( 'AccessLobby could not complete this request. No new sign-in was established. Try again or contact the site administrator.', 'accesslobby-sso' );
+		if ( 'account_link_required' === $code ) {
+			$message = __( 'This identity needs an explicit account link. Sign in with your existing site account in hybrid mode, then choose Connect AccessLobby, or contact the site administrator.', 'accesslobby-sso' );
+		} elseif ( 'verified_email_required' === $code ) {
+			$message = __( 'Your AccessLobby email address is not verified yet. Open your AccessLobby account, choose Verify email and follow the link in the email. Then sign in here again.', 'accesslobby-sso' );
+		}
 		wp_die( esc_html( $message ) . '<p>' . esc_html( $code ) . '</p>', esc_html__( 'AccessLobby', 'accesslobby-sso' ), array( 'response' => 400 ) );
 	}
 }

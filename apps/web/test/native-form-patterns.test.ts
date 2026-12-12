@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const paths = ['app/organizations/[id]/page.tsx', 'app/apps/manage/page.tsx', 'app/apps/manage/[id]/page.tsx',
   'app/apps/manage/[id]/grants/page.tsx', 'app/admin/applications/[id]/page.tsx',
-  'app/admin/applications/[id]/suspension/page.tsx', 'app/admin/applications/[id]/launch/page.tsx',
+  'app/admin/applications/[id]/suspension/page.tsx', 'app/admin/applications/[id]/launch/page.tsx', 'app/admin/applications/[id]/logo/page.tsx',
   'app/admin/people/[id]/page.tsx', 'app/admin/people/[id]/sessions/page.tsx'];
 export const nativePatterns: { path: string; name: string; pattern: string }[] = [];
 for (const path of paths) {

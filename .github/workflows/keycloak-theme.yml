@@ -36,7 +36,11 @@ jobs:
           client = Path('infra/keycloak/generated/reference-consumer.json')
           data = json.loads(realm.read_text())
           data['registrationAllowed'] = True
-          data['clients'].append(json.loads(client.read_text()))
+          template = client.read_text()
+          data['clients'].append(json.loads(template))
+          for client_id, name in (('named-app', "Ama's Shop"),
+                                  ('long-name-app', 'Greater Accra Regional Wholesale Hardware and Building Supplies Cooperative Members Portal')):
+              data['clients'].append({**json.loads(template), 'clientId': client_id, 'name': name})
           realm.write_text(json.dumps(data))
           client.unlink()
           PY
@@ -45,6 +49,7 @@ jobs:
           docker run -d --name accesslobby-theme-iam -p 127.0.0.1:18080:8080 \
             -v "$PWD/infra/keycloak/generated:/opt/keycloak/data/import:ro" \
             -e KC_BOOTSTRAP_ADMIN_USERNAME=ci-admin \
+            -e ACCESSLOBBY_WEB_ORIGIN=http://127.0.0.1:18101 \
             -e KC_BOOTSTRAP_ADMIN_PASSWORD=ci-admin-password \
             accesslobby-iam:ci start-dev --import-realm
           for attempt in $(seq 1 60); do
