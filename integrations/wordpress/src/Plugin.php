@@ -84,7 +84,7 @@ final class Plugin {
 			}
 		);
 		$links->register();
-		( new Surfaces( $store, $links ) )->register();
+		( new Surfaces( $store ) )->register();
 		( new Admin( $store, $oidc, $links ) )->register();
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			Cli::register( $store, $links );

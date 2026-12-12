@@ -110,6 +110,10 @@ final class Controller {
 			if ( 'unlink' === $intent && 'enforced' === $c['mode'] ) {
 				throw new Failure( 'host_recovery_required' );
 			}
+			// Removing a link is a site control, not an account-holder action.
+			if ( 'unlink' === $intent && ! current_user_can( 'manage_options' ) ) {
+				throw new Failure( 'administrator_required' );
+			}
 			$local = get_current_user_id();
 		} elseif ( is_user_logged_in() ) {
 			wp_safe_redirect( $this->destination(), 303 );
@@ -163,6 +167,10 @@ final class Controller {
 		// The captured local session may expire or be revoked during upstream I/O.
 		$this->local_proof( $flow );
 		if ( 'unlink' === $flow['intent'] ) {
+			// Recheck after upstream I/O: the administrator role may have been removed meanwhile.
+			if ( ! current_user_can( 'manage_options' ) ) {
+				throw new Failure( 'administrator_required' );
+			}
 			$this->store->unlink( $flow['local_user'], $identity );
 			$this->sessions->invalidate_user_links( $flow['local_user'] );
 			$this->links()->notify( $flow['local_user'], 'removed', 'oidc' );

@@ -12,7 +12,11 @@ namespace AccessLobby\WordPress {
 namespace {
 	use AccessLobby\WordPress\Cli;
 	use AccessLobby\WordPress\Config;
+	use AccessLobby\WordPress\Controller;
 	use AccessLobby\WordPress\Failure;
+	use AccessLobby\WordPress\Http;
+	use AccessLobby\WordPress\Oidc;
+	use AccessLobby\WordPress\TokenValidator;
 	use AccessLobby\WordPress\Links;
 	use AccessLobby\WordPress\Plugin;
 	use AccessLobby\WordPress\Security;
@@ -26,12 +30,12 @@ namespace {
 		'rest_account_password', 'rest_application_password', 'failed_passthrough', 'machine_auth_off',
 		'cli_password', 'hybrid_xmlrpc_password', 'interactive_password',
 		'revoked_marker', 'migrate_failure_enforced', 'migrate_failure_hybrid', 'registration_audit_failure',
-		'owner_password_removes', 'owner_wrong_password_limited', 'owner_fresh_local_session', 'owner_sso_session_denied',
-		'owner_stale_local_session_denied', 'owner_bad_nonce', 'admin_removes_other', 'admin_self_enforced_refused',
+		'holder_has_no_removal_route', 'holder_start_unlink_refused', 'holder_account_surface',
+		'admin_removes_other', 'admin_self_enforced_refused', 'admin_get_refused',
 		'admin_requires_capability', 'cli_revoke_identity', 'cli_revoke_login', 'cli_list',
 		'deleted_user_frees_identity', 'password_reset_hybrid_removes', 'password_reset_enforced_keeps',
 		'password_reset_storage_failure', 'remove_audit_failure_keeps_link', 'link_notice',
-		'notice_mail_failure', 'notice_audit_failure', 'unlinked_row_removable',
+		'notice_mail_failure', 'notice_audit_failure', 'unlinked_row_admin_removable',
 	);
 	if ( ! in_array( $case, $cases, true ) ) {
 		fwrite( STDERR, "Unknown owned fixture case\n" );
@@ -93,6 +97,7 @@ namespace {
 		public function destroy( $token ): void { $GLOBALS['alwp_destroyed'][] = $token; unset( $GLOBALS['alwp_token_meta'][ $token ] ); }
 	}
 	final class RedirectSignal extends RuntimeException {}
+	final class ReachedOidc extends RuntimeException {}
 	final class DieSignal extends RuntimeException {
 		public function __construct( public int $status ) { parent::__construct( 'wp_die' ); }
 	}
@@ -239,6 +244,9 @@ namespace {
 	function sanitize_key( $key ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) ); }
 	function clean_user_cache( $id ) {}
 	function is_wp_error( $value ) { return $value instanceof WP_Error; }
+	function wp_nonce_field( $action ) { echo '<input type="hidden" name="_wpnonce" data-action="' . htmlspecialchars( $action ) . '">'; }
+	function get_edit_profile_url() { return 'https://example.test/wp-admin/profile.php'; }
+	function wp_safe_remote_request( $url, $args ) { throw new ReachedOidc( 'upstream authorization reached' ); }
 
 	$check = static function ( bool $condition, string $label ) use ( $case ): void {
 		if ( ! $condition ) {
@@ -372,49 +380,52 @@ namespace {
 			$errors = ( new Surfaces( $store ) )->registration_errors( new WP_Error() );
 			$check( array( 'accesslobby_sso_required' ) === $errors->get_error_codes(), 'registration stays refused without an audit row' );
 			break;
-		case 'owner_password_removes':
-			$link_row( 7, $identity );
-			$sso_session( 7, 'owned-sso-token' );
-			$_SERVER['REQUEST_METHOD'] = 'POST';
-			$_POST = array( '_wpnonce' => 'owned-nonce', 'alwp_password' => 'correct horse', 'redirect_to' => 'https://example.test/my-account/' );
-			$url = $redirected( array( $links, 'owner_remove' ) );
-			$check( str_contains( $url, 'accesslobby_link=removed' ) && str_starts_with( $url, 'https://example.test/my-account/' ), 'owner returns to the account page' );
-			$check( ! $store->link_for_user( 7 ) && array() === $db->tables['sessions'] && in_array( 'owned-sso-token', $GLOBALS['alwp_destroyed'], true ), 'link and its SSO sessions removed' );
-			$check( in_array( 'account_link_removed_owner', $db->events(), true ) && 1 === count( $GLOBALS['alwp_mail'] ), 'removal audited and notified' );
-			$check( str_contains( $GLOBALS['alwp_mail'][0]['body'], 'You removed it' ) && ! str_contains( $GLOBALS['alwp_mail'][0]['body'], $identity ), 'notice explains the change without identifiers' );
+		case 'holder_has_no_removal_route':
+			$links->register();
+			$hooks = array_keys( $GLOBALS['alwp_hooks'] );
+			$check( ! in_array( 'admin_post_alwp_remove_link', $hooks, true ) && ! preg_grep( '/^admin_post_nopriv_/', $hooks ), 'no account-holder removal action is registered' );
+			$check( in_array( 'admin_post_alwp_revoke_link', $hooks, true ) && ! method_exists( $links, 'owner_remove' ) && ! method_exists( $links, 'local_proof' ), 'only the administrator route exists' );
+			try { $store->remove_link( 7, 'owner' ); $thrown = ''; } catch ( Failure $e ) { $thrown = $e->getMessage(); }
+			$check( 'invalid_link_removal' === $thrown, 'storage refuses an account-holder actor' );
 			break;
-		case 'owner_wrong_password_limited':
+		case 'holder_start_unlink_refused':
 			$link_row( 7, $identity );
+			$controller = new Controller( $store, new Oidc( new Http(), new TokenValidator() ), $sessions, $links );
 			$_SERVER['REQUEST_METHOD'] = 'POST';
-			$_POST = array( '_wpnonce' => 'owned-nonce', 'alwp_password' => 'wrong', 'redirect_to' => 'https://example.test/my-account/' );
-			for ( $i = 0; $i < Links::PASSWORD_FAILURE_LIMIT; $i++ ) {
-				$check( str_contains( $redirected( array( $links, 'owner_remove' ) ), 'accesslobby_link=invalid_local_proof' ), 'wrong password refused' );
-			}
-			$_POST['alwp_password'] = 'correct horse';
-			$check( str_contains( $redirected( array( $links, 'owner_remove' ) ), 'accesslobby_link=local_proof_rate_limited' ), 'correct password refused while limited' );
-			$check( (bool) $store->link_for_user( 7 ) && array() === $GLOBALS['alwp_mail'], 'link kept and nobody emailed' );
+			$_REQUEST = array( 'intent' => 'unlink', '_wpnonce' => 'owned-nonce' );
+			$attempt = static function () use ( $controller ): string {
+				try { $controller->start(); } catch ( Failure $e ) { return $e->getMessage(); } catch ( ReachedOidc $e ) { return 'reached_oidc'; }
+				return '';
+			};
+			$set_mode( 'hybrid' );
+			$check( 'administrator_required' === $attempt(), 'account holder with a valid nonce cannot start a disconnect' );
+			$check( 'active' === $store->link_for_user( 7 )['link_state'] && array() === $db->tables['state'], 'no flow was stored and the link is unchanged' );
+			$GLOBALS['alwp_caps'] = array( 'manage_options' );
+			$check( 'reached_oidc' === $attempt(), 'an administrator may start the fresh-proof disconnect in hybrid mode' );
+			$set_mode( 'enforced' );
+			$check( 'host_recovery_required' === $attempt(), 'enforced mode keeps disconnect closed even for administrators' );
 			break;
-		case 'owner_fresh_local_session':
-		case 'owner_sso_session_denied':
-		case 'owner_stale_local_session_denied':
+		case 'holder_account_surface':
+			$set_mode( 'hybrid' );
+			$_SERVER['REQUEST_URI'] = '/my-account/';
+			$surfaces = new Surfaces( $store );
+			$render   = static function () use ( $surfaces ): string { ob_start(); $surfaces->account_actions(); return (string) ob_get_clean(); };
 			$link_row( 7, $identity );
-			$GLOBALS['alwp_token_meta']['owned-current-token'] = 'owner_fresh_local_session' === $case ? array( 'login' => 2000000000 - 120 ) :
-				( 'owner_sso_session_denied' === $case ? array( 'login' => 2000000000 - 120, 'accesslobby_sso' => true ) : array( 'login' => 2000000000 - Links::FRESH_LOCAL_SIGN_IN_SECONDS - 1 ) );
-			$_SERVER['REQUEST_METHOD'] = 'POST';
-			$_POST = array( '_wpnonce' => 'owned-nonce', 'alwp_password' => '' );
-			$url = $redirected( array( $links, 'owner_remove' ) );
-			$fresh = 'owner_fresh_local_session' === $case;
-			$check( str_contains( $url, $fresh ? 'accesslobby_link=removed' : 'accesslobby_link=invalid_local_proof' ), 'only a fresh local sign-in proves ownership' );
-			$check( $fresh === ! $store->link_for_user( 7 ), 'link state follows the proof' );
+			$html = $render();
+			$check( ! str_contains( $html, 'Disconnect' ) && ! str_contains( $html, 'alwp_unlink' ) && ! str_contains( $html, 'type="password"' ) && ! str_contains( $html, 'admin-post' ), 'account holder sees no removal control' );
+			$check( str_contains( $html, 'Only a site administrator can remove this connection.' ), 'account holder is told who can remove it' );
+			$GLOBALS['alwp_caps'] = array( 'manage_options' );
+			$check( str_contains( $render(), 'Disconnect AccessLobby' ), 'administrator sees the fresh-proof disconnect' );
+			$GLOBALS['alwp_caps'] = array();
+			$GLOBALS['alwp_current'] = 9;
+			$check( str_contains( $render(), 'Connect AccessLobby' ), 'unlinked holders can still connect with dual proof' );
 			break;
-		case 'owner_bad_nonce':
-			$link_row( 7, $identity );
-			$_SERVER['REQUEST_METHOD'] = 'POST';
-			$_POST = array( '_wpnonce' => 'forged', 'alwp_password' => 'correct horse' );
-			$check( str_contains( $redirected( array( $links, 'owner_remove' ) ), 'invalid_local_proof' ) && (bool) $store->link_for_user( 7 ), 'forged request refused' );
+		case 'admin_get_refused':
+			$GLOBALS['alwp_caps'] = array( 'manage_options' );
+			$link_row( 8, $identity );
 			$_SERVER['REQUEST_METHOD'] = 'GET';
-			$_POST['_wpnonce'] = 'owned-nonce';
-			$check( str_contains( $redirected( array( $links, 'owner_remove' ) ), 'accesslobby_link=post_required' ) && (bool) $store->link_for_user( 7 ), 'GET cannot remove a link' );
+			$_POST = array( 'user' => '8' );
+			$check( str_contains( $redirected( array( $links, 'administrator_remove' ) ), 'accesslobby_link=post_required' ) && (bool) $store->link_for_user( 8 ), 'GET cannot remove a link' );
 			break;
 		case 'admin_removes_other':
 			$GLOBALS['alwp_caps'] = array( 'manage_options' );
@@ -500,7 +511,8 @@ namespace {
 			$check( $links->notify( 7, 'linked' ), 'notice sent' );
 			$mail = $GLOBALS['alwp_mail'][0];
 			$check( 'shopper@example.test' === $mail['to'] && '[Owned & Fixture Shop] AccessLobby sign-in was connected to your account' === $mail['subject'], 'sent to the account holder' );
-			$check( str_contains( $mail['body'], 'Hello Owned Shopper,' ) && str_contains( $mail['body'], 'site-admin@example.test' ) && str_contains( $mail['body'], 'remove the AccessLobby connection' ), 'explains how to react and report' );
+			$check( str_contains( $mail['body'], 'Hello Owned Shopper,' ) && str_contains( $mail['body'], 'contact the site administrator' ) && str_contains( $mail['body'], 'site-admin@example.test' ), 'tells the holder to contact the administrator' );
+			$check( ! str_contains( $mail['body'], 'profile' ) && ! str_contains( $mail['body'], 'change your password' ) && str_contains( $mail['body'], 'Only the site administrator can remove the connection.' ), 'no self-removal instructions' );
 			$check( str_contains( $mail['body'], '2033-05-18 03:33 UTC' ) && ! preg_match( '/token|subject|[0-9a-f]{8}-[0-9a-f]{4}/i', $mail['body'] ), 'no identifiers or secrets' );
 			$check( array( 'account_link_notice_sent' ) === $db->events(), 'notice audited' );
 			break;
@@ -514,13 +526,14 @@ namespace {
 			$db->audit_fails = true;
 			$check( true === $links->notify( 7, 'linked' ) && 1 === count( $GLOBALS['alwp_mail'] ), 'audit failure cannot undo a sent notice' );
 			break;
-		case 'unlinked_row_removable':
-			$link_row( 7, $identity, 'unlinked' );
+		case 'unlinked_row_admin_removable':
+			$GLOBALS['alwp_caps'] = array( 'manage_options' );
+			$link_row( 8, $identity, 'unlinked' );
 			$_SERVER['REQUEST_METHOD'] = 'POST';
-			$_POST = array( '_wpnonce' => 'owned-nonce', 'alwp_password' => 'correct horse' );
-			$redirected( array( $links, 'owner_remove' ) );
+			$_POST = array( 'user' => '8' );
+			$redirected( array( $links, 'administrator_remove' ) );
 			$person = array( 'issuer' => 'https://iam.example.test/realms/owned', 'identity' => '22222222-2222-4333-8444-555555555555', 'subject' => 'another' );
-			$check( ! $store->link_for_user( 7 ) && 7 === $store->resolve( $person, Config::get(), 7 ), 'a retained unlinked row no longer blocks a different identity' );
+			$check( ! $store->link_for_user( 8 ) && 8 === $store->resolve( $person, Config::get(), 8 ), 'a retained unlinked row no longer blocks a different identity' );
 			break;
 	}
 	echo json_encode( array( 'case' => $case, 'passed' => true ) ) . "\n";

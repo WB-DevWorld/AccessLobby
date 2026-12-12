@@ -175,6 +175,7 @@ $capture_mail = static function ( $short_circuit, array $message ) use ( &$mail 
 add_filter( 'pre_wp_mail', $capture_mail, 10, 2 );
 try {
 	$links = new AccessLobby\WordPress\Links( $store, new AccessLobby\WordPress\Sessions( $store ) );
+	$check( ! has_action( 'admin_post_alwp_remove_link' ) && ! has_action( 'admin_post_nopriv_alwp_revoke_link' ) && (bool) has_action( 'admin_post_alwp_revoke_link' ), 'only the administrator link-removal route is registered' );
 	$holder = $identity();
 	$holder_user = $store->resolve( $holder, $config );
 	$check( 1 === count( $store->links_for_identity( $holder['identity'] ) ) && $store->link_count() >= 1, 'link lookup by person ID uses real SQL' );
@@ -184,6 +185,8 @@ try {
 	$check( ! str_contains( $mail[0]['message'], $holder['identity'] ) && ! str_contains( $mail[0]['message'], $holder['subject'] ), 'link notice carries no identifiers' );
 	$check( $links->remove( $holder_user, 'administrator' ) && ! $store->link_for_user( $holder_user ), 'administrator removal deletes the row' );
 	$check( $holder_user === $store->resolve( $holder, $config, $holder_user ), 'removed identity can link again with dual proof' );
+	$check( ! user_can( $holder_user, 'manage_options' ), 'the JIT account holder is not a site administrator' );
+	$denied( fn() => $store->remove_link( $holder_user, 'owner' ), 'storage refuses an account-holder removal actor' );
 	$saved = get_option( 'accesslobby_sso' );
 	update_option( 'accesslobby_sso', array_merge( $saved, array( 'mode' => 'hybrid' ) ) );
 	try { do_action( 'password_reset', get_userdata( $holder_user ), 'fixture-new-password' ); }

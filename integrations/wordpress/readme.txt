@@ -20,7 +20,7 @@ Back up a non-production site. Upload the release ZIP through Plugins > Add New 
 
 == Frequently Asked Questions ==
 = What if someone connects an AccessLobby identity to my account? =
-You receive an email. Remove the connection from your profile or account page with your site password, change your password and tell the site administrator.
+You receive an email. Contact the site administrator, who can remove the connection. Account holders cannot remove a connection themselves.
 = Will this replace my customers, roles or orders? =
 No. The connector creates an explicit identity mapping to the existing WordPress user after proof of both accounts. JIT, if enabled, creates only a safe local role for a validated new identity.
 = Does the plugin enable guest checkout? =
@@ -32,7 +32,7 @@ Not yet. The current AccessLobby identity contract is first-party only; external
 = 0.1.0-alpha.10 =
 * Enforced mode accepts only Application Passwords on XML-RPC and REST; account passwords are refused there.
 * Email the account holder when an AccessLobby connection is added or removed.
-* Let the account holder remove a connection with their site password, administrators remove connections in Settings, and hosts list and revoke them with WP-CLI.
+* Removing a connection is a site control: administrators remove connections in Settings and hosts list and revoke them with WP-CLI. Account holders can no longer Disconnect.
 * Remove a deleted user's connection, and remove the connection on a lost-password reset in WordPress + AccessLobby mode.
 * A changed JIT role blocks only new-account creation, not all AccessLobby sign-in.
 * Keep backchannel logout markers for 13 hours; keep the site running if the connector tables cannot be verified.

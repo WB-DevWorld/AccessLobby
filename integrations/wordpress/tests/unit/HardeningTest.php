@@ -10,12 +10,12 @@ final class HardeningTest extends TestCase {
 			'rest_account_password', 'rest_application_password', 'failed_passthrough', 'machine_auth_off',
 			'cli_password', 'hybrid_xmlrpc_password', 'interactive_password',
 			'revoked_marker', 'migrate_failure_enforced', 'migrate_failure_hybrid', 'registration_audit_failure',
-			'owner_password_removes', 'owner_wrong_password_limited', 'owner_fresh_local_session', 'owner_sso_session_denied',
-			'owner_stale_local_session_denied', 'owner_bad_nonce', 'admin_removes_other', 'admin_self_enforced_refused',
+			'holder_has_no_removal_route', 'holder_start_unlink_refused', 'holder_account_surface',
+			'admin_removes_other', 'admin_self_enforced_refused', 'admin_get_refused',
 			'admin_requires_capability', 'cli_revoke_identity', 'cli_revoke_login', 'cli_list',
 			'deleted_user_frees_identity', 'password_reset_hybrid_removes', 'password_reset_enforced_keeps',
 			'password_reset_storage_failure', 'remove_audit_failure_keeps_link', 'link_notice',
-			'notice_mail_failure', 'notice_audit_failure', 'unlinked_row_removable',
+			'notice_mail_failure', 'notice_audit_failure', 'unlinked_row_admin_removable',
 		) );
 	}
 

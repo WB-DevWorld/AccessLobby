@@ -4,7 +4,7 @@ namespace AccessLobby\WordPress;
 final class Surfaces {
 	private static int $application_password_user = 0;
 
-	public function __construct( private readonly Store $store, private readonly ?Links $links = null ) {}
+	public function __construct( private readonly Store $store ) {}
 
 	public function register(): void {
 		add_action( 'login_form', array( $this, 'button' ) );
@@ -117,29 +117,34 @@ final class Surfaces {
 		if ( ! is_user_logged_in() ) {
 			return;
 		}
-		$link     = $this->store->link_for_user( get_current_user_id() );
-		$active   = $link && 'active' === $link['link_state'];
-		$enforced = 'enforced' === Config::get()['mode'];
+		$link   = $this->store->link_for_user( get_current_user_id() );
+		$active = $link && 'active' === $link['link_state'];
 		echo '<section class="accesslobby-account"><h2>' . esc_html__( 'AccessLobby', 'accesslobby-sso' ) . '</h2><p>' . esc_html( $active ? __( 'Connected. Your site account and permissions stay here.', 'accesslobby-sso' ) : __( 'Connect your existing account to use AccessLobby next time.', 'accesslobby-sso' ) ) . '</p>';
-		$notice = Links::owner_result();
-		if ( '' !== $notice ) {
-			echo '<p role="status">' . esc_html( $notice ) . '</p>';
-		}
-		$destination = $profile ? get_edit_profile_url() : Security::destination( Security::origin( home_url() ) . ( $_SERVER['REQUEST_URI'] ?? '/' ), home_url( '/' ), site_url( '/' ) );
-		if ( ! $active || ! $enforced ) {
-			$intent = $active ? 'unlink' : 'link';
+		$action = $this->account_action( $active );
+		if ( 'link' === $action || 'unlink' === $action ) {
 			if ( $profile ) {
 				// Native form association avoids nesting a second form inside WordPress's profile form.
 				echo '<button type="submit" class="button" form="alwp-profile-link">' . esc_html( $active ? __( 'Disconnect AccessLobby', 'accesslobby-sso' ) : __( 'Connect AccessLobby', 'accesslobby-sso' ) ) . '</button>';
 			} else {
-				$this->link_form( $intent, '', $destination );
+				$destination = Security::origin( home_url() ) . ( $_SERVER['REQUEST_URI'] ?? '/' );
+				$this->link_form( $action, '', Security::destination( $destination, home_url( '/' ), site_url( '/' ) ) );
 			}
-		}
-		// Any stored link, active or retained after a disconnect, can be removed with local proof alone.
-		if ( $link && $this->links ) {
-			$this->links->owner_form( $destination, $enforced, $profile ? 'alwp-profile-remove' : '' );
+		} elseif ( $active ) {
+			echo '<p>' . esc_html__( 'Only a site administrator can remove this connection. Contact them if you did not expect it.', 'accesslobby-sso' ) . '</p>';
 		}
 		echo '</section>';
+	}
+
+	/**
+	 * Which self-service control the current person may see. Anyone signed in locally may
+	 * connect with fresh dual proof. Disconnecting is a site control: only administrators
+	 * (manage_options), and only in WordPress + AccessLobby mode.
+	 */
+	private function account_action( bool $active ): string {
+		if ( ! $active ) {
+			return 'link';
+		}
+		return 'hybrid' === Config::get()['mode'] && current_user_can( 'manage_options' ) ? 'unlink' : '';
 	}
 
 	public function profile_form(): void {
@@ -147,11 +152,9 @@ final class Surfaces {
 			return; }
 		$link   = $this->store->link_for_user( get_current_user_id() );
 		$active = $link && 'active' === $link['link_state'];
-		if ( ! $active || 'hybrid' === Config::get()['mode'] ) {
-			$this->link_form( $active ? 'unlink' : 'link', 'alwp-profile-link', get_edit_profile_url() );
-		}
-		if ( $link && $this->links ) {
-			$this->links->owner_form_shell( 'alwp-profile-remove', get_edit_profile_url() );
+		$action = $this->account_action( $active );
+		if ( '' !== $action ) {
+			$this->link_form( $action, 'alwp-profile-link', get_edit_profile_url() );
 		}
 	}
 

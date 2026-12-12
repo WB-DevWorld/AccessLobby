@@ -10,7 +10,7 @@
 - JIT sign-up fails with `unsafe_default_role`: a plugin added capabilities to the JIT role. Remove them or choose the other safe role. Linked people are unaffected.
 - XML-RPC or REST client refused in AccessLobby-only mode: it is sending the account password. Create an Application Password for it.
 - "AccessLobby sign-in is disabled because its database tables could not be created or verified": check InnoDB tables and database permissions; see recovery.md.
-- Someone reports an unexpected AccessLobby connection email: remove the link (account holder, Settings → AccessLobby → Account links, or `wp accesslobby link revoke`), have them change their password and review `account_link*` audit events.
+- Someone reports an unexpected AccessLobby connection email: an administrator removes the link (Settings → AccessLobby → Account links, or `wp accesslobby link revoke` on the host), has them change their password and review `account_link*` audit events.
 - Outage: hybrid local login follows site policy; enforced login fails closed. Use the deliberate host recovery procedure. No outage should expose a normal local password screen.
 
 Report plugin/WP/PHP/Woo/theme versions, mode, exact source/package hash, route class and safe correlation ID. Do not include tokens, authorization codes, cookies, tickets, secrets or raw private account records.

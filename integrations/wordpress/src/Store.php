@@ -387,7 +387,7 @@ final class Store {
 	 * commits with the deletion; if it cannot be written the row stays.
 	 */
 	public function remove_link( int $user, string $actor ): bool {
-		if ( $user < 1 || ! in_array( $actor, array( 'owner', 'administrator', 'host', 'password_reset', 'user_deleted' ), true ) ) {
+		if ( $user < 1 || ! in_array( $actor, array( 'administrator', 'host', 'password_reset', 'user_deleted' ), true ) ) {
 			throw new Failure( 'invalid_link_removal' );
 		}
 		return (bool) $this->lock(
