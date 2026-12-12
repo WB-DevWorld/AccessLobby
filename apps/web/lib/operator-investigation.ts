@@ -17,9 +17,13 @@ export const auditActionLabels: Readonly<Record<string, string>> = {
   'application.activation_job.succeeded': 'Activation completed',
   'application.activation_job.failed': 'Activation failed',
   'application.activation_job.exhausted': 'Activation attempts exhausted',
+  'operator.registration.opened': 'Sign-up opening saved',
+  'operator.registration.closed': 'Sign-up closing saved',
+  'operator.registration.applied': 'Sign-up setting applied to sign-in',
   ...Object.fromEntries([
     ['support_reader', 'Console reader'], ['application_reviewer', 'Application reviewer'],
     ['identity_operator', 'Identity operator'], ['application_operator', 'Application operator'],
+    ['platform_admin', 'Platform administrator'], ['platform_owner', 'Platform owner'],
   ].flatMap(([role, label]) => [
     [`operator.role.${role}.granted`, `${label} access granted`],
     [`operator.role.${role}.revoked`, `${label} access revoked`],
@@ -32,6 +36,7 @@ const targetPaths: Readonly<Record<string, string>> = {
 };
 export const auditTargetLabels: Readonly<Record<string, string>> = {
   person: 'Person', application: 'Application', activation_job: 'Activation job', organization: 'Organization',
+  platform_setting: 'Platform setting',
 };
 
 export function auditActionLabel(action: string): string {

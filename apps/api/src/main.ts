@@ -38,6 +38,8 @@ import { AccountApplicationAccessStore } from './account-application-access.js';
 import { InvitationLinksStore } from './invitation-links.js';
 import { OwnedApplicationPageStore } from './owned-application-page.js';
 import { OwnerApplicationProgressStore } from './owner-application-progress.js';
+import { PlatformRoleStore } from './platform-roles.js';
+import { PlatformRegistrationStore } from './platform-registration.js';
 
 const settings = config();
 const requestBudgets = new RequestBudgets(loadRequestBudgetConfig());
@@ -78,6 +80,8 @@ const accountApplicationAccess = new AccountApplicationAccessStore(pool);
 const invitationLinks = new InvitationLinksStore(pool);
 const ownedApplicationPage = new OwnedApplicationPageStore(pool);
 const ownerApplicationProgress = new OwnerApplicationProgressStore(pool);
+const platformRoles = new PlatformRoleStore(pool);
+const platformRegistration = new PlatformRegistrationStore(pool, operators);
 
 @Controller()
 class ApiController {
@@ -293,6 +297,25 @@ class ApiController {
   @HttpCode(200)
   operatorPersonStatus(@Req() req: any, @Res() res: any, @Param('personId') personId: string, @Body() body: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => personControls.change(id, personId, body, actor));
+  }
+
+  // ADR 030: governance actions always need native step-up (acr 2), even where
+  // OPERATOR_MFA_REQUIRED is still false; the stores enforce it per request.
+  @Post('v1/admin/people/:personId/roles')
+  @HttpCode(200)
+  operatorPersonRoles(@Req() req: any, @Res() res: any, @Param('personId') personId: string, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformRoles.change(id, personId, body, actor));
+  }
+
+  @Get('v1/admin/registration')
+  operatorRegistration(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformRegistration.detail(id, actor));
+  }
+
+  @Post('v1/admin/registration')
+  @HttpCode(200)
+  operatorRegistrationChange(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformRegistration.change(id, body, actor));
   }
 
   @Get('v1/admin/people/:personId/sessions')

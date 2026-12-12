@@ -107,3 +107,47 @@ Realm administration remains a separate IAM operator responsibility. Once a prot
 The current gateway intentionally blocks public administrative and master-realm paths. Establishing browser access needs a reviewed private endpoint/tunnel, actual hostname/proxy configuration, trusted TLS, valid administrative login, working console assets/redirects and explicit public-denial regression checks. This procedure is not supplied as an already verified tunnel or URL.
 
 For AccessLobby app onboarding, continue using registry review and private provisioning even when Keycloak's console is reachable. Creating an IAM client manually cannot substitute for AccessLobby's person, ownership, application-entry or publisher review contracts. Creating another realm also requires explicit issuer/mapping and consumer migration decisions under [ADR 008](../adr/008-realm-boundaries-and-automation.md).
+
+## Platform roles and sign-up (ADR 030)
+
+Source only until a release containing migration 020 is installed. [ADR 030](../adr/030-platform-roles-and-registration-control.md) defines the roles, the permission matrix and the precedence rules. Nothing here was run against a live environment when it was written.
+
+### Roles
+
+`platform_owner` and `platform_admin` manage grants and sign-up only; they do not include the capability roles (`support_reader`, `application_reviewer`, `identity_operator`, `application_operator`). Grant those separately. Every role gives console read.
+
+### Bootstrap the first owner and the administrators
+
+1. Each future administrator creates their own account with their own email and password (or signs in from a connected app), verifies the email, signs in once and reads their AccessLobby ID on `/identity`. They send the ID to the owner through a trusted channel. Never search by email, match an email automatically, set or receive anyone's password.
+2. On the protected runner, from the API artifact's working directory with the protected `DATABASE_URL`, grant the first owner:
+
+   ```text
+   node dist/manage-operator.js OWNER_PERSON_UUID grant platform_owner CHANGE_REFERENCE
+   ```
+
+3. The owner enrols a second factor ([privileged MFA](privileged-mfa.md)), signs in, opens `/admin/operators`, selects **Verify access** when asked and grants, for each administrator: `platform_admin`, then the capability roles that person needs (a full administrator usually also holds `identity_operator` and `application_operator`). Until step-up works on the realm, use the CLI for the same grants:
+
+   ```text
+   node dist/manage-operator.js ADMIN_PERSON_UUID grant platform_admin CHANGE_REFERENCE
+   node dist/manage-operator.js ADMIN_PERSON_UUID grant identity_operator CHANGE_REFERENCE
+   node dist/manage-operator.js ADMIN_PERSON_UUID grant application_operator CHANGE_REFERENCE
+   ```
+
+4. Each administrator signs in and confirms `/admin` loads, then enrols a second factor.
+5. Check `/admin/audit` for one `operator.role.*.granted` event per grant.
+
+Console rules: no self-change; only an owner grants or revokes `platform_admin` or `platform_owner` or changes an administrator's or owner's roles; the last active owner cannot be revoked (also refused by the CLI with `last_platform_owner`); every change needs native step-up.
+
+### Open or close sign-up
+
+1. An owner or administrator opens `/admin/registration`, enters a change reference and selects **Open sign-up** or **Close sign-up** (step-up required). The page then shows **Waiting for the protected apply step**.
+2. On the protected runner, with the protected `DATABASE_URL`, `IAM_INTERNAL_URL` and the deployment's `PUBLIC_REGISTRATION_ENABLED`, pipe a short-lived realm token with `view-realm` and `manage-realm` (issued and removed by the existing protected procedure) to:
+
+   ```text
+   node dist/apply-registration.js --check --token-stdin
+   node dist/apply-registration.js --apply --token-stdin
+   ```
+
+   `--check` changes nothing; exit code 3 means the realm differs from the saved choice. `--apply` refuses to open sign-up while the realm does not require a verified email (`registration_requires_verified_email`, ADR 028), writes only `registrationAllowed`, reads it back and records the application.
+3. Set the deployment's `PUBLIC_REGISTRATION_ENABLED` to the same value before the next deployment. Until the ADR 030 follow-up lands, each deployment's iam-config writes that value, and the home page's **Create account** button follows it. After any deployment, run `--check` and, if needed, `--apply`.
+4. Record the source, the command outcome and a fresh sign-up attempt (refused when closed, verification email when open) as acceptance evidence.
