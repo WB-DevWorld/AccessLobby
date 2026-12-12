@@ -805,6 +805,7 @@ jobs:
           test "$good" = 200
           grep -q 'Sign in to AccessLobby' /tmp/good-login
           grep -q 'accesslobby.css' /tmp/good-login
+          grep -q 'Keep me signed in on this device for 30 days' /tmp/good-login
           ! grep -q 'ACCESSLOBBY-FIRST-PARTY' /tmp/good-login
           test "$register" = 200
           grep -q 'Create your AccessLobby account' /tmp/register-login
