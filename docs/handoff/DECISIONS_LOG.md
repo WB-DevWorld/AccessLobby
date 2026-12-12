@@ -203,6 +203,18 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Rejected.** Adding the gateway to `infra/compose.production.yaml`. That would keep two production files in step and still need new CI checks. A separate production promotion script was also rejected, because it would duplicate the audited checks.
 - **Consequences.** A Compose change sits outside the staging promotion scope guard, so the old staging needs a new `qualifiedSource` before its next automated install. Staging automation still targets the old origins until a separate PR re-enrolls the new service. Production stays **NO_GO** until the runbook's backup, restore, mail and sign-in steps have observed evidence.
 
+## ROLE-001
+
+**12 December 2026 · Owner direction, design proposed and first step built · Platform roles and the sign-up switch · [ADR 031](../adr/031-platform-roles-and-registration-control.md)**
+
+- **Owner's words.** "OPEN TO EVERYONE but the admin can turn on and turn off registration" and "CREATE 3 MORE ADMIN ACCOUNTS.. ALSO REFINE ALL THE ROLES, PERMISSIONS, ETC THAT ACCESSLOBBY USERS CAN BE GRANTED BY THE ADMIN... REMEMBER THAT SOME USERS WILL BE COMING FROM VARIOUS APPS AND WILL NOT BE DIRECTLY APPROVED OR CONTROLLED BY THE ACCESSLOBBY ADMINS AT THE POINT OF ACCOUNT CREATION"
+- **Decision.** Add governance roles `platform_owner` and `platform_admin` that manage grants and sign-up only, alongside the four existing capability roles, which they do not imply. Console role changes: no self-change, owner-only escalation and changes to governance holders, last active owner protected (console and CLI), always native step-up, audited. New accounts, whether from sign-up or a connected app's first sign-in, are personal accounts with no platform role, organisation role or grant; administrators act afterwards.
+- **Sign-up switch.** The console saves the choice (versioned, audited, step-up); a protected `apply-registration` step writes `registrationAllowed` with readback and refuses to open sign-up without verified email (ADR 028). IAM admin credentials stay out of the API and web.
+- **Alternatives.** Giving the API an IAM admin credential for a one-click change (rejected: ADR 015 boundary); making `platform_admin` imply all capability roles (rejected: changes every existing role lock and weakens separation); changing `reconcile-realm.sh` in the same PR (deferred to avoid conflicting with PR 165, which has since merged).
+- **Known gap.** iam-config and the web button still follow `PUBLIC_REGISTRATION_ENABLED` at deployment; keep it equal to the saved choice and re-run the apply step after deployments until the follow-up lands.
+- **Accounts.** The three administrator accounts are created by the people themselves and granted by the owner after merge and deployment; this decision creates no account and sets no password.
+- **Open.** Six decisions in ADR 031 section 9.
+
 ## EML-001
 
 **12 December 2026 · Proposed, implementation on a pull request · Verified email for open sign-up · [ADR 028](../adr/028-verified-email-for-open-sign-up.md)**

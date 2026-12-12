@@ -1,7 +1,12 @@
 export const adminContract = 'accesslobby.admin.v0.1';
-export type OperatorRole = 'support_reader' | 'application_reviewer' | 'identity_operator' | 'application_operator';
+export const operatorRoles = ['support_reader', 'application_reviewer', 'identity_operator', 'application_operator',
+  'platform_admin', 'platform_owner'] as const;
+export type OperatorRole = typeof operatorRoles[number];
+export const governanceRoles: readonly OperatorRole[] = ['platform_admin', 'platform_owner'];
+export const validOperatorRole = (role: unknown): role is OperatorRole => (operatorRoles as readonly unknown[]).includes(role);
 export type AdminAccess = { contract: typeof adminContract; roles: OperatorRole[]; capabilities: {
   read: true; reviewApplications: boolean; managePeople?: boolean; activateApplications?: boolean;
+  manageRoles?: boolean; manageGovernanceRoles?: boolean; manageRegistration?: boolean;
 } };
 export type AdminPerson = { id: string; status: 'active' | 'suspended'; createdAt: string; organizationCount: number; applicationCount: number };
 export type AdminOrganization = { id: string; name: string; status: 'active' | 'suspended'; createdAt: string; memberCount: number; ownerCount: number };
@@ -22,15 +27,21 @@ const status = (value: unknown): value is 'active' | 'suspended' => value === 'a
 
 export function parseAdminAccess(value: unknown): AdminAccess | null {
   if (!record(value) || value.contract !== adminContract || !Array.isArray(value.roles) || value.roles.length === 0 ||
-      !value.roles.every(role => role === 'support_reader' || role === 'application_reviewer' || role === 'identity_operator' || role === 'application_operator') ||
+      !value.roles.every(validOperatorRole) ||
       new Set(value.roles).size !== value.roles.length || !record(value.capabilities) || value.capabilities.read !== true ||
       value.capabilities.reviewApplications !== value.roles.includes('application_reviewer') ||
       (value.capabilities.managePeople ?? false) !== value.roles.includes('identity_operator') ||
-      (value.capabilities.activateApplications ?? false) !== value.roles.includes('application_operator')) return null;
+      (value.capabilities.activateApplications ?? false) !== value.roles.includes('application_operator') ||
+      (value.capabilities.manageRoles ?? false) !== value.roles.some(role => governanceRoles.includes(role)) ||
+      (value.capabilities.manageRegistration ?? false) !== value.roles.some(role => governanceRoles.includes(role)) ||
+      (value.capabilities.manageGovernanceRoles ?? false) !== value.roles.includes('platform_owner')) return null;
   return { contract: adminContract, roles: value.roles, capabilities: { read: true,
     reviewApplications: value.capabilities.reviewApplications as boolean,
     ...(value.capabilities.managePeople === undefined ? {} : { managePeople: value.capabilities.managePeople === true }),
-    ...(value.capabilities.activateApplications === undefined ? {} : { activateApplications: value.capabilities.activateApplications === true }) } };
+    ...(value.capabilities.activateApplications === undefined ? {} : { activateApplications: value.capabilities.activateApplications === true }),
+    ...(value.capabilities.manageRoles === undefined ? {} : { manageRoles: value.capabilities.manageRoles === true }),
+    ...(value.capabilities.manageGovernanceRoles === undefined ? {} : { manageGovernanceRoles: value.capabilities.manageGovernanceRoles === true }),
+    ...(value.capabilities.manageRegistration === undefined ? {} : { manageRegistration: value.capabilities.manageRegistration === true }) } };
 }
 
 function page<T>(value: unknown, key: string, parse: (item: unknown) => T | null): AdminPage<T> | null {

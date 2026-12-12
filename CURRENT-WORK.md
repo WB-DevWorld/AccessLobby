@@ -8,6 +8,22 @@
 - **Not done.** No DNS, Dokploy service, secret, realm render, SMTP, backup, restore, deployment or sign-in. The production environment, its reviewer, runner, tag ruleset and enrollment do not exist yet.
 - **Next action.** The owner follows [go-live runbook](docs/runbooks/go-live-accesslobby-com.md) section 5 after merge.
 
+# Platform roles and sign-up switch
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Base main `5ca40cb` · Branch `feat/platform-roles-registration-toggle-20261212`**
+
+- **Paths.**
+  - [ADR 031](docs/adr/031-platform-roles-and-registration-control.md), [ROLE-001](docs/handoff/DECISIONS_LOG.md#role-001), the [operator console runbook](docs/runbooks/operator-console.md#platform-roles-and-sign-up-adr-031)
+  - `apps/api/migrations/021_platform_roles_and_registration.sql` (renumbered from 020 after PR 170 took 020), `apps/api/src/{operators,platform-roles,platform-registration,apply-registration,manage-operator,main,migration-files}.ts`
+  - `apps/web/lib/{admin-model,platform-governance-action,operator-access-directory,operator-investigation,auth-return,admin-action}.ts`, `apps/web/app/admin/{operators,registration}/**`, `apps/web/app/admin/_components.tsx`, `apps/web/components/operator-console-link.tsx`
+  - Tests `apps/api/test/platform-roles.integration.test.ts`, `apps/web/test/platform-governance.test.ts`; migration count 17 → 19 (18 from PR 170, 19 here) and the migration-name pattern in `request-budgets-smoke.mjs`, the CHECK-widening rule in `production-migration-rehearsal.mjs`, in `migration-runner.integration.test.ts`, `request-budgets-smoke.mjs`, `api-image-runtime-smoke.mjs`, `iam-privileged-mfa-api.mjs`, `iam-database-recovery.mjs`, `ci_postgres_backup.py`
+- **Local checks (Linux, Node 22, PostgreSQL 16 instead of CI's 17).** `pnpm typecheck` passed; API tests with `TEST_DATABASE_URL` 323/323; web tests 321/321; `pnpm build` passed; `infra/scripts` 275 OK; `infra/operations` 277 OK; `git diff --check` clean. Without `TEST_DATABASE_URL`, existing database tests that do not skip fail (not compared with main; with the database all pass).
+- **Hosted CI.** Head `712291f` failed `Application and release tests`: `request-budgets-smoke.mjs` pinned migration names to 001–019 (fixed in `8466ac9`). Head `8466ac9` then failed `production-migration-rehearsal.mjs`, which requires every previous schema object to be unchanged, on the widened role check (fixed in `81f2abd` by accepting a named allow-list CHECK only when it keeps every previous value). At `81f2abd` all 18 checks passed, including `verify`, `iam-smoke` and `Application and release tests`.
+- **Not run.** Docker image smokes locally, native Keycloak (the realm `PUT` in `apply-registration` was exercised only against a stub), browser rendering of the two console pages, any staging or production action.
+- **Not done.** No account was created and no role granted anywhere. The deployment sequence and web button still follow `PUBLIC_REGISTRATION_ENABLED` (ADR 031 section 7 gap).
+- **Main moved.** PR 165 merged as `c4b26d6`, PR 169 as `74e632a` and PR 170 as `8401005`; main was merged into this branch each time. PR 170 claimed migration 020 and ADR 030, so this work became migration 021 and ADR 031. The only conflicts were additive memory sections; both sides were kept.
+- **Next action.** The owner reviews [PR 168](https://github.com/WB-DevWorld/AccessLobby/pull/168) and ADR 031 section 9. After merge and deployment, follow the runbook to bootstrap the owner and the three administrators.
+
 # App logos on sign-in pages
 
 **12 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Source only, not deployed**
