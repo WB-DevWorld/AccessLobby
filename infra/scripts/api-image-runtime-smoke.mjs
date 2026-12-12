@@ -142,7 +142,7 @@ async function main() {
     const env = join(work,'runtime.env'); writeFileSync(env, ['DATABASE_URL='+ownedUrl.href,'OIDC_ISSUER='+issuer,'OIDC_API_AUDIENCE=accesslobby-api','ALLOWED_CLIENT_IDS=api-image-client','GIT_SHA='+process.env.GITHUB_SHA,'PORT='+port].join('\n')+'\n',{mode:0o600,flag:'wx'});
     const migrateName = 'al-api-image-'+randomUUID(); containers.push(migrateName);
     const migrated = await command(['run','--rm','--pull','never','--name',migrateName,'--label','accesslobby.api-image-fixture='+tag,'--network','host','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--env-file',env,image,'node','dist/migrate.js']);
-    const migration = JSON.parse(migrated.stdout); assert.equal(migration.applied,17); report.checks.actualImageRunsAllCompiledMigrations = true;
+    const migration = JSON.parse(migrated.stdout); assert.equal(migration.applied,18); report.checks.actualImageRunsAllCompiledMigrations = true;
     phase='api_startup'; running='al-api-image-'+randomUUID(); containers.push(running);
     await docker(['run','-d','--pull','never','--name',running,'--label','accesslobby.api-image-fixture='+tag,'--network','host','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--pids-limit','128','--memory','512m','--env-file',env,image]);
     const origin='http://127.0.0.1:'+port; let ready;

@@ -19,3 +19,7 @@
   .admin-search-controls .button { flex: 1 1 auto; }
   .admin-sections .button { flex: 1 1 auto; }
 }
+
+/* Legal links form: one group per document. */
+.context-form fieldset { border: 1px solid var(--border, currentColor); border-radius: 12px; padding: 1rem; margin: 0 0 1rem; display: grid; gap: .5rem; min-width: 0; }
+.context-form legend { font-weight: 600; padding: 0 .25rem; }

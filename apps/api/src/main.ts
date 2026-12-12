@@ -38,6 +38,7 @@ import { AccountApplicationAccessStore } from './account-application-access.js';
 import { InvitationLinksStore } from './invitation-links.js';
 import { OwnedApplicationPageStore } from './owned-application-page.js';
 import { OwnerApplicationProgressStore } from './owner-application-progress.js';
+import { LegalLinksStore } from './legal-links.js';
 
 const settings = config();
 const requestBudgets = new RequestBudgets(loadRequestBudgetConfig());
@@ -78,6 +79,7 @@ const accountApplicationAccess = new AccountApplicationAccessStore(pool);
 const invitationLinks = new InvitationLinksStore(pool);
 const ownedApplicationPage = new OwnedApplicationPageStore(pool);
 const ownerApplicationProgress = new OwnerApplicationProgressStore(pool);
+const legalLinks = new LegalLinksStore(pool, operators);
 
 @Controller()
 class ApiController {
@@ -98,6 +100,21 @@ class ApiController {
     res.setHeader('cache-control', 'no-store');
     if (!this.acceptBudget(res, requestBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
     return res.json({ contract: 'accesslobby.consumer-capabilities.v0.1', peerSessions: 'accesslobby.peer-session.v0.1' });
+  }
+
+  // Public, unauthenticated: where the privacy notice and terms are hosted.
+  // Socket-charged like the capability document; first-party web caches it.
+  @Get('v1/legal-links')
+  async publicLegalLinks(@Req() req: any, @Res() res: any) {
+    if (!this.acceptBudget(res, requestBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
+    try {
+      const links = await legalLinks.public();
+      res.setHeader('cache-control', 'public, max-age=60');
+      return res.json(links);
+    } catch {
+      res.setHeader('cache-control', 'no-store');
+      return res.status(503).json({ error: 'legal_links_unavailable', requestId: randomUUID() });
+    }
   }
 
   @Get('v1/me')
@@ -403,6 +420,20 @@ class ApiController {
   @HttpCode(200)
   operatorReview(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationReviews.record(id, appId, body, actor));
+  }
+
+  @Get('v1/admin/legal-links')
+  operatorLegalLinks(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_admin_query');
+      return legalLinks.detail(id, actor);
+    });
+  }
+
+  @Post('v1/admin/legal-links')
+  @HttpCode(200)
+  operatorUpdateLegalLinks(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => legalLinks.update(id, body, actor));
   }
 
   @Get('v1/admin/activation-jobs')

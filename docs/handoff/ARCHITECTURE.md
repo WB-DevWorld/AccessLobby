@@ -132,10 +132,12 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `016_application_launch` | `application_launches`, `application_launch_commands`. |
 | `017_account_sessions` | `account_session_endings`, `account_security_events`. |
 | `018_append_only_history` | Triggers that refuse `UPDATE`, `DELETE` and `TRUNCATE` on `operator_audit_events`, `application_events` and `organization_events`. Indexes for actor and target history filters and for per-organization and per-application history. No table or column changes. |
+| `019_organisation_types` | Organisation type, business category and declaration columns on `organizations` (ADR 023). |
+| `020_platform_legal_links` | `platform_legal_links`: operator-set URL and link text for the privacy notice and terms. No sequence; rows exist only after an operator saves. Changes are audited in `operator_audit_events` (`target_type` `legal_link`). |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 
-The tracked SQL set is `001`–`006` and `009`–`018` ([PR 155](https://github.com/WB-DevWorld/AccessLobby/pull/155) added `018`). Dated staging evidence covers `001`–`006` and `009`–`017` only. This audit did not query a live `schema_migrations` table. Confirm checksums on the host before applying anything new.
+The tracked SQL set is `001`–`006` and `009`–`020` ([PR 155](https://github.com/WB-DevWorld/AccessLobby/pull/155) added `018`, [PR 158](https://github.com/WB-DevWorld/AccessLobby/pull/158) `019`, and the legal links PR `020`). Dated staging evidence covers `001`–`006` and `009`–`017` only. This audit did not query a live `schema_migrations` table. Confirm checksums on the host before applying anything new.
 
 Operator, application and organization history is append-only from `018` onward. The API only inserts into these tables. A correction is a new event, never an edit. The runtime still connects as the schema owner, so an owner can disable the triggers; the least-privilege runtime role described in PR 155 is not deployed. The first `018` run briefly blocks writes to the three tables while it builds their indexes, because the runner applies every migration in one transaction.
 

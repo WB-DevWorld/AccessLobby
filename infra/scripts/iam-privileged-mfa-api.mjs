@@ -111,7 +111,7 @@ export async function createNativeApiQualification({ source, repository, issuer,
   const files = await Promise.all([readFile(main), readFile(cutoff)]);
   const { migrationFiles } = await import(pathToFileURL(join(apiRoot, 'apps/api/dist/migration-files.js')).href);
   const { manageOperatorRole } = await import(pathToFileURL(join(apiRoot, 'apps/api/dist/manage-operator.js')).href);
-  assert.equal(migrationFiles.length, 17, 'Expected the selected seventeen identity migrations');
+  assert.equal(migrationFiles.length, 18, 'Expected the selected eighteen identity migrations');
   assert(migrationFiles.every(name => /^\d{3}_[a-z0-9_]+\.sql$/.test(name) && !name.startsWith('007_') && !name.startsWith('008_')));
   const store = await createOwnedPostgres({ source, apiRoot });
   const checks = {}, people = new Map();

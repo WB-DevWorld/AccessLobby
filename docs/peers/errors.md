@@ -5,7 +5,7 @@ This page lists every status code and `error` value that a peer app can receive 
 ## General rules
 
 - **Body shape.** API errors are JSON of the form `{ "error": "<code>", "requestId": "<id>" }`. There are two exceptions. A 429 from `GET /v1/consumer-capabilities` has no `requestId` (`main.ts:96`, `:229`). The health endpoints return `{ "status": … }`.
-- **Headers.** Every peer-facing `/v1` route sends `cache-control: no-store`. All except `/v1/consumer-capabilities` also send `x-request-id`.
+- **Headers.** Every peer-facing `/v1` route sends `cache-control: no-store`, except a successful `GET /v1/legal-links`, which sends `public, max-age=60`. All except `/v1/consumer-capabilities` and `/v1/legal-links` also send `x-request-id`.
   - `/v1/me`, `/v1/application-entry` and `/v1/my-organizations` reuse a caller's `x-request-id` if it matches `^[a-zA-Z0-9_-]{1,80}$`. Otherwise they generate one (`main.ts:162-165`).
   - The peer-session and session-end routes always generate their own (`main.ts:116-117`, `:142-143`).
 
@@ -32,6 +32,7 @@ This page lists every status code and `error` value that a peer app can receive 
 | 429 | `session_receipt_limit` | `/v1/me` with the receipt header | This browser session already has 64 live receipts for your client (`peer-sessions.ts:40-42`). | Usually a retry loop or many tabs. Do not request receipts repeatedly. Ask the person to close other tabs or sign out, then retry later. |
 | 503 | `identity_unavailable` | `/v1/me`, `/v1/application-entry`, `/v1/my-organizations` | The client registry or the database is unavailable, or another unexpected server failure occurred (`main.ts:172`, `:205-206`). | Fail **new** sign-in closed. For existing sessions, apply your outage policy: with a receipt, the less-than-90-seconds grace applies. |
 | 503 | `session_service_unavailable` | `/v1/peer-sessions/*`, `/v1/session/end` | The session store or client registry is unavailable (`main.ts:125`, `:137`, `:154-155`). | **Status:** outage; apply the grace.<br>**Sign-out:** still clear your local session, tell the person that shared sign-out may be incomplete, and let them retry. |
+| 503 | `legal_links_unavailable` | `/v1/legal-links` | The legal-link setting could not be read (`main.ts`, `publicLegalLinks`). | Link to the repository drafts listed in the [quick start](README.md#14-legal-documents) and try again later. |
 | 503 | (`status: "unavailable"`) | `/health/ready` | Database check failed (`main.ts:88-91`). | Report as not ready. |
 
 ## Per-endpoint lists
@@ -102,6 +103,14 @@ This page lists every status code and `error` value that a peer app can receive 
 | --- | --- |
 | 200 | `accesslobby.consumer-capabilities.v0.1` (`main.ts:93-98`) |
 | 429 | `request_budget_exceeded` (no `requestId`) |
+
+### GET /v1/legal-links
+
+| Status | Codes |
+| --- | --- |
+| 200 | `accesslobby.legal-links.v0.1` (`legal-links.ts`, `resolvedLegalLinks`) |
+| 429 | `request_budget_exceeded` (no `requestId`) |
+| 503 | `legal_links_unavailable` |
 
 ### GET /health/live and GET /health/ready
 

@@ -953,6 +953,76 @@
           }
         }
       }
+    },
+    "/v1/legal-links": {
+      "get": {
+        "tags": [
+          "discovery"
+        ],
+        "operationId": "legalLinks",
+        "security": [],
+        "summary": "Where the AccessLobby privacy notice and terms of service are hosted",
+        "description": "Anonymous. Returns the URL and link text for each document. `source` is `configured` when an AccessLobby operator has linked an externally hosted page, and `default` when the response falls back to the Markdown drafts in the public repository. Peers that show AccessLobby's legal documents near their own sign-in button should use these values. Cache for up to 60 seconds. Socket-charged like the capability document.",
+        "responses": {
+          "200": {
+            "description": "Links.",
+            "headers": {
+              "cache-control": {
+                "description": "`public, max-age=60`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalLinks"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted (no requestId in this body). Codes: `request_budget_exceeded`. See errors.md.",
+            "x-error-codes": [
+              "request_budget_exceeded"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "The setting could not be read. Codes: `legal_links_unavailable`. Link to the repository defaults instead.",
+            "x-error-codes": [
+              "legal_links_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "webhooks": {
@@ -1466,6 +1536,55 @@
           },
           "requestId": {
             "type": "string"
+          }
+        }
+      },
+      "LegalLink": {
+        "type": "object",
+        "required": [
+          "url",
+          "anchorText",
+          "source"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "description": "Public HTTPS page."
+          },
+          "anchorText": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "Plain text for the link. Escape it; it is never markup."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "configured",
+              "default"
+            ]
+          }
+        }
+      },
+      "LegalLinks": {
+        "type": "object",
+        "required": [
+          "contract",
+          "privacy",
+          "terms"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.legal-links.v0.1"
+          },
+          "privacy": {
+            "$ref": "#/components/schemas/LegalLink"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/LegalLink"
           }
         }
       }

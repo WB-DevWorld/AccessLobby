@@ -54,6 +54,7 @@ These commands were prepared for authorized operators. No actual live grants, re
 | `/admin/applications` | Find applications across owners by name or client ID |
 | `/admin/applications/APPLICATION_UUID` | Inspect exact requested configuration, proof and review; authorized independent reviewer records a decision |
 | `/admin/audit` | Page through operator role changes, application reviews and updated private-provisioner activations |
+| `/admin/legal` | See and, with `application_operator`, change the page address (HTTPS) and link text for the privacy notice and terms of service. Blank fields fall back to the drafts in `docs/legal/`. Each change needs a change reference and is recorded in operator history as `platform.legal_link_set` or `platform.legal_link_reset` (`target_type` `legal_link`). Public pages pick up a change within about a minute. |
 
 List pages return at most 25 records at a time. Use their next-page controls instead of treating one page as the full inventory. The round-one directory is read-only. Round two adds eligible person status controls and private activation progress; merge, delete, credential-reset and organization-owner takeover remain outside these increments.
 

@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { AccountMenu } from '@/components/account-menu';
 import { BrandMark, SkipLink } from '@/components/ui';
+import { LegalLink } from '@/components/public-shell';
 import { OperatorConsoleLink, operatorNavigationVisible } from '@/components/operator-console-link';
 
 type ActiveSection = 'overview' | 'identity' | 'contexts' | 'apps' | 'security' | 'recovery' | 'admin';
@@ -53,6 +54,7 @@ export function AppShell({ active, title, description, children, actions, contex
       </nav>
       <div className="sidebar-foot"><Link prefetch={false} href="/help">Help & support</Link><Link prefetch={false} href="/apps/manage">Developer tools <span aria-hidden="true">↗</span></Link>
         {operatorLink}
+        <LegalLink document="privacy" /><LegalLink document="terms" />
       </div>
     </aside>
     <div className="app-workspace">

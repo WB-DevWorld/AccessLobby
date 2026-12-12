@@ -1,3 +1,18 @@
+# Legal documents and admin legal links
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `feat/legal-pages-admin-links-20261212` from main `5ca40cb`**
+
+- **Request.** The owner asked for a privacy notice and terms, Markdown files for the admin to host, and admin link fields with anchor text, linking to the Markdown files until set. Decision [LEG-001](docs/handoff/DECISIONS_LOG.md#leg-001).
+- **Paths.**
+  - `docs/legal/privacy-notice.md`, `docs/legal/terms-of-service.md`, `docs/legal/README.md` (drafts; placeholders listed in the README)
+  - API: `apps/api/migrations/020_platform_legal_links.sql`, `apps/api/src/legal-links.ts`, routes in `apps/api/src/main.ts`, test `apps/api/test/legal-links.integration.test.ts`
+  - Web: `apps/web/lib/legal-links.ts`, `apps/web/lib/legal-link-defaults.ts`, `apps/web/app/admin/legal/`, `apps/web/app/legal/[document]/route.ts`, footer in `components/public-shell.tsx`, sidebar in `components/app-shell.tsx`, home, help and privacy pages, `/admin/legal` added to `operatorLoginReturn`, test `apps/web/test/legal-links.test.ts`
+  - Migration count fixtures 17 to 18: `apps/api/test/migration-runner.integration.test.ts`, `infra/scripts/request-budgets-smoke.mjs`, `api-image-runtime-smoke.mjs`, `iam-privileged-mfa-api.mjs`, `iam-database-recovery.mjs`, `infra/operations/ci_postgres_backup.py`
+  - Docs: `docs/peers/openapi.json`, `errors.md`, `README.md` section 14; `docs/runbooks/operator-console.md`; `docs/handoff/ARCHITECTURE.md` migration table
+- **Local checks (this session, Node 22, PostgreSQL 16 in a disposable local cluster; CI uses Node 24 and PostgreSQL 17.11).** `pnpm install --frozen-lockfile`; `pnpm typecheck` passed; API `node --test test/*.test.ts` with `TEST_DATABASE_URL`: 324 pass, 0 fail, 0 skipped; web tests: 322 pass, 0 fail; `next build` passed; `python3 -m unittest discover -s infra/scripts -p 'test_*.py'`: 275 OK; `infra/operations`: 277 OK. The browser smokes, IAM smoke, image builds and the production migration rehearsal run only in hosted CI; results are in the PR.
+- **Not done.** Keycloak login theme links (documented in `docs/legal/README.md`, waits for PR 165). No legal review. Nothing merged, published or deployed; no operator has saved a link.
+- **Next action.** Owner fills the **[OWNER TO CONFIRM]** placeholders and arranges legal review; after merge and rollout, an `application_operator` saves the hosted page addresses at `/admin/legal` and checks the footer and `/legal/privacy` redirect on staging.
+
 # Merges and environment decisions
 
 **12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10), [issue 11](https://github.com/WB-DevWorld/AccessLobby/issues/11), [issue 59](https://github.com/WB-DevWorld/AccessLobby/issues/59) · Main `e40949f`**
