@@ -82,12 +82,14 @@ export class InvitationLinksStore {
       // Expiry keeps its own state. An unexpired invitation whose inviter no
       // longer holds the authority is not offered.
       const expired = row.status === 'pending' && row.expires_at.getTime() <= Date.now();
-      const status = row.organization_status !== 'active' ? 'unavailable' as const : expired ? 'expired' as const :
-        !authorized ? 'unavailable' as const : row.status;
+      const unavailableReason = row.organization_status !== 'active' ? 'organization' as const :
+        !expired && !authorized ? 'inviter_authority' as const : null;
+      const status = unavailableReason ? 'unavailable' as const : expired ? 'expired' as const : row.status;
       const canRespond = status === 'pending' && !alreadyMember;
+      // The optional reason is additive: earlier web parsers ignore it.
       return { contract: invitationLinkContract, invitation: { id: row.id, organizationId: row.organization_id,
         organizationName: row.organization_name, role: row.role, status, expiresAt: row.expires_at.toISOString(),
-        decidedAt: row.decided_at?.toISOString() ?? null }, canRespond };
+        decidedAt: row.decided_at?.toISOString() ?? null, ...(unavailableReason ? { unavailableReason } : {}) }, canRespond };
     });
   }
 

@@ -82,6 +82,7 @@ test('acceptance rechecks inviter authority for stored invitations without revoc
     await f.pool.query("UPDATE organization_memberships SET status='removed',ended_at=now() WHERE organization_id=$1 AND person_id=$2", [f.org.id, f.admin]);
     const view = await f.links.get(f.invitee, f.actors.invitee, invite.id);
     assert.equal(view.invitation.status, 'unavailable'); assert.equal(view.canRespond, false);
+    assert.equal((view.invitation as { unavailableReason?: string }).unavailableReason, 'inviter_authority');
     assert.deepEqual((await f.store.list(f.invitee)).invitations, [], 'An unusable invitation is not offered in the account list');
     await assert.rejects(f.links.respond(f.invitee, f.actors.invitee, invite.id, { decision: 'accept' }), denied(404, 'invitation_not_found'));
     assert.equal(await f.invitation(invite.id), 'pending'); assert.equal(await f.member(f.invitee), null);
@@ -131,5 +132,11 @@ test('an expired invitation keeps its expired state even when its inviter no lon
     await f.pool.query("UPDATE organization_memberships SET status='removed',ended_at=now() WHERE organization_id=$1 AND person_id=$2", [f.org.id, f.admin]);
     const view = await f.links.get(f.invitee, f.actors.invitee, invite.id);
     assert.equal(view.invitation.status, 'expired'); assert.equal(view.canRespond, false);
+    assert.equal(Object.hasOwn(view.invitation, 'unavailableReason'), false);
+    // An inactive organization reports its own reason.
+    await f.pool.query("UPDATE organizations SET status='suspended' WHERE id=$1", [f.org.id]);
+    const inactive = await f.links.get(f.invitee, f.actors.invitee, invite.id);
+    assert.equal(inactive.invitation.status, 'unavailable');
+    assert.equal((inactive.invitation as { unavailableReason?: string }).unavailableReason, 'organization');
   } finally { await f.close(); }
 });
