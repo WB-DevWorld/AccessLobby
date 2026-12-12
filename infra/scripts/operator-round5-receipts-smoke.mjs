@@ -365,6 +365,8 @@ export async function runRound5ReceiptSmoke({ browser, check, noPrivateValues })
       const inviter = randomUUID(), organization = randomUUID(), invitation = randomUUID();
       await pool.query("INSERT INTO persons(id,status) VALUES($1,'active')", [inviter]);
       await pool.query("INSERT INTO organizations(id,name,created_by) VALUES($1,'Round five linked invitation',$2)", [organization, inviter]);
+      // Acceptance requires the inviter's current authority, so the fixture inviter is the organization's owner.
+      await pool.query("INSERT INTO organization_memberships(organization_id,person_id,role,status) VALUES($1,$2,'owner','active')", [organization, inviter]);
       await pool.query("INSERT INTO organization_invitations(id,organization_id,invited_person_id,invited_by,role,status,expires_at) VALUES($1,$2,$3,$4,'member','pending',clock_timestamp()+interval '1 hour')", [invitation, organization, owner.id, inviter]);
       const invitee = await browserFor({ ...actors.webA, sid: 'private-round5-code-sid-' + randomUUID() }); secrets.add(invitee.actor.sid);
       const path = '/invitations/' + invitation;

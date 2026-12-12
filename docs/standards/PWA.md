@@ -46,7 +46,7 @@ If registration or an update check fails, the current application remains usable
 
 | Store | Owner and purpose | Sensitivity | Sign-out and update behavior |
 | --- | --- | --- | --- |
-| HttpOnly `__Host-al-session` / local `al-session` | First-party web, sealed access-token session, at most one hour | Security-critical | Both sign-out choices clear it; worker never reads/caches it. Normal update preserves it. |
+| HttpOnly `__Host-al-session` / local `al-session` | First-party web, sealed access-token session; ends with the access token (currently 15 minutes) and never exceeds one hour | Security-critical | Both sign-out choices clear it; worker never reads/caches it. Normal update preserves it. |
 | HttpOnly `__Host-al-flow` / local `al-flow` | Short OIDC state, nonce and verifier flow | Security-critical | Callback/logout clears it; worker never reads/caches it. No activation during auth flow. |
 | HttpOnly context cookie | First-party web, sealed person-bound context selection | Security-sensitive, rechecked server-side | Logout clears it; normal update preserves it. Never authorization truth offline. |
 | `localStorage.accesslobby-theme` | Web presentation preference | Replaceable, non-sensitive | Preserved across sign-out/update; can be rebuilt. |

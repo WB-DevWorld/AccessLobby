@@ -17,15 +17,24 @@ state = json.loads((fixture / "state.json").read_text())
 command = args[0]
 path = args[1] if len(args) > 1 else ""
 config = args[args.index("--config") + 1] if "--config" in args else None
+sets = [args[i + 1] for i, value in enumerate(args[:-1]) if value == "-s"]
 with (fixture / "calls.jsonl").open("a") as stream:
-    stream.write(json.dumps({"command": command, "path": path, "config": config,
+    stream.write(json.dumps({"command": command, "path": path, "config": config, "sets": sets,
         "homePreserved": os.environ.get("HOME") == state["home"]}) + "\n")
 if command == "config":
     if config:
         pathlib.Path(config).write_text("private-fixture-state")
     sys.exit(0)
 if command == "update":
-    (fixture / "updated").touch()
+    # Like kcadm -s, store JSON literals typed and anything else as a string.
+    written = {}
+    for item in sets:
+        key, value = item.split("=", 1)
+        try:
+            written[key] = json.loads(value)
+        except ValueError:
+            written[key] = value
+    (fixture / "updated").write_text(json.dumps(written))
     sys.exit(0)
 if command != "get":
     sys.exit(3)
@@ -40,11 +49,16 @@ elif path == "components":
         sys.exit(3)
     key = "storageAfter" if after else "storage"
 else:
-    print(json.dumps({"realm": "accesslobby-first-party", "displayName": "AccessLobby",
+    # An existing realm starts with the engine default token lifespan (300 s).
+    realm = {"realm": "accesslobby-first-party", "displayName": "AccessLobby",
         "displayNameHtml": "AccessLobby", "loginTheme": "accesslobby",
         "registrationAllowed": False, "verifyEmail": False,
         "resetPasswordAllowed": False, "loginWithEmailAllowed": True,
-        "duplicateEmailsAllowed": False, "bruteForceProtected": True}, indent=2))
+        "duplicateEmailsAllowed": False, "bruteForceProtected": True, "accessTokenLifespan": 300}
+    if after:
+        realm.update(json.loads((fixture / "updated").read_text()))
+        realm.update(state.get("readbackOverride", {}))
+    print(json.dumps(realm, indent=2))
     sys.exit(0)
 response = state[key]
 if response == "ERROR":
@@ -54,37 +68,45 @@ print(response)
 '''
 
 
+def run_reconciliation(case, environment_changes=None, **changes):
+    """Run the real script with only kcadm replaced. Returns (result, calls)."""
+    with tempfile.TemporaryDirectory(prefix="own-auth-policy-") as directory:
+        fixture = Path(directory)
+        state = {"providers": "[]", "providersAfter": "[]", "storage": "[]",
+                 "storageAfter": "[]", "home": os.environ.get("HOME")}
+        state.update(changes)
+        (fixture / "state.json").write_text(json.dumps(state))
+        fake = fixture / "kcadm"
+        fake.write_text(FAKE)
+        fake.chmod(0o700)
+        # Replace only the executable location; execute all production logic.
+        original = (ROOT / "infra/keycloak/reconcile-realm.sh").read_text()
+        script = fixture / "reconcile.sh"
+        script.write_text(original.replace("kcadm=/opt/keycloak/bin/kcadm.sh",
+                                           "kcadm=" + shlex.quote(str(fake))))
+        environment = dict(os.environ, POLICY_FIXTURE=str(fixture),
+                           IAM_ADMIN_USERNAME="fixture-admin",
+                           IAM_ADMIN_PASSWORD=uuid.uuid4().hex,
+                           PUBLIC_REGISTRATION_ENABLED="false",
+                           IAM_VERIFY_EMAIL="false", IAM_RESET_PASSWORD_ENABLED="false")
+        environment.pop("IAM_ACCESS_TOKEN_LIFESPAN", None)
+        environment.update(environment_changes or {})
+        result = subprocess.run(["bash", str(script)], env=environment, text=True,
+                                capture_output=True, timeout=15)
+        log = fixture / "calls.jsonl"
+        calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+        for call in calls:
+            if call["config"]:
+                case.assertFalse(Path(call["config"]).parent.exists(),
+                                 "private admin CLI state must be removed")
+            case.assertTrue(call["homePreserved"], "caller home must not be reassigned")
+        case.assertNotIn("private-provider-details", result.stdout + result.stderr)
+        return result, calls
+
+
 class OwnAuthenticationPolicyTests(unittest.TestCase):
     def run_reconciliation(self, **changes):
-        with tempfile.TemporaryDirectory(prefix="own-auth-policy-") as directory:
-            fixture = Path(directory)
-            state = {"providers": "[]", "providersAfter": "[]", "storage": "[]",
-                     "storageAfter": "[]", "home": os.environ.get("HOME")}
-            state.update(changes)
-            (fixture / "state.json").write_text(json.dumps(state))
-            fake = fixture / "kcadm"
-            fake.write_text(FAKE)
-            fake.chmod(0o700)
-            # Replace only the executable location; execute all production logic.
-            original = (ROOT / "infra/keycloak/reconcile-realm.sh").read_text()
-            script = fixture / "reconcile.sh"
-            script.write_text(original.replace("kcadm=/opt/keycloak/bin/kcadm.sh",
-                                               "kcadm=" + shlex.quote(str(fake))))
-            environment = dict(os.environ, POLICY_FIXTURE=str(fixture),
-                               IAM_ADMIN_USERNAME="fixture-admin",
-                               IAM_ADMIN_PASSWORD=uuid.uuid4().hex,
-                               PUBLIC_REGISTRATION_ENABLED="false",
-                               IAM_VERIFY_EMAIL="false", IAM_RESET_PASSWORD_ENABLED="false")
-            result = subprocess.run(["bash", str(script)], env=environment, text=True,
-                                    capture_output=True, timeout=15)
-            calls = [json.loads(line) for line in (fixture / "calls.jsonl").read_text().splitlines()]
-            for call in calls:
-                if call["config"]:
-                    self.assertFalse(Path(call["config"]).parent.exists(),
-                                     "private admin CLI state must be removed")
-                self.assertTrue(call["homePreserved"], "caller home must not be reassigned")
-            self.assertNotIn("private-provider-details", result.stdout + result.stderr)
-            return result, calls
+        return run_reconciliation(self, **changes)
 
     def test_empty_realm_is_reconciled_then_both_inventories_are_rechecked(self):
         result, calls = self.run_reconciliation(providers=" [ \r\n\t ] \n", storage="\n[]\r\n")

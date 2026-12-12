@@ -15,6 +15,18 @@ const TOKEN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const BODY_LIMIT = 1024 * 1024;
 const CONFIG_CONTRACT = 'accesslobby.fixture-recovery-email-config.v1';
 const CONTRACT = 'accesslobby.fixture-recovery-email-request.v1';
+// The reconciled first-party realm access-token lifespan. Keep this default equal
+// to infra/keycloak/reconcile-realm.sh and realm.template.json; the same optional
+// IAM_ACCESS_TOKEN_LIFESPAN override is validated identically. Operators mount this
+// file alone, so the value stays inline rather than in a shared module.
+export const DEFAULT_ACCESS_TOKEN_LIFESPAN = 900;
+export function expectedAccessTokenLifespan(env = process.env) {
+  const raw = env.IAM_ACCESS_TOKEN_LIFESPAN;
+  if (raw === undefined || raw === '') return DEFAULT_ACCESS_TOKEN_LIFESPAN;
+  const value = typeof raw === 'string' && /^[1-9][0-9]{1,3}$/.test(raw) ? Number(raw) : NaN;
+  if (!(value >= 60 && value <= 3600)) fail('invalid_expected_token_lifespan');
+  return value;
+}
 const SAFE_ERRORS = new Set(['invalid_private_schema', 'invalid_private_json', 'duplicate_private_json_key', 'unsafe_private_path',
   'protected_absolute_path_required', 'unsafe_private_parent', 'private_state_directory_required', 'private_parent_changed',
   'private_regular_file_required', 'private_file_changed', 'private_file_limit_exceeded', 'private_input_unavailable',
@@ -25,7 +37,8 @@ const SAFE_ERRORS = new Set(['invalid_private_schema', 'invalid_private_json', '
   'recovery_journal_write_failed', 'recovery_operation_already_recorded', 'recovery_request_lock_changed',
   'iam_request_unavailable', 'iam_redirect_refused', 'action_email_request_refused', 'iam_metadata_request_refused',
   'unsafe_tls_environment', 'private_human_session_required', 'native_engine_mismatch', 'private_human_client_required',
-  'fixture_or_policy_changed_before_request', 'private_human_session_expiring', 'observed_policy_changed_after_request']);
+  'fixture_or_policy_changed_before_request', 'private_human_session_expiring', 'observed_policy_changed_after_request',
+  'invalid_expected_token_lifespan']);
 const here = dirname(fileURLToPath(import.meta.url));
 const fail = code => { const error = new Error(code); error.recoveryCode = code; throw error; };
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -176,7 +189,8 @@ function userSnapshot(user) {
 }
 function assess(config, realm, action, user, after = false) {
   if (!object(realm) || realm.realm !== REALM || realm.enabled !== true || realm.verifyEmail !== false ||
-      realm.resetPasswordAllowed !== false || realm.duplicateEmailsAllowed !== false || realm.accessTokenLifespan !== 300) fail('realm_policy_mismatch');
+      realm.resetPasswordAllowed !== false || realm.duplicateEmailsAllowed !== false ||
+      realm.accessTokenLifespan !== config.expectedAccessTokenLifespan) fail('realm_policy_mismatch');
   if (!object(action) || action.alias !== 'UPDATE_PASSWORD' || action.enabled !== true || action.defaultAction !== false) fail('password_action_mismatch');
   if (!object(user) || user.id !== config.target.id || user.username !== USERNAME || user.serviceAccountClientId != null) fail('fixture_identity_mismatch');
   if (user.enabled !== true || user.emailVerified !== true) fail('fixture_not_enabled_and_verified');
@@ -249,7 +263,8 @@ export async function requestFixtureRecoveryEmail({ configFile, send = false, ap
   }
   try {
     if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') fail('unsafe_tls_environment');
-    config = validateConfig(readProtectedJson(configFile, 32768));
+    const expectedLifespan = expectedAccessTokenLifespan();
+    config = { ...validateConfig(readProtectedJson(configFile, 32768)), expectedAccessTokenLifespan: expectedLifespan };
     session = readProtectedJson(config.sessionFile);
     if (Object.hasOwn(session, 'contract')) {
       exact(session, ['contract', 'access_token'], ['refresh_token']);
@@ -287,7 +302,8 @@ export async function requestFixtureRecoveryEmail({ configFile, send = false, ap
     ]);
     report.metadataFacts = { realmEnabled: realm?.enabled === true, publicResetExplicitlyOff: realm?.resetPasswordAllowed === false,
       realmVerificationExplicitlyOff: realm?.verifyEmail === false, duplicateEmailsExplicitlyOff: realm?.duplicateEmailsAllowed === false,
-      tokenLifetimeMatchesThreeHundred: realm?.accessTokenLifespan === 300,
+      expectedTokenLifetimeSeconds: config.expectedAccessTokenLifespan,
+      tokenLifetimeMatchesExpected: realm?.accessTokenLifespan === config.expectedAccessTokenLifespan,
       passwordActionEnabled: action?.enabled === true, passwordActionNondefault: action?.defaultAction === false,
       intendedUserAndUsernameMatched: user?.id === config.target.id && user?.username === USERNAME,
       targetEnabled: user?.enabled === true, targetVerified: user?.emailVerified === true,
