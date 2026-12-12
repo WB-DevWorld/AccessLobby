@@ -165,6 +165,7 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
   2. Wait at least 11 hours. Markers written by the older API keep their short life, and the realm's current 10-hour maximum ends the sign-ins they cover. Keycloak applies a raised limit to existing sign-ins too, so raising it sooner could revive one.
   3. Raise the realm's SSO idle and maximum to 30 days, with readback, then test.
 - **Check before step 3.** Someone whose shared sign-out did not finish in Keycloak keeps the same sign-in in that browser, and AccessLobby keeps refusing it. Today that clears within 10 hours; afterwards it could take 30 days unless they close the browser. Prove a way out first.
+- **Result, 12 December 2026.** On a local Keycloak 26.8.2 with 30-day limits, leaving the "Do you want to log out?" page without confirming kept the same `sid`, and the next sign-in returned it with no password. `prompt=login` asked for the password and gave a new `sid`. AccessLobby's own site now explains this and offers a password sign-in. Peers should do the same ([peer guide](../peers/README.md), section 9). The WordPress plugin does not yet; signing in with a password on AccessLobby's site first is expected to clear it there too, not tested.
 - **WordPress.** The plugin's own 13-hour marker is unchanged. Its sessions last no longer than the receipt, and the API refuses a receipt for an ended sign-in.
 - **Still open.** The realm limits themselves, ADR 025's other decisions and production.
 
@@ -288,6 +289,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 
 - **Owner's words.** "AccessLobby should immediately become ready for our peer apps to use. Matlao and others are waiting for it." "Be ready for all peer apps." The owner also asked to fix the 5-minute session and the test app's 502 first.
 - **Consequence.** Peer readiness is the near-term priority ahead of a single-consumer pilot. Supporting work: [PR 147](https://github.com/WB-DevWorld/AccessLobby/pull/147) (sign-in could be blocked platform-wide by one caller), [PR 148](https://github.com/WB-DevWorld/AccessLobby/pull/148) (refusal handling that peers copy), [PR 150](https://github.com/WB-DevWorld/AccessLobby/pull/150) and ADR 022. A peer-facing quick start, error catalogue and API description are still missing from the contract.
+
+## LEG-001
+
+**12 December 2026 · Owner request, implemented on a branch, not merged · Privacy notice, terms and admin legal links · [docs/legal](../legal/README.md)**
+
+- **Owner's words.** "BASED ON EVERYTHING YOU KNOW ABOUT ACCESSLOBBY ... CREATE THEM [a privacy notice and terms] AND PROVIDE THE MD FILES FOR THE ADMIN TO HOST THEM. ALSO PROVIDE A LINK FIELD AND TEXT ANCHOR IN THE ADMIN SIDE FOR THE LINKS TO THE PAGES THAT HOST THEM... IN THE MEANTIME, UNTIL AN ADMIN LINKS EXTERNALLY USING THOSE FIELDS, YOU CAN LINK TO THE MD FILES FOR NOW".
+- **Decision.** Plain-English drafts in `docs/legal/`, written from the source at `5ca40cb`, clearly marked DRAFT with **[OWNER TO CONFIRM]** placeholders; no company name, address or email was invented. Self-service export, deletion and name or email change are stated as not built. One additive table, `platform_legal_links` (migration 020, no sequence), holds an HTTPS URL and plain link text per document. Only `application_operator` may change it (the same role that owns app navigation metadata such as launch links), with the existing step-up wrapper, a change reference, version check and one `operator_audit_events` row per changed document. A public `GET /v1/legal-links` returns the effective links and falls back per document to the GitHub Markdown files; the web caches it for 60 seconds so page views do not spend the anonymous socket budget shared with receipt checks. Stable `/legal/privacy` and `/legal/terms` web addresses redirect to the current page.
+- **Alternatives.** A generic key/value platform-settings table (more flexible, weaker constraints); environment variables (no audit, needs a redeploy); rendering the Markdown inside the web app (the owner asked for external hosting). Editing the Keycloak theme now was deferred: `register.ftl` is pinned byte-for-byte by the theme test, PR 165 (merged during this work) added a `template.ftl` override, and no reviewed theme property supplies the web origin; the stable redirect addresses let the theme link later without knowing the configured URL.
+- **Consequences.** The existing `/privacy` page stays as a short summary and links to the full documents. Publication needs legal review and the owner's details; a reviewed document is not in force until published and linked.
 
 ## How to append
 

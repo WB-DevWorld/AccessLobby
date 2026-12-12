@@ -22,3 +22,7 @@
 
 /* The same white tile sign-in pages use, in light and dark. */
 .app-logo-preview { display: block; max-width: 12rem; max-height: 4rem; margin-bottom: 1rem; padding: 0.5rem; background: #fff; border: 1px solid #cddbf2; border-radius: 0.8rem; }
+
+/* Legal links form: one group per document. */
+.context-form fieldset { border: 1px solid var(--border, currentColor); border-radius: 12px; padding: 1rem; margin: 0 0 1rem; display: grid; gap: .5rem; min-width: 0; }
+.context-form legend { font-weight: 600; padding: 0 .25rem; }

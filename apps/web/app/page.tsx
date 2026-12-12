@@ -1,6 +1,7 @@
 import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
 import { cache, Suspense } from 'react';
-import { PublicShell } from '@/components/public-shell';
+import { LegalLink, PublicShell } from '@/components/public-shell';
+import { getLegalLinks } from '@/lib/legal-links';
 import { HomeNotice } from '@/components/home-notice';
 import { getCurrentIdentity } from '@/lib/current-identity';
 import { isRegistrationOpen } from '@/lib/registration';
@@ -17,7 +18,8 @@ async function EntryActions({ compact = false }: { compact?: boolean }) {
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string | string[]; notice?: string | string[]; returnTo?: string | string[] }> }) {
   const query = await searchParams;
   const registrationOpen = await isRegistrationOpen();
-  return <PublicShell action={<Suspense fallback={<a className="button button-primary button-compact" href="/auth/login">Sign in</a>}><EntryActions compact /></Suspense>}>
+  const legal = await getLegalLinks();
+  return <PublicShell legal={legal} action={<Suspense fallback={<a className="button button-primary button-compact" href="/auth/login">Sign in</a>}><EntryActions compact /></Suspense>}>
     <HomeNotice error={query.error} notice={query.notice} returnTo={query.returnTo} />
     <section className="public-hero">
       <div className="hero-copy">
@@ -26,6 +28,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         <p className="hero-lede">Sign in to supported apps with one lasting identity.</p>
         <div className="hero-actions"><Suspense fallback={<a className="button button-primary" href="/auth/login">Sign in →</a>}><EntryActions /></Suspense></div>
         <p className="hero-note">{registrationOpen ? 'New to AccessLobby? Create an account to get started.' : 'New accounts are not open right now.'}</p>
+        <p className="hero-note legal-note">Before you sign in or create an account, read our <LegalLink document="terms" legal={legal} /> and <LegalLink document="privacy" legal={legal} />.</p>
       </div>
       <div className="product-illustration" role="img" aria-label="Illustration: one AccessLobby identity connects to supported apps, each with its own account and permissions.">
         <div className="illustration-caption">ONE IDENTITY <span>Illustration</span></div>

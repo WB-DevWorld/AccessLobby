@@ -2,8 +2,16 @@ import { PublicNavigationLink as Link } from '@/components/browsing-preferences'
 import type { ReactNode } from 'react';
 import { BrandMark, SkipLink } from '@/components/ui';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { legalLinkDefaults, legalRedirectPath, type LegalDocument, type LegalLinks } from '@/lib/legal-link-defaults';
 
-export function PublicShell({ children, action }: { children: ReactNode; action?: ReactNode }) {
+/** With configured links (read server-side) link straight to the hosted page;
+ * otherwise use the stable redirect addresses, which resolve the same setting. */
+export function LegalLink({ document, legal }: { document: LegalDocument; legal?: LegalLinks }) {
+  return legal ? <a href={legal[document].url} rel="noopener noreferrer">{legal[document].anchorText}</a>
+    : <a href={legalRedirectPath[document]}>{legalLinkDefaults[document].anchorText}</a>;
+}
+
+export function PublicShell({ children, action, legal }: { children: ReactNode; action?: ReactNode; legal?: LegalLinks }) {
   return <div className="public-page">
     <SkipLink />
     <header className="public-header">
@@ -16,7 +24,7 @@ export function PublicShell({ children, action }: { children: ReactNode; action?
     </header>
     <main className="public-main" id="main-content">{children}</main>
     <footer className="public-footer"><BrandMark /><span>One identity. Clear choices.</span>
-      <nav aria-label="Footer"><Link href="/privacy">Privacy information</Link><Link href="/help#display">Display and data use</Link><Link href="/help#access">Pilot access</Link><Link href="/help#support">Support</Link></nav>
+      <nav aria-label="Footer"><LegalLink document="privacy" legal={legal} /><LegalLink document="terms" legal={legal} /><Link href="/privacy">Privacy information</Link><Link href="/help#display">Display and data use</Link><Link href="/help#access">Pilot access</Link><Link href="/help#support">Support</Link></nav>
     </footer>
   </div>;
 }

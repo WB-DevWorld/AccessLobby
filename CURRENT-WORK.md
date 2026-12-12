@@ -8,6 +8,28 @@
 - **Real engine check, local.** Keycloak 26.8.2 behind this gateway configuration with a substitute API. Open: an account was created. Closed: the registration path, the `prompt=create` form and a form loaded before closing were all refused; the same form sent to three other sign-in actions created nobody; an existing person signed in. Reopened: an account was created.
 - **Not checked.** The changed pages were not viewed in a browser. No environment runs this.
 - **Next action.** Pass hosted CI, then merge on the owner's word. On new staging set `PUBLIC_REGISTRATION_ENABLED=true` and `IAM_VERIFY_EMAIL=true`, then close and reopen sign-up from the console. The console needs native step-up, so the privileged MFA flow must be applied to that realm first.
+
+# Legal documents and admin legal links
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `feat/legal-pages-admin-links-20261212` from main `5ca40cb`**
+
+- **Request.** The owner asked for a privacy notice and terms, Markdown files for the admin to host, and admin link fields with anchor text, linking to the Markdown files until set. Decision [LEG-001](docs/handoff/DECISIONS_LOG.md#leg-001).
+- **Paths.**
+  - `docs/legal/privacy-notice.md`, `docs/legal/terms-of-service.md`, `docs/legal/README.md` (drafts; placeholders listed in the README)
+  - API: `apps/api/migrations/022_platform_legal_links.sql`, `apps/api/src/legal-links.ts`, routes in `apps/api/src/main.ts`, test `apps/api/test/legal-links.integration.test.ts`
+  - Web: `apps/web/lib/legal-links.ts`, `apps/web/lib/legal-link-defaults.ts`, `apps/web/app/admin/legal/`, `apps/web/app/legal/[document]/route.ts`, footer in `components/public-shell.tsx`, sidebar in `components/app-shell.tsx`, home, help and privacy pages, `/admin/legal` added to `operatorLoginReturn`, test `apps/web/test/legal-links.test.ts`
+  - Migration count fixtures 17 to 18: `apps/api/test/migration-runner.integration.test.ts`, `infra/scripts/request-budgets-smoke.mjs`, `api-image-runtime-smoke.mjs`, `iam-privileged-mfa-api.mjs`, `iam-database-recovery.mjs`, `infra/operations/ci_postgres_backup.py`
+  - Docs: `docs/peers/openapi.json`, `errors.md`, `README.md` section 14; `docs/runbooks/operator-console.md`; `docs/handoff/ARCHITECTURE.md` migration table
+- **Local checks (this session, Node 22, PostgreSQL 16 in a disposable local cluster; CI uses Node 24 and PostgreSQL 17.11).** `pnpm install --frozen-lockfile`; `pnpm typecheck` passed; API `node --test test/*.test.ts` with `TEST_DATABASE_URL`: 324 pass, 0 fail, 0 skipped; web tests: 322 pass, 0 fail; `next build` passed; `python3 -m unittest discover -s infra/scripts -p 'test_*.py'`: 275 OK; `infra/operations`: 277 OK. The browser smokes, IAM smoke, image builds and the production migration rehearsal run only in hosted CI; results are in the PR.
+- **Hosted CI.** The first push (`40530e9`) failed three checks:
+  - `iam-smoke` and the application job, because two fixtures still assumed the old migration set: the ledger count in `iam-privileged-mfa-api.mjs` and the manifest pattern in `request-budgets-smoke.mjs`.
+  - GitGuardian, which reported a "generic password" for a reference to the URL credential property. This was a false positive.
+
+  Commit `37b4457` fixed all three. At `37b4457`, every check passed except GitGuardian: `verify`, application and release tests, `iam-smoke`, `iam-theme`, fast checks, native PostgreSQL, private IAM console and WordPress. GitGuardian still fails, because it still reports the earlier commit `40530e9`. No real secret is involved. The owner can mark the incident as a false positive in GitGuardian. Rewriting the branch history was not done.
+- **Not done.** Keycloak login theme links (documented in `docs/legal/README.md`; PR 165 has merged its `template.ftl`; a `footer.ftl` override plus a reviewed web-origin theme property is the next step). No legal review. Nothing merged, published or deployed; no operator has saved a link.
+- **Renumbered after main moved.** PR 170 took migration 020 and PR 168 took 021, so this migration is now `022_platform_legal_links` and every migration-count fixture expects 20. Main `50dfef4` was merged into this branch.
+- **Next action.** Owner fills the **[OWNER TO CONFIRM]** placeholders and arranges legal review; after merge and rollout, an `application_operator` saves the hosted page addresses at `/admin/legal` and checks the footer and `/legal/privacy` redirect on staging.
+
 # Go-live preparation for accesslobby.com
 
 **12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Repository preparation only, nothing deployed**
@@ -52,9 +74,10 @@
 - **Staging before this change.** A read-only database check at about 15:55 UTC showed `revoke_refresh_token=false`, reuse 0, 300-second access tokens, and `matlao-staging` as a public client.
 - **Checks.** `infra/scripts/refresh-rotation-live-smoke.mjs` passed on a local 26.8.2 engine; results and the 26.7.4 limit are in SES-002. Hosted CI runs it against the repository's IAM image.
 - **Applied on staging, 12 December 2026, after 16:13 UTC.** Set through `kcadm.sh` in the running 26.7.4 engine. Database readback: `revoke_refresh_token=true`, reuse 0; access-token, idle and maximum lifetimes unchanged. Discovery returned 200. No replay was attempted on staging itself; Matlao retests renewal next. The next staging release must include this change, or be followed by a readback.
-- **Longer blocks on ended sign-ins.** Markers now last 30 days and 1 hour, ahead of any longer sign-in. The order and the remaining check are in [SES-003](docs/handoff/DECISIONS_LOG.md#ses-003). Source only, not installed.
+- **Longer blocks on ended sign-ins.** Markers now last 30 days and 1 hour, ahead of any longer sign-in. The order and the remaining check are in [SES-003](docs/handoff/DECISIONS_LOG.md#ses-003). Installed on staging: the running API, started 12 December 2026 17:53 UTC, has the 30-day constants, read back from its container. The realm limits are unchanged (idle 1800, maximum 36000 seconds), so they may be raised from 04:55 UTC on 13 December.
+- **Way out of an ended sign-in.** If a person leaves Keycloak's "Do you want to log out?" page, AccessLobby has ended the sign-in but the browser still holds it, and plain sign-in is refused each time. AccessLobby's site now says so and offers a password sign-in, which starts a new one. Browser check on a local Keycloak 26.8.2; 324 website tests passed. Source only.
 - **Not done.** Matlao's client secret, the realm's 30-day limits, a replay check on staging, and production.
-- **Next action.** Review, merge and install the API, then follow SES-003. Separately, give Matlao its secret in the environment it launches on.
+- **Next action.** Merge and install the password sign-in, then raise the staging limits (SES-003). Separately, give Matlao its secret in the environment it launches on.
 
 # Verified email for open sign-up
 

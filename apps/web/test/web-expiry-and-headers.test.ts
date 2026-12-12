@@ -81,6 +81,10 @@ test('shared sign-out reaches RP-initiated logout when the web cookie expired or
 
 test('home explains ended sessions and unsaved changes, and offers retry for shared sign-out', () => {
   const render = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(HomeNotice, props));
+  // A plain retry would return the same ended sign-in, so only the password route is offered.
+  const endedSignIn = render({ error: 'sign_in_ended' });
+  assert.match(endedSignIn, /href="\/auth\/login\?intent=switch"/);
+  assert.doesNotMatch(endedSignIn, /href="\/auth\/login"/);
   const ended = render({ notice: 'session_ended' });
   assert.match(ended, /role="alert"/); assert.match(ended, /Your session ended/);
   assert.match(ended, /href="\/auth\/login"/); assert.match(ended, /href="\/sign-out"/);

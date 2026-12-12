@@ -610,7 +610,7 @@ jobs:
             sleep 1
           done
           grep -q 'AccessLobby' /tmp/accesslobby-web.html
-          grep -q 'Access is currently by invitation.' /tmp/accesslobby-web.html
+          grep -q 'New accounts are not open right now.' /tmp/accesslobby-web.html
           ! grep -Eq '>(Create an account|Create account)<' /tmp/accesslobby-web.html
       - name: Check reference consumer behind an HTTPS proxy
         run: |

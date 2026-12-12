@@ -1,8 +1,10 @@
 import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
-import { PublicShell } from '@/components/public-shell';
+import { LegalLink, PublicShell } from '@/components/public-shell';
+import { getLegalLinks } from '@/lib/legal-links';
 export const metadata = { title: 'Privacy information' };
-export default function Privacy() {
-  return <PublicShell><article className="reading-page"><p className="eyebrow">Your information</p><h1>Understand what belongs where.</h1><p className="reading-lede">Current data-handling information for AccessLobby’s pilot. This is not a comprehensive legal privacy policy.</p>
+export default async function Privacy() {
+  const legal = await getLegalLinks();
+  return <PublicShell legal={legal}><article className="reading-page"><p className="eyebrow">Your information</p><h1>Understand what belongs where.</h1><p className="reading-lede">A short summary of how AccessLobby handles your information. The full <LegalLink document="privacy" legal={legal} /> and <LegalLink document="terms" legal={legal} /> set out the details.</p>
     <section><h2>Your AccessLobby identity</h2><p>AccessLobby maintains a lasting person ID, its lifecycle status and the link to the sign-in provider. Email addresses and provider identifiers do not replace that person ID.</p></section>
     <section><h2>Sign-in and sessions</h2><p>The identity provider manages credentials and sign-in challenges. AccessLobby uses protected, time-limited session cookies and a separate cookie for your selected organization view. Account pages do not display tokens or session secrets.</p></section>
     <section><h2>Organizations and applications</h2><p>AccessLobby records organization memberships, invitations, application requests, domain verification and broad app-entry grants, along with relevant audit events. Each connected app keeps its own account information and resource permissions.</p></section>

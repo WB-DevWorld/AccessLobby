@@ -3,7 +3,7 @@ import type { Contexts } from './contexts';
 import { negotiatedSessionReceipt, type SessionReceipt } from './session-receipt';
 
 export class AccountResolutionError extends Error {
-  constructor(public readonly code: 'account_restricted' | 'account_unavailable') { super(code); }
+  constructor(public readonly code: 'account_restricted' | 'account_unavailable' | 'sign_in_ended') { super(code); }
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -75,6 +75,12 @@ async function resolveAccount(
       });
     } catch { throw new AccountResolutionError('account_unavailable'); }
     if (response.status === 403) throw new AccountResolutionError('account_restricted');
+    if (response.status === 401) {
+      // Shared sign-out was recorded but the issuer still holds this browser's
+      // sign-in. Ordinary sign-in would silently return the same refused one.
+      const body = await response.json().catch(() => null) as unknown;
+      if (isRecord(body) && body.error === 'session_ended') throw new AccountResolutionError('sign_in_ended');
+    }
     if (!response.ok) throw new AccountResolutionError('account_unavailable');
     try { return await response.json() as unknown; }
     catch { throw new AccountResolutionError('account_unavailable'); }
