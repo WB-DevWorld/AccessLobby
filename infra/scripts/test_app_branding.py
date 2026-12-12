@@ -29,8 +29,10 @@ class AppNameReconciliationTests(unittest.TestCase):
             {"clientId": "nameless"},
             {"clientId": "quoted", "name": 'A "quoted" app'},
             {"clientId": "markup", "name": "<b>App</b>"},
+            {"clientId": "accesslobby-partner", "name": "Partner app"},
             {"clientId": "good", "name": "Good app"}])
-        self.assertEqual(written, [{"accesslobbyApp.good": "Good app"}])
+        self.assertEqual(written, [{"accesslobbyApp.accesslobby-partner": "Partner app",
+                                    "accesslobbyApp.good": "Good app"}])
 
     def test_no_named_app_writes_nothing_and_a_refused_write_only_warns(self):
         _, written = self.names([])

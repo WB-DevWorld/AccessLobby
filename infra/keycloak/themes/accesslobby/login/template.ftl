@@ -32,7 +32,7 @@
 <#macro registrationLayout bodyClass="" displayInfo=false displayMessage=true displayRequiredFields=false>
 <#-- accesslobby-app:start -->
 <#assign alApp = "">
-<#if client?? && (client.name!"")?has_content && client.name != client.clientId && !client.clientId?starts_with("accesslobby-") && !client.name?contains(r"${")>
+<#if client?? && (client.name!"")?has_content && client.name != client.clientId && !["accesslobby-web", "accesslobby-api"]?seq_contains(client.clientId) && !client.name?contains(r"${")>
   <#assign alApp = client.name>
 </#if>
 <#-- accesslobby-app:end -->

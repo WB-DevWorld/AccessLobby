@@ -205,7 +205,7 @@ sync_app_names() {
     if [[ "$line" =~ $id_pattern ]]; then id="${BASH_REMATCH[1]}"; fi
     if [[ "$line" =~ $name_pattern ]]; then name="${BASH_REMATCH[1]}"; fi
     if [[ "$line" == *'}'* ]]; then
-      if [[ -n "$id" && -n "$name" && "$name" != "$id" && "$id" != accesslobby-* ]]; then
+      if [[ -n "$id" && -n "$name" && "$name" != "$id" && "$id" != accesslobby-web && "$id" != accesslobby-api ]]; then
         # Message texts use an apostrophe as an escape; double it to keep it.
         body+="${body:+,}\"accesslobbyApp.$id\":\"${name//\'/\'\'}\""
         count=$((count + 1))
