@@ -11,8 +11,20 @@
 - **Hosted CI.** Head `712291f` failed `Application and release tests`: `request-budgets-smoke.mjs` pinned migration names to 001–019 (fixed in `8466ac9`). Head `8466ac9` then failed `production-migration-rehearsal.mjs`, which requires every previous schema object to be unchanged, on the widened role check (fixed in `81f2abd` by accepting a named allow-list CHECK only when it keeps every previous value). At `81f2abd` all 18 checks passed, including `verify`, `iam-smoke` and `Application and release tests`.
 - **Not run.** Docker image smokes locally, native Keycloak (the realm `PUT` in `apply-registration` was exercised only against a stub), browser rendering of the two console pages, any staging or production action.
 - **Not done.** No account was created and no role granted anywhere. The deployment sequence and web button still follow `PUBLIC_REGISTRATION_ENABLED` (ADR 030 section 7 gap).
-- **Main moved.** PR 165 merged as `c4b26d6`; main was merged into this branch. The only conflicts were additive memory sections; both sides were kept.
+- **Main moved.** PR 165 merged as `c4b26d6` and PR 169 as `74e632a`; main was merged into this branch each time. The only conflicts were additive memory sections; both sides were kept.
 - **Next action.** The owner reviews [PR 168](https://github.com/WB-DevWorld/AccessLobby/pull/168) and ADR 030 section 9. After merge and deployment, follow the runbook to bootstrap the owner and the three administrators.
+
+# Single-use refresh tokens
+
+**12 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Base `5ca40cb`**
+
+- **Change.** New and existing realms refuse a used refresh token ([SES-002](docs/handoff/DECISIONS_LOG.md#ses-002)). Added [client secret steps](docs/runbooks/confidential-client-secret.md) for server-side apps.
+- **Staging before this change.** A read-only database check at about 15:55 UTC showed `revoke_refresh_token=false`, reuse 0, 300-second access tokens, and `matlao-staging` as a public client.
+- **Checks.** `infra/scripts/refresh-rotation-live-smoke.mjs` passed on a local 26.8.2 engine; results and the 26.7.4 limit are in SES-002. Hosted CI runs it against the repository's IAM image.
+- **Applied on staging, 12 December 2026, after 16:13 UTC.** Set through `kcadm.sh` in the running 26.7.4 engine. Database readback: `revoke_refresh_token=true`, reuse 0; access-token, idle and maximum lifetimes unchanged. Discovery returned 200. No replay was attempted on staging itself; Matlao retests renewal next. The next staging release must include this change, or be followed by a readback.
+- **Longer blocks on ended sign-ins.** Markers now last 30 days and 1 hour, ahead of any longer sign-in. The order and the remaining check are in [SES-003](docs/handoff/DECISIONS_LOG.md#ses-003). Source only, not installed.
+- **Not done.** Matlao's client secret, the realm's 30-day limits, a replay check on staging, and production.
+- **Next action.** Review, merge and install the API, then follow SES-003. Separately, give Matlao its secret in the environment it launches on.
 
 # Verified email for open sign-up
 

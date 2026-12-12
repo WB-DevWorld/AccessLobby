@@ -17,6 +17,7 @@ Check the [implementation status](../handoff/IMPLEMENTATION_STATUS.md) for the d
 | Day-to-day administration of people, apps and access | [Daily operator guide](accesslobby-operator-daily-guide.md), [operator console](operator-console.md) |
 | Grants, launch links and audit tools | [Round four](operator-round-4.md), extended by [round five](operator-round-5.md). Earlier controls: [round two](operator-round-2.md) (activation) and [round three](operator-round-3.md) (suspension) |
 | Activate one reviewed application privately | [Reviewed activation runner](reviewed-activation-runner.md) |
+| Give a server-side app its own client secret | [Client secret](confidential-client-secret.md) |
 | Release, pause and resume | [Release checkpoint](release-checkpoint.md) |
 | Deliver a published build to staging | [Staging delivery workflow](staging-delivery-workflow.md), [automatic staging promotion](staging-auto-promotion.md). For a narrow API/web-only change, see [the operator rollout](operator-staging-rollout-2026-11-25.md) |
 | Prepare or rebuild a host | [Deployment](deployment.md), [Dokploy staging preparation](dokploy-staging.md) |
