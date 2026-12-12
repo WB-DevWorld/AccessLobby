@@ -104,6 +104,16 @@ Next action: the owner reviews and merges the six PRs; the operator then follows
 - **Checks.** See the PR description for `python3 -m unittest discover -s infra/scripts -p 'test_project_memory.py' -v`, `test_peer_openapi.py`, a relative-link check over the changed files and `git diff --check`. No application, contract, migration, realm or live change.
 - **Next action.** The owner answers the open decisions in ADR 025 section 12, ADR 026 section 10 and ADR 027 section 8. ADR 027 decision 6 (fix the switch link) can go first after a browser test.
 
+# Release identity accepts owner-approved exceptions
+
+**12 December 2026 UTC · Relates to [issue 7](https://github.com/WB-DevWorld/AccessLobby/issues/7) · Base `e40949f`**
+
+- **Fault.** Since PR 149, every full `Publish immutable images` run on main failed at `Print validated public release identity`, for example [48984950728](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48984950728) at `6aa1293`. The audit passed with five IAM findings, all owner-approved on 11 December, and none unwaived. The inline check still required `highCriticalCount == 0`, so no durable release evidence was written.
+- **Change.** `require_accepted_findings` in `infra/scripts/published_container_image_audit.py` requires zero unwaived findings, zero unknown versions, no pending approval, and an owner-approved entry for every image role with a HIGH or CRITICAL finding. `publish.yml` calls it. Exceptions and expiry dates are unchanged.
+- **Not changed.** Runs refused with `publication_run_untrusted` started before the main CI run had finished. That refusal is correct.
+- **Checks.** The rule accepted the downloaded report of run 48984950728 and refused a copy with one unwaived finding. All 51 tests in `test_published_container_image_audit.py` passed on Ubuntu. Hosted checks are on the PR.
+- **Remaining gate.** A green main publisher run with durable evidence, then the new staging rollout. The glibc exceptions expire on 25 December 2026. Nothing was deployed.
+
 # Private staging qualification review
 
 **11 December 2026 UTC · PR 139 · Relates to [issue 7](https://github.com/WB-DevWorld/AccessLobby/issues/7)**
