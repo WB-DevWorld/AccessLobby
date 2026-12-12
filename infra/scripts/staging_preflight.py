@@ -65,9 +65,13 @@ def checked_url(value: str, *, origin: bool) -> str:
     return value.rstrip("/")
 
 
+# The proxy in front of the public hosts refuses Python's default client name.
+USER_AGENT = "accesslobby-preflight/1.0"
+
+
 def read_url(url: str, *, accept: str = "application/json, text/html",
              request_id: str | None = None) -> tuple[int, bytes, str]:
-    headers = {"Accept": accept, "Cache-Control": "no-store"}
+    headers = {"Accept": accept, "Cache-Control": "no-store", "User-Agent": USER_AGENT}
     if request_id:
         headers["X-Request-Id"] = request_id
     request = Request(url, headers=headers)

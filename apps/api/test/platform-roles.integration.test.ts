@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { openIsolatedDatabase } from './isolated-database.js';
-import { OperatorError, OperatorStore } from '../src/operators.js';
+import { applyMigrations, loadMigrationManifest } from '../src/migration-runner.js';
+import { OperatorError, operatorRoles, OperatorStore } from '../src/operators.js';
 import { manageOperatorRole } from '../src/manage-operator.js';
 import { PlatformRoleStore } from '../src/platform-roles.js';
 import { PlatformRegistrationStore } from '../src/platform-registration.js';
@@ -147,5 +148,19 @@ test('the sign-up setting is recorded by governance roles with versions and audi
     assert.deepEqual(audit.rows.map(row => [row.actor_person_id, row.action, row.reference]), [
       [admin, 'operator.registration.opened', 'open-001'], [null, 'operator.registration.applied', 'open-001'],
       [admin, 'operator.registration.closed', 'close-001'], [null, 'operator.registration.applied', 'close-001']]);
+  } finally { await close(); }
+});
+
+test('every deployment replays all migrations, also after each operator role has been granted', live, async () => {
+  const { pool, close } = await openIsolatedDatabase();
+  try {
+    const [person] = await people(pool, 1) as [string];
+    for (const role of operatorRoles) await manageOperatorRole(pool, person, 'grant', role, 'replay-001');
+    // A revoked grant keeps its row, so it must survive a replay too.
+    await manageOperatorRole(pool, person, 'revoke', 'support_reader', 'replay-002');
+    const before = (await pool.query('SELECT * FROM platform_operator_roles ORDER BY role')).rows;
+    await applyMigrations(pool, loadMigrationManifest());
+    assert.deepEqual((await pool.query('SELECT * FROM platform_operator_roles ORDER BY role')).rows, before);
+    await assert.rejects(pool.query('UPDATE platform_operator_roles SET role=$1', ['unknown_role']), { code: '23514' });
   } finally { await close(); }
 });

@@ -227,6 +227,12 @@ class StagingPreflightTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             preflight.run(WEB, API, ISSUER, None, SHA, check_consumer_health=True)
 
+    def test_requests_name_this_tool_instead_of_the_python_default(self):
+        error = HTTPError(WEB, 403, "Forbidden", Message(), BytesIO(b""))
+        with patch.object(preflight.OPENER, "open", side_effect=error) as opened:
+            preflight.read_url(WEB)
+        self.assertEqual(opened.call_args.args[0].get_header("User-agent"), "accesslobby-preflight/1.0")
+
 
 if __name__ == "__main__":
     unittest.main()

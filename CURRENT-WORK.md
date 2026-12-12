@@ -7,6 +7,41 @@
 - **Checks.** `infra/operations` unittest discovery passed locally, including `test_release_evidence.py` (5 tests). Hosted CI is in the pull request.
 - **Next action.** After merge, confirm that the next `Publish immutable images` run succeeds end to end.
 
+# Updates keep working after an owner or admin is granted
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-jai6uo`**
+
+- **Fault.** Every deploy reruns every migration. `011_person_controls.sql` puts back the original four-role list before `021` widens it, so once anyone held `platform_owner` or `platform_admin`, `migrate` failed with SQLSTATE 23514 and the application services did not start. Any database with such a grant is affected, whichever release is deployed, including a rollback to an earlier image.
+- **Seen on new staging.** The first owner was granted at 22:11 UTC. Deploying `59493cf` failed at 22:26:40 UTC. The failed transaction rolled back and the schema stayed at 022. Web and API were down until about 22:32 UTC, when the three containers already created for that release were started by hand. After that, 14/14 with `--check-auth-pages` and 11/11 passed on `59493cf`.
+- **Change.** `apps/api/src/migration-runner.ts` leaves out that one statement from `011` once `021` is recorded. Released SQL files and the manifest hash are unchanged, because the release rehearsal requires them to stay byte-identical.
+- **Local checks, Windows with PostgreSQL 17.11.** The new test in `platform-roles.integration.test.ts` failed with 23514 before the change and passes after it. The compiled `migrate.js` on a database with both roles: released code exits 1, changed code exits 0 twice and keeps both grants. API: typecheck passed, 327 of 329; the two failures are the private request-file tests, which also fail on unchanged main on this computer.
+- **Not checked.** The release rehearsal stopped in its own preflight on Windows; hosted CI runs it. No environment runs this change.
+- **Next action.** Pass hosted CI, merge on the owner's word and publish a release. Until a release contains this, do not redeploy a database that holds either role.
+
+# Staging checks identify themselves
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-jai6uo`**
+
+- **Change.** `staging_preflight.py` and `pwa_staging_preflight.py` send `User-Agent: accesslobby-preflight/1.0`.
+- **Why.** New staging's proxy refused Python's default name with 403 (error 1010) at 21:19 UTC. Every real check failed, while the ten checks that accept a 403 passed without reaching AccessLobby. Disregard a run where `web.home` is 403.
+- **Staging evidence, source `1c877b0`.** With the same name set by a local wrapper: 11/11 and 11/11 at 21:20 UTC; after sign-up, verification and reset were turned on, 14/14 with `--check-auth-pages` and 11/11 at 21:56 UTC.
+- **Owner's test.** The owner reported at 22:00 UTC that sign-up, sign-in and password reset all worked on new staging.
+- **Next action.** Merge with the change above.
+
+# Matlao sign-up accepted on staging
+
+**12 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Staging runs `8401005`**
+
+- **Installed.** Existing staging, through Dokploy, about 17:53 UTC: API, web, gateway and IAM images from main `8401005`, pinned by digest. Keycloak moved from 26.7.4 to 26.8.2. `IAM_VERIFY_EMAIL` is now `true`, which open sign-up requires. The access-token lifetime went from 300 to 900 seconds, the approved default.
+- **Before installing.** Both databases were backed up on the server. The Keycloak upgrade, realm reconciliation, migrations and API start were rehearsed on restored copies. An off-host copy of these backups was not made.
+- **After installing.** User, credential, client, person and application counts were unchanged. 18 migrations are recorded, web reaches the API on the `backend` network, and public admin and SAML paths return 404.
+- **Logo.** An operator added Matlao's logo at 18:41 UTC. Its live sign-in and registration pages show the logo, the name and the note that AccessLobby sends the email, checked at phone and desktop sizes.
+- **New person.** The owner signed up with a new address and reported that all went well. Keycloak recorded `REGISTER` 19:29:52, `VERIFY_EMAIL` 19:31:49, `UPDATE_PASSWORD` and `LOGIN` 19:32:18. AccessLobby created an active person and Matlao a session in the same second.
+- **Keycloak behaviour.** With verification on, 26.8.2 asks for the password after the email link is opened, not on the registration form.
+- **Rollback.** Restore the pre-install databases before starting the 26.7.4 image. It cannot run on the upgraded database.
+- **Not checked after this install.** Other apps' sign-in, shared sign-out and a replayed refresh token. Production is unchanged.
+- **Next action.** Repeat this on the new staging. Do not raise the sign-in limits before 04:55 UTC on 13 December ([SES-003](docs/handoff/DECISIONS_LOG.md#ses-003)).
+
 # Sign-up switch takes effect at the gateway
 
 **12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-jai6uo` · Source only, not deployed**
@@ -83,10 +118,12 @@
 - **Staging before this change.** A read-only database check at about 15:55 UTC showed `revoke_refresh_token=false`, reuse 0, 300-second access tokens, and `matlao-staging` as a public client.
 - **Checks.** `infra/scripts/refresh-rotation-live-smoke.mjs` passed on a local 26.8.2 engine; results and the 26.7.4 limit are in SES-002. Hosted CI runs it against the repository's IAM image.
 - **Applied on staging, 12 December 2026, after 16:13 UTC.** Set through `kcadm.sh` in the running 26.7.4 engine. Database readback: `revoke_refresh_token=true`, reuse 0; access-token, idle and maximum lifetimes unchanged. Discovery returned 200. No replay was attempted on staging itself; Matlao retests renewal next. The next staging release must include this change, or be followed by a readback.
-- **Longer blocks on ended sign-ins.** Markers now last 30 days and 1 hour, ahead of any longer sign-in. The order and the remaining check are in [SES-003](docs/handoff/DECISIONS_LOG.md#ses-003). Installed on staging: the running API, started 12 December 2026 17:53 UTC, has the 30-day constants, read back from its container. The realm limits are unchanged (idle 1800, maximum 36000 seconds), so they may be raised from 04:55 UTC on 13 December.
+- **Longer blocks on ended sign-ins.** Markers now last 30 days and 1 hour, ahead of any longer sign-in. The order and the remaining check are in [SES-003](docs/handoff/DECISIONS_LOG.md#ses-003). Installed on staging: the running API, started 12 December 2026 17:53 UTC, has the 30-day constants, read back from its container. The ordinary realm limits stay as they are (idle 1800, maximum 36000 seconds).
 - **Way out of an ended sign-in.** If a person leaves Keycloak's "Do you want to log out?" page, AccessLobby has ended the sign-in but the browser still holds it, and plain sign-in is refused each time. AccessLobby's site now says so and offers a password sign-in, which starts a new one. Browser check on a local Keycloak 26.8.2; 324 website tests passed. Source only.
-- **Not done.** Matlao's client secret, the realm's 30-day limits, a replay check on staging, and production.
-- **Next action.** Merge and install the password sign-in, then raise the staging limits (SES-003). Separately, give Matlao its secret in the environment it launches on.
+- **Matlao's client secret.** Required on existing staging since 12 December 2026 20:37 UTC, following the runbook. Probes with a made-up refresh token: the right secret passed client authentication; a wrong or missing one got 401. PKCE, flow settings and the client's enabled state read back as expected. Matlao repeats a real sign-in and renewal.
+- **Opt-in 30-day sign-in.** The sign-in page gets an unticked "Keep me signed in on this device for 30 days" box ([SES-004](docs/handoff/DECISIONS_LOG.md#ses-004)). Checked in Edge on a local Keycloak 26.8.2 set up by `reconcile-realm.sh`: unticked, closing the browser ended the sign-in; ticked, it survived and the refresh token had 30 days; signing out ended it. Realm and theme tests passed in a Linux container, except one verified-registration test that needed a web file missing from that container; hosted CI runs it in full. Source only.
+- **Not done.** Installing the box, a replay check on staging, and production, where Matlao needs its own secret.
+- **Next action.** Merge, install with the password sign-in (PR 171), read the settings back, then test the box on staging with Matlao.
 
 # Verified email for open sign-up
 
