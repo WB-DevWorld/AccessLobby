@@ -28,6 +28,15 @@
 - **Owner's test.** The owner reported at 22:00 UTC that sign-up, sign-in and password reset all worked on new staging.
 - **Next action.** Merge with the change above.
 
+# Legal pages: owner details filled
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Docs only**
+
+- **Owner's answers (12 December).** Entity DesignJenius, Festac Town, Lagos, Nigeria; contact support@accesslobby.com, company contact support@designjenius.com; minimum age 18.
+- **Paths.** `docs/legal/privacy-notice.md`, `docs/legal/terms-of-service.md`, `docs/legal/README.md`.
+- **Still open.** Data-protection contact, governing law and courts, effective date, service providers, retention limits, transfer safeguards, legal basis and liability wording, fees, and lawyer review. Both documents stay marked DRAFT.
+- **Next action.** The owner answers the remaining placeholders and arranges legal review.
+
 # Matlao sign-up accepted on staging
 
 **12 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Staging runs `8401005`**

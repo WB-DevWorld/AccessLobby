@@ -6,9 +6,9 @@
 | | |
 | --- | --- |
 | Service | AccessLobby (shared sign-in and identity service) |
-| Controller (who is responsible for your data) | **[OWNER TO CONFIRM: legal entity name]** |
-| Registered address | **[OWNER TO CONFIRM: registered address]** |
-| Contact for privacy questions | **[OWNER TO CONFIRM: contact email]** |
+| Controller (who is responsible for your data) | DesignJenius |
+| Registered address | Festac Town, Lagos, Nigeria |
+| Contact for privacy questions | support@accesslobby.com (company: support@designjenius.com) |
 | Data-protection contact or officer | **[OWNER TO CONFIRM: name or role and contact, if one is required or appointed]** |
 | Effective date | **[OWNER TO CONFIRM: effective date]** |
 | Version | Draft 0.1 |
@@ -131,7 +131,7 @@ Passwords are hashed by the sign-in service. Sessions use encrypted, HttpOnly, `
 
 ## 12. Children
 
-AccessLobby is not intended for children under **[OWNER TO CONFIRM: minimum age, for example 13, 16 or 18, as the applicable law requires]**. If you believe a child has created an account, contact us and we will suspend it and handle the data.
+AccessLobby is not intended for children under **18**. If you believe a child has created an account, contact us and we will suspend it and handle the data.
 
 ## 13. Changes to this notice
 
@@ -139,4 +139,4 @@ We will update this notice when AccessLobby changes. We will change the version 
 
 ## 14. Contact
 
-**[OWNER TO CONFIRM: legal entity name]**, **[OWNER TO CONFIRM: registered address]**, **[OWNER TO CONFIRM: contact email]**.
+DesignJenius, Festac Town, Lagos, Nigeria, support@accesslobby.com (company: support@designjenius.com).

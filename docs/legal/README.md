@@ -9,7 +9,7 @@ Both drafts were written from the source code and design records on main at `5ca
 
 ## Before publishing
 
-1. Replace every **[OWNER TO CONFIRM]** placeholder: legal entity name, registered address, contact email, data-protection contact, governing law and jurisdiction, effective date, minimum age, service providers, retention periods, transfer safeguards, the appeal route and the deletion process.
+1. Replace every remaining **[OWNER TO CONFIRM]** placeholder. The owner confirmed on 12 December 2026: entity DesignJenius, Festac Town, Lagos, Nigeria; contact support@accesslobby.com (company support@designjenius.com); minimum age 18. Still open: data-protection contact, governing law and jurisdiction, effective date, service providers, retention periods, transfer safeguards, the appeal route and the deletion process.
 2. Have a lawyer review both documents for each market (including Ghana, Nigeria and the EU, where the servers are).
 3. Remove the "DRAFT — NOT YET IN FORCE" box and set the version and effective date.
 
