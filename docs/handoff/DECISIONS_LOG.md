@@ -194,6 +194,18 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Owner's words.** "lets plan for this and start working towards it but its not a priority now."
 - **Plan.** Native public clients with PKCE through the system browser (RFC 8252), claimed HTTPS redirects preferred; a static "Sign in with AccessLobby" button kit; Node and PHP server libraries extracted from the reference consumer and WordPress connector; mobile libraries only when a peer needs one. Not scheduled; each step is a separate small PR when capacity allows.
 
+## ROLE-001
+
+**12 December 2026 · Owner direction, design proposed and first step built · Platform roles and the sign-up switch · [ADR 031](../adr/031-platform-roles-and-registration-control.md)**
+
+- **Owner's words.** "OPEN TO EVERYONE but the admin can turn on and turn off registration" and "CREATE 3 MORE ADMIN ACCOUNTS.. ALSO REFINE ALL THE ROLES, PERMISSIONS, ETC THAT ACCESSLOBBY USERS CAN BE GRANTED BY THE ADMIN... REMEMBER THAT SOME USERS WILL BE COMING FROM VARIOUS APPS AND WILL NOT BE DIRECTLY APPROVED OR CONTROLLED BY THE ACCESSLOBBY ADMINS AT THE POINT OF ACCOUNT CREATION"
+- **Decision.** Add governance roles `platform_owner` and `platform_admin` that manage grants and sign-up only, alongside the four existing capability roles, which they do not imply. Console role changes: no self-change, owner-only escalation and changes to governance holders, last active owner protected (console and CLI), always native step-up, audited. New accounts, whether from sign-up or a connected app's first sign-in, are personal accounts with no platform role, organisation role or grant; administrators act afterwards.
+- **Sign-up switch.** The console saves the choice (versioned, audited, step-up); a protected `apply-registration` step writes `registrationAllowed` with readback and refuses to open sign-up without verified email (ADR 028). IAM admin credentials stay out of the API and web.
+- **Alternatives.** Giving the API an IAM admin credential for a one-click change (rejected: ADR 015 boundary); making `platform_admin` imply all capability roles (rejected: changes every existing role lock and weakens separation); changing `reconcile-realm.sh` in the same PR (deferred to avoid conflicting with PR 165, which has since merged).
+- **Known gap.** iam-config and the web button still follow `PUBLIC_REGISTRATION_ENABLED` at deployment; keep it equal to the saved choice and re-run the apply step after deployments until the follow-up lands.
+- **Accounts.** The three administrator accounts are created by the people themselves and granted by the owner after merge and deployment; this decision creates no account and sets no password.
+- **Open.** Six decisions in ADR 031 section 9.
+
 ## EML-001
 
 **12 December 2026 · Proposed, implementation on a pull request · Verified email for open sign-up · [ADR 028](../adr/028-verified-email-for-open-sign-up.md)**
@@ -204,6 +216,14 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Rejected.** Marking accounts verified by hand, an operator button, and peers dropping the check. Reasons are in the ADR.
 - **Risk.** Switching verification on makes every unverified account verify at its next sign-in. Unreadable test mailboxes will be locked out.
 - **Revisit.** If a peer needs a different proof, or the engine's action changes.
+
+## BRD-002
+
+**12 December 2026 · Owner decision, implementation on a pull request · App logos, and keep the official Keycloak image · [ADR 030](../adr/030-app-logos.md)**
+
+- **Owner's words.** On keeping the official image: "CARRY OUT YOUR RECOMMENDATION". On branding: "ACCESSLOBBY SHOULD IMPLEMENT APP LOGOS", with sign-in and account pages that "CLEARLY SHOW THOSE APPS BRANDING ALONG WITH ACCESSLOBBY'S BRANDING" and say that AccessLobby sends the verification email.
+- **Settled.** The email subject and sender stay AccessLobby. This closes the open point in [BRD-001](#brd-001).
+- **Choice.** An application operator uploads a PNG per active app. AccessLobby stores it and serves it from its own address.
 
 ## BRD-001
 

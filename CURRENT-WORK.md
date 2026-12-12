@@ -5,7 +5,7 @@
 - **Request.** The owner asked for a privacy notice and terms, Markdown files for the admin to host, and admin link fields with anchor text, linking to the Markdown files until set. Decision [LEG-001](docs/handoff/DECISIONS_LOG.md#leg-001).
 - **Paths.**
   - `docs/legal/privacy-notice.md`, `docs/legal/terms-of-service.md`, `docs/legal/README.md` (drafts; placeholders listed in the README)
-  - API: `apps/api/migrations/020_platform_legal_links.sql`, `apps/api/src/legal-links.ts`, routes in `apps/api/src/main.ts`, test `apps/api/test/legal-links.integration.test.ts`
+  - API: `apps/api/migrations/022_platform_legal_links.sql`, `apps/api/src/legal-links.ts`, routes in `apps/api/src/main.ts`, test `apps/api/test/legal-links.integration.test.ts`
   - Web: `apps/web/lib/legal-links.ts`, `apps/web/lib/legal-link-defaults.ts`, `apps/web/app/admin/legal/`, `apps/web/app/legal/[document]/route.ts`, footer in `components/public-shell.tsx`, sidebar in `components/app-shell.tsx`, home, help and privacy pages, `/admin/legal` added to `operatorLoginReturn`, test `apps/web/test/legal-links.test.ts`
   - Migration count fixtures 17 to 18: `apps/api/test/migration-runner.integration.test.ts`, `infra/scripts/request-budgets-smoke.mjs`, `api-image-runtime-smoke.mjs`, `iam-privileged-mfa-api.mjs`, `iam-database-recovery.mjs`, `infra/operations/ci_postgres_backup.py`
   - Docs: `docs/peers/openapi.json`, `errors.md`, `README.md` section 14; `docs/runbooks/operator-console.md`; `docs/handoff/ARCHITECTURE.md` migration table
@@ -16,7 +16,34 @@
 
   Commit `37b4457` fixed all three. At `37b4457`, every check passed except GitGuardian: `verify`, application and release tests, `iam-smoke`, `iam-theme`, fast checks, native PostgreSQL, private IAM console and WordPress. GitGuardian still fails, because it still reports the earlier commit `40530e9`. No real secret is involved. The owner can mark the incident as a false positive in GitGuardian. Rewriting the branch history was not done.
 - **Not done.** Keycloak login theme links (documented in `docs/legal/README.md`; PR 165 has merged its `template.ftl`; a `footer.ftl` override plus a reviewed web-origin theme property is the next step). No legal review. Nothing merged, published or deployed; no operator has saved a link.
+- **Renumbered after main moved.** PR 170 took migration 020 and PR 168 took 021, so this migration is now `022_platform_legal_links` and every migration-count fixture expects 20. Main `50dfef4` was merged into this branch.
 - **Next action.** Owner fills the **[OWNER TO CONFIRM]** placeholders and arranges legal review; after merge and rollout, an `application_operator` saves the hosted page addresses at `/admin/legal` and checks the footer and `/legal/privacy` redirect on staging.
+
+# Platform roles and sign-up switch
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Base main `5ca40cb` · Branch `feat/platform-roles-registration-toggle-20261212`**
+
+- **Paths.**
+  - [ADR 031](docs/adr/031-platform-roles-and-registration-control.md), [ROLE-001](docs/handoff/DECISIONS_LOG.md#role-001), the [operator console runbook](docs/runbooks/operator-console.md#platform-roles-and-sign-up-adr-031)
+  - `apps/api/migrations/021_platform_roles_and_registration.sql` (renumbered from 020 after PR 170 took 020), `apps/api/src/{operators,platform-roles,platform-registration,apply-registration,manage-operator,main,migration-files}.ts`
+  - `apps/web/lib/{admin-model,platform-governance-action,operator-access-directory,operator-investigation,auth-return,admin-action}.ts`, `apps/web/app/admin/{operators,registration}/**`, `apps/web/app/admin/_components.tsx`, `apps/web/components/operator-console-link.tsx`
+  - Tests `apps/api/test/platform-roles.integration.test.ts`, `apps/web/test/platform-governance.test.ts`; migration count 17 → 19 (18 from PR 170, 19 here) and the migration-name pattern in `request-budgets-smoke.mjs`, the CHECK-widening rule in `production-migration-rehearsal.mjs`, in `migration-runner.integration.test.ts`, `request-budgets-smoke.mjs`, `api-image-runtime-smoke.mjs`, `iam-privileged-mfa-api.mjs`, `iam-database-recovery.mjs`, `ci_postgres_backup.py`
+- **Local checks (Linux, Node 22, PostgreSQL 16 instead of CI's 17).** `pnpm typecheck` passed; API tests with `TEST_DATABASE_URL` 323/323; web tests 321/321; `pnpm build` passed; `infra/scripts` 275 OK; `infra/operations` 277 OK; `git diff --check` clean. Without `TEST_DATABASE_URL`, existing database tests that do not skip fail (not compared with main; with the database all pass).
+- **Hosted CI.** Head `712291f` failed `Application and release tests`: `request-budgets-smoke.mjs` pinned migration names to 001–019 (fixed in `8466ac9`). Head `8466ac9` then failed `production-migration-rehearsal.mjs`, which requires every previous schema object to be unchanged, on the widened role check (fixed in `81f2abd` by accepting a named allow-list CHECK only when it keeps every previous value). At `81f2abd` all 18 checks passed, including `verify`, `iam-smoke` and `Application and release tests`.
+- **Not run.** Docker image smokes locally, native Keycloak (the realm `PUT` in `apply-registration` was exercised only against a stub), browser rendering of the two console pages, any staging or production action.
+- **Not done.** No account was created and no role granted anywhere. The deployment sequence and web button still follow `PUBLIC_REGISTRATION_ENABLED` (ADR 031 section 7 gap).
+- **Main moved.** PR 165 merged as `c4b26d6`, PR 169 as `74e632a` and PR 170 as `8401005`; main was merged into this branch each time. PR 170 claimed migration 020 and ADR 030, so this work became migration 021 and ADR 031. The only conflicts were additive memory sections; both sides were kept.
+- **Next action.** The owner reviews [PR 168](https://github.com/WB-DevWorld/AccessLobby/pull/168) and ADR 031 section 9. After merge and deployment, follow the runbook to bootstrap the owner and the three administrators.
+
+# App logos on sign-in pages
+
+**12 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Source only, not deployed**
+
+- **Change.** [ADR 030](docs/adr/030-app-logos.md): an operator uploads a PNG for an active app; sign-in and registration pages show it above AccessLobby's mark and say that AccessLobby sends the verification email.
+- **Decision.** [BRD-002](docs/handoff/DECISIONS_LOG.md#brd-002): keep the official Keycloak image, so the email subject and sender stay AccessLobby.
+- **Checks.** On Windows: 323 web tests passed. The real theme ran on Keycloak 26.8.2 with a substitute logo server, and all 46 browser cases passed in Edge. API results and hosted CI are in the pull request.
+- **Not checked.** The console upload page was not viewed in a browser, and no real logo has been uploaded.
+- **Next action.** Deploy migration 020 and the three images, then upload Matlao's logo and view its sign-in page.
 
 # Single-use refresh tokens
 
@@ -113,6 +140,16 @@ Next action: the owner reviews and merges the six PRs; the operator then follows
 - **Unverified finding.** "Sign in as another person" probably shows Keycloak's different-user error while the first session lives. Needs a browser test against the pinned engine.
 - **Checks.** See the PR description for `python3 -m unittest discover -s infra/scripts -p 'test_project_memory.py' -v`, `test_peer_openapi.py`, a relative-link check over the changed files and `git diff --check`. No application, contract, migration, realm or live change.
 - **Next action.** The owner answers the open decisions in ADR 025 section 12, ADR 026 section 10 and ADR 027 section 8. ADR 027 decision 6 (fix the switch link) can go first after a browser test.
+
+# Release identity accepts owner-approved exceptions
+
+**12 December 2026 UTC · Relates to [issue 7](https://github.com/WB-DevWorld/AccessLobby/issues/7) · Base `e40949f`**
+
+- **Fault.** Since PR 149, every full `Publish immutable images` run on main failed at `Print validated public release identity`, for example [48984950728](https://github.com/WB-DevWorld/AccessLobby/actions/runs/48984950728) at `6aa1293`. The audit passed with five IAM findings, all owner-approved on 11 December, and none unwaived. The inline check still required `highCriticalCount == 0`, so no durable release evidence was written.
+- **Change.** `require_accepted_findings` in `infra/scripts/published_container_image_audit.py` requires zero unwaived findings, zero unknown versions, no pending approval, and an owner-approved entry for every image role with a HIGH or CRITICAL finding. `publish.yml` calls it. Exceptions and expiry dates are unchanged.
+- **Not changed.** Runs refused with `publication_run_untrusted` started before the main CI run had finished. That refusal is correct.
+- **Checks.** The rule accepted the downloaded report of run 48984950728 and refused a copy with one unwaived finding. All 51 tests in `test_published_container_image_audit.py` passed on Ubuntu. Hosted checks are on the PR.
+- **Remaining gate.** A green main publisher run with durable evidence, then the new staging rollout. The glibc exceptions expire on 25 December 2026. Nothing was deployed.
 
 # Private staging qualification review
 

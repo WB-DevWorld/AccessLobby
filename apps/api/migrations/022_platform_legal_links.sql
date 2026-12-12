@@ -16,4 +16,4 @@ CREATE TABLE IF NOT EXISTS platform_legal_links (
   reference text NOT NULL CHECK (reference ~ '^[A-Za-z0-9._:/-]{4,120}$')
 );
 
-INSERT INTO schema_migrations(version) VALUES ('020_platform_legal_links') ON CONFLICT (version) DO NOTHING;
+INSERT INTO schema_migrations(version) VALUES ('022_platform_legal_links') ON CONFLICT (version) DO NOTHING;

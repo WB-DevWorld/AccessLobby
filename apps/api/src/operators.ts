@@ -4,8 +4,14 @@ import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
 import { validId } from './organizations.js';
 
-export type OperatorRole = 'support_reader' | 'application_reviewer' | 'identity_operator' | 'application_operator';
-export type OperatorPermission = 'read' | 'review' | 'people' | 'activate';
+export type OperatorRole = 'support_reader' | 'application_reviewer' | 'identity_operator' | 'application_operator' |
+  'platform_admin' | 'platform_owner';
+export type OperatorPermission = 'read' | 'review' | 'people' | 'activate' | 'roles' | 'registration';
+/** ADR 031. Each role is one explicit grant; no role implies another. */
+export const operatorRoles: readonly OperatorRole[] = ['support_reader', 'application_reviewer', 'identity_operator',
+  'application_operator', 'platform_admin', 'platform_owner'];
+/** Governance roles manage grants and the sign-up setting, nothing else. */
+export const governanceRoles: readonly OperatorRole[] = ['platform_admin', 'platform_owner'];
 export const operatorContract = 'accesslobby.admin.v0.1' as const;
 const pageSize = 25;
 
@@ -21,7 +27,7 @@ export function adminDirectoryStatus(kind: 'people' | 'organizations' | 'applica
   return value;
 }
 export const validOperatorRole = (role: unknown): role is OperatorRole =>
-  role === 'support_reader' || role === 'application_reviewer' || role === 'identity_operator' || role === 'application_operator';
+  typeof role === 'string' && (operatorRoles as readonly string[]).includes(role);
 export const validOperatorReference = (reference: unknown): reference is string =>
   typeof reference === 'string' && /^[A-Za-z0-9._:/-]{4,120}$/.test(reference);
 
@@ -96,8 +102,9 @@ export class OperatorStore {
       WHERE r.person_id = $1 AND r.revoked_at IS NULL AND p.status = 'active'
       ORDER BY r.role`, [personId]);
     const roles = result.rows.map(row => row.role).filter(validOperatorRole);
-    const needed = { review: 'application_reviewer', people: 'identity_operator', activate: 'application_operator' } as const;
-    if (!roles.length || (permission !== 'read' && !roles.includes(needed[permission]))) {
+    const needed = { review: ['application_reviewer'], people: ['identity_operator'], activate: ['application_operator'],
+      roles: governanceRoles, registration: governanceRoles } as const;
+    if (!roles.length || (permission !== 'read' && !needed[permission].some(role => roles.includes(role)))) {
       return fail(403, 'operator_access_denied');
     }
     return roles;
@@ -110,7 +117,10 @@ export class OperatorStore {
       const roles = found.rows.map(row => row.role).filter(validOperatorRole);
       return { contract: operatorContract, roles, capabilities: { read: true as const,
         reviewApplications: roles.includes('application_reviewer'), managePeople: roles.includes('identity_operator'),
-        activateApplications: roles.includes('application_operator') } };
+        activateApplications: roles.includes('application_operator'),
+        manageRoles: roles.some(role => governanceRoles.includes(role)),
+        manageGovernanceRoles: roles.includes('platform_owner'),
+        manageRegistration: roles.some(role => governanceRoles.includes(role)) } };
     }, auth);
   }
 

@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Module, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createDatabasePool } from './database.js';
 import { lockRequestAuthentication, RequestAuthenticationError } from './request-authentication.js';
 import { RequestBudgets, loadRequestBudgetConfig, type PrivateBudgetClass, type RequestBudgetDecision } from './request-budget.js';
@@ -28,6 +29,7 @@ import { OrganizationInspectionStore } from './organization-inspection.js';
 import { AccountSessionsStore } from './account-sessions.js';
 import { accountSessionQuery } from './account-session-query.js';
 import { ApplicationLaunchStore } from './application-launch.js';
+import { ApplicationLogoStore } from './application-logo.js';
 import { AuditToolsStore, auditCsvFilename } from './audit-tools.js';
 import { ApplicationGrantsStore, applicationGrantsCsvFilename } from './application-grants.js';
 import { parseAdminDirectoryQuery } from './admin-directory-query.js';
@@ -38,6 +40,8 @@ import { AccountApplicationAccessStore } from './account-application-access.js';
 import { InvitationLinksStore } from './invitation-links.js';
 import { OwnedApplicationPageStore } from './owned-application-page.js';
 import { OwnerApplicationProgressStore } from './owner-application-progress.js';
+import { PlatformRoleStore } from './platform-roles.js';
+import { PlatformRegistrationStore } from './platform-registration.js';
 import { LegalLinksStore } from './legal-links.js';
 
 const settings = config();
@@ -70,6 +74,7 @@ const sessionInspection = new SessionInspectionStore(pool, operators);
 const organizationInspection = new OrganizationInspectionStore(pool, operators);
 const accountSessions = new AccountSessionsStore(pool);
 const applicationLaunch = new ApplicationLaunchStore(pool, operators);
+const applicationLogo = new ApplicationLogoStore(pool, operators);
 const auditTools = new AuditToolsStore(pool, operators);
 const applicationGrants = new ApplicationGrantsStore(pool);
 const applicationReadiness = new ApplicationReadinessStore(pool, operators);
@@ -79,6 +84,8 @@ const accountApplicationAccess = new AccountApplicationAccessStore(pool);
 const invitationLinks = new InvitationLinksStore(pool);
 const ownedApplicationPage = new OwnedApplicationPageStore(pool);
 const ownerApplicationProgress = new OwnerApplicationProgressStore(pool);
+const platformRoles = new PlatformRoleStore(pool);
+const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
 
 @Controller()
@@ -312,6 +319,25 @@ class ApiController {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => personControls.change(id, personId, body, actor));
   }
 
+  // ADR 031: governance actions always need native step-up (acr 2), even where
+  // OPERATOR_MFA_REQUIRED is still false; the stores enforce it per request.
+  @Post('v1/admin/people/:personId/roles')
+  @HttpCode(200)
+  operatorPersonRoles(@Req() req: any, @Res() res: any, @Param('personId') personId: string, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformRoles.change(id, personId, body, actor));
+  }
+
+  @Get('v1/admin/registration')
+  operatorRegistration(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformRegistration.detail(id, actor));
+  }
+
+  @Post('v1/admin/registration')
+  @HttpCode(200)
+  operatorRegistrationChange(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformRegistration.change(id, body, actor));
+  }
+
   @Get('v1/admin/people/:personId/sessions')
   operatorPersonSessions(@Req() req: any, @Res() res: any, @Param('personId') personId: string, @Query('after') after?: string) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => sessionInspection.list(id, personId, after, actor));
@@ -380,6 +406,29 @@ class ApiController {
   @HttpCode(200)
   operatorSetApplicationLaunch(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationLaunch.set(id, appId, body, actor));
+  }
+
+  @Get('v1/admin/applications/:applicationId/logo')
+  operatorApplicationLogo(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationLogo.get(id, appId, actor));
+  }
+
+  @Post('v1/admin/applications/:applicationId/logo')
+  @HttpCode(200)
+  operatorSetApplicationLogo(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationLogo.set(id, appId, body, actor));
+  }
+
+  /** Public branding for sign-in pages; says nothing about why an app has no logo. */
+  @Get('v1/app-logos/:clientId')
+  async publishedLogo(@Res() res: any, @Param('clientId') clientId: string) {
+    res.setHeader('x-content-type-options', 'nosniff');
+    try {
+      const png = await applicationLogo.published(clientId);
+      res.setHeader('cache-control', 'public, max-age=300');
+      if (!png) return res.status(404).end();
+      return res.type('image/png').send(png);
+    } catch { res.setHeader('cache-control', 'no-store'); return res.status(503).end(); }
   }
 
   @Get('v1/admin/applications')
@@ -680,11 +729,13 @@ class ApiController {
 ] })
 class AppModule {}
 
-const app = await NestFactory.create(AppModule, { logger: ['error', 'warn', 'log'] });
+const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn', 'log'] });
 // Stage A has no external preview, even if a stale environment flag is supplied.
 app.use('/v1/preview', (_req: any, res: any) => {
   res.setHeader('cache-control', 'no-store');
   return res.status(404).json({ error: 'not_found' });
 });
+// An app logo of up to 256 KB arrives as base64 inside JSON.
+app.useBodyParser('json', { limit: '400kb' });
 app.enableShutdownHooks();
 await app.listen(settings.port, '0.0.0.0');

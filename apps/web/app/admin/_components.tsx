@@ -19,6 +19,7 @@ const sections = [
   { key: 'applications', href: '/admin/applications', label: 'Applications' },
   { key: 'activations', href: '/admin/activations', label: 'Activation progress' },
   { key: 'audit', href: '/admin/audit', label: 'Operator history' },
+  { key: 'registration', href: '/admin/registration', label: 'Sign-up' },
   { key: 'legal', href: '/admin/legal', label: 'Legal links' },
 ] as const;
 
