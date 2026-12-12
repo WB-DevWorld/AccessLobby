@@ -21,9 +21,8 @@ class DokployComposeIsolationTests(unittest.TestCase):
         self.assertIn("    networks:\n      backend:\n        aliases: [accesslobby-api]\n", stack["api"])
         self.assertIn("    networks: [backend]\n", stack["web"])
 
-    def test_every_container_has_a_fixed_memory_limit(self):
-        for name, expected in (("compose.dokploy.yaml", 8), ("compose.consumer.dokploy.yaml", 1),
-                               ("compose.enben-staging.dokploy.yaml", 1)):
+    def test_consumers_have_a_fixed_memory_limit(self):
+        for name, expected in (("compose.consumer.dokploy.yaml", 1), ("compose.enben-staging.dokploy.yaml", 1)):
             stack = services(name)
             self.assertEqual(len(stack), expected, name)
             for service, text in stack.items():

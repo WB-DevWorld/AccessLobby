@@ -55,15 +55,15 @@ The [workflow](.github/workflows/promote-staging.yml) and [adapter](infra/operat
 
 Review the exact hosted checks and read back main before treating the PR as accepted. Keep issue 7 open pending authorized private and installation evidence. No deployment, private runner dispatch, host access or production approval accompanies this change. Check operator custody and the shared clock before resuming recovery.
 
-# Shared-host isolation and memory limits
+# Shared-host API isolation
 
 **12 December 2026 UTC · Relates to [issue 7](https://github.com/WB-DevWorld/AccessLobby/issues/7) and [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Base `e40949f`**
 
 - **Fault.** Dokploy attaches `api` and `web` to the proxy network shared by every project on a host. Web called `http://api:3001`. A read-only check on staging showed web resolving `api` to its address on that shared network. Another project on the chosen production host already answers to `api` there, so web could have sent bearer tokens to it. No AccessLobby web container runs on that host.
-- **Change.** `compose.dokploy.yaml` gives the API the alias `accesslobby-api` on the project's internal `backend` network only, and web uses it. Every container in the three Dokploy files has a fixed memory limit, as the owner required for the shared host. The IAM limit is unchanged.
-- **Limits.** Databases 768 MiB; API, web, migrate, `iam-config` and consumers 512 MiB; gateway 128 MiB. Idle use on staging was 5 to 87 MiB for these, and 740 MiB for IAM. Not measured under load.
+- **Change.** `compose.dokploy.yaml` gives the API the alias `accesslobby-api` on the project's internal `backend` network only, and web uses it. The two consumer Compose files get a 512 MiB memory limit. Limits for the main stack belong to PR 163.
+- **Memory.** Consumers used 25 to 29 MiB idle on staging. Not measured under load.
 - **Checks.** `infra/scripts/test_dokploy_compose_isolation.py` and `docker compose config` on the main file passed locally. Hosted checks are on the PR.
-- **Remaining gate.** After the first new-staging install, confirm that web resolves `accesslobby-api` to a `backend` address and review `docker stats`. Nothing was deployed.
+- **Remaining gate.** After the first new-staging install, confirm that web resolves `accesslobby-api` to a `backend` address. Nothing was deployed.
 
 # App management label verification
 

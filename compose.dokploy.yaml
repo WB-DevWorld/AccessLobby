@@ -7,8 +7,6 @@ services:
   iam-db:
     image: postgres:17.11
     restart: unless-stopped
-    mem_limit: 768m
-    memswap_limit: 768m
     environment:
       POSTGRES_DB: keycloak
       POSTGRES_USER: keycloak
@@ -23,8 +21,6 @@ services:
   identity-db:
     image: postgres:17.11
     restart: unless-stopped
-    mem_limit: 768m
-    memswap_limit: 768m
     environment:
       POSTGRES_DB: accesslobby
       POSTGRES_USER: accesslobby
@@ -73,8 +69,6 @@ services:
   iam-config:
     image: ${IAM_IMAGE:?pin qualified image digest}
     restart: "no"
-    mem_limit: 512m
-    memswap_limit: 512m
     entrypoint: ["/bin/bash", "/opt/accesslobby/reconcile-realm.sh"]
     environment:
       IAM_INTERNAL_URL: http://iam:8080
@@ -95,8 +89,6 @@ services:
   iam-gateway:
     image: ${IAM_GATEWAY_IMAGE:?pin qualified image digest}
     restart: unless-stopped
-    mem_limit: 128m
-    memswap_limit: 128m
     expose: ["8080"]
     networks: [iam-edge]
     depends_on:
@@ -106,8 +98,6 @@ services:
   migrate:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: "no"
-    mem_limit: 512m
-    memswap_limit: 512m
     command: ["node", "dist/migrate.js"]
     environment:
       DATABASE_URL: postgres://accesslobby:${IDENTITY_DB_PASSWORD:?}@identity-db:5432/accesslobby
@@ -118,8 +108,6 @@ services:
   api:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: unless-stopped
-    mem_limit: 512m
-    memswap_limit: 512m
     environment:
       DATABASE_URL: postgres://accesslobby:${IDENTITY_DB_PASSWORD:?}@identity-db:5432/accesslobby
       OIDC_ISSUER: ${OIDC_ISSUER:?}
@@ -141,8 +129,6 @@ services:
   web:
     image: ${WEB_IMAGE:?pin qualified image digest}
     restart: unless-stopped
-    mem_limit: 512m
-    memswap_limit: 512m
     environment:
       HOSTNAME: 0.0.0.0
       PORT: "3000"
