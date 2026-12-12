@@ -113,5 +113,5 @@
     "anonymousAdminAccessStatus": 401,
     "signedInVisualEvidenceSource": "5f6008d487f0f17a13a0edd17d8c2342e9e4874c"
   },
-  "handoff": "docs/runbooks/operator-overview-worker-followup.md"
+  "handoff": "docs/history/runbooks/operator-overview-worker-followup.md"
 }

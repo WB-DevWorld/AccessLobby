@@ -1,5 +1,5 @@
 {
-  "contract": "accesslobby.wordpress-jane-qualification.v1",
+  "contract": "accesslobby.wordpress-mailbox-qualification.v1",
   "sourceCommit": "6e4cb0fda389fc6a3d1cb2b4ea3f1a205a6a65e1",
   "sourceBranch": "feat/wordpress-estate-qualification",
   "issueComment": "https://github.com/WB-DevWorld/AccessLobby/issues/59#issuecomment-7175168358",
@@ -8,7 +8,7 @@
   "plugin": "0.1.0-alpha.9",
   "collision": {
     "result": "PASS",
-    "localFixtureUserId": 48,
+    "localFixtureUserId": "[redacted]",
     "verifiedByDeliveredMessage": true,
     "freshFlow": true,
     "jitEnabledDuringRefusal": true,
@@ -18,7 +18,7 @@
       "event": "account_link_required",
       "httpStatus": 400
     },
-    "usersAfterRefusal": 41,
+    "usersAfterRefusal": "[redacted]",
     "activeMappingsAfterRefusal": 2,
     "localAccountCreated": false,
     "linkCreated": false,
@@ -30,7 +30,7 @@
     "onlyNewEmptyUnlinkedLocalFixtureRemoved": true,
     "onlyNewDisposableIamFixtureRemoved": true,
     "durableIdentityAndAuditPreserved": true,
-    "usersAfter": 40,
+    "usersAfter": "[redacted]",
     "activeMappingsAfter": 2
   },
   "registration": {
@@ -44,23 +44,23 @@
     "initialJitOffReturnCreatedLocalAccount": false,
     "provisionAuditId": 137,
     "provisionedAt": 1795641961,
-    "localUserId": 49,
+    "localUserId": "[redacted]",
     "role": "subscriber",
     "manageOptions": false,
     "linkState": "active",
     "linkMethod": "validated_jit",
     "repeatCallbackAuditId": 143,
-    "repeatUserId": 49,
+    "repeatUserId": "[redacted]",
     "duplicateProvisioning": false,
-    "usersAfter": 41,
+    "usersAfter": "[redacted]",
     "activeMappingsAfter": 3,
     "jitOffAuditId": 144
   },
   "preserved": {
-    "customer45": true,
-    "subscriber47": true,
-    "order50402Owner": 45,
-    "order50402Status": "on-hold",
+    "qualificationCustomer": true,
+    "qualificationSubscriber": true,
+    "qualificationOrderOwner": "[redacted]",
+    "qualificationOrderStatus": "on-hold",
     "guestCheckout": true,
     "smtpConfiguration": true,
     "imagePins": true,
@@ -73,7 +73,7 @@
     "mode": "hybrid",
     "jit": false,
     "enforcedMode": false,
-    "users": 41,
+    "users": "[redacted]",
     "activeMappings": 3,
     "issue59": "open",
     "productionQualified": false

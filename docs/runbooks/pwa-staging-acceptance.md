@@ -2,7 +2,7 @@
 
 The stable AccessLobby staging web origin is `https://accesslobby.realjanelove.com`. Use only approved staging accounts. The running API/IAM/consumer and #44 app-onboarding gates remain separate. Do not change production or the existing pilot consumer to qualify this PWA.
 
-Start with [the exact published rollout handoff](pwa-staging-handoff-2026-09-30.md) and record results in [the installed evidence template](pwa-staging-evidence-template.md). The public PWA HTTP script verifies delivery and headers only; it does not replace the installed steps below.
+Start with [the exact published rollout handoff](../history/runbooks/pwa-staging-handoff-2026-09-30.md) and record results in [the installed evidence template](pwa-staging-evidence-template.md). The public PWA HTTP script verifies delivery and headers only; it does not replace the installed steps below.
 
 For the owner, use [the plain-language device steps](pwa-owner-check.md). The credential-free **PWA staging browser qualification** workflow automates public worker/cache/offline/install checks against the explicitly selected deployed SHA. Keep installed authentication, real A→B and physical-device evidence separate; its screenshots contain public pages only.
 

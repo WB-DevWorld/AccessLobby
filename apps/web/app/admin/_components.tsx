@@ -7,6 +7,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { OperatorVerificationAction } from '@/components/operator-verification-action';
 import type { AdminContext } from '@/lib/admin';
 import { adminNextHref, type AdminListKind } from '@/lib/admin-model';
+import { consoleLoginHref } from '@/lib/auth-return';
 import './admin.css';
 
 export const adminMetadata = { title: 'Operator console', robots: { index: false, follow: false } };
@@ -35,7 +36,7 @@ export function AdminFrame({ active, title, description, children }: {
   </AppShell>;
 }
 
-export function AdminAccessState({ context }: { context: Exclude<AdminContext, { state: 'ready' }> }) {
+export function AdminAccessState({ context, returnTo }: { context: Exclude<AdminContext, { state: 'ready' }>; returnTo?: string }) {
   const signedOut = context.state === 'signed-out';
   const unavailable = context.state === 'unavailable';
   const stepUp = context.state === 'forbidden' && context.reason === 'operator-step-up-required';
@@ -48,7 +49,7 @@ export function AdminAccessState({ context }: { context: Exclude<AdminContext, {
         'Operator access is unavailable. Please try again.' : stepUp ? 'Additional sign-in verification is required for the operator console.' :
         'This account needs a platform operator grant.'}</p>
       <div className="state-actions">
-        {stepUp ? <OperatorVerificationAction /> : unavailable ? <RetryButton /> : <a className="button button-primary" href={signedOut ? '/auth/login' : '/auth/login?intent=switch'}>{signedOut ? 'Sign in' : 'Use a different account'}</a>}
+        {stepUp ? <OperatorVerificationAction /> : unavailable ? <RetryButton /> : <a className="button button-primary" href={consoleLoginHref(returnTo, !signedOut)}>{signedOut ? 'Sign in' : 'Use a different account'}</a>}
         <Link className="button button-secondary" href="/account">Your account</Link>
       </div>
     </main>

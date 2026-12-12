@@ -1,5 +1,7 @@
 # Parallel delivery rounds
 
+> Public-copy note: local WordPress user IDs, order numbers and user counts are replaced with labels (T = CETECH training, S = CETECH staging, F = FLAIROC training; N, M and P are each site's baseline user count). Mailbox addresses, proof tokens and workstation details are redacted.
+
 ## Round five — owner-expanded ten-feature implementation
 
 On28November the owner authorized the next seven features, then expanded the same round to ten. Six agents use isolated file ownership while root integrates one candidate/PR. [Issue90](https://github.com/WB-DevWorld/AccessLobby/issues/90) covers directory filters, person relationships, recorded readiness, reference/web receipts, invitation links, own app assignments, operator grant visibility, organization roster filters and owner grant CSV. [Design boundaries](adr/019-operator-round5-and-receipt-clients.md) and [acceptance procedure](runbooks/operator-round-5.md) preserve source/CI/artifact/live separation.
@@ -38,7 +40,7 @@ Cursor's confirmed concurrent work is:
 
 1. Use the existing **Forward Email** account for protected SMTP setup and a genuine verification-email journey; verify a fresh authenticated email claim.
 2. Qualify training's controlled Join/JIT, exactly-one account/link reuse and collision refusal while preserving its existing customers and commerce.
-3. Link FLAIROC's existing customer 122 with `al-qual-person` through dual proof, then qualify cross-domain SSO/logout and the remaining issue #59 cases.
+3. Link FLAIROC's existing customer F1 with `al-qual-person` through dual proof, then qualify cross-domain SSO/logout and the remaining issue #59 cases.
 
 The console lane does not change SMTP, mail policy, WordPress plugin bytes, estate customer links, JIT or enforcement settings. Cursor retains its existing branch/workflow and records exact source, configuration and categorical results. Feature completion still depends on genuine outcomes; sending an instruction is not acceptance.
 
@@ -54,13 +56,13 @@ Branch `feat/operator-round-2` stacks on PR73; issue74 tracks the separate accep
 
 [ADR016](adr/016-operator-controls-and-activation-jobs.md) and [round-two runbook](runbooks/operator-round-2.md) define the contract and recovery boundaries. Migrations011/012/013 follow009/010. Private Keycloak access has a GET-only readiness checker and [runbook](runbooks/private-iam-console.md), not a verified live browser route. Realm creation remains a separate environment/trust-domain decision; ordinary custom apps use clients in the existing realm.
 
-Cursor's published result a83634f now records Forward Email587/STARTTLS delivery, genuine verification and training subscriber47 created/reused, users40, JIT restored off. FLAIROC customer122 and bounded cross-domain SSO/shared-logout isolation are accepted in the earlier published evidence. Email-collision refusal and truly new AccessLobby signup from WordPress remain independent pending qualification. The original handoff below is historical; do not repeat completed acceptance merely because it remains listed there.
+Cursor's published result a83634f now records Forward Email587/STARTTLS delivery, genuine verification and training subscriber T2 created/reused, users N+1, JIT restored off. FLAIROC customer F1 and bounded cross-domain SSO/shared-logout isolation are accepted in the earlier published evidence. Email-collision refusal and truly new AccessLobby signup from WordPress remain independent pending qualification. The original handoff below is historical; do not repeat completed acceptance merely because it remains listed there.
 
 Future rounds can select two or three bounded slices from verified recovery, stronger authentication enrollment, session/device inspection, organization recovery/delegation, active-app update/retirement, consent and external onboarding. Each needs its own invariants, compatibility and operator evidence; those names are not delivered features.
 
 ## Round 3 — four assigned lanes, 2026-11-25
 
-The owner requested the Cursor prompt first, then3–4agents immediately. [Cursor handoff](runbooks/wordpress-collision-and-registration-cursor-handoff.md) preserves accepted mail/Join and scopes collision/new registration separately. Issue76 tracks branch feat/operator-round-3, based on qualified PR75 source750f51a with14passing checks.
+The owner requested the Cursor prompt first, then3–4agents immediately. [Cursor handoff](history/runbooks/wordpress-collision-and-registration-cursor-handoff.md) preserves accepted mail/Join and scopes collision/new registration separately. Issue76 tracks branch feat/operator-round-3, based on qualified PR75 source750f51a with14passing checks.
 
 | Agent lane | Owned increment | Independent live gate |
 |---|---|---|
@@ -81,7 +83,7 @@ Use these statuses separately: implementation candidate; local tests; CI; publis
 
 Append this to the current Cursor handoff without rewriting its mission:
 
-> Continue the existing Forward Email SMTP/genuine verification, training Join/JIT/collision and FLAIROC customer-122 (`al-qual-person`) linking/SSO/logout work under issue #59. Parallel agents own the AccessLobby operator console. Reserve migrations 009/010, operator-role/review modules, `/v1/admin/*`, `/admin/*` and their tests for that lane; coordinate any shared-file change with the integrator. Preserve your existing branch and sanitized exact-revision evidence. Do not copy mail credentials or customer data into the console handoff. Console approval remains separate from private activation and must not weaken verified-email, dual-proof linking or external-privacy gates.
+> Continue the existing Forward Email SMTP/genuine verification, training Join/JIT/collision and FLAIROC customer-F1 (`al-qual-person`) linking/SSO/logout work under issue #59. Parallel agents own the AccessLobby operator console. Reserve migrations 009/010, operator-role/review modules, `/v1/admin/*`, `/admin/*` and their tests for that lane; coordinate any shared-file change with the integrator. Preserve your existing branch and sanitized exact-revision evidence. Do not copy mail credentials or customer data into the console handoff. Console approval remains separate from private activation and must not weaken verified-email, dual-proof linking or external-privacy gates.
 
 
 ## Round 4 — five new features plus three independent live agendas

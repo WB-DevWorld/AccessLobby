@@ -1,4 +1,5 @@
 import { adminHash, adminNotices, adminUuid, type AdminAccess } from './admin-model';
+import { actionNotSavedRedirect } from './auth-return';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
 type AccessResult = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
@@ -32,7 +33,7 @@ export async function handleAdminReview(request: Request, expectedOrigin: string
   if (request.headers.get('origin') !== expectedOrigin) return error('Origin rejected', 403);
   let access: AccessResult;
   try { access = await dependencies.getAccess(); } catch { return error('Administration is unavailable', 503); }
-  if (access.state === 'signed-out') return redirect('/auth/login', expectedOrigin);
+  if (access.state === 'signed-out') return actionNotSavedRedirect('/admin/applications', expectedOrigin);
   if (needsOperatorVerification(access)) return operatorStepUpRedirect('/admin/applications');
   if (access.state === 'forbidden') return error('Operator access required', 403);
   if (access.state !== 'ready') return error('Administration is unavailable', 503);
@@ -55,7 +56,7 @@ export async function handleAdminReview(request: Request, expectedOrigin: string
     const response = await dependencies.api(`/v1/admin/applications/${applicationId}/review`, {
       method: 'POST', body: { decision, reference, configurationHash },
     });
-    if (response.status === 401) return redirect('/auth/login', expectedOrigin);
+    if (response.status === 401) return actionNotSavedRedirect(`/admin/applications/${applicationId}`, expectedOrigin);
     if (response.status === 403) {
       const body = await response.json().catch(() => ({})) as { error?: string };
       if (operatorStepUpDenied(response.status, body)) return operatorStepUpRedirect(`/admin/applications/${applicationId}`);

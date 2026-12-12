@@ -55,7 +55,7 @@ function AuditPagination({ filters, nextCursor }: { filters: AuditFilters; nextC
 
 export default async function AdminAudit({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const context = await getAdminContext();
-  if (context.state !== 'ready') return <AdminAccessState context={context} />;
+  if (context.state !== 'ready') return <AdminAccessState returnTo={'/admin/audit'} context={context} />;
   const filters = parseAuditFilters(await searchParams);
   const page = filters ? await getAdminData(auditListApiPath(filters), parseAdminAudit) : null;
   const filtered = filters && Object.keys(filters).some(key => key !== 'after');

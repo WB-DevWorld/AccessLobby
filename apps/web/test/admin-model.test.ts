@@ -52,7 +52,7 @@ test('application details require a matching contract and complete review data',
 
 test('directory filters and pagination remain on fixed operator paths', () => {
   assert.equal(adminListPath('people', '18b7', undefined), '/v1/admin/people?q=18b7');
-  assert.equal(adminListPath('people', 'Jane', undefined), null);
+  assert.equal(adminListPath('people', 'Alex', undefined), null);
   assert.equal(adminListPath('people', '18', undefined), null);
   assert.equal(adminListPath('organizations', ['duplicate'], undefined), null);
   assert.equal(adminListPath('applications', 'a'.repeat(121), undefined), null);

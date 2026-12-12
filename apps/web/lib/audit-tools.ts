@@ -1,4 +1,5 @@
 import { adminUuid } from './admin-model';
+import { exportFailurePage } from './export-failure';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
 export type AuditFilters = { action?: string; actorPersonId?: string; targetType?: string; targetId?: string; reference?: string;
@@ -47,7 +48,8 @@ export function auditExportHref(filters: AuditFilters): string {
 }
 
 const headers = { 'cache-control': 'private, no-store, max-age=0', 'x-content-type-options': 'nosniff' };
-const error = (code: string, status: number) => Response.json({ error: code }, { status, headers });
+const auditBack = { href: '/admin/audit', label: 'Return to operator history', returnTo: '/admin/audit' };
+const error = (code: string, status: number) => exportFailurePage(status, code, auditBack, headers);
 type AccessResult = { state: 'ready'; access: { capabilities: { read: true } } } | OperatorDeniedState;
 type ExportDependencies = { getAccess: () => Promise<AccessResult>; api: (path: string) => Promise<Response> };
 

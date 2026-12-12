@@ -16,7 +16,7 @@ export default async function AdminPerson({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string }>;
 }) {
   const context = await getAdminContext();
-  if (context.state !== 'ready') return <AdminAccessState context={context} />;
+  if (context.state !== 'ready') return <AdminAccessState returnTo={`/admin/people/${(await params).id}`} context={context} />;
   const { id } = await params;
   if (!adminUuid(id)) notFound();
   const person = await getAdminData(`/v1/admin/people/${id}`, parseAdminPersonDetail);

@@ -62,7 +62,7 @@ export default async function AdminOrganization({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const context = await getAdminContext();
-  if (context.state !== 'ready') return <AdminAccessState context={context} />;
+  if (context.state !== 'ready') return <AdminAccessState returnTo={`/admin/organizations/${(await params).id}`} context={context} />;
   const { id } = await params;
   if (!adminUuid(id)) notFound();
   const query = parseOrganizationInspectionQuery(await searchParams);
@@ -79,7 +79,7 @@ export default async function AdminOrganization({ params, searchParams }: {
   ]);
   // A revoked grant or ended session between requests must replace the whole inspection view.
   for (const result of [detail, records]) {
-    if (result.state === 'signed-out' || result.state === 'forbidden') return <AdminAccessState context={{ state: result.state }} />;
+    if (result.state === 'signed-out' || result.state === 'forbidden') return <AdminAccessState returnTo={`/admin/organizations/${(await params).id}`} context={{ state: result.state }} />;
     if (result.state === 'not-found') notFound();
   }
   if (detail.state !== 'ready') return <AdminFrame active="organizations" title="Organization record" description="View members, invitations and history.">

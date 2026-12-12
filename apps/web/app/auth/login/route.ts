@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isPublicRegistrationEnabled } from '@/lib/features';
 import { authorizationUrl, challenge, discover, flowCookie, origin, seal, secureCookie } from '@/lib/oidc';
-import { accountLoginReturn, invitationLoginReturn, operatorLoginReturn } from '@/lib/auth-return';
+import { accountLoginReturn, invitationLoginReturn, operatorLoginReturn, sealedLoginReturn } from '@/lib/auth-return';
 
 export async function GET(request: Request) {
   // Starting OIDC changes the one pending flow cookie. Router/background
@@ -14,8 +14,11 @@ export async function GET(request: Request) {
   }
   const query = new URL(request.url).searchParams;
   const intent = query.get('intent');
+  // Ordinary and switch sign-in may also return to a queryless console page.
+  // That page still checks operator authority and offers its own step-up.
   const returnTo = query.has('returnTo') ? (intent === 'operator' ? operatorLoginReturn(query.get('returnTo')) :
-    invitationLoginReturn(query.get('returnTo')) ?? accountLoginReturn(query.get('returnTo'))) : intent === 'operator' ? '/admin' : null;
+    intent === 'register' ? invitationLoginReturn(query.get('returnTo')) ?? accountLoginReturn(query.get('returnTo')) :
+      sealedLoginReturn(query.get('returnTo'))) : intent === 'operator' ? '/admin' : null;
   if ((intent !== null && intent !== 'register' && intent !== 'switch' && intent !== 'operator') || query.getAll('intent').length > 1 ||
       query.getAll('returnTo').length > 1 || (query.has('returnTo') && !returnTo)) {
     return NextResponse.redirect(new URL('/?error=login_failed', origin()));

@@ -26,7 +26,7 @@ The later operator report applies merged423b9ac8, recreates only IAM with preser
 
 ## Deployment and rollback
 
-Use the [network-only staging runbook](../runbooks/iam-outbound-network-staging.md). Preserve all running image digests, image-source GIT_SHA, issuer, clients, volumes and secrets. Record the new Compose source separately. Recreate only IAM from the real Dokploy-generated configuration; reload the existing gateway so its static upstream resolves the recreated IAM. Verify the default route, restricted public paths, readiness and signed logout before accepting the rollout. No server-side build or database restore is required.
+Use the [network-only staging runbook](../history/runbooks/iam-outbound-network-staging.md). Preserve all running image digests, image-source GIT_SHA, issuer, clients, volumes and secrets. Record the new Compose source separately. Recreate only IAM from the real Dokploy-generated configuration; reload the existing gateway so its static upstream resolves the recreated IAM. Verify the default route, restricted public paths, readiness and signed logout before accepting the rollout. No server-side build or database restore is required.
 
 Removing the temporary default-network attachment alone restores the original failure. Rollback preserves the prior configuration and data and, if needed, restores the explicitly recorded temporary working attachment while its drift remains open. External publishers, two-WordPress SSO, Join/JIT, privileged linking and emergency recovery keep their own gates.
 

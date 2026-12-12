@@ -76,6 +76,12 @@ def index_manifest():
          "annotations": {"vnd.docker.reference.type": "attestation-manifest", "vnd.docker.reference.digest": DIGEST}}]}
 
 
+class ReviewedHelperTests(unittest.TestCase):
+    def test_reviewed_scanner_helper_hash_matches_the_committed_helper(self):
+        self.assertEqual(audit.SCANNER_HELPER_SHA256,
+                         audit.scanner.sha256(ROOT / "infra/scripts/container_image_audit.py"))
+
+
 class RunTests(unittest.TestCase):
     def validate(self, value, **kwargs):
         return audit.run_metadata(value, name="Publish immutable IAM image", path=".github/workflows/publish-iam.yml",

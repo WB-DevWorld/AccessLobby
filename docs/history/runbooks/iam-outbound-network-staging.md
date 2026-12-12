@@ -1,8 +1,10 @@
+> **Historical — superseded, kept for evidence.** Do not follow it as a current instruction; use the [runbook index](../../runbooks/README.md) and the [implementation status](../../handoff/IMPLEMENTATION_STATUS.md).
+
 # IAM outbound network — controlled staging rollout
 
-Relates to #59 and [ADR014](../adr/014-private-iam-outbound-network.md). This is a network-only change. It is not an image, Keycloak, WordPress or production upgrade. Use private operator access; keep protected configuration, raw Docker inspections and logs outside Git.
+Relates to #59 and [ADR014](../../adr/014-private-iam-outbound-network.md). This is a network-only change. It is not an image, Keycloak, WordPress or production upgrade. Use private operator access; keep protected configuration, raw Docker inspections and logs outside Git.
 
-Current checkpoint: the operator reports this procedure completed with source423b9ac8 and unchanged images, including signed training logout after recreation, preserved independent browser and local data. [Acceptance/provenance](../qa/iam-egress-2026-11-25/README.md). Do not repeat the rollout simply because this runbook exists. The two missing completed-job containers remain a separate evidence limitation; other-site linking/SSO and Join/JIT are still open.
+Current checkpoint: the operator reports this procedure completed with source423b9ac8 and unchanged images, including signed training logout after recreation, preserved independent browser and local data. [Acceptance/provenance](../../qa/iam-egress-2026-11-25/README.md). Do not repeat the rollout simply because this runbook exists. The two missing completed-job containers remain a separate evidence limitation; other-site linking/SSO and Join/JIT are still open.
 
 ## Before recreation
 
@@ -27,7 +29,7 @@ NGINX documents [graceful configuration reload](https://nginx.org/en/docs/contro
 The networkPolicyPassed field and CLI summary describe only network membership/isolation/port-policy inspection. Overall passed and the exit code still require every original deployment check, including completed jobs. Missing iam-config/migrate containers do not prove prior success; they can coexist with a passing network verdict. Preserve private deployment completion receipts/history and verify current migration/realm state separately. Do not rerun those jobs solely to restore container records or suppress the findings.
 10. Public web, API live/ready, issuer discovery and JWKS must work with unchanged issuer and deployed API SHA d875712ecb41e06d8905046e0f4bc93bb8e9e7a5 unless a separately recorded deployment superseded it. IAM root/admin/master/metrics/health and encoded traversal paths must stay denied through the restricted gateway. Use the existing public preflight and normal TLS validation. Do not solve DNS or certificate failures with hosts overrides, insecure TLS or a broader gateway.
 11. Repeat actual signed training logout after recreation. While WordPress is signed in through AccessLobby, initiate shared logout from AccessLobby web and require origin POST200 plus backchannel_accepted and targeted session removal before the next WordPress page access. A later session_reconciled_ended, a malformed-token probe or DNS/TLS reachability alone is insufficient. Repeat WordPress-initiated shared logout and site-only logout/quiet re-entry. The independent Edge profile must stay signed in. Distinguish another browser from another physical device; do not claim all-device logout.
-12. Verify customer45, active dual_proof link, customer role, order50402 and39 users remain unchanged. Alpha.9, hybrid mode, JIT off, guest policy and enforced mode stay unchanged. No new account or commerce write is required for this routing pass. Record timestamps, audit IDs, configuration/image revisions and remaining gates, then commit the sanitized estate record. Do not commit passwords, cookies, tokens, authorization codes or raw logs.
+12. Verify customer T1, active dual_proof link, customer role, order TO1 and N users remain unchanged. Alpha.9, hybrid mode, JIT off, guest policy and enforced mode stay unchanged. No new account or commerce write is required for this routing pass. Record timestamps, audit IDs, configuration/image revisions and remaining gates, then commit the sanitized estate record. Do not commit passwords, cookies, tokens, authorization codes or raw logs.
 
 ## Rollback
 
@@ -37,6 +39,6 @@ No rollback deletes data, unlinks users or changes WordPress passwords. Stop fur
 
 ## Continue independent estate tests
 
-Owner: minimize/close the elevated Driver Booster window, complete Cloudflare in the existing Windows Edge qualification profile, and leave that profile open. Cursor's qualification profile is %LOCALAPPDATA%\al-qual-edge; the Work cloud browser is a separate browser. Never export clearance cookies. Restart local WordPress login and Connect AccessLobby after clearance; an intercepted linking flow can expire.
+Owner: close any elevated desktop window that blocks the agent's desktop control, complete Cloudflare in the existing qualification browser profile, and leave that profile open. The Work cloud browser is a separate browser. Never export clearance cookies. Restart local WordPress login and Connect AccessLobby after clearance; an intercepted linking flow can expire.
 
 Continue staging/FLAIROC explicit linking and two-WordPress quiet SSO separately. Keep application-management owner and qualification-human sessions distinct. No zone-wide Cloudflare changes, fabricated source IP, shared-edge-IP allowlist, theme edit or automatic email merge. Join/JIT, privileged linking, recovery/enforced mode and external onboarding remain separate unfinished acceptance gates.

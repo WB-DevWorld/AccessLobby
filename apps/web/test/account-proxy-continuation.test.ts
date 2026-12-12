@@ -76,7 +76,14 @@ test('expired account cookies retain proxy denial for mutations, queries, nested
       '/security/action', '/security/history/export', '/account/action', '/apps/action', '/apps/manage/action',
       pages.at(-1)! + '/grants', pages.at(-1)! + '/grants/export', pages.at(-2)! + '/invitations/action',
       '/organizations/not-a-uuid', '/admin', '/admin/audit', '/admin/activations', '/invitations/ab79d26a-a981-436f-ac24-27efc10f7af5',
-      '/v1/account/sessions', '/accounting', '/security/', '/security/history/extra']) denied(await proxy(request(path, cookie)));
+      '/security/', '/security/history/extra']) denied(await proxy(request(path, cookie)));
+    // Public and unrelated paths now pass through the proxy for security headers
+    // only. The session gate covers exactly the earlier protected prefixes.
+    for (const path of ['/v1/account/sessions', '/accounting', '/', '/help', '/sign-out']) {
+      const response = await proxy(request(path, cookie));
+      assert.equal(response.headers.get('x-middleware-next'), '1', path); assert.equal(response.headers.get('location'), null);
+      assert.match(response.headers.get('content-security-policy') ?? '', /script-src 'self' 'nonce-/);
+    }
     const backgroundHeaders: Record<string, string>[] = [{ rsc: '1' }, { 'next-router-prefetch': '1' },
       { purpose: 'prefetch' }, { 'sec-purpose': 'prefetch;prerender' }];
     for (const headers of backgroundHeaders) {

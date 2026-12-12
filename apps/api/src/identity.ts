@@ -8,12 +8,25 @@ export interface IdentityStore { resolve(subject: AuthenticatedSubject): Promise
 
 /** A transition invalidates all earlier bearer authentication, including on resume.
  * The cutoff is an integer issuer second; fresh authentication may need the next
- * second. It never extends token expiry or changes IAM credentials/lifetimes. */
+ * second. It never extends token expiry or changes IAM credentials/lifetimes.
+ *
+ * Both the token issue time (`iat`) and, when the signed token carries it, the
+ * sign-in time (`auth_time`) must be at or after the cutoff. A token refreshed
+ * or reissued from an existing IAM session after the cutoff has a new `iat`
+ * but keeps the earlier `auth_time`, so it is refused until the person actually
+ * signs in again. A token without `auth_time` keeps the legacy `iat`-only rule.
+ * This is the single cutoff check; every store must call it rather than
+ * comparing `session_not_before` itself. */
 export function isCurrentPersonAuthentication(person: Pick<Identity, 'sessionNotBefore'>,
-  actor: Pick<AuthenticatedSubject, 'issuedAt'>): boolean {
+  actor: Pick<AuthenticatedSubject, 'issuedAt' | 'authTime'>): boolean {
   const cutoff = person.sessionNotBefore ?? 0;
   if (!Number.isSafeInteger(cutoff) || cutoff < 0) return false;
-  return cutoff === 0 || (Number.isSafeInteger(actor.issuedAt) && actor.issuedAt! >= cutoff);
+  if (cutoff === 0) return true;
+  if (!Number.isSafeInteger(actor.issuedAt) || actor.issuedAt! < cutoff) return false;
+  // Present but malformed values were refused at token validation; refuse
+  // them here too so a hand-built subject cannot skip the sign-in fence.
+  if (actor.authTime === undefined) return true;
+  return Number.isSafeInteger(actor.authTime) && actor.authTime >= cutoff;
 }
 
 export class PostgresIdentityStore implements IdentityStore {

@@ -1,4 +1,5 @@
 import { adminContract, adminUuid, type AdminAccess } from './admin-model';
+import { actionNotSavedRedirect } from './auth-return';
 import { personControlNotices, validPersonReference, validPersonVersion } from './person-controls-model';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
@@ -32,7 +33,7 @@ export async function handlePersonStatusChange(request: Request, expectedOrigin:
   if (request.headers.get('origin') !== expectedOrigin) return error('Origin rejected', 403);
   let access: AccessResult;
   try { access = await dependencies.getAccess(); } catch { return error('Administration is unavailable', 503); }
-  if (access.state === 'signed-out') return redirect('/auth/login', expectedOrigin);
+  if (access.state === 'signed-out') return actionNotSavedRedirect('/admin/people', expectedOrigin);
   if (needsOperatorVerification(access)) return operatorStepUpRedirect('/admin/people');
   if (access.state === 'forbidden') return error('Operator access required', 403);
   if (access.state !== 'ready') return error('Administration is unavailable', 503);
@@ -51,7 +52,7 @@ export async function handlePersonStatusChange(request: Request, expectedOrigin:
     const response = await dependencies.api(`/v1/admin/people/${personId}/status`, {
       method: 'POST', body: { status, reference, expectedVersion },
     });
-    if (response.status === 401) return redirect('/auth/login', expectedOrigin);
+    if (response.status === 401) return actionNotSavedRedirect(`/admin/people/${personId}`, expectedOrigin);
     const body = await response.json().catch(() => ({})) as {
       contract?: string; changed?: boolean; person?: { id?: string; status?: string; statusVersion?: string }; error?: string;
     };

@@ -1,3 +1,5 @@
+> **Historical — superseded, kept for evidence.** Do not follow it as a current instruction; use the [runbook index](../../runbooks/README.md) and the [implementation status](../../handoff/IMPLEMENTATION_STATUS.md).
+
 # SSO staging qualification — 2026-09-27
 
 This is the evidence and operator handoff for the SSO implementation merged in PR #18, the UI foundation merged in PR #17, and the web-binding repair merged in PR #21. It is staging evidence, not production approval or named peer adoption. The AccessLobby staging panel is available only through the owner's private operator access; public checks cannot reveal its configured image digests, SMTP settings, migration state or Keycloak client configuration.
