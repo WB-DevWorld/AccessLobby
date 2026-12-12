@@ -2,6 +2,8 @@ services:
   consumer:
     image: ${CONSUMER_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    mem_limit: 512m
+    memswap_limit: 512m
     environment:
       CONSUMER_ORIGIN: ${CONSUMER_ORIGIN:?}
       OIDC_ISSUER: ${OIDC_ISSUER:?}
