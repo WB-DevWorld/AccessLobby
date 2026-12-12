@@ -14,7 +14,7 @@ The runtime settings are:
 - `IAM_VERIFY_EMAIL`: require a verified email before the account is usable;
 - `IAM_RESET_PASSWORD_ENABLED`: enable the forgot-password flow.
 
-Email verification and password reset must remain disabled until SMTP is configured and tested. Enabling the UI without reconciling the realm is not an accepted deployment.
+Email verification and password reset must remain disabled until SMTP is configured and tested. Public registration must stay off until then too: `iam-config` refuses registration without verification, and verification without mail settings ([ADR 028](adr/028-verified-email-for-open-sign-up.md)). Enabling the UI without reconciling the realm is not an accepted deployment.
 
 ## Reference consumer account states
 

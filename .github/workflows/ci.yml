@@ -732,6 +732,7 @@ jobs:
             -e IAM_DISPLAY_NAME=AccessLobby \
             -e PUBLIC_REGISTRATION_ENABLED=true \
             -e IAM_VERIFY_EMAIL=false \
+            -e IAM_ALLOW_UNVERIFIED_REGISTRATION=true \
             -e IAM_RESET_PASSWORD_ENABLED=true \
             --entrypoint /bin/bash \
             accesslobby-iam:ci /opt/accesslobby/reconcile-realm.sh
@@ -751,6 +752,7 @@ jobs:
           assert data['duplicateEmailsAllowed'] is False
           assert data['bruteForceProtected'] is True
           assert data['accessTokenLifespan'] == 900, data.get('accessTokenLifespan')
+          assert data['attributes']['actionTokenGeneratedByUserLifespan.verify-email'] == '1800', data['attributes']
           print('Existing realm branding, registration, recovery and 900-second token settings reconciled')
           PY
       - name: Verify used refresh tokens are refused by the reconciled realm

@@ -3,6 +3,7 @@
   "displayName": "AccessLobby",
   "displayNameHtml": "AccessLobby",
   "loginTheme": "accesslobby",
+  "emailTheme": "accesslobby",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,
