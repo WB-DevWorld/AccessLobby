@@ -36,7 +36,7 @@ O01–O27 retain the identifiers and meaning in the original reconciliation. “
 | O24 Rehearsed image/schema/session rollback | [Migration rehearsal](../qa/production-migration-2026-11-28/README.md), [actual web-binary rehearsal](../qa/production-readiness-2026-11-28/web-rollback-local.json) | Qualified immutable artifacts and applicable host ordering/session recovery; old compatibility is not security approval |
 | O25 Production real controlled users and separate OIDC consumer | [Freeze](../MVP-0.md), [explicit false production flags](../releases/production-readiness-selected-2026-11-28.json) | Deferred distinct promotion under current owner scope; staging finalization does not complete production MVP |
 | O26 Reuse/second consumer, originally DonLoft | [ADR 004](../adr/004-peer-transition.md), [onboarding](../consumer-onboarding.md) | Reusable generic client proof; named DonLoft adoption remains a separate milestone |
-| O27 Reviewed slices, staging qualification and exact continuous delivery | [Current evidence](../qa/production-readiness-2026-11-28/README.md), [release hold](README.md#current-release-hold) | Final-source review/CI, bounded staging acceptance and honest remaining issue disposition |
+| O27 Reviewed slices, staging qualification and exact continuous delivery | [Current evidence](../qa/production-readiness-2026-11-28/README.md), [release hold](README.md#original-release-hold) | Final-source review/CI, bounded staging acceptance and honest remaining issue disposition |
 
 ## Later owner extensions included in the release
 

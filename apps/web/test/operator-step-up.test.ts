@@ -104,8 +104,18 @@ test('real discovery HTTP and encrypted flow bind explicit step-up to fresh stat
     }
     const directInvitation = await login(new URLSearchParams({ returnTo: invitation }).toString());
     assert.equal((await unseal(directInvitation.cookies.get('al-flow')!.value)).returnTo, invitation);
+    // A console page is a sealed continuation for ordinary and switch sign-in
+    // too; the page itself still requires operator authority and step-up.
+    for (const [query, prompt] of [['returnTo=%2Fadmin%2Fpeople', null], ['intent=switch&returnTo=%2Fadmin', 'login']] as const) {
+      const response = await login(query);
+      const url = new URL(response.headers.get('location')!);
+      assert.equal(url.searchParams.get('acr_values'), null); assert.equal(url.searchParams.get('prompt'), prompt);
+      assert.equal(url.searchParams.has('returnTo'), false);
+      assert.equal((await unseal(response.cookies.get('al-flow')!.value)).returnTo, new URLSearchParams(query).get('returnTo'));
+    }
     const beforeInvalid = discoveries;
-    for (const query of [new URLSearchParams({ intent: 'operator', returnTo: invitation }).toString(), 'returnTo=%2Fadmin',
+    for (const query of [new URLSearchParams({ intent: 'operator', returnTo: invitation }).toString(), 'returnTo=%2Fadmin%2Faudit%2Fexport',
+      'returnTo=%2Fadmin%3Fq%3Dsecret', 'intent=register&returnTo=%2Fadmin',
       'intent=operator&returnTo=https%3A%2F%2Fattacker.example', 'intent=operator&returnTo=%2Fadmin%3Fq%3Dsecret',
       'intent=operator&intent=switch', 'intent=operator&returnTo=%2Fadmin&returnTo=%2Fadmin', 'intent=other']) {
       const response = await login(query);

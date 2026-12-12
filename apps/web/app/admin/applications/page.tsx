@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { ...adminMetadata, title: 'Applications · Operator console' };
 export default async function AdminApplications({ searchParams }: { searchParams: Promise<AdminDirectoryQuery> }) {
   const context = await getAdminContext();
-  if (context.state !== 'ready') return <AdminAccessState context={context} />;
+  if (context.state !== 'ready') return <AdminAccessState returnTo={'/admin/applications'} context={context} />;
   const query = await searchParams;
   const path = adminDirectoryQuery('applications', query)?.path;
   const page = path ? await getAdminData(path, parseAdminApplications) : null;

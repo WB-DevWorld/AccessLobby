@@ -55,7 +55,7 @@ nor a successful current connectivity probe establish its earlier cause.
 ## WordPress: exact independent remaining gate, no speculative source change
 
 Reviewed the existing Controller/OIDC/Store/Sessions and security/recovery
-contracts against the accepted estate/Jane evidence. No new consequential
+contracts against the accepted estate/qualification-mailbox evidence. No new consequential
 source defect was established. Preserve the accepted explicit linking, collision
 refusal, genuinely verified Join and scoped three-site SSO/logout results; the
 expired reverse-logout control remains an expired precondition, not a passing

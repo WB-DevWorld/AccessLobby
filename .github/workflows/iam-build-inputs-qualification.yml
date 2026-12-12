@@ -1,12 +1,15 @@
+# RETAINED / ARCHIVED owned source-build qualification (owner decision,
+# 11 December 2026). The default IAM image is the official-image build in
+# infra/keycloak/Dockerfile. This manual workflow only re-qualifies the
+# retained owned inputs on request; it builds no deployable image.
 name: Qualify verified IAM package inputs
 on:
-  push:
-    branches: [diag/iam-build-inputs-20261130]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verified-inputs:
-    if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/diag/iam-build-inputs-20261130'
+    if: github.repository == 'WB-DevWorld/AccessLobby'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -91,7 +94,7 @@ jobs:
           trap cleanup_on_exit EXIT
           docker build --platform linux/amd64 --label "io.accesslobby.input-qualification=$iam_input_owner" \
             --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
-            --target runtime_operating_system -f infra/keycloak/Dockerfile -t "$iam_input_tag" .
+            --target runtime_operating_system -f infra/keycloak/source-build/owned-iam.Dockerfile -t "$iam_input_tag" .
           docker create --name "$iam_input_container_name" --label "io.accesslobby.input-qualification=$iam_input_owner" "$iam_input_tag" >/dev/null
           docker cp "$iam_input_container_name:/opt/accesslobby-runtime/package-inventory.tsv" artifacts/iam-build-inputs/actual-package-inventory.tsv
           cmp infra/keycloak/runtime/expected-packages.tsv artifacts/iam-build-inputs/actual-package-inventory.tsv

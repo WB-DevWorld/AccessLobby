@@ -44,7 +44,7 @@ The injected script-disabled phase produces browser-rejected script requests. A 
 
 The rebuilt candidate passes all23joined operator groups, including all original18 plus the frame-gated case and four script-disabled visibility/denial groups. Both fault modes show the overview, all four directories and the nested organization Members table. Ordinary, revoked and expired sessions receive visible denial without hidden permissions/tables. All11round-two and7round-three browser groups also pass. Runtime error count and unexpected static failures are zero; only the deliberately suppressed script-policy requests are classified as expected. The prior85web tests, production build/typecheck and14retained UI groups remain green. Exact committed-tree CI and actual Edge/staging qualification are still separate.
 
-[Incremental rollout and safe actual-profile checks](../../runbooks/operator-rendering-and-copy-followup.md).
+[Incremental rollout and safe actual-profile checks](../../history/runbooks/operator-rendering-and-copy-followup.md).
 
 ## Committed release qualification
 

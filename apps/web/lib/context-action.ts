@@ -1,4 +1,5 @@
 import { parseAccountContexts } from './account-landing';
+import { actionNotSavedRedirect } from './auth-return';
 import type { CurrentIdentityResult } from './current-identity-model';
 
 const uuid = (value: unknown): value is string => typeof value === 'string' &&
@@ -33,7 +34,11 @@ export async function handleContextAction(request: Request, expectedOrigin: stri
   if (request.headers.get('origin') !== expectedOrigin) return error('Origin rejected', 403);
   let identity: CurrentIdentityResult;
   try { identity = await dependencies.getIdentity(); } catch { return error('Account unavailable', 503); }
-  if (identity.state === 'signed-out') return redirect('/auth/login', expectedOrigin);
+  if (identity.state === 'signed-out') {
+    // Read only the bounded form to name the originating page; nothing is applied.
+    const ended = await formBody(request), organization = ended?.getAll('organizationId');
+    return actionNotSavedRedirect(organization?.length === 1 && uuid(organization[0]) ? `/organizations/${organization[0]!.toLowerCase()}` : '/contexts', expectedOrigin);
+  }
   if (identity.state === 'restricted') return error('Current account access required', 403);
   if (identity.state !== 'ready' || identity.person.status !== 'active' || !uuid(identity.person.id)) return error('Account unavailable', 503);
   const form = await formBody(request);
@@ -53,7 +58,7 @@ export async function handleContextAction(request: Request, expectedOrigin: stri
     if (orgId && !uuid(orgId)) return error('Invalid account action', 400);
     try {
       const result = await dependencies.api('/v1/contexts');
-      if (result.status === 401) return redirect('/auth/login', expectedOrigin);
+      if (result.status === 401) return actionNotSavedRedirect('/contexts', expectedOrigin);
       if (result.status === 403) return error('Current account access required', 403);
       const contexts = result.status === 200 ? parseAccountContexts(await result.json(), identity.person.id) : null;
       if (!contexts) return redirect('/contexts?error=identity_unavailable', expectedOrigin);
@@ -86,7 +91,7 @@ export async function handleContextAction(request: Request, expectedOrigin: stri
   }
   try {
     const result = await dependencies.api(path, { method, ...(body ? { body } : {}) });
-    if (result.status === 401) return redirect('/auth/login', expectedOrigin);
+    if (result.status === 401) return actionNotSavedRedirect(detail, expectedOrigin);
     const value: unknown = await result.json().catch(() => null);
     if (!result.ok) {
       if (record(value) && typeof value.error === 'string' && knownErrors.has(value.error)) return failure(value.error);

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { handleAdminReview } from '../lib/admin-action';
 import { adminContract, type AdminAccess } from '../lib/admin-model';
+const notSaved = (base: string, page: string) => `${base}/?${new URLSearchParams({ notice: 'action_not_saved', returnTo: page })}`;
 
 const origin = 'https://accesslobby.example.test';
 const id = '18b72d01-8ac8-4afe-b75b-779c2ec09745';
@@ -22,7 +23,7 @@ test('review actions reject cross-origin, denied and read-only access before a w
   assert.equal((await handleAdminReview(request(), origin, { ...dependencies, getAccess: async () => ({ state: 'ready', access: reader }) })).status, 403);
   assert.equal(writes, 0);
   const signedOut = await handleAdminReview(request(), origin, { ...dependencies, getAccess: async () => ({ state: 'signed-out' }) });
-  assert.equal(signedOut.headers.get('location'), `${origin}/auth/login`);
+  assert.equal(signedOut.headers.get('location'), notSaved(origin, '/admin/applications'));
   assert.match(signedOut.headers.get('cache-control')!, /no-store/);
 });
 

@@ -14,7 +14,7 @@ export default async function PersonSessions({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ after?: string; notice?: string }>;
 }) {
   const context = await getAdminContext();
-  if (context.state !== 'ready') return <AdminAccessState context={context} />;
+  if (context.state !== 'ready') return <AdminAccessState returnTo={`/admin/people/${(await params).id}/sessions`} context={context} />;
   const { id } = await params; if (!adminUuid(id)) notFound();
   const query = await searchParams;
   const validCursor = query.after === undefined || adminUuid(query.after);

@@ -1,10 +1,12 @@
+> **Historical — superseded, kept for evidence.** Do not follow it as a current instruction; use the [runbook index](../../runbooks/README.md) and the [implementation status](../../handoff/IMPLEMENTATION_STATUS.md).
+
 # PWA staging rollout — exact published candidate
 
-**Current checkpoint, 21:30 UTC:** Build B `91e1a66167aa4a74dea44062e41849f8e8efb02c` is deployed at the same stable origin and its running web digest is verified. Physical Windows installed A→B activation retained the signed-in session and Dark theme. [Current acceptance](../qa/pwa-2026-09-30/build-b-acceptance.md) and [B's published pins](../../infra/releases/staging-2026-09-30-pwa-build-b.json) supersede the candidate/deployment status below. The Build A rollout and earlier gates remain historical evidence. Keep B deployed while qualifying/documenting it; a later documentation merge is not a request for another deployment.
+**Current checkpoint, 21:30 UTC:** Build B `91e1a66167aa4a74dea44062e41849f8e8efb02c` is deployed at the same stable origin and its running web digest is verified. Physical Windows installed A→B activation retained the signed-in session and Dark theme. [Current acceptance](../../qa/pwa-2026-09-30/build-b-acceptance.md) and [B's published pins](../../../infra/releases/staging-2026-09-30-pwa-build-b.json) supersede the candidate/deployment status below. The Build A rollout and earlier gates remain historical evidence. Keep B deployed while qualifying/documenting it; a later documentation merge is not a request for another deployment.
 
-Relates to [#48](https://github.com/WB-DevWorld/AccessLobby/issues/48). PWA source [4830d1b030237a77684e976c65311bac8ffe29c3](https://github.com/WB-DevWorld/AccessLobby/commit/4830d1b030237a77684e976c65311bac8ffe29c3) is merged through [PR #49](https://github.com/WB-DevWorld/AccessLobby/pull/49). The [release manifest](../../infra/releases/staging-2026-09-30-pwa.json) records the five published digests. Publication and deployed public PWA delivery are PASS. Running image digest verification and full installed acceptance remain open; the earlier pre-deployment checkpoint is preserved below.
+Relates to [#48](https://github.com/WB-DevWorld/AccessLobby/issues/48). PWA source [4830d1b030237a77684e976c65311bac8ffe29c3](https://github.com/WB-DevWorld/AccessLobby/commit/4830d1b030237a77684e976c65311bac8ffe29c3) is merged through [PR #49](https://github.com/WB-DevWorld/AccessLobby/pull/49). The [release manifest](../../../infra/releases/staging-2026-09-30-pwa.json) records the five published digests. Publication and deployed public PWA delivery are PASS. Running image digest verification and full installed acceptance remain open; the earlier pre-deployment checkpoint is preserved below.
 
-**Later evidence, 18:01 UTC:** the owner deployed Build A; public preflight **23/23 PASS** and PWA HTTP gate **11/11 PASS**. The table below preserves the earlier pre-deployment checkpoint. Current browser observations and remaining gates are in [the September 30 staging record](../qa/pwa-2026-09-30/README.md). For the owner, use [the plain-language steps](pwa-owner-check.md).
+**Later evidence, 18:01 UTC:** the owner deployed Build A; public preflight **23/23 PASS** and PWA HTTP gate **11/11 PASS**. The table below preserves the earlier pre-deployment checkpoint. Current browser observations and remaining gates are in [the September 30 staging record](../../qa/pwa-2026-09-30/README.md). For the owner, use [the plain-language steps](../../runbooks/pwa-owner-check.md).
 
 ## Earlier evidence and baseline
 
@@ -25,7 +27,7 @@ The public gate follows the current [Next.js PWA guidance](https://nextjs.org/do
 
 ## Roll out Build A through protected Dokploy
 
-Use the existing main Compose project `accesslobby-accesslobbystaging-beass9`, Git branch `main`, Compose path `./compose.dokploy.yaml`. Preserve the current running image references and `GIT_SHA` as the rollback set. Confirm recent IAM/identity backups and healthy databases. Preserve domains, realm import, database volumes, credentials, session secret and registration/verification/reset settings.
+Use the existing main Compose project `<main-staging-compose-project>`, Git branch `main`, Compose path `./compose.dokploy.yaml`. Preserve the current running image references and `GIT_SHA` as the rollback set. Confirm recent IAM/identity backups and healthy databases. Preserve domains, realm import, database volumes, credentials, session secret and registration/verification/reset settings.
 
 Set these values together in that project's private Environment editor:
 
@@ -44,7 +46,7 @@ Keep the separate reference consumer's current digest, fixture settings and proj
 Deploy the main project. Confirm `migrate` and `iam-config` exited 0, IAM and identity databases remain healthy, and API/web/IAM/gateway are running. In the protected host shell, this bounded inventory avoids printing container environment variables:
 
 ```bash
-docker ps -a --filter label=com.docker.compose.project=accesslobby-accesslobbystaging-beass9 \
+docker ps -a --filter label=com.docker.compose.project=<main-staging-compose-project> \
   --format '{{.ID}} {{.Label "com.docker.compose.service"}} {{.Image}} {{.Status}}'
 ```
 
@@ -55,7 +57,7 @@ Compare the web image reference to the exact digest above; also record its local
 Run from the checkout of the follow-up qualification PR or its merged revision. Its source SHA is a tooling revision; retain the PWA artifact source SHA above until a different published artifact is deliberately selected.
 
 ```bash
-cd /etc/dokploy/compose/accesslobby-accesslobbystaging-beass9/code
+cd <dokploy-compose-root>/<main-staging-compose-project>/code
 python3 infra/scripts/staging_preflight.py \
   --web-origin https://accesslobby.realjanelove.com \
   --api-origin https://api.accesslobby.realjanelove.com \
@@ -76,7 +78,7 @@ Alternatively run **Public staging preflight** in GitHub Actions with `expected_
 
 ## Installed acceptance and subsequent Build B
 
-Follow [the installed acceptance runbook](pwa-staging-acceptance.md) and use [the evidence template](pwa-staging-evidence-template.md). Record the actual browser version, OS/device, web image digest, worker build ID and UTC timestamp. Complete installed online sign-in, registration entry, malformed/failed callback, account and context switching, both logout scopes, reopening after logout, offline cold launch, protected-action failure, reconnect and cache inspection. Inspect at widths 360, 390, 412, 768, 1366 and 1440 where applicable.
+Follow [the installed acceptance runbook](../../runbooks/pwa-staging-acceptance.md) and use [the evidence template](../../runbooks/pwa-staging-evidence-template.md). Record the actual browser version, OS/device, web image digest, worker build ID and UTC timestamp. Complete installed online sign-in, registration entry, malformed/failed callback, account and context switching, both logout scopes, reopening after logout, offline cold launch, protected-action failure, reconnect and cache inspection. Inspect at widths 360, 390, 412, 768, 1366 and 1440 where applicable.
 
 The pre-PWA `aadfad3…` release cannot be called an installed PWA Build A. Install and qualify the PWA candidate above first. Build B must be a second, separately qualified and published revision with its own recorded digest, deployed to this same stable origin. The CI smoke restarts one compiled production app with synthetic `a…`/`b…` runtime IDs; it tests waiting/controller logic, not two distinct released artifacts, OS installation, IAM redirects or device session continuity. Do not relabel it as the required staging A→B test.
 

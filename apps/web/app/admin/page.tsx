@@ -8,7 +8,7 @@ export const metadata = adminMetadata;
 
 export default async function AdminOverview() {
   const context = await getAdminContext();
-  if (context.state !== 'ready') return <AdminAccessState context={context} />;
+  if (context.state !== 'ready') return <AdminAccessState returnTo={'/admin'} context={context} />;
   return <AdminFrame active="overview" title="Operator console" description="Manage people and connected apps.">
     <section className="context-grid" aria-label="Operator tasks">
       <SurfaceCard title="People and organizations">

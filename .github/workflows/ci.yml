@@ -24,7 +24,7 @@ jobs:
           "$RUNNER_TEMP/actionlint" -shellcheck= -pyflakes=
       - run: python3 -m unittest discover -s infra/scripts -p 'test_*.py'
       - run: python3 infra/scripts/project_active_clock.py docs/production-readiness/active-work.json report
-      - name: Verify owned IAM source and runtime preparation guards
+      - name: Verify retained (archived) owned IAM source and runtime guards
         run: |
           python3 -m unittest discover -s infra/keycloak/source-build -p 'test_*.py'
           python3 -m unittest discover -s infra/keycloak/runtime -p 'test_*.py'
@@ -314,6 +314,13 @@ jobs:
               assert set(service.get('networks', {})) == expected[name], f'{name} has an unexpected network'
           assert config['services']['iam']['image'].startswith('ghcr.io/example/iam@sha256:')
           assert config['services']['iam-config']['image'] == config['services']['iam']['image']
+          iam_service = config['services']['iam']
+          assert iam_service['command'] == ['start', '--optimized', '--import-realm'], 'IAM must start the prebuilt optimized image'
+          assert str(iam_service.get('mem_limit')) == str(2 * 1024 ** 3), 'IAM needs a container memory limit for heap sizing'
+          assert str(iam_service.get('memswap_limit')) == str(2 * 1024 ** 3)
+          assert iam_service['environment']['KC_DB'] == 'postgres'
+          assert str(iam_service['environment']['KC_HEALTH_ENABLED']) == 'true'
+          assert str(iam_service['environment']['KC_METRICS_ENABLED']) == 'true'
           web_environment = config['services']['web']['environment']
           assert web_environment['HOSTNAME'] == '0.0.0.0', 'Web must bind every container interface'
           assert str(web_environment['PORT']) == '3000', 'Web must listen on the routed container port'
@@ -409,73 +416,26 @@ jobs:
           path: artifacts/node-images-runtime/
           if-no-files-found: error
           retention-days: 7
-      - name: Prepare private IAM input workspace
-        id: iam_input_workspace
+      - name: Build the official-image IAM and restricted gateway images
+        timeout-minutes: 20
         run: |
-          mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
-          python3 infra/keycloak/source-build/migrate_public_input_cache.py baseline >> "$GITHUB_OUTPUT"
-      - name: Restore locked public IAM inputs
-        id: iam_input_cache
-        uses: actions/cache/restore@v4
-        continue-on-error: true
-        timeout-minutes: 3
-        env:
-          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'
-        with:
-          path: ${{ runner.temp }}/accesslobby-iam-build/cache
-          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
-          restore-keys: ${{ steps.iam_input_workspace.outputs.baseline_cache_compatible == 'true' && 'iam-public-inputs-v1-Linux-X64-e06d5f8dec778cd3e27e2a4803a245d33f12125a2bffa21d2972089b852b3ab7' || '' }}
-      - name: Validate restored public-input cache metadata
-        env:
-          AL_IAM_CACHE_OUTCOME: ${{ steps.iam_input_cache.outcome }}
-          AL_IAM_CACHE_MATCHED_KEY: ${{ steps.iam_input_cache.outputs.cache-matched-key }}
-          AL_IAM_CACHE_PRIMARY_KEY: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
-        run: |
-          python3 infra/keycloak/source-build/migrate_public_input_cache.py restore > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
-      - name: Prepare checksum-bound IAM source and package inputs outside the checkout
-        timeout-minutes: 12
-        run: |
-          python3 infra/keycloak/source-build/emit_build_inputs.py \
-            --cache "$RUNNER_TEMP/accesslobby-iam-build/cache" \
-            --output-dir "$RUNNER_TEMP/accesslobby-iam-build/inputs" \
-            > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
-      - name: Save only fully reverified public IAM inputs
-        if: success() && steps.iam_input_cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        continue-on-error: true
-        timeout-minutes: 3
-        with:
-          path: ${{ runner.temp }}/accesslobby-iam-build/cache
-          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
-      - name: Retain source and package acquisition evidence even before Docker
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: accesslobby-iam-inputs-${{ github.job }}
-          path: ${{ runner.temp }}/accesslobby-iam-source-input-manifest.json
-          if-no-files-found: error
-          retention-days: 7
-      - name: Build the owned IAM and restricted gateway images
-        timeout-minutes: 45
-        run: |
-          docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
-            -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
+          docker build --platform linux/amd64 -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
           docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
-      - name: Export actual source build models, dependency trees and test evidence
-        timeout-minutes: 5
+      - name: Report the official Keycloak tag against the pinned base (informational)
+        continue-on-error: true
+        timeout-minutes: 3
         run: |
-          docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
-            -f infra/keycloak/Dockerfile --target keycloak_source_proof \
-            --output "type=local,dest=$PWD/artifacts/iam-source-build" .
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: accesslobby-iam-source-build-verify
-          path: artifacts/iam-source-build/
-          if-no-files-found: error
-          retention-days: 14
+          set -euo pipefail
+          pinned=$(sed -n 's/^FROM quay\.io\/keycloak\/keycloak:[^@ ]*@\(sha256:[0-9a-f]\{64\}\) AS builder$/\1/p' infra/keycloak/Dockerfile)
+          docker buildx imagetools inspect quay.io/keycloak/keycloak:26.8.2 | tee /tmp/keycloak-tag.txt
+          curl --fail --silent --show-error --max-time 30 \
+            'https://quay.io/api/v1/repository/keycloak/keycloak/tag/?onlyActiveTags=true&filter_tag_name=like:26.8.2&limit=20' \
+            | python3 -c 'import json,sys; [print(t["name"], t["manifest_digest"], t.get("last_modified", "")) for t in json.load(sys.stdin)["tags"]]' || true
+          current=$(sed -n 's/^Digest:[[:space:]]*\(sha256:[0-9a-f]\{64\}\)$/\1/p' /tmp/keycloak-tag.txt | head -n 1)
+          echo "Pinned official base: $pinned. quay.io/keycloak/keycloak:26.8.2 currently resolves to: ${current:-unresolved}." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$pinned" != "$current" ]; then
+            echo "::warning::The official 26.8.2 tag has moved from the pinned digest. Review the rebuild before re-pinning."
+          fi
       - name: Install the exact checksum-verified audit Go compiler
         timeout-minutes: 5
         run: python3 infra/scripts/audit_go_toolchain.py
@@ -530,6 +490,30 @@ jobs:
       - name: Audit immutable local images, coverage, DB freshness and actual runtimes
         timeout-minutes: 40
         run: python3 infra/scripts/container_image_audit.py
+      - name: Show sanitized HIGH/CRITICAL findings and applied exceptions
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path('artifacts/container-image-audit/report.json')
+          if not path.is_file():
+              raise SystemExit(0)
+          report = json.loads(path.read_text())
+          lines = ['| Role | Severity | ID | Package | Installed | Fixed | Exception |', '| --- | --- | --- | --- | --- | --- | --- |']
+          for image in report.get('images', []):
+              for result in image.get('results', []):
+                  for finding in result.get('vulnerabilities', []):
+                      if finding.get('severity') in ('HIGH', 'CRITICAL'):
+                          waived = finding.get('exception', {}).get('expires', '')
+                          lines.append('| ' + ' | '.join(str(x) for x in (image['role'], finding['severity'], finding['id'],
+                              finding['package'], finding['installedVersion'], finding.get('fixedVersion') or 'none',
+                              ('until ' + waived) if waived else 'none')) + ' |')
+          text = '\n'.join(['Image audit failures: ' + (', '.join(report.get('failures', [])) or 'none')] + lines)
+          print(text)
+          with open(__import__('os').environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write(text + '\n')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -662,72 +646,9 @@ jobs:
         run: |
           npm install -g pnpm@11.19.0
           pnpm install --frozen-lockfile
-      - name: Prepare private IAM input workspace
-        id: iam_input_workspace
-        run: |
-          mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
-          python3 infra/keycloak/source-build/migrate_public_input_cache.py baseline >> "$GITHUB_OUTPUT"
-      - name: Restore locked public IAM inputs
-        id: iam_input_cache
-        uses: actions/cache/restore@v4
-        continue-on-error: true
-        timeout-minutes: 3
-        env:
-          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'
-        with:
-          path: ${{ runner.temp }}/accesslobby-iam-build/cache
-          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
-          restore-keys: ${{ steps.iam_input_workspace.outputs.baseline_cache_compatible == 'true' && 'iam-public-inputs-v1-Linux-X64-e06d5f8dec778cd3e27e2a4803a245d33f12125a2bffa21d2972089b852b3ab7' || '' }}
-      - name: Validate restored public-input cache metadata
-        env:
-          AL_IAM_CACHE_OUTCOME: ${{ steps.iam_input_cache.outcome }}
-          AL_IAM_CACHE_MATCHED_KEY: ${{ steps.iam_input_cache.outputs.cache-matched-key }}
-          AL_IAM_CACHE_PRIMARY_KEY: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
-        run: |
-          python3 infra/keycloak/source-build/migrate_public_input_cache.py restore > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
-      - name: Prepare checksum-bound IAM source and package inputs outside the checkout
-        timeout-minutes: 12
-        run: |
-          python3 infra/keycloak/source-build/emit_build_inputs.py \
-            --cache "$RUNNER_TEMP/accesslobby-iam-build/cache" \
-            --output-dir "$RUNNER_TEMP/accesslobby-iam-build/inputs" \
-            > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
-      - name: Save only fully reverified public IAM inputs
-        if: success() && steps.iam_input_cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        continue-on-error: true
-        timeout-minutes: 3
-        with:
-          path: ${{ runner.temp }}/accesslobby-iam-build/cache
-          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
-      - name: Retain source and package acquisition evidence even before Docker
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: accesslobby-iam-inputs-${{ github.job }}
-          path: ${{ runner.temp }}/accesslobby-iam-source-input-manifest.json
-          if-no-files-found: error
-          retention-days: 7
-      - name: Build branded IAM image
-        timeout-minutes: 45
-        run: |
-          docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
-            -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
-      - name: Export actual source build models, dependency trees and test evidence
-        timeout-minutes: 5
-        run: |
-          docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
-            -f infra/keycloak/Dockerfile --target keycloak_source_proof \
-            --output "type=local,dest=$PWD/artifacts/iam-source-build" .
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: accesslobby-iam-source-build-native
-          path: artifacts/iam-source-build/
-          if-no-files-found: error
-          retention-days: 14
+      - name: Build branded official-image IAM
+        timeout-minutes: 20
+        run: docker build --platform linux/amd64 -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
       - name: Verify native SMTP trusted delivery and certificate refusal
         timeout-minutes: 6
         env:
@@ -1027,6 +948,62 @@ jobs:
               *) echo "Unexpected IAM path $path: $status"; exit 1 ;;
             esac
           done
+      - name: Verify excluded SAML, registration and broker surfaces and the supported OIDC paths
+        run: |
+          set -euo pipefail
+          realm=/realms/accesslobby-first-party
+          direct=http://localhost:8080
+          gateway=http://localhost:8081
+          status() { curl --path-as-is -sS -o /dev/null -w '%{http_code}' "$@"; }
+          # Control: the engine itself serves SAML metadata and the DCR endpoint,
+          # so a gateway 404 below is the gateway's refusal, not an absent route.
+          test "$(status "$direct$realm/protocol/saml/descriptor")" = 200
+          dcr_direct=$(status -X POST -H 'Content-Type: application/json' -d '{}' "$direct$realm/clients-registrations/openid-connect")
+          test "$dcr_direct" != 404
+          for path in \
+            "$realm/protocol/saml" "$realm/protocol/saml/descriptor" "$realm/protocol/SAML/descriptor" \
+            "$realm/protocol/%73aml/descriptor" "$realm//protocol//saml/descriptor" "$realm/protocol/./saml/descriptor" \
+            "$realm/protocol/openid-connect/../saml/descriptor" "$realm/protocol;x=1/saml/descriptor" \
+            "$realm/protocol/saml;x=1/descriptor" "$realm/protocol%3Bx=1/saml/descriptor" \
+            "$realm/clients-registrations/openid-connect" "$realm/clients-registrations/default" \
+            "$realm/Clients-Registrations/openid-connect" \
+            "$realm/broker/after-first-broker-login" "$realm/broker/example/endpoint" "$realm/BROKER/example/login"; do
+            observed=$(status "$gateway$path" -H 'Host: iam.example.test')
+            if [ "$observed" != 404 ]; then echo "Excluded IAM path $path returned $observed"; exit 1; fi
+          done
+          for path in "$realm/clients-registrations/openid-connect" "$realm/clients-registrations/default"; do
+            observed=$(status -X POST -H 'Content-Type: application/json' -d '{}' "$gateway$path" -H 'Host: iam.example.test')
+            if [ "$observed" != 404 ]; then echo "Excluded registration POST $path returned $observed"; exit 1; fi
+          done
+          # Supported OIDC, login and resource paths keep the engine's own status.
+          auth="$realm/protocol/openid-connect/auth?client_id=reference-consumer&redirect_uri=http%3A%2F%2Flocalhost%3A4000%2Fcallback&response_type=code&scope=openid&code_challenge_method=S256&code_challenge=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          for path in "$realm/.well-known/openid-configuration" "$realm/protocol/openid-connect/certs" "$auth"; do
+            observed=$(status "$gateway$path" -H 'Host: iam.example.test')
+            if [ "$observed" != 200 ]; then echo "Supported IAM path $path returned $observed"; exit 1; fi
+          done
+          for path in "$realm/login-actions/authenticate" "$realm/protocol/openid-connect/userinfo" "$realm/account"; do
+            engine=$(status "$direct$path")
+            observed=$(status "$gateway$path" -H 'Host: iam.example.test')
+            if [ "$observed" != "$engine" ]; then
+              echo "Supported IAM path $path returned $observed through the gateway and $engine directly"; exit 1
+            fi
+          done
+          curl -sS -o /tmp/gateway-login.html "$gateway$auth" -H 'Host: iam.example.test'
+          stylesheet=$(grep -o '/resources/[^"]*/accesslobby\.css' /tmp/gateway-login.html | head -n 1)
+          test -n "$stylesheet"
+          test "$(status "$gateway$stylesheet" -H 'Host: iam.example.test')" = 200
+          # Client address: the runner reaches the published port through a
+          # Docker bridge address, which the gateway trusts like Traefik.
+          # The rightmost untrusted X-Forwarded-For entry wins, so a
+          # browser-supplied prefix is ignored. NGINX logs the result.
+          marker="accesslobby-real-ip-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test "$(status "$gateway$realm/.well-known/openid-configuration?$marker" -H 'Host: iam.example.test' \
+            -H 'X-Forwarded-For: 198.51.100.23, 203.0.113.7')" = 200
+          sleep 1
+          docker logs accesslobby-ci-gateway 2>/dev/null | grep -F "$marker" > /tmp/gateway-real-ip.log
+          test "$(wc -l < /tmp/gateway-real-ip.log)" = 1
+          grep -Eq '^203\.0\.113\.7 ' /tmp/gateway-real-ip.log
+          echo 'Gateway refuses SAML, registration and broker paths; OIDC, login and resources unchanged; client address resolved'
       - name: Verify production IAM outbound route and private boundary across recreation
         env:
           IAM_NETWORK_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -1059,73 +1036,11 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
           sudo apt-get install -y libnss3-tools
-      - name: Prepare private IAM input workspace
-        id: iam_input_workspace
-        run: |
-          mkdir -m 0700 "$RUNNER_TEMP/accesslobby-iam-build"
-          python3 infra/keycloak/source-build/migrate_public_input_cache.py baseline >> "$GITHUB_OUTPUT"
-      - name: Restore locked public IAM inputs
-        id: iam_input_cache
-        uses: actions/cache/restore@v4
-        continue-on-error: true
-        timeout-minutes: 3
-        env:
-          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'
-        with:
-          path: ${{ runner.temp }}/accesslobby-iam-build/cache
-          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
-          restore-keys: ${{ steps.iam_input_workspace.outputs.baseline_cache_compatible == 'true' && 'iam-public-inputs-v1-Linux-X64-e06d5f8dec778cd3e27e2a4803a245d33f12125a2bffa21d2972089b852b3ab7' || '' }}
-      - name: Validate restored public-input cache metadata
-        env:
-          AL_IAM_CACHE_OUTCOME: ${{ steps.iam_input_cache.outcome }}
-          AL_IAM_CACHE_MATCHED_KEY: ${{ steps.iam_input_cache.outputs.cache-matched-key }}
-          AL_IAM_CACHE_PRIMARY_KEY: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
-        run: |
-          python3 infra/keycloak/source-build/migrate_public_input_cache.py restore > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
-      - name: Prepare checksum-bound IAM source and package inputs outside the checkout
-        timeout-minutes: 12
-        run: |
-          python3 infra/keycloak/source-build/emit_build_inputs.py \
-            --cache "$RUNNER_TEMP/accesslobby-iam-build/cache" \
-            --output-dir "$RUNNER_TEMP/accesslobby-iam-build/inputs" \
-            > "$RUNNER_TEMP/accesslobby-iam-source-input-manifest.json"
-      - name: Save only fully reverified public IAM inputs
-        if: success() && steps.iam_input_cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        continue-on-error: true
-        timeout-minutes: 3
-        with:
-          path: ${{ runner.temp }}/accesslobby-iam-build/cache
-          key: iam-public-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('infra/keycloak/runtime/packages.lock.json', 'infra/keycloak/source-build/pins.json', 'infra/keycloak/source-build/acquire_packages.py', 'infra/keycloak/source-build/prepare.py', 'infra/keycloak/source-build/emit_build_inputs.py', 'infra/keycloak/source-build/migrate_public_input_cache.py') }}
-      - name: Retain source and package acquisition evidence even before Docker
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: accesslobby-iam-inputs-${{ github.job }}
-          path: ${{ runner.temp }}/accesslobby-iam-source-input-manifest.json
-          if-no-files-found: error
-          retention-days: 7
       - name: Build the exact IAM and gateway fixture images
-        timeout-minutes: 45
+        timeout-minutes: 20
         run: |
-          docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
-            -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
+          docker build --platform linux/amd64 -f infra/keycloak/Dockerfile -t accesslobby-iam:ci .
           docker build -f infra/iam-gateway/Dockerfile -t accesslobby-iam-gateway:ci .
-      - name: Export actual source build models, dependency trees and test evidence
-        timeout-minutes: 5
-        run: |
-          docker build --platform linux/amd64 \
-            --build-context source_build_inputs="$RUNNER_TEMP/accesslobby-iam-build/inputs" \
-            -f infra/keycloak/Dockerfile --target keycloak_source_proof \
-            --output "type=local,dest=$PWD/artifacts/iam-source-build" .
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: accesslobby-iam-source-build-private
-          path: artifacts/iam-source-build/
-          if-no-files-found: error
-          retention-days: 14
       - name: Verify private IAM console with trusted TLS and real admin login
         run: node infra/scripts/private-iam-console-live-smoke.mjs
       - name: Verify protected certificate-manager source under real Docker

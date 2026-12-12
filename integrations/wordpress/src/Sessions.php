@@ -2,6 +2,18 @@
 namespace AccessLobby\WordPress;
 
 final class Sessions {
+	/**
+	 * How long a backchannel "this sid ended" marker refuses a new local session for that sid.
+	 * It must outlive the longest AccessLobby session that could still deliver a late callback.
+	 * The owner approved a 12-hour maximum (ADR 022), so 13 hours leaves an hour of margin.
+	 * The hourly cleanup deletes expired markers, so the table stays bounded by logout volume
+	 * over 13 hours. This constant does not change how long a WordPress session lasts.
+	 */
+	public const REVOKED_SID_MARKER_SECONDS = 13 * 3600;
+
+	/** Replay window for a backchannel logout token ID. Tokens older than five minutes are refused anyway. */
+	public const LOGOUT_JTI_MARKER_SECONDS = 600;
+
 	private static bool $issuing_cookie = false;
 
 	public function __construct( private readonly Store $store ) {}
@@ -100,9 +112,9 @@ final class Sessions {
 				if ( $this->store->has_state( $jti, 'logout_jti' ) ) {
 					throw new Failure( 'logout_replay' );
 				}
-				$this->store->state_put( $jti, 'logout_jti', array(), 600 );
+				$this->store->state_put( $jti, 'logout_jti', array(), self::LOGOUT_JTI_MARKER_SECONDS );
 				if ( ! $this->store->has_state( 'revoked:' . $sid_key, 'revoked_sid' ) ) {
-					$this->store->state_put( 'revoked:' . $sid_key, 'revoked_sid', array(), 3900 );
+					$this->store->state_put( 'revoked:' . $sid_key, 'revoked_sid', array(), self::REVOKED_SID_MARKER_SECONDS );
 				}
 				foreach ( $this->store->sessions( $sid_key ) as $row ) {
 					if ( isset( $claims['sub'] ) && ! hash_equals( $row['subject_key'], hash( 'sha256', $c['issuer'] . "\0" . $claims['sub'] ) ) ) {
