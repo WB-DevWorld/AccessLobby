@@ -93,6 +93,42 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives** — Comparing every installed pin with the newest publisher would reject normal release lag. Trusting any earlier version would admit drift. A missing tag or shadowing branch could misidentify an installed release. Preserve the existing installation policy and fail closed when records are ambiguous.
 - **Consequence** — An operator needs the protected state directory and a complete checkout. A passing receipt confirms durable configuration at observation time. Verify actual running containers, database health, recovery and authorization independently. Revisit on changes to the runner checkout, journal format, reference policy or supported Dokploy version. See [the runbook](../runbooks/staging-delivery-workflow.md) and [fixtures](../../infra/operations/test_promote_staging.py).
 
+## SES-001
+
+**12 December 2026 · Owner direction, proposal not yet accepted · Long sign-in sessions, per-app length and step-up · [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md)**
+
+- **Owner's words.** "Cant we also keep people signed in for weeks? and just enforce verification or authentication for sensitive actions. Also we could allow each app to state how long they want their users to start signed in to the specific app. The default can be for weeks, that is the same as AccessLobby's own site or they can start their apps choice in mintues, hours, days, weeks."
+- **Proposal.** Keep ADR 022's accepted architecture (option B). Default sign-in 14 days idle, 30 days maximum, 90-day hard ceiling; ADR 022's 2 h/12 h becomes the short profile. Each app may set a shorter length (minutes to weeks, null follows AccessLobby), counted from `auth_time` and enforced with `max_age`, receipt v0.2 `authTime` and `appSessionMaxSeconds`, and 401 `reauthentication_required`. Step-up for password, email and second-factor changes through Keycloak application-initiated actions (native 300 s maximum authentication age); AccessLobby guard with 403 `recent_authentication_required` for account closure, organisation owner changes and app settings; operators keep `acr` 2. Device list with sign out one device, other devices and everywhere. Revocation markers must live as long as the longest record.
+- **What Keycloak cannot do natively.** A different SSO length per client; a client default `max_age`; exposing "remember me" in tokens; back-channel logout on idle or maximum expiry.
+- **Supersedes, if accepted.** The numbers of ADR 022 decision 2 as the default; ADR 022 decisions 3–5 are folded into ADR 025 decisions 1, 2 and 7. Access tokens stay short (PR #150, approved, still open).
+- **Open.** Eleven decisions in ADR 025 section 12, with defaults. Effort about 23.5–39.5 engineer-days on top of ADR 022's 26–44 (about 50–84 in total). Nothing is built or deployed.
+
+## APP-001
+
+**12 December 2026 · Owner direction, proposal not yet accepted · Ecosystem and external apps · [ADR 026](../adr/026-ecosystem-and-external-apps.md)**
+
+- **Owner's words.** "letting people remove app access (5) for apps not in our ecosystem of peer apps. Peer apps in our ecosystem can not be removed by users only admins or operator of ACcessLobby can remove them or can configure the settings for users to be able to remove access of peer apps" and "Include conssent screen for apps not in our ecosystem of peer apps. also the admin should also be able to change the designation of the app from being an ecosystem peer app or not one."
+- **Proposal.** Reuse `applications.trust_class` as the designation (`first_party` shown as ecosystem, `external` as external). Designation changes: independent reviewer decides, operator queues a private job that changes the Keycloak client and reads it back, with `acr` 2 and audit. Keycloak `consentRequired` and AccessLobby-written consent text for external apps only. A new "Apps with access" list covering grants, used and consented apps. External apps removable by the person (receipts end at once; a private job revokes the Keycloak consent, which also revokes offline tokens and back-channel-logs-out the client); ecosystem apps removable only when an operator sets `person_removal_allowed`. Removal keeps the app owner's grant and returns 403 `application_access_removed` until the person re-adds.
+- **Boundary kept.** External publishers stay closed until the five decisions in the [external app contract decision](../external-app-contract-decision.md) are made. Keycloak cannot notify AccessLobby of consent or revocation without an extension.
+- **Open.** Ten decisions in ADR 026 section 10. Effort about 17.5–29.5 engineer-days, excluding the external privacy profile.
+
+## ACC-001
+
+**12 December 2026 · Owner direction, proposal not yet accepted · More than one account in a browser · [ADR 027](../adr/027-more-than-one-account-in-a-browser.md)**
+
+- **Owner's words.** "Let's setup this up and also other connected app should be aware how it works so that they can account for it if needed."
+- **Finding.** Keycloak 26.8.2 allows one signed-in account per browser and realm, ignores `prompt=select_account` (upstream requests #42064 and #55503 open) and refuses a different user under `prompt=login` while the first session lives. The portal's current switch link therefore probably fails; this is from source reading, not a browser test.
+- **Proposal.** Option B: AccessLobby remembers up to five accounts per device (name and sign-in hint only), and switching signs the current account out in that browser (RP logout with `id_token_hint`) and in again with `login_hint`. One active account per browser. A peer contract and a section in the [peer guide](../peers/README.md#13-when-a-different-person-signs-in): compare `sub` and `person.id` on every callback, end the old session, never merge.
+- **Rejected for now.** A custom Keycloak extension for simultaneous accounts conflicts with the official-image decision I-001 (PR #151). Keeping several accounts in the portal gains nothing the engine allows.
+- **Open.** Six decisions in ADR 027 section 8. Effort about 5.5–8 engineer-days.
+
+## RDM-001
+
+**12 December 2026 · Owner direction · Mobile and desktop apps, sign-in button and libraries · [ADR 026 section 8](../adr/026-ecosystem-and-external-apps.md#8-roadmap-mobile-and-desktop-apps-sign-in-button-and-libraries-planned-not-a-priority)**
+
+- **Owner's words.** "lets plan for this and start working towards it but its not a priority now."
+- **Plan.** Native public clients with PKCE through the system browser (RFC 8252), claimed HTTPS redirects preferred; a static "Sign in with AccessLobby" button kit; Node and PHP server libraries extracted from the reference consumer and WordPress connector; mobile libraries only when a peer needs one. Not scheduled; each step is a separate small PR when capacity allows.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
