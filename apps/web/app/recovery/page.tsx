@@ -16,7 +16,8 @@ export default function RecoveryPage() {
       </SurfaceCard>
       <SurfaceCard title="Waiting for verification?">
         <p>Check your inbox and junk folder. Use the resend option on the verification page if needed.</p>
-        <p>If that page expired, start sign-in again with the same account. You do not need to create another account.</p>
+        <p>If that page expired or no email came, start again with the same account. You do not need to create another account.</p>
+        <a className="text-link" href="/auth/login?intent=verify-email">Verify your email →</a>
       </SurfaceCard>
       <SurfaceCard title="Cannot use your email?">
         <p>Contact the administrator who invited you through your existing support channel. Do not send passwords or sign-in links.</p>

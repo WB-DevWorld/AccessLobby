@@ -13,7 +13,7 @@ const config: NextConfig = {
       { source: '/auth/:path*', headers: [authReferrerPolicy] },
       { source: '/offline.html', headers: [{ key: 'Content-Security-Policy', value: offlinePageContentSecurityPolicy }] },
       ...['/auth/:path*', '/account', '/identity', '/contexts/:path*', '/organizations/:path*',
-        '/apps/:path*', '/admin/:path*', '/security/:path*', '/invitations/:path*', '/recovery', '/sign-out'].map(source => ({ source, headers: [noStore] })),
+        '/apps/:path*', '/admin/:path*', '/security/:path*', '/invitations/:path*', '/recovery', '/verify-email', '/sign-out'].map(source => ({ source, headers: [noStore] })),
     ];
   },
 };

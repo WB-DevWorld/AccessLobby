@@ -5,6 +5,7 @@ import { CopyIdentifier } from '@/components/copy-identifier';
 import { AccountAccessState, ArrowLink, AvailabilityPanel, StatusBadge, SurfaceCard } from '@/components/ui';
 import { SectionSkeleton } from '@/components/skeleton';
 import { RetryButton } from '@/components/retry-button';
+import { EmailVerificationNotice } from '@/components/email-verification-notice';
 import { AvailableApps } from '@/components/available-apps';
 import { getCurrentIdentity } from '@/lib/current-identity';
 import { formatIdentityStatus } from '@/lib/current-identity-model';
@@ -31,6 +32,7 @@ export default async function Account() {
   const identity = await getCurrentIdentity();
   if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo="/account" />;
   return <AppShell active="overview" title="Your account" description="Your identity, organizations and apps." personStatus={identity.person.status}>
+    <Suspense fallback={null}><EmailVerificationNotice /></Suspense>
     <section className="identity-hero compact-identity">
       <div className="identity-avatar" aria-hidden="true">AL</div>
       <div className="identity-hero-copy"><p className="eyebrow">Your personal identity</p><h2>You&apos;re signed in</h2><StatusBadge>{formatIdentityStatus(identity.person.status)}</StatusBadge></div>

@@ -159,6 +159,17 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Owner's words.** "lets plan for this and start working towards it but its not a priority now."
 - **Plan.** Native public clients with PKCE through the system browser (RFC 8252), claimed HTTPS redirects preferred; a static "Sign in with AccessLobby" button kit; Node and PHP server libraries extracted from the reference consumer and WordPress connector; mobile libraries only when a peer needs one. Not scheduled; each step is a separate small PR when capacity allows.
 
+## EML-001
+
+**12 December 2026 · Proposed, implementation on a pull request · Verified email for open sign-up · [ADR 028](../adr/028-verified-email-for-open-sign-up.md)**
+
+- **Owner's words.** "solve this problem once and for all (whether it is through UI, backend, database, integrations, etc ... whatever needed) so that it does not happen again."
+- **Problem.** A new staging account was refused by Matlao because its email was unverified. Staging had registration on and verification off, so no email was ever sent. App access was not the cause.
+- **Choice.** Registration cannot be switched on without verification, nor verification without mail settings. People verify themselves through Keycloak's own action from the account page or the public `/verify-email` page. Peers name the reason and link there. Links and the portal's pending flow last 30 minutes.
+- **Rejected.** Marking accounts verified by hand, an operator button, and peers dropping the check. Reasons are in the ADR.
+- **Risk.** Switching verification on makes every unverified account verify at its next sign-in. Unreadable test mailboxes will be locked out.
+- **Revisit.** If a peer needs a different proof, or the engine's action changes.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

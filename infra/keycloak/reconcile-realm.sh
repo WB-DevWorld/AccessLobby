@@ -16,6 +16,14 @@ display_name="${IAM_DISPLAY_NAME:-AccessLobby}"
 # stop-gap until the ADR 022 session design lands. Keep this default equal to
 # realm.template.json and request-fixture-recovery-email.mjs.
 access_token_lifespan="${IAM_ACCESS_TOKEN_LIFESPAN:-900}"
+# Open sign-up without email proof creates accounts that peer apps refuse
+# (ADR 028). Only disposable local or CI realms may opt out; no deployment
+# Compose file passes this variable.
+allow_unverified="${IAM_ALLOW_UNVERIFIED_REGISTRATION:-false}"
+# How long a verification link works. The engine default is 5 minutes, which is
+# shorter than many mail deliveries. Equal to the engine's login timeout and to
+# flowSeconds in apps/web/lib/oidc.ts.
+verify_link_lifespan=1800
 
 validate_boolean() {
   case "$2" in
@@ -42,6 +50,11 @@ validate_lifespan() {
 validate_boolean PUBLIC_REGISTRATION_ENABLED "$registration"
 validate_boolean IAM_VERIFY_EMAIL "$verify_email"
 validate_boolean IAM_RESET_PASSWORD_ENABLED "$reset_password"
+validate_boolean IAM_ALLOW_UNVERIFIED_REGISTRATION "$allow_unverified"
+if [[ "$registration" == true && "$verify_email" != true && "$allow_unverified" != true ]]; then
+  echo 'PUBLIC_REGISTRATION_ENABLED=true requires IAM_VERIFY_EMAIL=true: apps refuse accounts whose email is not verified' >&2
+  exit 2
+fi
 validate_nonempty IAM_LOGIN_THEME "$login_theme"
 validate_nonempty IAM_DISPLAY_NAME "$display_name"
 validate_lifespan IAM_ACCESS_TOKEN_LIFESPAN "$access_token_lifespan"
@@ -72,6 +85,28 @@ require_own_authentication() {
   fi
 }
 
+# Verification and password reset only work when the engine can send mail. Check
+# that a mail host and sender exist before switching either on. The realm
+# document is never printed: it names the mail account.
+require_mail_settings() {
+  local document
+  if ! document=$(kcadm_run get "realms/$realm" 2>/dev/null) ||
+     ! grep -Eq '"host"[[:space:]]*:[[:space:]]*"[^"]+"' <<<"$document" ||
+     ! grep -Eq '"from"[[:space:]]*:[[:space:]]*"[^"]+"' <<<"$document"; then
+    echo 'IAM_VERIFY_EMAIL=true requires working email settings (host and sender) in the realm first' >&2
+    exit 1
+  fi
+}
+
+require_verify_link_lifespan() {
+  local document
+  if ! document=$(kcadm_run get "realms/$realm" 2>/dev/null) ||
+     ! grep -Eq "\"actionTokenGeneratedByUserLifespan\.verify-email\"[[:space:]]*:[[:space:]]*\"${verify_link_lifespan}\"" <<<"$document"; then
+    echo "Realm reconciliation mismatch for the verification link lifespan; expected ${verify_link_lifespan}" >&2
+    exit 1
+  fi
+}
+
 ready=false
 for _ in $(seq 1 60); do
   if kcadm_run config credentials \
@@ -92,6 +127,7 @@ if [[ "$ready" != true ]]; then
 fi
 
 require_own_authentication
+if [[ "$verify_email" == true ]]; then require_mail_settings; fi
 
 kcadm_run update "realms/$realm" \
   -s "displayName=$display_name" \
@@ -103,6 +139,7 @@ kcadm_run update "realms/$realm" \
   -s loginWithEmailAllowed=true \
   -s duplicateEmailsAllowed=false \
   -s bruteForceProtected=true \
+  -s "attributes.\"actionTokenGeneratedByUserLifespan.verify-email\"=$verify_link_lifespan" \
   -s "accessTokenLifespan=$access_token_lifespan" >/dev/null
 
 settings=$(kcadm_run get "realms/$realm" \
@@ -146,6 +183,7 @@ expect_boolean loginWithEmailAllowed true
 expect_boolean duplicateEmailsAllowed false
 expect_boolean bruteForceProtected true
 expect_integer accessTokenLifespan "$access_token_lifespan"
+require_verify_link_lifespan
 require_own_authentication
 
 echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan"

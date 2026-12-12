@@ -34,6 +34,10 @@ if command == "update":
             written[key] = json.loads(value)
         except ValueError:
             written[key] = value
+    # kcadm treats a quoted segment as one key; realm attributes are strings.
+    prefix = 'attributes."'
+    for key in [name for name in written if name.startswith(prefix)]:
+        written.setdefault("attributes", {})[key[len(prefix):-1]] = str(written.pop(key))
     (fixture / "updated").write_text(json.dumps(written))
     sys.exit(0)
 if command != "get":
@@ -54,7 +58,8 @@ else:
         "displayNameHtml": "AccessLobby", "loginTheme": "accesslobby",
         "registrationAllowed": False, "verifyEmail": False,
         "resetPasswordAllowed": False, "loginWithEmailAllowed": True,
-        "duplicateEmailsAllowed": False, "bruteForceProtected": True, "accessTokenLifespan": 300}
+        "duplicateEmailsAllowed": False, "bruteForceProtected": True, "accessTokenLifespan": 300,
+        "smtpServer": state.get("smtpServer", {})}
     if after:
         realm.update(json.loads((fixture / "updated").read_text()))
         realm.update(state.get("readbackOverride", {}))
