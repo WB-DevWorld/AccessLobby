@@ -6,9 +6,9 @@
 | | |
 | --- | --- |
 | Service | AccessLobby (shared sign-in and identity service) |
-| Provider ("we", "us") | **[OWNER TO CONFIRM: legal entity name]** |
-| Registered address | **[OWNER TO CONFIRM: registered address]** |
-| Contact | **[OWNER TO CONFIRM: contact email]** |
+| Provider ("we", "us") | DesignJenius |
+| Registered address | Festac Town, Lagos, Nigeria |
+| Contact | support@accesslobby.com (company: support@designjenius.com) |
 | Governing law and courts | **[OWNER TO CONFIRM: governing law and jurisdiction; markets include Ghana and Nigeria]** |
 | Effective date | **[OWNER TO CONFIRM: effective date]** |
 | Version | Draft 0.1 |
@@ -27,7 +27,7 @@ AccessLobby is under active development. Some features described in our document
 
 ## 3. Your account
 
-- You must be at least **[OWNER TO CONFIRM: minimum age]** to create an account.
+- You must be at least **18** to create an account.
 - Give accurate information and keep your email address current, because we use it for account emails such as verification and password reset.
 - Keep your password and any two-step sign-in methods secret. You are responsible for activity under your account unless it results from our failure.
 - One account is signed in per browser at a time. Sign out on shared devices.
@@ -79,7 +79,7 @@ AccessLobby accounts are currently free. **[OWNER TO CONFIRM: any fees for organ
 
 ## 10. Intellectual property
 
-The AccessLobby name, logo and website content belong to **[OWNER TO CONFIRM: legal entity name]** or its licensors. Open-source code is licensed under its own licences. You keep ownership of what you provide; you allow us to use it only to run AccessLobby.
+The AccessLobby name, logo and website content belong to DesignJenius or its licensors. Open-source code is licensed under its own licences. You keep ownership of what you provide; you allow us to use it only to run AccessLobby.
 
 ## 11. Disclaimers and liability
 
@@ -91,4 +91,4 @@ These terms are governed by **[OWNER TO CONFIRM: governing law]**. Disputes will
 
 ## 13. Contact
 
-**[OWNER TO CONFIRM: legal entity name]**, **[OWNER TO CONFIRM: registered address]**, **[OWNER TO CONFIRM: contact email]**.
+DesignJenius, Festac Town, Lagos, Nigeria, support@accesslobby.com (company: support@designjenius.com).

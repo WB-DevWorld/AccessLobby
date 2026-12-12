@@ -6,6 +6,14 @@
 - **Change.** `infra/keycloak/themes/accesslobby/email/{html,text}/executeActions.ftl`, `email-update-confirmation.ftl` and `email-test.ftl` reuse `accesslobby-app.ftl`; new subjects and text in `email/messages/messages_en.properties`.
 - **Checks.** Every email template, old and new, rendered in FreeMarker 2.3.34 with a stub model for a known app and an unknown app, in HTML and text. `python3 -m unittest infra.scripts.test_keycloak_theme` passed locally, including the new branding test. Keycloak itself did not render these locally (no container runtime here); hosted CI builds the image.
 - **Next action.** After release, send the console's test email on new staging and confirm the AccessLobby layout.
+# Release evidence cleanup no longer fails a verified release
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Source only**
+
+- **Problem.** `Publish immutable images` runs 49011913361 (`18b10e1`) and the run for `0e28fb6` failed in `durable-release-evidence`, after the evidence had been pushed and read back. Python's `TemporaryDirectory` cleanup hit `OSError: Directory not empty: objects/pack`. Git's background maintenance, started by the fetch, was still writing a pack.
+- **Change.** `infra/operations/release_evidence.py`: Git runs with `maintenance.auto=false`, `gc.auto=0` and `fetch.writeCommitGraph=false`, and the scratch directory ignores cleanup errors. The push, readback and refusal rules are unchanged.
+- **Checks.** `infra/operations` unittest discovery passed locally, including `test_release_evidence.py` (5 tests). Hosted CI is in the pull request.
+- **Next action.** After merge, confirm that the next `Publish immutable images` run succeeds end to end.
 
 # Updates keep working after an owner or admin is granted
 
@@ -27,6 +35,15 @@
 - **Staging evidence, source `1c877b0`.** With the same name set by a local wrapper: 11/11 and 11/11 at 21:20 UTC; after sign-up, verification and reset were turned on, 14/14 with `--check-auth-pages` and 11/11 at 21:56 UTC.
 - **Owner's test.** The owner reported at 22:00 UTC that sign-up, sign-in and password reset all worked on new staging.
 - **Next action.** Merge with the change above.
+
+# Legal pages: owner details filled
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Docs only**
+
+- **Owner's answers (12 December).** Entity DesignJenius, Festac Town, Lagos, Nigeria; contact support@accesslobby.com, company contact support@designjenius.com; minimum age 18.
+- **Paths.** `docs/legal/privacy-notice.md`, `docs/legal/terms-of-service.md`, `docs/legal/README.md`.
+- **Still open.** Data-protection contact, governing law and courts, effective date, service providers, retention limits, transfer safeguards, legal basis and liability wording, fees, and lawyer review. Both documents stay marked DRAFT.
+- **Next action.** The owner answers the remaining placeholders and arranges legal review.
 
 # Matlao sign-up accepted on staging
 
