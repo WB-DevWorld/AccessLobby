@@ -13,6 +13,8 @@ On 11 December 2026 the owner approved this design: "yes, as described above. an
 5. Household and family types come later, once safeguarding rules exist.
 6. Matlao uses option A now. It records a self-described value in Matlao, and copies it to AccessLobby later only with the organisation owner's confirmation.
 
+**Later owner decision, 12 December 2026 (09:08 Accra time):** "Individual and organisation verifications are handled by ZeroTrust Verify. Even other peer app send the task or the individuals and organisations to ZeroTrust Verify for verification and background checks." This resolves decision 8: ZeroTrust Verify is the ratified verifier. AccessLobby does not verify organisations or people and runs no KYC, KYB or background checks. The verifier-only write path that sets `pending`, `verified` or `rejected` is proposed in [ADR 024 section 6](024-moderation-boundary.md#6-verification-through-zerotrust-verify) and is not built. Its open decisions are ADR 024 decisions 19–24.
+
 ## Implementation (PR #158, 12 December 2026)
 
 [PR #158](https://github.com/WB-DevWorld/AccessLobby/pull/158) implements the accepted points with the open-decision defaults: optional at creation (4), owner only (5), negotiated v0.2 with v0.1 unchanged (6), no peer write path (7), only `self_described` until a verifier exists (8), reset on change (9), and free-text category (12). Country (10) and the verification path (8) are **not built**. Where this section and the sketches in sections 4 and 5 differ, this section is authoritative.
@@ -123,7 +125,7 @@ AccessLobby stores **no** documents, registration numbers or certificates, only 
 
 - **Who can change it:** only an active `owner`, through a first-party `accesslobby-web` route. The route uses the existing row lock and live membership check. Administrators and members can read the kind but cannot change it.
 - **A change resets trust.** Setting a different kind or country returns the kind to `self_described` and clears the verified fields. A verification never carries over to a new claim. Any future rename route must do the same.
-- **Only a verifier moves state.** `pending`, `verified` and `rejected` are set only through a protected server-to-server path that a registered verification provider uses. Neither a browser nor a peer can set them. This path is **not built** until the owner ratifies the verification owner (decision 8). Until then, every kind is `self_described`.
+- **Only a verifier moves state.** `pending`, `verified` and `rejected` are set only through a protected server-to-server path that a registered verification provider uses. Neither a browser nor a peer can set them. This path is **not built**. The owner ratified ZeroTrust Verify as the verifier on 12 December 2026 (decision 8), and the proposed write contract is in ADR 024 section 6. Until it is built, every kind is `self_described`.
 - **Audit:** record each change in `organization_events`. The proposed actions were `organization.kind_declared`, `organization.kind_changed` (superseded by `organization.type_declared`, `organization.type_cleared` and `organization.category_changed`; see **Implementation**), `organization.kind_verification_requested`, `organization.kind_verified`, `organization.kind_verification_rejected` and `organization.kind_verification_withdrawn`. A provider event has no person actor. It therefore needs a nullable actor plus an `actor_provider` column, or a separate provider event table.
 - **No effect on AccessLobby authority.** Membership powers, application admission and operator roles do not depend on the kind. As P3 envisaged, a peer may use the kind together with its verification state as one input to its own policy. The policy and its decision stay in the peer.
 
@@ -181,13 +183,13 @@ Estimates are in focused engineering days. They exclude review wait, CI time and
 | Tests (see below) | 1.5–2.5 |
 | Documentation and memory | 0.5 |
 | **Total without verification** | **6.5–11.5** |
-| Verification provider path | Not estimable until decision 8 and a provider contract exist |
+| Verification provider path | 3–5, estimated in ADR 024 phase 2 now that decision 8 names ZeroTrust Verify |
 
 Tests cover non-owner refusal (403), reset on change, check constraints, v0.1 unchanged, v0.2 shape, `/v1/me` and tokens unchanged, audit rows, and that neither a browser nor a peer can set a verification state.
 
 Rollback: deploy the previous binary and leave the additive columns in place. Do not drop them after real data exists (as in ADR 006).
 
-Decisions 1, 2 and 11 are **accepted**. The others remain **open**.
+Decisions 1, 2 and 11 are **accepted**, and decision 8 was decided on 12 December 2026. The others remain **open**.
 
 | # | Decision | Recommendation | Alternative | Default if undecided |
 | --- | --- | --- | --- | --- |
@@ -198,7 +200,7 @@ Decisions 1, 2 and 11 are **accepted**. The others remain **open**.
 | 5 | Who may set or change it | Owner only | Owner and administrator | Owner only |
 | 6 | Delivery to peers | Negotiated `memberships.v0.2`; v0.1 unchanged | Optional field inside v0.1 (the contract allows additive fields) | v0.2 |
 | 7 | Peer write path | None; peer links to an AccessLobby confirmation page | Peer write API using the owner's token plus explicit consent | None |
-| 8 | Verification owner | Ratify a separate verification peer (ZeroTrust Verify is the recommended candidate, roadmap B37) | Operator manual review recording an evidence reference | Only `self_described` until ratified |
+| 8 | Verification owner | **Decided 12 December 2026:** ZeroTrust Verify (see the later owner decision above; write path proposed in ADR 024) | — | — |
 | 9 | Change after verification | Reset to `self_described`, audited | Lock the kind until re-verification | Reset |
 | 10 | Country | Optional self-described `country` with the kind | Leave country to the verifier | Optional field |
 | 11 | Matlao interim | **Accepted:** option A, using the version 1 values and the self-described label; copy only with owner confirmation | — | — |

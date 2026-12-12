@@ -6,17 +6,21 @@ The authoritative contract is still [integration contract v0.1](../integration-c
 
 ## What is on main and what is not
 
-This kit describes main at `a610a43` (11 December 2026). Several related changes are still open. Each one is labelled where it matters.
+This kit describes main at `a610a43` (11 December 2026), with the status rows below rechecked against main `4576008` on 12 December 2026. Several related changes are still open. Each one is labelled where it matters.
 
 | Item | State |
 | --- | --- |
 | Sign-in, `/v1/me`, application entry, memberships, session receipts, shared sign-out marker | **On main.** Provisional (MVP) contract, see the status of each section below. |
-| Reference consumer refusal pages (`sign-in-failures.mjs`) | **Pending.** PR #148, branch `fix/consumer-entry-refusal-20261211`, not merged. |
+| Reference consumer refusal pages (`sign-in-failures.mjs`) | **On main** (PR #148, merged). |
 | Access tokens last 15 minutes instead of 5 | **Pending.** PR #150, not merged. The owner has approved it. |
-| Sessions that follow the AccessLobby sign-in (2 hours idle, 12 hours maximum) | **Proposed.** Draft ADR 022 on PR #145, not merged. The owner has approved the approach and the times. Nothing is built yet. |
+| Sessions that follow the AccessLobby sign-in (2 hours idle, 12 hours maximum) | **Accepted in part.** [ADR 022](../adr/022-session-following-receipts.md) is on main (PR #145). The owner approved the approach and the times. Its prerequisites (longer revocation markers, `auth_time` cutoff) are on main (PR #154). The sessions themselves are not built yet. |
+| Weeks-long sign-in, per-app session length, step-up for sensitive actions | **Proposed.** [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md), 12 December 2026. Amends ADR 022's times. Nothing is built. |
+| Ecosystem and external apps: consent screen and "remove access" | **Proposed.** [ADR 026](../adr/026-ecosystem-and-external-apps.md). External publishers stay closed. Nothing is built. |
+| More than one account in a browser | **Proposed.** [ADR 027](../adr/027-more-than-one-account-in-a-browser.md). The rules in [section 13](#13-when-a-different-person-signs-in) apply today. |
 | Request-budget accounting by verified person | **Pending.** PR #147. The status codes and `error` values do not change. |
 | [Versioning policy](#versioning-policy-proposed) | **Proposed** in this kit. Not yet agreed by the owner. |
 | External (third-party) publishers | **Not open.** See [Register your app](#1-register-your-app). |
+| [Moderation](moderation.md): hide a suspended person's content, build your own moderation, refer, send verification to ZeroTrust Verify | **Owner decisions of 12 December 2026 apply to every app.** The referral, standing and verification-result contracts are **proposed** in [ADR 024](../adr/024-moderation-boundary.md) and not built. |
 
 ## What AccessLobby gives you and what stays with you
 
@@ -204,7 +208,7 @@ Delivery to an offline peer is not guaranteed. Receipts and short sessions cover
 
 ## 9. Show refusals to people
 
-> **Pending merge.** The classifier is `examples/reference-consumer/sign-in-failures.mjs` on PR #148 (branch `fix/consumer-entry-refusal-20261211`). It is not on main yet. The table below follows it.
+> The classifier is `examples/reference-consumer/sign-in-failures.mjs` (PR #148, on main). The table below follows it.
 
 | API reply | Show | HTTP status your app returns |
 | --- | --- | --- |
@@ -228,7 +232,7 @@ The realm issues 5-minute access tokens, so a receipt-backed session lasts about
 
 **Stop-gap.** This is pending in PR #150 and approved by the owner. It raises access tokens to 15 minutes for every client, so sessions will last about 15 minutes. You do not need to change code.
 
-**Coming.** This is proposed in draft ADR 022, PR #145, which is not merged. With option B, receipts follow the AccessLobby sign-in instead of the token: 2 hours idle and 12 hours maximum. A new receipt version `accesslobby.peer-session.v0.2` would be requested with `x-accesslobby-session-receipt: 2`. Version 1 stays unchanged. Peers that only need identity would need no new secret. Peers that call AccessLobby APIs later would refresh tokens on their server only. Status checks would continue as now.
+**Coming.** This is accepted in part in [ADR 022](../adr/022-session-following-receipts.md) (on main, not built). With option B, receipts follow the AccessLobby sign-in instead of the token: 2 hours idle and 12 hours maximum. A new receipt version `accesslobby.peer-session.v0.2` would be requested with `x-accesslobby-session-receipt: 2`. Version 1 stays unchanged. Peers that only need identity would need no new secret. Peers that call AccessLobby APIs later would refresh tokens on their server only. Status checks would continue as now. [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md) (proposed) would raise the default to weeks, let each app choose a shorter length enforced with `max_age` and `auth_time`, and add `authTime` and `appSessionMaxSeconds` to v0.2.
 
 **What to do now:**
 
@@ -240,7 +244,7 @@ The realm issues 5-minute access tokens, so a receipt-backed session lasts about
 
 ## 11. Optional: organization memberships
 
-`GET /v1/my-organizations` (same bearer) returns `accesslobby.memberships.v0.1` with the person's active memberships: `id`, a self-asserted `name` and a `role` of `owner`, `administrator` or `member`. Use it only to display a context or let the person choose one inside your app. It grants no entry or permission. Recheck the membership before a context-sensitive action, and fail closed if the check is unavailable. Other organization routes (`/v1/contexts`, `/v1/organizations/…`) are for the AccessLobby portal only and return 403 `first_party_only` to peers.
+`GET /v1/my-organizations` (same bearer) returns `accesslobby.memberships.v0.1` with the person's active memberships: `id`, a self-asserted `name` and a `role` of `owner`, `administrator` or `member`. Use it only to display a context or let the person choose one inside your app. It grants no entry or permission. Recheck the membership before a context-sensitive action, and fail closed if the check is unavailable. Other organization routes (`/v1/contexts`, `/v1/organizations/…`) are for the AccessLobby portal only and return 403 `first_party_only` to peers. If a person is suspended, or an organisation is suspended (`organizationStatus` in v0.2, pending in PR #158), follow the [moderation guide](moderation.md#2-react-to-accesslobby-signals).
 
 **Organisation type (opt-in v0.2, [ADR 023](../adr/023-organisation-types.md)).** Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to receive `accesslobby.memberships.v0.2`. Each organization then also carries:
 
@@ -268,8 +272,21 @@ Before you ask for real users, pass these cases against a registered test client
 - [ ] "This app only" sign-out leaves other apps signed in. "All apps" ends the session in a second participating app (by backchannel and/or receipt check), and re-entry works.
 - [ ] Invalid, replayed or unrelated logout tokens clear nothing.
 - [ ] Each refusal shows the right page (section 9), and an outage never shows as "no access".
+- [ ] When a different person signs in on the same browser, the old local session ends and nothing carries over (section 13).
 
 A reference consumer proves interoperability. It does not prove that a named production peer has adopted AccessLobby.
+
+## 13. When a different person signs in
+
+Only **one AccessLobby account is signed in per browser** at a time. The sign-in engine (Keycloak) cannot hold two, and it ignores `prompt=select_account`. A person who wants another account switches: AccessLobby signs the current account out of AccessLobby and connected apps in that browser, then signs the other account in. A proposed account chooser that remembers accounts on the device is described in [ADR 027](../adr/027-more-than-one-account-in-a-browser.md). These rules apply today, because the same browser can always be handed to someone else.
+
+1. **Compare on every callback.** If you already have a local session and the callback resolves a different `sub` or `person.id`, end the old local session completely before you create the new one. This includes silent sign-ins.
+2. **Never merge.** Do not move carts, drafts, uploads, roles or links between the two people. To offer "keep this cart", ask the new person explicitly.
+3. **Expect the old person's ending.** A switch ends the old browser session: back-channel logout for the old `sid` (if you registered one) and `active: false` on the old receipt. Treat both as sign-out.
+4. **`login_hint` is only a suggestion.** You may send it, for example to pre-fill the expected email during re-authentication. It never proves who signed in. Always check the returned `sub`.
+5. **Do not rely on `prompt=select_account`.** It is ignored today. To let the person choose another account, link to AccessLobby's account chooser once it ships.
+6. **Re-authentication must return the same person.** If a `max_age` or `acr_values` request returns a different `sub`, cancel the pending action and end the local session.
+7. **Other tabs.** A tab still showing the old person must fail its next request cleanly and reload as the new person.
 
 ## Versioning policy (proposed)
 
@@ -290,6 +307,7 @@ A reference consumer proves interoperability. It does not prove that a named pro
 ## Reference
 
 - [Error catalogue](errors.md), [OpenAPI 3.1 description](openapi.json)
+- [Moderation guide](moderation.md): what every app must build and do about moderation and verification
 - [Integration contract v0.1](../integration-contract-v0.1.md), [consumer onboarding](../consumer-onboarding.md)
 - Worked example: [reference consumer](../../examples/reference-consumer/README.md); WordPress: [connector](../../integrations/wordpress/README.md)
 - Decisions: [ADR 005](../adr/005-peer-join-link-and-logout-choice.md) sign-out and linking, [ADR 008](../adr/008-realm-boundaries-and-automation.md) realms and onboarding, [ADR 010](../adr/010-wordpress-registration-and-session-receipts.md) receipts, [ADR 019](../adr/019-operator-round5-and-receipt-clients.md) receipt clients, [ADR 021](../adr/021-own-authentication-policy.md) AccessLobby's own authentication (no social or external identity providers)

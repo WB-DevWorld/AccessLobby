@@ -4,7 +4,7 @@
     "title": "AccessLobby peer-facing API",
     "version": "0.1.0",
     "summary": "Endpoints a peer (relying-party) app calls. MVP-PROVISIONAL contract v0.1.",
-    "description": "Peer-facing subset of the AccessLobby identity API, derived from `apps/api/src/main.ts` at main `a610a43` (11 December 2026). First-party portal, owner and operator routes are deliberately excluded. Start with the quick start (docs/peers/README.md); every error code is explained in docs/peers/errors.md. The authoritative contract is docs/integration-contract-v0.1.md. Items marked PROPOSED or PENDING are not on main."
+    "description": "Peer-facing subset of the AccessLobby identity API, derived from `apps/api/src/main.ts` at main `a610a43` (11 December 2026). First-party portal, owner and operator routes are deliberately excluded. Start with the quick start (docs/peers/README.md); every error code is explained in docs/peers/errors.md. The authoritative contract is docs/integration-contract-v0.1.md. Items marked PROPOSED or PENDING are not on main. Moderation duties, signals and the PROPOSED referral, standing and verification-result contracts (not on main, so not listed here) are in docs/peers/moderation.md and ADR 024."
   },
   "externalDocs": {
     "description": "Peer quick start",
@@ -244,7 +244,7 @@
             }
           },
           "403": {
-            "description": "Person suspended. Codes: `identity_suspended`. See errors.md.",
+            "description": "Person suspended. Codes: `identity_suspended`. See errors.md. End local sessions and hide the person's public content while suspended (owner decision, docs/peers/moderation.md).",
             "x-error-codes": [
               "identity_suspended"
             ],
