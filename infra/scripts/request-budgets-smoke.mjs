@@ -186,7 +186,7 @@ try {
   phase = 'migration_apply';
   assert.equal(migrationFiles.length, 18);
   for (const file of migrationFiles) {
-    assert(/^(?:00[1-6]|0(?:09|1[0-9]))_[a-z_]+\.sql$/.test(file), 'Expected current retained migration manifest');
+    assert(/^(?:00[1-6]|0(?:09|1[0-9]|20))_[a-z_]+\.sql$/.test(file), 'Expected current retained migration manifest');
     await pool.query(readFileSync(join(apiRoot, 'apps/api/migrations', file), 'utf8'));
   }
   report.migrationsApplied = migrationFiles.length;

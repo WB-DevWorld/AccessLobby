@@ -170,7 +170,7 @@ export async function createNativeApiQualification({ source, repository, issuer,
       for (const name of migrationFiles) await client.query(await readFile(join(apiRoot, 'apps/api/migrations', name), 'utf8'));
       await client.query('COMMIT');
     } catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
-    assert.equal((await store.pool.query('SELECT count(*)::int AS count FROM schema_migrations')).rows[0].count, 17);
+    assert.equal((await store.pool.query('SELECT count(*)::int AS count FROM schema_migrations')).rows[0].count, 18);
     const port = await freePort(); apiOrigin = 'http://127.0.0.1:' + port;
     const env = { ...process.env, DATABASE_URL: store.databaseUrl, OIDC_ISSUER: issuer, OIDC_API_AUDIENCE: 'accesslobby-api',
       ALLOWED_CLIENT_IDS: 'accesslobby-web,mfa-peer-assurance', OPERATOR_MFA_REQUIRED: 'true', PORT: String(port), GIT_SHA: sourceSha };

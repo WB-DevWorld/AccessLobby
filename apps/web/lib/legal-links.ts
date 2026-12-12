@@ -19,7 +19,7 @@ export function safeLegalUrl(value: unknown): string | null {
   try {
     const url = new URL(value);
     const host = url.hostname.toLowerCase();
-    if (url.protocol !== 'https:' || url.href !== value || url.username || url.password || url.port ||
+    if (url.protocol !== 'https:' || url.href !== value || /^https:\/\/[^/?#]*@/.test(value) || url.port ||
         !host.includes('.') || host.endsWith('.') || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.startsWith('[') ||
         /(?:^|\.)(?:localhost|local|internal|lan|home|test|example|invalid)$/.test(host)) return null;
     return url.href;
