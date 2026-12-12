@@ -1,5 +1,7 @@
 # Hetzner/Dokploy staging preparation
 
+**12 December 2026:** the new staging names (`staging`, `stagingiam`, `stagingapi` under accesslobby.com) and production follow the [go-live runbook](go-live-accesslobby-com.md). This page describes the original realjanelove.com staging service.
+
 **Initial staging baseline, deployed and smoke tested.** This supplements [deployment.md](deployment.md). The owner deployed main `99c9148` through Dokploy v0.30.7, checked HTTPS issuer/API/web routes, and restored both database backups in isolated containers. For the current source, five image digests and acceptance sequence, use the [2026-09-28 branded-IAM cutover](../history/runbooks/auth-theme-staging-cutover-2026-09-28.md). See [live environment facts](../../LIVE-ENVIRONMENT-FACTS.md) for owner-provided evidence and remaining checks. The agent has no SSH or Dokploy session. Do not place the server IP, credentials or raw inspection output in this public repository.
 
 ## Host preparation checkpoint

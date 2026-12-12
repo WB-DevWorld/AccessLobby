@@ -77,6 +77,18 @@ class StagingQualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(OpsError, "qualification_evidence_changed"):
             self.verify()
 
+    def test_production_requires_a_production_approval(self):
+        self.seal()
+        with patch("staging_qualification.run_tool", return_value=(TREE + "\n").encode()):
+            with self.assertRaisesRegex(OpsError, "staging_qualification_mismatch"):
+                verify_qualification(self.policy, SOURCE, self.images, target="production")
+        self.approval.update(contract="accesslobby.production-qualification.v1", target="production")
+        self.seal()
+        with patch("staging_qualification.run_tool", return_value=(TREE + "\n").encode()):
+            verify_qualification(self.policy, SOURCE, self.images, target="production")
+        with self.assertRaisesRegex(OpsError, "staging_qualification_mismatch"):
+            self.verify()
+
 
 if __name__ == "__main__":
     unittest.main()

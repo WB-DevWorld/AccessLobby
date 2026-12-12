@@ -270,6 +270,81 @@ class StageTests(unittest.TestCase):
             stage.guard_git(NEW, TREE, OLD, OLD)
 
 
+
+class ProductionTargetTests(StageTests):
+    """The production target reuses every staging check with production origins."""
+
+    def setUp(self):
+        stage.configure("production", "accesslobby-production-app")
+        self.addCleanup(stage.configure, "staging")
+        super().setUp()
+
+    def test_production_origins_tag_prefix_and_project_are_selected(self):
+        self.assertEqual(stage.WEB, "https://app.accesslobby.com")
+        self.assertEqual(stage.API, "https://api.accesslobby.com")
+        self.assertEqual(stage.ISSUER, "https://accounts.accesslobby.com/realms/accesslobby-first-party")
+        self.assertEqual(stage.TAG_PREFIX, "accesslobby-production-")
+        self.assertEqual(self.promote(), "installed")
+        self.assertEqual(self.row["branch"], "accesslobby-production-" + NEW)
+        self.assertEqual(self.posts[1][1]["title"], "AccessLobby production " + NEW)
+
+    def test_staging_origins_or_missing_application_name_are_refused(self):
+        row = copy.deepcopy(self.row)
+        row["env"] = row["env"].replace("https://app.accesslobby.com", "https://staging.accesslobby.com")
+        with self.assertRaisesRegex(stage.OpsError, "staging_origins_required"):
+            stage.target_snapshot(row, "stg", "abc")
+        for name in (None, "", "Bad Name", "x"):
+            with self.assertRaisesRegex(stage.OpsError, "target_application_name_required"):
+                stage.configure("production", name)
+
+    def test_production_source_must_be_on_main_with_exact_tag(self):
+        def result(compare):
+            def answer(address, headers, **kwargs):
+                if "/compare/" in address:
+                    self.assertTrue(address.endswith("/compare/" + NEW + "...main"))
+                    return compare
+                if "heads/" in address:
+                    return None
+                return {"ref": "refs/tags/" + stage.TAG_PREFIX + NEW, "object": {"sha": NEW, "type": "commit"}}
+            return answer
+        with patch.dict("os.environ", GITHUB_TOKEN="test"):
+            for good in ({"status": "ahead", "behind_by": 0}, {"status": "identical", "behind_by": 0}):
+                with patch.object(stage, "http_json", side_effect=result(good)):
+                    stage.git_refs(NEW)
+            for bad in ({"status": "diverged", "behind_by": 1}, {"status": "behind", "behind_by": 2}, {}):
+                with patch.object(stage, "http_json", side_effect=result(bad)):
+                    with self.assertRaisesRegex(stage.OpsError, "source_not_on_main"):
+                        stage.git_refs(NEW)
+
+    def test_git_ref_must_match_main_tag_and_have_no_shadow_branch(self):
+        def result(address, headers, **kwargs):
+            if "/compare/" in address:
+                return {"status": "ahead", "behind_by": 0}
+            return {"ref": "refs/tags/" + stage.TAG_PREFIX + NEW, "object": {"sha": NEW, "type": "commit"}}
+        with patch.dict("os.environ", GITHUB_TOKEN="test"), patch.object(stage, "http_json", side_effect=result):
+            with self.assertRaisesRegex(stage.OpsError, "branch_shadows"):
+                stage.git_refs(NEW)
+
+    def test_production_receipt_refuses_staging_policy_and_never_contacts_control_plane(self):
+        root = self.journal.parent
+        policy = dict(self.policy, contract="accesslobby.staging-enrollment.v1", appName="accesslobby-production-app",
+                      origin="https://control.example.test", recoveryEvidenceSha256="a" * 64,
+                      compatibilityEvidenceSha256="b" * 64)
+        stage.atomic_json(root / "policy.json", policy)
+        receipt = root / "receipt.json"
+        env = dict(ACCESSLOBBY_PRODUCTION_POLICY=str(root / "policy.json"), DOKPLOY_PRODUCTION_COMPOSE_ID="abc",
+                   DOKPLOY_ORIGIN="https://control.example.test", PRODUCTION_APPROVED_TAG="x")
+        argv = ["promote_staging.py", "--target", "production", "--identity", str(root / "missing.json"),
+                "--source", NEW, "--tree", TREE, "--receipt", str(receipt)]
+        with patch.dict("os.environ", env, clear=True), patch("sys.argv", argv), \
+                patch.object(stage, "control") as control, patch("sys.stdout", new_callable=io.StringIO):
+            self.assertEqual(stage.main(), 1)
+        control.assert_not_called()
+        data = json.loads(receipt.read_text())
+        self.assertEqual((data["contract"], data["target"], data["reason"]),
+                         ("accesslobby.production-installation.v1", "production", "staging_enrollment_required"))
+
+
 class PrivateQualificationTests(StageTests):
     ORIGIN = "https://enrolled.example.test"
 
