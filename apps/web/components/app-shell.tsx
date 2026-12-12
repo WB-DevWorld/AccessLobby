@@ -10,7 +10,7 @@ const enabledNavigation = [
   { key: 'overview', label: 'Home', href: '/account', icon: 'home' },
   { key: 'apps', label: 'Apps', href: '/apps', icon: 'apps' },
   { key: 'identity', label: 'Identity', href: '/identity', icon: 'person' },
-  { key: 'security', label: 'App sessions', href: '/security', icon: 'security' },
+  { key: 'security', label: 'Security', href: '/security', icon: 'security' },
   { key: 'contexts', label: 'Personal & organizations', href: '/contexts', icon: 'organizations' },
   { key: 'recovery', label: 'Recovery & help', href: '/recovery', icon: 'recovery' },
 ] as const;

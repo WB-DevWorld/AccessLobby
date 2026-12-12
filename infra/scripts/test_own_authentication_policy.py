@@ -9,75 +9,30 @@ import unittest
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
-FAKE = r'''#!/usr/bin/env python3
-import json, os, pathlib, sys
-args = sys.argv[1:]
-fixture = pathlib.Path(os.environ["POLICY_FIXTURE"])
-state = json.loads((fixture / "state.json").read_text())
-command = args[0]
-path = args[1] if len(args) > 1 else ""
-config = args[args.index("--config") + 1] if "--config" in args else None
-sets = [args[i + 1] for i, value in enumerate(args[:-1]) if value == "-s"]
-with (fixture / "calls.jsonl").open("a") as stream:
-    stream.write(json.dumps({"command": command, "path": path, "config": config, "sets": sets,
-        "homePreserved": os.environ.get("HOME") == state["home"]}) + "\n")
-if command == "config":
-    if config:
-        pathlib.Path(config).write_text("private-fixture-state")
-    sys.exit(0)
-if command == "update":
-    # Like kcadm -s, store JSON literals typed and anything else as a string.
-    written = {}
-    for item in sets:
-        key, value = item.split("=", 1)
-        try:
-            written[key] = json.loads(value)
-        except ValueError:
-            written[key] = value
-    (fixture / "updated").write_text(json.dumps(written))
-    sys.exit(0)
-if command != "get":
-    sys.exit(3)
-after = (fixture / "updated").exists()
-if path == "identity-provider/instances":
-    # A one-row unfiltered read proves emptiness without enumerating providers.
-    if any(value not in args for value in ["first=0", "max=1"]):
-        sys.exit(3)
-    key = "providersAfter" if after else "providers"
-elif path == "components":
-    if "type=org.keycloak.storage.UserStorageProvider" not in args:
-        sys.exit(3)
-    key = "storageAfter" if after else "storage"
-else:
-    # An existing realm starts with the engine default token lifespan (300 s).
-    realm = {"realm": "accesslobby-first-party", "displayName": "AccessLobby",
-        "displayNameHtml": "AccessLobby", "loginTheme": "accesslobby",
-        "registrationAllowed": False, "verifyEmail": False,
-        "resetPasswordAllowed": False, "loginWithEmailAllowed": True,
-        "duplicateEmailsAllowed": False, "bruteForceProtected": True, "accessTokenLifespan": 300}
-    if after:
-        realm.update(json.loads((fixture / "updated").read_text()))
-        realm.update(state.get("readbackOverride", {}))
-    print(json.dumps(realm, indent=2))
-    sys.exit(0)
-response = state[key]
-if response == "ERROR":
-    print("private-provider-details", file=sys.stderr)
-    sys.exit(1)
-print(response)
-'''
+# Stateful stand-in for kcadm.sh shared with test_optional_sign_in_methods.py.
+FAKE = ROOT / "infra/scripts/fake_kcadm.py"
+DEFAULT_ACTIONS = [{"alias": alias, "enabled": True, "defaultAction": False} for alias in (
+    "CONFIGURE_TOTP", "UPDATE_PASSWORD", "webauthn-register", "webauthn-register-passwordless",
+    "CONFIGURE_RECOVERY_AUTHN_CODES", "delete_credential")]
+WRITES = {"update", "create", "delete"}
 
 
 def run_reconciliation(case, environment_changes=None, **changes):
     """Run the real script with only kcadm replaced. Returns (result, calls)."""
     with tempfile.TemporaryDirectory(prefix="own-auth-policy-") as directory:
         fixture = Path(directory)
+        # A realm imported from the template, still on the engine's 300-second
+        # token default: sign-in methods are converged, so the policy guard and
+        # the realm settings are the variables here (see test_optional_sign_in_methods).
         state = {"providers": "[]", "providersAfter": "[]", "storage": "[]",
-                 "storageAfter": "[]", "home": os.environ.get("HOME")}
+                 "storageAfter": "[]", "home": os.environ.get("HOME"),
+                 "realm": {"realm": "accesslobby-first-party", "accessTokenLifespan": 300},
+                 "requiredActions": DEFAULT_ACTIONS,
+                 "seedFromTemplate": str(ROOT / "infra/keycloak/realm.template.json")}
         state.update(changes)
         (fixture / "state.json").write_text(json.dumps(state))
         fake = fixture / "kcadm"
-        fake.write_text(FAKE)
+        fake.write_text(FAKE.read_text())
         fake.chmod(0o700)
         # Replace only the executable location; execute all production logic.
         original = (ROOT / "infra/keycloak/reconcile-realm.sh").read_text()
@@ -112,6 +67,7 @@ class OwnAuthenticationPolicyTests(unittest.TestCase):
         result, calls = self.run_reconciliation(providers=" [ \r\n\t ] \n", storage="\n[]\r\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([row["command"] for row in calls].count("update"), 1)
+        self.assertEqual([row["command"] for row in calls if row["command"] in WRITES], ["update"])
         self.assertEqual([row["path"] for row in calls].count("identity-provider/instances"), 2)
         self.assertEqual([row["path"] for row in calls].count("components"), 2)
 
@@ -126,13 +82,13 @@ class OwnAuthenticationPolicyTests(unittest.TestCase):
             with self.subTest(provider=provider["alias"]):
                 result, calls = self.run_reconciliation(providers=json.dumps([provider]))
                 self.assertNotEqual(result.returncode, 0)
-                self.assertNotIn("update", [row["command"] for row in calls])
+                self.assertFalse(WRITES & {row["command"] for row in calls})
                 self.assertNotIn(provider["alias"], result.stderr)
 
     def test_external_user_storage_refuses_before_write(self):
         result, calls = self.run_reconciliation(storage='[{"providerId":"ldap","enabled":false}]')
         self.assertNotEqual(result.returncode, 0)
-        self.assertNotIn("update", [row["command"] for row in calls])
+        self.assertFalse(WRITES & {row["command"] for row in calls})
 
     def test_missing_malformed_or_unavailable_inventories_fail_closed(self):
         for response in ["", "null", "{}", "[] []", "[", "ERROR", "[null]", "[\v]", "[\f]", "\v[]", "[]\f"]:
@@ -140,7 +96,7 @@ class OwnAuthenticationPolicyTests(unittest.TestCase):
                 with self.subTest(response=response, key=key):
                     result, calls = self.run_reconciliation(**{key: response})
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertNotIn("update", [row["command"] for row in calls])
+                    self.assertFalse(WRITES & {row["command"] for row in calls})
 
     def test_provider_added_during_reconciliation_prevents_success(self):
         result, calls = self.run_reconciliation(providersAfter='[{"alias":"late-provider"}]')

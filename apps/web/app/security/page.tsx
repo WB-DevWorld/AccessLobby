@@ -3,12 +3,15 @@ import { AppShell } from '@/components/app-shell';
 import { ActionForm } from '@/components/action-form';
 import { AccountAccessState, AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
 import { RetryButton } from '@/components/retry-button';
-import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
+import { getCurrentAccessToken, getCurrentIdentity, identityApi } from '@/lib/current-identity';
+import { signInMethodNotices } from '@/lib/sign-in-actions';
+import { readSignInMethods } from '@/lib/sign-in-methods';
+import { SignInMethodsSection } from './sign-in-methods';
 import { accountSessionNotices, accountSessionsPath, parseAccountSessions, type AccountSessions } from '@/lib/account-sessions';
 import { accountSessionFilters, accountSessionViewPath } from '@/lib/account-session-query';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Recorded app sessions', robots: { index: false, follow: false } };
+export const metadata = { title: 'Security', robots: { index: false, follow: false } };
 
 function SessionDate({ value }: { value: string }) {
   return <time dateTime={value}>{new Date(value).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC</time>;
@@ -19,6 +22,8 @@ export default async function Security({ searchParams }: { searchParams: Promise
   if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo="/security" />;
   const query = await searchParams, filters = accountSessionFilters(query.q, query.browser);
   const path = filters ? accountSessionsPath(query.after, filters) : null;
+  // The person's own token reads their own methods; unknown stays unknown.
+  const methods = getCurrentAccessToken().then(token => token ? readSignInMethods(token) : null).catch(() => null);
   let result: AccountSessions | null = null, cursorChanged = false;
   if (path) {
     try {
@@ -30,7 +35,11 @@ export default async function Security({ searchParams }: { searchParams: Promise
     catch { /* Never fill an unavailable list with cached identity/session data. */ }
   }
   const notice = typeof query.notice === 'string' && Object.hasOwn(accountSessionNotices, query.notice) ? accountSessionNotices[query.notice] : null;
-  return <AppShell active="security" title="Recorded app sessions" description="Your unexpired sessions recorded by participating apps.">
+  const methodNotice = typeof query.notice === 'string' && Object.hasOwn(signInMethodNotices, query.notice) ? signInMethodNotices[query.notice] : null;
+  return <AppShell active="security" title="Security" description="Your sign-in methods and the sessions recorded by participating apps.">
+    {methodNotice && <p className="context-alert" role={methodNotice.role}>{methodNotice.text}</p>}
+    <SignInMethodsSection methods={await methods} />
+    <h2 id="recorded-sessions-heading">Recorded app sessions</h2>
     <p>Ending a recorded session takes effect when that app next checks it. To end this browser’s shared sign-in, use <Link href="/sign-out">sign-out choices</Link>.</p>
     <details className="information-details"><summary>How ending a recorded session works</summary>
       <p>This list covers recorded app sessions. Other devices and sign-ins may exist. Ending removes this app’s recorded session. The app’s check interval, outage grace and expiry still apply.</p>

@@ -361,3 +361,13 @@ input[aria-invalid="true"], .pf-v5-c-form-control.pf-m-error { border-color: #b6
   .pf-v5-c-button.pf-m-primary, .btn-primary, input[type="submit"] { color: #061526; }
   #kc-info, .pf-v5-c-login__main-footer-band { border-color: var(--al-border); }
 }
+
+/* Optional sign-in methods: authenticator setup, passkeys and recovery codes. */
+#kc-totp-secret-qr-code, #kc-totp-settings img { max-width: min(100%, 14rem); height: auto; }
+#kc-totp-secret-key { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; letter-spacing: 0.04em; }
+#kc-totp-settings, #kc-totp-supported-apps { padding-inline-start: 1.25rem; }
+#kc-recovery-codes-list { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
+@media (max-width: 480px) {
+  #kc-recovery-codes-list { columns: 1; column-count: 1; }
+}
+#authenticateWebAuthnButton { display: flex; align-items: center; justify-content: center; min-height: 3rem; border-radius: 0.7rem; font-weight: 750; text-decoration: none; }

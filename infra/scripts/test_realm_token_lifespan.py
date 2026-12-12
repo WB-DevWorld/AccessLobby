@@ -62,7 +62,8 @@ class ReconcileLifespanTests(unittest.TestCase):
 
     def test_readback_requests_the_lifespan_field(self):
         script = SCRIPT.read_text()
-        fields = re.search(r"--fields ([A-Za-z,]+)", script).group(1).split(",")
+        # The realm settings readback, not the flow and required-action reads before it.
+        fields = re.search(r'settings=\$\(kcadm_run get "realms/\$realm" \\\n\s+--fields ([A-Za-z,]+)', script).group(1).split(",")
         self.assertIn("accessTokenLifespan", fields)
 
 

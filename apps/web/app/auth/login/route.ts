@@ -2,6 +2,51 @@ import { NextResponse } from 'next/server';
 import { isPublicRegistrationEnabled } from '@/lib/features';
 import { authorizationUrl, challenge, discover, flowCookie, origin, seal, secureCookie } from '@/lib/oidc';
 import { accountLoginReturn, invitationLoginReturn, operatorLoginReturn, sealedLoginReturn } from '@/lib/auth-return';
+import { decodeJwt } from 'jose';
+import { getCurrentAccessToken } from '@/lib/current-identity';
+import { parseSignInAction, signInMethodsReturn } from '@/lib/sign-in-actions';
+import { readSignInMethods, removableCredential } from '@/lib/sign-in-methods';
+
+const securityPage = (notice?: string) =>
+  NextResponse.redirect(new URL(`${signInMethodsReturn}${notice ? `?${new URLSearchParams({ notice })}` : ''}`, origin()));
+
+/** Current web person for a sign-in method change, or null when signed out or unreadable. */
+async function currentSubject(): Promise<{ accessToken: string; subject: string } | null> {
+  try {
+    const accessToken = await getCurrentAccessToken();
+    if (!accessToken) return null;
+    // The sealed session holds a token verified at sign-in; only its subject is read here.
+    const { sub } = decodeJwt(accessToken);
+    return typeof sub === 'string' && sub ? { accessToken, subject: sub } : null;
+  } catch { return null; }
+}
+
+/** Start one engine action for the person signed in to this web session only. */
+async function startSignInAction(query: URLSearchParams) {
+  const request = parseSignInAction(query);
+  if (!request) return securityPage('sign_in_method_not_changed');
+  const current = await currentSubject();
+  // Signed out: the security page explains and offers sign-in; nothing is started.
+  if (!current) return securityPage();
+  if (request.credential) {
+    // Only a credential that the person's own token can see is ever named.
+    const methods = await readSignInMethods(current.accessToken);
+    if (!methods || !removableCredential(methods, request.credential)) return securityPage('sign_in_method_unavailable');
+  }
+  try {
+    const doc = await discover();
+    const flow = challenge();
+    const { state, nonce, verifier } = flow;
+    const response = NextResponse.redirect(authorizationUrl(doc, flow, null, request.kcAction));
+    response.cookies.set(flowCookie(), await seal({ state, nonce, verifier, returnTo: signInMethodsReturn,
+      kcAction: request.kcAction, expectedSubject: current.subject }, 300), {
+      httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: 300,
+    });
+    return response;
+  } catch {
+    return securityPage('sign_in_method_not_changed');
+  }
+}
 
 export async function GET(request: Request) {
   // Starting OIDC changes the one pending flow cookie. Router/background
@@ -13,6 +58,7 @@ export async function GET(request: Request) {
     return new NextResponse(null, { status: 204, headers: { 'cache-control': 'private, no-store, max-age=0' } });
   }
   const query = new URL(request.url).searchParams;
+  if (query.has('action')) return startSignInAction(query);
   const intent = query.get('intent');
   // Ordinary and switch sign-in may also return to a queryless console page.
   // That page still checks operator authority and offers its own step-up.

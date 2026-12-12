@@ -59,6 +59,7 @@ services:
       IAM_VERIFY_EMAIL: ${IAM_VERIFY_EMAIL:-false}
       IAM_RESET_PASSWORD_ENABLED: ${IAM_RESET_PASSWORD_ENABLED:-false}
       IAM_ACCESS_TOKEN_LIFESPAN: ${IAM_ACCESS_TOKEN_LIFESPAN:-900}
+      IAM_OPTIONAL_SIGN_IN_METHODS: ${IAM_OPTIONAL_SIGN_IN_METHODS:-true}
     volumes:
       - ./keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro
     depends_on:

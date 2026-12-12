@@ -751,8 +751,57 @@ jobs:
           assert data['duplicateEmailsAllowed'] is False
           assert data['bruteForceProtected'] is True
           assert data['accessTokenLifespan'] == 900, data.get('accessTokenLifespan')
-          print('Existing realm branding, registration, recovery and 900-second token settings reconciled')
+          assert data['browserFlow'] == 'accesslobby-browser'
+          assert data['webAuthnPolicyPasswordlessPasskeysEnabled'] is True
+          assert data['webAuthnPolicyPasswordlessUserVerificationRequirement'] == 'required'
+          assert data['webAuthnPolicyPasswordlessResidentKey'] == 'required'
+          assert data['otpPolicyType'] == 'totp' and data['otpPolicyCodeReusable'] is False
+          print('Existing realm branding, registration, recovery, 900-second token and optional sign-in settings reconciled')
           PY
+      - name: Converge an older realm to optional two-step sign-in and passkeys, then rerun
+        run: |
+          set -euo pipefail
+          kcadm() { docker exec accesslobby-ci-iam /opt/keycloak/bin/kcadm.sh "$@"; }
+          # A realm created without the template's owned flow, like one first
+          # imported before this change: the engine's built-in browser flow.
+          kcadm create realms -s realm=al-legacy-sign-in -s enabled=true >/dev/null
+          test "$(kcadm get realms/al-legacy-sign-in --fields browserFlow | python3 -c 'import json,sys; print(json.load(sys.stdin)["browserFlow"])')" = browser
+          reconcile() {
+            docker run --rm --network host \
+              -v "$PWD/infra/keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro" \
+              -e IAM_INTERNAL_URL=http://127.0.0.1:8080 -e IAM_REALM=al-legacy-sign-in \
+              -e IAM_ADMIN_USERNAME=ci-admin -e IAM_ADMIN_PASSWORD=ci-admin-password \
+              -e IAM_PUBLIC_ORIGIN=https://iam.example.test "$@" \
+              --entrypoint /bin/bash accesslobby-iam:ci -x /opt/accesslobby/reconcile-realm.sh 2>&1
+          }
+          reconcile | tee /tmp/legacy-first.log | grep -E '^Realm reconciled:'
+          grep -q 'create authentication/flows ' /tmp/legacy-first.log
+          reconcile | tee /tmp/legacy-second.log | grep -E '^Realm reconciled:'
+          # Every deploy reruns this: the second run writes no flow, action or binding.
+          if grep -E '^\+ kcadm_run (create|delete) |^\+ kcadm_run update (authentication|realms/al-legacy-sign-in -s browserFlow)' /tmp/legacy-second.log; then exit 1; fi
+          kcadm get authentication/flows/accesslobby-browser/executions -r al-legacy-sign-in \
+            --format csv --noquotes --fields requirement,providerId,level,index > /tmp/legacy-flow.csv
+          python3 - <<'PY'
+          rows = open('/tmp/legacy-flow.csv').read().split()
+          assert rows == ['ALTERNATIVE,auth-cookie,0,0', 'ALTERNATIVE,,0,1', 'REQUIRED,auth-username-password-form,1,0',
+                          'CONDITIONAL,,1,1', 'REQUIRED,conditional-user-configured,2,0', 'REQUIRED,conditional-credential,2,1',
+                          'ALTERNATIVE,auth-otp-form,2,2', 'ALTERNATIVE,webauthn-authenticator,2,3',
+                          'ALTERNATIVE,auth-recovery-authn-code-form,2,4'], rows
+          PY
+          kcadm get realms/al-legacy-sign-in > /tmp/legacy-realm.json
+          python3 - <<'PY'
+          import json
+          data = json.load(open('/tmp/legacy-realm.json'))
+          assert data['browserFlow'] == 'accesslobby-browser'
+          assert data['webAuthnPolicyPasswordlessRpId'] == 'iam.example.test'
+          assert data['webAuthnPolicyPasswordlessPasskeysEnabled'] is True
+          PY
+          # Operator rollback: the built-in flow again and passkeys off, the owned flow kept.
+          reconcile -e IAM_OPTIONAL_SIGN_IN_METHODS=false | grep -E '^Realm reconciled:.*optional_sign_in_methods=false'
+          kcadm get realms/al-legacy-sign-in --fields browserFlow,webAuthnPolicyPasswordlessPasskeysEnabled > /tmp/legacy-rollback.json
+          python3 -c "import json; d=json.load(open('/tmp/legacy-rollback.json')); assert d=={'browserFlow':'browser','webAuthnPolicyPasswordlessPasskeysEnabled':False}, d"
+          kcadm delete realms/al-legacy-sign-in
+          echo 'Older realm converged, reran without writes and rolled back on request'
       - name: Check branded pages and exact callback registration
         run: |
           issuer=http://localhost:8080/realms/accesslobby-first-party
@@ -811,6 +860,23 @@ jobs:
           export IAM_SMOKE_TOKEN
           TEST_DATABASE_URL="$IAM_LIFECYCLE_DATABASE_URL" node apps/api/test/activation-worker-live-smoke.mjs
           unset IAM_SMOKE_TOKEN
+      - name: Verify optional two-step sign-in and passkeys with native pages
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        env:
+          CI: 'true'
+          IAM_SIGN_IN_SMOKE_BASE: http://localhost:8080
+          IAM_SIGN_IN_SMOKE_ADMIN_USERNAME: ci-admin
+          IAM_SIGN_IN_SMOKE_ADMIN_PASSWORD: ci-admin-password
+          IAM_SIGN_IN_SMOKE_OUTPUT: artifacts/iam-sign-in-methods
+        run: node infra/scripts/iam-sign-in-methods-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-sign-in-methods
+          path: artifacts/iam-sign-in-methods/
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify genuine registration, reset and protected recovery in an owned IAM
         if: ${{ !cancelled() }}
         env:
