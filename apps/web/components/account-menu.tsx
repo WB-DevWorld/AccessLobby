@@ -25,7 +25,7 @@ export function AccountMenu({ mobile = false, operatorLink }: { mobile?: boolean
       if (event.target instanceof Element && event.target.closest('a') && details.current) details.current.open = false;
     }}>
       <Link prefetch={false} href="/contexts">Personal & organizations</Link>
-      <Link prefetch={false} href="/security">App sessions</Link>
+      <Link prefetch={false} href="/security">Security</Link>
       <Link prefetch={false} href="/apps/access">My app access</Link>
       <Link prefetch={false} href="/recovery">Recovery & help</Link>
       <Link prefetch={false} href="/apps/manage">Developer tools</Link>

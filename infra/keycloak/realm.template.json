@@ -14,6 +14,62 @@
   "accessTokenLifespan": 900,
   "eventsEnabled": true,
   "eventsExpiration": 604800,
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyLookAheadWindow": 1,
+  "otpPolicyCodeReusable": false,
+  "webAuthnPolicyRpEntityName": "AccessLobby",
+  "webAuthnPolicyRpId": "",
+  "webAuthnPolicyPasswordlessRpEntityName": "AccessLobby",
+  "webAuthnPolicyPasswordlessRpId": "",
+  "webAuthnPolicyPasswordlessUserVerificationRequirement": "required",
+  "webAuthnPolicyPasswordlessResidentKey": "required",
+  "webAuthnPolicyPasswordlessPasskeysEnabled": true,
+  "webAuthnPolicyPasswordlessMediation": "conditional",
+  "browserFlow": "accesslobby-browser",
+  "authenticatorConfig": [
+    { "alias": "accesslobby-passkey-skips-second-step", "config": { "credentials": "webauthn-passwordless", "included": "false" } }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "accesslobby-browser",
+      "description": "AccessLobby sign-in: password or passkey, then a second step only for people who set one up",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        { "authenticator": "auth-cookie", "authenticatorFlow": false, "requirement": "ALTERNATIVE", "priority": 10, "userSetupAllowed": false },
+        { "flowAlias": "accesslobby-browser-forms", "authenticatorFlow": true, "requirement": "ALTERNATIVE", "priority": 20, "userSetupAllowed": false }
+      ]
+    },
+    {
+      "alias": "accesslobby-browser-forms",
+      "description": "Password or passkey sign-in",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        { "authenticator": "auth-username-password-form", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 10, "userSetupAllowed": false },
+        { "flowAlias": "accesslobby-browser-second-step", "authenticatorFlow": true, "requirement": "CONDITIONAL", "priority": 20, "userSetupAllowed": false }
+      ]
+    },
+    {
+      "alias": "accesslobby-browser-second-step",
+      "description": "Optional second step for people who set one up",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        { "authenticator": "conditional-user-configured", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 10, "userSetupAllowed": false },
+        { "authenticator": "conditional-credential", "authenticatorConfig": "accesslobby-passkey-skips-second-step", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 20, "userSetupAllowed": false },
+        { "authenticator": "auth-otp-form", "authenticatorFlow": false, "requirement": "ALTERNATIVE", "priority": 30, "userSetupAllowed": false },
+        { "authenticator": "webauthn-authenticator", "authenticatorFlow": false, "requirement": "ALTERNATIVE", "priority": 40, "userSetupAllowed": false },
+        { "authenticator": "auth-recovery-authn-code-form", "authenticatorFlow": false, "requirement": "ALTERNATIVE", "priority": 50, "userSetupAllowed": false }
+      ]
+    }
+  ],
   "identityProviders": [],
   "identityProviderMappers": [],
   "clients": [

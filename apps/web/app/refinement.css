@@ -256,3 +256,9 @@ p { text-wrap: pretty; }
 .recorded-session-confirm { display: flex; align-items: center; gap: .6rem; }
 .recorded-session-confirm input[type="checkbox"] { width: 1.1rem; min-height: 1.1rem; padding: 0; flex-shrink: 0; }
 .public-alert .availability-action { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.sign-in-methods { margin-block-end: 2rem; }
+.sign-in-methods > h2, #recorded-sessions-heading { margin-block: 1.25rem .5rem; }
+.sign-in-method-list { list-style: none; margin: .75rem 0; padding: 0; display: grid; gap: .5rem; }
+.sign-in-method-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; padding: .55rem .7rem; border: 1px solid var(--border); border-radius: .6rem; min-width: 0; }
+.sign-in-method-list strong { overflow-wrap: anywhere; }
+.sign-in-method-meta { color: var(--text-soft); font-size: .85rem; }

@@ -29,7 +29,8 @@ let rows = Array.from({ length: 32 }, (_, i) => ({ handle: randomUUID(), clientI
   expiresAt: new Date((now + 240) * 1000).toISOString(), receiptCount: 1, expectedState, currentBrowser: i < 28 }))
   .sort((a, b) => a.handle.localeCompare(b.handle));
 let browser, webChild, origin, issuer, apiOrigin, phase = 'setup', exchanges = 0, authorizations = 0, runtimeErrors = 0;
-let lastAuthorization, endedCommands = 0, readStatus = 200;
+let lastAuthorization, endedCommands = 0, readStatus = 200, accountReads = 0;
+const ownPasskey = randomUUID();
 let pointerSubphase;
 const hash = value => createHash('sha256').update(value).digest('base64url');
 function json(response, status, value) {
@@ -77,6 +78,15 @@ try {
       if (url.pathname.endsWith('/.well-known/openid-configuration')) return json(response, 200, { issuer,
         authorization_endpoint: issuer + '/authorize', token_endpoint: issuer + '/token', jwks_uri: issuer + '/jwks', end_session_endpoint: issuer + '/logout' });
       if (url.pathname.endsWith('/jwks')) return json(response, 200, { keys: [jwk] });
+      if (url.pathname.endsWith('/account/credentials')) {
+        // The engine's own account API answers for the bearer's own subject only.
+        const { payload } = await jwtVerify(request.headers.authorization?.replace(/^Bearer /, '') ?? '', publicKey, { issuer, audience: 'accesslobby-api' });
+        assert.equal(payload.sub, subject); accountReads++;
+        return json(response, 200, [
+          { type: 'password', userCredentialMetadatas: [{ credential: { id: randomUUID(), type: 'password', createdDate: Date.now(), credentialData: '{"algorithm":"argon2"}' } }] },
+          { type: 'otp', userCredentialMetadatas: [] }, { type: 'recovery-authn-codes', userCredentialMetadatas: [] },
+          { type: 'webauthn-passwordless', userCredentialMetadatas: [{ credential: { id: ownPasskey, type: 'webauthn-passwordless', userLabel: 'Fixture laptop', createdDate: Date.now() } }] }]);
+      }
       if (url.pathname.endsWith('/authorize')) {
         authorizations++; lastAuthorization = url;
         assert.equal(url.searchParams.get('client_id'), 'accesslobby-web'); assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
@@ -84,6 +94,10 @@ try {
         const code = randomBytes(32).toString('base64url'); secrets.add(code);
         codes.set(code, { nonce: url.searchParams.get('nonce'), challenge: url.searchParams.get('code_challenge') });
         const callback = new URL(origin + '/auth/callback'); callback.searchParams.set('code', code); callback.searchParams.set('state', url.searchParams.get('state'));
+        // An engine application-initiated action reports its alias and result on the callback.
+        if (url.searchParams.has('kc_action')) {
+          callback.searchParams.set('kc_action', url.searchParams.get('kc_action').split(':')[0]); callback.searchParams.set('kc_action_status', 'success');
+        }
         response.writeHead(302, { location: callback.href, 'cache-control': 'no-store' }); response.end(); return;
       }
       if (url.pathname.endsWith('/token')) {
@@ -208,6 +222,9 @@ try {
     assert.equal(endedCommands, 0);
   });
   await check('native app search and browser filter preserve their query across25-row pages', async () => {
+    // The sign-in methods section now precedes this form; Playwright's scroll-into-view
+    // cannot settle under the page's smooth scrolling, so this check opts into reduced motion.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(origin + '/security'); await page.getByLabel('Find an app', { exact: true }).fill('Inventory');
     await page.getByLabel('Browser scope', { exact: true }).selectOption('current'); await page.getByRole('button', { name: 'Find sessions', exact: true }).click();
     assert.equal(new URL(page.url()).searchParams.get('q'), 'Inventory'); assert.equal(new URL(page.url()).searchParams.get('browser'), 'current');
@@ -299,6 +316,30 @@ try {
     assert.equal(refused.headers()['set-cookie'], undefined); assert.equal(authorizations, before);
     await page.goto(origin + '/auth/login'); assert.equal(new URL(page.url()).pathname, '/contexts'); assert.equal(exchanges, 2);
     assert.equal(runtimeErrors, 0);
+  });
+  await check('optional sign-in methods show own status and start engine actions for this person only', async () => {
+    await page.goto(origin + '/security');
+    await page.getByRole('heading', { name: 'Sign-in methods', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Recorded app sessions', exact: true }).waitFor();
+    assert(accountReads > 0);
+    const section = page.locator('section.sign-in-methods');
+    await section.getByText('Fixture laptop', { exact: true }).waitFor();
+    assert.equal(await section.getByRole('link', { name: 'Remove Fixture laptop', exact: true }).getAttribute('href'),
+      '/auth/login?' + new URLSearchParams({ action: 'remove', credential: ownPasskey }));
+    assert.equal(await section.getByRole('link', { name: 'Add a passkey', exact: true }).getAttribute('href'), '/auth/login?action=add-passkey');
+    assert.equal(await section.locator('a[href*="kc_action"], [style], script').count(), 0);
+    const before = { authorizations, exchanges };
+    const refused = await context.request.get(origin + '/auth/login?' + new URLSearchParams({ action: 'remove', credential: randomUUID() }), { maxRedirects: 0 });
+    assert.equal(refused.headers().location, origin + '/security?notice=sign_in_method_unavailable');
+    assert.equal(refused.headers()['set-cookie'], undefined); assert.equal(authorizations, before.authorizations);
+    await section.getByRole('link', { name: 'Add authenticator app', exact: true }).click();
+    await page.getByRole('status').filter({ hasText: 'Authenticator app added.' }).waitFor();
+    assert.equal(new URL(page.url()).pathname, '/security');
+    assert.equal(lastAuthorization.searchParams.get('kc_action'), 'CONFIGURE_TOTP');
+    assert.equal(lastAuthorization.searchParams.has('prompt'), false); assert.equal(lastAuthorization.searchParams.has('acr_values'), false);
+    assert.deepEqual({ authorizations, exchanges }, { authorizations: before.authorizations + 1, exchanges: before.exchanges + 1 });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    noSecrets(await page.content()); assert.equal(runtimeErrors, 0);
   });
   report.passed = true;
 } catch (error) {

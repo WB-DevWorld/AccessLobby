@@ -18,6 +18,10 @@ export default function RecoveryPage() {
         <p>Check your inbox and junk folder. Use the resend option on the verification page if needed.</p>
         <p>If that page expired, start sign-in again with the same account. You do not need to create another account.</p>
       </SurfaceCard>
+      <SurfaceCard title="Lost your authenticator app?">
+        <p>Sign in with a passkey or one of your recovery codes instead, then remove the lost app on your Security page.</p>
+        <p>Without either, contact the administrator who invited you. An operator checks it is you before resetting your two-step sign-in. Do not send codes or passwords.</p>
+      </SurfaceCard>
       <SurfaceCard title="Cannot use your email?">
         <p>Contact the administrator who invited you through your existing support channel. Do not send passwords or sign-in links.</p>
         <p>Account access needs a protected recovery check. An app administrator cannot change your AccessLobby password.</p>

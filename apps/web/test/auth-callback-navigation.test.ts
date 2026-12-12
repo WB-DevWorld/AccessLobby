@@ -4,6 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import { NextRequest, NextResponse } from 'next/server';
 import ts from 'typescript';
+import * as signInActions from '../lib/sign-in-actions';
 
 /** Execute the actual callback with owned issuer/account boundaries. This keeps
  * background requests from touching even the pending browser cookie. Real
@@ -25,6 +26,7 @@ function callback() {
       } };
       if (name === '@/lib/contexts') return { contextCookie: () => 'al-context' };
       if (name === '@/lib/auth-return') return { sealedLoginReturn: () => null };
+      if (name === '@/lib/sign-in-actions') return signInActions;
       if (name === '@/lib/session-receipt') return { webSessionPayload: () => ({ accessToken: 'owned-access' }) };
       if (name === '@/lib/account-landing') return { AccountResolutionError,
         resolveAccountSession: async () => { resolutions++; return { destination: '/account' }; } };

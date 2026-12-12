@@ -85,6 +85,32 @@ class KeycloakThemeTests(unittest.TestCase):
             self.assertIn("sign-in again", values[key])
         self.assertIn("Return to your app", values["accountPasswordUpdatedMessage"])
 
+    def test_optional_sign_in_method_pages_use_accesslobby_words(self) -> None:
+        values = dict(line.split("=", 1) for line in
+                      (THEME / "messages/messages_en.properties").read_text().splitlines()
+                      if line and not line.startswith("#"))
+        expected = {
+            "loginTotpTitle": "Set up an authenticator app",
+            "webauthn-registration-title": "Add a passkey",
+            "recovery-code-config-header": "Save your recovery codes",
+            "deleteCredentialTitle": "Remove {0}?",
+            "webauthn-doAuthenticate": "Sign in with a passkey",
+            "passkey-doAuthenticate": "Sign in with a passkey",
+            "otp-display-name": "Authenticator app",
+        }
+        for key, value in expected.items():
+            self.assertEqual(values[key], value, key)
+        self.assertIn("optional", values["loginTotpIntro"])
+        for key, value in values.items():
+            # MessageFormat: a lone apostrophe would swallow a {0} placeholder.
+            self.assertNotIn("'", value, key)
+            self.assertTrue(value.isascii(), key)
+
+    def test_sign_in_method_pages_have_layout_guards(self) -> None:
+        css = (THEME / "resources/css/accesslobby.css").read_text()
+        for selector in ("#kc-totp-secret-qr-code", "#kc-totp-secret-key", "#kc-recovery-codes-list", "#authenticateWebAuthnButton"):
+            self.assertIn(selector, css)
+
     def test_registration_override_only_gates_validators_with_the_native_password_field_condition(self) -> None:
         # Pin the complete upstream template, not a hand-written replacement
         # form. Reversing this one conditional must recover its exact bytes.

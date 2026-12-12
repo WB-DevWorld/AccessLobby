@@ -56,7 +56,7 @@ test('a deliberate document sign-in still seals its native challenge and request
 
 test('every rendered OIDC entry uses document navigation rather than a client router Link', () => {
   const paths = ['components/account-menu.tsx', 'components/public-shell.tsx', 'components/ui.tsx', 'app/page.tsx',
-    'app/help/page.tsx', 'app/recovery/page.tsx', 'app/admin/_components.tsx', 'app/invitations/[id]/page.tsx'];
+    'app/help/page.tsx', 'app/recovery/page.tsx', 'app/admin/_components.tsx', 'app/invitations/[id]/page.tsx', 'app/security/sign-in-methods.tsx'];
   const routed: string[] = [];
   for (const path of paths) {
     const source = ts.createSourceFile(path, readFileSync(new URL('../' + path, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
