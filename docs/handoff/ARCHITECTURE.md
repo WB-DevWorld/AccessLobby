@@ -131,10 +131,13 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `015_session_inspection` | `console_session_endings`. |
 | `016_application_launch` | `application_launches`, `application_launch_commands`. |
 | `017_account_sessions` | `account_session_endings`, `account_security_events`. |
+| `018_append_only_history` | Triggers that refuse `UPDATE`, `DELETE` and `TRUNCATE` on `operator_audit_events`, `application_events` and `organization_events`. Indexes for actor and target history filters and for per-organization and per-application history. No table or column changes. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 
-Dated staging evidence covers `001`–`006` and `009`–`017`. This audit did not query a live `schema_migrations` table. Confirm checksums on the host before applying anything new.
+The tracked SQL set is `001`–`006` and `009`–`018` ([PR 155](https://github.com/WB-DevWorld/AccessLobby/pull/155) added `018`). Dated staging evidence covers `001`–`006` and `009`–`017` only. This audit did not query a live `schema_migrations` table. Confirm checksums on the host before applying anything new.
+
+Operator, application and organization history is append-only from `018` onward. The API only inserts into these tables. A correction is a new event, never an edit. The runtime still connects as the schema owner, so an owner can disable the triggers; the least-privilege runtime role described in PR 155 is not deployed. The first `018` run briefly blocks writes to the three tables while it builds their indexes, because the runner applies every migration in one transaction.
 
 ## Request flow for sign-in
 
@@ -156,7 +159,7 @@ Logout has two layers. `POST /v1/session/end` records a browser-session end for 
 3. Review (`application_reviewer`) records an immutable decision bound to the configuration hash. Approval leaves the application inactive.
 4. An `application_operator` enqueues an activation job. The browser does not activate IAM.
 5. `apps/api/src/activation-worker.ts` rechecks authority, DNS, and IAM readback, then commits activation, job success, and audit together. Audit failure rolls back the database transaction. [Provisioning](../../apps/api/src/provision-app.ts) may already have created an IAM client. Inspect external state before retrying. Verify worker installation independently.
-6. Suspension changes registry state and deletes that app's receipts. It does not delete grants, local peer accounts, or IAM clients.
+6. Suspension changes registry state and deletes that app's receipts, with application and operator audit in the same transaction. It does not delete grants or local peer accounts. The console route and the private `suspend-app` CLI both refuse `accesslobby-web` and `accesslobby-api`. The CLI records a NULL `suspended_by` and a NULL audit actor, the convention for protected shell actions, and then disables the IAM client with readback. The console does not change IAM clients.
 
 The reference consumer's activation job succeeded once at attempt 1. A later signed-in callback returned 502. LEDGER in [docs/runbooks/release-checkpoint.md](../runbooks/release-checkpoint.md). Do not requeue that job to diagnose the 502.
 

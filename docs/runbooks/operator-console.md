@@ -83,7 +83,7 @@ The existing private suspension command remains separate:
 node dist/suspend-app.js APPLICATION_UUID --suspend REFERENCE
 ```
 
-It first records registry denial, then attempts IAM disable/readback. Retry with the same reference if IAM was unavailable. The console does not add browser suspension or reactivation in this round. Existing peer sessions still follow the documented receipt, recheck and expiry policies.
+It first records registry denial in one database transaction: suspended status, deletion of that client's participating-session receipts, an `application.suspended` application event and an operator audit row. The CLI has no authenticated browser person, so `suspended_by` and the audit actor are NULL, as for the other protected shell commands. It refuses `accesslobby-web` and `accesslobby-api`, like the console. It then attempts IAM disable and readback. If IAM was unavailable, retry with the same reference; the retry writes no duplicate history. A different reference for an already suspended application is refused. Reactivation is not provided. Existing peer sessions still follow the documented receipt, recheck and expiry policies.
 
 ## Acceptance and recovery
 
