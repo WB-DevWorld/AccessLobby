@@ -1,3 +1,12 @@
+# Legal pages: owner details filled
+
+**12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Docs only**
+
+- **Owner's answers (12 December).** Entity DesignJenius, Festac Town, Lagos, Nigeria; contact support@accesslobby.com, company contact support@designjenius.com; minimum age 18.
+- **Paths.** `docs/legal/privacy-notice.md`, `docs/legal/terms-of-service.md`, `docs/legal/README.md`.
+- **Still open.** Data-protection contact, governing law and courts, effective date, service providers, retention limits, transfer safeguards, legal basis and liability wording, fees, and lawyer review. Both documents stay marked DRAFT.
+- **Next action.** The owner answers the remaining placeholders and arranges legal review.
+
 # Sign-up switch takes effect at the gateway
 
 **12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-jai6uo` · Source only, not deployed**
