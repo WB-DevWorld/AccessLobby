@@ -21,6 +21,9 @@ class KeycloakThemeTests(unittest.TestCase):
         self.assertIn("css/accesslobby.css", properties)
         self.assertTrue((THEME / "resources/img/accesslobby-mark.svg").is_file())
         self.assertTrue((THEME / "resources/img/favicon.svg").is_file())
+        self.assertTrue((THEME / "resources/img/favicon.ico").is_file(), "replaces Keycloak's favicon.ico")
+        favicons = [line for line in properties.splitlines() if line.startswith("favicons=")]
+        self.assertEqual(favicons, ["favicons=img/favicon.svg img/favicon.ico"])
 
     def test_stylesheet_url_carries_its_content_hash(self) -> None:
         # Keycloak's /resources/<tag>/ path stays the same between our releases and is cached for 30 days,
@@ -30,6 +33,18 @@ class KeycloakThemeTests(unittest.TestCase):
         styles = [line for line in (THEME / "theme.properties").read_text().splitlines() if line.startswith("styles=")]
         self.assertEqual(len(styles), 1)
         self.assertIn(expected, styles[0].split("=", 1)[1].split(), "update the ?v= hash in theme.properties")
+
+    def test_error_page_always_offers_a_next_step(self) -> None:
+        notice, body = (THEME / "error.ftl").read_text().split("-->\n", 1)
+        self.assertIn("SPDX-License-Identifier: Apache-2.0", notice)
+        self.assertIn("https://github.com/keycloak/keycloak/blob/26.8.2/", notice)
+        self.assertIn('id="backToApplication"', body)
+        self.assertIn('id="al-error-home"', body)
+        self.assertIn('href="${alWeb}/"', body)
+        self.assertIn("(properties.appLogoOrigin!\"\")?remove_ending(\"/\")", body)
+        self.assertIn("kcSanitize(message.summary)?no_esc", body)
+        messages = (THEME / "messages/messages_en.properties").read_text()
+        self.assertIn("accesslobbyErrorHomeLink=Go to AccessLobby", messages)
 
     def test_user_facing_messages_do_not_expose_realm_name(self) -> None:
         messages = (THEME / "messages/messages_en.properties").read_text()

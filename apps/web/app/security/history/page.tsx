@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LocalTime } from '@/components/local-time';
 import { AppShell } from '@/components/app-shell';
 import { AccountAccessState, AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
 import { RetryButton } from '@/components/retry-button';
@@ -30,7 +31,7 @@ export default async function SecurityHistory({ searchParams }: { searchParams: 
       {!history.events.length ? <p>No recorded session endings in the past 30 days.</p> : <section className="context-grid" aria-label="Your recorded session history">
         {history.events.map(event => <SurfaceCard title={event.applicationName ?? event.clientId} key={event.id}>
           <p>Recorded session ended</p>
-          <dl><DataRow label="When"><time dateTime={event.occurredAt}>{new Date(event.occurredAt).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC</time></DataRow>
+          <dl><DataRow label="When"><LocalTime value={event.occurredAt} /></DataRow>
             <DataRow label="Recorded entries ended">{event.receiptCount}</DataRow></dl>
         </SurfaceCard>)}
       </section>}

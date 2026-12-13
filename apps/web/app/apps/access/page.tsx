@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LocalTime } from '@/components/local-time';
 import { AppShell } from '@/components/app-shell';
 import { AccountAccessState, AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
 import { RetryButton } from '@/components/retry-button';
@@ -27,8 +28,8 @@ export default async function MyAppAccess({ searchParams }: { searchParams: Prom
         {data.grants.map(row => <SurfaceCard title={row.application.name} key={row.application.id}>
           <p role="status"><strong>{accountAppAccessReasonText[row.reason]}</strong></p>
           <dl><DataRow label="Individual grant">{row.grant.status}</DataRow><DataRow label="Expiry">{row.grant.expiresAt ?
-            <time dateTime={row.grant.expiresAt}>{new Date(row.grant.expiresAt).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC</time> : 'No expiry'}</DataRow>
-          {row.grant.revokedAt && <DataRow label="Revoked"><time dateTime={row.grant.revokedAt}>{new Date(row.grant.revokedAt).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC</time></DataRow>}</dl>
+            <LocalTime value={row.grant.expiresAt} /> : 'No expiry'}</DataRow>
+          {row.grant.revokedAt && <DataRow label="Revoked"><LocalTime value={row.grant.revokedAt} /></DataRow>}</dl>
           {row.launchUrl && <a className="button button-primary" href={row.launchUrl} rel="noreferrer">Open app</a>}
         </SurfaceCard>)}
       </section>}

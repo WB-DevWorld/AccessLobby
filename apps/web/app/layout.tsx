@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
 import { connection } from 'next/server';
+import { publicBaseUrl, searchIndexingAllowed } from '@/lib/search-indexing';
 import { PwaLifecycle } from '@/components/pwa-lifecycle';
 import { BrowsingPreferences } from '@/components/browsing-preferences';
 import { PwaStatus } from '@/components/pwa-status';
@@ -8,7 +9,7 @@ import './style.css';
 import './alignment.css';
 import './refinement.css';
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: {
     default: 'AccessLobby',
     template: '%s | AccessLobby',
@@ -18,10 +19,26 @@ export const metadata: Metadata = {
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, title: 'AccessLobby', statusBarStyle: 'default' },
   icons: {
-    icon: [{ url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+    icon: [
+      { url: '/icons/accesslobby-mark.svg', type: 'image/svg+xml' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
     apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
 };
+
+/** Private pages set their own noindex; public pages follow WEB_SEARCH_INDEXING. */
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  const base = publicBaseUrl();
+  const indexable = searchIndexingAllowed();
+  return {
+    ...baseMetadata,
+    ...(base ? { metadataBase: base } : {}),
+    robots: indexable ? { index: true, follow: true } : { index: false, follow: false },
+    openGraph: { type: 'website', siteName: 'AccessLobby', locale: 'en_GB' },
+  };
+}
 
 export const viewport: Viewport = {
   width: 'device-width',

@@ -87,6 +87,8 @@ p { text-wrap: pretty; }
 .sidebar-foot { display: grid; gap: .3rem; color: var(--text-soft); }
 .sidebar-foot a { min-height: 44px; display: flex; align-items: center; justify-content: space-between; text-decoration: none; }
 .app-header { padding: 1.5rem 2rem; background: var(--bg); backdrop-filter: none; }
+/* On wide screens the heading lines up with the centred content column below it. */
+@media (min-width: 1500px) { .app-header { padding-inline: max(2rem, calc((100% - 76rem) / 2 + 2rem)); } }
 .page-heading h1 { font-size: clamp(1.6rem, 2.5vw, 2.15rem); line-height: 1.15; }
 .page-heading > .eyebrow { font-size: .72rem; letter-spacing: .08em; }
 .page-heading > p:last-child { font-size: .88rem; }
@@ -120,7 +122,7 @@ p { text-wrap: pretty; }
 .context-emblem { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); border-radius: .7rem; flex-shrink: 0; }
 .invitation-notice { border: 1px solid var(--nav-active-border); background: var(--surface-tint); border-radius: .65rem; padding: .8rem; font-size: .82rem; }
 .invitation-notice a { display: flex; align-items: center; min-height: 44px; color: var(--primary); }
-.account-sign-out { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; border-top: 1px solid var(--border); margin-top: 2rem; padding-top: 1rem; color: var(--text-soft); font-size: .8rem; }
+.account-sign-out { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; border-top: 1px solid var(--border); margin-top: 2rem; padding-top: 1rem; color: var(--text-soft); font-size: .8rem; }
 .account-sign-out .text-link { display: inline-flex; align-items: center; min-height: 44px; }
 .context-grid { gap: 1.25rem; margin-top: 1.25rem; }
 .context-list { max-height: none; }

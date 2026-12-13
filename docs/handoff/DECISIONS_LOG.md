@@ -388,6 +388,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Reviewed, no change.** Request handling already fails closed with bounded pool, statement, lock and query timeouts, never retries an uncertain write, retires broken connections and answers 503 when the database is unavailable. 22 foreign keys have no leading index; all point to `persons` or other parent rows that are never deleted, and every query using those columns also filters by an indexed application or organisation id, so no index is added now.
 - **Reversal.** Remove the middleware in `apps/api/src/main.ts` or the workflow file.
 
+## SEO-001
+
+**13 December 2026 · Owner's launch brief ("SEO and discoverability") · Search indexing is opt-in per deployment**
+
+- **Problem.** The web app had no `robots.txt` or sitemap. Private pages already set `noindex`, but the public pages (`/`, `/help`, `/privacy`) were indexable on every deployment, including staging, which would put staging addresses in search results.
+- **Decision.** One image serves staging and production, so the rule is read at request time from `WEB_SEARCH_INDEXING`. Only the exact value `allow` makes the public pages indexable and lists them in the sitemap; anything else answers `Disallow: /`, an empty sitemap and `noindex` on every page. Compose passes it through with an empty default.
+- **Alternatives.** Guessing from the host name (brittle across hosts); always indexable (staging leaks into search); never indexable (the owner may want the public pages found).
+- **Risks and reversal.** Production stays out of search until an operator sets `allow`. To reverse, remove the variable and the two metadata routes.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
