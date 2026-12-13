@@ -126,6 +126,8 @@ Older “current” entries in [CURRENT-WORK.md](../../CURRENT-WORK.md) span dif
 
 ## Session checkpoint
 
+**13 December 2026 · Sign-up limit for shared addresses · `claude/project-thread-2t4mnt`.** Based on main `1ace069` (PR 182 merged 01:44 UTC: accessibility, phone text, sign-in fields, CI checks). Sign-up per address raised to 20 a minute ([SEC-002](DECISIONS_LOG.md#sec-002)). Staging at `3dc4fca` answers 429 after the reset burst. Evidence in the [work record](../../CURRENT-WORK.md#sign-up-limit-for-people-sharing-one-address).
+
 **13 December 2026 · Every screen size, accessibility and CI checks · `claude/project-thread-2t4mnt`.** Based on main `3dc4fca`. A 299-load sweep (11 widths, light and dark, axe-core) found no sideways scrolling and six accessibility or readability faults, all fixed; CI now runs axe and a responsive check on every push ([UIQ-001](DECISIONS_LOG.md#uiq-001)). Source only until released. Evidence in the [work record](../../CURRENT-WORK.md#every-screen-size-accessibility-faults-phone-text-and-ci-checks).
 
 **12 December 2026 · Legal documents and admin legal links · `feat/legal-pages-admin-links-20261212`.** Based on main `5ca40cb`. Owner request of 12 December: create a privacy notice and terms, provide the Markdown files for the admin to host, and add admin link fields and anchor text, linking to the Markdown files until set. Built as one PR (Relates to issue 10). Not merged, not deployed. Next: owner completes the [OWNER TO CONFIRM] placeholders and legal review; after merge and deployment an `application_operator` saves the hosted addresses at `/admin/legal`. Evidence in the [work record](../../CURRENT-WORK.md#legal-documents-and-admin-legal-links).

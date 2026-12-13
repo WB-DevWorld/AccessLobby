@@ -83,7 +83,7 @@ def main():
         # burst, another visitor and ordinary pages are unaffected.
         server("api", "accesslobby-registration", API % "204")
         expect("registration open again", gated[2][0], "200", "POST")
-        for label, path, allowed in (("sign-up", "/login-actions/registration?session_code=x", 10),
+        for label, path, allowed in (("sign-up", "/login-actions/registration?session_code=x", 20),
                                      ("reset", "/login-actions/reset-credentials?session_code=x", 5),
                                      ("password", "/login-actions/authenticate?session_code=x", 10)):
             visitor = "203.0.113." + str(uuid.uuid4().int % 250 + 1)

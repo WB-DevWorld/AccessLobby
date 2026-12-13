@@ -1,3 +1,13 @@
+# Sign-up limit for people sharing one address
+
+**13 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Branch `claude/project-thread-2t4mnt` from main `1ace069` · Source only, not deployed**
+
+- **Why.** Decision [SEC-002](docs/handoff/DECISIONS_LOG.md#sec-002). Mobile networks often put many unrelated people behind one carrier address, and a launch event can do the same on one Wi-Fi. The old limit of 10 sign-up posts a minute (burst 10) would refuse the 12th quick sign-up from that address.
+- **Staging (new staging at `3dc4fca`, built-in browser, 01:33 UTC).** Six blank reset posts were accepted, then 429 with the "Too many attempts" page and `Retry-After: 60`, so the gateway limits are live. Responses carry `server: cloudflare` and `cf-ray`. Per-client keying through `CF-Connecting-IP` is not proven (it needs a second public address or a gateway log line; the coordinator asked the go-live thread). A weak-password refusal is not tested (it needs a real inbox and an account an operator can delete), so it stays with the owner.
+- **Change.** `infra/iam-gateway/default.conf`: sign-up per address 20 a minute, burst 20. The 120-a-minute overall ceiling, reset (5) and password (30) limits are unchanged. `registration_gate_smoke.py` now expects 20 accepted sign-up posts before 429.
+- **Local checks.** `registration_gate_smoke.py` passed against `nginx:1.31.10-alpine-slim` with Docker: 429 after each burst, no spill to another visitor, ordinary pages unaffected.
+- **Next action.** Hosted CI, merge in the coordinator's slot, release; then 22 blank sign-up posts from one browser on staging should give 21 accepted and then 429.
+
 # Every screen size: accessibility faults, phone text and CI checks
 
 **13 December 2026 UTC · Relates to [issue 27](https://github.com/WB-DevWorld/AccessLobby/issues/27) · Branch `claude/project-thread-2t4mnt` from main `3dc4fca` · Source only, not deployed**
