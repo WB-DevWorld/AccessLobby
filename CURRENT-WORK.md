@@ -1,4 +1,4 @@
-# Sign-up limit for people sharing one address
+# Sign-up limit for shared addresses and fresh sign-in styles
 
 **13 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Branch `claude/project-thread-2t4mnt` from main `1ace069` · Source only, not deployed**
 
@@ -6,7 +6,8 @@
 - **Staging (new staging at `3dc4fca`, built-in browser, 01:33 UTC).** Six blank reset posts were accepted, then 429 with the "Too many attempts" page and `Retry-After: 60`, so the gateway limits are live. Responses carry `server: cloudflare` and `cf-ray`. Per-client keying through `CF-Connecting-IP` is not proven (it needs a second public address or a gateway log line; the coordinator asked the go-live thread). A weak-password refusal is not tested (it needs a real inbox and an account an operator can delete), so it stays with the owner.
 - **Change.** `infra/iam-gateway/default.conf`: sign-up per address 20 a minute, burst 20. The 120-a-minute overall ceiling, reset (5) and password (30) limits are unchanged. `registration_gate_smoke.py` now expects 20 accepted sign-up posts before 429.
 - **Local checks.** `registration_gate_smoke.py` passed against `nginx:1.31.10-alpine-slim` with Docker: 429 after each burst, no spill to another visitor, ordinary pages unaffected.
-- **Next action.** Hosted CI, merge in the coordinator's slot, release; then 22 blank sign-up posts from one browser on staging should give 21 accepted and then 429.
+- **Stale sign-in stylesheet (found 13 December 2026 01:55 UTC, built-in browser).** New staging served PR 181's templates (legal links in `footer.ftl`) with the previous `accesslobby.css`: the response at `/resources/hc9ag/login/accesslobby/css/accesslobby.css` had `cf-cache-status: HIT`, `age: 14545` and Keycloak's `cache-control: max-age=2592000`, while the same URL with a query string returned the current file. Keycloak's resource version (`hc9ag`) only changes with the engine, so every theme release kept the old stylesheet at Cloudflare and in browsers for up to 30 days, and the legal links on the error page showed unstyled. The gateway now answers our own theme files (`/resources/*/{login,email,account}/accesslobby/`) with `Cache-Control: public, max-age=300`; engine and vendor files keep Keycloak's caching. `registration_gate_smoke.py` checks both and failed against the previous gateway file. Copies already at Cloudflare keep their 30-day lifetime, so a one-time purge of `stagingiam.accesslobby.com/resources/` (and later the production IAM host) is still needed: Cloudflare access, owner or operator.
+- **Next action.** Hosted CI, merge in the coordinator's slot, release; then 22 blank sign-up posts from one browser on staging should give 21 accepted and then 429; after a Cloudflare purge, the theme CSS answers `max-age=300` and the error page's legal links are styled.
 
 # Every screen size: accessibility faults, phone text and CI checks
 

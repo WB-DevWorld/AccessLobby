@@ -360,6 +360,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Removing the per-address limit (the overall ceiling alone lets one script use all 120); a CAPTCHA (needs a third-party key and the owner's choice).
 - **Risks and reversal.** One address can now start up to 20 sign-ups a minute, still bounded by the overall ceiling and verified email. To reverse, set the rate and burst back to 10.
 
+## CAC-001
+
+**13 December 2026 · Owner's launch brief ("cache invalidation and consistency") · Our sign-in theme files are cached for five minutes**
+
+- **Problem.** Keycloak serves theme resources under `/resources/<version>/` with `max-age=2592000`, and the version only changes with the engine. After a theme-only release, Cloudflare and browsers kept the old `accesslobby.css` while the new templates were live (staging, 13 December 2026: HIT, age about 4 hours).
+- **Decision.** The IAM gateway replaces `Cache-Control` with `public, max-age=300` for `/resources/*/{login,email,account}/accesslobby/` only. Engine and vendor files keep Keycloak's caching.
+- **Alternatives.** Renaming stylesheets per release (needs build tooling in the theme); a Cloudflare purge on every release (manual, easy to forget); no caching (more load for no gain).
+- **Risks and reversal.** Up to five minutes of mismatch after a release and a few more revalidations. Existing edge copies need one purge. To reverse, remove the nested location.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

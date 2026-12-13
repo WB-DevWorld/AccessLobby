@@ -126,7 +126,7 @@ Older “current” entries in [CURRENT-WORK.md](../../CURRENT-WORK.md) span dif
 
 ## Session checkpoint
 
-**13 December 2026 · Sign-up limit for shared addresses · `claude/project-thread-2t4mnt`.** Based on main `1ace069` (PR 182 merged 01:44 UTC: accessibility, phone text, sign-in fields, CI checks). Sign-up per address raised to 20 a minute ([SEC-002](DECISIONS_LOG.md#sec-002)). Staging at `3dc4fca` answers 429 after the reset burst. Evidence in the [work record](../../CURRENT-WORK.md#sign-up-limit-for-people-sharing-one-address).
+**13 December 2026 · Sign-up limit for shared addresses · `claude/project-thread-2t4mnt`.** Based on main `1ace069` (PR 182 merged 01:44 UTC: accessibility, phone text, sign-in fields, CI checks). Sign-up per address raised to 20 a minute ([SEC-002](DECISIONS_LOG.md#sec-002)). Staging at `3dc4fca` answers 429 after the reset burst. Theme files now cache for 5 minutes instead of 30 days ([CAC-001](DECISIONS_LOG.md#cac-001)); staging still needs a one-time Cloudflare purge. Evidence in the [work record](../../CURRENT-WORK.md#sign-up-limit-for-shared-addresses-and-fresh-sign-in-styles).
 
 **13 December 2026 · Every screen size, accessibility and CI checks · `claude/project-thread-2t4mnt`.** Based on main `3dc4fca`. A 299-load sweep (11 widths, light and dark, axe-core) found no sideways scrolling and six accessibility or readability faults, all fixed; CI now runs axe and a responsive check on every push ([UIQ-001](DECISIONS_LOG.md#uiq-001)). Source only until released. Evidence in the [work record](../../CURRENT-WORK.md#every-screen-size-accessibility-faults-phone-text-and-ci-checks).
 

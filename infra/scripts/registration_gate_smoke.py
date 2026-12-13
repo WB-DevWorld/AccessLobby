@@ -13,7 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 IMAGE = sys.argv[1] if len(sys.argv) > 1 else "nginx:1.31.10-alpine-slim"
 REALM = "/realms/accesslobby-first-party"
-IAM = "server { listen 8080; location / { return 200 \"iam $request_method $request_uri\"; } }"
+IAM = ("server { listen 8080; location / { return 200 \"iam $request_method $request_uri\"; }"
+       # Keycloak serves theme resources with a 30-day max-age.
+       " location /resources/ { add_header Cache-Control \"max-age=2592000\"; return 200 \"iam resource $request_uri\"; } }")
 API = "server { listen 3001; location / { return 404; } location = /v1/public/registration { return %s; } }"
 
 
@@ -94,6 +96,18 @@ def main():
                 failures.append(f"{label} limit leaked to another visitor")
             if request(REALM + "/protocol/openid-connect/auth?client_id=x", "GET", visitor)[0] != "200":
                 failures.append(f"{label} limit blocked an ordinary sign-in page")
+        # Our theme's files revalidate within five minutes; engine files keep Keycloak's caching.
+        def cache_control(path):
+            result = docker("exec", names["gateway"], "wget", "-S", "-O", "-", "-T", "8", "http://127.0.0.1:8080" + path, check=False)
+            values = [line.split(":", 1)[1].strip() for line in result.stderr.splitlines() if line.strip().lower().startswith("cache-control:")]
+            return values, result.stdout
+        theme = "/resources/abc12/login/accesslobby/css/accesslobby.css"
+        values, body = cache_control(theme)
+        if values != ["public, max-age=300"] or body != "iam resource " + theme:
+            failures.append(f"theme resource caching: saw {values} {body!r}")
+        values, _ = cache_control("/resources/abc12/login/keycloak.v2/css/styles.css")
+        if values != ["max-age=2592000"]:
+            failures.append(f"engine resource caching changed: saw {values}")
         if failures:
             print(docker("logs", "--tail", "30", names["gateway"], check=False).stderr)
     finally:
