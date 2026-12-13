@@ -90,7 +90,7 @@ Write each value unquoted on its own line. The promotion adapter refuses duplica
 
    Never add a domain for `iam`, `iam-db`, `identity-db`, `migrate` or `iam-config`.
 6. **Preview Compose before deploying.** Only `web`, `api` and `iam-gateway` may join `dokploy-network`. `iam` has exactly `backend`, `iam-edge` and `iam-egress`. Only `iam-gateway` and `api` join the internal `registration-gate`. No service publishes host ports. Every service shows `mem_limit`, `memswap_limit` and `cpus`. If the preview is different, stop.
-7. **[OWNER] Deploy.** In order: databases become healthy, `iam` starts, `iam-config` exits 0, `migrate` exits 0, then `api`, `web` and `iam-gateway` run.
+7. **[OWNER] Deploy.** In order: databases become healthy, `iam` becomes healthy, `iam-config` exits 0, `migrate` exits 0, `iam-gateway` becomes healthy, then `api` becomes healthy, then `web`. Each long-running service has a health check, and Traefik routes only to healthy containers, so a domain can answer 404 for a few seconds while its new container starts. A container that stays `unhealthy` is the first thing to read: `docker inspect --format '{{json .State.Health}}' <container>`.
 8. **Smoke tests**, from any machine, with no credentials:
 
    ```sh

@@ -78,6 +78,14 @@ services:
     # Outbound DNS/HTTPS is required for signed logout delivery to registered peers.
     # This dedicated bridge is not the shared Dokploy proxy network. Publish no ports.
     networks: [backend, iam-edge, iam-egress]
+    # Readiness on the private management port (KC_HEALTH_ENABLED). The image
+    # has bash but no curl or wget, so the probe speaks HTTP over /dev/tcp.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && read -r status <&3 && [[ $$status == *' 200 '* ]]"]
+      interval: 15s
+      timeout: 10s
+      retries: 4
+      start_period: 180s
     depends_on:
       iam-db: { condition: service_healthy }
 
@@ -116,8 +124,16 @@ services:
     # The gateway asks the API whether registration is open. It has no route
     # to the databases.
     networks: [iam-edge, registration-gate]
+    # Healthy once the public discovery document comes back through this
+    # gateway, the same path the API and every sign-in use.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "8", "-O", "/dev/null", "http://127.0.0.1:8080/realms/accesslobby-first-party/.well-known/openid-configuration"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 60s
     depends_on:
-      iam: { condition: service_started }
+      iam: { condition: service_healthy }
       iam-config: { condition: service_completed_successfully }
 
   migrate:
@@ -159,9 +175,17 @@ services:
         aliases: [accesslobby-api]
       registration-gate:
         aliases: [accesslobby-registration]
+    # Ready means the API answers and its database query works.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health/ready',{signal:AbortSignal.timeout(8000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 180s
     depends_on:
       migrate: { condition: service_completed_successfully }
       iam-config: { condition: service_completed_successfully }
+      iam-gateway: { condition: service_healthy }
 
   web:
     image: ${WEB_IMAGE:?pin qualified image digest}
@@ -183,8 +207,15 @@ services:
     cpus: 1.0
     expose: ["3000"]
     networks: [backend]
+    # A static route that needs neither the API nor a session.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt',{signal:AbortSignal.timeout(8000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 60s
     depends_on:
-      api: { condition: service_started }
+      api: { condition: service_healthy }
       iam-config: { condition: service_completed_successfully }
 
 networks:
