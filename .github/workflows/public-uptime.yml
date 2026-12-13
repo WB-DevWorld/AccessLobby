@@ -1,0 +1,73 @@
+name: Public uptime
+# Outside-in availability check, every 15 minutes, from GitHub's runners (a
+# different failure domain from the AccessLobby hosts). It runs the same public
+# preflight as staging releases, without an expected SHA, so a release never
+# makes it fail. GET requests only: no sign-up, sign-in or reset form is posted,
+# so the gateway's rate limits are not consumed.
+#
+# A failed scheduled run is emailed by GitHub to the person who last changed
+# this schedule. Production is checked only once the repository variable
+# ACCESSLOBBY_PRODUCTION_UPTIME is "true" (set it after the first production
+# deploy). Runbook: docs/runbooks/public-uptime.md.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: public-uptime
+  cancel-in-progress: false
+jobs:
+  uptime:
+    if: github.repository == 'WB-DevWorld/AccessLobby'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [staging, production]
+    steps:
+      - name: Decide whether this target is live
+        id: live
+        env:
+          TARGET: ${{ matrix.target }}
+          PRODUCTION_ENABLED: ${{ vars.ACCESSLOBBY_PRODUCTION_UPTIME }}
+        run: |
+          if [ "$TARGET" = production ] && [ "$PRODUCTION_ENABLED" != true ]; then
+            echo 'Production uptime is not enabled yet (variable ACCESSLOBBY_PRODUCTION_UPTIME).'
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.live.outputs.run == 'true'
+      - name: Check public endpoints
+        if: steps.live.outputs.run == 'true'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [ "$TARGET" = production ]; then
+            web=https://app.accesslobby.com api=https://api.accesslobby.com iam=https://accounts.accesslobby.com
+          else
+            web=https://staging.accesslobby.com api=https://stagingapi.accesslobby.com iam=https://stagingiam.accesslobby.com
+          fi
+          # One retry after 60 seconds, so a single dropped request or a deploy
+          # restart does not raise an alert; a real outage still fails.
+          for attempt in 1 2; do
+            if python3 infra/scripts/staging_preflight.py \
+                --web-origin "$web" --api-origin "$api" \
+                --issuer "$iam/realms/accesslobby-first-party" \
+                --output "$RUNNER_TEMP/uptime/$TARGET-$attempt.json"; then
+              exit 0
+            fi
+            [ "$attempt" = 1 ] && sleep 60
+          done
+          echo "::error title=$TARGET is down::Public checks failed twice, 60 seconds apart. See the report artifact."
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: uptime-${{ matrix.target }}
+          path: ${{ runner.temp }}/uptime/*.json
+          retention-days: 7
