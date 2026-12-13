@@ -351,6 +351,25 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Lighthouse in CI (heavier, needs a separate browser launch, overlaps axe); visual snapshot diffs (brittle across font rendering).
 - **Risks and reversal.** About 30 extra seconds of CI. A future design that needs a smaller target must use spacing that meets 2.5.8 or change the check with a reason. To reverse, remove the CI install step and the `CI` guard in the smoke script.
 
+## SEC-002
+
+**13 December 2026 · Agreed by the coordinator under the owner's "do everything that doesn't need me"; amends SEC-001 · Sign-up limit per address 20 a minute**
+
+- **Problem.** SEC-001 keyed sign-up limits by visitor address at 10 a minute (burst 10). Carrier-grade NAT on mobile networks, and one Wi-Fi at a launch event, put many people behind one address, so the 12th quick sign-up there would be refused.
+- **Decision.** 20 a minute with a burst of 20 per address. Unchanged: the 120-a-minute overall ceiling (burst 30), reset 5 a minute and password 30 a minute.
+- **Alternatives.** Removing the per-address limit (the overall ceiling alone lets one script use all 120); a CAPTCHA (needs a third-party key and the owner's choice).
+- **Risks and reversal.** One address can now start up to 20 sign-ups a minute, still bounded by the overall ceiling and verified email. To reverse, set the rate and burst back to 10.
+
+## CAC-001
+
+**13 December 2026 · Owner's launch brief ("cache invalidation and consistency") · Our sign-in theme files are cached for five minutes**
+
+- **Problem.** Keycloak serves theme resources under `/resources/<version>/` with `max-age=2592000`, and the version only changes with the engine. After a theme-only release, Cloudflare and browsers kept the old `accesslobby.css` while the new templates were live (staging, 13 December 2026: HIT, age about 4 hours).
+- **Decision.** The IAM gateway replaces `Cache-Control` with `public, max-age=300` for `/resources/*/{login,email,account}/accesslobby/` only. Engine and vendor files keep Keycloak's caching.
+- **Alternatives.** Renaming stylesheets per release (needs build tooling in the theme); a Cloudflare purge on every release (manual, easy to forget); no caching (more load for no gain).
+- **Risks and reversal.** Up to five minutes of mismatch after a release and a few more revalidations. Existing edge copies need one purge. To reverse, remove the nested location.
+- **Addition, same day (coordinator review).** Five minutes does not help browsers that already hold the old file for 30 days. The stylesheet link in `login/theme.properties` now carries `?v=` plus the first 12 hex of its SHA-256, so every changed stylesheet gets a new address at Cloudflare and in browsers at once. `test_keycloak_theme.py` fails if the hash is stale, and the theme workflow checks that Keycloak renders the versioned link and serves the same bytes. Keycloak 26.8.2 passes the `styles` path through unchanged (`ThemeResourcesParser`, `theme-resources.ftl`). Images and other theme files stay on the five-minute rule.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
