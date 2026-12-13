@@ -7,16 +7,62 @@ export interface AuthenticatedSubject { issuer: string; subject: string; client:
   authTime?: number; acr?: string }
 export type VerifyToken = (token: string) => Promise<AuthenticatedSubject>;
 
-export async function discovery(issuer: string) {
-  const response = await fetch(`${issuer}/.well-known/openid-configuration`, { signal: AbortSignal.timeout(5000) });
-  if (!response.ok) throw new Error('OIDC discovery unavailable');
-  const document = await response.json() as { issuer?: string; jwks_uri?: string };
+/** The sign-in service could not be reached or did not answer yet. Worth retrying. */
+export class DiscoveryUnavailable extends Error {}
+
+export async function discovery(issuer: string, fetcher: typeof fetch = fetch) {
+  let response: Response;
+  let document: { issuer?: string; jwks_uri?: string };
+  try {
+    response = await fetcher(`${issuer}/.well-known/openid-configuration`, { signal: AbortSignal.timeout(5000) });
+    if (!response.ok) throw new DiscoveryUnavailable(`OIDC discovery unavailable (HTTP ${response.status})`);
+    document = await response.json() as { issuer?: string; jwks_uri?: string };
+  } catch (error) {
+    if (error instanceof DiscoveryUnavailable) throw error;
+    // Name the failure (for example ECONNREFUSED, EAI_AGAIN or TimeoutError) without the address.
+    const cause = (error as { cause?: { code?: unknown } })?.cause?.code ?? (error as Error)?.name;
+    throw new DiscoveryUnavailable(`OIDC discovery unavailable (${typeof cause === 'string' ? cause : 'error'})`, { cause: error });
+  }
+  // A wrong issuer or key origin is configuration, not a slow start: never retried.
   if (document.issuer !== issuer || !document.jwks_uri) throw new Error('OIDC discovery issuer mismatch');
   const jwks = new URL(document.jwks_uri);
   if (jwks.protocol !== new URL(issuer).protocol || jwks.origin !== new URL(issuer).origin) {
     throw new Error('OIDC JWKS origin mismatch');
   }
   return document.jwks_uri;
+}
+
+export interface DiscoveryWait {
+  /** Total time to keep trying, in milliseconds. 0 tries once. */
+  waitMs: number;
+  log?: (event: Record<string, unknown>) => void;
+  fetcher?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+}
+
+/** At startup the sign-in service, its gateway or the public route to it can
+ * still be starting. Keep asking (1, 2, 4, 8, then every 10 seconds) until the
+ * deadline instead of exiting and letting the container restart. Only an
+ * unavailable service is retried; a mismatched issuer fails at once. */
+export async function awaitDiscovery(issuer: string, options: DiscoveryWait) {
+  const now = options.now ?? Date.now;
+  const sleep = options.sleep ?? (ms => new Promise<void>(resolve => setTimeout(resolve, ms)));
+  const started = now();
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const jwksUri = await discovery(issuer, options.fetcher);
+      if (attempt > 1) options.log?.({ event: 'oidc.discovery_ready', attempts: attempt, waitedMs: now() - started });
+      return jwksUri;
+    } catch (error) {
+      if (!(error instanceof DiscoveryUnavailable)) throw error;
+      const remaining = started + options.waitMs - now();
+      if (remaining <= 0) throw error;
+      const delay = Math.min(1000 * 2 ** Math.min(attempt - 1, 4), 10000, remaining);
+      options.log?.({ event: 'oidc.discovery_waiting', attempt, reason: error.message, retryInMs: delay });
+      await sleep(delay);
+    }
+  }
 }
 
 export function tokenVerifier(settings: Config, jwksUri: string,
