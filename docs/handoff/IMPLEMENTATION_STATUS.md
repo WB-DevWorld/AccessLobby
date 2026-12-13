@@ -127,6 +127,8 @@ Older “current” entries in [CURRENT-WORK.md](../../CURRENT-WORK.md) span dif
 
 ## Session checkpoint
 
+**13 December 2026 · Versioned sign-in icons; PR 186 live · `claude/project-thread-2t4mnt`.** Based on main `891da5a` (PR 188 merged 05:26 UTC). New staging runs `9a81c4b`. PR 186 was verified there at 360 and 1280 px. The sign-in icon links now carry content hashes, like the stylesheet. Evidence in the [work record](../../CURRENT-WORK.md#versioned-sign-in-tab-icons-pr-186-verified-on-new-staging).
+
 **13 December 2026 · Private IAM console check reliability · `claude/project-thread-2t4mnt`.** Based on main `9a81c4b` (PR 186 merged 05:01 UTC). The console smoke no longer waits for a load state the console's own redirect can interrupt, and a failure now prints sanitized evidence in the job log. CI only. Evidence in the [work record](../../CURRENT-WORK.md#private-iam-console-check-no-load-state-race-readable-failures).
 
 **13 December 2026 · Local times, operator tables, search rules and icons · `claude/project-thread-2t4mnt`.** Based on main `e1f33f1` (PR 184 merged 03:02 UTC: sign-up 20/min, theme cache 5 min, hashed stylesheet address). Sign-in error pages now always offer a next step. Account pages show local times; operator tables meet the 24 px target size; wide-screen header aligned; search indexing is opt-in per deployment ([SEO-001](DECISIONS_LOG.md#seo-001)); favicon and manifest completed. Source only until released. Evidence in the [work record](../../CURRENT-WORK.md#local-times-operator-tables-wide-screens-search-rules-and-icons).

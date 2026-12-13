@@ -1,3 +1,12 @@
+# Versioned sign-in tab icons; PR 186 verified on new staging
+
+**13 December 2026 UTC · Relates to [issue 27](https://github.com/WB-DevWorld/AccessLobby/issues/27) · Branch `claude/project-thread-2t4mnt` from main `891da5a` · Source only, not deployed**
+
+- **New staging at `9a81c4b` (PRs 185 and 186), built-in browser, 05:35 UTC.** At 360 px and 1280 px: no sideways scrolling and one `h1` on `/` and `/help`; no link or button under 24 px outside running text at 1280 px. `/`, `/help`, `/privacy` and `/recovery` carry `noindex, nofollow` (indexing is not opted in on staging). `/robots.txt` answers `Disallow: /`, `/sitemap.xml` is empty, and `/favicon.ico` is 200 (it was 404). The manifest has 2 shortcuts. `/icons/*` answers `public, max-age=86400, stale-while-revalidate=604800`. The sign-in page links `accesslobby.css?v=ba7204b45903`, `img/favicon.svg` and `img/favicon.ico`, has one field frame (wrapper 1 px, input 0 px) and underlined legal links. An invalid email-link token shows "Go to AccessLobby" (44 px) to `https://staging.accesslobby.com/`. The only console errors were the built-in browser's own service worker refusal, and CSP reports caused by the check's own `DOMParser` use (reproduced on demand). They were not page faults.
+- **Leftover (coordinator, 05:33 UTC).** Cloudflare still serves the old unversioned `favicon.ico` on the IAM host as a 30-day HIT.
+- **Change.** `login/theme.properties` now lists the icons as keyed entries, `favicons.svg` and `favicons.ico`, each with `?v=<SHA-256 prefix>`, an explicit `type` and `favicons.order=svg,ico`. The explicit type is needed because Keycloak infers it from the file extension, which a query string hides. `test_keycloak_theme.py` fails if either hash is stale. Checked in Keycloak 26.8.2: both links render with their types and serve the repository bytes.
+- **Next action.** Hosted CI, merge in the coordinator's slot after PR 187, then release.
+
 # Private IAM console check: no load-state race, readable failures
 
 **13 December 2026 UTC · No issue (CI reliability) · Branch `claude/project-thread-2t4mnt` from main `9a81c4b` · CI only, nothing deployed**
