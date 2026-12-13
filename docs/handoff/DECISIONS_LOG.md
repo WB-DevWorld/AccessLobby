@@ -379,6 +379,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Risks and reversal.** Up to five minutes of mismatch after a release and a few more revalidations. Existing edge copies need one purge. To reverse, remove the nested location.
 - **Addition, same day (coordinator review).** Five minutes does not help browsers that already hold the old file for 30 days. The stylesheet link in `login/theme.properties` now carries `?v=` plus the first 12 hex of its SHA-256, so every changed stylesheet gets a new address at Cloudflare and in browsers at once. `test_keycloak_theme.py` fails if the hash is stale, and the theme workflow checks that Keycloak renders the versioned link and serves the same bytes. Keycloak 26.8.2 passes the `styles` path through unchanged (`ThemeResourcesParser`, `theme-resources.ftl`). Images and other theme files stay on the five-minute rule.
 
+## SEC-003
+
+**13 December 2026 · Owner instruction for a full production-readiness push · API response hardening, incident log line, CodeQL**
+
+- **Problem.** The API answered every request with `X-Powered-By: Express`, and refusals, errors and unknown routes carried no anti-sniffing or anti-framing headers. A server failure or a slow request left no line in the logs unless its handler wrote one. The repository had no static security analysis.
+- **Decision.** The API turns off `X-Powered-By` and sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` on every response. Each 5xx response and each request over one second writes one JSON line with method, route template, status and milliseconds, never the raw path, query, headers or body. A CodeQL workflow (security-extended; JavaScript/TypeScript, Python and Actions) runs on pull requests, main and weekly; it is not in the merge gate until its first results are reviewed.
+- **Reviewed, no change.** Request handling already fails closed with bounded pool, statement, lock and query timeouts, never retries an uncertain write, retires broken connections and answers 503 when the database is unavailable. 22 foreign keys have no leading index; all point to `persons` or other parent rows that are never deleted, and every query using those columns also filters by an indexed application or organisation id, so no index is added now.
+- **Reversal.** Remove the middleware in `apps/api/src/main.ts` or the workflow file.
+
 ## SEO-001
 
 **13 December 2026 · Owner's launch brief ("SEO and discoverability") · Search indexing is opt-in per deployment**

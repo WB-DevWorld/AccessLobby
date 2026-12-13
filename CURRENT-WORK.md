@@ -1,3 +1,14 @@
+# API response headers, incident log line, CodeQL and migration counts
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Source only, not deployed**
+
+- **Why.** Owner's production-readiness push; decision [SEC-003](docs/handoff/DECISIONS_LOG.md#sec-003).
+- **Paths.** `apps/api/src/main.ts`, `infra/scripts/api-image-runtime-smoke.mjs` (header checks on 200, 401 and 404), `.github/workflows/codeql.yml` (new).
+- **Local checks.** Compiled API against a stub issuer: before, `X-Powered-By: Express` and no hardening headers on a 401; after, no `X-Powered-By` and all four headers on 200, 401 and 404 and on `/v1/preview`. With the database down, `/health/ready` answered 503 and wrote one `http.server_error` line with route `/health/ready`. `actionlint` 1.7.12 passed on all workflows; `infra/scripts` 315 OK; API typecheck passed.
+- **Migration counts (launch review A26).** Six fixtures asserted exactly 20 migrations, so every new migration conflicted in six files. They now require at least the 20 reviewed ones and compare applied counts with the manifest itself: `api-image-runtime-smoke.mjs`, `request-budgets-smoke.mjs`, `iam-privileged-mfa-api.mjs`, `iam-database-recovery.mjs`, `infra/operations/ci_postgres_backup.py`, `apps/api/test/migration-runner.integration.test.ts` (5/5 locally); `infra/operations` OK.
+- **API image smoke diagnosis.** On main `e1f33f1` attempt 1 the smoke took 30.6 s instead of about 2 s and failed as `private_cli`: one CLI container hit the script's 30-second kill timer (the re-run passed in 3 s, with no API change since `7dc77f6`). The failure phase now names the tool and adds `:timeout` when the timer killed it.
+- **Next action.** Hosted CI (the image smoke checks the headers on the real image); review CodeQL's first results, then decide whether to add it to the merge gate.
+
 # Private IAM console check: no load-state race, readable failures
 
 **13 December 2026 UTC · No issue (CI reliability) · Branch `claude/project-thread-2t4mnt` from main `9a81c4b` · CI only, nothing deployed**
