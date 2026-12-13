@@ -81,7 +81,7 @@ export class PersonRelationshipsStore {
       }
       const link = await db.query('SELECT 1 FROM iam_subject_links WHERE person_id=$1 AND issuer=$2 AND subject=$3', [actorId, auth.issuer, auth.subject]);
       const revoked = await db.query(`SELECT 1 FROM revoked_oidc_sessions
-        WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()`, [auth.issuer, auth.sid]);
+        WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp() AND ($3::bigint IS NULL OR ended_at>=to_timestamp($3))`, [auth.issuer, auth.sid, auth.authTime ?? null]);
       if (!link.rowCount || revoked.rowCount) throw new OperatorError(401, 'session_ended');
       if (!validId(targetId)) throw new OperatorError(404, 'person_not_found');
       const personId = targetId.toLowerCase();
@@ -92,7 +92,7 @@ export class PersonRelationshipsStore {
       // completion too; the person and role locks cannot keep a bearer alive.
       if (auth.expiresAt! <= Math.floor(Date.now() / 1000)) throw new OperatorError(401, 'session_ended');
       const ended = await db.query(`SELECT 1 FROM revoked_oidc_sessions
-        WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()`, [auth.issuer, auth.sid]);
+        WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp() AND ($3::bigint IS NULL OR ended_at>=to_timestamp($3))`, [auth.issuer, auth.sid, auth.authTime ?? null]);
       if (ended.rowCount || auth.expiresAt! <= Math.floor(Date.now() / 1000)) throw new OperatorError(401, 'session_ended');
       await db.query('COMMIT');
       return result;

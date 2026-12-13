@@ -12,7 +12,7 @@ const date = (value: unknown): value is string => typeof value === 'string' && v
 export type RecordedAppSession = { handle: string; clientId: string; applicationName: string | null;
   createdAt: string; expiresAt: string; receiptCount: number; expectedState: string; currentBrowser: boolean };
 export type AccountSessions = { sessions: RecordedAppSession[]; nextCursor: string | null };
-export type AccountSecurityEvent = { id: string; action: 'app_session_ended' | 'app_disconnected'; clientId: string; applicationName: string | null;
+export type AccountSecurityEvent = { id: string; action: 'app_session_ended' | 'app_disconnected' | 'other_devices_signed_out'; clientId: string; applicationName: string | null;
   occurredAt: string; receiptCount: number };
 export type AccountSecurityHistory = { events: AccountSecurityEvent[]; nextCursor: string | null };
 
@@ -23,10 +23,10 @@ export function parseAccountSecurityHistory(value: unknown, after?: unknown): Ac
   const events: AccountSecurityEvent[] = [];
   for (const item of value.events) {
     if (!record(item) || !recordedSessionHandle(item.id) || item.id !== item.id.toLowerCase() ||
-        item.id === (typeof after === 'string' ? after.toLowerCase() : undefined) || (item.action !== 'app_session_ended' && item.action !== 'app_disconnected') || typeof item.clientId !== 'string' ||
+        item.id === (typeof after === 'string' ? after.toLowerCase() : undefined) || (item.action !== 'app_session_ended' && item.action !== 'app_disconnected' && item.action !== 'other_devices_signed_out') || typeof item.clientId !== 'string' ||
         !/^[a-z0-9_-]{1,80}$/.test(item.clientId) || !(item.applicationName === null || typeof item.applicationName === 'string' &&
           item.applicationName.length >= 2 && item.applicationName.length <= 120 && !/[\x00-\x1f\x7f]/.test(item.applicationName)) ||
-        !date(item.occurredAt) || typeof item.receiptCount !== 'number' || !Number.isSafeInteger(item.receiptCount) || item.receiptCount < (item.action === 'app_disconnected' ? 0 : 1)) return null;
+        !date(item.occurredAt) || typeof item.receiptCount !== 'number' || !Number.isSafeInteger(item.receiptCount) || item.receiptCount < (item.action === 'app_session_ended' ? 1 : 0)) return null;
     events.push({ id: item.id, action: item.action, clientId: item.clientId, applicationName: item.applicationName,
       occurredAt: item.occurredAt, receiptCount: item.receiptCount });
   }
@@ -76,6 +76,8 @@ export const accountSessionNotices: Record<string, string> = {
   app_session_not_found: 'That recorded session is no longer available. Check the current list.',
   app_session_end_already_recorded: 'A different request already ended that record. Check the current list.',
   invalid_app_session_end: 'Check the recorded session and confirmation before trying again.',
+  others_ended: 'Other devices are signed out. Connected apps apply this the next time they check with AccessLobby. This browser stays signed in.',
+  others_unconfirmed: 'We could not confirm that your other devices were signed out. Try again; repeating it is safe.',
   unavailable: 'The result could not be confirmed. Check the current list before retrying.',
 };
 

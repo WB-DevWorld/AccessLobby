@@ -36,7 +36,8 @@ test('identity page lists every account setting with where it is managed or that
   assert.match(identity, /id="account-settings"/);
   for (const label of ['Name and email', 'Password', 'Two-step sign-in (authenticator app)', 'Signed-in devices', 'Download my data', 'Delete my AccessLobby account'])
     assert.ok(identity.includes(`label="${label}"`), label);
-  assert.match(identity, /\/account\/`/);
+  assert.match(identity, /signInServiceAccountUrl\(\)/);
+  assert.match(readFileSync(new URL('../lib/sign-in-settings.ts', import.meta.url), 'utf8'), /\/account\/`/);
   assert.match(identity, /Keep me signed in on this device for 30 days/);
   assert.match(identity, /To undo it on this device:/);
   assert.match(identity, /Not available yet/);

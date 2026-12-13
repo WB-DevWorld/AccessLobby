@@ -325,6 +325,8 @@ Rules for your app:
 4. **Your own cancellation window is yours.** If you keep data for a time before removing it (Matlao keeps it for 30 days), decide yourself what signing in during that time does. AccessLobby is not involved.
 5. **Check receipts.** The owner chose to rely on receipt checks rather than revoking tokens at the sign-in engine (ADR 032, decision 1). An app that never checks its receipt keeps a disconnected person signed in until its own session ends. Section 6 is required, not optional.
 6. **Link to the account.** To let people change their name, email or password, or see their connected apps, link to `<AccessLobby web>/identity#account-settings` and `<AccessLobby web>/apps/connected`.
+7. **Other devices can be signed out.** A person can use "Sign out other devices" in AccessLobby. The receipts of those browsers return `401 invalid_peer_session`, and renewed tokens get `401 session_ended` from `/v1/me`. Send `prompt=login` to sign in again.
+8. **Do not block by `sid` alone.** When the same person types their password again, the new sign-in can have the same `sid` with a later `auth_time`. If you keep your own list of ended sessions, let a later `auth_time` through.
 
 ## Versioning policy (proposed)
 

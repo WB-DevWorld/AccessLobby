@@ -78,9 +78,12 @@ export class SessionRevocations {
     finally { db.release(); }
   }
 
-  async isRevoked(issuer: string, sid: string) {
+  /** Ended, unless the password was typed again after the ending. Without a
+   * sign-in time an ended session never becomes current again. */
+  async isRevoked(issuer: string, sid: string, authTime?: number) {
     const result = await this.pool.query(`SELECT 1 FROM revoked_oidc_sessions
-      WHERE issuer = $1 AND sid = $2 AND expires_at > now()`, [issuer, sid]);
+      WHERE issuer = $1 AND sid = $2 AND expires_at > now()
+      AND ($3::bigint IS NULL OR ended_at >= to_timestamp($3))`, [issuer, sid, authTime ?? null]);
     return Boolean(result.rowCount);
   }
 }
@@ -88,7 +91,7 @@ export class SessionRevocations {
 /** Marker primitive for stores that already own a transaction. It never checks
  * out a second pool connection or retries an uncertain write. */
 export async function recordSessionRevocation(db: PoolClient, issuer: string, sid: string, eventKey: string,
-  options: { requireCurrentSession?: boolean } = {}): Promise<boolean> {
+  options: { requireCurrentSession?: boolean; authTime?: string | null } = {}): Promise<boolean> {
   // Bounded, oldest-first cleanup by primary key. SKIP LOCKED keeps a
   // concurrent revocation from waiting on another transaction's cleanup of
   // the same expired rows; any remainder is removed by later writes.
@@ -104,11 +107,26 @@ export async function recordSessionRevocation(db: PoolClient, issuer: string, si
     WHERE oidc_logout_events.received_at < now() - make_interval(secs => $3)
     RETURNING jti`, [issuer, eventKey, logoutEventRetentionSeconds]);
   if (!prior.rowCount) return false;
-  const marker = await db.query(`INSERT INTO revoked_oidc_sessions (issuer, sid, expires_at)
-    VALUES ($1, $2, now() + make_interval(secs => $3))
-    ON CONFLICT (issuer, sid) DO UPDATE SET expires_at = GREATEST(revoked_oidc_sessions.expires_at, EXCLUDED.expires_at)
-    ${options.requireCurrentSession ? 'WHERE revoked_oidc_sessions.expires_at<=clock_timestamp()' : ''}
-    RETURNING sid`, [issuer, sid, revocationMarkerLifetimeSeconds]);
+  const marker = await db.query(`INSERT INTO revoked_oidc_sessions (issuer, sid, expires_at, ended_at)
+    VALUES ($1, $2, now() + make_interval(secs => $3), clock_timestamp())
+    ON CONFLICT (issuer, sid) DO UPDATE SET expires_at = GREATEST(revoked_oidc_sessions.expires_at, EXCLUDED.expires_at),
+      ended_at = GREATEST(revoked_oidc_sessions.ended_at, EXCLUDED.ended_at)
+    ${options.requireCurrentSession ? `WHERE revoked_oidc_sessions.expires_at<=clock_timestamp()
+      OR revoked_oidc_sessions.ended_at<to_timestamp($4::bigint)` : ''}
+    RETURNING sid`, [issuer, sid, revocationMarkerLifetimeSeconds, ...(options.requireCurrentSession ? [options.authTime ?? null] : [])]);
   if (!marker.rowCount) throw new RequestAuthenticationError(401, 'session_ended');
   return true;
+}
+
+/** Marks several sign-ins ended in the caller's transaction, for "Sign out
+ * other devices" (SES-006). There is no logout event to replay: repeating it
+ * only keeps the same markers. Sorted, so concurrent callers lock in one order. */
+export async function recordSessionRevocations(db: PoolClient, sessions: readonly { issuer: string; sid: string }[]): Promise<void> {
+  if (!sessions.length) return;
+  await db.query(`INSERT INTO revoked_oidc_sessions (issuer, sid, expires_at, ended_at)
+    SELECT issuer, sid, now() + make_interval(secs => $3), clock_timestamp() FROM unnest($1::text[], $2::text[]) AS ended(issuer, sid)
+    GROUP BY issuer, sid ORDER BY issuer, sid
+    ON CONFLICT (issuer, sid) DO UPDATE SET expires_at = GREATEST(revoked_oidc_sessions.expires_at, EXCLUDED.expires_at),
+      ended_at = GREATEST(revoked_oidc_sessions.ended_at, EXCLUDED.ended_at)`,
+  [sessions.map(session => session.issuer), sessions.map(session => session.sid), revocationMarkerLifetimeSeconds]);
 }
