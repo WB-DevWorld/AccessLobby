@@ -1,3 +1,15 @@
+# Activation runner pin follows the current provisioner
+
+**13 December 2026 UTC · Relates to [issue 8](https://github.com/WB-DevWorld/AccessLobby/issues/8) · Branch `claude/project-thread-4ln6pj` from main `6a7b837` · Source only**
+
+- **Why.** Activating `poii-staging` on new staging: the go-live thread found that `run-reviewed-activation.mjs` pins the compiled `provision-app.js` at `129cca64…`, while the `a36ac04` API image holds `1c45e80b…`, so the runner refuses before doing anything.
+- **Cause.** `2e9f5c5` (1 December) changed `apps/api/src/provision-app.ts` after the pin was set in `71068ab` (30 November). The change only tightens `matchesClient`: it refuses a client with more than one audience-writing mapper and checks the mapper's name and protocol. Nothing else in the file changed.
+- **Reproduced.** Built `apps/api` with the locked TypeScript 5.9.3 at `71068ab` and at `6a7b837`: `provision-app.js` is `129cca64…` and `1c45e80b4a9914f904844be58eaee605d773e1b648e2e524baa42780cf149320` respectively; `activation-worker.js` is `ecde548e…` at both, matching the existing worker pin.
+- **Change.** Provisioner pin updated in `infra/scripts/run-reviewed-activation.mjs` and the runbook. New `infra/scripts/check-activation-pins.mjs`, run in CI right after `pnpm build`, fails when either compiled file stops matching its pin (checked: exit 1 with the old pin, exit 0 with the new one).
+- **Checks.** `run-reviewed-activation.test.mjs` 19/19; `test_project_memory.py`; `git diff --check`.
+- **Not done.** No activation was run. The native driver's own image check is unchanged.
+- **Next action.** Merge in the coordinator's slot; then the go-live thread activates `poii-staging` after the first-party review.
+
 # POII sign-in brief and registration runbook
 
 **13 December 2026 UTC · Relates to [issue 8](https://github.com/WB-DevWorld/AccessLobby/issues/8) · Branch `claude/project-thread-4ln6pj` from main `bf888d6` · Docs only**

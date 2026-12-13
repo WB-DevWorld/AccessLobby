@@ -6,7 +6,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 const workerSha256 = 'ecde548e8472f7195c977da282774e9f4c56250835a19c121cc856a7a615565a';
-const provisionerSha256 = '129cca64294120a8a9bde2edc4f5dfbea4f282e18228da265d775fe11c98cffc';
+const provisionerSha256 = '1c45e80b4a9914f904844be58eaee605d773e1b648e2e524baa42780cf149320';
 // Covers scoped-client setup, the worker's five-minute lease, and independent
 // readback/cleanup. This is a refusal budget, never an IAM lifespan setting.
 export const borrowedExecutionBudgetSeconds = 480;
