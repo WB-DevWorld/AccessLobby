@@ -1,3 +1,13 @@
+# Account settings audit and identity settings section
+
+**12 December 2026 UTC · No issue (owner question "Are all settings in the user's account visible, useable and available to them?") · Branch `claude/project-thread-fc299f`, base `306975d` · Source only, nothing deployed**
+
+- **Audit (source at `306975d`).** The web account area (`/account`, `/identity`, `/security`, `/apps/access`, `/contexts`, `/sign-out`, `/recovery`) had no way to change name, email or password, no two-step sign-in or passkeys (draft PR 162), no list of AccessLobby sign-ins or devices, no data download and no account deletion; `/identity` said only "Profile editing ... unavailable here". The API has no person profile, export or deletion endpoint. The realm keeps Keycloak's default `account-console` client, the gateway passes `/realms/accesslobby-first-party/account/`, and no account theme is set, so the stock console exists but nothing links to it. Keycloak's `delete_account` action is not enabled; enabling it would delete the Keycloak user without the AccessLobby person or peer mappings, so do not.
+- **Staging, read-only (12 December 2026 about 23:40 UTC, built-in browser, signed out).** `staging.accesslobby.com/account` asks to sign in. `stagingiam.accesslobby.com/realms/accesslobby-first-party/account/` redirects to the AccessLobby-themed sign-in for `account-console`, showing "Keep me signed in on this device for 30 days", "Forgot your password?" and "Create account". Signed-in console pages were **not** checked (no sign-in by the agent).
+- **Change.** `apps/web/app/identity/page.tsx` gains an `#account-settings` section: name, email, password, two-step sign-in and signed-in devices link to `${OIDC_ISSUER}/account/` (interim, unbranded); how the 30-day box is set and how to undo it; links to app access and recorded sessions; download and deletion shown as "Not available yet" with the per-app data boundary. Test added to `apps/web/test/identity-language.test.ts`.
+- **Checks.** `apps/web`: `tsc --noEmit` passed; `node --import tsx --test test/*.test.ts` 339 of 339 passed. Hosted CI is in the pull request.
+- **Next action.** Owner review. Then a signed-in check of the stock console on staging (personal info edit, password, authenticator, device activity, applications) before telling peers to link it; PR 162 and branded self-service replace the interim link.
+
 # Branded emails for admin steps, email change and test sends
 
 **12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Source only, not deployed**

@@ -314,6 +314,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** A generic key/value platform-settings table (more flexible, weaker constraints); environment variables (no audit, needs a redeploy); rendering the Markdown inside the web app (the owner asked for external hosting). Editing the Keycloak theme now was deferred: `register.ftl` is pinned byte-for-byte by the theme test, PR 165 (merged during this work) added a `template.ftl` override, and no reviewed theme property supplies the web origin; the stable redirect addresses let the theme link later without knowing the configured URL.
 - **Consequences.** The existing `/privacy` page stays as a short summary and links to the full documents. Publication needs legal review and the owner's details; a reviewed document is not in force until published and linked.
 
+## CON-001
+
+**12 December 2026 · Owner agreed the model; design proposed, not accepted, nothing built · Connected apps, disconnect and app deletion · [ADR 032](../adr/032-connected-apps-disconnect-and-app-deletion.md)**
+
+- **Owner's words.** "the user is connected to other apps." "Deleting their data from MAtlao does not return Matlao from their accesslobby. it just mean that they start all over again on Matlao." "yes pass it to matlao".
+- **Model.** The AccessLobby identity, each person-app connection and each app's own data are separate. Deleting in an app removes only that app's data; the same `person.id` signing in later gets a fresh app account. Disconnecting in AccessLobby ends that app's recorded sessions and removes it from connected apps, keeps the app's data, and is undone by signing in to the app again.
+- **Proposal.** A `person_application_connections` table, a connected-apps list on `/apps`, a disconnect endpoint reusing the ADR 018 receipt ending, and peer guide rules. Open: refresh-token revocation (needs a Keycloak admin credential in the API), a disconnect event to apps, step-up.
+- **Also found.** Name, email, password, MFA and devices are only in the stock Keycloak account console; do not enable Keycloak `delete_account`, which would delete the Keycloak user without the person and app records.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
