@@ -34,8 +34,8 @@ test('owner-selected logout choices remain visible without overclaiming', () => 
 
 test('identity page lists every account setting with where it is managed or that it is missing', () => {
   assert.match(identity, /id="account-settings"/);
-  for (const label of ['Name and email', 'Password', 'Two-step sign-in and passkeys', 'Signed-in devices', 'Download my data', 'Delete my AccessLobby account'])
-    assert.match(identity, new RegExp(`label="${label}"`));
+  for (const label of ['Name and email', 'Password', 'Two-step sign-in (authenticator app)', 'Signed-in devices', 'Download my data', 'Delete my AccessLobby account'])
+    assert.ok(identity.includes(`label="${label}"`), label);
   assert.match(identity, /\/account\/`/);
   assert.match(identity, /Keep me signed in on this device for 30 days/);
   assert.match(identity, /To undo it on this device:/);
