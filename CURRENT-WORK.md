@@ -1,3 +1,15 @@
+# POII sign-in brief and registration runbook
+
+**13 December 2026 UTC · Relates to [issue 8](https://github.com/WB-DevWorld/AccessLobby/issues/8) · Branch `claude/project-thread-4ln6pj` from main `bf888d6` · Docs only**
+
+- **Why.** Owner request of 13 December 2026: POII should start using AccessLobby for sign-in; prepare what the POII sessions need, and the AccessLobby side in a form this project can carry out later.
+- **Read.** POII main `1e07a02` (ADR-0012, ADR-0016, its registration request, `.env.example`, live facts), Matlao in ContentDomains main `b3d542c` (`apps/api/src/auth/README.md`), and this repository's peer guide, contract, onboarding, client secret runbook, ADR 028 to 030 and 032.
+- **Found.** POII has a Better Auth plugin for AccessLobby: Code + PKCE, pinned issuer, token and `/v1/me` checks, explicit owner-only linking, a verified back-channel endpoint. It does not use session receipts, `/v1/application-entry`, refresh-token renewal, `email_verified`, `max_age=0` on Connect or `/v1/session/end`, and its sessions last 14 days regardless of AccessLobby. POII's own "Disconnect" (unlink) clashes with ADR 032's meaning. No AccessLobby client exists for POII in any environment.
+- **Change.** New [register POII runbook](docs/runbooks/register-poii.md) (values for staging and production, eleven steps, undo, evidence) and its index line; status row and checkpoint. The POII-side brief is the owner's private document "POII sign-in with AccessLobby: integration brief".
+- **Checks.** `test_project_memory.py` and `git diff --check`, results in the PR.
+- **Not done.** No registration, DNS, realm, secret or POII change. Nothing about POII was run or observed live.
+- **Next action.** The owner answers the brief's open questions; POII implements and tests its changes; then runbook step 1 on new staging.
+
 # API waits for the sign-in service instead of restarting
 
 **13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-wmv7e1` from main `bf888d6` · Source only until a release is installed**
