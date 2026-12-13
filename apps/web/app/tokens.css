@@ -1,0 +1,89 @@
+/* Generated from design/tokens.json by infra/scripts/design_tokens.py. Do not edit by hand. */
+:root {
+  --color-canvas: #f4f7fb;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f8faff;
+  --color-surface-accent: #eef4ff;
+  --color-text: #101c35;
+  --color-text-muted: #5f6c84;
+  --color-text-subtle: #626f85;
+  --color-text-accent: #0d5ae5;
+  --color-text-accent-strong: #063a9b;
+  --color-border: #dfe6f1;
+  --color-border-strong: #c9d5e6;
+  --color-border-control: #7a879c;
+  --color-action-primary: #0d5ae5;
+  --color-action-primary-hover: #1746c4;
+  --color-on-action-primary: #ffffff;
+  --color-action-subtle: #e8f0ff;
+  --color-focus: #0846c7;
+  --color-status-success: #0c7547;
+  --color-status-success-surface: #e8f8ef;
+  --color-status-success-border: #b8e3ca;
+  --color-status-warning: #945000;
+  --color-status-warning-surface: #fff2df;
+  --color-status-warning-border: #f0cf9f;
+  --color-status-danger: #c43838;
+  --radius-control: 0.6rem;
+  --radius-surface: 1rem;
+  --radius-surface-large: 1.1rem;
+  --touch-target: 2.75rem;
+  --font-family-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-family-email: 'Segoe UI', Arial, sans-serif;
+}
+
+:root[data-theme="dark"] {
+  --color-canvas: #08111f;
+  --color-surface: #0d192b;
+  --color-surface-subtle: #101f34;
+  --color-surface-accent: #102440;
+  --color-text: #eef4ff;
+  --color-text-muted: #aab7cd;
+  --color-text-subtle: #a3b1c7;
+  --color-text-accent: #8eb6ff;
+  --color-text-accent-strong: #d5e4ff;
+  --color-border: #23344f;
+  --color-border-strong: #345078;
+  --color-border-control: #5b779e;
+  --color-action-primary: #2f6fe0;
+  --color-action-primary-hover: #1a4fb8;
+  --color-on-action-primary: #ffffff;
+  --color-action-subtle: #122d52;
+  --color-focus: #b9d2ff;
+  --color-status-success: #6fd6a0;
+  --color-status-success-surface: #123425;
+  --color-status-success-border: #1f6b45;
+  --color-status-warning: #ffd089;
+  --color-status-warning-surface: #3a2915;
+  --color-status-warning-border: #7a5424;
+  --color-status-danger: #ff8a8a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-canvas: #08111f;
+    --color-surface: #0d192b;
+    --color-surface-subtle: #101f34;
+    --color-surface-accent: #102440;
+    --color-text: #eef4ff;
+    --color-text-muted: #aab7cd;
+    --color-text-subtle: #a3b1c7;
+    --color-text-accent: #8eb6ff;
+    --color-text-accent-strong: #d5e4ff;
+    --color-border: #23344f;
+    --color-border-strong: #345078;
+    --color-border-control: #5b779e;
+    --color-action-primary: #2f6fe0;
+    --color-action-primary-hover: #1a4fb8;
+    --color-on-action-primary: #ffffff;
+    --color-action-subtle: #122d52;
+    --color-focus: #b9d2ff;
+    --color-status-success: #6fd6a0;
+    --color-status-success-surface: #123425;
+    --color-status-success-border: #1f6b45;
+    --color-status-warning: #ffd089;
+    --color-status-warning-surface: #3a2915;
+    --color-status-warning-border: #7a5424;
+    --color-status-danger: #ff8a8a;
+  }
+}
