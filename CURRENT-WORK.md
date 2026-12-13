@@ -1,13 +1,14 @@
 # Sign out other devices
 
-**13 December 2026 UTC · No issue (owner "go ahead", SES-006) · Branch `claude/project-thread-3eoicm` from main `6a7b837` plus PR 197 `1e0f93a` · Source only, nothing deployed**
+**13 December 2026 UTC · No issue (owner "go ahead", SES-006) · Branch `claude/project-thread-3eoicm` merged with main `b686917` (PR 197) · Source only, nothing deployed**
 
 - **Change.** Migration `024_sign_out_other_devices`, `apps/api/src/account-devices.ts`, the ended-session rule in every store, `/security` card, `/security/devices/action`, history and help text. Reason, limit and correction to SES-003: [SES-006](docs/handoff/DECISIONS_LOG.md#ses-006).
 - **Checks (local, Windows, PostgreSQL 17.11).** API 346 of 348 passed; the two failures are the request-file mode and symlink tests, which fail on Windows on main too. Website 354 of 354. Both type checks and builds passed.
 - **Two browsers (local Keycloak 26.8.2 with the realm template, real API and website, Edge).** Both signed in to AccessLobby and a test app, the second with the 30-day box. After "Sign out other devices" in the first: the second browser's receipt 401; its renewed token and its silent sign-in, which Keycloak still allowed without a password, both 401 `session_ended`; its website offered the password sign-in; after the password it worked again in both. The first browser's website, receipt and renewed token kept working. The first run of this test exposed the same-`sid` fault now fixed.
 - **Sign-in service page.** In a separate plain local realm, Device activity lists each device with its own Sign out; "Sign out all devices" also signs out the current one. The template realm's account page failed to open locally, so the card's last step was not tried with it.
+- **Hosted CI, first run.** All 348 API tests passed. `round14-account-browser-smoke.mjs` timed out: the new card moved "Find sessions" below the first screen, and the page's smooth scrolling never settled for the test driver with scripts off. The check now asks for reduced motion and passes locally, all 8 steps.
 - **Not checked.** Any deployed environment, Matlao's or WordPress's reaction, screen readers. Hosted CI is in the pull request.
-- **Next action.** Merge after PR 197 in the coordinator's slot, install on staging, repeat the two-browser test there with Matlao.
+- **Next action.** Merge in the coordinator's slot, install on staging, repeat the two-browser test there with Matlao.
 
 # Connected apps and Disconnect
 
