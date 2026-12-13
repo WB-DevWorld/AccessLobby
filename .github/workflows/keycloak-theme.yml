@@ -94,6 +94,10 @@ jobs:
           grep -q 'Sign in to AccessLobby' /tmp/theme-login.html
           grep -q 'Create your AccessLobby account' /tmp/theme-register.html
           grep -q 'accesslobby.css' /tmp/theme-login.html
+          css_hash=$(sha256sum infra/keycloak/themes/accesslobby/login/resources/css/accesslobby.css | cut -c1-12)
+          css_path=$(grep -o "/resources/[^\"]*/login/accesslobby/css/accesslobby.css?v=$css_hash" /tmp/theme-login.html | head -1)
+          test -n "$css_path"
+          curl -fsS "${issuer%%/realms/*}$css_path" | cmp - infra/keycloak/themes/accesslobby/login/resources/css/accesslobby.css
           ! grep -q 'ACCESSLOBBY-FIRST-PARTY' /tmp/theme-login.html
           ! grep -q 'ACCESSLOBBY-FIRST-PARTY' /tmp/theme-register.html
           docker exec accesslobby-theme-iam test -f \

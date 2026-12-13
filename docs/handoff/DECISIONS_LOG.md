@@ -368,6 +368,7 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Decision.** The IAM gateway replaces `Cache-Control` with `public, max-age=300` for `/resources/*/{login,email,account}/accesslobby/` only. Engine and vendor files keep Keycloak's caching.
 - **Alternatives.** Renaming stylesheets per release (needs build tooling in the theme); a Cloudflare purge on every release (manual, easy to forget); no caching (more load for no gain).
 - **Risks and reversal.** Up to five minutes of mismatch after a release and a few more revalidations. Existing edge copies need one purge. To reverse, remove the nested location.
+- **Addition, same day (coordinator review).** Five minutes does not help browsers that already hold the old file for 30 days. The stylesheet link in `login/theme.properties` now carries `?v=` plus the first 12 hex of its SHA-256, so every changed stylesheet gets a new address at Cloudflare and in browsers at once. `test_keycloak_theme.py` fails if the hash is stale, and the theme workflow checks that Keycloak renders the versioned link and serves the same bytes. Keycloak 26.8.2 passes the `styles` path through unchanged (`ThemeResourcesParser`, `theme-resources.ftl`). Images and other theme files stay on the five-minute rule.
 
 ## How to append
 
