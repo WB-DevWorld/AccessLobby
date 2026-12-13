@@ -98,14 +98,14 @@ async function main() {
   let commandEnv;
   async function command(args, input, allowFailure = false) {
     const child = spawn('/usr/bin/docker', ['--host', 'unix:///var/run/docker.sock', '--config', join(work, 'docker'), ...args], { env: commandEnv, stdio: ['pipe', 'pipe', 'pipe'] });
-    let stdout = '', stderr = ''; let excessive = false;
+    let stdout = '', stderr = ''; let excessive = false, timedOut = false;
     const keep = (name, chunk) => { if(name === 'out') stdout += chunk; else stderr += chunk; if(stdout.length + stderr.length > 1048576) { excessive = true; child.kill('SIGKILL'); } };
     child.stdout.on('data', chunk => keep('out', chunk)); child.stderr.on('data', chunk => keep('err', chunk));
     child.stdin.end(input);
-    const timer = setTimeout(() => child.kill('SIGKILL'), cleaning ? 15000 : Math.max(1, Math.min(30000, deadline-Date.now())));
+    const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, cleaning ? 15000 : Math.max(1, Math.min(30000, deadline-Date.now())));
     let code; try { code = await closedExitCode(child); } finally { clearTimeout(timer); }
     assert(!excessive && (allowFailure || code === 0), 'owned_image_command_refused');
-    return { code, stdout, stderr };
+    return { code, stdout, stderr, timedOut };
   }
   const docker = async args => (await command(args)).stdout.trim();
   async function ephemeral(args) {
@@ -125,7 +125,12 @@ async function main() {
     const inventory = await ephemeral(['--input-type=module', '-e', inventoryProgram]); assert.equal(inventory.code, 0);
     validateInventory(JSON.parse(inventory.stdout), manifest.dependencies, manifest.version); report.checks.productionOnlyRuntimeInventory = true;
     phase = 'private_cli';
-    for (const name of privateCli) validateCliRefusal(name, await ephemeral(['/app/apps/api/dist/'+name+'.js']));
+    // Name the tool, and a runner-side hang, in the public failure phase (no output is printed).
+    for (const name of privateCli) {
+      phase = 'private_cli:' + name; const result = await ephemeral(['/app/apps/api/dist/'+name+'.js']);
+      if (result.timedOut) phase += ':timeout';
+      validateCliRefusal(name, result);
+    }
     report.checks.compiledPrivateCliEntrypointsRetained = true;
     const requireApi = createRequire(join(root, 'apps/api/package.json')), { Pool } = requireApi('pg');
     const { SignJWT } = await import(requireApi.resolve('jose'));
