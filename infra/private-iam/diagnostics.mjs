@@ -150,3 +150,50 @@ export function disposableConfigDiagnostic(error, knownPrivateValues = []) {
       .slice(0, 240);
   });
 }
+
+// Where the browser page was when a step failed, as fixed categories only: never the
+// URL, query (it can carry an authorization code), title or page text.
+export function pageLocationCategory(value) {
+  let url;
+  try { url = new URL(value); } catch { return 'unparsable'; }
+  if (url.href === 'about:blank') return 'about_blank';
+  if (url.pathname.startsWith('/admin/master/console')) return 'master_console';
+  if (url.pathname === '/realms/master/protocol/openid-connect/auth') return 'master_authorization';
+  if (url.pathname.startsWith('/realms/master/login-actions/')) return 'master_login_actions';
+  if (url.pathname.startsWith('/realms/')) return 'other_realm_endpoint';
+  return 'other';
+}
+
+export async function pageLocationEvidence(page, timeout = 3000) {
+  const bounded = (promise, fallback) => Promise.race([promise.catch(() => fallback),
+    new Promise(resolveTimeout => setTimeout(() => resolveTimeout(fallback), timeout))]);
+  const location = pageLocationCategory(page.url());
+  const readyState = await bounded(page.evaluate(() => document.readyState), 'unavailable');
+  const usernameFields = await bounded(page.locator('#username').count(), -1);
+  return { location, readyState: ['loading', 'interactive', 'complete'].includes(readyState) ? readyState : 'unavailable',
+    usernameFields: Number.isInteger(usernameFields) ? Math.min(usernameFields, 9) : -1 };
+}
+
+// One log line for a failed run, built only from fields the report already holds in
+// sanitized form (counters, booleans and fixed categories).
+export function failureSummary(report) {
+  const browser = report.browserObservations || null;
+  const proxy = report.connectProxyAtOutcome || null;
+  const services = report.servicesAtFailure || {};
+  return {
+    phase: report.failure?.phase ?? null,
+    category: report.failure?.category ?? null,
+    browserOperation: report.failure?.browser ?? null,
+    pageAtFailure: report.failure?.pageAtFailure ?? null,
+    browser: browser && { navigationStatus: browser.navigationStatus, mainFrameNavigations: browser.mainFrameNavigations,
+      sameOriginRequests: browser.sameOriginRequests, sameOriginInFlight: browser.sameOriginInFlight,
+      failedRequests: browser.failedRequests, firstRequestFailure: browser.firstRequestFailure,
+      sameOriginHttpErrors: browser.sameOriginHttpErrors, consoleAssetFailures: browser.consoleAssetFailures,
+      runtimeErrors: browser.runtimeErrors, pageCrashed: browser.pageCrashed, masterAuthentication: browser.masterAuthentication },
+    proxy: proxy && { acceptedTunnels: proxy.acceptedTunnels, upstreamConnected: proxy.upstreamConnected,
+      clientTimeouts: proxy.clientTimeouts, upstreamTimeouts: proxy.upstreamTimeouts,
+      upstreamErrors: proxy.upstreamErrors, clientErrors: proxy.clientErrors },
+    services: Object.fromEntries(Object.entries(services).map(([name, value]) => [name,
+      { running: value?.running ?? null, oomKilled: value?.oomKilled ?? null, logCategories: value?.logCategories ?? null }])),
+  };
+}
