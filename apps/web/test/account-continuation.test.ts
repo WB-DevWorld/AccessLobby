@@ -11,7 +11,7 @@ import { GET } from '../app/auth/login/route';
 import { unseal } from '../lib/oidc';
 
 const id = 'A81B1DB0-98B3-4E61-9922-E1BEDFEFBA11';
-const staticPages = ['/account', '/identity', '/contexts', '/apps', '/apps/access', '/apps/manage', '/security', '/security/history'];
+const staticPages = ['/account', '/identity', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/manage', '/security', '/security/history'];
 
 test('account continuation accepts only its finite GET pages and two exact UUID detail routes', () => {
   for (const path of staticPages) {
@@ -77,7 +77,7 @@ test('real discovery and fresh encrypted OIDC flows carry account continuation w
       assert.equal(authorization.searchParams.has('returnTo'), false); assert.equal(authorization.searchParams.has('acr_values'), false);
       assert.equal(response.cookies.get('al-session'), undefined); states.add(pending.state);
     }
-    assert.equal(states.size, 10);
+    assert.equal(states.size, staticPages.length + 2);
     const renewal = await GET(new Request('http://localhost:3000/auth/login?intent=renew&returnTo=%2Fsecurity%2Fhistory'));
     const renewAt = new URL(renewal.headers.get('location')!), renewPending = await unseal(renewal.cookies.get('al-flow')!.value);
     assert.equal(renewAt.searchParams.get('prompt'), 'none'); assert.equal(renewPending.renew, true);

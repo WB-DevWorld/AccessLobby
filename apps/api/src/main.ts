@@ -27,6 +27,7 @@ import { ApplicationSuspensionStore } from './application-suspension.js';
 import { SessionInspectionStore } from './session-inspection.js';
 import { OrganizationInspectionStore } from './organization-inspection.js';
 import { AccountSessionsStore } from './account-sessions.js';
+import { AccountConnectionsStore } from './account-connections.js';
 import { accountSessionQuery } from './account-session-query.js';
 import { ApplicationLaunchStore } from './application-launch.js';
 import { ApplicationLogoStore } from './application-logo.js';
@@ -75,6 +76,7 @@ const applicationSuspension = new ApplicationSuspensionStore(pool, operators);
 const sessionInspection = new SessionInspectionStore(pool, operators);
 const organizationInspection = new OrganizationInspectionStore(pool, operators);
 const accountSessions = new AccountSessionsStore(pool);
+const accountConnections = new AccountConnectionsStore(pool);
 const applicationLaunch = new ApplicationLaunchStore(pool, operators);
 const applicationLogo = new ApplicationLogoStore(pool, operators);
 const auditTools = new AuditToolsStore(pool, operators);
@@ -138,10 +140,15 @@ class ApiController {
 
   @Get('v1/me')
   async me(@Req() req: any, @Res() res: any) {
-    return this.withPerson(req, res, async (id, requestId, actor) => ({
+    return this.withPerson(req, res, async (id, requestId, actor) => {
+      // ADR 032: remember which apps this person uses. Never blocks sign-in.
+      try { await accountConnections.record(id, actor); }
+      catch { console.warn(JSON.stringify({ event: 'account.connection_record_failed', requestId })); }
+      return {
       contract: 'accesslobby.identity.v0.1', person: { id, status: 'active' }, requestId,
       ...(req.headers['x-accesslobby-session-receipt'] === '1' ? { peerSession: await peerSessions.issue(actor, id) } : {}),
-    }));
+      };
+    });
   }
 
   @Post('v1/peer-sessions/status')
@@ -273,6 +280,20 @@ class ApiController {
   @HttpCode(200)
   endAccountSession(@Req() req: any, @Res() res: any, @Param('handle') handle: string, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => accountSessions.end(id, actor, handle, body), true);
+  }
+
+  @Get('v1/account/connections')
+  accountConnectionList(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_account_connections_query');
+      return accountConnections.connections(id, actor);
+    }, true);
+  }
+
+  @Post('v1/account/connections/:clientId/disconnect')
+  @HttpCode(200)
+  disconnectAccountConnection(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountConnections.disconnect(id, actor, clientId, body), true);
   }
 
   @Get('v1/account/security-events')

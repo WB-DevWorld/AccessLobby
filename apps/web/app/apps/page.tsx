@@ -15,7 +15,7 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
     {q !== undefined && (typeof q !== 'string' || q.length > 80) ?
       <p className="context-alert" role="alert">Use one app name of up to 80 characters. <Link href="/apps">Clear search</Link></p> :
       <AvailableApps initialQuery={q} />}
-    <p><Link className="text-link" href="/apps/access">Review my app entry grants</Link></p>
+    <p><Link className="text-link" href="/apps/connected">Connected apps and Disconnect</Link> · <Link className="text-link" href="/apps/access">Review my app entry grants</Link></p>
     <div className="developer-link"><strong>Manage an application?</strong><Link className="button button-secondary" href="/apps/manage">Developer tools →</Link></div>
   </AppShell>;
 }

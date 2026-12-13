@@ -41,7 +41,7 @@ const associations = `WITH associations AS (
 export class AccountSessionsStore {
   constructor(private readonly pool: Pool) {}
 
-  private async person(db: PoolClient, personId: string, actor: AuthenticatedSubject, lock: 'share' | 'update') {
+  protected async person(db: PoolClient, personId: string, actor: AuthenticatedSubject, lock: 'share' | 'update') {
     if (!validId(personId) || !actor.sid || actor.client !== 'accesslobby-web' ||
         !Number.isSafeInteger(actor.expiresAt) || actor.expiresAt! <= Math.floor(Date.now() / 1000)) {
       return fail(401, 'account_session_unauthorized');
@@ -118,7 +118,7 @@ export class AccountSessionsStore {
         if (!previous.rows[0]) return fail(400, 'invalid_account_security_cursor');
         cursor = previous.rows[0].id;
       }
-      const found = await db.query<{ id: string; event_handle: string; action: 'app_session_ended'; client_id: string;
+      const found = await db.query<{ id: string; event_handle: string; action: 'app_session_ended' | 'app_disconnected'; client_id: string;
         application_name: string | null; occurred_at: Date; receipt_count: number }>(`SELECT e.id,e.event_handle,e.action,e.client_id,
           a.name AS application_name,e.occurred_at,e.receipt_count FROM account_security_events e
         LEFT JOIN applications a ON a.client_id=e.client_id

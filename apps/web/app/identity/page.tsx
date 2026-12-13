@@ -33,10 +33,10 @@ export default async function IdentityProfile() {
         <dl className="data-list">
           <DataRow label="Name and email">{manage}</DataRow>
           <DataRow label="Password">{manage}</DataRow>
-          <DataRow label="Two-step sign-in and passkeys">{manage}</DataRow>
+          <DataRow label="Two-step sign-in (authenticator app)">{manage}</DataRow>
           <DataRow label="Signed-in devices">{manage}</DataRow>
         </dl>
-        <p>Changing your email or password keeps your AccessLobby ID. A changed email may need verifying before some apps accept it.</p>
+        <p>Passkeys are not offered yet. Changing your email or password keeps your AccessLobby ID. A changed email may need verifying before some apps accept it.</p>
       </SurfaceCard>
       <SurfaceCard title="Staying signed in">
         <p>“Keep me signed in on this device for 30 days” is chosen on the sign-in page each time you sign in. It is off unless you tick it, and it applies only to the browser you used.</p>
@@ -45,15 +45,15 @@ export default async function IdentityProfile() {
         <Link className="text-link" href="/sign-out">Choose how to sign out →</Link>
       </SurfaceCard>
       <SurfaceCard title="Apps and sessions">
-        <p>See which apps let you in, and end an app’s recorded session.</p>
-        <div className="action-list"><Link className="text-link" href="/apps/access">My app access →</Link><Link className="text-link" href="/security">Recorded app sessions →</Link></div>
+        <p>See the apps you use with AccessLobby, disconnect one, and end an app’s recorded session.</p>
+        <div className="action-list"><Link className="text-link" href="/apps/connected">Connected apps →</Link><Link className="text-link" href="/apps/access">My app access →</Link><Link className="text-link" href="/security">Recorded app sessions →</Link></div>
       </SurfaceCard>
       <SurfaceCard title="Your data">
         <dl className="data-list">
           <DataRow label="Download my data">Not available yet</DataRow>
           <DataRow label="Delete my AccessLobby account">Not available yet</DataRow>
         </dl>
-        <p>Each app keeps its own data, so deleting or downloading data in one app does not change your AccessLobby account. To ask about your AccessLobby data now, <Link className="text-link" href="/help#support">contact support</Link>.</p>
+        <p>Each app keeps its own data. Deleting your account in one app removes only that app’s data and does not change your AccessLobby account or your other apps. To ask about your AccessLobby data now, <Link className="text-link" href="/help#support">contact support</Link>.</p>
       </SurfaceCard>
     </section>
     <details className="information-details"><summary>About your ID and profile</summary><p>Your ID stays the same when contact details or sign-in methods change. Apps keep their own accounts and permissions.</p><p>Identity-check results are not shown here.</p></details>
