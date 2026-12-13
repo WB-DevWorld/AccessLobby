@@ -20,6 +20,6 @@ export const migrationFiles = [
   '020_application_logos.sql',
   '021_platform_roles_and_registration.sql',
   '022_platform_legal_links.sql',
-  // 023 is reserved for the connected-apps change (PR 197).
-  '024_application_signup.sql',
+  // 023 (connected apps, PR 197) and 024 (sign out other devices, PR 202) merge first.
+  '025_application_signup.sql',
 ] as const;

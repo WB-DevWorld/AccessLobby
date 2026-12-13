@@ -1,6 +1,6 @@
 # ADR 033 — Opening and closing sign-up per app
 
-Status: **Accepted by the owner, implemented — 13 December 2026.** Written against main `6a7b837`. Builds on ADR 008 (app admission), ADR 026 (ecosystem and external apps) and ADR 031 (platform roles and the AccessLobby sign-up switch). Migration `024_application_signup.sql`; `023` is left for the connected-apps change (PR 197). Relates to issue #10.
+Status: **Accepted by the owner, implemented — 13 December 2026.** Written against main `6a7b837`. Builds on ADR 008 (app admission), ADR 026 (ecosystem and external apps) and ADR 031 (platform roles and the AccessLobby sign-up switch). Migration `025_application_signup.sql`; `023` is left for the connected-apps change (PR 197). Relates to issue #10.
 
 ## Owner request
 
@@ -71,6 +71,6 @@ So with AccessLobby sign-up closed (production until launch, 13 December 2026) a
 
 ## Consequences
 
-- Migration 024 is additive: six nullable or defaulted columns and one table. Rollback is the previous API image; the columns are then ignored and every app behaves as open.
+- Migration 025 is additive: six nullable or defaulted columns and one table. Rollback is the previous API image; the columns are then ignored and every app behaves as open.
 - `manageRegistration` in `/v1/admin/access` is now true for application operators too. The ADR 031 permission matrix row "Open or close sign-up" now includes application operators.
 - No IAM credential, realm, deployment file or live environment was changed.

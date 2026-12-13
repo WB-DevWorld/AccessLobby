@@ -3,7 +3,7 @@
 -- the sign-in gateway refuses new accounts started from that app, and app
 -- entry refuses people who are not already members. Existing members, and
 -- people with a current entry grant, still enter. Default for every app: open.
--- Additive only. 023 is left for the connected-apps change (PR 197).
+-- Additive only. 023 (PR 197) and 024 (PR 202) are other changes.
 ALTER TABLE applications ADD COLUMN IF NOT EXISTS signup_open boolean NOT NULL DEFAULT true;
 ALTER TABLE applications ADD COLUMN IF NOT EXISTS signup_version bigint NOT NULL DEFAULT 1 CHECK (signup_version >= 1);
 ALTER TABLE applications ADD COLUMN IF NOT EXISTS signup_changed_at timestamptz;
@@ -42,4 +42,4 @@ DO $$ BEGIN
   END IF;
 END $$;
 
-INSERT INTO schema_migrations(version) VALUES ('024_application_signup') ON CONFLICT (version) DO NOTHING;
+INSERT INTO schema_migrations(version) VALUES ('025_application_signup') ON CONFLICT (version) DO NOTHING;

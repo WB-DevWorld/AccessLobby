@@ -165,7 +165,7 @@ test('the migration keeps everyone who already used an app as a member, and can 
     await pool.query(`INSERT INTO peer_session_receipts(receipt_hash,client_id,person_id,issuer,sid,expires_at)
       VALUES($1,$2,$3,'https://iam.example.test','sid-1',now()+interval '1 hour')`, ['a'.repeat(64), app.clientId, used]);
     await pool.query("INSERT INTO application_grants(application_id,person_id,status,granted_by) VALUES($1,$2,'active',$3)", [app.id, granted, owner]);
-    const sql = readFileSync(fileURLToPath(new URL('../migrations/024_application_signup.sql', import.meta.url)), 'utf8');
+    const sql = readFileSync(fileURLToPath(new URL('../migrations/025_application_signup.sql', import.meta.url)), 'utf8');
     await pool.query(sql);
     await pool.query(sql);
     const members = (await pool.query<{ person_id: string }>('SELECT person_id FROM application_members WHERE application_id=$1', [app.id]))
