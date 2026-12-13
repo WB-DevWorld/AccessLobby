@@ -154,6 +154,14 @@ async function main() {
     const me=await fetch(origin+'/v1/me',{headers:{authorization:'Bearer '+token},signal:AbortSignal.timeout(5000)});assert.equal(me.status,200);const first=await me.json();
     const second=await fetch(origin+'/v1/me',{headers:{authorization:'Bearer '+token},signal:AbortSignal.timeout(5000)});assert.equal(second.status,200);assert.equal((await second.json()).person.id,first.person.id);
     assert.equal((await fetch(origin+'/v1/admin/access',{signal:AbortSignal.timeout(5000)})).status,401);report.checks.actualImageSignedIdentityAndAnonymousAdminDenial=true;
+    // Every response, including refusals and unknown routes, hides the framework and refuses sniffing and framing.
+    for(const [path,status] of [['/health/live',200],['/v1/admin/access',401],['/not-a-route',404]]){
+      const r=await fetch(origin+path,{signal:AbortSignal.timeout(5000)});assert.equal(r.status,status);await r.arrayBuffer();
+      assert.equal(r.headers.get('x-powered-by'),null);assert.equal(r.headers.get('x-content-type-options'),'nosniff');
+      assert.equal(r.headers.get('x-frame-options'),'DENY');assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+      assert.match(r.headers.get('content-security-policy')??'',/default-src 'none'; frame-ancestors 'none'/);
+    }
+    report.checks.actualImageResponseHardeningHeaders=true;
     assert.equal(await docker(['image','inspect','--format','{{.Id}}',imageTag]),image);report.checks.imageIdentityUnchanged=true;report.passed=true;
   } catch { report.passed=false;report.failure=phase;failed=true; }
   finally {
