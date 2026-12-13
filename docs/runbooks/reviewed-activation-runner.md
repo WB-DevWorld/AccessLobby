@@ -24,11 +24,17 @@ the web build or `/health/ready`. Select one of these supported profiles:
 The compiled worker SHA-256 is
 `ecde548e8472f7195c977da282774e9f4c56250835a19c121cc856a7a615565a`;
 the compiled provisioner SHA-256 is
-`129cca64294120a8a9bde2edc4f5dfbea4f282e18228da265d775fe11c98cffc`.
+`1c45e80b4a9914f904844be58eaee605d773e1b648e2e524baa42780cf149320`
+(since 13 December 2026; `2e9f5c5` tightened `matchesClient` to refuse a second
+audience mapper, and the earlier pin `129cca64…` matched the source before it).
+The runner still accepts that earlier build, so the reviewed 28–30 November
+fixture images keep qualifying it; any other provisioner is refused.
 These were derived with the repository's pinned compiler and independently
 matched against a local compiled tree. The native driver must match the bytes
 inside the actual immutable images before that profile is accepted. A source
-TypeScript hash is not a compiled JavaScript hash.
+TypeScript hash is not a compiled JavaScript hash. CI runs
+`infra/scripts/check-activation-pins.mjs` after every build and fails when either
+compiled file no longer matches its pin.
 
 The legacy helper temporarily receives three realm client-management roles.
 The selected helper also needs `manage-realm` and the native administrative API

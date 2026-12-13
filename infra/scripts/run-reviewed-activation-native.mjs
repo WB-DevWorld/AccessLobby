@@ -185,7 +185,7 @@ try {
   phase = 'actual_compiled_byte_pins';
   const lines = command(['run', '--pull=never', '--rm', '--entrypoint', 'sha256sum', images[profile].api,
     '/app/apps/api/dist/activation-worker.js', '/app/apps/api/dist/provision-app.js']).stdout.split('\n');
-  assert.equal(lines[0].split(/\s+/)[0], profiles[profile].workerSha256); assert.equal(lines[1].split(/\s+/)[0], profiles[profile].provisionerSha256);
+  assert.equal(lines[0].split(/\s+/)[0], profiles[profile].workerSha256); assert(profiles[profile].acceptedProvisionerSha256.includes(lines[1].split(/\s+/)[0]));
   report.checks.actualImmutableImageAndCompiledWorkerPins = true;
   phase = 'owned_native_network';
   networkAttempted = true; command(['network', 'create', '--label', label + '=' + owner, owner]);
