@@ -110,7 +110,7 @@ jobs:
       - run: node --test infra/scripts/iam-email-diagnostics.test.mjs
       - run: node --test infra/scripts/iam-human-mail-capture.test.mjs
       - run: node --test infra/scripts/iam-smtp-tls-fixture.test.mjs
-      - run: node --test infra/private-iam/test_connect_proxy.mjs
+      - run: node --test infra/private-iam/test_connect_proxy.mjs infra/private-iam/test_diagnostics.mjs
       - run: pnpm audit --prod --audit-level high
       - run: pnpm --filter @accesslobby/api migrate
       - run: pnpm typecheck
