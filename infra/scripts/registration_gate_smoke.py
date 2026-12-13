@@ -32,10 +32,14 @@ def main():
                "--env", "CONFIG=" + config, "--entrypoint", "/bin/sh", IMAGE, "-c",
                'printf "%s" "$CONFIG" > /etc/nginx/conf.d/default.conf && exec nginx -g "daemon off;"')
 
-    def request(path, method="GET"):
+    def request(path, method="GET", client=None):
         # BusyBox wget reads the body on success and reports the status line on failure.
         post = ["--post-data", "a=1"] if method == "POST" else []
+        # A fresh visitor address per request keeps the abuse limits out of the
+        # gate checks; the limit checks below pass a fixed one.
+        visitor = client or "198.51.100." + str(uuid.uuid4().int % 250 + 1) + "-" + uuid.uuid4().hex[:6]
         result = docker("exec", names["gateway"], "wget", "-S", "-O", "-", "-T", "8", *post,
+                        "--header", "CF-Connecting-IP: " + visitor,
                         "http://127.0.0.1:8080" + path, check=False)
         status = next((line.split()[1] for line in result.stderr.splitlines() if line.strip().startswith("HTTP/")), "none")
         return status, result.stdout
@@ -75,6 +79,21 @@ def main():
         for path in ("/login-actions/%72egistration", "/login-actions//registration", "/login-actions/x/../registration"):
             expect("normalised spelling " + path, REALM + path, "403")
         expect("internal check is private", "/_accesslobby_registration", "404")
+        # Abuse limits: one visitor's form posts are refused with 429 past the
+        # burst, another visitor and ordinary pages are unaffected.
+        server("api", "accesslobby-registration", API % "204")
+        expect("registration open again", gated[2][0], "200", "POST")
+        for label, path, allowed in (("sign-up", "/login-actions/registration?session_code=x", 10),
+                                     ("reset", "/login-actions/reset-credentials?session_code=x", 5),
+                                     ("password", "/login-actions/authenticate?session_code=x", 10)):
+            visitor = "203.0.113." + str(uuid.uuid4().int % 250 + 1)
+            seen = [request(REALM + path, "POST", visitor)[0] for _ in range(allowed + 3)]
+            if seen[:allowed] != ["200"] * allowed or seen[-1] != "429":
+                failures.append(f"{label} limit: saw {seen}")
+            if request(REALM + path, "POST")[0] != "200":
+                failures.append(f"{label} limit leaked to another visitor")
+            if request(REALM + "/protocol/openid-connect/auth?client_id=x", "GET", visitor)[0] != "200":
+                failures.append(f"{label} limit blocked an ordinary sign-in page")
         if failures:
             print(docker("logs", "--tail", "30", names["gateway"], check=False).stderr)
     finally:

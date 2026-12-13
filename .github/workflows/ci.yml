@@ -344,6 +344,7 @@ jobs:
           assert str(iam_config['PUBLIC_REGISTRATION_ENABLED']).lower() == 'false'
           assert str(iam_config['IAM_VERIFY_EMAIL']).lower() == 'false'
           assert str(iam_config['IAM_RESET_PASSWORD_ENABLED']).lower() == 'false'
+          assert str(iam_config['IAM_TERMS_ACCEPTANCE_REQUIRED']).lower() == 'false'
           for compose_path in ('compose.dokploy.yaml', 'infra/compose.production.yaml'):
               for supplied, expected_mfa in ((None, 'false'), ('false', 'false'), ('true', 'true'), ('invalid', 'invalid')):
                   environment = dict(os.environ)

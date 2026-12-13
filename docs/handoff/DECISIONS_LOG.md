@@ -314,6 +314,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** A generic key/value platform-settings table (more flexible, weaker constraints); environment variables (no audit, needs a redeploy); rendering the Markdown inside the web app (the owner asked for external hosting). Editing the Keycloak theme now was deferred: `register.ftl` is pinned byte-for-byte by the theme test, PR 165 (merged during this work) added a `template.ftl` override, and no reviewed theme property supplies the web origin; the stable redirect addresses let the theme link later without knowing the configured URL.
 - **Consequences.** The existing `/privacy` page stays as a short summary and links to the full documents. Publication needs legal review and the owner's details; a reviewed document is not in force until published and linked.
 
+## SEC-001
+
+**13 December 2026 · Owner instruction "do and merge all that can be done without me" after the launch review · Account safety on the sign-in service**
+
+- **Problem.** The launch review (A3, A4, A8, A17) found no password rules, no limit on sign-up, reset or password posts, 7-day sign-in records with administrator changes unrecorded, and no legal links or terms box on the sign-in pages.
+- **Decision.** Realm `passwordPolicy` `length(12) and maxLength(128) and notUsername and notEmail`, set by the template and by `reconcile-realm.sh` with readback; existing passwords keep working until changed. Sign-in events kept 90 days; admin events on without request bodies. The IAM gateway limits three form posts per visitor (CF-Connecting-IP, else the real-IP result): sign-up 10 a minute (burst 10), reset 5 (burst 5), password 30 (burst 10), plus 120 sign-ups a minute overall, answering 429 with a plain page. Sign-in pages link to the web origin's stable legal addresses. `IAM_TERMS_ACCEPTANCE_REQUIRED` (default `false`) switches the engine's registration "Terms and conditions" step, keeping its priority.
+- **Alternatives.** A CAPTCHA (needs a third-party key and the owner's choice); character-class rules (weaker than length for people); a fixed terms text in the theme (could not follow the operator-saved links).
+- **Risks and reversal.** The forged-header path can only spread one caller's own requests; the overall ceiling still applies. If Cloudflare stops sending CF-Connecting-IP, limits fall back to the real-IP result, which may be a shared edge address: raise the limits or fix Traefik's trusted IPs. To reverse, revert the gateway file and the reconciler lines; the realm keeps its last policy until changed in the console.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

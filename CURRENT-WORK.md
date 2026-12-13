@@ -1,3 +1,13 @@
+# Password rules, sign-up limits, longer sign-in records and legal links
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) and [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Branch `claude/project-thread-sd6dc2` from main `bd54559` · Source only, not deployed**
+
+- **Why.** Launch review items A3, A4, A8 and A17; decision [SEC-001](docs/handoff/DECISIONS_LOG.md#sec-001).
+- **Paths.** `infra/keycloak/realm.template.json`, `infra/keycloak/reconcile-realm.sh` (password policy, 90-day events, admin events, terms step behind `IAM_TERMS_ACCEPTANCE_REQUIRED`), `infra/iam-gateway/default.conf` (limits and a 429 page), login theme `footer.ftl`, `register-commons.ftl`, `template.ftl` (direct sign-up note), `messages_en.properties`, `accesslobby.css`; the three Compose files, `.env.example`, `ci.yml`; tests `infra/scripts/test_realm_account_safety.py`, `test_own_authentication_policy.py` (fake flow reads), `registration_gate_smoke.py` (limit checks).
+- **Local checks.** `infra/scripts` unittest discovery 315 OK (303 on main); `infra/operations` OK; `registration_gate_smoke.py` passed against `nginx:1.31.10-alpine-slim` with Docker, including 429 after each burst, no leak to another visitor and ordinary pages unaffected; `nginx -t` passed.
+- **Not checked.** No real Keycloak here (its images are not reachable from this session): the theme pages, the realm readback of the new fields and the terms step run only in hosted CI, and the terms step's `REQUIRED` path is not exercised there because the flag stays `false`.
+- **Next action.** Hosted CI, merge in the coordinator's slot, release, then on new staging: read back `passwordPolicy`, `eventsExpiration=7776000` and `adminEventsEnabled=true`; try a short password (refused); see the legal links under the sign-in card. Turn on `IAM_TERMS_ACCEPTANCE_REQUIRED` only after the reviewed legal pages are saved at `/admin/legal`.
+
 # Branded emails for admin steps, email change and test sends
 
 **12 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Source only, not deployed**

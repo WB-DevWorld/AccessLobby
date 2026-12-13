@@ -12,6 +12,7 @@
   "resetPasswordAllowed": false,
   "loginWithEmailAllowed": true,
   "bruteForceProtected": true,
+  "passwordPolicy": "length(12) and maxLength(128) and notUsername and notEmail",
   "accessTokenLifespan": 900,
   "revokeRefreshToken": true,
   "refreshTokenMaxReuse": 0,
@@ -19,7 +20,9 @@
   "ssoSessionIdleTimeoutRememberMe": 2592000,
   "ssoSessionMaxLifespanRememberMe": 2592000,
   "eventsEnabled": true,
-  "eventsExpiration": 604800,
+  "eventsExpiration": 7776000,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
   "identityProviders": [],
   "identityProviderMappers": [],
   "clients": [

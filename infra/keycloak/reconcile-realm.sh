@@ -20,6 +20,10 @@ access_token_lifespan="${IAM_ACCESS_TOKEN_LIFESPAN:-900}"
 # (ADR 028). Only disposable local or CI realms may opt out; no deployment
 # Compose file passes this variable.
 allow_unverified="${IAM_ALLOW_UNVERIFIED_REGISTRATION:-false}"
+# Sign-up asks people to tick "I agree to the Terms of service" (the engine's
+# registration "Terms and conditions" step). Keep false until the reviewed legal
+# pages are hosted and saved at /admin/legal; the box links to them.
+terms_required="${IAM_TERMS_ACCEPTANCE_REQUIRED:-false}"
 # How long a verification link works. The engine default is 5 minutes, which is
 # shorter than many mail deliveries. Equal to the engine's login timeout and to
 # flowSeconds in apps/web/lib/oidc.ts.
@@ -29,6 +33,13 @@ verify_link_lifespan=1800
 # or a sign-in AccessLobby ended could work again. Keep equal to
 # realm.template.json and to the number in the login theme's rememberMe text.
 remembered_session=2592000
+# Rules for every new or changed password (A3 in the 13 December launch review).
+# Existing passwords keep working; the rules apply when one is set. Keep equal to
+# realm.template.json and to the hint in the login theme's messages.
+password_policy='length(12) and maxLength(128) and notUsername and notEmail'
+# Sign-in events are kept 90 days and administrator changes are recorded, without
+# their full request bodies, for investigations. Keep equal to realm.template.json.
+events_expiration=7776000
 
 validate_boolean() {
   case "$2" in
@@ -56,6 +67,7 @@ validate_boolean PUBLIC_REGISTRATION_ENABLED "$registration"
 validate_boolean IAM_VERIFY_EMAIL "$verify_email"
 validate_boolean IAM_RESET_PASSWORD_ENABLED "$reset_password"
 validate_boolean IAM_ALLOW_UNVERIFIED_REGISTRATION "$allow_unverified"
+validate_boolean IAM_TERMS_ACCEPTANCE_REQUIRED "$terms_required"
 if [[ "$registration" == true && "$verify_email" != true && "$allow_unverified" != true ]]; then
   echo 'PUBLIC_REGISTRATION_ENABLED=true requires IAM_VERIFY_EMAIL=true: apps refuse accounts whose email is not verified' >&2
   exit 2
@@ -147,6 +159,11 @@ kcadm_run update "realms/$realm" \
   -s loginWithEmailAllowed=true \
   -s duplicateEmailsAllowed=false \
   -s bruteForceProtected=true \
+  -s "passwordPolicy=\"$password_policy\"" \
+  -s eventsEnabled=true \
+  -s "eventsExpiration=$events_expiration" \
+  -s adminEventsEnabled=true \
+  -s adminEventsDetailsEnabled=false \
   -s "attributes.\"actionTokenGeneratedByUserLifespan.verify-email\"=$verify_link_lifespan" \
   -s "accessTokenLifespan=$access_token_lifespan" \
   -s revokeRefreshToken=true \
@@ -156,7 +173,7 @@ kcadm_run update "realms/$realm" \
   -s "ssoSessionMaxLifespanRememberMe=$remembered_session" >/dev/null
 
 settings=$(kcadm_run get "realms/$realm" \
-  --fields realm,displayName,displayNameHtml,loginTheme,emailTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,duplicateEmailsAllowed,bruteForceProtected,accessTokenLifespan,revokeRefreshToken,refreshTokenMaxReuse,rememberMe,ssoSessionIdleTimeoutRememberMe,ssoSessionMaxLifespanRememberMe)
+  --fields realm,displayName,displayNameHtml,loginTheme,emailTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,duplicateEmailsAllowed,bruteForceProtected,passwordPolicy,eventsEnabled,eventsExpiration,adminEventsEnabled,adminEventsDetailsEnabled,accessTokenLifespan,revokeRefreshToken,refreshTokenMaxReuse,rememberMe,ssoSessionIdleTimeoutRememberMe,ssoSessionMaxLifespanRememberMe)
 
 expect_boolean() {
   local key="$1" expected="$2"
@@ -196,6 +213,11 @@ expect_boolean resetPasswordAllowed "$reset_password"
 expect_boolean loginWithEmailAllowed true
 expect_boolean duplicateEmailsAllowed false
 expect_boolean bruteForceProtected true
+expect_string passwordPolicy "$password_policy"
+expect_boolean eventsEnabled true
+expect_integer eventsExpiration "$events_expiration"
+expect_boolean adminEventsEnabled true
+expect_boolean adminEventsDetailsEnabled false
 expect_integer accessTokenLifespan "$access_token_lifespan"
 expect_boolean revokeRefreshToken true
 expect_integer refreshTokenMaxReuse 0
@@ -204,6 +226,58 @@ expect_integer ssoSessionIdleTimeoutRememberMe "$remembered_session"
 expect_integer ssoSessionMaxLifespanRememberMe "$remembered_session"
 require_verify_link_lifespan
 require_own_authentication
+
+# The registration flow's built-in "Terms and conditions" step. Only its
+# requirement changes; its priority is sent back unchanged because the engine
+# treats a missing priority as 0 and would reorder the form.
+terms_step_requirement() {
+  local rows line id="" provider="" requirement="" priority=""
+  if ! rows=$(kcadm_run get authentication/flows/registration/executions -r "$realm" 2>/dev/null); then
+    echo 'Could not read the registration flow' >&2
+    exit 1
+  fi
+  terms_id="" terms_requirement="" terms_priority=""
+  while IFS= read -r line; do
+    if [[ "$line" =~ \"id\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9-]+)\" ]]; then id="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" =~ \"providerId\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9-]+)\" ]]; then provider="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" =~ \"requirement\"[[:space:]]*:[[:space:]]*\"([A-Z_]+)\" ]]; then requirement="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" =~ \"priority\"[[:space:]]*:[[:space:]]*([0-9]+) ]]; then priority="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" == *'}'* ]]; then
+      if [[ "$provider" == registration-terms-and-conditions ]]; then
+        terms_id="$id" terms_requirement="$requirement" terms_priority="$priority"
+      fi
+      id="" provider="" requirement="" priority=""
+    fi
+  done <<<"$rows"
+}
+
+reconcile_terms_step() {
+  local wanted=DISABLED
+  [[ "$terms_required" == true ]] && wanted=REQUIRED
+  terms_step_requirement
+  if [[ -z "$terms_id" ]]; then
+    if [[ "$wanted" == REQUIRED ]]; then
+      echo 'IAM_TERMS_ACCEPTANCE_REQUIRED=true but the registration flow has no Terms and conditions step' >&2
+      exit 1
+    fi
+    return 0
+  fi
+  if [[ "$terms_requirement" != "$wanted" ]]; then
+    if [[ -z "$terms_priority" || -z "$terms_requirement" ]]; then
+      echo 'The registration Terms and conditions step could not be read completely' >&2
+      exit 1
+    fi
+    kcadm_run update authentication/flows/registration/executions -r "$realm" \
+      -b "{\"id\":\"$terms_id\",\"requirement\":\"$wanted\",\"priority\":$terms_priority}" >/dev/null
+    terms_step_requirement
+    if [[ "$terms_requirement" != "$wanted" ]]; then
+      echo "Realm reconciliation mismatch for the Terms and conditions step; expected $wanted" >&2
+      exit 1
+    fi
+  fi
+}
+
+reconcile_terms_step
 
 # Email templates cannot see the app's name, so store each registered name in the
 # realm's message texts, which they can read (ADR 029). Names come from reviewed
@@ -239,4 +313,4 @@ sync_app_names() {
 
 sync_app_names
 
-echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session"
+echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session terms_required=$terms_required password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"

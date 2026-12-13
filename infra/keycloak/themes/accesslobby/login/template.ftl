@@ -265,6 +265,8 @@
 <#-- accesslobby-app:start -->
 <#if alApp?has_content && ["login", "register", "login-verify-email"]?seq_contains(pageId)>
         <p id="al-email-note">${msg((pageId == "login")?then("accesslobbyEmailNoteLogin", (pageId == "register")?then("accesslobbyEmailNoteRegister", "accesslobbyEmailNoteVerify")), alApp)}</p>
+<#elseif pageId == "register" && !passwordRequired??>
+        <p id="al-email-note">${msg("accesslobbyEmailNoteRegisterDirect")}</p>
 </#if>
 <#-- accesslobby-app:end -->
         <#nested "form">
