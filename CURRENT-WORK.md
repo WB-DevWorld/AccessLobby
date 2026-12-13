@@ -9,6 +9,28 @@
 - **Not checked.** Real Keycloak pages and real mail clients; the native recovery smoke in CI renders both emails against a real engine.
 - **Next action.** Hosted CI, merge in the coordinator's slot, then check the sign-in page and a verification email in light and dark on new staging.
 
+
+# Activation runner pin follows the current provisioner
+
+**13 December 2026 UTC · Relates to [issue 8](https://github.com/WB-DevWorld/AccessLobby/issues/8) · Branch `claude/project-thread-4ln6pj` from main `6a7b837` · Source only**
+
+- **Why.** Activating `poii-staging` on new staging: the go-live thread found that `run-reviewed-activation.mjs` pins the compiled `provision-app.js` at `129cca64…`, while the `a36ac04` API image holds `1c45e80b…`, so the runner refuses before doing anything.
+- **Cause.** `2e9f5c5` (1 December) changed `apps/api/src/provision-app.ts` after the pin was set in `71068ab` (30 November). The change only tightens `matchesClient`: it refuses a client with more than one audience-writing mapper and checks the mapper's name and protocol. Nothing else in the file changed.
+- **Reproduced.** Built `apps/api` with the locked TypeScript 5.9.3 at `71068ab` and at `6a7b837`: `provision-app.js` is `129cca64…` and `1c45e80b4a9914f904844be58eaee605d773e1b648e2e524baa42780cf149320` respectively; `activation-worker.js` is `ecde548e…` at both, matching the existing worker pin.
+- **Change.** Provisioner pin updated in `infra/scripts/run-reviewed-activation.mjs` and the runbook. The runner accepts exactly two provisioner builds, the current one and `129cca64…`, because the `native-operator` CI fixtures run the reviewed 28–30 November API images, which hold the earlier build; the first push failed those two jobs with the single new pin. New `infra/scripts/check-activation-pins.mjs`, run in CI right after `pnpm build`, fails when either compiled file stops matching its pin (checked: exit 1 with the old pin, exit 0 with the new one).
+- **Checks.** `run-reviewed-activation.test.mjs` 19/19; `test_project_memory.py`; `git diff --check`.
+- **Not done.** No activation was run. The native driver's own image check is unchanged.
+- **Next action.** Merge in the coordinator's slot; then the go-live thread activates `poii-staging` after the first-party review.
+
+# Production pilot host: own OVH d2-8 (assessment and owner decision)
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-a5x4w8` · Docs only, nothing provisioned or deployed**
+
+- **Assessment (read-only).** Repository at `bf888d6` (caps in `compose.dokploy.yaml`, go-live runbook sections 2, 6 and 9) and current provider pages from 13 December. The d2-8 fits with about 1.7 GiB of about 7.6 GiB spare in the worst case, but it is OVH's test and development range: shared 2 GHz Haswell cores, a 99.95% SLA, 50 GB of disk, and no larger d2 to resize to. [Report](https://claude.ai/artifact/Y3JV4YWGCRGG71Tvhi5Fei).
+- **Owner decisions, 16:20 and 16:28 UTC.** Pilot only on its own d2-8, deployed from the existing Dokploy panel as a remote server (as with Nextcloud) ([HOST-001](docs/handoff/DECISIONS_LOG.md#host-001)). The deploy prepared on the shared host is paused.
+- **Not done.** No instance ordered, no remote server added, no DNS changed. The shared-host production Dokploy service still exists, undeployed.
+- **Next action.** The owner orders the d2-8 outside GRA and adds it as a Dokploy remote server, then follows go-live runbook section 6 (see its HOST-001 note) and section 9.
+
 # POII sign-in brief and registration runbook
 
 **13 December 2026 UTC · Relates to [issue 8](https://github.com/WB-DevWorld/AccessLobby/issues/8) · Branch `claude/project-thread-4ln6pj` from main `bf888d6` · Docs only**

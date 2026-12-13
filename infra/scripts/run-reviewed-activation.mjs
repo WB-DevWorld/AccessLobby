@@ -6,15 +6,20 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 const workerSha256 = 'ecde548e8472f7195c977da282774e9f4c56250835a19c121cc856a7a615565a';
-const provisionerSha256 = '129cca64294120a8a9bde2edc4f5dfbea4f282e18228da265d775fe11c98cffc';
+const provisionerSha256 = '1c45e80b4a9914f904844be58eaee605d773e1b648e2e524baa42780cf149320';
+// The provisioner compiled from main since 2e9f5c5 is the pin above. The
+// earlier build (before audience-mapper matching was tightened) stays accepted
+// so the reviewed fixture images of 28-30 November still qualify the runner.
+const acceptedProvisionerSha256 = Object.freeze([provisionerSha256,
+  '129cca64294120a8a9bde2edc4f5dfbea4f282e18228da265d775fe11c98cffc']);
 // Covers scoped-client setup, the worker's five-minute lease, and independent
 // readback/cleanup. This is a refusal budget, never an IAM lifespan setting.
 export const borrowedExecutionBudgetSeconds = 480;
 export const profiles = Object.freeze({
   legacy: Object.freeze({ version: '26.7.4', helperSha256: '09763070a9b773668fd03ed97afe6aca1effafd95b1b16dca688336f5c2b4c13',
-    helperSource: '8f63578deb485a9457522f2b8ff0d4b89bb2c588', workerSha256, provisionerSha256 }),
+    helperSource: '8f63578deb485a9457522f2b8ff0d4b89bb2c588', workerSha256, provisionerSha256, acceptedProvisionerSha256 }),
   selected: Object.freeze({ version: '26.8.2', helperSha256: '27e4b38b20294b186e9eec99db04d93498923a0c76055adf30a395df8a88170a',
-    helperSource: '00f143a5683b5d70073ef3c2b0badd87951b82b1', workerSha256, provisionerSha256 }),
+    helperSource: '00f143a5683b5d70073ef3c2b0badd87951b82b1', workerSha256, provisionerSha256, acceptedProvisionerSha256 }),
 });
 export class RunnerError extends Error {
   constructor(code) { super(code); this.code = code; }
@@ -54,14 +59,15 @@ export function readProtectedFile(path, limit = 65536) {
 }
 
 export function readPinnedFile(path, expected, limit = 65536) {
-  if (!absolute(path) || !/^[a-f0-9]{64}$/.test(expected)) refuse('runtime_file_refused');
+  const accepted = Array.isArray(expected) ? expected : [expected];
+  if (!absolute(path) || accepted.length < 1 || !accepted.every(item => /^[a-f0-9]{64}$/.test(item))) refuse('runtime_file_refused');
   const fd = openSync(path, readFlags);
   try {
     const before = fstatSync(fd);
     if (!before.isFile() || (before.mode & 0o022) || before.size < 1 || before.size > limit) refuse('runtime_file_refused');
     const bytes = readFileSync(fd);
     if (bytes.length > limit || !same(before, fstatSync(fd)) || !same(before, lstatSync(path))) refuse('runtime_file_changed');
-    if (createHash('sha256').update(bytes).digest('hex') !== expected) refuse('runtime_hash_mismatch');
+    if (!accepted.includes(createHash('sha256').update(bytes).digest('hex'))) refuse('runtime_hash_mismatch');
     return bytes;
   } finally { closeSync(fd); }
 }
@@ -357,7 +363,7 @@ export async function run(args) {
     const profile = profiles[config.profile];
     const workerFile = resolve(config.apiRoot, 'dist/activation-worker.js');
     const provisionFile = resolve(config.apiRoot, 'dist/provision-app.js');
-    readPinnedFile(workerFile, profile.workerSha256); readPinnedFile(provisionFile, profile.provisionerSha256); readPinnedFile(config.helperFile, profile.helperSha256);
+    readPinnedFile(workerFile, profile.workerSha256); readPinnedFile(provisionFile, profile.acceptedProvisionerSha256); readPinnedFile(config.helperFile, profile.helperSha256);
     const packageValue = JSON.parse(readFileSync(resolve(config.apiRoot, 'package.json'), 'utf8'));
     if (packageValue.name !== '@accesslobby/api' || packageValue.type !== 'module') refuse('api_package_refused');
     const require = createRequire(resolve(config.apiRoot, 'package.json'));
@@ -386,7 +392,7 @@ export async function run(args) {
     } else {
       // Fence again immediately before import. Mount the operator files and
       // API artifact read-only; this is not an image-identity attestation.
-      readPinnedFile(workerFile, profile.workerSha256); readPinnedFile(provisionFile, profile.provisionerSha256); readPinnedFile(config.helperFile, profile.helperSha256);
+      readPinnedFile(workerFile, profile.workerSha256); readPinnedFile(provisionFile, profile.acceptedProvisionerSha256); readPinnedFile(config.helperFile, profile.helperSha256);
       const { runActivationJob } = await import(pathToFileURL(workerFile).href);
       const { representation, matchesClient } = await import(pathToFileURL(provisionFile).href);
       const { withScopedClientToken } = await import(pathToFileURL(config.helperFile).href);
