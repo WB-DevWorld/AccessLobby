@@ -1,3 +1,16 @@
+# Both staging services updated; new staging runs 3dc4fca
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) and [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Staging evidence, no production**
+
+- **Old staging (realjanelove.com names, used by Matlao).** The owner approved, and `59493cf` was installed at 22:40–22:42 UTC on 12 December after a fresh database backup. Read back at 22:43 UTC: migrate exited 0 (20 recorded, latest `022`); 18 persons, 8 applications, 19 IAM users and 23 clients, as before; sessions 1800/36000 s; remember-me 2592000 s. Preflights passed: 11/11, 14/14 with `--check-auth-pages`, PWA 11/11. Password reset stays off there, as before. Matlao's Edge-closed and sleep tests are still pending.
+- **Releases.** PRs 177, 174, 175, 179 and 178 merged 22:57–23:43 UTC. At `bd54559`, CI's `private-iam-console` browser check failed once (`trusted_browser_console_navigation`). It had passed on `7565e69`, and 178 changed only records. One re-run passed. Publish run 49044002084 passed images, audit and durable evidence, the first evidence job to finish cleanly since PR 174's fix. `3dc4fca` (PR 181) published in run 49050060897. The automatic staging promotion ran only its candidate job; install was skipped.
+- **New staging (accesslobby.com names).** Each install was preceded by a fresh backup of both databases with verified checksums. These backups are on-host only and have not been test-restored.
+  - `bd54559` at 00:29 UTC: migrate exited 0 with `platform_owner` and `platform_admin` rows present, the first live proof of PR 177's fix.
+  - `3dc4fca` at 01:27 UTC: migrate exited 0, 20 migrations (latest `022`); 4 persons, 0 applications, 5 IAM users, 15 clients, roles unchanged. Realm `passwordPolicy` is `length(12) and maxLength(128) and notUsername and notEmail`, `eventsExpiration` 7776000, `adminEventsEnabled` true (details false). `iam-config` exited 0 with `terms_required=false password_policy=set events_days=90 admin_events=true`. Preflights passed: 11/11, 14/14 with `--check-auth-pages`, PWA 11/11.
+- **Rollback limit.** New staging's database now holds owner and admin grants, so `59493cf` and `1c877b0` cannot be deployed there, because their migrate step fails. `bd54559` remains a compatible rollback.
+- **Not yet tested.** A weak-password sign-up refusal, a rate-limit 429 and whether `CF-Connecting-IP` reaches the gateway. The gateway's per-address limits are shared by people behind one public address, which needs review before group onboarding. Also not yet checked: the new legal and footer pages in a browser, and the branded test email (the owner sends it).
+- **Next action.** Off-host backups with a restore test, external uptime alerts, the production service and host hardening. All need owner inputs, listed in the project thread.
+
 # Account pages stay signed in past the 15-minute token
 
 **13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-sd6dc2` · Source only, not deployed**
