@@ -27,6 +27,8 @@ the compiled provisioner SHA-256 is
 `1c45e80b4a9914f904844be58eaee605d773e1b648e2e524baa42780cf149320`
 (since 13 December 2026; `2e9f5c5` tightened `matchesClient` to refuse a second
 audience mapper, and the earlier pin `129cca64…` matched the source before it).
+The runner still accepts that earlier build, so the reviewed 28–30 November
+fixture images keep qualifying it; any other provisioner is refused.
 These were derived with the repository's pinned compiler and independently
 matched against a local compiled tree. The native driver must match the bytes
 inside the actual immutable images before that profile is accepted. A source
