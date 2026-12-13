@@ -1,3 +1,13 @@
+# Action emails: expired links, the wrong account and the page the link opens
+
+**13 December 2026 UTC · No issue (Chameleon UI guide: emails and their landing pages are product surfaces) · Branch `claude/project-thread-ow1xe0` from main `4668473` (PR 196 merged) · Source only, not deployed**
+
+- **Why.** Emails said how long a link works but not what to do once it expired, and did not address a reader who is not the account holder. An administrator-sent action email (for example verify email) opened Keycloak's default "Perform the following action(s) / » Click here to proceed" page, seen in production, with engine step names such as "Update Password" and a way back that could lead to Keycloak's own account console.
+- **Change.** Email messages: the expiry line adds "If it has expired, go back to where you started and ask for a new email"; the ignore line starts "Not your account, or you did not ask for this?" and ends "Nothing changes unless the link is used". Email step names are plain lower-case phrases ("choose a password, verify your email address"). New `login/info.ftl` (derived from the 26.8.2 base page, Apache-2.0 notice): heading "Finish setting up your account", the steps as a list, one primary Continue button; confirmations ("Email verified", "Your account is up to date") end with one primary button back to the app, or to the AccessLobby website when the only client is Keycloak's account console. Login messages give plain step names and titles. `accesslobby.css` styles the step list and the button (hash updated).
+- **Local evidence.** `python3 -m unittest discover -s infra/scripts -p 'test_*.py'` OK, including two new theme tests; text and HTML emails and three `info.ftl` cases (steps with Continue, a confirmation with only the account console, a named app) rendered with FreeMarker 2.3.33 against a stub layout.
+- **Not checked.** The page inside a real Keycloak and real mail clients.
+- **Next action.** Hosted CI, merge in the coordinator's slot, then on staging send an admin verify-email action and check the email and the page it opens, light and dark.
+
 # Shared design tokens for the web app, sign-in pages and emails
 
 **13 December 2026 UTC · No issue (Chameleon UI guide gap: one role-semantic token set, CT-01) · Branch `claude/project-thread-ow1xe0` from main `38d0e35` · Source only, not deployed**

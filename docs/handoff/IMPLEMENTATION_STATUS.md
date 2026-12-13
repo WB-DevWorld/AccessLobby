@@ -128,6 +128,8 @@ Older “current” entries in [CURRENT-WORK.md](../../CURRENT-WORK.md) span dif
 
 ## Session checkpoint
 
+**13 December 2026 · Action emails and their landing page · `claude/project-thread-ow1xe0`.** Based on main `4668473` (PR 196, shared design tokens, merged 21:33 UTC). Emails now handle expiry and the wrong account; the action-email landing page is branded with one Continue button. Evidence in the [work record](../../CURRENT-WORK.md#action-emails-expired-links-the-wrong-account-and-the-page-the-link-opens).
+
 **13 December 2026 · Shared design tokens · `claude/project-thread-ow1xe0`.** Based on main `38d0e35`. One role-semantic token source (`design/tokens.json`) now generates the web app, sign-in and email colours, with AA contrast checked in CI ([UI-TOK-001](DECISIONS_LOG.md#ui-tok-001)). Evidence in the [work record](../../CURRENT-WORK.md#shared-design-tokens-for-the-web-app-sign-in-pages-and-emails). Next: hosted CI, merge, then check sign-in and a verification email on new staging.
 
 **13 December 2026 · Activation runner provisioner pin · `claude/project-thread-4ln6pj`.** Based on main `6a7b837`. The runner refused the current `provision-app.js` (`2e9f5c5` tightened audience-mapper matching after the pin). Pin updated to the reproduced `1c45e80b…` and CI now checks both pins after every build. Evidence in the [work record](../../CURRENT-WORK.md#activation-runner-pin-follows-the-current-provisioner).
