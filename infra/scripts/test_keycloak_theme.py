@@ -154,6 +154,17 @@ class KeycloakThemeTests(unittest.TestCase):
             self.assertIn(key, messages)
         self.assertNotIn("ACCESSLOBBY-FIRST-PARTY", messages.upper())
 
+    def test_emails_handle_expiry_and_the_wrong_account(self) -> None:
+        # Chameleon: emails say what to do when the link has expired or reached the wrong person.
+        values = dict(line.split("=", 1) for line in
+                      (ROOT / "infra/keycloak/themes/accesslobby/email/messages/messages_en.properties")
+                      .read_text().splitlines() if "=" in line and not line.startswith("#"))
+        self.assertIn("If it has expired", values["accesslobbyExpiry"])
+        self.assertIn("ask for a new email", values["accesslobbyExpiry"])
+        self.assertIn("Not your account", values["accesslobbyIgnore"])
+        self.assertIn("Nothing changes unless the link is used", values["accesslobbyIgnore"])
+        self.assertIn("{0}", values["accesslobbyAccount"])
+
 
 if __name__ == "__main__":
     unittest.main()
