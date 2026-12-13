@@ -9,6 +9,16 @@
 - **Not checked.** Any deployed environment, Matlao's or WordPress's reaction, screen readers. Hosted CI is in the pull request.
 - **Next action.** Merge after PR 197 in the coordinator's slot, install on staging, repeat the two-browser test there with Matlao.
 
+# Connected apps and Disconnect
+
+**13 December 2026 UTC · No issue (owner "yes to both", ADR 032) · Branch `claude/project-thread-fc299f`, base `38d0e35` · Source only, nothing deployed**
+
+- **Change.** Migration `023_person_application_connections` (table, backfill from unexpired receipts, `account_security_events` allows `app_disconnected` with count 0). `apps/api/src/account-connections.ts`: `record` (called from `GET /v1/me` for non-first-party clients, throttled to 5 minutes, never blocks sign-in; a token issued after a disconnect reconnects), `connections`, `disconnect` (person row locked for update, version check, deletes that client's receipts across all sessions, records history). Routes `GET /v1/account/connections`, `POST /v1/account/connections/:clientId/disconnect`, first-party only. Web `/apps/connected` with every state (loading, empty, failure, signed out, restricted, notices for done, already done, changed, gone, uncertain), confirm checkbox and dialog, plain explanation of Disconnect versus deleting inside an app; links from `/apps`, the account menu and `/identity`; history shows "App disconnected". Checkbox targets in confirm forms raised to 24 px (WCAG 2.5.8). Peer guide section 15.
+- **Checks (local, PostgreSQL 16).** API `tsc` passed; `node --test test/*.test.ts` 335 of 335 passed with `TEST_DATABASE_URL`; the new file and migration, history and runtime-role tests also passed with `TEST_RUNTIME_ROLE=1` (13 of 13). Web `tsc` passed; 350 of 350 tests passed; `next build` passed; `infra/scripts/ui-browser-smoke.mjs` with axe-core 4.11.0 passed every check, including `/apps/connected` at 320–1920 px and light/dark WCAG. Hosted CI is in the pull request.
+- **Staging, signed in, read only (13 December 2026 about 17:55 UTC, owner's own sign-in in the built-in browser; nothing saved or changed).** `/identity` on staging shows the PR 180 "Account settings" section and its link opens the console. The console (stock Keycloak look, title "Account Management") offers: Personal info with username locked and email, first and last name editable; Signing in with password "Update" and an authenticator app (not set up), no passkeys; Device activity listing the signed-in browser with clients and expiry; Applications listing only AccessLobby's own clients. Not tried: saving a changed email (whether it re-verifies) or setting up an authenticator. `/identity` named "passkeys" although none are offered; corrected here.
+- **Not checked.** Any deployed environment. A real peer's reaction to an ended receipt after Disconnect.
+- **Next action.** Owner review and merge in the coordinator's slot. On staging: sign in to a peer, see it on `/apps/connected`, disconnect, confirm the peer signs out on its next receipt check and keeps its data, then sign in again and see it return.
+
 # POII sign-in brief and registration runbook
 
 **13 December 2026 UTC · Relates to [issue 8](https://github.com/WB-DevWorld/AccessLobby/issues/8) · Branch `claude/project-thread-4ln6pj` from main `bf888d6` · Docs only**
@@ -20,16 +30,6 @@
 - **Checks.** `test_project_memory.py` and `git diff --check`, results in the PR.
 - **Not done.** No registration, DNS, realm, secret or POII change. Nothing about POII was run or observed live.
 - **Next action.** The owner answers the brief's open questions; POII implements and tests its changes; then runbook step 1 on new staging.
-
-# Connected apps and Disconnect
-
-**13 December 2026 UTC · No issue (owner "yes to both", ADR 032) · Branch `claude/project-thread-fc299f`, base `38d0e35` · Source only, nothing deployed**
-
-- **Change.** Migration `023_person_application_connections` (table, backfill from unexpired receipts, `account_security_events` allows `app_disconnected` with count 0). `apps/api/src/account-connections.ts`: `record` (called from `GET /v1/me` for non-first-party clients, throttled to 5 minutes, never blocks sign-in; a token issued after a disconnect reconnects), `connections`, `disconnect` (person row locked for update, version check, deletes that client's receipts across all sessions, records history). Routes `GET /v1/account/connections`, `POST /v1/account/connections/:clientId/disconnect`, first-party only. Web `/apps/connected` with every state (loading, empty, failure, signed out, restricted, notices for done, already done, changed, gone, uncertain), confirm checkbox and dialog, plain explanation of Disconnect versus deleting inside an app; links from `/apps`, the account menu and `/identity`; history shows "App disconnected". Checkbox targets in confirm forms raised to 24 px (WCAG 2.5.8). Peer guide section 15.
-- **Checks (local, PostgreSQL 16).** API `tsc` passed; `node --test test/*.test.ts` 335 of 335 passed with `TEST_DATABASE_URL`; the new file and migration, history and runtime-role tests also passed with `TEST_RUNTIME_ROLE=1` (13 of 13). Web `tsc` passed; 350 of 350 tests passed; `next build` passed; `infra/scripts/ui-browser-smoke.mjs` with axe-core 4.11.0 passed every check, including `/apps/connected` at 320–1920 px and light/dark WCAG. Hosted CI is in the pull request.
-- **Staging, signed in, read only (13 December 2026 about 17:55 UTC, owner's own sign-in in the built-in browser; nothing saved or changed).** `/identity` on staging shows the PR 180 "Account settings" section and its link opens the console. The console (stock Keycloak look, title "Account Management") offers: Personal info with username locked and email, first and last name editable; Signing in with password "Update" and an authenticator app (not set up), no passkeys; Device activity listing the signed-in browser with clients and expiry; Applications listing only AccessLobby's own clients. Not tried: saving a changed email (whether it re-verifies) or setting up an authenticator. `/identity` named "passkeys" although none are offered; corrected here.
-- **Not checked.** Any deployed environment. A real peer's reaction to an ended receipt after Disconnect.
-- **Next action.** Owner review and merge in the coordinator's slot. On staging: sign in to a peer, see it on `/apps/connected`, disconnect, confirm the peer signs out on its next receipt check and keeps its data, then sign in again and see it return.
 
 # API waits for the sign-in service instead of restarting
 
