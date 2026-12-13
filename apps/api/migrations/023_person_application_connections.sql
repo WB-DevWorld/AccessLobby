@@ -25,11 +25,16 @@ GROUP BY person_id, client_id
 ON CONFLICT (person_id, client_id) DO NOTHING;
 
 -- Disconnecting is recorded in the person's own security history. It may end
--- no session, so its count can be zero.
+-- no session, so its count can be zero. The two original CHECK constraints keep
+-- their names and are only widened (the production migration rehearsal lists
+-- them as reviewed widenings); a new constraint keeps session endings above zero.
 ALTER TABLE account_security_events DROP CONSTRAINT IF EXISTS account_security_events_action_check;
+ALTER TABLE account_security_events ADD CONSTRAINT account_security_events_action_check
+  CHECK (action IN ('app_session_ended', 'app_disconnected'));
 ALTER TABLE account_security_events DROP CONSTRAINT IF EXISTS account_security_events_receipt_count_check;
+ALTER TABLE account_security_events ADD CONSTRAINT account_security_events_receipt_count_check CHECK (receipt_count >= 0);
 ALTER TABLE account_security_events DROP CONSTRAINT IF EXISTS account_security_events_action_count_check;
-ALTER TABLE account_security_events ADD CONSTRAINT account_security_events_action_count_check CHECK (
-  (action = 'app_session_ended' AND receipt_count > 0) OR (action = 'app_disconnected' AND receipt_count >= 0));
+ALTER TABLE account_security_events ADD CONSTRAINT account_security_events_action_count_check
+  CHECK (action <> 'app_session_ended' OR receipt_count > 0);
 
 INSERT INTO schema_migrations(version) VALUES ('023_person_application_connections') ON CONFLICT (version) DO NOTHING;

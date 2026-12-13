@@ -96,10 +96,21 @@ async function schemaObjects() {
 /** A reviewed widening of an allow-list CHECK (for example migration 020's
  * platform role list) keeps every previously allowed value. Only the named
  * constraints qualify; anything else that changes still fails. */
-const widenableChecks = new Set(['platform_operator_roles.platform_operator_roles_role_check']);
+const widenableChecks = new Set(['platform_operator_roles.platform_operator_roles_role_check',
+  // Migration 023 (ADR 032): account history also records 'app_disconnected'.
+  'account_security_events.account_security_events_action_check']);
+/** Reviewed numeric widenings: the exact previous and new definitions. Migration 023
+ * lets a disconnection record zero ended sessions; a separate new constraint keeps
+ * app_session_ended above zero. */
+const widenedNumericChecks = new Map([
+  ['account_security_events.account_security_events_receipt_count_check', ['CHECK ((receipt_count > 0))', 'CHECK ((receipt_count >= 0))']],
+]);
 function widenedCheck(previousRow, currentRows) {
-  if (!widenableChecks.has(previousRow.relname + '.' + previousRow.conname)) return false;
+  const key = previousRow.relname + '.' + previousRow.conname;
   const now = currentRows.find(row => row.relname === previousRow.relname && row.conname === previousRow.conname);
+  const numeric = widenedNumericChecks.get(key);
+  if (numeric) return previousRow.definition === numeric[0] && now?.definition === numeric[1];
+  if (!widenableChecks.has(key)) return false;
   const values = definition => new Set([...definition.matchAll(/'([a-z_]+)'::text/g)].map(match => match[1]));
   if (!now || !/^CHECK \(/.test(now.definition) || !/^CHECK \(/.test(previousRow.definition)) return false;
   const before = values(previousRow.definition), after = values(now.definition);
