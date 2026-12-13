@@ -48,7 +48,7 @@ export default async function PersonSessions({ params, searchParams }: {
           </ActionForm>}
         </SurfaceCard>)}
       </section>}
-      <div className="context-actions" aria-label="Association pagination">
+      <div className="context-actions" role="group" aria-label="Association pagination">
         {result.nextCursor ? <Link className="button button-secondary" href={`/admin/people/${id}/sessions?after=${encodeURIComponent(result.nextCursor)}`}>Next page</Link> : <p className="hero-note">End of these recorded associations.</p>}
         <Link className="text-link" href={`/admin/people/${id}/sessions`}>First page</Link>
       </div>

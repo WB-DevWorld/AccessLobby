@@ -62,7 +62,7 @@ export function AppShell({ active, title, description, children, actions, contex
         <div className="mobile-bar"><Link prefetch={false} href="/account"><BrandMark /></Link></div>
         <div className="page-heading"><h1>{title}</h1><p>{description}</p></div>
         <div className="header-actions">
-          {!loading && <Link prefetch={false} className="context-switch" href="/contexts" aria-label={`Personal and organization selection${contextName ? `: ${contextName}` : ''}`}>
+          {!loading && <Link prefetch={false} className="context-switch" href="/contexts" aria-label={`${contextName ?? 'Personal & organizations'}: change personal or organization selection`}>
             <span aria-hidden="true">◈</span><span>{contextName ?? 'Personal & organizations'}</span><span aria-hidden="true">⌄</span>
           </Link>}
           <ThemeToggle />{actions}{!loading && <AccountMenu operatorLink={operatorLink} />}

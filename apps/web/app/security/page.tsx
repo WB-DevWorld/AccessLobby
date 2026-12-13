@@ -73,7 +73,7 @@ export default async function Security({ searchParams }: { searchParams: Promise
           </details>
         </SurfaceCard>)}
       </section>}
-      <div className="context-actions" aria-label="Recorded session pagination">
+      <div className="context-actions" role="group" aria-label="Recorded session pagination">
         {result.nextCursor && filters && <Link className="button button-secondary" href={accountSessionViewPath(filters, result.nextCursor)!}>Next page</Link>}
         {query.after && filters && <Link className="text-link" href={accountSessionViewPath(filters)!}>First matching page</Link>}
       </div>

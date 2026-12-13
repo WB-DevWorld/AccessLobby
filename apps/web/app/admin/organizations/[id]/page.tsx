@@ -115,7 +115,7 @@ export default async function AdminOrganization({ params, searchParams }: {
       {section === 'invitations' && <p className="hero-note">Expired invitations cannot be accepted.</p>}
       {records.state === 'ready' ? <>
         <InspectionTable section={section} page={records.data} />
-        <div className="context-actions" aria-label="Organization results pagination">
+        <div className="context-actions" role="group" aria-label="Organization results pagination">
           {records.data.nextCursor ? <Link className="button button-secondary" href={organizationInspectionHref(id, section, records.data.nextCursor, memberFilters)!}>Next page</Link> : <p className="hero-note">End of these results.</p>}
           <Link className="text-link" href={organizationInspectionHref(id, section, undefined, memberFilters)!}>First page</Link>
         </div>

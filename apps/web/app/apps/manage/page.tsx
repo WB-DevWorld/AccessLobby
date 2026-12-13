@@ -78,7 +78,7 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
               {app.status === 'active' && app.admission === 'grant_required' && <p><Link className="text-link" href={`/apps/manage/${app.id}/grants`}>Manage entry grants</Link></p>}
               <small>{app.platform === 'wordpress' ? 'WordPress' : 'Web application'} · {app.visibility === 'hidden' ? 'Hidden' : 'Discoverable'}</small>
             </SurfaceCard>)}</div>}
-          <div className="context-actions" aria-label="Your application pages">
+          <div className="context-actions" role="group" aria-label="Your application pages">
             {data.nextCursor && <Link className="button button-secondary" href={ownedApplicationPageHref(filters, data.nextCursor)}>Next page</Link>}
             {filters.after && <Link className="text-link" href={ownedApplicationPageHref(filters)}>First page</Link>}
           </div>
