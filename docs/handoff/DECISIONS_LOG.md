@@ -347,9 +347,9 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 **13 December 2026 · Owner request "test AccessLobby on all screen sizes in code and in browser ... perfect and correct everything" · Automated WCAG and responsive checks run in CI**
 
 - **Problem.** axe ran only when a developer set `UI_AXE_SOURCE`, so hosted CI never ran it, and only the landing page was checked across widths. Faults on account pages (label in name, colour-only link, skipped heading level) reached main unnoticed.
-- **Decision.** Pin `axe-core` as a root dev dependency and always run the WCAG 2.0–2.2 A/AA check in `ui-browser-smoke.mjs`. Add a check over 16 public and account pages at 320, 390, 768, 1024 and 1920 px that fails on sideways scrolling, a page without exactly one `h1`, interactive targets under 24 px (WCAG 2.5.8, inline text links exempt) and text under 11 px.
+- **Decision.** CI installs `axe-core` 4.11.0 (exact version, no install scripts) outside the workspace and passes it as `UI_AXE_SOURCE`; with `CI` set, `ui-browser-smoke.mjs` refuses to run without it, so the WCAG 2.0–2.2 A/AA check always runs. It is not a workspace dependency because `production-migration-rehearsal.mjs` requires `pnpm-lock.yaml` to equal the previous release's (first attempt failed there). Add a check over 16 public and account pages at 320, 390, 768, 1024 and 1920 px that fails on sideways scrolling, a page without exactly one `h1`, interactive targets under 24 px (WCAG 2.5.8, inline text links exempt) and text under 11 px.
 - **Alternatives.** Lighthouse in CI (heavier, needs a separate browser launch, overlaps axe); visual snapshot diffs (brittle across font rendering).
-- **Risks and reversal.** About 30 extra seconds of CI. A future design that needs a smaller target must use spacing that meets 2.5.8 or change the check with a reason. To reverse, drop the dependency and restore the `UI_AXE_SOURCE` guard.
+- **Risks and reversal.** About 30 extra seconds of CI. A future design that needs a smaller target must use spacing that meets 2.5.8 or change the check with a reason. To reverse, remove the CI install step and the `CI` guard in the smoke script.
 
 ## How to append
 

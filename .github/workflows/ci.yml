@@ -204,7 +204,13 @@ jobs:
           retention-days: 7
       - run: node --test infra/scripts/iam-human-native-assertions.test.mjs
       - run: node --test infra/scripts/iam-privileged-mfa-assertions.test.mjs
+      - name: Install pinned axe-core outside the workspace
+        # Kept out of pnpm-lock.yaml: the production migration rehearsal requires the
+        # lockfile to match the previous release. Exact version, no install scripts.
+        run: npm install --prefix "$RUNNER_TEMP/axe" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund axe-core@4.11.0
       - name: Verify refined production UI and native account actions
+        env:
+          UI_AXE_SOURCE: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js
         run: node infra/scripts/ui-browser-smoke.mjs
       - name: Verify operator console with real API and PostgreSQL
         run: node infra/scripts/operator-console-smoke.mjs

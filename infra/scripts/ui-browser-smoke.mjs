@@ -12,8 +12,11 @@ import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-// axe-core is a pinned root dev dependency, so automated WCAG checks run in CI by default.
-const axeSource = process.env.UI_AXE_SOURCE || createRequire(resolve(root, 'package.json')).resolve('axe-core/axe.min.js');
+// CI installs a pinned axe-core outside the workspace (the release lockfile must
+// match the rehearsed previous release) and passes it here. In CI the WCAG check
+// is mandatory; locally it runs whenever UI_AXE_SOURCE is set.
+const axeSource = process.env.UI_AXE_SOURCE;
+if (process.env.CI && !axeSource) throw new Error('UI_AXE_SOURCE is required in CI so the WCAG check cannot be skipped');
 const web = resolve(root, 'apps/web');
 const requireWeb = createRequire(resolve(web, 'package.json'));
 const { EncryptJWT } = await import(pathToFileURL(requireWeb.resolve('jose')).href);
@@ -382,7 +385,7 @@ try {
     await openAppManagement(page);
     await checkManagementLabels(page);
   });
-  await check('automated WCAG checks on light/dark public and account routes', async () => {
+  if (axeSource) await check('automated WCAG checks on light/dark public and account routes', async () => {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
