@@ -1,3 +1,12 @@
+# API database access without schema rights
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-sd6dc2` · Source only, not deployed**
+
+- **Why.** Launch review A18; decision [SEC-002](docs/handoff/DECISIONS_LOG.md#sec-002).
+- **Paths.** `apps/api/src/runtime-role.ts` (new), `apps/api/src/migrate.ts`, `compose.dokploy.yaml` (`migrate` and `api` environment), `apps/api/test/isolated-database.ts` (`TEST_RUNTIME_ROLE=1`), `apps/api/test/runtime-role.integration.test.ts`, `.github/workflows/ci.yml`, go-live runbook variable table.
+- **Local checks (PostgreSQL 16).** API suite 331/331 as owner and 331/331 with `TEST_RUNTIME_ROLE=1`; compiled `migrate.js` created the role twice on a fresh database and refused a short password before any migration; the role was refused `CREATE TABLE`, `TRUNCATE`, history `DELETE` and the ledger; `docker compose config` keeps the owner URL when the new variables are unset.
+- **Next action.** On new staging, after a release with this change: set `IDENTITY_DB_RUNTIME_USER=accesslobby_api`, a fresh `IDENTITY_DB_RUNTIME_PASSWORD` and `API_DATABASE_URL`, deploy with a backup first, check `migrate` reports `runtimeRole`, then the 11/11 and 14/14 preflights.
+
 # Sign-up limit for shared addresses and fresh sign-in styles
 
 **13 December 2026 UTC · Relates to [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Branch `claude/project-thread-2t4mnt` from main `1ace069` · Source only, not deployed**

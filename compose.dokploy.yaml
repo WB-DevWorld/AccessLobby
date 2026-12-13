@@ -129,6 +129,9 @@ services:
     cpus: 0.5
     environment:
       DATABASE_URL: postgres://accesslobby:${IDENTITY_DB_PASSWORD:?}@identity-db:5432/accesslobby
+      # Optional least-privilege API role (SEC-002); empty leaves the owner role only.
+      RUNTIME_DATABASE_USER: ${IDENTITY_DB_RUNTIME_USER:-}
+      RUNTIME_DATABASE_PASSWORD: ${IDENTITY_DB_RUNTIME_PASSWORD:-}
     networks: [backend]
     depends_on:
       identity-db: { condition: service_healthy }
@@ -137,7 +140,8 @@ services:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgres://accesslobby:${IDENTITY_DB_PASSWORD:?}@identity-db:5432/accesslobby
+      # Set API_DATABASE_URL to the least-privilege role's URL (SEC-002); unset keeps the owner.
+      DATABASE_URL: ${API_DATABASE_URL:-postgres://accesslobby:${IDENTITY_DB_PASSWORD:?}@identity-db:5432/accesslobby}
       OIDC_ISSUER: ${OIDC_ISSUER:?}
       OIDC_API_AUDIENCE: accesslobby-api
       ALLOWED_CLIENT_IDS: ${ALLOWED_CLIENT_IDS:?}
