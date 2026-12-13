@@ -47,7 +47,7 @@ function AuditTarget({ type,id }: { type:string;id:string }) {
     {history&&<><br/><Link className="text-link" href={history}>History for this record</Link></>}</>;
 }
 function AuditPagination({ filters, nextCursor }: { filters: AuditFilters; nextCursor: string | null }) {
-  return <div className="context-actions" aria-label="Results pagination">
+  return <div className="context-actions" role="group" aria-label="Results pagination">
     {nextCursor ? <Link className="button button-secondary" href={auditPageHref(filters, nextCursor)}>Next page</Link> : <p className="hero-note">End of these results.</p>}
     <Link className="text-link" href={auditPageHref(filters)}>First page</Link>
   </div>;

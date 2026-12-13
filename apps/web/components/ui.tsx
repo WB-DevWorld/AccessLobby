@@ -73,7 +73,7 @@ export function AvailabilityPanel({
     <div className="availability-panel">
       <span className="availability-icon" aria-hidden="true">i</span>
       <div>
-        <h3>{title}</h3>
+        <h2>{title}</h2>
         <p>{description}</p>
         {action && <div className="availability-action">{action}</div>}
       </div>

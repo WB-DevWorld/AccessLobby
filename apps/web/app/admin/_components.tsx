@@ -70,7 +70,7 @@ export function AdminSearch({ kind, q }: { kind: Exclude<AdminListKind, 'audit'>
 
 export function AdminPagination({ kind, q, nextCursor }: { kind: AdminListKind; q?: unknown; nextCursor: string | null }) {
   const href = nextCursor ? adminNextHref(kind, q, nextCursor) : null;
-  return <div className="context-actions" aria-label="Results pagination">
+  return <div className="context-actions" role="group" aria-label="Results pagination">
     {href ? <Link className="button button-secondary" href={href}>Next page</Link> : <p className="hero-note">End of these results.</p>}
     <Link className="text-link" href={`/admin/${kind}${typeof q === 'string' && q.trim() ? `?${new URLSearchParams({ q: q.trim() })}` : ''}`}>First page</Link>
   </div>;

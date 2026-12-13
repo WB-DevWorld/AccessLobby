@@ -342,6 +342,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Proposal.** A `person_application_connections` table, a connected-apps list on `/apps`, a disconnect endpoint reusing the ADR 018 receipt ending, and peer guide rules. Open: refresh-token revocation (needs a Keycloak admin credential in the API), a disconnect event to apps, step-up.
 - **Also found.** Name, email, password, MFA and devices are only in the stock Keycloak account console; do not enable Keycloak `delete_account`, which would delete the Keycloak user without the person and app records.
 
+## UIQ-001
+
+**13 December 2026 · Owner request "test AccessLobby on all screen sizes in code and in browser ... perfect and correct everything" · Automated WCAG and responsive checks run in CI**
+
+- **Problem.** axe ran only when a developer set `UI_AXE_SOURCE`, so hosted CI never ran it, and only the landing page was checked across widths. Faults on account pages (label in name, colour-only link, skipped heading level) reached main unnoticed.
+- **Decision.** Pin `axe-core` as a root dev dependency and always run the WCAG 2.0–2.2 A/AA check in `ui-browser-smoke.mjs`. Add a check over 16 public and account pages at 320, 390, 768, 1024 and 1920 px that fails on sideways scrolling, a page without exactly one `h1`, interactive targets under 24 px (WCAG 2.5.8, inline text links exempt) and text under 11 px.
+- **Alternatives.** Lighthouse in CI (heavier, needs a separate browser launch, overlaps axe); visual snapshot diffs (brittle across font rendering).
+- **Risks and reversal.** About 30 extra seconds of CI. A future design that needs a smaller target must use spacing that meets 2.5.8 or change the check with a reason. To reverse, drop the dependency and restore the `UI_AXE_SOURCE` guard.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

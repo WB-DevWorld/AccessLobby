@@ -61,7 +61,7 @@ export default async function AdminPersonRelationships({ params, searchParams }:
       <h3>{personRelationshipLabels[query.section]}</h3>
       {records.state === 'ready' ? <>
         <RelationshipsTable section={query.section} page={records.data} />
-        <div className="context-actions" aria-label="Person relationship pagination">
+        <div className="context-actions" role="group" aria-label="Person relationship pagination">
           {records.data.nextCursor ? <Link className="button button-secondary" href={personRelationshipsHref(personId, query.section, records.data.nextCursor)!}>Next page</Link> : <p className="hero-note">End of these results.</p>}
           <Link className="text-link" href={personRelationshipsHref(personId, query.section)!}>First page</Link>
         </div>

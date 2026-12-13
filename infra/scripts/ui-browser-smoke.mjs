@@ -12,6 +12,8 @@ import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+// axe-core is a pinned root dev dependency, so automated WCAG checks run in CI by default.
+const axeSource = process.env.UI_AXE_SOURCE || createRequire(resolve(root, 'package.json')).resolve('axe-core/axe.min.js');
 const web = resolve(root, 'apps/web');
 const requireWeb = createRequire(resolve(web, 'package.json'));
 const { EncryptJWT } = await import(pathToFileURL(requireWeb.resolve('jose')).href);
@@ -176,6 +178,38 @@ try {
   const token = await new EncryptJWT({ accessToken: 'ui-test-only' }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('1h').encrypt(key);
   const session = () => context.addCookies([{ name: 'al-session', value: token, url: origin, httpOnly: true, sameSite: 'Lax' }]);
   await session();
+  await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
+    const problems = [];
+    const paths = ['/', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
+      `/apps/manage/${appId}/grants`, '/apps/access', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/security/history'];
+    for (const width of [320, 390, 768, 1024, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of paths) {
+        await page.goto(origin + path);
+        await page.waitForFunction(() => !document.querySelector('.skeleton') && document.querySelectorAll('main').length === 1);
+        const found = await page.evaluate(() => {
+          const out = [];
+          if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`page ${document.documentElement.scrollWidth}px wide`);
+          if (document.querySelectorAll('h1').length !== 1) out.push(`${document.querySelectorAll('h1').length} h1 elements`);
+          for (const el of document.querySelectorAll('a[href], button, input:not([type=hidden]), select, summary')) {
+            const box = el.getBoundingClientRect(), style = getComputedStyle(el);
+            if (!box.width || style.visibility === 'hidden') continue;
+            // WCAG 2.5.8 exempts links inside running text.
+            if (el.tagName === 'A' && style.display === 'inline' && el.closest('p, li, dd, td') && !el.matches('.text-link')) continue;
+            if (box.width < 24 || box.height < 24) out.push(`target "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}" ${Math.round(box.width)}x${Math.round(box.height)}`);
+          }
+          for (const el of document.querySelectorAll('body *')) {
+            if (el.children.length || !el.textContent.trim() || !el.getClientRects().length) continue;
+            if (parseFloat(getComputedStyle(el).fontSize) < 11) out.push(`text "${el.textContent.trim().slice(0, 30)}" ${getComputedStyle(el).fontSize}`);
+          }
+          return out;
+        });
+        if (found.length) problems.push(`${path} at ${width}px: ${[...new Set(found)].slice(0, 5).join('; ')}`);
+      }
+    }
+    await page.setViewportSize({ width: 1366, height: 900 });
+    assert.deepEqual(problems, []);
+  });
   await check('route and section skeletons never invent signed-in state', async () => {
     identityDelay = 1200; sectionDelay = 1800;
     await page.goto(`${origin}/account`, { waitUntil: 'commit' });
@@ -348,7 +382,7 @@ try {
     await openAppManagement(page);
     await checkManagementLabels(page);
   });
-  if (process.env.UI_AXE_SOURCE) await check('automated WCAG checks on light/dark public and account routes', async () => {
+  await check('automated WCAG checks on light/dark public and account routes', async () => {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
@@ -358,7 +392,7 @@ try {
           await page.goto(origin + path);
           await page.waitForFunction(() => !document.querySelector('.skeleton'));
         }
-        await page.addScriptTag({ path: process.env.UI_AXE_SOURCE });
+        await page.addScriptTag({ path: axeSource });
         const report = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.map(node => ({ selector: node.target, summary: node.failureSummary })) })));
         results.push({ scheme, path, violations: report });
       }

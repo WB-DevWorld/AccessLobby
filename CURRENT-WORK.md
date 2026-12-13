@@ -1,3 +1,14 @@
+# Every screen size: accessibility faults, phone text and CI checks
+
+**13 December 2026 UTC · Relates to [issue 27](https://github.com/WB-DevWorld/AccessLobby/issues/27) · Branch `claude/project-thread-2t4mnt` from main `3dc4fca` · Source only, not deployed**
+
+- **Why.** Owner request of 13 December 2026: test every screen size in code and in a browser and fix what does not need her. Decision [UIQ-001](docs/handoff/DECISIONS_LOG.md#uiq-001).
+- **Sweep (local, synthetic API from `ui-browser-smoke.mjs`).** 25 public and account pages at 320, 360, 390, 414, 600, 768, 820, 1024, 1280, 1440 and 1920 px, light and dark (299 page loads), with axe-core WCAG 2.0–2.2 A/AA and best-practice rules at 390 and 1280 px. No page scrolled sideways at any width. Found: the header context switch's accessible name did not contain its visible text (WCAG 2.5.3, every account page); `aria-label` on plain `div` pagination groups (12 pages, ignored by screen readers); state panels jumped from `h1` to `h3` (`/security`, `/security/history`, `/apps/access`); a link inside running text on `/identity` distinguished by colour only (WCAG 1.4.1); phone navigation labels at 10.4–10.9 px and landing illustration text at 9–10 px; standalone text links 20 px tall.
+- **Change.** `components/app-shell.tsx` (name starts with the visible text), `components/ui.tsx` (`AvailabilityPanel` uses `h2`), `role="group"` on 12 pagination groups, `app/identity/page.tsx` + `.inline-text-link` (underlined), `style.css`/`refinement.css` (phone nav and labels at least 12 px, illustration text 12 px, text links at least 24 px tall). `infra/scripts/ui-browser-smoke.mjs` now always runs axe (pinned root dev dependency `axe-core` 4.11.0) and a new check loads 16 pages at 320, 390, 768, 1024 and 1920 px and fails on sideways scrolling, more or fewer than one `h1`, targets under 24 px or text under 11 px.
+- **Local checks.** Sweep after the fix: 0 axe violations, 0 overflow, 0 targets under 24 px. `ui-browser-smoke.mjs` 17/17 passed with axe on. `pnpm -C apps/web test` 342/342; `tsc` passed; `next build` passed. Lighthouse 12 (mobile, local): performance 98–99, accessibility 100 after the fix, best practices 100 on `/`, `/account`, `/apps`.
+- **Not checked.** Operator pages render only their "could not be checked" state with this fixture; their layout is covered by `operator-console-smoke.mjs` with a real API. Keycloak sign-in pages are covered separately below when checked. Real phones and screen readers were not used.
+- **Next action.** Hosted CI, merge in the coordinator's slot, release, then load `staging.accesslobby.com` at 360 and 1280 px and confirm the phone navigation labels read at 12 px.
+
 # Account pages stay signed in past the 15-minute token
 
 **13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-sd6dc2` · Source only, not deployed**
