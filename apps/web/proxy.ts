@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { accountLoginReturn } from './lib/auth-return';
-import { origin, sessionCookie, unseal } from './lib/oidc';
+import { errors } from 'jose';
+import { accountLoginReturn, operatorLoginReturn } from './lib/auth-return';
+import { flowCookie, origin, sessionCookie, unseal } from './lib/oidc';
 import { normalizeWebSession, protectedWebSession } from './lib/session-receipt';
 import { contentSecurityPolicy, createNonce, proxyHandlesPath, strictTransportSecurity } from './lib/security-headers';
 
@@ -25,6 +26,30 @@ async function sessionGate(request: NextRequest, next: () => NextResponse): Prom
   const cookie = request.cookies.get(sessionCookie())?.value;
   // Existing signed-out pages/actions retain their own normal response.
   if (!cookie) return next();
+  // An authentic envelope whose token has expired (the browser keeps it for
+  // sessionCookieSeconds). An account page renews the sign-in silently; a
+  // console page shows its own sign-in state, as with no cookie. Other requests
+  // keep the denial below. Never while another sign-in is pending.
+  let expired = false;
+  try { await unseal(cookie); } catch (error) { expired = error instanceof errors.JWTExpired; }
+  // Only a real top-level browser navigation renews: scripts, fetches and
+  // non-browser clients keep the existing signed-out page.
+  const navigation = request.headers.get('sec-fetch-mode') === 'navigate' &&
+    request.headers.get('sec-fetch-dest') === 'document';
+  if (expired && navigation && resumableAccountGet(request)) {
+    const returnTo = accountLoginReturn(request.nextUrl.pathname);
+    if (returnTo && !request.cookies.has(flowCookie())) {
+      const response = NextResponse.redirect(new URL(`/auth/login?${new URLSearchParams({ intent: 'renew', returnTo })}`, origin()), 303);
+      response.headers.set('cache-control', noStore);
+      return response;
+    }
+  }
+  if (expired && request.method === 'GET' && !request.url.includes('?') && operatorLoginReturn(request.nextUrl.pathname) !== null &&
+      !request.headers.has('rsc') && !request.headers.has('next-router-prefetch')) {
+    const response = next();
+    response.headers.set('cache-control', noStore);
+    return response;
+  }
   let renderSignedOutPage = false;
   if (resumableAccountGet(request)) {
     // Classify local expiry/malformed data before any receipt-status await.

@@ -23,6 +23,11 @@ export const callbackUrl = () => `${origin()}/auth/callback`;
 export const secureCookie = () => origin().startsWith('https://');
 export const flowCookie = () => secureCookie() ? '__Host-al-flow' : 'al-flow';
 export const sessionCookie = () => secureCookie() ? '__Host-al-session' : 'al-session';
+/** The browser keeps the sealed session this long, past the token's own expiry
+ * (sealUntil), so an expired envelope can start a silent renewal. An expired
+ * envelope grants nothing: unseal refuses it and every reader treats it as
+ * signed out. Equal to the longest sign-in, the opt-in 30 days (SES-004). */
+export const sessionCookieSeconds = 30 * 24 * 60 * 60;
 export function clearCookie(response: { cookies: { set: (name: string, value: string, options: Record<string, unknown>) => void } }, name: string) {
   response.cookies.set(name, '', { httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: 0 });
 }
@@ -78,7 +83,7 @@ export function challenge() {
 }
 /** Request assurance from the issuer; this URL never establishes authority. */
 export function authorizationUrl(doc: Pick<Discovery, 'authorization_endpoint'>,
-  flow: { state: string; nonce: string; codeChallenge: string }, intent: 'register' | 'switch' | 'operator' | 'verify-email' | null) {
+  flow: { state: string; nonce: string; codeChallenge: string }, intent: 'register' | 'switch' | 'operator' | 'verify-email' | 'renew' | null) {
   const url = new URL(doc.authorization_endpoint);
   for (const [name, value] of Object.entries({ client_id: clientId(), redirect_uri: callbackUrl(), response_type: 'code',
     scope: 'openid profile email', state: flow.state, nonce: flow.nonce, code_challenge: flow.codeChallenge, code_challenge_method: 'S256' })) {
@@ -87,6 +92,8 @@ export function authorizationUrl(doc: Pick<Discovery, 'authorization_endpoint'>,
   if (intent === 'register') url.searchParams.set('prompt', 'create');
   if (intent === 'switch') url.searchParams.set('prompt', 'login');
   if (intent === 'operator') url.searchParams.set('acr_values', '2');
+  // Renewal never shows a page: the issuer answers at once with a code or an error.
+  if (intent === 'renew') url.searchParams.set('prompt', 'none');
   // Application-initiated action: the engine sends the email and proves the mailbox.
   if (intent === 'verify-email') url.searchParams.set('kc_action', 'VERIFY_EMAIL');
   return url;

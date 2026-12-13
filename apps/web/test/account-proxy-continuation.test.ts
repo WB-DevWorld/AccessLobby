@@ -45,7 +45,7 @@ test('ordinary finite account GETs with expired or malformed envelopes reach the
     let calls = 0;
     globalThis.fetch = (async () => { calls++; throw new Error('unexpected_network_request'); }) as typeof fetch;
     const now = Math.floor(Date.now() / 1000);
-    const invalidCookies = [await expiredCookie(), 'not-an-encrypted-session',
+    const invalidCookies = ['not-an-encrypted-session',
       await sealUntil({ receiptSession: {} }, now + 300),
       await sealUntil({ accessToken: 'mixed-server-only-token', receiptSession: {} }, now + 300)];
     for (const cookie of invalidCookies) {
@@ -75,7 +75,7 @@ test('expired account cookies retain proxy denial for mutations, queries, nested
     for (const path of ['/security?q=Inventory', '/security?after=ab79d26a-a981-436f-ac24-27efc10f7af5', '/security?q=',
       '/security/action', '/security/history/export', '/account/action', '/apps/action', '/apps/manage/action',
       pages.at(-1)! + '/grants', pages.at(-1)! + '/grants/export', pages.at(-2)! + '/invitations/action',
-      '/organizations/not-a-uuid', '/admin', '/admin/audit', '/admin/activations', '/invitations/ab79d26a-a981-436f-ac24-27efc10f7af5',
+      '/organizations/not-a-uuid', '/admin?x=1', '/admin/audit/export', '/invitations/ab79d26a-a981-436f-ac24-27efc10f7af5',
       '/security/', '/security/history/extra']) denied(await proxy(request(path, cookie)));
     // Public and unrelated paths now pass through the proxy for security headers
     // only. The session gate covers exactly the earlier protected prefixes.
@@ -122,5 +122,41 @@ test('valid-envelope receipt denials and outages keep their original response on
       assert.match(response.headers.get('cache-control') ?? '', /no-store/);
     }
     assert.equal(calls, 2, 'Continuation must not create another status or issuer request');
+  });
+});
+
+test('an expired authentic envelope renews the sign-in silently on account pages and nowhere else', async () => {
+  await withEnvironment(async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => { calls++; throw new Error('unexpected_network_request'); }) as typeof fetch;
+    const cookie = await expiredCookie();
+    const navigate = { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' };
+    for (const path of pages) {
+      // Fetches, iframes and clients that are not a browser navigation keep the signed-out page.
+      for (const headers of [{} as Record<string, string>, { 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty' }, { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'iframe' }]) {
+        const quiet = await proxy(request(path, cookie, { headers }));
+        assert.notEqual(quiet.status, 303, path); assert.equal(quiet.headers.get('location'), null, path);
+      }
+      const response = await proxy(request(path, cookie, { headers: navigate }));
+      assert.equal(response.status, 303, path);
+      const location = new URL(response.headers.get('location')!);
+      assert.equal(location.origin + location.pathname, 'http://localhost:3000/auth/login', path);
+      assert.equal(location.searchParams.get('intent'), 'renew');
+      assert.equal(location.searchParams.get('returnTo'), path.toLowerCase());
+      assert.equal(response.headers.get('set-cookie'), null);
+      assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+      // Another sign-in is pending in this browser: never replace its challenge.
+      const pending = await proxy(new NextRequest(`http://localhost:3000${path}`,
+        { headers: { cookie: `al-session=${cookie}; al-flow=pending`, ...navigate } }));
+      assert.equal(pending.status, 200, path); assert.equal(pending.headers.get('x-middleware-next'), '1');
+    }
+    // Console pages show their own signed-out state, as with no cookie at all.
+    for (const path of ['/admin', '/admin/audit', '/admin/activations', '/admin/people/ab79d26a-a981-436f-ac24-27efc10f7af5/sessions']) {
+      const response = await proxy(request(path, cookie, { headers: navigate }));
+      assert.equal(response.headers.get('x-middleware-next'), '1', path);
+      assert.equal(response.headers.get('location'), null);
+      assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+    }
+    assert.equal(calls, 0);
   });
 });

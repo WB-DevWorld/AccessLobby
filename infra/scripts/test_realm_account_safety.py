@@ -1,0 +1,137 @@
+"""Password rules, sign-in records and the sign-up terms box (launch review A3, A8, A17)."""
+import json
+from pathlib import Path
+import re
+import unittest
+
+from test_own_authentication_policy import run_reconciliation
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "infra/keycloak/reconcile-realm.sh"
+THEME = ROOT / "infra/keycloak/themes/accesslobby/login"
+POLICY = "length(12) and maxLength(128) and notUsername and notEmail"
+
+
+def flow(requirement="DISABLED", priority=70, terms=True):
+    rows = [{"id": "form-flow", "requirement": "REQUIRED", "displayName": "registration form",
+             "requirementChoices": ["REQUIRED", "DISABLED"], "authenticationFlow": True, "level": 0,
+             "index": 0, "priority": 10, "providerId": "registration-page-form"},
+            {"id": "user-creation", "requirement": "REQUIRED", "displayName": "Registration User Profile Creation",
+             "requirementChoices": ["REQUIRED", "DISABLED"], "level": 1, "index": 0, "priority": 20,
+             "providerId": "registration-user-creation"}]
+    if terms:
+        rows.append({"id": "terms-step", "requirement": requirement, "displayName": "Terms and conditions",
+                     "requirementChoices": ["REQUIRED", "DISABLED"], "level": 1, "index": 3,
+                     "priority": priority, "providerId": "registration-terms-and-conditions"})
+    return rows
+
+
+class RealmAccountSafetyTests(unittest.TestCase):
+    def test_new_realms_import_the_password_rules_and_records(self):
+        realm = json.loads((ROOT / "infra/keycloak/realm.template.json").read_text())
+        self.assertEqual(realm["passwordPolicy"], POLICY)
+        self.assertIs(realm["eventsEnabled"], True)
+        self.assertEqual(realm["eventsExpiration"], 90 * 86400)
+        self.assertIs(realm["adminEventsEnabled"], True)
+        self.assertIs(realm["adminEventsDetailsEnabled"], False)
+
+    def test_existing_realms_get_the_same_rules_and_report_them(self):
+        result, calls = run_reconciliation(self)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        sets = [item for call in calls if call["command"] == "update" for item in call["sets"]]
+        self.assertIn(f'passwordPolicy="{POLICY}"', sets)
+        for item in ("eventsEnabled=true", "eventsExpiration=7776000", "adminEventsEnabled=true",
+                     "adminEventsDetailsEnabled=false"):
+            self.assertIn(item, sets)
+        self.assertIn("password_policy=set events_days=90 admin_events=true", result.stdout)
+        self.assertIn("terms_required=false", result.stdout)
+
+    def test_the_template_and_reconciler_name_the_same_policy(self):
+        self.assertIn(f"password_policy='{POLICY}'", SCRIPT.read_text())
+
+    def test_readback_that_lost_a_rule_fails(self):
+        for override in ({"passwordPolicy": "length(8)"}, {"passwordPolicy": None},
+                         {"eventsExpiration": 604800}, {"adminEventsEnabled": False},
+                         {"adminEventsDetailsEnabled": True}, {"eventsEnabled": False}):
+            with self.subTest(override=override):
+                result, _ = run_reconciliation(self, readbackOverride=override)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Realm reconciliation mismatch for " + next(iter(override)), result.stderr)
+                self.assertNotIn("Realm reconciled:", result.stdout)
+
+    def test_terms_box_is_switched_on_with_its_priority_kept(self):
+        result, calls = run_reconciliation(self, {"IAM_TERMS_ACCEPTANCE_REQUIRED": "true"}, executions=flow())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("terms_required=true", result.stdout)
+        flow_calls = [c for c in calls if c["path"] == "authentication/flows/registration/executions"]
+        self.assertEqual([c["command"] for c in flow_calls], ["get", "update", "flow-body", "get"])
+
+    def test_terms_box_is_switched_off_by_default(self):
+        result, calls = run_reconciliation(self, executions=flow("REQUIRED"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("update", [c["command"] for c in calls if c["path"].startswith("authentication/")])
+
+    def test_unchanged_terms_step_is_not_written(self):
+        for wanted, current in (("true", "REQUIRED"), ("false", "DISABLED")):
+            with self.subTest(wanted=wanted):
+                result, calls = run_reconciliation(self, {"IAM_TERMS_ACCEPTANCE_REQUIRED": wanted},
+                                                   executions=flow(current))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn("update", [c["command"] for c in calls if c["path"].startswith("authentication/")])
+
+    def test_missing_unreadable_or_unapplied_terms_step_fails_when_required(self):
+        cases = [({"executions": flow(terms=False)}, "has no Terms and conditions step"),
+                 ({"executions": [dict(flow()[2], priority=None)]}, "could not be read completely"),
+                 ({"executions": flow(), "executionsIgnoreUpdate": True}, "mismatch for the Terms and conditions step")]
+        for state, message in cases:
+            with self.subTest(message=message):
+                result, _ = run_reconciliation(self, {"IAM_TERMS_ACCEPTANCE_REQUIRED": "true"}, **state)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+                self.assertNotIn("Realm reconciled:", result.stdout)
+
+    def test_terms_flag_must_be_a_boolean(self):
+        result, calls = run_reconciliation(self, {"IAM_TERMS_ACCEPTANCE_REQUIRED": "yes"})
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn("update", [c["command"] for c in calls])
+
+    def test_the_priority_sent_back_is_the_one_read(self):
+        result, calls = run_reconciliation(self, {"IAM_TERMS_ACCEPTANCE_REQUIRED": "true"},
+                                           executions=flow(priority=73))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        bodies = [c["body"] for c in calls if c["command"] == "flow-body"]
+        self.assertEqual(bodies, [{"id": "terms-step", "requirement": "REQUIRED", "priority": 73}])
+
+    def test_theme_links_to_the_stable_legal_addresses_and_explains_sign_up(self):
+        footer = (THEME / "footer.ftl").read_text()
+        terms = (THEME / "register-commons.ftl").read_text()
+        for body in (footer, terms):
+            self.assertIn("/legal/terms", body)
+            self.assertIn("/legal/privacy", body)
+            self.assertIn("properties.appLogoOrigin", body)
+        self.assertIn('name="termsAccepted"', terms)
+        self.assertIn("<#if termsAcceptanceRequired??>", terms)
+        template = (THEME / "template.ftl").read_text()
+        self.assertIn('<#elseif pageId == "register" && !passwordRequired??>', template)
+        messages = dict(line.split("=", 1) for line in (THEME / "messages/messages_en.properties").read_text().splitlines()
+                        if line and not line.startswith("#"))
+        for key in ("accesslobbyEmailNoteRegisterDirect", "accesslobbyTermsLink", "accesslobbyPrivacyLink",
+                    "termsAcceptanceRequired", "invalidPasswordMinLengthMessage", "invalidPasswordNotEmailMessage"):
+            self.assertTrue(messages.get(key), key)
+        self.assertIn("{0}", messages["invalidPasswordMinLengthMessage"])
+
+
+class GatewayLimitTests(unittest.TestCase):
+    def test_only_three_form_posts_are_limited(self):
+        config = (ROOT / "infra/iam-gateway/default.conf").read_text()
+        posts = re.findall(r'"POST:(/realms/accesslobby-first-party/login-actions/[a-z-]+)"', config)
+        self.assertEqual(sorted(posts), sorted([
+            "/realms/accesslobby-first-party/login-actions/registration",
+            "/realms/accesslobby-first-party/login-actions/reset-credentials",
+            "/realms/accesslobby-first-party/login-actions/authenticate"]))
+        self.assertIn("limit_req_status 429;", config)
+        self.assertEqual(config.count("error_page 429 = @rate_limited;"), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

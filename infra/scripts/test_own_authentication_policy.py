@@ -25,6 +25,23 @@ if command == "config":
     if config:
         pathlib.Path(config).write_text("private-fixture-state")
     sys.exit(0)
+if path == "authentication/flows/registration/executions":
+    # The registration flow: "executions" in the state, or none at all.
+    done = fixture / "executions-updated"
+    if command == "update":
+        done.write_text(args[args.index("-b") + 1])
+        with (fixture / "calls.jsonl").open("a") as stream:
+            stream.write(json.dumps({"command": "flow-body", "path": path, "config": config, "homePreserved": True,
+                                     "body": json.loads(done.read_text())}) + "\n")
+        sys.exit(state.get("executionsUpdateExit", 0))
+    rows = json.loads(json.dumps(state.get("executions", [])))
+    if done.exists() and not state.get("executionsIgnoreUpdate"):
+        change = json.loads(done.read_text())
+        for row in rows:
+            if row.get("id") == change["id"]:
+                row.update(change)
+    print(json.dumps(rows, indent=2))
+    sys.exit(0)
 if command == "update":
     # Like kcadm -s, store JSON literals typed and anything else as a string.
     written = {}

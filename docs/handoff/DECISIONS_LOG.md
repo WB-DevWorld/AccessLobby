@@ -314,6 +314,25 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** A generic key/value platform-settings table (more flexible, weaker constraints); environment variables (no audit, needs a redeploy); rendering the Markdown inside the web app (the owner asked for external hosting). Editing the Keycloak theme now was deferred: `register.ftl` is pinned byte-for-byte by the theme test, PR 165 (merged during this work) added a `template.ftl` override, and no reviewed theme property supplies the web origin; the stable redirect addresses let the theme link later without knowing the configured URL.
 - **Consequences.** The existing `/privacy` page stays as a short summary and links to the full documents. Publication needs legal review and the owner's details; a reviewed document is not in force until published and linked.
 
+## SEC-001
+
+**13 December 2026 · Owner instruction "do and merge all that can be done without me" after the launch review · Account safety on the sign-in service**
+
+- **Problem.** The launch review (A3, A4, A8, A17) found no password rules, no limit on sign-up, reset or password posts, 7-day sign-in records with administrator changes unrecorded, and no legal links or terms box on the sign-in pages.
+- **Decision.** Realm `passwordPolicy` `length(12) and maxLength(128) and notUsername and notEmail`, set by the template and by `reconcile-realm.sh` with readback; existing passwords keep working until changed. Sign-in events kept 90 days; admin events on without request bodies. The IAM gateway limits three form posts per visitor (CF-Connecting-IP, else the real-IP result): sign-up 10 a minute (burst 10), reset 5 (burst 5), password 30 (burst 10), plus 120 sign-ups a minute overall, answering 429 with a plain page. Sign-in pages link to the web origin's stable legal addresses. `IAM_TERMS_ACCEPTANCE_REQUIRED` (default `false`) switches the engine's registration "Terms and conditions" step, keeping its priority.
+- **Alternatives.** A CAPTCHA (needs a third-party key and the owner's choice); character-class rules (weaker than length for people); a fixed terms text in the theme (could not follow the operator-saved links).
+- **Risks and reversal.** The forged-header path can only spread one caller's own requests; the overall ceiling still applies. If Cloudflare stops sending CF-Connecting-IP, limits fall back to the real-IP result, which may be a shared edge address: raise the limits or fix Traefik's trusted IPs. To reverse, revert the gateway file and the reconciler lines; the realm keeps its last policy until changed in the console.
+
+## SES-005
+
+**13 December 2026 · Owner instruction "do and merge all that can be done without me" after the launch review (A13) · Account pages renew an expired sign-in silently**
+
+- **Problem.** The web session holds only the access token (15 minutes, PR 150). Once it expired, every account page showed "signed out" although the person's AccessLobby sign-in (30 minutes idle, or 30 days with the SES-004 box) was still alive.
+- **Decision.** The session cookie now lives 30 days (`sessionCookieSeconds`); the sealed envelope keeps the token's own expiry, so an expired envelope is never treated as signed in. When a document GET to one of the fixed account pages (`accountLoginReturn`) carries an authentic but expired envelope and no sign-in is in progress, the proxy sends it to `/auth/login?intent=renew`, which starts a fresh PKCE flow with `prompt=none` and seals `renew: true`. If the issuer answers with an error (for example `login_required`), the callback returns to the same page with no error banner and removes the session cookie only when it is expired or unreadable; the page then shows its normal signed-out state.
+- **Not renewed.** Anything that is not a top-level browser navigation (`Sec-Fetch-Mode: navigate` with `Sec-Fetch-Dest: document`), so fetches, frames and non-browser clients keep the signed-out page; operator pages (they need `acr` 2 and a deliberate sign-in), pages with a query, exports, actions, RSC and prefetch requests, and anything not on the account list.
+- **Alternatives.** Storing a refresh token in the cookie (larger cookie, a new secret at rest, needs rotation handling under SES-002); a background refresh in the browser (more code, no gain for a server-rendered site).
+- **Risks and reversal.** One extra redirect after 15 minutes idle on an account page. A loop is not possible: renewal needs an expired envelope and no flow cookie, and the callback always clears the flow. To reverse, drop the `renew` branch in `proxy.ts` and set the cookie's `maxAge` back to the token expiry.
+
 ## CON-001
 
 **12 December 2026 · Owner agreed the model; design proposed, not accepted, nothing built · Connected apps, disconnect and app deletion · [ADR 032](../adr/032-connected-apps-disconnect-and-app-deletion.md)**

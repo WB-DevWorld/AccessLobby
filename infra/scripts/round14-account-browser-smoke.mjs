@@ -29,7 +29,7 @@ let rows = Array.from({ length: 32 }, (_, i) => ({ handle: randomUUID(), clientI
   expiresAt: new Date((now + 240) * 1000).toISOString(), receiptCount: 1, expectedState, currentBrowser: i < 28 }))
   .sort((a, b) => a.handle.localeCompare(b.handle));
 let browser, webChild, origin, issuer, apiOrigin, phase = 'setup', exchanges = 0, authorizations = 0, runtimeErrors = 0;
-let lastAuthorization, endedCommands = 0, readStatus = 200;
+let lastAuthorization, endedCommands = 0, readStatus = 200, refuseSilent = false;
 let pointerSubphase;
 const hash = value => createHash('sha256').update(value).digest('base64url');
 function json(response, status, value) {
@@ -81,6 +81,10 @@ try {
         authorizations++; lastAuthorization = url;
         assert.equal(url.searchParams.get('client_id'), 'accesslobby-web'); assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
         assert.equal(url.searchParams.get('redirect_uri'), origin + '/auth/callback');
+        if (url.searchParams.get('prompt') === 'none' && refuseSilent) {
+          const refusal = new URL(origin + '/auth/callback'); refusal.searchParams.set('error', 'login_required'); refusal.searchParams.set('state', url.searchParams.get('state'));
+          response.writeHead(302, { location: refusal.href, 'cache-control': 'no-store' }); response.end(); return;
+        }
         const code = randomBytes(32).toString('base64url'); secrets.add(code);
         codes.set(code, { nonce: url.searchParams.get('nonce'), challenge: url.searchParams.get('code_challenge') });
         const callback = new URL(origin + '/auth/callback'); callback.searchParams.set('code', code); callback.searchParams.set('state', url.searchParams.get('state'));
@@ -163,17 +167,32 @@ try {
   const context = await browser.newContext({ serviceWorkers: 'block', javaScriptEnabled: false, viewport: { width: 390, height: 844 } }); contexts.push(context);
   await context.route('**/*', route => ['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
   const page = await context.newPage(); page.setDefaultTimeout(15000); page.on('pageerror', () => runtimeErrors++);
-  await check('expired account resumes exact history through real local Code+PKCE without JavaScript', async () => {
+  const expiredSession = async () => {
     const expired = await new EncryptJWT({ accessToken: 'expired-owned-token' }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
       .setIssuedAt(now - 600).setExpirationTime(now - 10).encrypt(sessionKey); secrets.add(expired);
     await context.addCookies([{ name: 'al-session', value: expired, url: origin, httpOnly: true, sameSite: 'Lax' }]);
+  };
+  await check('expired account resumes exact history through real local Code+PKCE without JavaScript', async () => {
+    // The issuer refuses the quiet renewal (no AccessLobby sign-in left): the page offers a deliberate sign-in.
+    await expiredSession(); refuseSilent = true;
     const response = await page.goto(origin + '/security/history'); assert.match(response.headers()['cache-control'], /no-store/);
     await page.getByRole('heading', { name: 'Sign in to continue', exact: true }).waitFor();
+    assert.equal(new URL(page.url()).pathname, '/security/history'); assert.equal(new URL(page.url()).search, '');
+    assert.equal(authorizations, 1); assert.equal(lastAuthorization.searchParams.get('prompt'), 'none'); assert.equal(exchanges, 0);
+    assert.equal((await context.cookies(origin)).some(cookie => cookie.name === 'al-session'), false);
     assert.equal(await page.getByRole('link', { name: 'Sign in', exact: true }).getAttribute('href'), '/auth/login?returnTo=%2Fsecurity%2Fhistory');
-    assert.equal(authorizations, 0); await page.getByRole('link', { name: 'Sign in', exact: true }).click();
+    refuseSilent = false; await page.getByRole('link', { name: 'Sign in', exact: true }).click();
     await page.getByRole('heading', { name: 'Recorded session history', exact: true }).waitFor();
-    assert.equal(new URL(page.url()).pathname, '/security/history'); assert.equal(exchanges, 1);
+    assert.equal(new URL(page.url()).pathname, '/security/history'); assert.equal(exchanges, 1); assert.equal(authorizations, 2);
+    assert.equal(lastAuthorization.searchParams.has('prompt'), false);
     assert.equal(lastAuthorization.searchParams.has('returnTo'), false); assert.equal(lastAuthorization.searchParams.has('acr_values'), false);
+    noSecrets(await page.content());
+    // A live AccessLobby sign-in renews an expired page quietly, back on the same page.
+    await expiredSession();
+    await page.goto(origin + '/security/history');
+    await page.getByRole('heading', { name: 'Recorded session history', exact: true }).waitFor();
+    assert.equal(new URL(page.url()).pathname, '/security/history'); assert.equal(exchanges, 2); assert.equal(authorizations, 3);
+    assert.equal(lastAuthorization.searchParams.get('prompt'), 'none'); assert.equal(lastAuthorization.searchParams.has('returnTo'), false);
     noSecrets(await page.content());
   });
   await check('listed apps can be searched without JavaScript and describe the actual entry options', async () => {
@@ -297,7 +316,7 @@ try {
     const refused = await context.request.get(origin + '/auth/login?returnTo=%2Fsecurity%2Faction', { maxRedirects: 0 });
     assert.equal(new URL(refused.headers().location, origin).searchParams.get('error'), 'login_failed');
     assert.equal(refused.headers()['set-cookie'], undefined); assert.equal(authorizations, before);
-    await page.goto(origin + '/auth/login'); assert.equal(new URL(page.url()).pathname, '/contexts'); assert.equal(exchanges, 2);
+    await page.goto(origin + '/auth/login'); assert.equal(new URL(page.url()).pathname, '/contexts'); assert.equal(exchanges, 3);
     assert.equal(runtimeErrors, 0);
   });
   report.passed = true;

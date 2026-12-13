@@ -411,3 +411,11 @@ input[aria-invalid="true"], .pf-v5-c-form-control.pf-m-error { border-color: #b6
   border-radius: 0.9rem;
 }
 #al-email-note { margin: 0 0 1rem; color: var(--al-muted); font-size: 0.95rem; line-height: 1.45; overflow-wrap: anywhere; }
+
+/* Legal links under every sign-in card (footer.ftl) and the sign-up terms box. */
+#al-legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.25rem; padding: 1rem 0 0; font-size: 0.9rem; }
+#al-legal-links a { color: var(--al-muted); text-decoration: underline; text-underline-offset: 2px; min-height: 44px; display: inline-flex; align-items: center; }
+#al-legal-links a:hover { color: var(--al-ink); }
+#al-legal-links a:focus-visible, label[for="termsAccepted"] a:focus-visible { outline: 2px solid var(--al-focus-ring); outline-offset: 2px; border-radius: 2px; }
+label[for="termsAccepted"] { line-height: 1.45; }
+label[for="termsAccepted"] a { color: var(--al-blue); text-decoration: underline; }

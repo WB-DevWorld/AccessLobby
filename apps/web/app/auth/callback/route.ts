@@ -1,9 +1,9 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
-import { clearCookie, exchange, flowCookie, origin, secureCookie, sealUntil, sessionCookie, unseal } from '@/lib/oidc';
+import { clearCookie, exchange, flowCookie, origin, secureCookie, sealUntil, sessionCookie, sessionCookieSeconds, unseal } from '@/lib/oidc';
 import { contextCookie } from '@/lib/contexts';
 import { AccountResolutionError, resolveAccountSession } from '@/lib/account-landing';
-import { sealedLoginReturn } from '@/lib/auth-return';
+import { accountLoginReturn, sealedLoginReturn } from '@/lib/auth-return';
 import { webSessionPayload } from '@/lib/session-receipt';
 export async function GET(request: NextRequest) {
   // Next may dispatch HEAD and background router/speculative requests through
@@ -23,6 +23,22 @@ export async function GET(request: NextRequest) {
     const response = NextResponse.redirect(new URL(`/?error=${error}`, origin()));
     return response;
   };
+  // A silent renewal the issuer could not complete (no shared sign-in, or it
+  // needs the person): go back to the page, which then shows its signed-out
+  // state. Only an expired or unreadable session cookie is removed, so the
+  // page cannot renew again in a loop and a sign-in that finished meanwhile stays.
+  if (flow && state && query.getAll('state').length === 1 && query.has('error') && !code) {
+    let pending;
+    try { pending = await unseal(flow); } catch { return failure(); }
+    const returnTo = pending.renew === true && pending.state === state ? accountLoginReturn(pending.returnTo) : null;
+    if (!returnTo) return failure();
+    const response = NextResponse.redirect(new URL(returnTo, origin()), 303);
+    response.headers.set('cache-control', 'private, no-store, max-age=0');
+    clearCookie(response, flowCookie());
+    const current = jar.get(sessionCookie())?.value;
+    if (current) { try { await unseal(current); } catch { clearCookie(response, sessionCookie()); } }
+    return response;
+  }
   // Do not consume a one-time code when different parsers could select
   // different state/code values, including identical duplicated parameters.
   if (!flow || !state || !code || query.getAll('state').length !== 1 ||
@@ -40,7 +56,7 @@ export async function GET(request: NextRequest) {
     clearCookie(response, flowCookie());
     clearCookie(response, contextCookie());
     response.cookies.set(sessionCookie(), await sealUntil(webSessionPayload(tokens.access_token, account.peerSession, account.receiptCheckedAt), expiresAt), {
-      httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: expiresAt - Math.floor(Date.now() / 1000)
+      httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: sessionCookieSeconds
     });
     return response;
   } catch (error) {

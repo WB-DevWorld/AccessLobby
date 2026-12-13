@@ -1,3 +1,23 @@
+# Account pages stay signed in past the 15-minute token
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-sd6dc2` · Source only, not deployed**
+
+- **Why.** Launch review item A13; decision [SES-005](docs/handoff/DECISIONS_LOG.md#ses-005).
+- **Paths.** `apps/web/lib/oidc.ts` (`renew` intent sets `prompt=none`; `sessionCookieSeconds`), `apps/web/app/auth/login/route.ts` (renew needs a valid account return), `apps/web/app/auth/callback/route.ts` (refused renewal returns quietly; 30-day cookie), `apps/web/proxy.ts` (expired envelope on an account page renews; operator pages do not); tests `account-proxy-continuation.test.ts`, `auth-callback-navigation.test.ts`, `account-continuation.test.ts`.
+- **Local checks.** `pnpm -C apps/web test` 341/341 (338 on main); `pnpm typecheck` passed; `next build` passed. `infra/scripts/round14-account-browser-smoke.mjs` now expects the quiet renewal (refused, then accepted); it failed on the first CI run with the old expectation, failed locally the same way, and passes locally after the update. Only browser navigations renew, so the non-browser expiry checks in `production-receipt-failure.mjs` and `operator-round5-receipts-smoke.mjs` keep their signed-out page.
+- **Not checked.** No real Keycloak here, so `prompt=none` against the engine runs only after release.
+- **Next action.** After release on new staging: sign in, wait 16 minutes, open `/security`; expect the page with no sign-in prompt. In a fresh browser without "Keep me signed in", expect the normal signed-out page with no error.
+
+# Password rules, sign-up limits, longer sign-in records and legal links
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) and [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Branch `claude/project-thread-sd6dc2` from main `bd54559` · Source only, not deployed**
+
+- **Why.** Launch review items A3, A4, A8 and A17; decision [SEC-001](docs/handoff/DECISIONS_LOG.md#sec-001).
+- **Paths.** `infra/keycloak/realm.template.json`, `infra/keycloak/reconcile-realm.sh` (password policy, 90-day events, admin events, terms step behind `IAM_TERMS_ACCEPTANCE_REQUIRED`), `infra/iam-gateway/default.conf` (limits and a 429 page), login theme `footer.ftl`, `register-commons.ftl`, `template.ftl` (direct sign-up note), `messages_en.properties`, `accesslobby.css`; the three Compose files, `.env.example`, `ci.yml`; tests `infra/scripts/test_realm_account_safety.py`, `test_own_authentication_policy.py` (fake flow reads), `registration_gate_smoke.py` (limit checks).
+- **Local checks.** `infra/scripts` unittest discovery 315 OK (303 on main); `infra/operations` OK; `registration_gate_smoke.py` passed against `nginx:1.31.10-alpine-slim` with Docker, including 429 after each burst, no leak to another visitor and ordinary pages unaffected; `nginx -t` passed.
+- **Not checked.** No real Keycloak here (its images are not reachable from this session): the theme pages, the realm readback of the new fields and the terms step run only in hosted CI, and the terms step's `REQUIRED` path is not exercised there because the flag stays `false`.
+- **Next action.** Hosted CI, merge in the coordinator's slot, release, then on new staging: read back `passwordPolicy`, `eventsExpiration=7776000` and `adminEventsEnabled=true`; try a short password (refused); see the legal links under the sign-in card. Turn on `IAM_TERMS_ACCEPTANCE_REQUIRED` only after the reviewed legal pages are saved at `/admin/legal`.
+
 # Account settings audit and identity settings section
 
 **12 December 2026 UTC · No issue (owner question "Are all settings in the user's account visible, useable and available to them?") · Branch `claude/project-thread-fc299f`, base `306975d` · Source only, nothing deployed**
