@@ -306,7 +306,7 @@ try {
     await ownerPage.getByRole('button', { name: 'Close sign-up', exact: true }).click();
     await confirm(ownerPage);
     await ownerPage.waitForURL('**signup=closed**');
-    await ownerPage.getByText('Closed to new members', { exact: true }).waitFor();
+    await ownerPage.getByRole('main').getByText('Closed to new members', { exact: true }).waitFor();
     assert.equal(await signupOpen(), false);
     await ownerPage.locator('#signup').screenshot({ path: resolve(artifacts, 'app-signup-owner.png') });
     const forged = await ownerContext.request.post(`${origin}/apps/manage/${app.id}/signup/action`, { maxRedirects: 0,
