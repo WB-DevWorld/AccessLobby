@@ -339,7 +339,7 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 
 - **Owner's words.** "the user is connected to other apps." "Deleting their data from MAtlao does not return Matlao from their accesslobby. it just mean that they start all over again on Matlao." "yes pass it to matlao".
 - **Model.** The AccessLobby identity, each person-app connection and each app's own data are separate. Deleting in an app removes only that app's data; the same `person.id` signing in later gets a fresh app account. Disconnecting in AccessLobby ends that app's recorded sessions and removes it from connected apps, keeps the app's data, and is undone by signing in to the app again.
-- **Proposal.** A `person_application_connections` table, a connected-apps list on `/apps`, a disconnect endpoint reusing the ADR 018 receipt ending, and peer guide rules. Open: refresh-token revocation (needs a Keycloak admin credential in the API), a disconnect event to apps, step-up.
+- **Proposal.** A `person_application_connections` table, a connected-apps list on `/apps`, a disconnect endpoint reusing the ADR 018 receipt ending, and peer guide rules. **13 December 2026, owner chose option A** for refresh tokens: disconnect ends recorded sessions and every app must check them; no Keycloak admin credential in the API. Open: a disconnect event to apps, step-up.
 - **Also found.** Name, email, password, MFA and devices are only in the stock Keycloak account console; do not enable Keycloak `delete_account`, which would delete the Keycloak user without the person and app records.
 
 ## UIQ-001
@@ -405,6 +405,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Decision.** The smoke waits for a stable host network (same addresses and no tentative IPv6 address for 4 reads, at most 30 s) before it starts Chromium. If the console still stalls, it gets exactly one fresh load, and only when the browser itself reported `ERR_NETWORK_CHANGED` during that load. Every other stall, error or second failure still fails the gate. Retries and settle time are printed in the job log.
 - **Alternatives.** Re-running failed jobs by hand (hides the cause and blocks publishing); a general retry of the whole smoke (could hide real regressions); a Chromium switch to ignore network changes (none is documented for Linux).
 - **Reversal.** Remove `infra/private-iam/host-network.mjs` and the retry loop in `infra/scripts/private-iam-console-live-smoke.mjs`.
+
+## HRD-001
+
+**13 December 2026 · Owner (decision cards and written yes, 15:24–15:32 UTC) · Host hardening scope and production admin MFA timing**
+
+- **Problem.** Before the first production deploy, the owner was asked to approve host hardening on both hosts (SSH keys only, closing port 11000, origin web traffic only from Cloudflare, swap) and when to require authenticator codes for AccessLobby admins.
+- **Decision.** SSH password logins stay. Swap and the port 11000 block are applied. Cloudflare-only origin rules were approved but skipped by their safety check, because 13 hostnames served from the two hosts are not proxied by Cloudflare. Admin authenticator codes on production are set up right after launch; `OPERATOR_MFA_REQUIRED=false` until then, so role grants and the sign-up switch stay unavailable in the console.
+- **Alternatives.** Keys-only SSH (owner declined); applying Cloudflare-only rules anyway (would take those sites offline); MFA before launch (delays launch).
+- **Risks and reversal.** The origin can still be reached around Cloudflare, so rate limits keyed on `CF-Connecting-IP` can be spoofed by direct requests until the remaining hostnames are proxied or retired; then apply the rules. Swap and the port block can be undone with the private before-copies on each host.
 
 ## How to append
 
