@@ -1,3 +1,13 @@
+# Health checks for every long-running container
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-wmv7e1` from main `50935c1` · Source only until a release is installed**
+
+- **Why.** Follow-up from the production-readiness audit: on new staging the four app containers had no health checks, so Docker, Dokploy and Traefik could not tell a starting or broken container from a working one.
+- **Change (`compose.dokploy.yaml`).** `iam`: management port `/health/ready` over bash `/dev/tcp` (the image has no curl or wget), every 15 s, start period 180 s. `iam-gateway`: the realm discovery document through the gateway itself (busybox `wget`), every 10 s. `api`: `/health/ready` (answers and queries the database) with Node `fetch`, every 10 s, start period 180 s. `web`: `/robots.txt` with Node `fetch`, every 10 s. Order now waits on health: `iam-gateway` on a healthy `iam`; `api` on a healthy `iam-gateway`; `web` on a healthy `api`. Traefik routes only to healthy containers. CI's Compose validation asserts the checks and the order; the go-live runbook's deploy step describes them.
+- **Local evidence (Docker 29.9.3, Keycloak 26.8.2 from Docker Hub with the theme, locally built API and web, a TLS front standing in for Traefik).** With main's Compose all services started (API restarts 0 here, because the local route is instant). With this Compose `docker compose up -d` waited on each health stage and finished in 72 s; all six long-running services reported `healthy`, 0 restarts, every probe exit 0. Negative probes: Keycloak `/health/missing` exit 1; API with `identity-db` stopped exit 1; gateway with `iam` stopped exit 1 (timeout).
+- **Not checked.** The Dokploy host's own Docker and Traefik versions; the staging install shows that.
+- **Next action.** Hosted CI, merge in the coordinator's slot, publish, install on new staging, then `docker ps` shows `(healthy)` for `iam`, `iam-gateway`, `api` and `web`.
+
 # Real cause of the private IAM console CI failures: host network churn
 
 **13 December 2026 UTC · No issue (CI reliability of the `private-iam-console` release gate) · Branch `claude/project-thread-2t4mnt` · Source only, not deployed**
