@@ -19,6 +19,30 @@
 - **Not checked.** Any deployed environment. A real peer's reaction to an ended receipt after Disconnect.
 - **Next action.** Owner review and merge in the coordinator's slot. On staging: sign in to a peer, see it on `/apps/connected`, disconnect, confirm the peer signs out on its next receipt check and keeps its data, then sign in again and see it return.
 
+# Shared design tokens for the web app, sign-in pages and emails
+
+**13 December 2026 UTC · No issue (Chameleon UI guide gap: one role-semantic token set, CT-01) · Branch `claude/project-thread-ow1xe0` from main `38d0e35` · Source only, not deployed**
+
+- **Why.** The web app (`style.css`, primary `#0d5ae5`) and the Keycloak theme (`accesslobby.css`, `#1558d6`) kept separate raw colour sets that drifted, and emails hard-coded a third copy. Input edges used decorative borders under 3:1 (WCAG 1.4.11), the web dark mode kept a light-mode red for errors, and `refinement.css` overrode three colours only for the manual dark switch, not for the system setting.
+- **Change.** One source, `design/tokens.json`: 24 role-named colours (light and dark), radii, touch target and font stacks, plus the contrast pairs that must pass AA. `infra/scripts/design_tokens.py` writes `apps/web/app/tokens.css`, `login/resources/css/tokens.css` and `email/html/accesslobby-tokens.ftl` (plain values for inline email styles); `--check` fails when stale or when a pair falls below AA. Existing short names (`--primary`, `--al-blue` and so on) stay as aliases of the tokens, so no component rule changed except form-control borders (now `--color-border-control`) and sign-in links (now the accent text token, so dark-mode links stay readable when buttons use the fill colour). The sign-in stylesheet list carries `tokens.css?v=<hash>` before `accesslobby.css?v=<hash>`.
+- **Visible differences.** The owner chose (13 December, 17:32 UTC) to keep both blues: the web app stays `#0d5ae5`, sign-in pages and emails stay `#1558d6` (dark `#6f9dff` with dark button text), through a `signin` value on the blue roles. Sign-in and emails take the shared neutrals (slightly different greys); input edges are darker in both apps; dark-mode error red in the web app is `#ff8a8a`.
+- **Local evidence.** `test_design_tokens.py` 7/7 and `test_keycloak_theme.py` 12/12; `design_tokens.py --check` exit 0; `pnpm --filter ./apps/web build` passed; computed styles on `/help` in Chromium resolve every alias in light and dark; all five HTML and the text email templates rendered with FreeMarker 2.3.33 and contain only token values; a static mock of the sign-in markup with both stylesheets shows the colours in both modes (PatternFly not loaded, so layout not judged).
+- **Not checked.** Real Keycloak pages and real mail clients; the native recovery smoke in CI renders both emails against a real engine.
+- **Next action.** Hosted CI, merge in the coordinator's slot, then check the sign-in page and a verification email in light and dark on new staging.
+
+
+# Activation runner pin follows the current provisioner
+
+**13 December 2026 UTC · Relates to [issue 8](https://github.com/WB-DevWorld/AccessLobby/issues/8) · Branch `claude/project-thread-4ln6pj` from main `6a7b837` · Source only**
+
+- **Why.** Activating `poii-staging` on new staging: the go-live thread found that `run-reviewed-activation.mjs` pins the compiled `provision-app.js` at `129cca64…`, while the `a36ac04` API image holds `1c45e80b…`, so the runner refuses before doing anything.
+- **Cause.** `2e9f5c5` (1 December) changed `apps/api/src/provision-app.ts` after the pin was set in `71068ab` (30 November). The change only tightens `matchesClient`: it refuses a client with more than one audience-writing mapper and checks the mapper's name and protocol. Nothing else in the file changed.
+- **Reproduced.** Built `apps/api` with the locked TypeScript 5.9.3 at `71068ab` and at `6a7b837`: `provision-app.js` is `129cca64…` and `1c45e80b4a9914f904844be58eaee605d773e1b648e2e524baa42780cf149320` respectively; `activation-worker.js` is `ecde548e…` at both, matching the existing worker pin.
+- **Change.** Provisioner pin updated in `infra/scripts/run-reviewed-activation.mjs` and the runbook. The runner accepts exactly two provisioner builds, the current one and `129cca64…`, because the `native-operator` CI fixtures run the reviewed 28–30 November API images, which hold the earlier build; the first push failed those two jobs with the single new pin. New `infra/scripts/check-activation-pins.mjs`, run in CI right after `pnpm build`, fails when either compiled file stops matching its pin (checked: exit 1 with the old pin, exit 0 with the new one).
+- **Checks.** `run-reviewed-activation.test.mjs` 19/19; `test_project_memory.py`; `git diff --check`.
+- **Not done.** No activation was run. The native driver's own image check is unchanged.
+- **Next action.** Merge in the coordinator's slot; then the go-live thread activates `poii-staging` after the first-party review.
+
 # Production pilot host: own OVH d2-8 (assessment and owner decision)
 
 **13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-a5x4w8` · Docs only, nothing provisioned or deployed**
