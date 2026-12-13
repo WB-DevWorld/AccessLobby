@@ -19,6 +19,15 @@
 - **Not checked.** Any deployed environment. A real peer's reaction to an ended receipt after Disconnect.
 - **Next action.** Owner review and merge in the coordinator's slot. On staging: sign in to a peer, see it on `/apps/connected`, disconnect, confirm the peer signs out on its next receipt check and keeps its data, then sign in again and see it return.
 
+# Production pilot host: own OVH d2-8 (assessment and owner decision)
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-a5x4w8` · Docs only, nothing provisioned or deployed**
+
+- **Assessment (read-only).** Repository at `bf888d6` (caps in `compose.dokploy.yaml`, go-live runbook sections 2, 6 and 9) and current provider pages from 13 December. The d2-8 fits with about 1.7 GiB of about 7.6 GiB spare in the worst case, but it is OVH's test and development range: shared 2 GHz Haswell cores, a 99.95% SLA, 50 GB of disk, and no larger d2 to resize to. [Report](https://claude.ai/artifact/Y3JV4YWGCRGG71Tvhi5Fei).
+- **Owner decisions, 16:20 and 16:28 UTC.** Pilot only on its own d2-8, deployed from the existing Dokploy panel as a remote server (as with Nextcloud) ([HOST-001](docs/handoff/DECISIONS_LOG.md#host-001)). The deploy prepared on the shared host is paused.
+- **Not done.** No instance ordered, no remote server added, no DNS changed. The shared-host production Dokploy service still exists, undeployed.
+- **Next action.** The owner orders the d2-8 outside GRA and adds it as a Dokploy remote server, then follows go-live runbook section 6 (see its HOST-001 note) and section 9.
+
 # POII sign-in brief and registration runbook
 
 **13 December 2026 UTC · Relates to [issue 8](https://github.com/WB-DevWorld/AccessLobby/issues/8) · Branch `claude/project-thread-4ln6pj` from main `bf888d6` · Docs only**
