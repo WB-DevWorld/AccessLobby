@@ -420,9 +420,9 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 **13 December 2026 · Claude, from the owner's approval to close the Chameleon UI gaps · One design-token source for every surface**
 
 - **Problem.** The web app, the Keycloak sign-in theme and the emails each kept their own raw colours, which had drifted (two primary blues) and were named by colour rather than role, against Chameleon CT-01.
-- **Decision.** `design/tokens.json` is the only place colours, radii, touch size and font stacks are set. A generator writes a CSS file for the web app, one for the sign-in theme and a FreeMarker file for emails, and CI fails if they are stale or a listed text, control or focus pair is below WCAG 2.2 AA in either mode. The web app's blue `#0d5ae5` is the shared primary (recommended to the owner on a decision card; change one line and regenerate if the owner picks `#1558d6`). Old variable names stay as aliases to avoid touching every rule.
+- **Decision.** `design/tokens.json` is the only place colours, radii, touch size and font stacks are set. A generator writes a CSS file for the web app, one for the sign-in theme and a FreeMarker file for emails, and CI fails if they are stale or a listed text, control or focus pair is below WCAG 2.2 AA in either mode. The owner chose on 13 December 2026 (17:32 UTC, "Keep both of them as is") to keep the web app on `#0d5ae5` and sign-in pages and emails on `#1558d6`; the blue roles carry a `signin` value for that, and contrast is checked for both surfaces. Old variable names stay as aliases to avoid touching every rule.
 - **Alternatives.** A JavaScript token build (adds a toolchain to the Keycloak image path); copying values by hand with a drift test (keeps two edit points).
-- **Risks and reversal.** Sign-in and email colours shift slightly; revert the PR to restore the old values. Peer-app colours are still not applied to sign-in pages (ADR 029 limit).
+- **Risks and reversal.** Sign-in and email neutrals shift slightly; revert the PR to restore the old values. Peer-app colours are still not applied to sign-in pages (ADR 029 limit).
 
 ## How to append
 

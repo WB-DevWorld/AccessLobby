@@ -24,8 +24,17 @@ class DesignTokenTest(unittest.TestCase):
     def test_contrast_checker_rejects_a_failing_pair(self) -> None:
         tokens = design_tokens.load()
         tokens["color"]["text-muted"] = {"light": "#c9d5e6", "dark": "#aab7cd"}
-        self.assertIn("light: text-muted on surface", design_tokens.contrast_failures(tokens)[0])
+        self.assertIn("web light: text-muted on surface", design_tokens.contrast_failures(tokens)[0])
         self.assertAlmostEqual(design_tokens.contrast("#ffffff", "#000000"), 21.0)
+
+    def test_sign_in_and_emails_keep_their_own_blue(self) -> None:
+        # Owner's choice, 13 December 2026: the web app stays #0d5ae5, sign-in and emails stay #1558d6.
+        tokens = design_tokens.load()
+        self.assertEqual(design_tokens.palette(tokens, "web")["action-primary"]["light"], "#0d5ae5")
+        self.assertEqual(design_tokens.palette(tokens, "signin")["action-primary"]["light"], "#1558d6")
+        self.assertIn("--color-action-primary: #0d5ae5;", (WEB_APP / "tokens.css").read_text())
+        self.assertIn("--color-action-primary: #1558d6;", (LOGIN_CSS.parent / "tokens.css").read_text())
+        self.assertIn('"action-primary": "#1558d6"', (EMAIL_HTML / "accesslobby-tokens.ftl").read_text())
 
     def test_web_app_loads_tokens_before_its_own_styles(self) -> None:
         layout = (WEB_APP / "layout.tsx").read_text()

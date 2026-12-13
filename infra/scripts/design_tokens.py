@@ -6,6 +6,9 @@ One source feeds three surfaces so they cannot drift:
   infra/keycloak/themes/accesslobby/login/resources/css/tokens.css  sign-in pages
   infra/keycloak/themes/accesslobby/email/html/accesslobby-tokens.ftl  emails (inline styles)
 
+A colour may carry a "signin" pair of values. Sign-in pages and emails use it instead of the
+shared value (the owner kept the sign-in blue #1558d6 apart from the web app's #0d5ae5).
+
 Run with no arguments to write the files, or with --check to fail when any is stale.
 """
 from __future__ import annotations
@@ -31,8 +34,9 @@ def load() -> dict:
         if not NAME.match(name):
             raise ValueError(f"token name {name!r} must be lower-case words joined by hyphens")
         for mode in ("light", "dark"):
-            if not HEX.match(value[mode]):
-                raise ValueError(f"color.{name}.{mode} must be a lower-case #rrggbb value")
+            for source, values in (("", value), (".signin", value.get("signin", value))):
+                if not HEX.match(values[mode]):
+                    raise ValueError(f"color.{name}{source}.{mode} must be a lower-case #rrggbb value")
     for group in ("size", "font"):
         for name, value in tokens[group].items():
             if not NAME.match(name) or any(c in value for c in "{};<>"):
@@ -52,19 +56,27 @@ def contrast(a: str, b: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
+def palette(tokens: dict, surface: str) -> dict[str, dict[str, str]]:
+    """Colours for one surface: "web", or "signin" for sign-in pages and emails."""
+    return {name: (value.get("signin", value) if surface == "signin" else value)
+            for name, value in tokens["color"].items()}
+
+
 def contrast_failures(tokens: dict) -> list[str]:
-    colors = tokens["color"]
     failures = []
-    for pair in tokens["contrast"]:
-        for mode in ("light", "dark"):
-            ratio = contrast(colors[pair["text"]][mode], colors[pair["on"]][mode])
-            if ratio < pair["min"]:
-                failures.append(f"{mode}: {pair['text']} on {pair['on']} is {ratio:.2f}:1, needs {pair['min']}:1")
+    for surface in ("web", "signin"):
+        colors = palette(tokens, surface)
+        for pair in tokens["contrast"]:
+            for mode in ("light", "dark"):
+                ratio = contrast(colors[pair["text"]][mode], colors[pair["on"]][mode])
+                if ratio < pair["min"]:
+                    failures.append(f"{surface} {mode}: {pair['text']} on {pair['on']} is {ratio:.2f}:1, "
+                                    f"needs {pair['min']}:1")
     return failures
 
 
-def declarations(tokens: dict, mode: str, indent: str, include_static: bool) -> str:
-    lines = [f"{indent}--color-{name}: {value[mode]};" for name, value in tokens["color"].items()]
+def declarations(tokens: dict, mode: str, indent: str, include_static: bool, surface: str = "web") -> str:
+    lines = [f"{indent}--color-{name}: {value[mode]};" for name, value in palette(tokens, surface).items()]
     if include_static:
         lines += [f"{indent}--{name}: {value};" for name, value in tokens["size"].items()]
         lines += [f"{indent}--font-{name}: {value};" for name, value in tokens["font"].items()]
@@ -86,16 +98,16 @@ def login_css(tokens: dict) -> str:
     # Sign-in pages have no theme switch: they follow the system setting.
     return (
         f"/* {HEADER} */\n"
-        f":root {{\n{declarations(tokens, 'light', '  ', True)}\n}}\n\n"
+        f":root {{\n{declarations(tokens, 'light', '  ', True, 'signin')}\n}}\n\n"
         "@media (prefers-color-scheme: dark) {\n"
-        f"  :root {{\n{declarations(tokens, 'dark', '    ', False)}\n  }}\n}}\n"
+        f"  :root {{\n{declarations(tokens, 'dark', '    ', False, 'signin')}\n  }}\n}}\n"
     )
 
 
 def email_ftl(tokens: dict) -> str:
     # Mail apps drop custom properties, so emails get plain values to write into inline styles.
     def mapping(mode: str) -> str:
-        return ", ".join(f'"{name}": "{value[mode]}"' for name, value in tokens["color"].items())
+        return ", ".join(f'"{name}": "{value[mode]}"' for name, value in palette(tokens, "signin").items())
     font = tokens["font"]["family-email"].replace('"', "'")
     return (
         f"<#-- {HEADER} -->\n"
