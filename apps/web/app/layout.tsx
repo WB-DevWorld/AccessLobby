@@ -5,6 +5,7 @@ import { publicBaseUrl, searchIndexingAllowed } from '@/lib/search-indexing';
 import { PwaLifecycle } from '@/components/pwa-lifecycle';
 import { BrowsingPreferences } from '@/components/browsing-preferences';
 import { PwaStatus } from '@/components/pwa-status';
+import './tokens.css';
 import './style.css';
 import './alignment.css';
 import './refinement.css';
