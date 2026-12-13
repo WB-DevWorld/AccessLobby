@@ -1,4 +1,5 @@
 import { ActionForm } from '@/components/action-form';
+import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -16,7 +17,6 @@ import { invitationState, loadOrganizationOverview, loadOrganizationMembers, loa
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Personal & organizations', robots: { index: false, follow: false } };
-const date = (value: string) => new Date(value).toLocaleString('en-GB', { timeZone: 'UTC' });
 const invitationLabels = { pending: 'Pending', expired: 'Expired', accepted: 'Accepted', declined: 'Declined', revoked: 'Revoked' };
 
 function MemberFiltersForm({ id, value }: { id: string; value: MemberFilters }) {
@@ -74,9 +74,9 @@ function InvitationRow({ id, item, legacy }: { id: string; item: OrganizationInv
   const href = invitationUrl(origin(), item.id);
   return <li>
     <div><code>{item.personId}</code> · {item.role}<br /><strong>{invitationLabels[state]}</strong></div>
-    <p>Expires <time dateTime={item.expiresAt}>{date(item.expiresAt)} UTC</time></p>
-    {!legacy && <p>Created <time dateTime={item.createdAt}>{date(item.createdAt)} UTC</time>
-      {item.decidedAt && <> · Recorded decision <time dateTime={item.decidedAt}>{date(item.decidedAt)} UTC</time></>}</p>}
+    <p>Expires <LocalTime value={item.expiresAt} /></p>
+    {!legacy && <p>Created <LocalTime value={item.createdAt} />
+      {item.decidedAt && <> · Recorded decision <LocalTime value={item.decidedAt} /></>}</p>}
     {state === 'pending' && href && <InvitationShareLink href={href} />}
     {state === 'pending' && item.canRevoke && <ActionForm action={legacy ? '/contexts/action' : `${workspacePath(id)}/invitations/action`} method="post">
       <input type="hidden" name="intent" value="revoke" />
@@ -165,7 +165,7 @@ export default async function OrganizationPage({ params, searchParams }: {
               <ul className="context-list">{invitations.invitations.map(item => <InvitationRow key={item.id} id={id} item={item} legacy={legacy} />)}</ul>}
             <p>Showing {invitations.invitations.length} invitations on this page.</p>
             {invitations.nextCursor && <Link className="text-link" href={workspaceHref(id, 'invitations', { ...invitationQuery, after: invitations.nextCursor })!}>Next invitations</Link>}
-            {!legacy && <p>Checked <time dateTime={invitations.asOf}>{date(invitations.asOf)} UTC</time>. Refresh to check for later changes.</p>}
+            {!legacy && <p>Checked <LocalTime value={invitations.asOf} />. Refresh to check for later changes.</p>}
           </>}
         </SurfaceCard>}
       </section>}

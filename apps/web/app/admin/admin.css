@@ -3,6 +3,12 @@
 .admin-search { margin-bottom: 1.4rem; max-width: 58rem; }
 .admin-search-controls { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 .admin-search-controls input { flex: 1 1 15rem; min-width: 0; }
+/* A label inside the control row starts its own line, so it sits above its field. */
+.admin-search-controls > label { flex-basis: 100%; margin-top: .3rem; }
+.admin-search-controls select { flex: 1 1 12rem; min-width: 0; }
+/* Table actions and disclosure rows meet the 24 px target minimum (WCAG 2.5.8). */
+.admin-table .text-link, .admin-table a { display: inline-flex; align-items: center; min-height: 24px; }
+.admin-table summary { min-height: 24px; display: flex; align-items: center; }
 .admin-table-wrap { overflow-x: auto; max-width: 100%; margin: 1.2rem 0; border: 1px solid var(--border); border-radius: .7rem; background: var(--surface); }
 .admin-table { width: 100%; border-collapse: collapse; font-size: .85rem; text-align: left; }
 .admin-table th, .admin-table td { padding: .85rem; border-bottom: 1px solid var(--border); vertical-align: top; min-width: 6rem; }

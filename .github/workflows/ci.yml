@@ -344,6 +344,7 @@ jobs:
           assert web_environment['HOSTNAME'] == '0.0.0.0', 'Web must bind every container interface'
           assert str(web_environment['PORT']) == '3000', 'Web must listen on the routed container port'
           assert str(web_environment['PUBLIC_REGISTRATION_ENABLED']).lower() == 'false'
+          assert str(web_environment.get('WEB_SEARCH_INDEXING') or '') == '', 'Search indexing is opt-in per deployment'
           iam_config = config['services']['iam-config']['environment']
           assert iam_config['IAM_LOGIN_THEME'] == 'accesslobby'
           assert iam_config['IAM_DISPLAY_NAME'] == 'AccessLobby'

@@ -1,4 +1,5 @@
 import { ActionForm } from '@/components/action-form';
+import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import Link from 'next/link';
 import { AppShell } from '@/components/app-shell';
@@ -53,7 +54,7 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
           {data.invitations.length === 0 ? <p>You have no pending invitations.</p> :
             <ul className="context-list">{data.invitations.map(invite => <li key={invite.id}>
               <strong>{invite.organizationName}</strong> · {invite.role}
-              <p>Expires {new Date(invite.expiresAt).toLocaleDateString('en-US', { timeZone: 'UTC' })} UTC</p>
+              <p>Expires <LocalTime value={invite.expiresAt} dateOnly /></p>
               <div className="context-actions">
                 <ActionForm action="/contexts/action" method="post"><input type="hidden" name="intent" value="accept" /><input type="hidden" name="invitationId" value={invite.id} /><button className="button button-primary" type="submit">Accept</button></ActionForm>
                 <ActionForm action="/contexts/action" method="post"><input type="hidden" name="intent" value="decline" /><input type="hidden" name="invitationId" value={invite.id} /><button className="button button-secondary" type="submit" data-confirm={`Decline the invitation to ${invite.organizationName}? You will need a new invitation to join later.`}>Decline</button></ActionForm>

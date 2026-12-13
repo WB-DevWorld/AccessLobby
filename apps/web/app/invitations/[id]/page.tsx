@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LocalTime } from '@/components/local-time';
 import { notFound } from 'next/navigation';
 import { AppShell } from '@/components/app-shell';
 import { ActionForm } from '@/components/action-form';
@@ -43,7 +44,7 @@ export default async function InvitationPage({ params, searchParams }: {
       <SurfaceCard title={data.invitation.organizationName}>
         <p role="status">{invitationStateMessage(data.invitation)}</p>
         <dl><DataRow label="Organization role">{data.invitation.role}</DataRow>
-          <DataRow label="Expires"><time dateTime={data.invitation.expiresAt}>{new Date(data.invitation.expiresAt).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC</time></DataRow></dl>
+          <DataRow label="Expires"><LocalTime value={data.invitation.expiresAt} /></DataRow></dl>
         {data.canRespond ? <ActionForm action={`/invitations/${id}/action`} method="post" className="context-form" pendingLabel="Responding…">
           <input type="hidden" name="intent" value="respond-invitation" />
           <label><input type="checkbox" name="confirmResponse" value="yes" required /> I confirm my response to this organization invitation.</label>

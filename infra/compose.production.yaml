@@ -107,6 +107,8 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?}
       API_INTERNAL_URL: http://api:3001
       PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
+      # Only `allow` lets search engines index the public pages (production). Unset keeps them out.
+      WEB_SEARCH_INDEXING: ${WEB_SEARCH_INDEXING:-}
     ports: ["127.0.0.1:3000:3000"]
     depends_on:
       api: { condition: service_started }

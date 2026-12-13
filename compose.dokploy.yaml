@@ -172,6 +172,8 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?}
       API_INTERNAL_URL: http://accesslobby-api:3001
       PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
+      # Only `allow` lets search engines index the public pages (production). Unset keeps them out.
+      WEB_SEARCH_INDEXING: ${WEB_SEARCH_INDEXING:-}
     mem_limit: 512m
     memswap_limit: 512m
     cpus: 1.0

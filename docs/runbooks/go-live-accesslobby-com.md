@@ -56,6 +56,7 @@ Each environment gets its own values. **S** marks a secret: generate it fresh, k
 | `IAM_VERIFY_EMAIL` | | `false` (until section 8) | `false` (until section 8) |
 | `IAM_RESET_PASSWORD_ENABLED` | | `false` (until section 8) | `false` (until section 8) |
 | `IAM_TERMS_ACCEPTANCE_REQUIRED` | | `false` until the reviewed legal pages are hosted and saved at `/admin/legal` | same |
+| `WEB_SEARCH_INDEXING` | | unset (staging stays out of search) | `allow` once the owner wants the public pages in search results ([SEO-001](../handoff/DECISIONS_LOG.md#seo-001)) |
 | `OPERATOR_MFA_REQUIRED` | | explicit `true` or `false` | explicit `true` or `false` |
 | `IAM_ACCESS_TOKEN_LIFESPAN` | | `900` (optional, default) | `900` |
 
