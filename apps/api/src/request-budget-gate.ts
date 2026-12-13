@@ -28,7 +28,13 @@ export function budgetRejection(decision: BudgetDenial): Rejection {
 }
 
 /** Write a rejection as no-store JSON; a budget denial carries Retry-After. */
-export function sendRejection(res: any, rejection: Rejection, requestId?: string): void {
+/** The part of an Express response that a rejection writes. */
+export interface RejectionResponse {
+  setHeader(name: string, value: string): unknown;
+  status(code: number): { json(body: unknown): unknown };
+}
+
+export function sendRejection(res: RejectionResponse, rejection: Rejection, requestId?: string): void {
   res.setHeader('cache-control', 'no-store');
   if (rejection.retryAfterSeconds !== undefined) res.setHeader('retry-after', String(rejection.retryAfterSeconds));
   res.status(rejection.status).json({ error: rejection.error, ...(requestId ? { requestId } : {}) });

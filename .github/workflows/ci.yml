@@ -114,6 +114,12 @@ jobs:
       - run: pnpm audit --prod --audit-level high
       - run: pnpm --filter @accesslobby/api migrate
       - run: pnpm typecheck
+      - name: Lint API and web with ESLint
+        # infra/lint keeps its own exact npm lock, outside the pnpm workspace, so
+        # pnpm-lock.yaml stays identical for the production migration rehearsal.
+        run: |
+          npm ci --prefix infra/lint --ignore-scripts --no-audit --no-fund
+          npm run --prefix infra/lint lint
       - run: pnpm test
       - name: Create the least-privilege API role twice and prove its limits (SEC-002)
         env:
