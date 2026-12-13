@@ -356,6 +356,15 @@ jobs:
           running = sum(limits[name] for name in ('iam-db', 'identity-db', 'iam', 'iam-gateway', 'api', 'web'))
           assert running <= 4480, 'Long-running AccessLobby services must fit the shared-host budget'
           assert iam_service['environment']['KC_DB'] == 'postgres'
+          # Long-running services report health, and start in order on it (Traefik routes only healthy ones).
+          for name in ('iam-db', 'identity-db', 'iam', 'iam-gateway', 'api', 'web'):
+              check = config['services'][name].get('healthcheck') or {}
+              assert check.get('test') and not check.get('disable'), f'{name} needs a health check'
+          assert '/health/ready' in ' '.join(iam_service['healthcheck']['test']) and '9000' in ' '.join(iam_service['healthcheck']['test'])
+          assert '/health/ready' in ' '.join(config['services']['api']['healthcheck']['test'])
+          assert config['services']['iam-gateway']['depends_on']['iam']['condition'] == 'service_healthy'
+          assert config['services']['api']['depends_on']['iam-gateway']['condition'] == 'service_healthy'
+          assert config['services']['web']['depends_on']['api']['condition'] == 'service_healthy'
           assert str(iam_service['environment']['KC_HEALTH_ENABLED']) == 'true'
           assert str(iam_service['environment']['KC_METRICS_ENABLED']) == 'true'
           web_environment = config['services']['web']['environment']
