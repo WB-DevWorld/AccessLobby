@@ -34,7 +34,7 @@ export default async function SecurityHistory({ searchParams }: { searchParams: 
             <DataRow label="Recorded entries ended">{event.receiptCount}</DataRow></dl>
         </SurfaceCard>)}
       </section>}
-      <div className="context-actions" aria-label="Session history pagination">
+      <div className="context-actions" role="group" aria-label="Session history pagination">
         {history.nextCursor && <Link className="button button-secondary" href={`/security/history?after=${encodeURIComponent(history.nextCursor)}`}>Older entries</Link>}
         {query.after && <Link className="text-link" href="/security/history">Latest entries</Link>}
       </div>

@@ -20,7 +20,7 @@ export function AdminDirectoryPagination({ kind, q, status, nextCursor }: {
 }) {
   const next = nextCursor ? adminNextHref(kind, q, nextCursor, status) : null;
   const first = adminDirectoryFirstHref(kind, q, status);
-  return <div className="context-actions" aria-label="Results pagination">
+  return <div className="context-actions" role="group" aria-label="Results pagination">
     {next ? <Link className="button button-secondary" href={next}>Next page</Link> : <p className="hero-note">End of these results.</p>}
     {first && <Link className="text-link" href={first}>First page</Link>}
   </div>;

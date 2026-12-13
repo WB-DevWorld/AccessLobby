@@ -419,3 +419,35 @@ input[aria-invalid="true"], .pf-v5-c-form-control.pf-m-error { border-color: #b6
 #al-legal-links a:focus-visible, label[for="termsAccepted"] a:focus-visible { outline: 2px solid var(--al-focus-ring); outline-offset: 2px; border-radius: 2px; }
 label[for="termsAccepted"] { line-height: 1.45; }
 label[for="termsAccepted"] a { color: var(--al-blue); text-decoration: underline; }
+
+/* One frame per field (seen on staging 13 Dec 2026). PatternFly draws its own frame on the
+   wrapper (a border plus a grey ::after underline), so styling both the wrapper
+   and the input showed two borders and a grey line. The wrapper keeps the frame;
+   the input inside it fills it. */
+.pf-v5-c-form-control { display: flex; align-items: stretch; --pf-v5-c-form-control--after--BorderBottomWidth: 0; }
+.pf-v5-c-form-control::before, .pf-v5-c-form-control::after { border: 0 !important; }
+.pf-v5-c-form-control > input, .pf-v5-c-form-control > select, .pf-v5-c-form-control > textarea {
+  flex: 1 1 auto; min-width: 0; min-height: calc(3rem - 2px); padding-inline: 0.9rem;
+  color: inherit; background: transparent; border: 0; border-radius: inherit; outline: none;
+}
+.pf-v5-c-form-control > input:focus, .pf-v5-c-form-control > input:focus-visible { outline: none; }
+/* Password field and its show button read as one control. */
+.pf-v5-c-input-group { display: flex; align-items: stretch; }
+.pf-v5-c-input-group > .pf-v5-c-input-group__item.pf-m-fill { flex: 1 1 auto; min-width: 0; }
+.pf-v5-c-input-group .pf-v5-c-form-control { height: 100%; border-start-end-radius: 0; border-end-end-radius: 0; }
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  width: auto; min-width: 3rem; min-height: 3rem; height: 100%; margin-inline-start: -1px;
+  color: var(--al-muted); background: #fff; border: 1px solid #b8c9e5; border-radius: 0 0.75rem 0.75rem 0;
+}
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control::after { border: 0; }
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control:hover { color: var(--al-ink); }
+/* PatternFly's form grid already spaces groups; the extra margin left a 46 px gap. */
+.pf-v5-c-form { gap: 1.1rem; }
+.pf-v5-c-form > .pf-v5-c-form__group, .pf-v5-c-form > div > .pf-v5-c-form__group { margin-block-end: 0; }
+.pf-v5-c-form__group-label.pf-v5-u-pb-xs { padding-block-end: 0.4rem; }
+@media (prefers-color-scheme: dark) {
+  .pf-v5-c-input-group .pf-v5-c-button.pf-m-control { background: #0b1c33; border-color: #365477; }
+}
+/* "* Required fields" sat directly on the first label. */
+.pf-v5-c-login__main-body .subtitle { margin-block-end: 0.75rem; }
+.pf-v5-c-form-control:has(> [aria-invalid="true"]) { border-color: #b62f38; }

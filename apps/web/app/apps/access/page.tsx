@@ -32,7 +32,7 @@ export default async function MyAppAccess({ searchParams }: { searchParams: Prom
           {row.launchUrl && <a className="button button-primary" href={row.launchUrl} rel="noreferrer">Open app</a>}
         </SurfaceCard>)}
       </section>}
-      <div className="context-actions" aria-label="App access pagination">
+      <div className="context-actions" role="group" aria-label="App access pagination">
         {data.nextCursor && <Link className="button button-secondary" href={`/apps/access?after=${encodeURIComponent(data.nextCursor)}`}>Next page</Link>}
         {query.after && <Link className="text-link" href="/apps/access">First page</Link>}
       </div>

@@ -63,7 +63,7 @@ export default async function ApplicationGrantPage({ params, searchParams }: {
               </ActionForm>}</td>
           </tr>)}</tbody></table>
       </div>}
-      <div className="context-actions" aria-label="Grant results pagination">
+      <div className="context-actions" role="group" aria-label="Grant results pagination">
         {page.nextCursor ? <Link className="button button-secondary" href={applicationGrantsHref(id, page.nextCursor)!}>Next page</Link> : <p className="hero-note">End of these results.</p>}
         <Link className="text-link" href={applicationGrantsHref(id)!}>First page</Link>
       </div>
