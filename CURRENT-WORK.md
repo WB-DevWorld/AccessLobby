@@ -9,6 +9,16 @@
 - **API image smoke diagnosis.** On main `e1f33f1` attempt 1 the smoke took 30.6 s instead of about 2 s and failed as `private_cli`: one CLI container hit the script's 30-second kill timer (the re-run passed in 3 s, with no API change since `7dc77f6`). The failure phase now names the tool and adds `:timeout` when the timer killed it.
 - **Next action.** Hosted CI (the image smoke checks the headers on the real image); review CodeQL's first results, then decide whether to add it to the merge gate.
 
+# Private IAM console check: no load-state race, readable failures
+
+**13 December 2026 UTC · No issue (CI reliability) · Branch `claude/project-thread-2t4mnt` from main `9a81c4b` · CI only, nothing deployed**
+
+- **Problem.** `private-iam-console` failed on `bd54559`, on PR 184 head `281f851` (job 150888672016, phase `trusted_browser_console_navigation`, whole smoke 37 s) and on main `fd07232` (job 150931148365, phase `trusted_browser_login_form`, 87 s); each passed on re-run. The 37 s failure is far below the 60 s navigation timeout, so it was not a timeout. The job log showed only the phase; the report artifact sits on Azure blob storage, which this session cannot reach.
+- **Likely cause (not proven).** The admin console redirects itself to the master sign-in with script. `page.goto(..., { waitUntil: 'domcontentloaded' })` throws "interrupted by another navigation" when that redirect starts before DOMContentLoaded. The same pattern was used for the post-sign-in reload and the post-sign-out visit.
+- **Change.** `private-iam-console-live-smoke.mjs` waits for the first response (`commit`), then for the master authorization or login-actions address (90 s), then for the form (60 s). The reload and the post-sign-out visit also wait for `commit`. On failure it prints one `failureEvidence` line built from already-sanitized report fields: phase, Playwright error class, page location category (never the URL), ready state, main-frame navigations, in-flight same-origin requests, proxy tunnel counters and container states. New `infra/private-iam/test_diagnostics.mjs` (3 tests, run in CI with the proxy tests) checks that no URL, query or extra field leaks and that the page probe is bounded.
+- **Local checks (Docker, Keycloak 26.8.2 from Docker Hub with the theme, nginx base as the gateway image).** Before the change 9 of 9 runs passed (28 s each), so the race did not reproduce here. After the change 6 of 6 passed. A forced failure (missing field, 5 s) printed the evidence line with `master_authorization`, `readyState: complete` and no URL or secret.
+- **Next action.** Hosted CI, merge in the coordinator's slot. If the check fails again, read the `failureEvidence` line in the job log before re-running.
+
 # Local times, operator tables, wide screens, search rules and icons
 
 **13 December 2026 UTC · Relates to [issue 27](https://github.com/WB-DevWorld/AccessLobby/issues/27) · Branch `claude/project-thread-2t4mnt` from main `e1f33f1` · Source only, not deployed**

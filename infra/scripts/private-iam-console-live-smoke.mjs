@@ -12,7 +12,7 @@ import { chromium } from 'playwright';
 import { createConnectProxy } from '../private-iam/connect-proxy.mjs';
 import { loopbackHttpsGet } from '../private-iam/loopback-https.mjs';
 import { canonicalCapabilities, nginxProcessIdentity, nginxProcStatusCommand } from '../private-iam/runtime-assertions.mjs';
-import { errorCategory, browserFailureEvidence, browserOperationFailureEvidence, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic } from '../private-iam/diagnostics.mjs';
+import { errorCategory, browserFailureEvidence, browserOperationFailureEvidence, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic, failureSummary, pageLocationEvidence } from '../private-iam/diagnostics.mjs';
 
 const execute = promisify(execFile);
 const repository = resolve(new URL('../..', import.meta.url).pathname);
@@ -29,7 +29,7 @@ const report = { contract: 'accesslobby.private-iam-native.v1', disposable: true
 const iamImage = process.env.IAM_IMAGE || 'accesslobby-iam:ci';
 const gatewayImage = process.env.GATEWAY_IMAGE || 'accesslobby-iam-gateway:ci';
 let phase = 'prerequisites';
-let work, browser, helper, publicPort;
+let work, browser, helper, publicPort, page;
 const createdContainers = [];
 const createdNetworks = [];
 const composeFiles = [];
@@ -359,23 +359,27 @@ try {
   report.browserVersion = browser.version();
   phase = 'trusted_browser_page';
   const context = await browser.newContext({ locale: 'en-US' });
-  const page = await context.newPage();
+  page = await context.newPage();
   const observations = report.browserObservations = { masterAuthentication: false, consoleAsset: false,
     foreignOrigin: false, tlsFailure: false, sameOriginRequests: 0, foreignOriginRequests: 0,
     failedRequests: 0, runtimeErrors: 0, pageCrashed: false, firstRequestFailure: null,
     firstRuntimeFailure: null, consoleAssetFailures: 0, sameOriginHttpErrors: 0,
-    navigationReturned: false, navigationStatus: null, usernameVisible: false, credentialsFilled: false };
+    navigationReturned: false, navigationStatus: null, usernameVisible: false, credentialsFilled: false,
+    sameOriginInFlight: 0, mainFrameNavigations: 0 };
+  page.on('framenavigated', frame => { if (frame === page.mainFrame()) observations.mainFrameNavigations++; });
+  page.on('requestfinished', req => { if (new URL(req.url()).origin === canonicalOrigin) observations.sameOriginInFlight--; });
   page.on('request', req => {
     const url = new URL(req.url());
     if (['http:', 'https:'].includes(url.protocol)) {
       if (url.origin !== canonicalOrigin) { observations.foreignOrigin = true; observations.foreignOriginRequests++; }
-      else observations.sameOriginRequests++;
+      else { observations.sameOriginRequests++; observations.sameOriginInFlight++; }
     }
     if (url.pathname === '/realms/master/protocol/openid-connect/auth') observations.masterAuthentication = true;
   });
   page.on('requestfailed', req => {
     const message = req.failure()?.errorText || '';
     observations.failedRequests++;
+    if (new URL(req.url()).origin === canonicalOrigin) observations.sameOriginInFlight--;
     observations.firstRequestFailure ??= browserFailureEvidence({ message });
     if (/CERT|SSL|TLS/.test(message)) observations.tlsFailure = true;
   });
@@ -391,9 +395,15 @@ try {
     }
   });
   phase = 'trusted_browser_console_navigation';
-  const navigation = await page.goto(`${canonicalOrigin}/admin/master/console/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  // The console sends itself to the master sign-in with script. That redirect can start
+  // before DOMContentLoaded, which made a load-state wait fail with an interrupted
+  // navigation. Wait for the first response only, then for the sign-in page itself.
+  const navigation = await page.goto(`${canonicalOrigin}/admin/master/console/`, { waitUntil: 'commit', timeout: 60000 });
   observations.navigationReturned = true;
   observations.navigationStatus = navigation?.status() ?? null;
+  phase = 'trusted_browser_login_redirect';
+  await page.waitForURL(url => url.pathname === '/realms/master/protocol/openid-connect/auth' ||
+    url.pathname.startsWith('/realms/master/login-actions/'), { waitUntil: 'commit', timeout: 90000 });
   phase = 'trusted_browser_login_form';
   await page.locator('#username').waitFor({ state: 'visible', timeout: 60000 });
   observations.usernameVisible = true;
@@ -422,7 +432,7 @@ try {
   assert.equal(observations.foreignOrigin, false);
   assert.equal(observations.tlsFailure, false);
   // A fresh authenticated page response must expose a genuinely verified TLS channel.
-  const response = await page.reload({ waitUntil: 'domcontentloaded' });
+  const response = await page.reload({ waitUntil: 'commit' });
   const security = await response.securityDetails();
   assert.equal(security.subjectName, canonicalHost);
   assert.equal(security.issuer, 'AccessLobby Private Fixture CA');
@@ -434,8 +444,8 @@ try {
   await userMenu.click();
   await page.getByRole('menuitem', { name: /sign out/i }).or(page.getByRole('link', { name: /sign out/i })).or(page.getByRole('button', { name: /^sign out$/i })).first().click();
   await page.locator('#username').waitFor({ state: 'visible', timeout: 30000 });
-  await page.goto(`${canonicalOrigin}/admin/master/console/`, { waitUntil: 'domcontentloaded' });
-  await page.locator('#username').waitFor({ state: 'visible', timeout: 30000 });
+  await page.goto(`${canonicalOrigin}/admin/master/console/`, { waitUntil: 'commit' });
+  await page.locator('#username').waitFor({ state: 'visible', timeout: 60000 });
   report.checks.consoleSignOut = true;
   phase = 'public_after';
   await publicBoundary('publicAfter');
@@ -446,6 +456,7 @@ try {
     ...(browser || phase.startsWith('trusted_browser') ? { browser: browserOperationFailureEvidence(error) } : {}),
     ...(error.safeCommandEvidence ? { command: error.safeCommandEvidence } : {}) };
   if (helper) report.connectProxyAtOutcome = helper.diagnostics();
+  if (page) report.failure.pageAtFailure = await pageLocationEvidence(page);
   report.servicesAtFailure = await collectFailureDiagnostics();
   process.exitCode = 1;
 } finally {
@@ -483,4 +494,7 @@ try {
   await chmod(reportPath, 0o600);
   process.stdout.write(JSON.stringify({ contract: report.contract, passed: report.passed,
     ...(report.failure ? { failurePhase: report.failure.phase } : {}), ownedResourcesCleaned: cleaned }) + '\n');
+  // The report artifact holds the full evidence; the job log gets the same fixed,
+  // already-sanitized fields so a failure can be read without downloading it.
+  if (report.failure) process.stdout.write(JSON.stringify({ failureEvidence: failureSummary(report) }) + '\n');
 }
