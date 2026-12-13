@@ -32,7 +32,11 @@ async function sessionGate(request: NextRequest, next: () => NextResponse): Prom
   // keep the denial below. Never while another sign-in is pending.
   let expired = false;
   try { await unseal(cookie); } catch (error) { expired = error instanceof errors.JWTExpired; }
-  if (expired && resumableAccountGet(request)) {
+  // Only a real top-level browser navigation renews: scripts, fetches and
+  // non-browser clients keep the existing signed-out page.
+  const navigation = request.headers.get('sec-fetch-mode') === 'navigate' &&
+    request.headers.get('sec-fetch-dest') === 'document';
+  if (expired && navigation && resumableAccountGet(request)) {
     const returnTo = accountLoginReturn(request.nextUrl.pathname);
     if (returnTo && !request.cookies.has(flowCookie())) {
       const response = NextResponse.redirect(new URL(`/auth/login?${new URLSearchParams({ intent: 'renew', returnTo })}`, origin()), 303);

@@ -4,7 +4,7 @@
 
 - **Why.** Launch review item A13; decision [SES-005](docs/handoff/DECISIONS_LOG.md#ses-005).
 - **Paths.** `apps/web/lib/oidc.ts` (`renew` intent sets `prompt=none`; `sessionCookieSeconds`), `apps/web/app/auth/login/route.ts` (renew needs a valid account return), `apps/web/app/auth/callback/route.ts` (refused renewal returns quietly; 30-day cookie), `apps/web/proxy.ts` (expired envelope on an account page renews; operator pages do not); tests `account-proxy-continuation.test.ts`, `auth-callback-navigation.test.ts`, `account-continuation.test.ts`.
-- **Local checks.** `pnpm -C apps/web test` 341/341 (338 on main); `pnpm typecheck` passed; `next build` passed.
+- **Local checks.** `pnpm -C apps/web test` 341/341 (338 on main); `pnpm typecheck` passed; `next build` passed. `infra/scripts/round14-account-browser-smoke.mjs` now expects the quiet renewal (refused, then accepted); it failed on the first CI run with the old expectation, failed locally the same way, and passes locally after the update. Only browser navigations renew, so the non-browser expiry checks in `production-receipt-failure.mjs` and `operator-round5-receipts-smoke.mjs` keep their signed-out page.
 - **Not checked.** No real Keycloak here, so `prompt=none` against the engine runs only after release.
 - **Next action.** After release on new staging: sign in, wait 16 minutes, open `/security`; expect the page with no sign-in prompt. In a fresh browser without "Keep me signed in", expect the normal signed-out page with no error.
 

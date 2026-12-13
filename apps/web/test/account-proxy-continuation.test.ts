@@ -130,8 +130,14 @@ test('an expired authentic envelope renews the sign-in silently on account pages
     let calls = 0;
     globalThis.fetch = (async () => { calls++; throw new Error('unexpected_network_request'); }) as typeof fetch;
     const cookie = await expiredCookie();
+    const navigate = { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' };
     for (const path of pages) {
-      const response = await proxy(request(path, cookie));
+      // Fetches, iframes and clients that are not a browser navigation keep the signed-out page.
+      for (const headers of [{} as Record<string, string>, { 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty' }, { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'iframe' }]) {
+        const quiet = await proxy(request(path, cookie, { headers }));
+        assert.notEqual(quiet.status, 303, path); assert.equal(quiet.headers.get('location'), null, path);
+      }
+      const response = await proxy(request(path, cookie, { headers: navigate }));
       assert.equal(response.status, 303, path);
       const location = new URL(response.headers.get('location')!);
       assert.equal(location.origin + location.pathname, 'http://localhost:3000/auth/login', path);
@@ -141,12 +147,12 @@ test('an expired authentic envelope renews the sign-in silently on account pages
       assert.match(response.headers.get('cache-control') ?? '', /no-store/);
       // Another sign-in is pending in this browser: never replace its challenge.
       const pending = await proxy(new NextRequest(`http://localhost:3000${path}`,
-        { headers: { cookie: `al-session=${cookie}; al-flow=pending` } }));
+        { headers: { cookie: `al-session=${cookie}; al-flow=pending`, ...navigate } }));
       assert.equal(pending.status, 200, path); assert.equal(pending.headers.get('x-middleware-next'), '1');
     }
     // Console pages show their own signed-out state, as with no cookie at all.
     for (const path of ['/admin', '/admin/audit', '/admin/activations', '/admin/people/ab79d26a-a981-436f-ac24-27efc10f7af5/sessions']) {
-      const response = await proxy(request(path, cookie));
+      const response = await proxy(request(path, cookie, { headers: navigate }));
       assert.equal(response.headers.get('x-middleware-next'), '1', path);
       assert.equal(response.headers.get('location'), null);
       assert.match(response.headers.get('cache-control') ?? '', /no-store/);
