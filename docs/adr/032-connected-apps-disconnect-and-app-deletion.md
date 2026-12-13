@@ -1,6 +1,6 @@
 # ADR 032 — Connected apps, disconnecting an app, and deleting an app account
 
-Status: **Proposed — 12 December 2026.** Model agreed by the owner; design not yet accepted, nothing built. Written against main `306975d`. Builds on ADR 018 (account sessions), ADR 022 (session-following receipts), ADR 024 (moderation boundary) and ADR 031 (accounts can start in any app).
+Status: **Proposed — 12 December 2026.** Model agreed by the owner; decision 1 taken 13 December 2026 (option A); decisions 2 and 3 open; nothing built. Written against main `306975d`. Builds on ADR 018 (account sessions), ADR 022 (session-following receipts), ADR 024 (moderation boundary) and ADR 031 (accounts can start in any app).
 
 ## Owner's words
 
@@ -47,7 +47,7 @@ Deleting in an app never deletes or changes the AccessLobby identity, and discon
 
 ## 3. Open decisions for the owner
 
-1. **Refresh tokens.** With receipts alone, an app that ignores ADR 022 could keep refreshing tokens until its Keycloak session ends. Option A (recommended for now): accept this and require receipt checks from every peer. Option B: give the API a narrowly scoped Keycloak service account to revoke that client's tokens and consent for the person (`DELETE /admin/realms/{realm}/users/{id}/consents/{client}`); this adds a Keycloak admin credential to the running API, which today has none.
+1. **Refresh tokens. Decided 13 December 2026: option A.** The owner chose "End sessions; apps must check". With receipts alone, an app that ignores ADR 022 could keep refreshing tokens until its Keycloak session ends. Option A (recommended for now): accept this and require receipt checks from every peer. Option B: give the API a narrowly scoped Keycloak service account to revoke that client's tokens and consent for the person (`DELETE /admin/realms/{realm}/users/{id}/consents/{client}`); this adds a Keycloak admin credential to the running API, which today has none.
 2. **Notify the app.** Should AccessLobby also send the app a signed "disconnected" event (a new back-channel), or is the ended receipt enough? Recommended: the ended receipt for now.
 3. **Step-up.** Should disconnect need a recent sign-in (ADR 025 `recent_authentication_required`)? Recommended: no; it only removes access and is undone by signing in.
 
