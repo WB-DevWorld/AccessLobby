@@ -22,6 +22,15 @@ class KeycloakThemeTests(unittest.TestCase):
         self.assertTrue((THEME / "resources/img/accesslobby-mark.svg").is_file())
         self.assertTrue((THEME / "resources/img/favicon.svg").is_file())
 
+    def test_stylesheet_url_carries_its_content_hash(self) -> None:
+        # Keycloak's /resources/<tag>/ path stays the same between our releases and is cached for 30 days,
+        # so the stylesheet URL must change whenever the stylesheet does.
+        css = (THEME / "resources/css/accesslobby.css").read_bytes()
+        expected = "css/accesslobby.css?v=" + hashlib.sha256(css).hexdigest()[:12]
+        styles = [line for line in (THEME / "theme.properties").read_text().splitlines() if line.startswith("styles=")]
+        self.assertEqual(len(styles), 1)
+        self.assertIn(expected, styles[0].split("=", 1)[1].split(), "update the ?v= hash in theme.properties")
+
     def test_user_facing_messages_do_not_expose_realm_name(self) -> None:
         messages = (THEME / "messages/messages_en.properties").read_text()
         for expected in (

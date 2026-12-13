@@ -1,12 +1,13 @@
 # AccessLobby implementation status
 
-File 2 of 3 · [Master memory](README.md) · **Read [the decisions log](DECISIONS_LOG.md) next.** Updated 12 December 2026 UTC. Every session must compare this checkpoint to Git, CI and applicable operator evidence.
+File 2 of 3 · [Master memory](README.md) · **Read [the decisions log](DECISIONS_LOG.md) next.** Updated 13 December 2026 UTC. Every session must compare this checkpoint to Git, CI and applicable operator evidence.
 
 | Scope | Disposition at this checkpoint | Evidence boundary |
 | --- | --- | --- |
 | Historical staging source | [main 850c95a](https://github.com/WB-DevWorld/AccessLobby/commit/850c95a1921ee88c6fe3f2d987130033a4fb1626), tree `afd71689109e777a8a393b8e495bc51170033731`, [PR 138](https://github.com/WB-DevWorld/AccessLobby/pull/138) | Last recorded public API source. Re-resolve main and any deployed version independently. |
 | Existing controlled staging | **GO for existing use only**, operator reported | Since 12 December 2026 about 17:53 UTC: API, web and gateway from `8401005` and Keycloak 26.8.2 ([staging record](../../CURRENT-WORK.md#matlao-sign-up-accepted-on-staging)). Signed-in journeys other than Matlao sign-up were not rechecked after this install. Before that, the 8–9 December operator return reported API/web on this revision, IAM 26.7.4 and gateway retained. Public API liveness and readiness returned this source on 11 December. Private host, signed-in journeys, exact worker and consumer pins were not independently verified in this handoff. |
 | Automated staging | **BLOCKED · NO_GO** | GitHub repository variables showed `ACCESSLOBBY_STAGING_CD_ENABLED=false` on 11 December 2026 at 14:07 UTC. Candidate verification alone does not install anything. Keep installation off pending accepted rehearsal and target-bound approval. |
+| New staging (accesslobby.com names) | **Running `3dc4fca`, preflights passed** | 13 December 2026 01:28 UTC: migrate 0, data unchanged, realm password policy, 90-day events and admin events read back; 11/11, 14/14 and PWA 11/11. Backups are on-host only and not restore-tested. See `CURRENT-WORK.md`. |
 | Production | **BLOCKED · NO_GO** | No AccessLobby production exists. 12 December 2026: the owner chose the production host (see [H-004](DECISIONS_LOG.md#h-004)); the production names do not yet serve AccessLobby. Recovery, consumer and operator acceptance remain open. See [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10). |
 
 ## Next action
@@ -125,6 +126,8 @@ The 60-package snapshot recorded 16 scoped PASS, 38 NOT RUN, 2 BLOCKED (R2.09 an
 Older “current” entries in [CURRENT-WORK.md](../../CURRENT-WORK.md) span different dates and branches. The September overview, earlier candidate selections and the December publication describe different checkpoints. Order by dated proof and scope. Keep private host claims explicitly attributed until verified by authorized readback.
 
 ## Session checkpoint
+
+**13 December 2026 · Sign-up limit for shared addresses · `claude/project-thread-2t4mnt`.** Based on main `1ace069` (PR 182 merged 01:44 UTC: accessibility, phone text, sign-in fields, CI checks). Sign-up per address raised to 20 a minute ([SEC-002](DECISIONS_LOG.md#sec-002)). Staging at `3dc4fca` answers 429 after the reset burst. Theme files now cache for 5 minutes instead of 30 days ([CAC-001](DECISIONS_LOG.md#cac-001)); staging still needs a one-time Cloudflare purge. Evidence in the [work record](../../CURRENT-WORK.md#sign-up-limit-for-shared-addresses-and-fresh-sign-in-styles).
 
 **13 December 2026 · Every screen size, accessibility and CI checks · `claude/project-thread-2t4mnt`.** Based on main `3dc4fca`. A 299-load sweep (11 widths, light and dark, axe-core) found no sideways scrolling and six accessibility or readability faults, all fixed; CI now runs axe and a responsive check on every push ([UIQ-001](DECISIONS_LOG.md#uiq-001)). Source only until released. Evidence in the [work record](../../CURRENT-WORK.md#every-screen-size-accessibility-faults-phone-text-and-ci-checks).
 
