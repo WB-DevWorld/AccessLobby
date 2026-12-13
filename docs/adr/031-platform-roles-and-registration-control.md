@@ -72,7 +72,7 @@ Existing roles keep their meaning. Two governance roles are added now; three mor
 
 ## 4. Permission matrix
 
-Y = allowed, — = refused, Y¹ = with the conditions in section 5. "Step-up" means a fresh native second factor (`acr` 2).
+Y = allowed, — = refused, Y¹ = with the conditions in section 5, Y² = added by [ADR 033](033-app-sign-up-open-or-closed.md) on the owner's choice of 13 December 2026, for AccessLobby and every app. "Step-up" means a fresh native second factor (`acr` 2).
 
 | Action | owner | admin | reviewer | identity op. | application op. | support reader | Step-up | Built |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -85,7 +85,7 @@ Y = allowed, — = refused, Y¹ = with the conditions in section 5. "Step-up" me
 | Queue or retry activation; suspend an app; launch links | — | — | — | — | Y | — | When `OPERATOR_MFA_REQUIRED` | Yes |
 | Grant/revoke capability roles | Y¹ | Y¹ | — | — | — | — | **Always** | **Yes (this PR)** |
 | Grant/revoke `platform_admin` or `platform_owner` | Y¹ | — | — | — | — | — | **Always** | **Yes (this PR)** |
-| Open or close sign-up | Y | Y | — | — | — | — | **Always** | **Yes (this PR), applied by protected step** |
+| Open or close sign-up | Y | Y | — | — | Y² | — | **Always** | **Yes (this PR), applied by protected step** |
 | Suspend or reinstate an organisation (ADR 024) | — | — | — | Y¹ | — | — | Always | No |
 | Change app designation (ADR 026) | — | — | — | — | Y¹ | — | Always | No |
 | Edit legal links and public settings | Y | Y | — | — | — | — | Always | No (other PR) |

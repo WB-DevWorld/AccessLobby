@@ -81,6 +81,20 @@ def main():
         for path in ("/login-actions/%72egistration", "/login-actions//registration", "/login-actions/x/../registration"):
             expect("normalised spelling " + path, REALM + path, "403")
         expect("internal check is private", "/_accesslobby_registration", "404")
+        # ADR 033: the gateway names the app that started sign-in. This API
+        # closes only "closed-app"; a value outside the client ID alphabet is
+        # not passed on, so the AccessLobby-wide answer decides.
+        server("api", "accesslobby-registration", "server { listen 3001; location / { return 404; }"
+               " location = /v1/public/registration { if ($arg_client_id = closed-app) { return 403; }"
+               " if ($arg_client_id = '') { return 204; } if ($arg_client_id = open-app) { return 204; } return 418; } }")
+        for query, status in (("client_id=closed-app", "403"), ("client_id=open-app", "200"),
+                              ("tab_id=t&client_id=closed-app&session_code=x", "403"), ("client_id=closed-app&client_id=open-app", "403"),
+                              ("client_id=Closed%2Dapp", "200"), ("session_code=x", "200")):
+            for base in (REALM + "/protocol/openid-connect/registrations?", REALM + "/login-actions/registration?"):
+                for method in ("GET", "POST"):
+                    if method == "POST" and "openid-connect" in base:
+                        continue
+                    expect(f"app sign-up {query} {method}", base + query, status, method)
         # Abuse limits: one visitor's form posts are refused with 429 past the
         # burst, another visitor and ordinary pages are unaffected.
         server("api", "accesslobby-registration", API % "204")

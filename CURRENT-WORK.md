@@ -1,3 +1,13 @@
+# App sign-up open or closed
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-2dc11h` from main `6a7b837` · Source only until a release is installed**
+
+- **Why.** Owner request of 13 December 2026: each app's admin opens and closes sign-up for their app; AccessLobby admins and operators do it for AccessLobby and every app; default open. Card choice 19:00 UTC: platform owners, platform admins and application operators ([SUP-001](docs/handoff/DECISIONS_LOG.md#sup-001), [ADR 033](docs/adr/033-app-sign-up-open-or-closed.md)).
+- **Change.** Migration `apps/api/migrations/024_application_signup.sql` (023 left for PR 197); `apps/api/src/application-signup.ts` (owner and operator routes, gateway answer, audit); `applications.ts` entry and visible list enforce it; `operators.ts` and `platform-registration.ts` use the three sign-up roles; `infra/iam-gateway/default.conf` passes `client_id` to the check. Web: sign-up card on `/apps/manage/[id]`, `/admin/applications/[id]/signup`, "App sign-ups" table on `/admin/registration`, app cards say "Not taking new members". Peer docs list `application_signup_closed`.
+- **Checks (local, 13 December 2026).** API: 339/339 tests against PostgreSQL 16 (`TEST_DATABASE_URL`), new `application-signup.integration.test.ts` 3/3, also with `TEST_RUNTIME_ROLE=1`. Web: 351/351 tests, typecheck, production build. `registration_gate_smoke.py` passed with the real gateway image, including six new `client_id` cases. `operator-console-smoke.mjs`: the new owner and application-operator sign-up check passed with axe-core 4.11.0 (no WCAG 2.2 AA violations on the three pages) and no overflow at 360 and 1440 px; the run then stopped at the capacity preflight, which requires PostgreSQL 17.11 (this container has 16), before and after this change.
+- **Not done.** No hosted CI result yet, no merge, no deployment, no live check. The Keycloak sign-in page still shows its Register link for a closed app.
+- **Next action.** Hosted CI on the PR; merge in the coordinator's slot; publish; the go-live thread installs on staging; then sign in on staging as a new person to a closed app (refused) and as a member (admitted).
+
 # POII sign-in brief and registration runbook
 
 **13 December 2026 UTC · Relates to [issue 8](https://github.com/WB-DevWorld/AccessLobby/issues/8) · Branch `claude/project-thread-4ln6pj` from main `bf888d6` · Docs only**

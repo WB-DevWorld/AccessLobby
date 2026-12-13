@@ -39,6 +39,7 @@ export default async function AdminApplication({ params, searchParams }: {
         <><Link className="text-link" href={`/admin/applications/${app.id}/launch`}>Manage launch link</Link>
           <Link className="text-link" href={`/admin/applications/${app.id}/logo`}>Manage logo</Link></>}
       <Link className="text-link" href={`/admin/applications/${id}/suspension`}>Application suspension controls</Link>
+      {!['accesslobby-web', 'accesslobby-api'].includes(app.clientId) && <Link className="text-link" href={`/admin/applications/${id}/signup`}>App sign-up</Link>}
       <Link className="text-link" href={operatorTargetHistoryHref('application',id)!}>Application operator history</Link>
       <Link className="text-link" href={activationQueueHref({applicationId:id})}>This application’s activation jobs</Link>
     </div>

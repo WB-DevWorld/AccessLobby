@@ -12,6 +12,9 @@ export const operatorRoles: readonly OperatorRole[] = ['support_reader', 'applic
   'application_operator', 'platform_admin', 'platform_owner'];
 /** Governance roles manage grants and the sign-up setting, nothing else. */
 export const governanceRoles: readonly OperatorRole[] = ['platform_admin', 'platform_owner'];
+/** ADR 033 (owner's choice, 13 Dec 2026): who opens and closes sign-up for
+ * AccessLobby itself and for any app. Identity operators and readers do not. */
+export const signupRoles: readonly OperatorRole[] = ['platform_owner', 'platform_admin', 'application_operator'];
 export const operatorContract = 'accesslobby.admin.v0.1' as const;
 const pageSize = 25;
 
@@ -103,7 +106,7 @@ export class OperatorStore {
       ORDER BY r.role`, [personId]);
     const roles = result.rows.map(row => row.role).filter(validOperatorRole);
     const needed = { review: ['application_reviewer'], people: ['identity_operator'], activate: ['application_operator'],
-      roles: governanceRoles, registration: governanceRoles } as const;
+      roles: governanceRoles, registration: signupRoles } as const;
     if (!roles.length || (permission !== 'read' && !needed[permission].some(role => roles.includes(role)))) {
       return fail(403, 'operator_access_denied');
     }
@@ -120,7 +123,7 @@ export class OperatorStore {
         activateApplications: roles.includes('application_operator'),
         manageRoles: roles.some(role => governanceRoles.includes(role)),
         manageGovernanceRoles: roles.includes('platform_owner'),
-        manageRegistration: roles.some(role => governanceRoles.includes(role)) } };
+        manageRegistration: roles.some(role => signupRoles.includes(role)) } };
     }, auth);
   }
 

@@ -42,6 +42,7 @@ import { OwnedApplicationPageStore } from './owned-application-page.js';
 import { OwnerApplicationProgressStore } from './owner-application-progress.js';
 import { PlatformRoleStore } from './platform-roles.js';
 import { PlatformRegistrationStore } from './platform-registration.js';
+import { ApplicationSignupStore, validSignupClientId } from './application-signup.js';
 import { LegalLinksStore } from './legal-links.js';
 
 const settings = config();
@@ -88,6 +89,7 @@ const ownedApplicationPage = new OwnedApplicationPageStore(pool);
 const ownerApplicationProgress = new OwnerApplicationProgressStore(pool);
 const platformRoles = new PlatformRoleStore(pool);
 const platformRegistration = new PlatformRegistrationStore(pool, operators);
+const applicationSignup = new ApplicationSignupStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
 
 @Controller()
@@ -114,11 +116,17 @@ class ApiController {
   /** The sign-in gateway asks this before any request that creates an account,
    * and the web app before offering one. Only success admits; a refusal, an
    * error or an unreachable API does not. Cached, so it cannot load the database. */
+  // ADR 033: with client_id (the app that started sign-in), that app's own
+  // sign-up must be open too. Any other client_id value is ignored, so the
+  // AccessLobby switch alone decides; app entry still enforces membership.
   @Get('v1/public/registration')
-  async publicRegistration(@Res() res: any) {
+  async publicRegistration(@Req() req: any, @Res() res: any) {
     res.setHeader('cache-control', 'no-store');
-    try { return res.status(await platformRegistration.admits() ? 204 : 403).end(); }
-    catch { return res.status(503).end(); }
+    const client = req.query?.client_id;
+    try {
+      const open = await platformRegistration.admits() && (!validSignupClientId(client) || await applicationSignup.admitsClient(client));
+      return res.status(open ? 204 : 403).end();
+    } catch { return res.status(503).end(); }
   }
 
   // Public, unauthenticated: where the privacy notice and terms are hosted.
@@ -350,6 +358,23 @@ class ApiController {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformRegistration.change(id, body, actor));
   }
 
+  // ADR 033: app sign-up, for platform owners, admins and application operators. Changes need step-up.
+  @Get('v1/admin/application-signups')
+  operatorApplicationSignups(@Req() req: any, @Res() res: any, @Query('after') after?: string) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationSignup.operatorList(id, after, actor));
+  }
+
+  @Get('v1/admin/applications/:applicationId/signup')
+  operatorApplicationSignup(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationSignup.operatorDetail(id, appId, actor));
+  }
+
+  @Post('v1/admin/applications/:applicationId/signup')
+  @HttpCode(200)
+  operatorApplicationSignupChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationSignup.operatorChange(id, appId, body, actor));
+  }
+
   @Get('v1/admin/people/:personId/sessions')
   operatorPersonSessions(@Req() req: any, @Res() res: any, @Param('personId') personId: string, @Query('after') after?: string) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => sessionInspection.list(id, personId, after, actor));
@@ -573,6 +598,18 @@ class ApiController {
     return this.withPerson(req, res, async (id, requestId, actor) => ({
       contract: 'accesslobby.app-entry.v0.1', ...await applications.entry(id, actor.client, actor), requestId,
     }));
+  }
+
+  // ADR 033: the app owner opens and closes sign-up for their own app.
+  @Get('v1/applications/:applicationId/signup')
+  ownerApplicationSignup(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationSignup.ownerDetail(id, appId, actor), true);
+  }
+
+  @Post('v1/applications/:applicationId/signup')
+  @HttpCode(200)
+  ownerApplicationSignupChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationSignup.ownerChange(id, appId, body, actor), true);
   }
 
   @Get('v1/applications/:applicationId')
