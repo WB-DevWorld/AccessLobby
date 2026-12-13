@@ -6,6 +6,8 @@ export interface Config {
   port: number;
   version: string;
   operatorMfaRequired: boolean;
+  /** How long startup keeps waiting for the sign-in service, in seconds. */
+  discoveryWaitSeconds?: number;
 }
 
 export function config(env: NodeJS.ProcessEnv = process.env): Config {
@@ -24,9 +26,12 @@ export function config(env: NodeJS.ProcessEnv = process.env): Config {
   if (allowedClients.length === 0) throw new Error('No allowed clients');
   const mfa = env.OPERATOR_MFA_REQUIRED;
   if (mfa !== undefined && mfa !== 'true' && mfa !== 'false') throw new Error('OPERATOR_MFA_REQUIRED must be true or false');
+  const wait = env.OIDC_DISCOVERY_WAIT_SECONDS ?? '180';
+  if (!/^\d{1,4}$/.test(wait) || Number(wait) > 900) throw new Error('OIDC_DISCOVERY_WAIT_SECONDS must be 0 to 900');
   return {
     databaseUrl: required('DATABASE_URL'), issuer,
     audience: required('OIDC_API_AUDIENCE'), allowedClients,
-    port: Number(env.PORT ?? 3001), version: env.GIT_SHA ?? 'local', operatorMfaRequired: mfa === 'true'
+    port: Number(env.PORT ?? 3001), version: env.GIT_SHA ?? 'local', operatorMfaRequired: mfa === 'true',
+    discoveryWaitSeconds: Number(wait)
   };
 }
