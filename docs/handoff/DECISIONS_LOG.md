@@ -379,6 +379,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Risks and reversal.** Up to five minutes of mismatch after a release and a few more revalidations. Existing edge copies need one purge. To reverse, remove the nested location.
 - **Addition, same day (coordinator review).** Five minutes does not help browsers that already hold the old file for 30 days. The stylesheet link in `login/theme.properties` now carries `?v=` plus the first 12 hex of its SHA-256, so every changed stylesheet gets a new address at Cloudflare and in browsers at once. `test_keycloak_theme.py` fails if the hash is stale, and the theme workflow checks that Keycloak renders the versioned link and serves the same bytes. Keycloak 26.8.2 passes the `styles` path through unchanged (`ThemeResourcesParser`, `theme-resources.ftl`). Images and other theme files stay on the five-minute rule.
 
+## SEO-001
+
+**13 December 2026 · Owner's launch brief ("SEO and discoverability") · Search indexing is opt-in per deployment**
+
+- **Problem.** The web app had no `robots.txt` or sitemap. Private pages already set `noindex`, but the public pages (`/`, `/help`, `/privacy`) were indexable on every deployment, including staging, which would put staging addresses in search results.
+- **Decision.** One image serves staging and production, so the rule is read at request time from `WEB_SEARCH_INDEXING`. Only the exact value `allow` makes the public pages indexable and lists them in the sitemap; anything else answers `Disallow: /`, an empty sitemap and `noindex` on every page. Compose passes it through with an empty default.
+- **Alternatives.** Guessing from the host name (brittle across hosts); always indexable (staging leaks into search); never indexable (the owner may want the public pages found).
+- **Risks and reversal.** Production stays out of search until an operator sets `allow`. To reverse, remove the variable and the two metadata routes.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

@@ -12,6 +12,9 @@ const config: NextConfig = {
       // Later rules override the same key for these paths.
       { source: '/auth/:path*', headers: [authReferrerPolicy] },
       { source: '/offline.html', headers: [{ key: 'Content-Security-Policy', value: offlinePageContentSecurityPolicy }] },
+      // Icons are public and change only with a release; a day of browser caching saves a
+      // round trip on every page. offline.html keeps the default so the worker always refreshes it.
+      { source: '/icons/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] },
       ...['/auth/:path*', '/account', '/identity', '/contexts/:path*', '/organizations/:path*',
         '/apps/:path*', '/admin/:path*', '/security/:path*', '/invitations/:path*', '/recovery', '/verify-email', '/sign-out'].map(source => ({ source, headers: [noStore] })),
     ];

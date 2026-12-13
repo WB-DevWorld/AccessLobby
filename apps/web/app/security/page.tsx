@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LocalTime } from '@/components/local-time';
 import { AppShell } from '@/components/app-shell';
 import { ActionForm } from '@/components/action-form';
 import { AccountAccessState, AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
@@ -11,7 +12,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Recorded app sessions', robots: { index: false, follow: false } };
 
 function SessionDate({ value }: { value: string }) {
-  return <time dateTime={value}>{new Date(value).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC</time>;
+  return <LocalTime value={value} />;
 }
 
 export default async function Security({ searchParams }: { searchParams: Promise<{ after?: string; notice?: string; q?: string; browser?: string }> }) {

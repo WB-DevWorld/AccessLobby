@@ -198,6 +198,14 @@ async function main() {
           body.includes('This sign-in request is not valid. Return to the app and try again.'),
         'error: no user-facing message');
         requireTrue(!body.includes('Invalid parameter:'), 'error: raw parameter name shown');
+        // Every error page ends with one next step: back to the app, or the AccessLobby home page.
+        const nextStep = page.locator('#backToApplication, #al-error-home');
+        requireTrue(await nextStep.count() === 1, 'error: no next-step link');
+        const nextBox = await nextStep.boundingBox();
+        requireTrue(nextBox !== null && nextBox.height >= 24 && nextBox.width >= 24, 'error: next-step link under 24 px');
+        const nextHref = await nextStep.getAttribute('href');
+        requireTrue(typeof nextHref === 'string' && /^https?:\/\//.test(nextHref), 'error: next-step link is not an absolute web address');
+        entry.nextStep = await nextStep.getAttribute('id');
         await page.screenshot({ path: join(output, 'invalid-redirect-390x844-light.png'), fullPage: true });
         entry.passed = true;
       } catch (error) {
