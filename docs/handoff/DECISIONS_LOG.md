@@ -339,7 +339,7 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 
 - **Owner's words.** "the user is connected to other apps." "Deleting their data from MAtlao does not return Matlao from their accesslobby. it just mean that they start all over again on Matlao." "yes pass it to matlao".
 - **Model.** The AccessLobby identity, each person-app connection and each app's own data are separate. Deleting in an app removes only that app's data; the same `person.id` signing in later gets a fresh app account. Disconnecting in AccessLobby ends that app's recorded sessions and removes it from connected apps, keeps the app's data, and is undone by signing in to the app again.
-- **Proposal.** A `person_application_connections` table, a connected-apps list on `/apps`, a disconnect endpoint reusing the ADR 018 receipt ending, and peer guide rules. **13 December 2026, owner chose option A** for refresh tokens: disconnect ends recorded sessions and every app must check them; no Keycloak admin credential in the API. Open: a disconnect event to apps, step-up.
+- **Proposal.** A `person_application_connections` table, a connected-apps list on `/apps`, a disconnect endpoint reusing the ADR 018 receipt ending, and peer guide rules. **13 December 2026, owner chose option A** for refresh tokens: disconnect ends recorded sessions and every app must check them; no Keycloak admin credential in the API. 13 December 2026: the owner said "yes" to building it, with the recommended defaults (no disconnect event, no step-up).
 - **Also found.** Name, email, password, MFA and devices are only in the stock Keycloak account console; do not enable Keycloak `delete_account`, which would delete the Keycloak user without the person and app records.
 
 ## UIQ-001
