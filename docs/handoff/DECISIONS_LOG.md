@@ -415,6 +415,18 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Keys-only SSH (owner declined); applying Cloudflare-only rules anyway (would take those sites offline); MFA before launch (delays launch).
 - **Risks and reversal.** The origin can still be reached around Cloudflare, so rate limits keyed on `CF-Connecting-IP` can be spoofed by direct requests until the remaining hostnames are proxied or retired; then apply the rules. Swap and the port block can be undone with the private before-copies on each host.
 
+## HOST-001
+
+**13 December 2026 · Owner (decision card, 16:20 UTC) · Production pilot moves to its own OVH d2-8 server · Amends [GO-001](#go-001)**
+
+- **Problem.** GO-001 put production on the shared business host with POII, Nextcloud, ERPNext and other apps. The owner asked whether one OVHcloud Public Cloud d2-8 instance (4 shared vCPU, 8 GB, 50 GB local disk, about €20.60 a month) running everything through Dokploy should host production instead.
+- **Assessment (read-only, [report](https://claude.ai/artifact/Y3JV4YWGCRGG71Tvhi5Fei)).** The worst case fits: the 4480 MiB of caps, 512 MiB for `iam-config` during deploys and about 1 GiB for the OS and Dokploy leave roughly 1.7 GiB of about 7.6 GiB. Against that, OVH markets the d2 range for test and development. Its cores are shared 2 GHz Haswell, its SLA is 99.95% (99.99% for other ranges), it can only be resized up and d2-8 is already the largest d2, and the 50 GB disk is tight.
+- **Decision.** The closed pilot runs on its own d2-8 with Dokploy installed on that server. The deploy prepared on the shared host is paused and not run. A move to a stronger tier (for example OVH b3-8, VPS-3 or Hetzner CPX32/CCX13) is planned before public sign-up opens.
+- **Alternatives.** Staying on the shared host (no extra cost, but identity shares a host and blast radius with other apps). Using b3-8 (recommended in the report, about €45 a month, dedicated cores). Using VPS-3 (cheaper, but shared CPU and a 99.9% SLA).
+- **Unchanged.** `compose.dokploy.yaml`, its caps and health checks, the production names, environment values, realm render and runbook steps. The production Dokploy service already created on the shared host stays undeployed until the owner retires it.
+- **Conditions from the assessment.** Put the server in a region other than the backup bucket's (GRA). Run Dokploy on the server itself, not as a remote server of the shared host's Dokploy. Back up the IAM and identity databases at least every 6 hours. Add log rotation and an image prune, because disk is limited to 50 GB. Watch CPU steal and Keycloak startup time.
+- **Risks and reversal.** It is a single server on shared older cores, so sign-in bursts and Keycloak restarts are slower. Before public sign-up, or sooner if steal or startup time degrade, move by snapshot rebuild or dump-and-restore plus a DNS change.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
