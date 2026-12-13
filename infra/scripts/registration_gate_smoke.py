@@ -95,6 +95,11 @@ def main():
                     if method == "POST" and "openid-connect" in base:
                         continue
                     expect(f"app sign-up {query} {method}", base + query, status, method)
+        # The sign-in page's status check answers the same, and only for GET.
+        for query, status in (("client_id=closed-app", "403"), ("client_id=open-app", "204"), ("client_id=Closed%2Dapp", "204"),
+                              ("", "204"), ("client_id=closed-app&x=1", "403")):
+            expect(f"sign-up status {query}", "/accesslobby/sign-up?" + query, status)
+        expect("sign-up status POST", "/accesslobby/sign-up?client_id=open-app", "403", "POST")
         # Abuse limits: one visitor's form posts are refused with 429 past the
         # burst, another visitor and ordinary pages are unaffected.
         server("api", "accesslobby-registration", API % "204")

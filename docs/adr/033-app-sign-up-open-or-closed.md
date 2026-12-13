@@ -38,6 +38,8 @@ They combine. A `grant_required` app with closed sign-up still admits a person w
 6. **Audit.** Every change writes `application.signup_opened` or `application.signup_closed` to `application_events` (the app's own history, which the owner sees). Operator changes also write `operator_audit_events` with the reference, target type `application`.
 7. **AccessLobby itself.** `accesslobby-web` and `accesslobby-api` refuse the per-app switch (`protected_application`); their sign-up is the platform switch.
 
+8. **Register link.** The login page loads `js/accesslobby-signup.js` (content-hashed address) only when the realm allows registration, with the validated Keycloak `client.clientId` in a data attribute, never the URL. The script asks the gateway's public, same-origin `GET /accesslobby/sign-up?client_id=` (the same API answer, client ID alphabet only, GET only, 60 a minute per visitor). On an explicit 403 it replaces the link with "New accounts are not open here right now". Any other answer or a failure keeps the link.
+
 ## API
 
 | Route | Who | Notes |
@@ -48,6 +50,7 @@ They combine. A `grant_required` app with closed sign-up still admits a person w
 | `GET /v1/admin/applications/:id/signup` | Any operator role | `canChange` for the three sign-up roles |
 | `POST /v1/admin/applications/:id/signup` | Owner, admin, application operator | `{ open, expectedVersion, reference }`, step-up always |
 | `GET /v1/public/registration?client_id=` | Sign-in gateway | 204 open, 403 closed, 503 unknown |
+| `GET /accesslobby/sign-up?client_id=` (IAM host) | Sign-in page script | Same answer through the gateway |
 
 Errors: `invalid_signup_change` (400), `stale_signup_change` (409), `application_signup_unavailable` (409, cancelled request), `protected_application` (403), `operator_step_up_required` (403), `application_signup_closed` (403 at app entry).
 
@@ -61,7 +64,7 @@ So with AccessLobby sign-up closed (production until launch, 13 December 2026) a
 
 ## Known limits
 
-- Keycloak's sign-in page still shows its **Register** link for a closed app; following it leads to the closed page (same as ADR 031).
+- Keycloak's sign-in page hides its **Register** link when sign-up is closed for the app or for AccessLobby (section 8). Without JavaScript, or when the check cannot be answered, the link stays and leads to the closed page (as in ADR 031).
 - An app that never calls `/v1/application-entry` or the peer-session receipt is not stopped at entry; only new account creation through it is. Peers should check entry at sign-in (integration contract).
 - People who used an app before this change without a recorded session or grant are not backfilled as members. With sign-up open (the default) nothing changes for them; if an owner closes sign-up straight away, such a person would need a grant or a reopen.
 - Closing sign-up does not end anyone's sessions or remove members.

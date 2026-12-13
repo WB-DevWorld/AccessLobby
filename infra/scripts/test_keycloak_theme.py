@@ -151,6 +151,27 @@ class KeycloakThemeTests(unittest.TestCase):
             self.assertIn(key, messages)
         self.assertNotIn("ACCESSLOBBY-FIRST-PARTY", messages.upper())
 
+    def test_register_link_follows_the_sign_up_switch_with_validated_data_only(self) -> None:
+        # ADR 033: the script gets the validated Keycloak client ID, asks the gateway on the same origin,
+        # and only hides the link on an explicit 403. Its address carries its content hash.
+        script = (THEME / "resources/js/accesslobby-signup.js").read_bytes()
+        template = (THEME / "template.ftl").read_text()
+        version = hashlib.sha256(script).hexdigest()[:12]
+        self.assertIn(f'/js/accesslobby-signup.js?v={version}" defer data-client="${{client.clientId}}"', template,
+                      "update the ?v= hash in template.ftl")
+        self.assertIn('<#if pageId == "login" && realm.registrationAllowed && client?? && '
+                      'client.clientId?matches("[a-z0-9_-]{1,80}")>', template)
+        text = script.decode()
+        self.assertIn("fetch('/accesslobby/sign-up?client_id=' + encodeURIComponent(client)", text)
+        self.assertIn("response.status !== 403", text)
+        self.assertNotIn("location.search", text, "never read the client from the URL")
+        self.assertNotIn("innerHTML", text)
+        messages = (THEME / "messages/messages_en.properties").read_text()
+        self.assertIn("accesslobbySignupClosed=", messages)
+        gateway = (ROOT / "infra/iam-gateway/default.conf").read_text()
+        self.assertIn("location = /accesslobby/sign-up {", gateway)
+        self.assertIn('"~^[a-z0-9_-]{1,80}$" $arg_client_id;', gateway)
+
 
 if __name__ == "__main__":
     unittest.main()
