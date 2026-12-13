@@ -128,7 +128,10 @@ Older “current” entries in [CURRENT-WORK.md](../../CURRENT-WORK.md) span dif
 
 ## Session checkpoint
 
+**13 December 2026 · Shared design tokens · `claude/project-thread-ow1xe0`.** Based on main `38d0e35`. One role-semantic token source (`design/tokens.json`) now generates the web app, sign-in and email colours, with AA contrast checked in CI ([UI-TOK-001](DECISIONS_LOG.md#ui-tok-001)). Evidence in the [work record](../../CURRENT-WORK.md#shared-design-tokens-for-the-web-app-sign-in-pages-and-emails). Next: hosted CI, merge, then check sign-in and a verification email on new staging.
+
 **13 December 2026 · Activation runner provisioner pin · `claude/project-thread-4ln6pj`.** Based on main `6a7b837`. The runner refused the current `provision-app.js` (`2e9f5c5` tightened audience-mapper matching after the pin). Pin updated to the reproduced `1c45e80b…` and CI now checks both pins after every build. Evidence in the [work record](../../CURRENT-WORK.md#activation-runner-pin-follows-the-current-provisioner).
+
 
 **13 December 2026 · POII sign-in brief and registration runbook · `claude/project-thread-4ln6pj`.** Based on main `bf888d6`. Docs only. Read POII main `1e07a02` and Matlao (ContentDomains) main `b3d542c`: POII already has an AccessLobby adapter, tested only against a mock, and lacks receipts, the entry check, renewal and the verified-email rule. Added the [register POII runbook](../runbooks/register-poii.md); the POII-side brief is the owner's document. Nothing registered, no live change. Next: the owner answers the brief's open questions; POII builds and tests its changes; then step 1 of the runbook on new staging. Evidence in the [work record](../../CURRENT-WORK.md#poii-sign-in-brief-and-registration-runbook).
 

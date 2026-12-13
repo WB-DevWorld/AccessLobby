@@ -1,3 +1,15 @@
+# Shared design tokens for the web app, sign-in pages and emails
+
+**13 December 2026 UTC · No issue (Chameleon UI guide gap: one role-semantic token set, CT-01) · Branch `claude/project-thread-ow1xe0` from main `38d0e35` · Source only, not deployed**
+
+- **Why.** The web app (`style.css`, primary `#0d5ae5`) and the Keycloak theme (`accesslobby.css`, `#1558d6`) kept separate raw colour sets that drifted, and emails hard-coded a third copy. Input edges used decorative borders under 3:1 (WCAG 1.4.11), the web dark mode kept a light-mode red for errors, and `refinement.css` overrode three colours only for the manual dark switch, not for the system setting.
+- **Change.** One source, `design/tokens.json`: 24 role-named colours (light and dark), radii, touch target and font stacks, plus the contrast pairs that must pass AA. `infra/scripts/design_tokens.py` writes `apps/web/app/tokens.css`, `login/resources/css/tokens.css` and `email/html/accesslobby-tokens.ftl` (plain values for inline email styles); `--check` fails when stale or when a pair falls below AA. Existing short names (`--primary`, `--al-blue` and so on) stay as aliases of the tokens, so no component rule changed except form-control borders (now `--color-border-control`) and sign-in links (now the accent text token, so dark-mode links stay readable when buttons use the fill colour). The sign-in stylesheet list carries `tokens.css?v=<hash>` before `accesslobby.css?v=<hash>`.
+- **Visible differences.** The owner chose (13 December, 17:32 UTC) to keep both blues: the web app stays `#0d5ae5`, sign-in pages and emails stay `#1558d6` (dark `#6f9dff` with dark button text), through a `signin` value on the blue roles. Sign-in and emails take the shared neutrals (slightly different greys); input edges are darker in both apps; dark-mode error red in the web app is `#ff8a8a`.
+- **Local evidence.** `test_design_tokens.py` 7/7 and `test_keycloak_theme.py` 12/12; `design_tokens.py --check` exit 0; `pnpm --filter ./apps/web build` passed; computed styles on `/help` in Chromium resolve every alias in light and dark; all five HTML and the text email templates rendered with FreeMarker 2.3.33 and contain only token values; a static mock of the sign-in markup with both stylesheets shows the colours in both modes (PatternFly not loaded, so layout not judged).
+- **Not checked.** Real Keycloak pages and real mail clients; the native recovery smoke in CI renders both emails against a real engine.
+- **Next action.** Hosted CI, merge in the coordinator's slot, then check the sign-in page and a verification email in light and dark on new staging.
+
+
 # Activation runner pin follows the current provisioner
 
 **13 December 2026 UTC · Relates to [issue 8](https://github.com/WB-DevWorld/AccessLobby/issues/8) · Branch `claude/project-thread-4ln6pj` from main `6a7b837` · Source only**
@@ -18,6 +30,7 @@
 - **Owner decisions, 16:20 and 16:28 UTC.** Pilot only on its own d2-8, deployed from the existing Dokploy panel as a remote server (as with Nextcloud) ([HOST-001](docs/handoff/DECISIONS_LOG.md#host-001)). The deploy prepared on the shared host is paused.
 - **Not done.** No instance ordered, no remote server added, no DNS changed. The shared-host production Dokploy service still exists, undeployed.
 - **Next action.** The owner orders the d2-8 outside GRA and adds it as a Dokploy remote server, then follows go-live runbook section 6 (see its HOST-001 note) and section 9.
+
 # POII sign-in brief and registration runbook
 
 **13 December 2026 UTC · Relates to [issue 8](https://github.com/WB-DevWorld/AccessLobby/issues/8) · Branch `claude/project-thread-4ln6pj` from main `bf888d6` · Docs only**
