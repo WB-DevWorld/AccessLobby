@@ -9,7 +9,7 @@ export function invitationLoginReturn(value: unknown): string | null {
 const accountPages = new Map<string, string>([
   ['/account', 'your account'], ['/identity', 'your identity details'],
   ['/contexts', 'your personal and organization choices'], ['/apps', 'your apps'],
-  ['/apps/access', 'your app access'], ['/apps/manage', 'developer tools'],
+  ['/apps/access', 'your app access'], ['/apps/connected', 'your connected apps'], ['/apps/manage', 'developer tools'],
   ['/verify-email', 'email verification'],
   ['/security', 'your app sessions'], ['/security/history', 'your session history'],
 ]);
