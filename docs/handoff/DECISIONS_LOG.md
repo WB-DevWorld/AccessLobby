@@ -351,6 +351,17 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Lighthouse in CI (heavier, needs a separate browser launch, overlaps axe); visual snapshot diffs (brittle across font rendering).
 - **Risks and reversal.** About 30 extra seconds of CI. A future design that needs a smaller target must use spacing that meets 2.5.8 or change the check with a reason. To reverse, remove the CI install step and the `CI` guard in the smoke script.
 
+## SEC-002
+
+**13 December 2026 · Owner instruction for a full production-readiness push · Launch review A18 · The API can run as a least-privilege database role**
+
+- **Problem.** The API and the migration job connect as the same owner role (a superuser in the PostgreSQL image). A flaw in the API could alter or drop the schema, empty tables or rewrite history.
+- **Decision.** When `IDENTITY_DB_RUNTIME_USER` and `IDENTITY_DB_RUNTIME_PASSWORD` are set, the migration job (still the owner) creates or updates that login role after the migrations and, on every deploy, grants it `SELECT, INSERT, UPDATE, DELETE` on every table, sequence use, and nothing else: no `CREATE` on the schema, no `TRUNCATE`, no `DELETE` on the three history tables (their triggers still refuse every change), and no access to `schema_migrations`. The role has no superuser, create-database, create-role, replication or row-security bypass. The API uses it once `API_DATABASE_URL` names it. Unset keeps today's behaviour.
+- **Evidence.** The whole API suite (329 tests) passes with `TEST_RUNTIME_ROLE=1`, where every store query runs as such a role and only test fixtures (DDL, lock-wait views) run as the owner. CI runs the repeat API suite that way and creates the role twice against its PostgreSQL service.
+- **Why UPDATE stays on history tables.** Locking reads (`FOR SHARE`) need it; the append-only triggers are the guard.
+- **Alternatives.** A role created by hand on each server (drifts, forgotten on restore); a separate `GRANT` migration (migrations must stay byte-identical and cannot hold a password).
+- **Reversal.** Unset `API_DATABASE_URL`; the role can stay or be dropped with `DROP OWNED BY accesslobby_api; DROP ROLE accesslobby_api;` as the owner.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
