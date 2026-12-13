@@ -176,6 +176,12 @@ export async function pageLocationEvidence(page, timeout = 3000) {
 
 // One log line for a failed run, built only from fields the report already holds in
 // sanitized form (counters, booleans and fixed categories).
+export function hostNetworkSettleEvidence(value) {
+  if (!value) return null;
+  return { stable: value.stable === true, waitedMs: Number.isFinite(value.waitedMs) ? value.waitedMs : null,
+    samples: Number.isFinite(value.samples) ? value.samples : null, changes: Number.isFinite(value.changes) ? value.changes : null };
+}
+
 export function failureSummary(report) {
   const browser = report.browserObservations || null;
   const proxy = report.connectProxyAtOutcome || null;
@@ -189,7 +195,9 @@ export function failureSummary(report) {
       sameOriginRequests: browser.sameOriginRequests, sameOriginInFlight: browser.sameOriginInFlight,
       failedRequests: browser.failedRequests, firstRequestFailure: browser.firstRequestFailure,
       sameOriginHttpErrors: browser.sameOriginHttpErrors, consoleAssetFailures: browser.consoleAssetFailures,
-      runtimeErrors: browser.runtimeErrors, pageCrashed: browser.pageCrashed, masterAuthentication: browser.masterAuthentication },
+      runtimeErrors: browser.runtimeErrors, pageCrashed: browser.pageCrashed, masterAuthentication: browser.masterAuthentication,
+      networkChangeFailures: browser.networkChangeFailures ?? null, networkChangeRetries: browser.networkChangeRetries ?? null },
+    hostNetworkSettle: hostNetworkSettleEvidence(report.hostNetworkSettle),
     proxy: proxy && { acceptedTunnels: proxy.acceptedTunnels, upstreamConnected: proxy.upstreamConnected,
       clientTimeouts: proxy.clientTimeouts, upstreamTimeouts: proxy.upstreamTimeouts,
       upstreamErrors: proxy.upstreamErrors, clientErrors: proxy.clientErrors },

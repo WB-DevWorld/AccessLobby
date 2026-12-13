@@ -1,3 +1,21 @@
+# Real cause of the private IAM console CI failures: host network churn
+
+**13 December 2026 UTC · No issue (CI reliability of the `private-iam-console` release gate) · Branch `claude/project-thread-2t4mnt` · Source only, not deployed**
+
+- **Evidence.** Main `891da5a`, run 49071613594, failed at `trusted_browser_login_redirect` after PR 188. Its `failureEvidence` line: page still on the master console with `readyState` complete, one main-frame navigation, 7 same-origin requests, none in flight, no runtime error, no HTTP error, proxy and services healthy, and exactly one failed request with `net::ERR_NETWORK_CHANGED`.
+- **Cause.** The two private proxies are started with Docker Compose just before Chromium launches. Their new bridges and veth pairs finish IPv6 address setup a moment later; Chromium on Linux sees the address change and aborts requests in flight with `ERR_NETWORK_CHANGED`. The Keycloak console does not retry that request, so it never sends itself to the sign-in page. PR 188's earlier theory (a script redirect interrupting the load wait) was wrong for this failure. The two earlier failures (navigation and login-form phases) had no evidence line, so they are likely but not proven to be the same cause.
+- **Change.** New `infra/private-iam/host-network.mjs`: before the browser starts, the smoke waits (up to 30 s, never failing) for 4 reads in a row with the same address set and no tentative IPv6 address (`/proc/net/if_inet6` flag 0x40). If the console still stalls and the browser reported `ERR_NETWORK_CHANGED` during that load, the console gets one fresh load; any other stall still fails. The log line and the result line now carry `hostNetworkSettle` and `networkChangeRetries`.
+- **Checks.** `node --test` for connect proxy, diagnostics and host network: 22 of 22 pass. Local real smoke (Docker, Keycloak 26.8.2): passed, settle 1.5 s, 0 retries. This container has no `/proc/net/if_inet6` and the retry path could not be triggered locally; hosted CI is the proof.
+- **Next action.** Hosted CI on this PR, then merge in the coordinator's slot and watch the main run's `hostNetworkSettle` and `networkChangeRetries` fields.
+
+# Versioned sign-in tab icons; PR 186 verified on new staging
+
+**13 December 2026 UTC · Relates to [issue 27](https://github.com/WB-DevWorld/AccessLobby/issues/27) · Branch `claude/project-thread-2t4mnt` from main `891da5a` · Source only, not deployed**
+
+- **New staging at `9a81c4b` (PRs 185 and 186), built-in browser, 05:35 UTC.** At 360 px and 1280 px: no sideways scrolling and one `h1` on `/` and `/help`; no link or button under 24 px outside running text at 1280 px. `/`, `/help`, `/privacy` and `/recovery` carry `noindex, nofollow` (indexing is not opted in on staging). `/robots.txt` answers `Disallow: /`, `/sitemap.xml` is empty, and `/favicon.ico` is 200 (it was 404). The manifest has 2 shortcuts. `/icons/*` answers `public, max-age=86400, stale-while-revalidate=604800`. The sign-in page links `accesslobby.css?v=ba7204b45903`, `img/favicon.svg` and `img/favicon.ico`, has one field frame (wrapper 1 px, input 0 px) and underlined legal links. An invalid email-link token shows "Go to AccessLobby" (44 px) to `https://staging.accesslobby.com/`. The only console errors were the built-in browser's own service worker refusal, and CSP reports caused by the check's own `DOMParser` use (reproduced on demand). They were not page faults.
+- **Leftover (coordinator, 05:33 UTC).** Cloudflare still serves the old unversioned `favicon.ico` on the IAM host as a 30-day HIT.
+- **Change.** `login/theme.properties` now lists the icons as keyed entries, `favicons.svg` and `favicons.ico`, each with `?v=<SHA-256 prefix>`, an explicit `type` and `favicons.order=svg,ico`. The explicit type is needed because Keycloak infers it from the file extension, which a query string hides. `test_keycloak_theme.py` fails if either hash is stale. Checked in Keycloak 26.8.2: both links render with their types and serve the repository bytes.
+- **Next action.** Hosted CI, merge in the coordinator's slot after PR 187, then release.
 # API response headers, incident log line, CodeQL and migration counts
 
 **13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Source only, not deployed**

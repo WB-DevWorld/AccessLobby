@@ -22,8 +22,13 @@ class KeycloakThemeTests(unittest.TestCase):
         self.assertTrue((THEME / "resources/img/accesslobby-mark.svg").is_file())
         self.assertTrue((THEME / "resources/img/favicon.svg").is_file())
         self.assertTrue((THEME / "resources/img/favicon.ico").is_file(), "replaces Keycloak's favicon.ico")
-        favicons = [line for line in properties.splitlines() if line.startswith("favicons=")]
-        self.assertEqual(favicons, ["favicons=img/favicon.svg img/favicon.ico"])
+        favicons = sorted(line for line in properties.splitlines() if line.startswith("favicons"))
+        svg = hashlib.sha256((THEME / "resources/img/favicon.svg").read_bytes()).hexdigest()[:12]
+        ico = hashlib.sha256((THEME / "resources/img/favicon.ico").read_bytes()).hexdigest()[:12]
+        self.assertEqual(favicons, sorted([
+            f"favicons.svg=img/favicon.svg?v={svg}", "favicons.svg.type=image/svg+xml",
+            f"favicons.ico=img/favicon.ico?v={ico}", "favicons.ico.type=image/x-icon",
+            "favicons.order=svg,ico"]), "update the ?v= hashes in theme.properties")
 
     def test_stylesheet_url_carries_its_content_hash(self) -> None:
         # Keycloak's /resources/<tag>/ path stays the same between our releases and is cached for 30 days,

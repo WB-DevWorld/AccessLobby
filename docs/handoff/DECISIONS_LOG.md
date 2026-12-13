@@ -397,6 +397,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Guessing from the host name (brittle across hosts); always indexable (staging leaks into search); never indexable (the owner may want the public pages found).
 - **Risks and reversal.** Production stays out of search until an operator sets `allow`. To reverse, remove the variable and the two metadata routes.
 
+## CIR-001
+
+**13 December 2026 · Owner's launch brief ("Do not bypass required checks") · The private IAM console gate retries only a proven network-change abort**
+
+- **Problem.** The `private-iam-console` release gate failed at random on main. The evidence line from run 49071613594 showed Chromium aborting one console request with `net::ERR_NETWORK_CHANGED` while Docker's new bridges were settling, after which the console never redirected to sign-in.
+- **Decision.** The smoke waits for a stable host network (same addresses and no tentative IPv6 address for 4 reads, at most 30 s) before it starts Chromium. If the console still stalls, it gets exactly one fresh load, and only when the browser itself reported `ERR_NETWORK_CHANGED` during that load. Every other stall, error or second failure still fails the gate. Retries and settle time are printed in the job log.
+- **Alternatives.** Re-running failed jobs by hand (hides the cause and blocks publishing); a general retry of the whole smoke (could hide real regressions); a Chromium switch to ignore network changes (none is documented for Linux).
+- **Reversal.** Remove `infra/private-iam/host-network.mjs` and the retry loop in `infra/scripts/private-iam-console-live-smoke.mjs`.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
