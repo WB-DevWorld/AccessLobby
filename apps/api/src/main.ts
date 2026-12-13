@@ -8,7 +8,7 @@ import { RequestBudgets, loadRequestBudgetConfig, type PrivateBudgetClass, type 
 import { attemptCapability, authenticateBearer, sendRejection } from './request-budget-gate.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { config } from './config.js';
-import { discovery, tokenVerifier, type AuthenticatedSubject, type VerifyToken } from './auth.js';
+import { awaitDiscovery, tokenVerifier, type AuthenticatedSubject, type VerifyToken } from './auth.js';
 import { PostgresIdentityStore, type IdentityStore } from './identity.js';
 import { logoutVerifier, SessionRevocations } from './logout.js';
 import { OrganizationError, OrganizationStore, validId } from './organizations.js';
@@ -47,7 +47,9 @@ import { LegalLinksStore } from './legal-links.js';
 const settings = config();
 const requestBudgets = new RequestBudgets(loadRequestBudgetConfig());
 const pool = createDatabasePool(settings.databaseUrl, event => console.error(JSON.stringify(event)));
-const jwksUri = await discovery(settings.issuer);
+const jwksUri = await awaitDiscovery(settings.issuer, {
+  waitMs: (settings.discoveryWaitSeconds ?? 180) * 1000, log: event => console.error(JSON.stringify(event))
+});
 const applications = new ApplicationStore(pool, settings.allowedClients);
 const verify = tokenVerifier(settings, jwksUri, clientId => applications.allowedClient(clientId));
 const verifyLogout = logoutVerifier(settings.issuer, jwksUri, 'accesslobby-web');
