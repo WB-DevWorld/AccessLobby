@@ -406,6 +406,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Re-running failed jobs by hand (hides the cause and blocks publishing); a general retry of the whole smoke (could hide real regressions); a Chromium switch to ignore network changes (none is documented for Linux).
 - **Reversal.** Remove `infra/private-iam/host-network.mjs` and the retry loop in `infra/scripts/private-iam-console-live-smoke.mjs`.
 
+## HRD-001
+
+**13 December 2026 · Owner (decision cards and written yes, 15:24–15:32 UTC) · Host hardening scope and production admin MFA timing**
+
+- **Problem.** Before the first production deploy, the owner was asked to approve host hardening on both hosts (SSH keys only, closing port 11000, origin web traffic only from Cloudflare, swap) and when to require authenticator codes for AccessLobby admins.
+- **Decision.** SSH password logins stay. Swap and the port 11000 block are applied. Cloudflare-only origin rules were approved but skipped by their safety check, because 13 hostnames served from the two hosts are not proxied by Cloudflare. Admin authenticator codes on production are set up right after launch; `OPERATOR_MFA_REQUIRED=false` until then, so role grants and the sign-up switch stay unavailable in the console.
+- **Alternatives.** Keys-only SSH (owner declined); applying Cloudflare-only rules anyway (would take those sites offline); MFA before launch (delays launch).
+- **Risks and reversal.** The origin can still be reached around Cloudflare, so rate limits keyed on `CF-Connecting-IP` can be spoofed by direct requests until the remaining hostnames are proxied or retired; then apply the rules. Swap and the port block can be undone with the private before-copies on each host.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
