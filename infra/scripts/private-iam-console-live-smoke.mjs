@@ -12,7 +12,8 @@ import { chromium } from 'playwright';
 import { createConnectProxy } from '../private-iam/connect-proxy.mjs';
 import { loopbackHttpsGet } from '../private-iam/loopback-https.mjs';
 import { canonicalCapabilities, nginxProcessIdentity, nginxProcStatusCommand } from '../private-iam/runtime-assertions.mjs';
-import { errorCategory, browserFailureEvidence, browserOperationFailureEvidence, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic, failureSummary, pageLocationEvidence } from '../private-iam/diagnostics.mjs';
+import { isNetworkChangeFailure, waitForStableHostNetwork } from '../private-iam/host-network.mjs';
+import { errorCategory, browserFailureEvidence, browserOperationFailureEvidence, logCategories, startupFailureEvidence, commandFailureEvidence, disposableConfigDiagnostic, failureSummary, hostNetworkSettleEvidence, pageLocationEvidence } from '../private-iam/diagnostics.mjs';
 
 const execute = promisify(execFile);
 const repository = resolve(new URL('../..', import.meta.url).pathname);
@@ -353,6 +354,11 @@ try {
   await command('certutil', ['-A', '-d', `sql:${nss}`, '-t', 'C,,', '-n', 'accesslobby-private-fixture', '-i', join(work, 'ca.crt')]);
   phase = 'trusted_browser_proxy';
   helper = await createConnectProxy({ canonicalOrigin, tunnelPort: rootPort });
+  phase = 'trusted_browser_network_settle';
+  // Docker has just created the proxies' bridges. Starting Chromium while the
+  // kernel is still settling their addresses made it abort the console's own
+  // requests with ERR_NETWORK_CHANGED (main 891da5a, run 49071613594).
+  report.hostNetworkSettle = await waitForStableHostNetwork();
   phase = 'trusted_browser_launch';
   browser = await chromium.launch({ headless: true, env: { ...process.env, HOME: browserHome },
     proxy: { server: `http://127.0.0.1:${helper.port}` } });
@@ -365,7 +371,7 @@ try {
     failedRequests: 0, runtimeErrors: 0, pageCrashed: false, firstRequestFailure: null,
     firstRuntimeFailure: null, consoleAssetFailures: 0, sameOriginHttpErrors: 0,
     navigationReturned: false, navigationStatus: null, usernameVisible: false, credentialsFilled: false,
-    sameOriginInFlight: 0, mainFrameNavigations: 0 };
+    sameOriginInFlight: 0, mainFrameNavigations: 0, networkChangeFailures: 0, networkChangeRetries: 0 };
   page.on('framenavigated', frame => { if (frame === page.mainFrame()) observations.mainFrameNavigations++; });
   page.on('requestfinished', req => { if (new URL(req.url()).origin === canonicalOrigin) observations.sameOriginInFlight--; });
   page.on('request', req => {
@@ -380,7 +386,9 @@ try {
     const message = req.failure()?.errorText || '';
     observations.failedRequests++;
     if (new URL(req.url()).origin === canonicalOrigin) observations.sameOriginInFlight--;
-    observations.firstRequestFailure ??= browserFailureEvidence({ message });
+    const evidence = browserFailureEvidence({ message });
+    if (isNetworkChangeFailure(evidence)) observations.networkChangeFailures++;
+    observations.firstRequestFailure ??= evidence;
     if (/CERT|SSL|TLS/.test(message)) observations.tlsFailure = true;
   });
   page.on('pageerror', error => { observations.runtimeErrors++; observations.firstRuntimeFailure ??= browserFailureEvidence(error); });
@@ -394,16 +402,30 @@ try {
       else if (res.status() >= 400) observations.consoleAssetFailures++;
     }
   });
-  phase = 'trusted_browser_console_navigation';
   // The console sends itself to the master sign-in with script. That redirect can start
   // before DOMContentLoaded, which made a load-state wait fail with an interrupted
   // navigation. Wait for the first response only, then for the sign-in page itself.
-  const navigation = await page.goto(`${canonicalOrigin}/admin/master/console/`, { waitUntil: 'commit', timeout: 60000 });
-  observations.navigationReturned = true;
-  observations.navigationStatus = navigation?.status() ?? null;
-  phase = 'trusted_browser_login_redirect';
-  await page.waitForURL(url => url.pathname === '/realms/master/protocol/openid-connect/auth' ||
-    url.pathname.startsWith('/realms/master/login-actions/'), { waitUntil: 'commit', timeout: 90000 });
+  // The console does not retry a request that Chromium aborted with ERR_NETWORK_CHANGED,
+  // so it then stays on its loading screen. Only that browser-reported cause earns one
+  // fresh load; any other stall still fails the smoke.
+  const atMasterSignIn = url => url.pathname === '/realms/master/protocol/openid-connect/auth' ||
+    url.pathname.startsWith('/realms/master/login-actions/');
+  for (let attempt = 1; ; attempt++) {
+    phase = 'trusted_browser_console_navigation';
+    const failuresBefore = observations.networkChangeFailures;
+    const navigation = await page.goto(`${canonicalOrigin}/admin/master/console/`, { waitUntil: 'commit', timeout: 60000 });
+    observations.navigationReturned = true;
+    observations.navigationStatus = navigation?.status() ?? null;
+    phase = 'trusted_browser_login_redirect';
+    try {
+      await page.waitForURL(atMasterSignIn, { waitUntil: 'commit', timeout: attempt === 1 ? 45000 : 90000 });
+      break;
+    } catch (error) {
+      const networkChanged = observations.networkChangeFailures > failuresBefore;
+      if (attempt > 1 || !networkChanged || error?.name !== 'TimeoutError') throw error;
+      observations.networkChangeRetries++;
+    }
+  }
   phase = 'trusted_browser_login_form';
   await page.locator('#username').waitFor({ state: 'visible', timeout: 60000 });
   observations.usernameVisible = true;
@@ -493,7 +515,9 @@ try {
   await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n', { mode: 0o600 });
   await chmod(reportPath, 0o600);
   process.stdout.write(JSON.stringify({ contract: report.contract, passed: report.passed,
-    ...(report.failure ? { failurePhase: report.failure.phase } : {}), ownedResourcesCleaned: cleaned }) + '\n');
+    ...(report.failure ? { failurePhase: report.failure.phase } : {}), ownedResourcesCleaned: cleaned,
+    hostNetworkSettle: hostNetworkSettleEvidence(report.hostNetworkSettle),
+    networkChangeRetries: report.browserObservations?.networkChangeRetries ?? null }) + '\n');
   // The report artifact holds the full evidence; the job log gets the same fixed,
   // already-sanitized fields so a failure can be read without downloading it.
   if (report.failure) process.stdout.write(JSON.stringify({ failureEvidence: failureSummary(report) }) + '\n');

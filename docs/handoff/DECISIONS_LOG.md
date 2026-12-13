@@ -379,6 +379,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Risks and reversal.** Up to five minutes of mismatch after a release and a few more revalidations. Existing edge copies need one purge. To reverse, remove the nested location.
 - **Addition, same day (coordinator review).** Five minutes does not help browsers that already hold the old file for 30 days. The stylesheet link in `login/theme.properties` now carries `?v=` plus the first 12 hex of its SHA-256, so every changed stylesheet gets a new address at Cloudflare and in browsers at once. `test_keycloak_theme.py` fails if the hash is stale, and the theme workflow checks that Keycloak renders the versioned link and serves the same bytes. Keycloak 26.8.2 passes the `styles` path through unchanged (`ThemeResourcesParser`, `theme-resources.ftl`). Images and other theme files stay on the five-minute rule.
 
+## SEC-003
+
+**13 December 2026 · Owner instruction for a full production-readiness push · API response hardening, incident log line, CodeQL**
+
+- **Problem.** The API answered every request with `X-Powered-By: Express`, and refusals, errors and unknown routes carried no anti-sniffing or anti-framing headers. A server failure or a slow request left no line in the logs unless its handler wrote one. The repository had no static security analysis.
+- **Decision.** The API turns off `X-Powered-By` and sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` on every response. Each 5xx response and each request over one second writes one JSON line with method, route template, status and milliseconds, never the raw path, query, headers or body. A CodeQL workflow (security-extended; JavaScript/TypeScript, Python and Actions) runs on pull requests, main and weekly; it is not in the merge gate until its first results are reviewed.
+- **Reviewed, no change.** Request handling already fails closed with bounded pool, statement, lock and query timeouts, never retries an uncertain write, retires broken connections and answers 503 when the database is unavailable. 22 foreign keys have no leading index; all point to `persons` or other parent rows that are never deleted, and every query using those columns also filters by an indexed application or organisation id, so no index is added now.
+- **Reversal.** Remove the middleware in `apps/api/src/main.ts` or the workflow file.
+
 ## SEO-001
 
 **13 December 2026 · Owner's launch brief ("SEO and discoverability") · Search indexing is opt-in per deployment**
@@ -387,6 +396,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Decision.** One image serves staging and production, so the rule is read at request time from `WEB_SEARCH_INDEXING`. Only the exact value `allow` makes the public pages indexable and lists them in the sitemap; anything else answers `Disallow: /`, an empty sitemap and `noindex` on every page. Compose passes it through with an empty default.
 - **Alternatives.** Guessing from the host name (brittle across hosts); always indexable (staging leaks into search); never indexable (the owner may want the public pages found).
 - **Risks and reversal.** Production stays out of search until an operator sets `allow`. To reverse, remove the variable and the two metadata routes.
+
+## CIR-001
+
+**13 December 2026 · Owner's launch brief ("Do not bypass required checks") · The private IAM console gate retries only a proven network-change abort**
+
+- **Problem.** The `private-iam-console` release gate failed at random on main. The evidence line from run 49071613594 showed Chromium aborting one console request with `net::ERR_NETWORK_CHANGED` while Docker's new bridges were settling, after which the console never redirected to sign-in.
+- **Decision.** The smoke waits for a stable host network (same addresses and no tentative IPv6 address for 4 reads, at most 30 s) before it starts Chromium. If the console still stalls, it gets exactly one fresh load, and only when the browser itself reported `ERR_NETWORK_CHANGED` during that load. Every other stall, error or second failure still fails the gate. Retries and settle time are printed in the job log.
+- **Alternatives.** Re-running failed jobs by hand (hides the cause and blocks publishing); a general retry of the whole smoke (could hide real regressions); a Chromium switch to ignore network changes (none is documented for Linux).
+- **Reversal.** Remove `infra/private-iam/host-network.mjs` and the retry loop in `infra/scripts/private-iam-console-live-smoke.mjs`.
 
 ## How to append
 

@@ -98,14 +98,14 @@ async function main() {
   let commandEnv;
   async function command(args, input, allowFailure = false) {
     const child = spawn('/usr/bin/docker', ['--host', 'unix:///var/run/docker.sock', '--config', join(work, 'docker'), ...args], { env: commandEnv, stdio: ['pipe', 'pipe', 'pipe'] });
-    let stdout = '', stderr = ''; let excessive = false;
+    let stdout = '', stderr = ''; let excessive = false, timedOut = false;
     const keep = (name, chunk) => { if(name === 'out') stdout += chunk; else stderr += chunk; if(stdout.length + stderr.length > 1048576) { excessive = true; child.kill('SIGKILL'); } };
     child.stdout.on('data', chunk => keep('out', chunk)); child.stderr.on('data', chunk => keep('err', chunk));
     child.stdin.end(input);
-    const timer = setTimeout(() => child.kill('SIGKILL'), cleaning ? 15000 : Math.max(1, Math.min(30000, deadline-Date.now())));
+    const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, cleaning ? 15000 : Math.max(1, Math.min(30000, deadline-Date.now())));
     let code; try { code = await closedExitCode(child); } finally { clearTimeout(timer); }
     assert(!excessive && (allowFailure || code === 0), 'owned_image_command_refused');
-    return { code, stdout, stderr };
+    return { code, stdout, stderr, timedOut };
   }
   const docker = async args => (await command(args)).stdout.trim();
   async function ephemeral(args) {
@@ -125,7 +125,12 @@ async function main() {
     const inventory = await ephemeral(['--input-type=module', '-e', inventoryProgram]); assert.equal(inventory.code, 0);
     validateInventory(JSON.parse(inventory.stdout), manifest.dependencies, manifest.version); report.checks.productionOnlyRuntimeInventory = true;
     phase = 'private_cli';
-    for (const name of privateCli) validateCliRefusal(name, await ephemeral(['/app/apps/api/dist/'+name+'.js']));
+    // Name the tool, and a runner-side hang, in the public failure phase (no output is printed).
+    for (const name of privateCli) {
+      phase = 'private_cli:' + name; const result = await ephemeral(['/app/apps/api/dist/'+name+'.js']);
+      if (result.timedOut) phase += ':timeout';
+      validateCliRefusal(name, result);
+    }
     report.checks.compiledPrivateCliEntrypointsRetained = true;
     const requireApi = createRequire(join(root, 'apps/api/package.json')), { Pool } = requireApi('pg');
     const { SignJWT } = await import(requireApi.resolve('jose'));
@@ -142,7 +147,7 @@ async function main() {
     const env = join(work,'runtime.env'); writeFileSync(env, ['DATABASE_URL='+ownedUrl.href,'OIDC_ISSUER='+issuer,'OIDC_API_AUDIENCE=accesslobby-api','ALLOWED_CLIENT_IDS=api-image-client','GIT_SHA='+process.env.GITHUB_SHA,'PORT='+port].join('\n')+'\n',{mode:0o600,flag:'wx'});
     const migrateName = 'al-api-image-'+randomUUID(); containers.push(migrateName);
     const migrated = await command(['run','--rm','--pull','never','--name',migrateName,'--label','accesslobby.api-image-fixture='+tag,'--network','host','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--env-file',env,image,'node','dist/migrate.js']);
-    const migration = JSON.parse(migrated.stdout); assert.equal(migration.applied,20); report.checks.actualImageRunsAllCompiledMigrations = true;
+    const migration = JSON.parse(migrated.stdout); assert(migration.files.length>=20);assert.equal(migration.applied,migration.files.length); report.checks.actualImageRunsAllCompiledMigrations = true;
     phase='api_startup'; running='al-api-image-'+randomUUID(); containers.push(running);
     await docker(['run','-d','--pull','never','--name',running,'--label','accesslobby.api-image-fixture='+tag,'--network','host','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--pids-limit','128','--memory','512m','--env-file',env,image]);
     const origin='http://127.0.0.1:'+port; let ready;
@@ -154,6 +159,14 @@ async function main() {
     const me=await fetch(origin+'/v1/me',{headers:{authorization:'Bearer '+token},signal:AbortSignal.timeout(5000)});assert.equal(me.status,200);const first=await me.json();
     const second=await fetch(origin+'/v1/me',{headers:{authorization:'Bearer '+token},signal:AbortSignal.timeout(5000)});assert.equal(second.status,200);assert.equal((await second.json()).person.id,first.person.id);
     assert.equal((await fetch(origin+'/v1/admin/access',{signal:AbortSignal.timeout(5000)})).status,401);report.checks.actualImageSignedIdentityAndAnonymousAdminDenial=true;
+    // Every response, including refusals and unknown routes, hides the framework and refuses sniffing and framing.
+    for(const [path,status] of [['/health/live',200],['/v1/admin/access',401],['/not-a-route',404]]){
+      const r=await fetch(origin+path,{signal:AbortSignal.timeout(5000)});assert.equal(r.status,status);await r.arrayBuffer();
+      assert.equal(r.headers.get('x-powered-by'),null);assert.equal(r.headers.get('x-content-type-options'),'nosniff');
+      assert.equal(r.headers.get('x-frame-options'),'DENY');assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+      assert.match(r.headers.get('content-security-policy')??'',/default-src 'none'; frame-ancestors 'none'/);
+    }
+    report.checks.actualImageResponseHardeningHeaders=true;
     assert.equal(await docker(['image','inspect','--format','{{.Id}}',imageTag]),image);report.checks.imageIdentityUnchanged=true;report.passed=true;
   } catch { report.passed=false;report.failure=phase;failed=true; }
   finally {

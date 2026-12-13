@@ -1,3 +1,13 @@
+# Real cause of the private IAM console CI failures: host network churn
+
+**13 December 2026 UTC · No issue (CI reliability of the `private-iam-console` release gate) · Branch `claude/project-thread-2t4mnt` · Source only, not deployed**
+
+- **Evidence.** Main `891da5a`, run 49071613594, failed at `trusted_browser_login_redirect` after PR 188. Its `failureEvidence` line: page still on the master console with `readyState` complete, one main-frame navigation, 7 same-origin requests, none in flight, no runtime error, no HTTP error, proxy and services healthy, and exactly one failed request with `net::ERR_NETWORK_CHANGED`.
+- **Cause.** The two private proxies are started with Docker Compose just before Chromium launches. Their new bridges and veth pairs finish IPv6 address setup a moment later; Chromium on Linux sees the address change and aborts requests in flight with `ERR_NETWORK_CHANGED`. The Keycloak console does not retry that request, so it never sends itself to the sign-in page. PR 188's earlier theory (a script redirect interrupting the load wait) was wrong for this failure. The two earlier failures (navigation and login-form phases) had no evidence line, so they are likely but not proven to be the same cause.
+- **Change.** New `infra/private-iam/host-network.mjs`: before the browser starts, the smoke waits (up to 30 s, never failing) for 4 reads in a row with the same address set and no tentative IPv6 address (`/proc/net/if_inet6` flag 0x40). If the console still stalls and the browser reported `ERR_NETWORK_CHANGED` during that load, the console gets one fresh load; any other stall still fails. The log line and the result line now carry `hostNetworkSettle` and `networkChangeRetries`.
+- **Checks.** `node --test` for connect proxy, diagnostics and host network: 22 of 22 pass. Local real smoke (Docker, Keycloak 26.8.2): passed, settle 1.5 s, 0 retries. This container has no `/proc/net/if_inet6` and the retry path could not be triggered locally; hosted CI is the proof.
+- **Next action.** Hosted CI on this PR, then merge in the coordinator's slot and watch the main run's `hostNetworkSettle` and `networkChangeRetries` fields.
+
 # Versioned sign-in tab icons; PR 186 verified on new staging
 
 **13 December 2026 UTC · Relates to [issue 27](https://github.com/WB-DevWorld/AccessLobby/issues/27) · Branch `claude/project-thread-2t4mnt` from main `891da5a` · Source only, not deployed**
@@ -6,6 +16,16 @@
 - **Leftover (coordinator, 05:33 UTC).** Cloudflare still serves the old unversioned `favicon.ico` on the IAM host as a 30-day HIT.
 - **Change.** `login/theme.properties` now lists the icons as keyed entries, `favicons.svg` and `favicons.ico`, each with `?v=<SHA-256 prefix>`, an explicit `type` and `favicons.order=svg,ico`. The explicit type is needed because Keycloak infers it from the file extension, which a query string hides. `test_keycloak_theme.py` fails if either hash is stale. Checked in Keycloak 26.8.2: both links render with their types and serve the repository bytes.
 - **Next action.** Hosted CI, merge in the coordinator's slot after PR 187, then release.
+# API response headers, incident log line, CodeQL and migration counts
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Source only, not deployed**
+
+- **Why.** Owner's production-readiness push; decision [SEC-003](docs/handoff/DECISIONS_LOG.md#sec-003).
+- **Paths.** `apps/api/src/main.ts`, `infra/scripts/api-image-runtime-smoke.mjs` (header checks on 200, 401 and 404), `.github/workflows/codeql.yml` (new).
+- **Local checks.** Compiled API against a stub issuer: before, `X-Powered-By: Express` and no hardening headers on a 401; after, no `X-Powered-By` and all four headers on 200, 401 and 404 and on `/v1/preview`. With the database down, `/health/ready` answered 503 and wrote one `http.server_error` line with route `/health/ready`. `actionlint` 1.7.12 passed on all workflows; `infra/scripts` 315 OK; API typecheck passed.
+- **Migration counts (launch review A26).** Six fixtures asserted exactly 20 migrations, so every new migration conflicted in six files. They now require at least the 20 reviewed ones and compare applied counts with the manifest itself: `api-image-runtime-smoke.mjs`, `request-budgets-smoke.mjs`, `iam-privileged-mfa-api.mjs`, `iam-database-recovery.mjs`, `infra/operations/ci_postgres_backup.py`, `apps/api/test/migration-runner.integration.test.ts` (5/5 locally); `infra/operations` OK.
+- **API image smoke diagnosis.** On main `e1f33f1` attempt 1 the smoke took 30.6 s instead of about 2 s and failed as `private_cli`: one CLI container hit the script's 30-second kill timer (the re-run passed in 3 s, with no API change since `7dc77f6`). The failure phase now names the tool and adds `:timeout` when the timer killed it.
+- **Next action.** Hosted CI (the image smoke checks the headers on the real image); review CodeQL's first results, then decide whether to add it to the merge gate.
 
 # Private IAM console check: no load-state race, readable failures
 

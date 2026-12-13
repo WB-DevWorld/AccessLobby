@@ -127,6 +127,8 @@ Older “current” entries in [CURRENT-WORK.md](../../CURRENT-WORK.md) span dif
 
 ## Session checkpoint
 
+**13 December 2026 · Private IAM console failure: real cause · `claude/project-thread-2t4mnt`.** Based on main `83105ee` (PR 187 merged). Main `891da5a` failed `private-iam-console` again at `trusted_browser_login_redirect` (run 49071613594); its evidence line shows one request aborted with `net::ERR_NETWORK_CHANGED` and the console stuck, with proxy and services healthy. Cause: Chromium launched while the proxies' fresh Docker bridges were still settling their addresses. The smoke now waits for a stable host network before launch and gives the console one fresh load only when the browser reported that exact error. Unit tests 22/22 and one local real smoke passed; hosted CI pending. Next: merge in the coordinator's slot and read `hostNetworkSettle` and `networkChangeRetries` on the main run.
+
 **13 December 2026 · Versioned sign-in icons; PR 186 live · `claude/project-thread-2t4mnt`.** Based on main `891da5a` (PR 188 merged 05:26 UTC). New staging runs `9a81c4b`. PR 186 was verified there at 360 and 1280 px. The sign-in icon links now carry content hashes, like the stylesheet. Evidence in the [work record](../../CURRENT-WORK.md#versioned-sign-in-tab-icons-pr-186-verified-on-new-staging).
 
 **13 December 2026 · Private IAM console check reliability · `claude/project-thread-2t4mnt`.** Based on main `9a81c4b` (PR 186 merged 05:01 UTC). The console smoke no longer waits for a load state the console's own redirect can interrupt, and a failure now prints sanitized evidence in the job log. CI only. Evidence in the [work record](../../CURRENT-WORK.md#private-iam-console-check-no-load-state-race-readable-failures).
