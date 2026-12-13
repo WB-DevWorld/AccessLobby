@@ -15,13 +15,16 @@ export async function GET(request: Request) {
   }
   const query = new URL(request.url).searchParams;
   const intent = query.get('intent');
+  // Silent renewal (A13) returns only to a finite account page and needs one.
+  const renew = intent === 'renew';
   // Ordinary and switch sign-in may also return to a queryless console page.
   // That page still checks operator authority and offers its own step-up.
-  const returnTo = query.has('returnTo') ? (intent === 'operator' ? operatorLoginReturn(query.get('returnTo')) :
+  const returnTo = renew ? accountLoginReturn(query.get('returnTo')) : query.has('returnTo') ? (intent === 'operator' ? operatorLoginReturn(query.get('returnTo')) :
     intent === 'register' ? invitationLoginReturn(query.get('returnTo')) ?? accountLoginReturn(query.get('returnTo')) :
       sealedLoginReturn(query.get('returnTo'))) : intent === 'operator' ? '/admin' :
       intent === 'verify-email' ? emailVerificationPath : null;
-  if ((intent !== null && intent !== 'register' && intent !== 'switch' && intent !== 'operator' && intent !== 'verify-email') || query.getAll('intent').length > 1 ||
+  if ((intent !== null && intent !== 'register' && intent !== 'switch' && intent !== 'operator' && intent !== 'verify-email' && !renew) ||
+      query.getAll('intent').length > 1 || (renew && !returnTo) ||
       query.getAll('returnTo').length > 1 || (query.has('returnTo') && !returnTo)) {
     return NextResponse.redirect(new URL('/?error=login_failed', origin()));
   }
@@ -33,9 +36,9 @@ export async function GET(request: Request) {
     const doc = await discover();
     const flow = challenge();
     const { state, nonce, verifier } = flow;
-    const url = authorizationUrl(doc, flow, intent);
+    const url = authorizationUrl(doc, flow, intent as 'register' | 'switch' | 'operator' | 'verify-email' | 'renew' | null);
     const response = NextResponse.redirect(url), lifetime = flowSeconds(intent);
-    response.cookies.set(flowCookie(), await seal({ state, nonce, verifier, ...(returnTo ? { returnTo } : {}) }, lifetime), {
+    response.cookies.set(flowCookie(), await seal({ state, nonce, verifier, ...(returnTo ? { returnTo } : {}), ...(renew ? { renew: true } : {}) }, lifetime), {
       httpOnly: true,
       secure: secureCookie(),
       sameSite: 'lax',

@@ -78,11 +78,19 @@ test('real discovery and fresh encrypted OIDC flows carry account continuation w
       assert.equal(response.cookies.get('al-session'), undefined); states.add(pending.state);
     }
     assert.equal(states.size, 10);
+    const renewal = await GET(new Request('http://localhost:3000/auth/login?intent=renew&returnTo=%2Fsecurity%2Fhistory'));
+    const renewAt = new URL(renewal.headers.get('location')!), renewPending = await unseal(renewal.cookies.get('al-flow')!.value);
+    assert.equal(renewAt.searchParams.get('prompt'), 'none'); assert.equal(renewPending.renew, true);
+    assert.equal(renewPending.returnTo, '/security/history'); assert.equal(renewPending.state, renewAt.searchParams.get('state'));
+    const plain = await GET(new Request('http://localhost:3000/auth/login?returnTo=%2Fsecurity'));
+    assert.equal(new URL(plain.headers.get('location')!).searchParams.has('prompt'), false);
+    assert.equal((await unseal(plain.cookies.get('al-flow')!.value)).renew, undefined);
     const before = discoveries;
     const prefetch = await GET(new Request('http://localhost:3000/auth/login?returnTo=%2Fsecurity', { headers: { rsc: '1' } }));
     assert.equal(prefetch.status, 204); assert.equal(prefetch.headers.get('set-cookie'), null);
     for (const query of ['returnTo=%2Fsecurity%2Faction', 'returnTo=%2Fsecurity%3Ftoken%3Dsecret',
-      'returnTo=%2Fsecurity&returnTo=%2Faccount', 'intent=operator&returnTo=%2Fsecurity', 'returnTo=https%3A%2F%2Fattacker.example']) {
+      'returnTo=%2Fsecurity&returnTo=%2Faccount', 'intent=operator&returnTo=%2Fsecurity', 'returnTo=https%3A%2F%2Fattacker.example',
+      'intent=renew', 'intent=renew&returnTo=%2Fadmin', 'intent=renew&returnTo=%2Fsecurity%2Faction']) {
       const response = await GET(new Request('http://localhost:3000/auth/login?' + query));
       assert.equal(response.headers.get('location'), 'http://localhost:3000/?error=login_failed');
       assert.equal(response.headers.get('set-cookie'), null);

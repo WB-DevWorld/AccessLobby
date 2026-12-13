@@ -1,3 +1,13 @@
+# Account pages stay signed in past the 15-minute token
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-sd6dc2` · Source only, not deployed**
+
+- **Why.** Launch review item A13; decision [SES-005](docs/handoff/DECISIONS_LOG.md#ses-005).
+- **Paths.** `apps/web/lib/oidc.ts` (`renew` intent sets `prompt=none`; `sessionCookieSeconds`), `apps/web/app/auth/login/route.ts` (renew needs a valid account return), `apps/web/app/auth/callback/route.ts` (refused renewal returns quietly; 30-day cookie), `apps/web/proxy.ts` (expired envelope on an account page renews; operator pages do not); tests `account-proxy-continuation.test.ts`, `auth-callback-navigation.test.ts`, `account-continuation.test.ts`.
+- **Local checks.** `pnpm -C apps/web test` 341/341 (338 on main); `pnpm typecheck` passed; `next build` passed.
+- **Not checked.** No real Keycloak here, so `prompt=none` against the engine runs only after release.
+- **Next action.** After release on new staging: sign in, wait 16 minutes, open `/security`; expect the page with no sign-in prompt. In a fresh browser without "Keep me signed in", expect the normal signed-out page with no error.
+
 # Password rules, sign-up limits, longer sign-in records and legal links
 
 **13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) and [issue 25](https://github.com/WB-DevWorld/AccessLobby/issues/25) · Branch `claude/project-thread-sd6dc2` from main `bd54559` · Source only, not deployed**

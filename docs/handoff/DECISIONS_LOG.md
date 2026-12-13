@@ -323,6 +323,16 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** A CAPTCHA (needs a third-party key and the owner's choice); character-class rules (weaker than length for people); a fixed terms text in the theme (could not follow the operator-saved links).
 - **Risks and reversal.** The forged-header path can only spread one caller's own requests; the overall ceiling still applies. If Cloudflare stops sending CF-Connecting-IP, limits fall back to the real-IP result, which may be a shared edge address: raise the limits or fix Traefik's trusted IPs. To reverse, revert the gateway file and the reconciler lines; the realm keeps its last policy until changed in the console.
 
+## SES-005
+
+**13 December 2026 · Owner instruction "do and merge all that can be done without me" after the launch review (A13) · Account pages renew an expired sign-in silently**
+
+- **Problem.** The web session holds only the access token (15 minutes, PR 150). Once it expired, every account page showed "signed out" although the person's AccessLobby sign-in (30 minutes idle, or 30 days with the SES-004 box) was still alive.
+- **Decision.** The session cookie now lives 30 days (`sessionCookieSeconds`); the sealed envelope keeps the token's own expiry, so an expired envelope is never treated as signed in. When a document GET to one of the fixed account pages (`accountLoginReturn`) carries an authentic but expired envelope and no sign-in is in progress, the proxy sends it to `/auth/login?intent=renew`, which starts a fresh PKCE flow with `prompt=none` and seals `renew: true`. If the issuer answers with an error (for example `login_required`), the callback returns to the same page with no error banner and removes the session cookie only when it is expired or unreadable; the page then shows its normal signed-out state.
+- **Not renewed.** Operator pages (they need `acr` 2 and a deliberate sign-in), pages with a query, exports, actions, RSC and prefetch requests, and anything not on the account list.
+- **Alternatives.** Storing a refresh token in the cookie (larger cookie, a new secret at rest, needs rotation handling under SES-002); a background refresh in the browser (more code, no gain for a server-rendered site).
+- **Risks and reversal.** One extra redirect after 15 minutes idle on an account page. A loop is not possible: renewal needs an expired envelope and no flow cookie, and the callback always clears the flow. To reverse, drop the `renew` branch in `proxy.ts` and set the cookie's `maxAge` back to the token expiry.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
