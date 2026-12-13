@@ -115,7 +115,25 @@ jobs:
       - run: pnpm --filter @accesslobby/api migrate
       - run: pnpm typecheck
       - run: pnpm test
-      - name: Verify database and port isolation on repeat
+      - name: Create the least-privilege API role twice and prove its limits (SEC-002)
+        env:
+          RUNTIME_DATABASE_USER: accesslobby_api
+          RUNTIME_DATABASE_PASSWORD: test-only-runtime-password-0123456789
+        run: |
+          pnpm --filter @accesslobby/api migrate
+          pnpm --filter @accesslobby/api migrate
+          node --input-type=module -e "
+            import pg from './apps/api/node_modules/pg/lib/index.js';
+            const pool = new pg.Pool({ connectionString: 'postgres://accesslobby_api:test-only-runtime-password-0123456789@127.0.0.1:5432/accesslobby' });
+            await pool.query('SELECT count(*) FROM persons');
+            for (const sql of ['CREATE TABLE runtime_probe(id int)', 'TRUNCATE persons', 'DELETE FROM operator_audit_events', 'SELECT * FROM schema_migrations']) {
+              const refused = await pool.query(sql).then(() => false, error => error.code === '42501');
+              if (!refused) throw new Error('runtime role was not refused: ' + sql);
+            }
+            await pool.end();"
+      - name: Verify database and port isolation on repeat, as the least-privilege API role
+        env:
+          TEST_RUNTIME_ROLE: '1'
         run: |
           pnpm --filter @accesslobby/api test
           pnpm --filter @accesslobby/reference-consumer test
