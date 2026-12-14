@@ -308,7 +308,7 @@ try {
     await ownerPage.waitForURL('**signup=closed**');
     await ownerPage.getByRole('main').getByText('Closed to new members', { exact: true }).waitFor();
     assert.equal(await signupOpen(), false);
-    await ownerPage.locator('#signup').screenshot({ path: resolve(artifacts, 'app-signup-owner.png') });
+    await ownerPage.getByRole('main').locator('#signup').screenshot({ path: resolve(artifacts, 'app-signup-owner.png') });
     const forged = await ownerContext.request.post(`${origin}/apps/manage/${app.id}/signup/action`, { maxRedirects: 0,
       form: { intent: 'change-signup', open: 'true', expectedVersion: '2' }, headers: { origin: 'https://unrelated.example.test' } });
     assert.equal(forged.status(), 403);
