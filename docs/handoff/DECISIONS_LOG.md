@@ -460,6 +460,17 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Peers dropping their check was already rejected in ADR 028. An AccessLobby form would need an IAM administrator credential.
 - **Reversal.** Switch the step off in the realm and revert this change. No data is converted.
 
+## PRD-001
+
+**13 December 2026 UTC · Accepted · Owner**
+
+- **Problem.** Production was prepared on a shared host; the owner chose its own server ([HOST-001](#host-001)). This records how it is deployed.
+- **Options.** (a) the shared host, (b) a new server with its own Dokploy, (c) a new server added to the existing production Dokploy as a remote server.
+- **Decision.** (c). Dokploy stays where it is and deploys to the new server, as already done for Nextcloud. Dokploy cannot move a service between servers, so a new compose service was created; the shared-host service stays undeployed and is not deleted without the owner's yes.
+- **Rationale.** Isolation of production resources without operating a second control plane.
+- **Impact.** A separate registry entry scoped to the new server; a host firewall that admits web traffic only from Cloudflare; backups to an environment-specific off-host prefix.
+- **Risks and reversal.** Certificates and reachability depend on the names staying Proxied. Reverse by disabling the firewall unit, or by redeploying the prepared shared-host service after a fresh backup and DNS change, with the owner's yes.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
