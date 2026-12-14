@@ -114,6 +114,12 @@ jobs:
       - run: pnpm audit --prod --audit-level high
       - run: pnpm --filter @accesslobby/api migrate
       - run: pnpm typecheck
+      - name: Lint API and web with ESLint
+        # infra/lint keeps its own exact npm lock, outside the pnpm workspace, so
+        # pnpm-lock.yaml stays identical for the production migration rehearsal.
+        run: |
+          npm ci --prefix infra/lint --ignore-scripts --no-audit --no-fund
+          npm run --prefix infra/lint lint
       - run: pnpm test
       - name: Create the least-privilege API role twice and prove its limits (SEC-002)
         env:
@@ -789,6 +795,8 @@ jobs:
           docker exec accesslobby-ci-iam /opt/keycloak/bin/kcadm.sh config credentials \
             --server http://127.0.0.1:8080 --realm master --user ci-admin --password ci-admin-password
           docker exec accesslobby-ci-iam /opt/keycloak/bin/kcadm.sh get realms/accesslobby-first-party > /tmp/reconciled-realm.json
+          docker exec accesslobby-ci-iam /opt/keycloak/bin/kcadm.sh get authentication/required-actions/UPDATE_EMAIL -r accesslobby-first-party \
+            | python3 -c "import json,sys; a=json.load(sys.stdin); assert a['enabled'] is True and a['config']['verifyEmail']=='true'"
           python3 - <<'PY'
           import json
           data = json.load(open('/tmp/reconciled-realm.json'))

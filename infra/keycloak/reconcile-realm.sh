@@ -279,6 +279,26 @@ reconcile_terms_step() {
 
 reconcile_terms_step
 
+# A changed email takes effect only after the new address is confirmed (EML-001).
+# Without this step the account page saves a new address at once as unverified:
+# apps then refuse the person, and a mistyped address locks them out. The step
+# also needs a recent password. It has no off switch. "verifyEmail" here is the
+# step's own "Force Email Verification", for realms without IAM_VERIFY_EMAIL.
+require_confirmed_email_changes() {
+  local action=authentication/required-actions/UPDATE_EMAIL document
+  if ! kcadm_run update "$action" -r "$realm" -s enabled=true -s defaultAction=false \
+      -s 'config.verifyEmail=true' >/dev/null 2>&1 ||
+     ! document=$(kcadm_run get "$action" -r "$realm" 2>/dev/null) ||
+     ! grep -Eq '"enabled"[[:space:]]*:[[:space:]]*true' <<<"$document" ||
+     ! grep -Eq '"defaultAction"[[:space:]]*:[[:space:]]*false' <<<"$document" ||
+     ! grep -Eq '"verifyEmail"[[:space:]]*:[[:space:]]*"true"' <<<"$document"; then
+    echo 'Realm reconciliation mismatch for confirmed email changes; expected the UPDATE_EMAIL step to be on' >&2
+    exit 1
+  fi
+}
+
+require_confirmed_email_changes
+
 # Email templates cannot see the app's name, so store each registered name in the
 # realm's message texts, which they can read (ADR 029). Names come from reviewed
 # registrations. Only names without quotes, braces, angle brackets or escapes are
@@ -313,4 +333,4 @@ sync_app_names() {
 
 sync_app_names
 
-echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session terms_required=$terms_required password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"
+echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session terms_required=$terms_required confirmed_email_changes=true password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"
