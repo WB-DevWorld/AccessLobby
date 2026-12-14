@@ -19,6 +19,53 @@
 - **Not checked.** Any deployed environment; a real outage of the last step (covered by unit tests).
 - **Next action.** Hosted CI, merge in the coordinator's slot, install on staging, then the two-browser test with sign-in settings open on the second browser.
 
+# App sign-up open or closed
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-2dc11h` from main `6a7b837` · Source only until a release is installed**
+
+- **Why.** Owner request of 13 December 2026: each app's admin opens and closes sign-up for their app; AccessLobby admins and operators do it for AccessLobby and every app; default open. Card choice 19:00 UTC: platform owners, platform admins and application operators ([SUP-001](docs/handoff/DECISIONS_LOG.md#sup-001), [ADR 033](docs/adr/033-app-sign-up-open-or-closed.md)).
+- **Change.** Migration `apps/api/migrations/025_application_signup.sql` (023 and 024 belong to PRs 197 and 202); `apps/api/src/application-signup.ts` (owner and operator routes, gateway answer, audit); `applications.ts` entry and visible list enforce it; `operators.ts` and `platform-registration.ts` use the three sign-up roles; `infra/iam-gateway/default.conf` passes `client_id` to the check. Web: sign-up card on `/apps/manage/[id]`, `/admin/applications/[id]/signup`, "App sign-ups" table on `/admin/registration`, app cards say "Not taking new members". Peer docs list `application_signup_closed`.
+- **Checks (local, 13 December 2026).** API: 339/339 tests against PostgreSQL 16 (`TEST_DATABASE_URL`), new `application-signup.integration.test.ts` 3/3, also with `TEST_RUNTIME_ROLE=1`. Web: 351/351 tests, typecheck, production build. `registration_gate_smoke.py` passed with the real gateway image, including six new `client_id` cases. `operator-console-smoke.mjs`: the new owner and application-operator sign-up check passed with axe-core 4.11.0 (no WCAG 2.2 AA violations on the three pages) and no overflow at 360 and 1440 px; the run then stopped at the capacity preflight, which requires PostgreSQL 17.11 (this container has 16), before and after this change.
+- **Register link follow-up (coordinator request, same PR).** `login/resources/js/accesslobby-signup.js` and a `template.ftl` block hide Keycloak's Register link when the gateway's new `/accesslobby/sign-up` answers 403 for the page's validated client. Checks: `test_keycloak_theme`, `test_app_branding`, `test_realm_account_safety` pass; `registration_gate_smoke.py` passed with six status cases; the script's 403, 204 and failure behaviour checked in Chromium on a synthetic page. The real Keycloak page check was added to `verify-theme-browser.mjs` and `keycloak-theme.yml`; it runs only in CI (quay.io is not reachable here).
+- **Not done.** No hosted CI result yet, no merge, no deployment, no live check.
+- **Next action.** Hosted CI on the PR; merge in the coordinator's slot; publish; the go-live thread installs on staging; then sign in on staging as a new person to a closed app (refused) and as a member (admitted).
+
+# Action emails: expired links, the wrong account and the page the link opens
+
+**13 December 2026 UTC · No issue (Chameleon UI guide: emails and their landing pages are product surfaces) · Branch `claude/project-thread-ow1xe0` from main `4668473` (PR 196 merged) · Source only, not deployed**
+
+- **Why.** Emails said how long a link works but not what to do once it expired, and did not address a reader who is not the account holder. An administrator-sent action email (for example verify email) opened Keycloak's default "Perform the following action(s) / » Click here to proceed" page, seen in production, with engine step names such as "Update Password" and a way back that could lead to Keycloak's own account console.
+- **Change.** Email messages: the expiry line adds "If it has expired, go back to where you started and ask for a new email"; the ignore line starts "Not your account, or you did not ask for this?" and ends "Nothing changes unless the link is used". Email step names are plain lower-case phrases ("choose a password, verify your email address"). New `login/info.ftl` (derived from the 26.8.2 base page, Apache-2.0 notice): heading "Finish setting up your account", the steps as a list, one primary Continue button; confirmations ("Email verified", "Your account is up to date") end with one primary button back to the app, or to the AccessLobby website when the only client is Keycloak's account console. Login messages give plain step names and titles. `accesslobby.css` styles the step list and the button (hash updated).
+- **Local evidence.** `python3 -m unittest discover -s infra/scripts -p 'test_*.py'` OK, including two new theme tests; text and HTML emails and three `info.ftl` cases (steps with Continue, a confirmation with only the account console, a named app) rendered with FreeMarker 2.3.33 against a stub layout.
+- **Not checked.** The page inside a real Keycloak and real mail clients.
+- **Next action.** Hosted CI, merge in the coordinator's slot, then on staging send an admin verify-email action and check the email and the page it opens, light and dark.
+
+# ESLint for the API and web app; staging load test; CodeQL triage
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-wmv7e1` · Source only; the load test is staging evidence**
+
+- **ESLint (launch review A25; decision [LNT-001](docs/handoff/DECISIONS_LOG.md#lnt-001)).** `infra/lint/` (ESLint 9.39.5, `typescript-eslint` 8.75.0, `eslint-config-next` 16.4.6, exact npm lock) and a `verify` step in `ci.yml`. `pnpm-lock.yaml` and `apps/*/package.json` are unchanged, as the migration rehearsal requires. First run: 257 findings. Fixed without behaviour change: `sendRejection` takes a typed `RejectionResponse` instead of `any`, an unused import in `apps/web/lib/legal-links.ts` (the re-export stays), an unused test constant, and two empty `catch` blocks in API live-smoke scripts now carry a comment. The rest are the named exceptions in LNT-001. Now 0 errors and 0 warnings on 354 files. A probe file confirmed that unused variables, `any` outside the boundary and conditional hooks still fail. Web tests 345/345, `request-budget-gate` 6/6, both typechecks clean, `npm audit` 0 for `infra/lint`, `actionlint` 1.7.12 clean.
+- **Load test on new staging (`50935c1`), 15:20–15:40 UTC.** About 5,000 anonymous GETs at 1, 5 and 10 at a time from the built-in browser on the owner's computer, with 0 errors. The 95th percentile was about 210 ms for API health at 58 requests a second, 263 ms for sign-in discovery at 47 a second, and 556 ms for rendered pages at 28 a second. Details and limits are in [the report](docs/qa/follow-ups-2026-12-13/load-test.md). Production was not touched.
+- **CodeQL first results.** The Security tab and API refuse this session, so CodeQL CLI 2.27.6 was run locally with the workflow's suites on `50935c1`: 74 findings, none a confirmed vulnerability in the services. Worth fixing: 14 unpinned third-party actions in the publishing workflows. Triage and gate recommendation are in [the report](docs/qa/follow-ups-2026-12-13/codeql-triage.md).
+- **Not done here.** Staging install of PRs 190 and 193 and the PR 187 log-line check (operator with host access); branch protection and required checks (owner; `main` currently answers "Branch not protected").
+- **Next action.** Hosted CI on this PR, merge in the coordinator's slot, publish and install. Then the owner (or someone with Security tab access) dismisses the triaged CodeQL alerts, and pins the publishing workflows' actions by SHA, before making `CodeQL` and `merge-gate` required.
+
+# Production installed on its own server (13 December)
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `docs/production-d2-8-live-20261213` from main `a36ac04` · Docs only**
+
+- **Why.** Owner decision of 13 December: production runs on its own OVH server, deployed from the existing production Dokploy as a remote server (same pattern as Nextcloud), with Dokploy itself staying where it is. Decision [PRD-001](docs/handoff/DECISIONS_LOG.md#prd-001).
+- **Host.** Ubuntu 24.04, security updates and unattended upgrades, 2 GB swap, Docker log rotation, monthly image prune. Dokploy's remote-server setup installed Docker, Swarm and Traefik. Image pulls use a separate registry entry with its own token, scoped to this server; the shared registry entry used by another product was not changed.
+- **Firewall (owner's typed yes, 17:37 UTC).** Web ports 80/443 accept only Cloudflare's published ranges (IPv4 and IPv6); Docker Swarm ports 2377, 7946 and 4789 are closed to the network; SSH unchanged. Applied with a 10-minute automatic undo, tested, made permanent as a systemd unit, then tested again after one restart. Undo: disable that unit. Keep `app`, `api` and `accounts` Proxied, and re-check Cloudflare's ranges a few times a year.
+- **Install (owner's yes, 17:43 UTC).** Release `bf888d6` (publish run 49131763942) with its four digests, sign-up/verify/reset off. Containers healthy, 0 restarts, migrations 20 (latest 022), realm imported with 0 users and 8 clients, Let's Encrypt certificates for all three names. Preflights 11/11, PWA 11/11, auth pages 13/14 (registration page, expected while off).
+- **Backups.** Both databases every 6 hours to the off-host destination for this environment, keeping 28 of each. The first manual run of each exists off-host with sizes matching local dumps. A restore of fresh local dumps into isolated throwaway Postgres 17 containers matched every table and row count. **Runbook section 9 is not complete:** a restore from the off-host files, with IAM and API started against it and a test sign-in, is still owed.
+- **Mail.** The owner typed the SMTP password into the realm in the IAM container (port 587, STARTTLS). A verification email reached the inbox with the right sender and design, and its link confirmed the address on the production issuer. Forward Email recorded SMTP 250. The test account was deleted.
+- **Switches (owner's yes, 18:31 UTC).** Fresh backup first, then sign-up, email verification and password reset set to true; `WEB_SEARCH_INDEXING` set back to empty per [SEO-001](docs/handoff/DECISIONS_LOG.md#seo-001) (robots now `Disallow: /`, home page `noindex`). Preflights 11/11, auth pages 14/14, PWA 11/11.
+- **Owner and admins.** The owner signed up, confirmed the email and signed in and out. On the owner's typed yes (18:45 UTC) their person received `platform_owner`, `identity_operator` and `application_operator`; on a second typed yes (18:54 UTC) the three named admins received `platform_admin`, `identity_operator` and `application_operator`. All read back as active; `/admin` loads for the owner and an admin.
+- **Sign-up closed until launch (owner's yes, 18:55 UTC).** `PUBLIC_REGISTRATION_ENABLED=false` and a redeploy; verification and reset stay on. Auth pages 13/14 (only the registration page, as expected). Launch day needs it set back to `true` and a redeploy.
+- **Not done.** Password-reset journey in production; finishing a password reset (the reset email was sent; the owner kept their password); no account holds `application_reviewer` in production yet; off-host restore with a sign-in; `ACCESSLOBBY_PRODUCTION_UPTIME`; admin authenticator codes right after launch; owner's opt-in to search indexing at go-live; the old shared-host production service stays undeployed.
+- **Next action.** The owner downloads the two 18:57 UTC off-host backup files so the isolated restore with a test sign-in (runbook section 9) can run.
+
 # A changed email must be confirmed first
 
 **14 December 2026 UTC · No issue (owner request of 13 December, EML-002) · Branch `claude/project-thread-3eoicm` after PR 202 · Source only, nothing deployed**
@@ -31,6 +78,7 @@
 - **Not checked.** A real email change on staging, the account page's own button (its API and the step it opens were tested), Matlao's or WordPress's reaction.
 - **Matlao, reported by the owner (14 December), not checked here.** It matches people by the AccessLobby subject and person ID, never by email, and stores an email only when it is verified.
 - **Next action.** Hosted CI, merge in the coordinator's slot, install on staging, then one real email change there with Matlao.
+
 
 # Sign out other devices
 
@@ -53,6 +101,7 @@
 - **Staging, signed in, read only (13 December 2026 about 17:55 UTC, owner's own sign-in in the built-in browser; nothing saved or changed).** `/identity` on staging shows the PR 180 "Account settings" section and its link opens the console. The console (stock Keycloak look, title "Account Management") offers: Personal info with username locked and email, first and last name editable; Signing in with password "Update" and an authenticator app (not set up), no passkeys; Device activity listing the signed-in browser with clients and expiry; Applications listing only AccessLobby's own clients. Not tried: saving a changed email (whether it re-verifies) or setting up an authenticator. `/identity` named "passkeys" although none are offered; corrected here.
 - **Not checked.** Any deployed environment. A real peer's reaction to an ended receipt after Disconnect.
 - **Next action.** Owner review and merge in the coordinator's slot. On staging: sign in to a peer, see it on `/apps/connected`, disconnect, confirm the peer signs out on its next receipt check and keeps its data, then sign in again and see it return.
+
 
 # Shared design tokens for the web app, sign-in pages and emails
 

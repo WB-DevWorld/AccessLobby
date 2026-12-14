@@ -5,7 +5,6 @@ import { serviceWorkerSource } from '../lib/pwa-worker';
 
 const origin = 'https://accesslobby.example.test';
 const name = (id: string) => 'accesslobby-static-' + id.repeat(40);
-const shellUrl = origin + '/offline.html';
 const oldAsset = origin + '/_next/static/chunks/retained-a1b2c3.js';
 
 function storage() {

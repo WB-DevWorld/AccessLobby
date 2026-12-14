@@ -1,0 +1,20 @@
+{
+  "name": "accesslobby-lint",
+  "private": true,
+  "description": "ESLint for apps/api and apps/web. Kept outside the pnpm workspace so pnpm-lock.yaml and apps/*/package.json stay byte-identical to the release the migration rehearsal compares against.",
+  "type": "module",
+  "scripts": {
+    "lint": "cd ../.. && infra/lint/node_modules/.bin/eslint --max-warnings 0 -c infra/lint/eslint.config.mjs apps/api apps/web"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.6",
+    "globals": "16.4.0",
+    "next": "16.4.6",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0"
+  }
+}

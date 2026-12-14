@@ -5,6 +5,7 @@ import type { AvailableApplication } from '@/lib/applications';
 import { applicationLaunchLink } from '@/lib/application-launch';
 
 function entryDescription(app: AvailableApplication) {
+  if (app.signupClosed) return 'Not taking new members right now. Existing members can still sign in.';
   if (app.admission === 'grant_required') {
     return app.admitted ? 'Entry granted to you' : 'Ask the app’s administrator for an entry grant.';
   }

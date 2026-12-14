@@ -4,7 +4,7 @@ import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect
 
 export const legalLinksContract = 'accesslobby.legal-links.v0.1' as const;
 export const adminLegalLinksContract = 'accesslobby.admin-legal-links.v0.1' as const;
-import { defaultLegalLinks, legalDocuments, legalLinkDefaults, type LegalDocument, type LegalLink, type LegalLinks } from './legal-link-defaults';
+import { defaultLegalLinks, legalDocuments, type LegalDocument, type LegalLink, type LegalLinks } from './legal-link-defaults';
 export { defaultLegalLinks, legalDocuments, legalLinkDefaults, legalRedirectPath, type LegalDocument, type LegalLink, type LegalLinks } from './legal-link-defaults';
 
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);

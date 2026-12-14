@@ -380,11 +380,12 @@
             }
           },
           "403": {
-            "description": "Suspended person, no current grant, or no active first-party registry row. Codes: `identity_suspended`, `application_entry_denied`, `application_unavailable`. See errors.md.",
+            "description": "Suspended person, no current grant, no active first-party registry row, or the app's sign-up is closed and this person is not a member yet (ADR 033). Codes: `identity_suspended`, `application_entry_denied`, `application_unavailable`, `application_signup_closed`. See errors.md.",
             "x-error-codes": [
               "identity_suspended",
               "application_entry_denied",
-              "application_unavailable"
+              "application_unavailable",
+              "application_signup_closed"
             ],
             "content": {
               "application/json": {
