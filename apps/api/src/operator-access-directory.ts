@@ -48,7 +48,7 @@ export class OperatorAccessDirectoryStore {
       if (!link.rowCount) return fail(401, 'session_ended');
       if (!Number.isSafeInteger(actor.expiresAt) || actor.expiresAt! <= Math.floor(Date.now() / 1000) ||
           !isCurrentPersonAuthentication({ sessionNotBefore: Number(p.session_not_before) }, actor)) return fail(401, 'session_ended');
-      const revoked = await db.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()', [actor.issuer, actor.sid]);
+      const revoked = await db.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp() AND ($3::bigint IS NULL OR ended_at>=to_timestamp($3))', [actor.issuer, actor.sid, actor.authTime ?? null]);
       if (revoked.rowCount) return fail(401, 'session_ended');
       const { q, role, state, after } = parameters(query);
       const result = await db.query<{ id: string; status: 'active' | 'suspended'; grants: Grant[] }>(`SELECT p.id,p.status,
@@ -61,7 +61,7 @@ export class OperatorAccessDirectoryStore {
         GROUP BY p.id,p.status ORDER BY p.id LIMIT 26`, [q, role, state, after]);
       const rows = result.rows.slice(0, 25);
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'session_ended');
-      const ended = await db.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()', [actor.issuer, actor.sid]);
+      const ended = await db.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp() AND ($3::bigint IS NULL OR ended_at>=to_timestamp($3))', [actor.issuer, actor.sid, actor.authTime ?? null]);
       // The final database reply can arrive after the bearer deadline too.
       if (ended.rowCount || actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'session_ended');
       await db.query('COMMIT');

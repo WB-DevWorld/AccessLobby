@@ -1,30 +1,31 @@
 :root {
   color-scheme: light;
-  --bg: #f4f7fb;
+  --bg: var(--color-canvas);
   --bg-glow: rgba(13, 90, 229, .08);
-  --surface: #ffffff;
-  --surface-soft: #f8faff;
-  --surface-tint: #eef4ff;
-  --text: #101c35;
-  --text-soft: #5f6c84;
-  --text-faint: #8390a7;
-  --border: #dfe6f1;
-  --border-strong: #c9d5e6;
+  --surface: var(--color-surface);
+  --surface-soft: var(--color-surface-subtle);
+  --surface-tint: var(--color-surface-accent);
+  --text: var(--color-text);
+  --text-soft: var(--color-text-muted);
+  --text-faint: var(--color-text-subtle);
+  --border: var(--color-border);
+  --border-strong: var(--color-border-strong);
+  --border-control: var(--color-border-control);
   --brand: #082d73;
-  --primary: #0d5ae5;
-  --primary-deep: #063a9b;
-  --primary-soft: #e8f0ff;
-  --button-start: #0d5ae5;
-  --button-end: #1746c4;
-  --button-text: #ffffff;
-  --success: #138a55;
-  --success-soft: #e8f8ef;
-  --success-border: #b8e3ca;
-  --warning: #b85f00;
-  --warning-soft: #fff2df;
-  --warning-border: #f0cf9f;
-  --danger: #c43838;
-  --focus: #0846c7;
+  --primary: var(--color-text-accent);
+  --primary-deep: var(--color-text-accent-strong);
+  --primary-soft: var(--color-action-subtle);
+  --button-start: var(--color-action-primary);
+  --button-end: var(--color-action-primary-hover);
+  --button-text: var(--color-on-action-primary);
+  --success: var(--color-status-success);
+  --success-soft: var(--color-status-success-surface);
+  --success-border: var(--color-status-success-border);
+  --warning: var(--color-status-warning);
+  --warning-soft: var(--color-status-warning-surface);
+  --warning-border: var(--color-status-warning-border);
+  --danger: var(--color-status-danger);
+  --focus: var(--color-focus);
   --nav-text: #43516a;
   --nav-active-border: #c8d9f8;
   --nav-disabled: #929bae;
@@ -53,11 +54,11 @@
   --shadow-sm: 0 8px 24px rgba(28, 52, 94, .07);
   --shadow-lg: 0 30px 80px rgba(25, 53, 101, .12);
   --radius-sm: .7rem;
-  --radius-md: 1rem;
-  --radius-lg: 1.45rem;
+  --radius-md: var(--radius-surface);
+  --radius-lg: var(--radius-surface-large);
   --sidebar: 16.5rem;
-  --touch: 2.75rem;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --touch: var(--touch-target);
+  font-family: var(--font-family-sans);
 }
 
 * { box-sizing: border-box; }
@@ -352,30 +353,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #08111f;
   --bg-glow: rgba(117, 168, 255, .14);
-  --surface: #0d192b;
-  --surface-soft: #101f34;
-  --surface-tint: #102440;
-  --text: #eef4ff;
-  --text-soft: #aab7cd;
-  --text-faint: #8b9bb4;
-  --border: #23344f;
-  --border-strong: #345078;
   --brand: #dce9ff;
-  --primary: #8eb6ff;
-  --primary-deep: #d5e4ff;
-  --primary-soft: #122d52;
-  --button-start: #2f6fe0;
-  --button-end: #1a4fb8;
-  --button-text: #ffffff;
-  --success: #62d99c;
-  --success-soft: #123425;
-  --success-border: #1f6b45;
-  --warning: #ffb75e;
-  --warning-soft: #3a2915;
-  --warning-border: #7a5424;
-  --focus: #b9d2ff;
   --nav-text: #c5d2e6;
   --nav-active-border: #34578f;
   --nav-disabled: #7d8da6;
@@ -408,30 +387,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #08111f;
     --bg-glow: rgba(117, 168, 255, .14);
-    --surface: #0d192b;
-    --surface-soft: #101f34;
-    --surface-tint: #102440;
-    --text: #eef4ff;
-    --text-soft: #aab7cd;
-    --text-faint: #8b9bb4;
-    --border: #23344f;
-    --border-strong: #345078;
     --brand: #dce9ff;
-    --primary: #8eb6ff;
-    --primary-deep: #d5e4ff;
-    --primary-soft: #122d52;
-    --button-start: #2f6fe0;
-    --button-end: #1a4fb8;
-    --button-text: #ffffff;
-    --success: #62d99c;
-    --success-soft: #123425;
-    --success-border: #1f6b45;
-    --warning: #ffb75e;
-    --warning-soft: #3a2915;
-    --warning-border: #7a5424;
-    --focus: #b9d2ff;
     --nav-text: #c5d2e6;
     --nav-active-border: #34578f;
     --nav-disabled: #7d8da6;
@@ -465,7 +422,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .context-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; margin: 1.25rem 0; }
 .context-grid .surface-card { min-width: 0; }
 .context-form { display: grid; gap: .65rem; margin-top: 1rem; }
-.context-form input, .context-form select, .context-actions select { width: 100%; min-height: 2.75rem; padding: .55rem .7rem; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: .5rem; }
+.context-form input, .context-form select, .context-actions select { width: 100%; min-height: 2.75rem; padding: .55rem .7rem; color: var(--text); background: var(--surface); border: 1px solid var(--border-control); border-radius: .5rem; }
 .context-form label, .context-actions label { font-weight: 650; }
 .context-actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; margin: .75rem 0; }
 .context-list { list-style: none; padding: 0; margin: 1rem 0 0; }

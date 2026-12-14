@@ -25,7 +25,7 @@ export function SignOutChoices() {
       <h2>AccessLobby & supported apps</h2>
       <p>End shared sign-in in this browser. Connected apps may take time to sign out.</p>
       <SharedSignOutForm />
-      <p className="hero-note">This does not sign you out on every device.</p>
+      <p className="hero-note">This does not sign you out on other devices. To do that, use <Link href="/security#other-devices">Sign out other devices</Link>.</p>
     </section>
   </div>;
 }

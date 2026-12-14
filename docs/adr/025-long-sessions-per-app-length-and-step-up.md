@@ -168,6 +168,7 @@ Built on ADR 022's sign-in records, grouped by `(issuer, sid)`:
 - **Fields shown:** a coarse device label (browser family and operating system), first and last activity, the apps used in that sign-in (from receipts), "this device" marker, and profile.
 - **Where the label comes from:** only from the portal's own request, when the portal takes part in that sign-in. Peers' servers do not see the browser. Otherwise the list says "Unknown device, first used with <app>". No IP address, location or full user-agent is stored (decision 6).
 - **Actions:** sign out this device, sign out all other devices, sign out everywhere (section 6).
+- **Built, 13 December 2026:** sign out all other devices (`POST /v1/account/devices/end-others`), without a device list. See [SES-006](../handoff/DECISIONS_LOG.md#ses-006).
 - **Route sketch:** `GET /v1/account/devices` returning `accesslobby.account-devices.v0.1`, and `POST /v1/account/devices/:handle/end`, `POST /v1/account/devices/end-others`, `POST /v1/account/sign-out-everywhere`. Handles are opaque per-row identifiers, as `console_handle` is for receipts today. The existing `/v1/account/sessions` (per-app associations) stays.
 
 ## 8. Contract changes (all opt-in)

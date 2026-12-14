@@ -78,7 +78,7 @@ VERIFIED by the decorators in `apps/api/src/main.ts`. Authority details are in [
 | Health | `GET health/live`, `GET health/ready` |
 | Identity | `GET v1/me`, `GET v1/consumer-capabilities`, `POST v1/session/end`, `POST v1/backchannel-logout` |
 | Peer receipts | `POST v1/peer-sessions/status`, `POST v1/peer-sessions/end` |
-| Account | `GET v1/account/sessions`, `POST v1/account/sessions/:handle/end`, `GET v1/account/security-events`, `GET v1/account/application-access` |
+| Account | `GET v1/account/sessions`, `POST v1/account/sessions/:handle/end`, `POST v1/account/devices/end-others`, `GET v1/account/security-events`, `GET v1/account/application-access` |
 | Contexts | `GET v1/contexts`, `GET v1/my-organizations` |
 | Organizations | `POST v1/organizations`, `GET v1/organizations/:organizationId`, `GET .../overview`, `GET .../members`, `GET .../invitations`, `POST .../invitations`, `DELETE .../invitations/:invitationId`, `PATCH .../members/:personId`, `DELETE .../members/:personId` |
 | Invitations | `GET v1/invitations/:invitationId`, `POST v1/invitations/:invitationId/respond` |
@@ -136,11 +136,13 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `020_application_logos` | Reviewed app logos for sign-in pages (ADR 030, PR 170). |
 | `021_platform_roles_and_registration` | Role check widened with `platform_admin` and `platform_owner` (ADR 031). `platform_registration_setting`: the saved sign-up choice and the version last applied to the realm. |
 | `022_platform_legal_links` | `platform_legal_links`: operator-set URL and link text for the privacy notice and terms. No sequence; rows exist only after an operator saves. Changes are audited in `operator_audit_events` (`target_type` `legal_link`). |
+| `023_person_application_connections` | `person_application_connections`: the apps a person has signed in to, for the account page list and disconnect (ADR 032). Grants nothing. |
+| `024_sign_out_other_devices` | `person_device_cutoffs`: when a person last signed out their other devices and the one sign-in kept. `revoked_oidc_sessions.ended_at` and `peer_session_receipts.auth_time`, so a password typed after an ending is a new sign-in. |
 | `025_application_signup` | Per-app sign-up switch on `applications` (`signup_open`, own version, who changed it and how) and `application_members` (first admitted entry, backfilled from receipts and grants). ADR 033. `023` and `024` belong to PRs 197 and 202. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 
-The tracked SQL set is `001`–`006`, `009`–`022` and `025` ([PR 155](https://github.com/WB-DevWorld/AccessLobby/pull/155) added `018`, PR 158 `019`, PR 170 `020`, the ADR 031 branch `021`, the legal links PR `022`, the app sign-up branch `025`). Dated staging evidence covers `001`–`006` and `009`–`017` only. This audit did not query a live `schema_migrations` table. Confirm checksums on the host before applying anything new.
+The tracked SQL set is `001`–`006` and `009`–`025` ([PR 155](https://github.com/WB-DevWorld/AccessLobby/pull/155) added `018`, PR 158 `019`, PR 170 `020`, the ADR 031 branch `021`, the legal links PR `022`, PR 197 `023`, PR 202 `024`, PR 201 `025`). Dated staging evidence covers `001`–`006` and `009`–`017` only. This audit did not query a live `schema_migrations` table. Confirm checksums on the host before applying anything new.
 
 Operator, application and organization history is append-only from `018` onward. The API only inserts into these tables. A correction is a new event, never an edit. The runtime still connects as the schema owner, so an owner can disable the triggers; the least-privilege runtime role described in PR 155 is not deployed. The first `018` run briefly blocks writes to the three tables while it builds their indexes, because the runner applies every migration in one transaction.
 

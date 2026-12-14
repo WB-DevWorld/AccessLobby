@@ -75,7 +75,7 @@ export async function currentGrantOwnerAuthentication(db: PoolClient, owner: str
       !isCurrentPersonAuthentication({ sessionNotBefore: Number(person.session_not_before) }, auth)) return fail(401, 'session_ended');
   const link = await db.query('SELECT 1 FROM iam_subject_links WHERE person_id=$1 AND issuer=$2 AND subject=$3', [owner, auth.issuer, auth.subject]);
   if (!link.rowCount) return fail(401, 'session_ended');
-  const revoked = await db.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()', [auth.issuer, auth.sid]);
+  const revoked = await db.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp() AND ($3::bigint IS NULL OR ended_at>=to_timestamp($3))', [auth.issuer, auth.sid, auth.authTime ?? null]);
   if (revoked.rowCount || auth.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'session_ended');
 }
 

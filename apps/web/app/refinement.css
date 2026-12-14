@@ -1,6 +1,6 @@
 /* Shared refinement tokens: a restrained blue identity, readable neutral surfaces. */
-:root { --text-faint: #626f85; --success: #0c7547; --warning: #945000; --shadow-sm: 0 4px 18px rgba(28,52,94,.035); --radius-lg: 1.1rem; --sidebar: 15.5rem; }
-:root[data-theme="dark"] { --text-faint: #a3b1c7; --success: #6fd6a0; --warning: #ffd089; }
+/* Colours, radii and type come from tokens.css (design/tokens.json), shared with sign-in and email. */
+:root { --shadow-sm: 0 4px 18px rgba(28,52,94,.035); --sidebar: 15.5rem; }
 body { line-height: 1.6; }
 a, button, input, select, textarea, summary { touch-action: manipulation; }
 a, button, summary { text-underline-offset: .2em; }
@@ -128,7 +128,7 @@ p { text-wrap: pretty; }
 .context-list { max-height: none; }
 .context-list code, .context-list strong { overflow-wrap: anywhere; }
 .context-form label { font-size: .8rem; font-weight: 700; }
-.context-form input, .context-form select, .context-actions select, .app-search input { min-height: 46px; width: 100%; border: 1px solid var(--border-strong); border-radius: .6rem; background: var(--surface); color: var(--text); padding: .65rem .8rem; }
+.context-form input, .context-form select, .context-actions select, .app-search input { min-height: 46px; width: 100%; border: 1px solid var(--border-control); border-radius: .6rem; background: var(--surface); color: var(--text); padding: .65rem .8rem; }
 .context-form > small { color: var(--text-soft); font-size: .75rem; }
 .context-actions label { min-width: 0; }
 .context-actions select { min-width: 0; }
@@ -244,7 +244,7 @@ p { text-wrap: pretty; }
 @media (max-width: 767px) { html { scroll-padding-bottom: 6rem; } :focus { scroll-margin-block: 1rem 6rem; } }
 .browsing-mode { display: grid; gap: .35rem; max-width: 27rem; }
 .browsing-mode label { font-weight: 650; }
-.browsing-mode select { min-height: var(--touch); color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: .6rem; padding: .5rem .75rem; }
+.browsing-mode select { min-height: var(--touch); color: var(--text); background: var(--surface); border: 1px solid var(--border-control); border-radius: .6rem; padding: .5rem .75rem; }
 :root[data-browsing="lightweight"] .skeleton { animation: none; }
 :root[data-browsing="lightweight"] .product-illustration,
 :root[data-browsing="lightweight"] .button:hover { transform: none; box-shadow: none; }
@@ -256,5 +256,5 @@ p { text-wrap: pretty; }
 .install-offer button { min-width: 44px; }
 .noscript-notice { padding: 1rem; background: var(--surface); color: var(--text); border-bottom: 1px solid var(--border); }
 .recorded-session-confirm { display: flex; align-items: center; gap: .6rem; }
-.recorded-session-confirm input[type="checkbox"] { width: 1.1rem; min-height: 1.1rem; padding: 0; flex-shrink: 0; }
+.recorded-session-confirm input[type="checkbox"] { width: 1.5rem; height: 1.5rem; min-height: 1.5rem; padding: 0; flex-shrink: 0; }
 .public-alert .availability-action { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }

@@ -141,6 +141,7 @@ These additive routes retain validated first-party bearer, current person/sessio
 |---|---|
 | `GET /v1/account/sessions` | `accesslobby.account-sessions.v0.1`; any active `accesslobby-web` person; own receipt-backed groups only, max25 and optional opaque `after` |
 | `POST /v1/account/sessions/:handle/end` | Same person; exact `{expectedState}`;200 with ended/changed/count; no requested person or platform-role requirement |
+| `POST /v1/account/devices/end-others` | `accesslobby.account-devices.v0.1`; same active first-party person; empty body;200 with othersEnded/receiptCount; ends every sign-in except the requesting one (SES-006) |
 | `GET /v1/account/security-events` | `accesslobby.account-security-events.v0.1`; same active person; own recorded app-session endings within30days, max25 and opaque event cursor |
 | `GET /v1/applications/:id/grants` | `accesslobby.application-grants.v0.1`; current active app owner; active first-party restricted app; max25 and person cursor |
 | `GET /v1/admin/applications/:id/launch` | `accesslobby.application-launch.v0.1`; current console reader; current safe link/version and canManage |

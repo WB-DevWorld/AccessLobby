@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
-import { isCurrentPersonAuthentication } from './identity.js';
+import { currentDeviceCutoff, isCurrentDevice, isCurrentPersonAuthentication } from './identity.js';
 
 export class RequestAuthenticationError extends Error {
   constructor(public readonly status: number, public readonly code: string) { super(code); }
@@ -40,9 +40,10 @@ export async function lockRequestAuthentication(db: PoolClient, personId: string
   const link = await db.query('SELECT 1 FROM iam_subject_links WHERE person_id=$1 AND issuer=$2 AND subject=$3 FOR SHARE',
     [personId, actor.issuer, actor.subject]);
   if (!link.rowCount) return ended();
+  if (!options.allowEndedSession && !isCurrentDevice(await currentDeviceCutoff(db, personId), actor)) return ended();
   if (actor.sid && !options.allowEndedSession) {
     const revoked = await db.query(`SELECT 1 FROM revoked_oidc_sessions
-      WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()`, [actor.issuer, actor.sid]);
+      WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp() AND ($3::bigint IS NULL OR ended_at>=to_timestamp($3))`, [actor.issuer, actor.sid, actor.authTime ?? null]);
     if (revoked.rowCount) return ended();
   }
   if (!unexpired()) return ended();
