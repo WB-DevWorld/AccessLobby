@@ -471,6 +471,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Impact.** A separate registry entry scoped to the new server; a host firewall that admits web traffic only from Cloudflare; backups to an environment-specific off-host prefix.
 - **Risks and reversal.** Certificates and reachability depend on the names staying Proxied. Reverse by disabling the firewall unit, or by redeploying the prepared shared-host service after a fresh backup and DNS change, with the owner's yes.
 
+## LNT-001
+
+**13 December 2026 · Owner approved the launch follow-ups ("yes", project thread) · ESLint outside the pnpm workspace, with named exceptions**
+
+- **Problem.** The API and web app had no linter: `lint` only ran `tsc --noEmit` (launch review A25). `pnpm-lock.yaml` and `apps/api/package.json` cannot change, because the production migration rehearsal compares them byte for byte with the previous release.
+- **Decision.** ESLint 9.39.5 lives in `infra/lint/` with its own exact npm lock. That keeps it outside the pnpm workspace, as was already done for axe-core. `npm ci --prefix infra/lint && npm run --prefix infra/lint lint` runs in CI's `verify` job with `--max-warnings 0`. Rules: `@eslint/js` and `typescript-eslint` recommended on the API; `eslint-config-next/core-web-vitals` (Next 16.4.6) and `typescript-eslint` recommended on the web app. Named exceptions: `no-control-regex` off in the API (input checks reject control characters on purpose); `no-explicit-any` off only for the Nest controller (`src/main.ts`) and tests; the four React Compiler rules (`error-boundaries`, `purity`, `refs`, `set-state-in-effect`) off, because the app does not use the compiler and they flag deliberate patterns. Rules of hooks and exhaustive deps stay on. `react/no-children-prop` is off in web tests. ESLint stays on 9 because Next's config and its React, import and a11y plugins support ESLint only up to 9; ESLint 9 is marked out of support upstream, so move to 10 when they do.
+- **Alternatives.** Adding ESLint to the workspace (breaks the rehearsal until the previous-release pin moves); type-aware rules (slower, and many findings at the Nest boundary).
+- **Reversal.** Remove `infra/lint/` and the CI step.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
