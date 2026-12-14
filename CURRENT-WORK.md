@@ -1,3 +1,13 @@
+# Image-publishing workflows use pinned actions
+
+**14 December 2026 UTC · No issue (CodeQL triage follow-up, owner's standing instruction to continue) · Branch `claude/project-thread-wmv7e1` · CI only, nothing deployed**
+
+- **Evidence.** The local CodeQL actions scan ([triage](docs/qa/follow-ups-2026-12-13/codeql-triage.md)) flagged third-party actions referenced by movable tags in `publish.yml` and `publish-iam.yml`, which hold registry write access.
+- **Change.** All 22 `uses:` lines in `publish.yml` and `publish-iam.yml` (actions/checkout, download-artifact, upload-artifact, docker/login, setup-buildx, build-push) point at a full commit SHA with the version in a comment. The same versions the tags resolved to today, so behaviour does not change. `wordpress.yml`'s `shivammathur/setup-php` (2.40.0) and `pnpm/action-setup` (v4.3.0) are pinned the same way. SHAs resolved with `git ls-remote` on each action's repository.
+- **Checks.** `actionlint` passes on the three workflows. A local CodeQL 2.27.6 actions scan shows no unpinned-tag finding left in them. The 4 `untrusted-checkout` findings remain and stay mitigated (publishing runs only after a successful CI push to `main` in this repository).
+- **Not checked.** A publish run: it happens on the next merge to `main`.
+- **Next action.** Hosted CI, merge, then confirm the next `Publish images` run passes. Pins are updated by hand (or by Dependabot if the owner turns it on).
+
 # Sign-in theme check: no failure on an unready screenshot
 
 **14 December 2026 UTC · No issue (CI reliability of the `Keycloak theme` workflow) · Branch `claude/project-thread-wmv7e1` · CI only, nothing deployed**
