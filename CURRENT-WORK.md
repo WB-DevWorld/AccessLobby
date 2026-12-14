@@ -1,3 +1,15 @@
+# A changed email must be confirmed first
+
+**14 December 2026 UTC · No issue (owner request of 13 December, EML-001) · Branch `claude/project-thread-3eoicm` after PR 202 · Source only, nothing deployed**
+
+- **Change.** `infra/keycloak/reconcile-realm.sh` switches on the engine's `UPDATE_EMAIL` step with forced confirmation and checks it by read-back. New sign-in texts in the login theme, one sentence on `/identity`, one check in the hosted realm step. Reason and accepted behaviour: [EML-001](docs/handoff/DECISIONS_LOG.md#eml-001).
+- **Staging, read only (14 December).** Both staging realms: `verify_email` on, `UPDATE_EMAIL` off, the same state as the local "before" test.
+- **Before, local Keycloak 26.8.2 with the realm template, a mail catcher, a test app and Edge.** Saving a new email through the account page's own API: stored at once as unverified; the app's renewed token said `email_verified: false`; new sign-ins stopped at "Verify your email".
+- **After, the real script run on that realm, with realm verification on and off.** A direct edit is refused (400, read-only). Through the new step: old address stays verified in renewed tokens until the mailed link is opened, then the new one is verified. Entering the old address while a change waits cancelled it, signed the person in, and the old link no longer worked.
+- **Checks.** Realm script tests on Linux (Python 3.12), `test_project_memory.py`, `git diff --check`.
+- **Not checked.** A real email change on staging, the account page's own button (its API and the step it opens were tested), Matlao's or WordPress's reaction.
+- **Next action.** Hosted CI, merge in the coordinator's slot, install on staging, then one real email change there with Matlao.
+
 # Sign out other devices
 
 **13 December 2026 UTC · No issue (owner "go ahead", SES-006) · Branch `claude/project-thread-3eoicm` merged with main `b686917` (PR 197) · Source only, nothing deployed**

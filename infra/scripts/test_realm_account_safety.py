@@ -59,6 +59,21 @@ class RealmAccountSafetyTests(unittest.TestCase):
                 self.assertIn("Realm reconciliation mismatch for " + next(iter(override)), result.stderr)
                 self.assertNotIn("Realm reconciled:", result.stdout)
 
+    def test_a_changed_email_must_be_confirmed_before_it_counts(self):
+        result, calls = run_reconciliation(self)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        written = [call["sets"] for call in calls if call["command"] == "email-action"]
+        self.assertEqual(written, [["enabled=true", "defaultAction=false", "config.verifyEmail=true"]])
+        self.assertIn("confirmed_email_changes=true", result.stdout)
+        on = {"enabled": True, "defaultAction": False, "config": {"verifyEmail": "true"}}
+        for state in ({"emailActionExit": 1}, {"emailAction": dict(on, enabled=False)},
+                      {"emailAction": dict(on, defaultAction=True)}, {"emailAction": dict(on, config={})}):
+            with self.subTest(state=state):
+                result, _ = run_reconciliation(self, **state)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("mismatch for confirmed email changes", result.stderr)
+                self.assertNotIn("Realm reconciled:", result.stdout)
+
     def test_terms_box_is_switched_on_with_its_priority_kept(self):
         result, calls = run_reconciliation(self, {"IAM_TERMS_ACCEPTANCE_REQUIRED": "true"}, executions=flow())
         self.assertEqual(result.returncode, 0, result.stderr)
