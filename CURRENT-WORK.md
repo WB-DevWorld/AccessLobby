@@ -1,8 +1,19 @@
+# Sign out other devices also closes sign-in settings
+
+**14 December 2026 UTC · No issue (owner "yes", SES-007) · Branch `claude/project-thread-3eoicm` after PR 204 · Source only, nothing deployed**
+
+- **Change.** `apps/web/lib/account-devices.ts` and `/security/devices/action`: after the API confirms, the website ends the person's other Keycloak sessions with their own token. One new message for a last step that was not confirmed; shorter card text. Reason and dependency: [SES-007](docs/handoff/DECISIONS_LOG.md#ses-007). Also renumbers the decision of PR 204 to EML-002, because EML-001 was taken.
+- **Two browsers (local Keycloak 26.8.2 with the realm template, PostgreSQL 17.11, real API and website, a test app, Edge).** Before: the second browser had the settings page open and could save a name. After the button in the first: the second browser's settings page got 401 for reading and saving and then asked for the password, its app receipt was 401 and its renewal refused. The first browser, its settings page and its app kept working without a password. The second browser worked again after the password.
+- **Checks.** Website 356 of 356 and type check; API type check; builds; `ui-browser-smoke.mjs` with axe-core 4.11.0 passed. The card was viewed in dark at 1280 px.
+- **Staging, read only.** On both realms `accesslobby-web` has the needed role access, and every account has the default role. The action was not tried there.
+- **Not checked.** Any deployed environment; a real outage of the last step (covered by unit tests).
+- **Next action.** Hosted CI, merge in the coordinator's slot, install on staging, then the two-browser test with sign-in settings open on the second browser.
+
 # A changed email must be confirmed first
 
-**14 December 2026 UTC · No issue (owner request of 13 December, EML-001) · Branch `claude/project-thread-3eoicm` after PR 202 · Source only, nothing deployed**
+**14 December 2026 UTC · No issue (owner request of 13 December, EML-002) · Branch `claude/project-thread-3eoicm` after PR 202 · Source only, nothing deployed**
 
-- **Change.** `infra/keycloak/reconcile-realm.sh` switches on the engine's `UPDATE_EMAIL` step with forced confirmation and checks it by read-back. New sign-in texts in the login theme, one sentence on `/identity`, one check in the hosted realm step. Reason and accepted behaviour: [EML-001](docs/handoff/DECISIONS_LOG.md#eml-001).
+- **Change.** `infra/keycloak/reconcile-realm.sh` switches on the engine's `UPDATE_EMAIL` step with forced confirmation and checks it by read-back. New sign-in texts in the login theme, one sentence on `/identity`, one check in the hosted realm step. Reason and accepted behaviour: [EML-002](docs/handoff/DECISIONS_LOG.md#eml-002).
 - **Staging, read only (14 December).** Both staging realms: `verify_email` on, `UPDATE_EMAIL` off, the same state as the local "before" test.
 - **Before, local Keycloak 26.8.2 with the realm template, a mail catcher, a test app and Edge.** Saving a new email through the account page's own API: stored at once as unverified; the app's renewed token said `email_verified: false`; new sign-ins stopped at "Verify your email".
 - **After, the real script run on that realm, with realm verification on and off.** A direct edit is refused (400, read-only). Through the new step: old address stays verified in renewed tokens until the mailed link is opened, then the new one is verified. Entering the old address while a change waits cancelled it, signed the person in, and the old link no longer worked.

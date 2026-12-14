@@ -341,8 +341,8 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Decision.** `/security` has "Sign out other devices". `POST /v1/account/devices/end-others` keeps the requesting sign-in, deletes every other receipt of the person, marks those sign-ins ended, and stores one cutoff per person (`person_device_cutoffs`). A sign-in AccessLobby has no record of is refused by its sign-in time (`auth_time`), which a refresh or silent sign-in never moves. No device name, address or browser detail is stored. The action is in the person's history.
 - **Finding, corrects SES-003.** With this realm's settings on Keycloak 26.8.2, `prompt=login` and `max_age=0` ask for the password but keep the same `sid`; only `auth_time` moves. SES-003 recorded a new `sid`. Ended marks were by `sid` alone, so a person whose sign-in had ended while the Keycloak session lived was refused even after typing the password, for up to 30 days, at AccessLobby and at peers.
 - **Change.** An ended mark now carries `ended_at`. It covers sign-ins up to that moment; a later `auth_time` is a new sign-in. Tokens and receipts without a sign-in time stay ended. Marks that existed before the migration count as made at the migration.
-- **Limit.** The API holds no Keycloak credential, so the Keycloak session on the other device stays. It cannot open AccessLobby or an app that uses receipts or `/v1/me`, but it can still open the sign-in service's own settings page, where name and email can be edited. The card says so and links to Device activity, which ends it. Closing this from AccessLobby needs the private job in ADR 025 decision 10.
-- **Alternatives.** The person cutoff (`session_not_before`) would also sign out the requesting browser. Calling Keycloak's account API with the person's own token needs the website's token to carry account-management rights, which it does not have today.
+- **Limit.** The API holds no Keycloak credential, so the Keycloak session on the other device stays. It cannot open AccessLobby or an app that uses receipts or `/v1/me`, but it can still open the sign-in service's own settings page, where name and email can be edited. The card says so and links to Device activity, which ends it. Closed later by [SES-007](#ses-007).
+- **Alternatives.** The person cutoff (`session_not_before`) would also sign out the requesting browser. Calling Keycloak's account API with the person's own token needs the website's token to carry account-management rights, which was believed missing. That test used a person without the realm's default role; see [SES-007](#ses-007).
 - **Risks and reversal.** The earlier API ignores the cutoff and `ended_at`; recorded sign-ins stay ended after a rollback, unrecorded ones could return. The added columns and table can stay.
 
 ## CON-001
@@ -448,9 +448,20 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Conditions from the assessment.** Put the server in a region other than the backup bucket's (GRA). The report recommended installing Dokploy on the d2-8 itself; the owner chose the remote-server model instead, so the shared host's panel holds an SSH key with root-level control of the d2-8, and that panel, its host and its backups must be protected as part of the identity service. Back up the IAM and identity databases at least every 6 hours. Add log rotation and an image prune, because disk is limited to 50 GB. Watch CPU steal and Keycloak startup time.
 - **Risks and reversal.** It is a single server on shared older cores, so sign-in bursts and Keycloak restarts are slower. Before public sign-up, or sooner if steal or startup time degrade, move by snapshot rebuild or dump-and-restore plus a DNS change.
 
-## EML-001
+## SES-007
 
-**14 December 2026 · Owner asked for the risk to be tested and fixed · A changed email counts only after it is confirmed**
+**14 December 2026 · Owner "yes" to closing the lost-phone gap · "Sign out other devices" also ends the sessions at the sign-in service · Replaces the private job in [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md) decision 10**
+
+- **Problem.** After SES-006 the other device could still open the sign-in service's settings page and edit the name.
+- **Decision.** After the API confirms, the website calls `DELETE {issuer}/account/sessions` with the person's own access token. Keycloak ends every other session of that person and keeps the one the token belongs to. Only 204 counts as done. Otherwise the page says sign-in settings may still be open and asks to repeat, which is safe.
+- **Why not the private job.** Ending sessions through the Admin REST API needs `manage-users`, which can also change any member's account. The person's own token reaches only their own account. No new service, secret or network path is needed.
+- **Correction to SES-006.** It recorded that the website's token could not do this. The local test person lacked the realm's default role. Registered people have it: all accounts on both staging realms, read on 14 December.
+- **Depends on.** `accesslobby-web` keeps its access to the `account` client's roles. If that is narrowed, keep `manage-account` for this client, or the page falls back to the honest message.
+- **Reversal.** Revert the website. No data or realm setting changes.
+
+## EML-002
+
+**14 December 2026 · Owner asked for the risk to be tested and fixed · A changed email counts only after it is confirmed · Called EML-001 in PR 204 and its commit; renumbered because that name was taken**
 
 - **Problem.** Keycloak's `UPDATE_EMAIL` step was off on both staging realms. A person who edited their email on the account page got it saved at once as unverified. A signed-in app saw `email_verified: false` at its next renewal (15 minutes at most), so an app that requires a verified email, such as Matlao or the WordPress connector, refuses the person. Their next sign-in stopped at "Verify your email" for the new address. With a mistyped address there was no way back, and password reset mail would go to the wrong address too.
 - **Decision.** `reconcile-realm.sh` switches `UPDATE_EMAIL` on for every realm, with its own "Force Email Verification", and refuses to finish if the read-back differs. It has no off switch. The account page then shows the email as read-only with an update action, which opens the confirmation flow. The engine also asks for the password again when the sign-in is not recent.

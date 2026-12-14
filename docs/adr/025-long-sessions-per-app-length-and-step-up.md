@@ -120,7 +120,7 @@ Proposed route (first-party only, `accesslobby-web`): `PUT /v1/applications/:id/
 | Action | Where it happens | Mechanism | Freshness |
 | --- | --- | --- | --- |
 | Change password | Keycloak, started from the portal with `kc_action=UPDATE_PASSWORD` | Native required-action maximum authentication age | 5 min, then password again |
-| Change email | Keycloak, `kc_action=UPDATE_EMAIL`, with verification of the new address; switched on by `reconcile-realm.sh` since [EML-001](../handoff/DECISIONS_LOG.md#eml-001) | Native | 5 min |
+| Change email | Keycloak, `kc_action=UPDATE_EMAIL`, with verification of the new address; switched on by `reconcile-realm.sh` since [EML-002](../handoff/DECISIONS_LOG.md#eml-002) | Native | 5 min |
 | Add or remove a second factor or passkey | Keycloak, `kc_action=CONFIGURE_TOTP`, `webauthn-register(-passwordless)`, `delete_credential:<id>` | Native, plus the step-up rule that an existing second factor is needed to add or remove one | 5 min |
 | Close the account | AccessLobby (not Keycloak's `delete_account`, which would remove the IAM user and orphan the durable person and links, ADR 001) | AccessLobby API guard: `auth_time` within 5 min, plus `acr` 2 if the person has a second factor | 5 min |
 | Grant, remove or demote an organisation **owner**, or leave as owner (`PATCH`/`DELETE /v1/organizations/:id/members/:personId`) | AccessLobby | API guard | 10 min *proposed* |
@@ -168,7 +168,7 @@ Built on ADR 022's sign-in records, grouped by `(issuer, sid)`:
 - **Fields shown:** a coarse device label (browser family and operating system), first and last activity, the apps used in that sign-in (from receipts), "this device" marker, and profile.
 - **Where the label comes from:** only from the portal's own request, when the portal takes part in that sign-in. Peers' servers do not see the browser. Otherwise the list says "Unknown device, first used with <app>". No IP address, location or full user-agent is stored (decision 6).
 - **Actions:** sign out this device, sign out all other devices, sign out everywhere (section 6).
-- **Built, 13 December 2026:** sign out all other devices (`POST /v1/account/devices/end-others`), without a device list. See [SES-006](../handoff/DECISIONS_LOG.md#ses-006).
+- **Built, 13 December 2026:** sign out all other devices (`POST /v1/account/devices/end-others`), without a device list. See [SES-006](../handoff/DECISIONS_LOG.md#ses-006). Since 14 December it also ends the Keycloak sessions, with the person's own token instead of the private job in decision 10 ([SES-007](../handoff/DECISIONS_LOG.md#ses-007)).
 - **Route sketch:** `GET /v1/account/devices` returning `accesslobby.account-devices.v0.1`, and `POST /v1/account/devices/:handle/end`, `POST /v1/account/devices/end-others`, `POST /v1/account/sign-out-everywhere`. Handles are opaque per-row identifiers, as `console_handle` is for receipts today. The existing `/v1/account/sessions` (per-app associations) stays.
 
 ## 8. Contract changes (all opt-in)

@@ -14,7 +14,8 @@ export const accountDevicesContract = 'accesslobby.account-devices.v0.1' as cons
  * AccessLobby has no record of is covered by the cutoff: its sign-in is older
  * than not_before, and refreshing or silently reusing it keeps the old sign-in
  * time, so only typing the password again gets back in. Keycloak's own session
- * on the other device is not deleted, because this API holds no credential for it.
+ * on the other device is ended by the website with the person's token (SES-007);
+ * this API holds no credential for it.
  */
 export class AccountDevicesStore extends AccountSessionsStore {
   constructor(private readonly devicesPool: Pool) { super(devicesPool); }
