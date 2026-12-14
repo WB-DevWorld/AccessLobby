@@ -175,6 +175,36 @@ class KeycloakThemeTests(unittest.TestCase):
         self.assertIn("location = /accesslobby/sign-up {", gateway)
         self.assertIn('"~^[a-z0-9_-]{1,80}$" $arg_client_id;', gateway)
 
+    def test_action_email_landing_page_is_branded_with_one_next_step(self) -> None:
+        notice, body = (THEME / "info.ftl").read_text().split("-->\n", 1)
+        self.assertIn("SPDX-License-Identifier: Apache-2.0", notice)
+        self.assertIn("https://github.com/keycloak/keycloak/blob/26.8.2/", notice)
+        self.assertIn('<#import "template.ftl" as layout>', body)
+        self.assertIn('id="al-required-actions"', body)
+        self.assertIn('id="al-proceed"', body)
+        self.assertIn('id="al-info-home"', body)
+        # Keycloak's own account console is never offered as the way back.
+        self.assertIn('!["account", "account-console"]?seq_contains(client.clientId)', body)
+        values = dict(line.split("=", 1) for line in (THEME / "messages/messages_en.properties").read_text().splitlines()
+                      if "=" in line and not line.startswith("#"))
+        self.assertEqual(values["proceedWithAction"], "Continue")
+        self.assertNotIn("Perform the following", values["confirmExecutionOfActions"])
+        email = (ROOT / "infra/keycloak/themes/accesslobby/email/messages/messages_en.properties").read_text()
+        for action in ("UPDATE_PASSWORD", "VERIFY_EMAIL", "UPDATE_PROFILE", "CONFIGURE_TOTP"):
+            self.assertIn(f"requiredAction.{action}=", email)
+            self.assertIn(f"requiredAction.{action}", values)
+
+    def test_emails_handle_expiry_and_the_wrong_account(self) -> None:
+        # Chameleon: emails say what to do when the link has expired or reached the wrong person.
+        values = dict(line.split("=", 1) for line in
+                      (ROOT / "infra/keycloak/themes/accesslobby/email/messages/messages_en.properties")
+                      .read_text().splitlines() if "=" in line and not line.startswith("#"))
+        self.assertIn("If it has expired", values["accesslobbyExpiry"])
+        self.assertIn("ask for a new email", values["accesslobbyExpiry"])
+        self.assertIn("Not your account", values["accesslobbyIgnore"])
+        self.assertIn("Nothing changes unless the link is used", values["accesslobbyIgnore"])
+        self.assertIn("{0}", values["accesslobbyAccount"])
+
 
 if __name__ == "__main__":
     unittest.main()

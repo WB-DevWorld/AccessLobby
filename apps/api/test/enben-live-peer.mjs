@@ -25,7 +25,7 @@ export async function qualifyEnbenPeer({ browser, issuer, apiOrigin, application
   try {
     let ready = false;
     for (let i = 0; i < 40; i++) {
-      try { ready = (await get('/health/ready')).ok; if (ready) break; } catch {}
+      try { ready = (await get('/health/ready')).ok; if (ready) break; } catch { /* not listening yet */ }
       assert.equal(child.exitCode, null, 'Disposable notes peer must stay running');
       await new Promise(resolve => setTimeout(resolve, 100));
     }

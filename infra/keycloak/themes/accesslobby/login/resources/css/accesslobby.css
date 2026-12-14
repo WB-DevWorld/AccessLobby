@@ -447,5 +447,8 @@ label[for="termsAccepted"] a { color: var(--al-link); text-decoration: underline
 .pf-v5-c-form-control:has(> [aria-invalid="true"]) { border-color: var(--color-status-danger); }
 
 /* Error pages always end with one clear next step (error.ftl). */
-#kc-error-message .al-next-step { margin-block: 1.25rem 0; }
-#kc-error-message .al-next-step .pf-v5-c-button { display: inline-flex; justify-content: center; width: 100%; min-height: 2.75rem; text-decoration: none; }
+#kc-error-message .al-next-step, #kc-info-message .al-next-step { margin-block: 1.25rem 0; }
+#kc-error-message .al-next-step .pf-v5-c-button, #kc-info-message .al-next-step .pf-v5-c-button { display: inline-flex; justify-content: center; width: 100%; min-height: 2.75rem; text-decoration: none; }
+/* Steps an action email asks for (info.ftl): a plain list, then one Continue button. */
+#al-required-actions { margin: 0.5rem 0 0; padding-inline-start: 1.25rem; color: var(--al-ink); font-weight: 650; }
+#al-required-actions li { margin-block: 0.25rem; }

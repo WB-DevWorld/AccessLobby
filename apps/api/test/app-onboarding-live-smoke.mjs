@@ -121,7 +121,7 @@ async function startServer(preview = false) {
   let ready = false;
   for (let attempt = 0; attempt < 40; attempt++) {
     if (server.exitCode !== null) throw new Error('Disposable API exited before readiness');
-    try { ready = (await fetch(`${apiOrigin}/health/ready`, { signal: AbortSignal.timeout(1000) })).ok; } catch {}
+    try { ready = (await fetch(`${apiOrigin}/health/ready`, { signal: AbortSignal.timeout(1000) })).ok; } catch { /* not listening yet */ }
     if (ready) break;
     await new Promise(resolve => setTimeout(resolve, 250));
   }
