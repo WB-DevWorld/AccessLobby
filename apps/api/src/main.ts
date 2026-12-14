@@ -43,7 +43,7 @@ import { InvitationLinksStore } from './invitation-links.js';
 import { OwnedApplicationPageStore } from './owned-application-page.js';
 import { OwnerApplicationProgressStore } from './owner-application-progress.js';
 import { PlatformRoleStore } from './platform-roles.js';
-import { PlatformRegistrationStore } from './platform-registration.js';
+import { PlatformRegistrationStore, registrationOpen } from './platform-registration.js';
 import { ApplicationSignupStore, validSignupClientId } from './application-signup.js';
 import { LegalLinksStore } from './legal-links.js';
 
@@ -123,12 +123,15 @@ class ApiController {
   // ADR 033: with client_id (the app that started sign-in), that app's own
   // sign-up must be open too. Any other client_id value is ignored, so the
   // AccessLobby switch alone decides; app entry still enforces membership.
+  // PUBLIC_REGISTRATION_ENABLED=false (the realm's registration is off) closes
+  // it for everyone first, so no app is told sign-up is open when it is not.
   @Get('v1/public/registration')
   async publicRegistration(@Req() req: any, @Res() res: any) {
     res.setHeader('cache-control', 'no-store');
     const client = req.query?.client_id;
     try {
-      const open = await platformRegistration.admits() && (!validSignupClientId(client) || await applicationSignup.admitsClient(client));
+      const open = await registrationOpen(settings.publicRegistrationEnabled, platformRegistration,
+        validSignupClientId(client) ? () => applicationSignup.admitsClient(client) : undefined);
       return res.status(open ? 204 : 403).end();
     } catch { return res.status(503).end(); }
   }

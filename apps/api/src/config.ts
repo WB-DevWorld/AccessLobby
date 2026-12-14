@@ -6,6 +6,10 @@ export interface Config {
   port: number;
   version: string;
   operatorMfaRequired: boolean;
+  /** PUBLIC_REGISTRATION_ENABLED, the deployment's upper limit on new accounts
+   * (ADR 031). The same value sets the realm's registrationAllowed. Unset means
+   * closed, as in every compose file. */
+  publicRegistrationEnabled: boolean;
   /** How long startup keeps waiting for the sign-in service, in seconds. */
   discoveryWaitSeconds?: number;
 }
@@ -26,12 +30,17 @@ export function config(env: NodeJS.ProcessEnv = process.env): Config {
   if (allowedClients.length === 0) throw new Error('No allowed clients');
   const mfa = env.OPERATOR_MFA_REQUIRED;
   if (mfa !== undefined && mfa !== 'true' && mfa !== 'false') throw new Error('OPERATOR_MFA_REQUIRED must be true or false');
+  const registration = env.PUBLIC_REGISTRATION_ENABLED;
+  if (registration !== undefined && registration !== 'true' && registration !== 'false') {
+    throw new Error('PUBLIC_REGISTRATION_ENABLED must be true or false');
+  }
   const wait = env.OIDC_DISCOVERY_WAIT_SECONDS ?? '180';
   if (!/^\d{1,4}$/.test(wait) || Number(wait) > 900) throw new Error('OIDC_DISCOVERY_WAIT_SECONDS must be 0 to 900');
   return {
     databaseUrl: required('DATABASE_URL'), issuer,
     audience: required('OIDC_API_AUDIENCE'), allowedClients,
     port: Number(env.PORT ?? 3001), version: env.GIT_SHA ?? 'local', operatorMfaRequired: mfa === 'true',
+    publicRegistrationEnabled: registration === 'true',
     discoveryWaitSeconds: Number(wait)
   };
 }

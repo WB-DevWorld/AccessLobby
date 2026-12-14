@@ -89,6 +89,8 @@ services:
       OIDC_API_AUDIENCE: accesslobby-api
       ALLOWED_CLIENT_IDS: ${ALLOWED_CLIENT_IDS:?}
       OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
+      # Same value as iam-config's: the registration answer never exceeds the realm (ADR 031/033).
+      PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
       GIT_SHA: ${GIT_SHA:?}
     ports: ["127.0.0.1:3001:3001"]
     depends_on:

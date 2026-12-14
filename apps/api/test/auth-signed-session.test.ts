@@ -17,7 +17,7 @@ test('signed malformed session claims cannot become legacy SID-absent authentica
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   const issuer = `http://127.0.0.1:${(server.address() as { port: number }).port}/realms/owned`;
   const settings: Config = { databaseUrl: '', issuer, audience: 'accesslobby-api',
-    allowedClients: ['owned-peer'], port: 3001, version: 'owned', operatorMfaRequired: false };
+    allowedClients: ['owned-peer'], port: 3001, version: 'owned', operatorMfaRequired: false, publicRegistrationEnabled: false };
   const verify = tokenVerifier(settings, `${issuer}/jwks`);
   const sign = (extra: Record<string, unknown>) => new SignJWT({
     azp: 'owned-peer', ...extra,

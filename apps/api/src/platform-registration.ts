@@ -32,6 +32,16 @@ export async function readRegistrationSetting(db: Pool | PoolClient, lock = fals
 
 const cacheMilliseconds = 2_000;
 
+/** The single answer behind GET /v1/public/registration (ADR 031, ADR 033):
+ * the deployment's limit, then the AccessLobby switch, then the starting app's
+ * own switch. A closed deployment answers without touching the database. */
+export async function registrationOpen(deploymentOpen: boolean, platform: { admits(): Promise<boolean> },
+  app?: () => Promise<boolean>): Promise<boolean> {
+  if (!deploymentOpen) return false;
+  if (!await platform.admits()) return false;
+  return app ? app() : true;
+}
+
 /** The operator's recorded sign-up choice (ADR 031). Recording never touches
  * the IAM realm. The sign-in gateway asks admits() before any request that
  * creates an account, so a saved choice takes effect within seconds. */

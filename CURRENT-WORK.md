@@ -1,3 +1,13 @@
+# Sign-up answer respects the realm-wide closed state
+
+**14 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-2dc11h` from main `609b45e` · Source only until a release is installed**
+
+- **Why.** Found in the 14 December production deploy: `/accesslobby/sign-up` (and the gateway's `GET /v1/public/registration`) answered 204 while the realm's registration was off (`PUBLIC_REGISTRATION_ENABLED=false`). The API never received that variable, so with no saved operator choice it reported open.
+- **Change.** `apps/api/src/config.ts` reads `PUBLIC_REGISTRATION_ENABLED` (unset = closed; only `true`/`false`). `registrationOpen()` in `platform-registration.ts` answers deployment limit, then AccessLobby switch, then app switch; a closed deployment answers 403 without a database read. `compose.dokploy.yaml` and `infra/compose.production.yaml` pass the variable to `api` with the same default as `iam-config` and `web`; CI asserts it. ADR 033 section 4 and `docs/runbooks/operator-console.md` amended.
+- **Checks (local).** See the PR's Evidence section.
+- **Not done.** No deployment. After install, `GET https://<iam>/accesslobby/sign-up?client_id=accesslobby-web` must answer 403 in production (closed) and 204 on a host with `PUBLIC_REGISTRATION_ENABLED=true` and open switches.
+- **Next action.** Hosted CI; merge in the coordinator's slot; install (production needs the owner's yes); run the two checks above.
+
 # Production, old staging and new staging updated (14 December)
 
 **14 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `docs/production-3f18f4b-20261214` · Records deployments; no source change**
