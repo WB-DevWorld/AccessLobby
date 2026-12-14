@@ -140,7 +140,7 @@ try {
     const clientId = `ci-scoped-client-${randomUUID()}`;
     const desired = { clientId, enabled: true, protocol: 'openid-connect', publicClient: true,
       standardFlowEnabled: true, implicitFlowEnabled: false, directAccessGrantsEnabled: false,
-      serviceAccountsEnabled: false, redirectUris: ['https://ci-scope.example.test/callback'],
+      serviceAccountsEnabled: false, fullScopeAllowed: false, redirectUris: ['https://ci-scope.example.test/callback'],
       webOrigins: ['https://ci-scope.example.test'], attributes: {
         'pkce.code.challenge.method': 'S256', 'post.logout.redirect.uris': 'https://ci-scope.example.test/',
       }, protocolMappers: [{ name: 'accesslobby-api-audience', protocol: 'openid-connect', protocolMapper: 'oidc-audience-mapper',

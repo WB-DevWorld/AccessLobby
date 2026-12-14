@@ -1,3 +1,14 @@
+# Connected apps get limited tokens
+
+**14 December 2026 UTC · No issue (found during SES-007, owner's standing instruction to continue) · Branch `claude/project-thread-3eoicm` after PR 205 · Source only, nothing deployed**
+
+- **Change.** `provision-app.ts` (new apps, readback), `reconcile-realm.sh` (existing apps), activation runner pin with the installed build still accepted, peer guide rule 9. Reason and effect for apps: [SCO-001](docs/handoff/DECISIONS_LOG.md#sco-001).
+- **Local Keycloak 26.8.2 with the real script.** A public and a confidential test app were limited; nothing else about them changed, including the confidential app's secret, addresses and mappers. The website, the engine's clients and a service-only client were untouched. A second run changed nothing. An app signed in before the change renewed and signed in again with the same person, email, `sid` and `auth_time`.
+- **Checks.** 59 realm and theme script tests on Linux; `check-activation-pins.mjs`; API tests with PostgreSQL 17.11 on Windows (the known Windows-only request-file tests fail, as on main).
+- **First hosted run failed, fixed.** A hand-written client in `app-onboarding-live-smoke.mjs` lacked the new setting. `organization-journeys.test.ts` could start with a token about to expire and now allows up to two seconds. The onboarding and activation worker live checks then passed locally against real Keycloak and PostgreSQL.
+- **Not checked.** Any deployed environment, and each connected app's own reading of the access token.
+- **Next action.** Hosted CI, merge in the coordinator's slot, install on staging, then sign in and renew once with Matlao and one WordPress site.
+
 # Sign out other devices also closes sign-in settings
 
 **14 December 2026 UTC · No issue (owner "yes", SES-007) · Branch `claude/project-thread-3eoicm` after PR 204 · Source only, nothing deployed**
