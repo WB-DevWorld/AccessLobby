@@ -78,7 +78,7 @@ VERIFIED by the decorators in `apps/api/src/main.ts`. Authority details are in [
 | Health | `GET health/live`, `GET health/ready` |
 | Identity | `GET v1/me`, `GET v1/consumer-capabilities`, `POST v1/session/end`, `POST v1/backchannel-logout` |
 | Peer receipts | `POST v1/peer-sessions/status`, `POST v1/peer-sessions/end` |
-| Account | `GET v1/account/sessions`, `POST v1/account/sessions/:handle/end`, `GET v1/account/security-events`, `GET v1/account/application-access` |
+| Account | `GET v1/account/sessions`, `POST v1/account/sessions/:handle/end`, `POST v1/account/devices/end-others`, `GET v1/account/security-events`, `GET v1/account/application-access` |
 | Contexts | `GET v1/contexts`, `GET v1/my-organizations` |
 | Organizations | `POST v1/organizations`, `GET v1/organizations/:organizationId`, `GET .../overview`, `GET .../members`, `GET .../invitations`, `POST .../invitations`, `DELETE .../invitations/:invitationId`, `PATCH .../members/:personId`, `DELETE .../members/:personId` |
 | Invitations | `GET v1/invitations/:invitationId`, `POST v1/invitations/:invitationId/respond` |
@@ -136,6 +136,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `020_application_logos` | Reviewed app logos for sign-in pages (ADR 030, PR 170). |
 | `021_platform_roles_and_registration` | Role check widened with `platform_admin` and `platform_owner` (ADR 031). `platform_registration_setting`: the saved sign-up choice and the version last applied to the realm. |
 | `022_platform_legal_links` | `platform_legal_links`: operator-set URL and link text for the privacy notice and terms. No sequence; rows exist only after an operator saves. Changes are audited in `operator_audit_events` (`target_type` `legal_link`). |
+| `024_sign_out_other_devices` | `person_device_cutoffs`: when a person last signed out their other devices and the one sign-in kept. `revoked_oidc_sessions.ended_at` and `peer_session_receipts.auth_time`, so a password typed after an ending is a new sign-in. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

@@ -11,7 +11,7 @@ Steps marked **[OWNER]** need the owner: a Dokploy or DNS login, a secret, or an
 | Web (`web`, container port 3000) | `https://staging.accesslobby.com` | `https://app.accesslobby.com` |
 | Keycloak issuer host (`iam-gateway`, container port 8080) | `https://stagingiam.accesslobby.com` | `https://accounts.accesslobby.com` |
 | API (`api`, container port 3001) | `https://stagingapi.accesslobby.com` | `https://api.accesslobby.com` |
-| Host | The existing staging host, as a **new** Dokploy Compose service. Old staging (realjanelove.com names) keeps running until it is retired separately. | The existing shared business host, as a Dokploy Compose service. Other apps keep running there. |
+| Host | The existing staging host, as a **new** Dokploy Compose service. Old staging (realjanelove.com names) keeps running until it is retired separately. | For the pilot, its own OVHcloud Public Cloud d2-8 instance, added as a remote server of the existing Dokploy panel ([HOST-001](../handoff/DECISIONS_LOG.md#host-001)). Originally the shared business host ([GO-001](../handoff/DECISIONS_LOG.md#go-001)). |
 | Compose file | `./compose.dokploy.yaml` | `./compose.dokploy.yaml` (same file, different environment values) |
 
 The issuer is the Keycloak host plus `/realms/accesslobby-first-party`. Production and staging never share secrets, databases, volumes, realms, test accounts or backups.
@@ -108,6 +108,8 @@ Write each value unquoted on its own line. The promotion adapter refuses duplica
 Automated staging promotion (`promote-staging.yml`) is still enrolled for the **old** staging service and its origins. It is switched off. Move it to the new service only after old staging retires: change the staging target in `infra/operations/promote_staging.py`, run a new enrollment snapshot, and get it reviewed in a separate PR.
 
 ## 6. Production
+
+**Own d2-8 host (HOST-001).** Before step 1: order the instance in a region other than the backup bucket's (GRA), on Ubuntu 24.04 with an SSH key. Add a 2 GB swap file, Docker log rotation and a monthly `docker image prune`, because the disk is 50 GB. In the existing Dokploy panel, add it under Remote Servers with a dedicated SSH key and let Dokploy set it up (Docker and Traefik run on the d2-8; the panel stays on the shared host), as was done for Nextcloud. In step 3, create the production Compose service with this server selected. Allow 80 and 443 only from Cloudflare, and SSH only from the shared host and the owner's addresses. Then point the DNS in step 1 at this server. Step 2's backup of other apps does not apply, because nothing else runs on it. Section 2's caps leave about 1.7 GiB of the d2-8's memory free in the worst case. Watch CPU steal and Keycloak startup time, and move to a stronger tier before public sign-up.
 
 1. **[OWNER] DNS.** Create `app`, `accounts` and `api` records under `accesslobby.com`, pointing to the shared production host.
 2. **[OWNER] Backup before deploying.** Take a fresh backup or provider snapshot of the shared host's Dokploy configuration and of the other business apps' data. The first AccessLobby deploy changes a host that already runs them. Confirm free memory against the section 2 budget.

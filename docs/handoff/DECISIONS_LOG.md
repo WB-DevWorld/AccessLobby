@@ -333,13 +333,25 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Storing a refresh token in the cookie (larger cookie, a new secret at rest, needs rotation handling under SES-002); a background refresh in the browser (more code, no gain for a server-rendered site).
 - **Risks and reversal.** One extra redirect after 15 minutes idle on an account page. A loop is not possible: renewal needs an expired envelope and no flow cookie, and the callback always clears the flow. To reverse, drop the `renew` branch in `proxy.ts` and set the cookie's `maxAge` back to the token expiry.
 
+## SES-006
+
+**13 December 2026 · Owner "go ahead" · "Sign out other devices" · Carries out the "all other devices" part of [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md) sections 6 and 7 and its decision 10**
+
+- **Problem.** With SES-004 a sign-in can last 30 days. Someone who loses a phone had no way to end that sign-in.
+- **Decision.** `/security` has "Sign out other devices". `POST /v1/account/devices/end-others` keeps the requesting sign-in, deletes every other receipt of the person, marks those sign-ins ended, and stores one cutoff per person (`person_device_cutoffs`). A sign-in AccessLobby has no record of is refused by its sign-in time (`auth_time`), which a refresh or silent sign-in never moves. No device name, address or browser detail is stored. The action is in the person's history.
+- **Finding, corrects SES-003.** With this realm's settings on Keycloak 26.8.2, `prompt=login` and `max_age=0` ask for the password but keep the same `sid`; only `auth_time` moves. SES-003 recorded a new `sid`. Ended marks were by `sid` alone, so a person whose sign-in had ended while the Keycloak session lived was refused even after typing the password, for up to 30 days, at AccessLobby and at peers.
+- **Change.** An ended mark now carries `ended_at`. It covers sign-ins up to that moment; a later `auth_time` is a new sign-in. Tokens and receipts without a sign-in time stay ended. Marks that existed before the migration count as made at the migration.
+- **Limit.** The API holds no Keycloak credential, so the Keycloak session on the other device stays. It cannot open AccessLobby or an app that uses receipts or `/v1/me`, but it can still open the sign-in service's own settings page, where name and email can be edited. The card says so and links to Device activity, which ends it. Closing this from AccessLobby needs the private job in ADR 025 decision 10.
+- **Alternatives.** The person cutoff (`session_not_before`) would also sign out the requesting browser. Calling Keycloak's account API with the person's own token needs the website's token to carry account-management rights, which it does not have today.
+- **Risks and reversal.** The earlier API ignores the cutoff and `ended_at`; recorded sign-ins stay ended after a rollback, unrecorded ones could return. The added columns and table can stay.
+
 ## CON-001
 
 **12 December 2026 · Owner agreed the model; design proposed, not accepted, nothing built · Connected apps, disconnect and app deletion · [ADR 032](../adr/032-connected-apps-disconnect-and-app-deletion.md)**
 
 - **Owner's words.** "the user is connected to other apps." "Deleting their data from MAtlao does not return Matlao from their accesslobby. it just mean that they start all over again on Matlao." "yes pass it to matlao".
 - **Model.** The AccessLobby identity, each person-app connection and each app's own data are separate. Deleting in an app removes only that app's data; the same `person.id` signing in later gets a fresh app account. Disconnecting in AccessLobby ends that app's recorded sessions and removes it from connected apps, keeps the app's data, and is undone by signing in to the app again.
-- **Proposal.** A `person_application_connections` table, a connected-apps list on `/apps`, a disconnect endpoint reusing the ADR 018 receipt ending, and peer guide rules. **13 December 2026, owner chose option A** for refresh tokens: disconnect ends recorded sessions and every app must check them; no Keycloak admin credential in the API. Open: a disconnect event to apps, step-up.
+- **Proposal.** A `person_application_connections` table, a connected-apps list on `/apps`, a disconnect endpoint reusing the ADR 018 receipt ending, and peer guide rules. **13 December 2026, owner chose option A** for refresh tokens: disconnect ends recorded sessions and every app must check them; no Keycloak admin credential in the API. 13 December 2026: the owner said "yes" to building it, with the recommended defaults (no disconnect event, no step-up).
 - **Also found.** Name, email, password, MFA and devices are only in the stock Keycloak account console; do not enable Keycloak `delete_account`, which would delete the Keycloak user without the person and app records.
 
 ## UIQ-001
@@ -414,6 +426,27 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Decision.** SSH password logins stay. Swap and the port 11000 block are applied. Cloudflare-only origin rules were approved but skipped by their safety check, because 13 hostnames served from the two hosts are not proxied by Cloudflare. Admin authenticator codes on production are set up right after launch; `OPERATOR_MFA_REQUIRED=false` until then, so role grants and the sign-up switch stay unavailable in the console.
 - **Alternatives.** Keys-only SSH (owner declined); applying Cloudflare-only rules anyway (would take those sites offline); MFA before launch (delays launch).
 - **Risks and reversal.** The origin can still be reached around Cloudflare, so rate limits keyed on `CF-Connecting-IP` can be spoofed by direct requests until the remaining hostnames are proxied or retired; then apply the rules. Swap and the port block can be undone with the private before-copies on each host.
+
+## UI-TOK-001
+
+**13 December 2026 · Claude, from the owner's approval to close the Chameleon UI gaps · One design-token source for every surface**
+
+- **Problem.** The web app, the Keycloak sign-in theme and the emails each kept their own raw colours, which had drifted (two primary blues) and were named by colour rather than role, against Chameleon CT-01.
+- **Decision.** `design/tokens.json` is the only place colours, radii, touch size and font stacks are set. A generator writes a CSS file for the web app, one for the sign-in theme and a FreeMarker file for emails, and CI fails if they are stale or a listed text, control or focus pair is below WCAG 2.2 AA in either mode. The owner chose on 13 December 2026 (17:32 UTC, "Keep both of them as is") to keep the web app on `#0d5ae5` and sign-in pages and emails on `#1558d6`; the blue roles carry a `signin` value for that, and contrast is checked for both surfaces. Old variable names stay as aliases to avoid touching every rule.
+- **Alternatives.** A JavaScript token build (adds a toolchain to the Keycloak image path); copying values by hand with a drift test (keeps two edit points).
+- **Risks and reversal.** Sign-in and email neutrals shift slightly; revert the PR to restore the old values. Peer-app colours are still not applied to sign-in pages (ADR 029 limit).
+
+## HOST-001
+
+**13 December 2026 · Owner (decision card, 16:20 UTC) · Production pilot moves to its own OVH d2-8 server · Amends [GO-001](#go-001)**
+
+- **Problem.** GO-001 put production on the shared business host with POII, Nextcloud, ERPNext and other apps. The owner asked whether one OVHcloud Public Cloud d2-8 instance (4 shared vCPU, 8 GB, 50 GB local disk, about €20.60 a month) running everything through Dokploy should host production instead.
+- **Assessment (read-only, [report](https://claude.ai/artifact/Y3JV4YWGCRGG71Tvhi5Fei)).** The worst case fits: the 4480 MiB of caps, 512 MiB for `iam-config` during deploys and about 1 GiB for the OS and Dokploy leave roughly 1.7 GiB (more with the remote-server model, because the panel and its database stay on the shared host) of about 7.6 GiB. Against that, OVH markets the d2 range for test and development. Its cores are shared 2 GHz Haswell, its SLA is 99.95% (99.99% for other ranges), it can only be resized up and d2-8 is already the largest d2, and the 50 GB disk is tight.
+- **Decision.** The closed pilot runs on its own d2-8. Dokploy stays on the shared host, and that panel deploys to the d2-8 as a Dokploy remote server, the same way Nextcloud is deployed (owner, 16:28 UTC). The deploy prepared on the shared host is paused and not run. A move to a stronger tier (for example OVH b3-8, VPS-3 or Hetzner CPX32/CCX13) is planned before public sign-up opens.
+- **Alternatives.** Staying on the shared host (no extra cost, but identity shares a host and blast radius with other apps). Using b3-8 (recommended in the report, about €45 a month, dedicated cores). Using VPS-3 (cheaper, but shared CPU and a 99.9% SLA).
+- **Unchanged.** `compose.dokploy.yaml`, its caps and health checks, the production names, environment values, realm render and runbook steps. The production Dokploy service already created on the shared host stays undeployed until the owner retires it.
+- **Conditions from the assessment.** Put the server in a region other than the backup bucket's (GRA). The report recommended installing Dokploy on the d2-8 itself; the owner chose the remote-server model instead, so the shared host's panel holds an SSH key with root-level control of the d2-8, and that panel, its host and its backups must be protected as part of the identity service. Back up the IAM and identity databases at least every 6 hours. Add log rotation and an image prune, because disk is limited to 50 GB. Watch CPU steal and Keycloak startup time.
+- **Risks and reversal.** It is a single server on shared older cores, so sign-in bursts and Keycloak restarts are slower. Before public sign-up, or sooner if steal or startup time degrade, move by snapshot rebuild or dump-and-restore plus a DNS change.
 
 ## LNT-001
 

@@ -33,11 +33,14 @@ class KeycloakThemeTests(unittest.TestCase):
     def test_stylesheet_url_carries_its_content_hash(self) -> None:
         # Keycloak's /resources/<tag>/ path stays the same between our releases and is cached for 30 days,
         # so the stylesheet URL must change whenever the stylesheet does.
-        css = (THEME / "resources/css/accesslobby.css").read_bytes()
-        expected = "css/accesslobby.css?v=" + hashlib.sha256(css).hexdigest()[:12]
         styles = [line for line in (THEME / "theme.properties").read_text().splitlines() if line.startswith("styles=")]
         self.assertEqual(len(styles), 1)
-        self.assertIn(expected, styles[0].split("=", 1)[1].split(), "update the ?v= hash in theme.properties")
+        expected = []
+        for name in ("tokens.css", "accesslobby.css"):
+            css = (THEME / "resources/css" / name).read_bytes()
+            expected.append(f"css/{name}?v=" + hashlib.sha256(css).hexdigest()[:12])
+        # The shared tokens load first, so the theme's own rules can use them.
+        self.assertEqual(styles[0].split("=", 1)[1].split()[1:], expected, "update the ?v= hashes in theme.properties")
 
     def test_error_page_always_offers_a_next_step(self) -> None:
         notice, body = (THEME / "error.ftl").read_text().split("-->\n", 1)

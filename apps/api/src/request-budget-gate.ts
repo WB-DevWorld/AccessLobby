@@ -1,5 +1,5 @@
 import type { AuthenticatedSubject, VerifyToken } from './auth.js';
-import { isCurrentPersonAuthentication, type Identity } from './identity.js';
+import { isCurrentDevice, isCurrentPersonAuthentication, type Identity } from './identity.js';
 import type { AnonymousBudgetClass, RequestBudgetDecision, RequestBudgets, VerifiedBudgetSubject } from './request-budget.js';
 
 /**
@@ -57,7 +57,7 @@ export interface BearerAuthenticationDependencies {
   /** A server-side dependency failure: neither the caller's fault nor charged. */
   readonly isUnavailable: (error: unknown) => boolean;
   readonly resolve: (actor: AuthenticatedSubject) => Promise<Identity>;
-  readonly isRevoked?: (issuer: string, sid: string) => Promise<boolean>;
+  readonly isRevoked?: (issuer: string, sid: string, authTime?: number) => Promise<boolean>;
   readonly onRejected?: (error: unknown) => void;
 }
 export interface BearerAuthenticationRequest {
@@ -98,10 +98,12 @@ export async function authenticateBearer(deps: BearerAuthenticationDependencies,
   }
   if (request.firstParty && actor.client !== 'accesslobby-web') return failed(403, 'first_party_only');
   if (!actor.sid && (request.requireSession || actor.client === 'accesslobby-web')) return failed(401, 'missing_session');
-  if (actor.sid && deps.isRevoked && await deps.isRevoked(actor.issuer, actor.sid)) return failed(401, 'session_ended');
+  if (actor.sid && deps.isRevoked && await deps.isRevoked(actor.issuer, actor.sid, actor.authTime)) return failed(401, 'session_ended');
   const person = await deps.resolve(actor);
   if (person.status !== 'active') return failed(403, 'identity_suspended');
   if (!isCurrentPersonAuthentication(person, actor)) return failed(401, 'session_ended');
+  // Own shared logout (no isRevoked) stays possible after another device ended this sign-in.
+  if (deps.isRevoked && !isCurrentDevice(person.deviceCutoff, actor)) return failed(401, 'session_ended');
   const decision = request.charge({ personId: person.id, clientId: actor.client });
   if (!decision.allowed) return { ok: false, rejection: budgetRejection(decision) };
   return { ok: true, actor, person };

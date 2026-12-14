@@ -26,6 +26,7 @@ export function AccountMenu({ mobile = false, operatorLink }: { mobile?: boolean
     }}>
       <Link prefetch={false} href="/contexts">Personal & organizations</Link>
       <Link prefetch={false} href="/security">App sessions</Link>
+      <Link prefetch={false} href="/apps/connected">Connected apps</Link>
       <Link prefetch={false} href="/apps/access">My app access</Link>
       <Link prefetch={false} href="/recovery">Recovery & help</Link>
       <Link prefetch={false} href="/apps/manage">Developer tools</Link>

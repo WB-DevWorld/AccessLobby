@@ -145,6 +145,8 @@ jobs:
           pnpm --filter @accesslobby/reference-consumer test
       - run: pnpm build
         id: production_build
+      - name: Check the activation runner's pinned worker and provisioner hashes
+        run: node infra/scripts/check-activation-pins.mjs
       - name: Verify small actual HTTP request budgets with an independent control
         run: node infra/scripts/request-budgets-smoke.mjs
       - uses: actions/upload-artifact@v4

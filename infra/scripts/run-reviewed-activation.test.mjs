@@ -77,6 +77,10 @@ test('private files reject public modes, symlinks and writable non-sticky ancest
     chmodSync(file, 0o644); const digest = createHash('sha256').update('PRIVATE-SENTINEL').digest('hex');
     assert.equal(readPinnedFile(file, digest).toString(), 'PRIVATE-SENTINEL');
     assert.throws(() => readPinnedFile(file, '0'.repeat(64)), /runtime_hash_mismatch/);
+    assert.equal(readPinnedFile(file, ['0'.repeat(64), digest]).toString(), 'PRIVATE-SENTINEL');
+    assert.throws(() => readPinnedFile(file, ['0'.repeat(64), '1'.repeat(64)]), /runtime_hash_mismatch/);
+    assert.throws(() => readPinnedFile(file, []), /runtime_file_refused/);
+    assert.throws(() => readPinnedFile(file, [digest, 'not-a-hash']), /runtime_file_refused/);
     chmodSync(file, 0o666); assert.throws(() => readPinnedFile(file, digest));
   } finally { rmSync(dir, { recursive: true }); }
 });
