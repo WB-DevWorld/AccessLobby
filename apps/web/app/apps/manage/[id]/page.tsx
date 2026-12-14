@@ -68,9 +68,14 @@ export default async function ApplicationRequest({ params, searchParams }: {
     <AvailabilityPanel title="The application request could not be loaded" description="Your access may have changed, or the registry may be unavailable. Try again." action={<RetryButton />} />
   </AppShell>;
   const app = application;
+  // Progress and sign-up are independent reads of the same app: start both now.
+  // Each settles to a Response or the thrown error so the checks below keep their order.
+  const settle = (path: string) => identityApi(path).catch((error: unknown) => error);
+  const [progressRead, signupRead] = [settle(`/v1/applications/${id}/progress`), settle(`/v1/applications/${id}/signup`)];
   let progress: OwnerApplicationProgress | null = null;
   try {
-    const checked = await identityApi(`/v1/applications/${id}/progress`);
+    const checked = await progressRead;
+    if (!(checked instanceof Response)) throw checked;
     if (checked.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
     if (checked.status === 403) return <AccountAccessState result={{ state: 'restricted' }} />;
     if (checked.ok) progress = parseOwnerApplicationProgress(await checked.json(), app);
@@ -79,7 +84,8 @@ export default async function ApplicationRequest({ params, searchParams }: {
   }
   let signup: ApplicationSignupDetail | null = null;
   try {
-    const checked = await identityApi(`/v1/applications/${id}/signup`);
+    const checked = await signupRead;
+    if (!(checked instanceof Response)) throw checked;
     if (checked.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
     if (checked.ok) signup = parseApplicationSignupDetail(await checked.json());
     if (signup && signup.application.id !== app.id.toLowerCase()) signup = null;

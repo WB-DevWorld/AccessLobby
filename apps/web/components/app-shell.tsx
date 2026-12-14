@@ -36,12 +36,14 @@ function AccountLinks({ active, itemClassName, mobile = false }: { active: Activ
     </Link>);
 }
 
-export function AppShell({ active, title, description, children, actions, contextName, loading = false }: {
+export function AppShell({ active, title, description, children, actions, contextName, loading = false, operatorVisible }: {
   active: ActiveSection; title: string; description: string; personStatus?: string; children: ReactNode;
   actions?: ReactNode; contextName?: string; loading?: boolean;
+  /** Set only by a page that already checked operator access in this render, to skip a second identical check. */
+  operatorVisible?: boolean;
 }) {
   // Responsive placements share this render's request, never a cross-request cache.
-  const operatorVisibility = loading ? null : operatorNavigationVisible();
+  const operatorVisibility = loading ? null : operatorVisible !== undefined ? Promise.resolve(operatorVisible) : operatorNavigationVisible();
   const operatorLink = operatorVisibility ? <Suspense fallback={null}>
     <OperatorConsoleLink active={active === 'admin'} visibility={operatorVisibility} />
   </Suspense> : null;
