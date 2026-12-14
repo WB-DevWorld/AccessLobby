@@ -1,6 +1,6 @@
 # ADR 032 — Connected apps, disconnecting an app, and deleting an app account
 
-Status: **Proposed — 12 December 2026.** Model agreed by the owner; decision 1 taken 13 December 2026 (option A); decisions 2 and 3 open; nothing built. Written against main `306975d`. Builds on ADR 018 (account sessions), ADR 022 (session-following receipts), ADR 024 (moderation boundary) and ADR 031 (accounts can start in any app).
+Status: **Proposed — 12 December 2026.** Model agreed by the owner; decision 1 taken 13 December 2026 (option A). On 13 December 2026 the owner said to build it with the recommended defaults for decisions 2 and 3 (no disconnect event to apps, no step-up). Section 2 implemented on branch `claude/project-thread-fc299f`. Written against main `306975d`. Builds on ADR 018 (account sessions), ADR 022 (session-following receipts), ADR 024 (moderation boundary) and ADR 031 (accounts can start in any app).
 
 ## Owner's words
 
@@ -58,3 +58,10 @@ Deleting or exporting the AccessLobby identity (needs its own ADR: it must end e
 ## 5. Effort
 
 About 3–4 engineer-days: migration and API (1.5), web page and states (1–1.5), peer guide and tests (0.5–1). Each step needs its own PR, CI and staging evidence.
+
+## 6. Implementation notes (13 December 2026)
+
+- Migration `023_person_application_connections` adds the table, backfills from unexpired receipts (not `accesslobby-web`), and widens `account_security_events` to allow `app_disconnected` with a zero count (original constraint names kept, listed as reviewed widenings in the migration rehearsal).
+- `GET /v1/account/connections` and `POST /v1/account/connections/:clientId/disconnect` (body `{ "expectedVersion": n }`) accept only the first-party web's token. Errors: `app_connection_not_found` 404, `app_connection_changed` 409, `invalid_app_disconnect` 400.
+- `GET /v1/me` records the connection for any other client, at most every 5 minutes, and never blocks sign-in. After a disconnect, only a token issued after it (`iat`) brings the app back; an older token does not.
+- Web: `/apps/connected`, linked from `/apps`, the account menu and `/identity`; disconnections appear in `/security/history`. Peer rules: [peer guide section 15](../peers/README.md#15-disconnecting-and-deleting-an-account-in-your-app).

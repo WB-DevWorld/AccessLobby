@@ -307,6 +307,27 @@ AccessLobby's own [privacy notice](../legal/privacy-notice.md) and [terms of ser
 
 If you show AccessLobby's documents next to your "Sign in with AccessLobby" button, read the links from `GET /v1/legal-links` (anonymous, contract `accesslobby.legal-links.v0.1`, cache for up to 60 seconds). Each document has `url`, `anchorText` and `source`. `source` is `configured` when an AccessLobby operator has linked an externally hosted page, and `default` when it falls back to the Markdown files in this repository. Escape `anchorText`; it is plain text. If the call fails, link to the repository files above. The AccessLobby web portal also serves stable addresses, `/legal/privacy` and `/legal/terms`, that redirect to the current page.
 
+## 15. Disconnecting, and deleting an account in your app
+
+A person's AccessLobby account belongs to them, not to any one app. They can sign in to many apps with it. There are three separate actions, and each one changes only its own thing ([ADR 032](../adr/032-connected-apps-disconnect-and-app-deletion.md)):
+
+| Action | Where | What changes |
+| --- | --- | --- |
+| **Disconnect** your app | AccessLobby, at `/apps/connected` | AccessLobby removes every recorded session for your app and this person. Your receipt checks return `401 invalid_peer_session`. Your data stays. |
+| **Delete my account** | Your app | Your app removes its own data for this person. AccessLobby and other apps are not changed. |
+| Delete the AccessLobby account | AccessLobby (not built yet) | Will end every app's sessions. Each app will be told. |
+
+Rules for your app:
+
+1. **Treat an ended receipt as sign-out.** Whether it was a sign-out, an ended session or a Disconnect, end the local session and keep the local account. AccessLobby does not tell you which one happened.
+2. **Delete only your own data.** "Delete my account" in your app must not call AccessLobby to delete, suspend or sign out the person, and must not end other apps' sessions. Point people who want to stop using AccessLobby to their AccessLobby account.
+3. **A returning person starts fresh.** After a deletion, the same `person.id` may sign in again. Create a new, empty local account. Never restore deleted data. If your own policy needs to keep a minimum record, for example a moderation ban under [ADR 024](../adr/024-moderation-boundary.md), say so in your privacy notice.
+4. **Your own cancellation window is yours.** If you keep data for a time before removing it (Matlao keeps it for 30 days), decide yourself what signing in during that time does. AccessLobby is not involved.
+5. **Check receipts.** The owner chose to rely on receipt checks rather than revoking tokens at the sign-in engine (ADR 032, decision 1). An app that never checks its receipt keeps a disconnected person signed in until its own session ends. Section 6 is required, not optional.
+6. **Link to the account.** To let people change their name, email or password, or see their connected apps, link to `<AccessLobby web>/identity#account-settings` and `<AccessLobby web>/apps/connected`.
+7. **Other devices can be signed out.** A person can use "Sign out other devices" in AccessLobby. The receipts of those browsers return `401 invalid_peer_session`, and renewed tokens get `401 session_ended` from `/v1/me`. Send `prompt=login` to sign in again.
+8. **Do not block by `sid` alone.** When the same person types their password again, the new sign-in can have the same `sid` with a later `auth_time`. If you keep your own list of ended sessions, let a later `auth_time` through.
+
 ## Versioning policy (proposed)
 
 > **Proposed, not yet agreed by the owner.** Items marked *existing* are already in the [contract](../integration-contract-v0.1.md#session-and-logout-choice).

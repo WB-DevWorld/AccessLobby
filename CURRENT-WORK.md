@@ -8,6 +8,29 @@
 - **Not checked.** The page inside a real Keycloak and real mail clients.
 - **Next action.** Hosted CI, merge in the coordinator's slot, then on staging send an admin verify-email action and check the email and the page it opens, light and dark.
 
+# Sign out other devices
+
+**13 December 2026 UTC · No issue (owner "go ahead", SES-006) · Branch `claude/project-thread-3eoicm` merged with main `b686917` (PR 197) · Source only, nothing deployed**
+
+- **Change.** Migration `024_sign_out_other_devices`, `apps/api/src/account-devices.ts`, the ended-session rule in every store, `/security` card, `/security/devices/action`, history and help text. Reason, limit and correction to SES-003: [SES-006](docs/handoff/DECISIONS_LOG.md#ses-006).
+- **Checks (local, Windows, PostgreSQL 17.11).** API 346 of 348 passed; the two failures are the request-file mode and symlink tests, which fail on Windows on main too. Website 354 of 354. Both type checks and builds passed.
+- **Two browsers (local Keycloak 26.8.2 with the realm template, real API and website, Edge).** Both signed in to AccessLobby and a test app, the second with the 30-day box. After "Sign out other devices" in the first: the second browser's receipt 401; its renewed token and its silent sign-in, which Keycloak still allowed without a password, both 401 `session_ended`; its website offered the password sign-in; after the password it worked again in both. The first browser's website, receipt and renewed token kept working. The first run of this test exposed the same-`sid` fault now fixed.
+- **Sign-in service page.** In a separate plain local realm, Device activity lists each device with its own Sign out; "Sign out all devices" also signs out the current one. The template realm's account page failed to open locally, so the card's last step was not tried with it.
+- **Hosted CI, first run.** All 348 API tests passed. `round14-account-browser-smoke.mjs` timed out: the new card moved "Find sessions" below the first screen, and the page's smooth scrolling never settled for the test driver with scripts off. The check now asks for reduced motion and passes locally, all 8 steps.
+- **Not checked.** Any deployed environment, Matlao's or WordPress's reaction, screen readers. Hosted CI is in the pull request.
+- **Next action.** Merge in the coordinator's slot, install on staging, repeat the two-browser test there with Matlao.
+
+# Connected apps and Disconnect
+
+**13 December 2026 UTC · No issue (owner "yes to both", ADR 032) · Branch `claude/project-thread-fc299f`, base `38d0e35` · Source only, nothing deployed**
+
+- **Change.** Migration `023_person_application_connections` (table, backfill from unexpired receipts, `account_security_events` allows `app_disconnected` with count 0). `apps/api/src/account-connections.ts`: `record` (called from `GET /v1/me` for non-first-party clients, throttled to 5 minutes, never blocks sign-in; a token issued after a disconnect reconnects), `connections`, `disconnect` (person row locked for update, version check, deletes that client's receipts across all sessions, records history). Routes `GET /v1/account/connections`, `POST /v1/account/connections/:clientId/disconnect`, first-party only. Web `/apps/connected` with every state (loading, empty, failure, signed out, restricted, notices for done, already done, changed, gone, uncertain), confirm checkbox and dialog, plain explanation of Disconnect versus deleting inside an app; links from `/apps`, the account menu and `/identity`; history shows "App disconnected". Checkbox targets in confirm forms raised to 24 px (WCAG 2.5.8). Peer guide section 15.
+- **Checks (local, PostgreSQL 16).** API `tsc` passed; `node --test test/*.test.ts` 335 of 335 passed with `TEST_DATABASE_URL`; the new file and migration, history and runtime-role tests also passed with `TEST_RUNTIME_ROLE=1` (13 of 13). Web `tsc` passed; 350 of 350 tests passed; `next build` passed; `infra/scripts/ui-browser-smoke.mjs` with axe-core 4.11.0 passed every check, including `/apps/connected` at 320–1920 px and light/dark WCAG. Hosted CI is in the pull request.
+- **Staging, signed in, read only (13 December 2026 about 17:55 UTC, owner's own sign-in in the built-in browser; nothing saved or changed).** `/identity` on staging shows the PR 180 "Account settings" section and its link opens the console. The console (stock Keycloak look, title "Account Management") offers: Personal info with username locked and email, first and last name editable; Signing in with password "Update" and an authenticator app (not set up), no passkeys; Device activity listing the signed-in browser with clients and expiry; Applications listing only AccessLobby's own clients. Not tried: saving a changed email (whether it re-verifies) or setting up an authenticator. `/identity` named "passkeys" although none are offered; corrected here.
+- **Not checked.** Any deployed environment. A real peer's reaction to an ended receipt after Disconnect.
+- **Next action.** Owner review and merge in the coordinator's slot. On staging: sign in to a peer, see it on `/apps/connected`, disconnect, confirm the peer signs out on its next receipt check and keeps its data, then sign in again and see it return.
+
+
 # Shared design tokens for the web app, sign-in pages and emails
 
 **13 December 2026 UTC · No issue (Chameleon UI guide gap: one role-semantic token set, CT-01) · Branch `claude/project-thread-ow1xe0` from main `38d0e35` · Source only, not deployed**

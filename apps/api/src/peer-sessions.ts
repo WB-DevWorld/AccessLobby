@@ -11,7 +11,7 @@ export type ReceiptAdmission = (subject: VerifiedBudgetSubject) => void;
 export class PeerSessionError extends Error {
   constructor(public readonly status: number, public readonly code: string) { super(code); }
 }
-interface ReceiptRow { issuer: string; sid: string; client_id: string; person_id: string; expires_at: Date; person_status: string }
+interface ReceiptRow { issuer: string; sid: string; client_id: string; person_id: string; expires_at: Date; auth_time: string | null; person_status: string }
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 export const peerSessionContract = 'accesslobby.peer-session.v0.1';
 
@@ -44,8 +44,8 @@ export class PeerSessions {
       const count = await db.query<{ count: string }>(`SELECT count(*) FROM peer_session_receipts
         WHERE issuer=$1 AND sid=$2 AND client_id=$3 AND expires_at>now()`, [actor.issuer, actor.sid, actor.client]);
       if (Number(count.rows[0]!.count) >= 64) throw new PeerSessionError(429, 'session_receipt_limit');
-      await db.query(`INSERT INTO peer_session_receipts(receipt_hash,issuer,sid,client_id,person_id,expires_at)
-        VALUES($1,$2,$3,$4,$5,to_timestamp($6))`, [hash(receipt), actor.issuer, actor.sid, actor.client, personId, expiresAt]);
+      await db.query(`INSERT INTO peer_session_receipts(receipt_hash,issuer,sid,client_id,person_id,expires_at,auth_time)
+        VALUES($1,$2,$3,$4,$5,to_timestamp($6),$7)`, [hash(receipt), actor.issuer, actor.sid, actor.client, personId, expiresAt, actor.authTime ?? null]);
       const admittedUntil = await this.requireAdmission(db, personId, actor.client);
       await lockRequestAuthentication(db, personId, actor);
       if (expiresAt <= Math.floor(Date.now() / 1000) || admittedUntil <= Date.now()) throw new PeerSessionError(401, 'invalid_peer_session');
@@ -85,7 +85,7 @@ export class PeerSessions {
     // Same application → person order as issuance, suspension and lifecycle.
     await db.query('SELECT id FROM applications WHERE client_id=$1 FOR SHARE', [client]);
     const person = (await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR SHARE', [previous.person_id])).rows[0];
-    const row = (await db.query<Omit<ReceiptRow, 'person_status'>>(`SELECT issuer,sid,client_id,person_id,expires_at
+    const row = (await db.query<Omit<ReceiptRow, 'person_status'>>(`SELECT issuer,sid,client_id,person_id,expires_at,auth_time
       FROM peer_session_receipts WHERE receipt_hash=$1 FOR ${write ? 'UPDATE' : 'SHARE'}`, [hash(receipt)])).rows[0];
     if (!person || !row || row.issuer !== this.issuer || row.client_id !== client || row.person_id !== previous.person_id ||
         row.sid !== previous.sid) throw new PeerSessionError(401, 'invalid_peer_session');
@@ -97,7 +97,8 @@ export class PeerSessions {
     const admittedUntil = await this.currentAdmission(db, row.person_id, row.client_id);
     if (admittedUntil === null) return false;
     if (!ownEnding && (await db.query(`SELECT 1 FROM revoked_oidc_sessions
-      WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()`, [row.issuer, row.sid])).rowCount) return false;
+      WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()
+        AND ($3::bigint IS NULL OR ended_at>=to_timestamp($3))`, [row.issuer, row.sid, row.auth_time])).rowCount) return false;
     // Table/row waits consume both receipt and grant life. Held row locks
     // protect the stored values, but never stop their wall-clock deadlines.
     const now = Date.now();
@@ -149,7 +150,7 @@ export class PeerSessions {
       // A first ending must still own current authority when the marker write
       // resolves a concurrent SID conflict. Only this exact recorded retry can
       // succeed after the same SID has already ended.
-      await recordSessionRevocation(db, row.issuer, row.sid, event, { requireCurrentSession: !prior.rowCount });
+      await recordSessionRevocation(db, row.issuer, row.sid, event, { requireCurrentSession: !prior.rowCount, authTime: row.auth_time });
       if (!await this.active(db, row, true)) throw new PeerSessionError(401, 'invalid_peer_session');
       await db.query('COMMIT');
       return { contract: peerSessionContract, active: false, ended: true };

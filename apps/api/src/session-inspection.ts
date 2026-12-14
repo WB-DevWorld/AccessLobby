@@ -37,7 +37,8 @@ export class SessionInspectionStore {
           json_agg(json_build_object('handle',r.console_handle,'createdAt',r.created_at,'expiresAt',r.expires_at)) AS receipts
         FROM peer_session_receipts r WHERE r.person_id=$1 AND r.expires_at>clock_timestamp()
           AND NOT EXISTS(SELECT 1 FROM revoked_oidc_sessions v
-            WHERE v.issuer=r.issuer AND v.sid=r.sid AND v.expires_at>clock_timestamp())
+            WHERE v.issuer=r.issuer AND v.sid=r.sid AND v.expires_at>clock_timestamp()
+            AND (r.auth_time IS NULL OR v.ended_at>=to_timestamp(r.auth_time)))
         GROUP BY r.issuer,r.sid,r.client_id
       ) SELECT s.*,a.name AS application_name FROM associations s LEFT JOIN applications a ON a.client_id=s.client_id
         WHERE ($2::uuid IS NULL OR s.handle>$2::uuid) ORDER BY s.handle LIMIT $3`,
@@ -103,13 +104,15 @@ export class SessionInspectionStore {
       const anchor = await db.query<{ issuer: string; sid: string; client_id: string }>(`SELECT issuer,sid,client_id
         FROM peer_session_receipts WHERE person_id=$1 AND console_handle=$2 AND expires_at>clock_timestamp()
           AND NOT EXISTS(SELECT 1 FROM revoked_oidc_sessions v WHERE v.issuer=peer_session_receipts.issuer
-            AND v.sid=peer_session_receipts.sid AND v.expires_at>clock_timestamp())`, [target, handle]);
+            AND v.sid=peer_session_receipts.sid AND v.expires_at>clock_timestamp()
+            AND (peer_session_receipts.auth_time IS NULL OR v.ended_at>=to_timestamp(peer_session_receipts.auth_time)))`, [target, handle]);
       const key = anchor.rows[0];
       if (!key) return fail(404, 'app_session_not_found');
       const receipts = await db.query<{ console_handle: string; created_at: Date; expires_at: Date }>(`SELECT console_handle,created_at,expires_at
         FROM peer_session_receipts WHERE person_id=$1 AND issuer=$2 AND sid=$3 AND client_id=$4 AND expires_at>clock_timestamp()
           AND NOT EXISTS(SELECT 1 FROM revoked_oidc_sessions v WHERE v.issuer=peer_session_receipts.issuer
-            AND v.sid=peer_session_receipts.sid AND v.expires_at>clock_timestamp())
+            AND v.sid=peer_session_receipts.sid AND v.expires_at>clock_timestamp()
+            AND (peer_session_receipts.auth_time IS NULL OR v.ended_at>=to_timestamp(peer_session_receipts.auth_time)))
         ORDER BY console_handle FOR UPDATE`, [target, key.issuer, key.sid, key.client_id]);
       const state = snapshot(receipts.rows.map(row => ({ handle: row.console_handle, createdAt: row.created_at.toISOString(), expiresAt: row.expires_at.toISOString() })));
       if (state !== body.expectedState) return fail(409, 'app_session_snapshot_changed');
