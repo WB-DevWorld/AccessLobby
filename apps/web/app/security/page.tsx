@@ -43,9 +43,9 @@ export default async function Security({ searchParams }: { searchParams: Promise
     </details>
     <section className="surface-card" id="other-devices" aria-labelledby="other-devices-title">
       <h2 id="other-devices-title">Sign out other devices</h2>
-      <p id="other-devices-scope">Lost a phone, or signed in on a shared computer? This ends your AccessLobby sign-in, and the connected apps opened with it, everywhere except this browser. Getting back in on those devices needs your password.</p>
+      <p id="other-devices-scope">Lost a phone, or signed in on a shared computer? This ends your AccessLobby sign-in, your sign-in settings and the connected apps opened with them, everywhere except this browser. Getting back in on those devices needs your password.</p>
       <p>If someone else may know your password, <Link href="/identity#account-settings">change it</Link> first.</p>
-      {accountUrl && <p>One page can stay open on a lost device: sign-in settings, where your name and email are kept. To close it too, open <a href={accountUrl} rel="noopener">sign-in settings <span aria-hidden="true">↗</span></a>, choose Device activity and sign out that device.</p>}
+      {accountUrl && <p>To see which devices are signed in, open <a href={accountUrl} rel="noopener">sign-in settings <span aria-hidden="true">↗</span></a> and choose Device activity.</p>}
       <ActionForm action="/security/devices/action" method="post" className="context-form recorded-session-form" pendingLabel="Signing out other devices…"
         confirmMessage="Sign out every other device? This browser stays signed in. Anything unsaved in an app on another device may be lost.">
         <input type="hidden" name="intent" value="sign-out-other-devices" />
