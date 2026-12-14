@@ -76,7 +76,7 @@ export class OperatorStore {
         const link = await db.query('SELECT 1 FROM iam_subject_links WHERE person_id=$1 AND issuer=$2 AND subject=$3',
           [personId, auth.issuer, auth.subject]);
         const ended = await db.query(`SELECT 1 FROM revoked_oidc_sessions
-          WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()`, [auth.issuer, auth.sid]);
+          WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp() AND ($3::bigint IS NULL OR ended_at>=to_timestamp($3))`, [auth.issuer, auth.sid, auth.authTime ?? null]);
         if (!link.rowCount || ended.rowCount || auth.expiresAt! <= Math.floor(Date.now() / 1000)) {
           return fail(401, 'session_ended');
         }

@@ -33,8 +33,8 @@ export async function lockSelfServicePerson(db: PoolClient, personId: string, ac
     [personId, actor.issuer, actor.subject]);
   if (!link.rowCount) return fail(401, 'account_unauthorized');
   if (!isCurrentPersonAuthentication({ sessionNotBefore: Number(person.session_not_before) }, actor)) return fail(401, 'session_ended');
-  const revoked = await db.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()',
-    [actor.issuer, actor.sid]);
+  const revoked = await db.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp() AND ($3::bigint IS NULL OR ended_at>=to_timestamp($3))',
+    [actor.issuer, actor.sid, actor.authTime ?? null]);
   if (revoked.rowCount || !unexpired(actor)) return fail(401, 'session_ended');
 }
 

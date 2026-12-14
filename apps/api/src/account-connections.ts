@@ -59,7 +59,8 @@ export class AccountConnectionsStore extends AccountSessionsStore {
           (SELECT count(DISTINCT (r.issuer,r.sid))::int FROM peer_session_receipts r WHERE r.person_id=c.person_id
             AND r.client_id=c.client_id AND r.expires_at>clock_timestamp()
             AND NOT EXISTS(SELECT 1 FROM revoked_oidc_sessions v WHERE v.issuer=r.issuer AND v.sid=r.sid
-              AND v.expires_at>clock_timestamp())) AS session_count
+              AND v.expires_at>clock_timestamp()
+            AND (r.auth_time IS NULL OR v.ended_at>=to_timestamp(r.auth_time)))) AS session_count
         FROM person_application_connections c LEFT JOIN applications a ON a.client_id=c.client_id
         WHERE c.person_id=$1 AND c.disconnected_at IS NULL
         ORDER BY c.last_signed_in_at DESC, c.client_id LIMIT $2`, [personId, maxConnections + 1]);

@@ -76,8 +76,8 @@ export class OrganizationStore {
       [person.id, auth.issuer, auth.subject]);
     if (!link.rowCount) return fail(401, 'session_ended');
     if (auth.sid) {
-      const revoked = await db.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()',
-        [auth.issuer, auth.sid]);
+      const revoked = await db.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp() AND ($3::bigint IS NULL OR ended_at>=to_timestamp($3))',
+        [auth.issuer, auth.sid, auth.authTime ?? null]);
       if (revoked.rowCount) return fail(401, 'session_ended');
     }
     if (!unexpired()) return fail(401, 'session_ended');

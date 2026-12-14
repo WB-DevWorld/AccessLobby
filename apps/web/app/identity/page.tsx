@@ -2,17 +2,11 @@ import Link from 'next/link';
 import { AppShell } from '@/components/app-shell';
 import { CopyIdentifier } from '@/components/copy-identifier';
 import { AccountAccessState, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
+import { signInServiceAccountUrl } from '@/lib/sign-in-settings';
 import { getCurrentIdentity } from '@/lib/current-identity';
 import { formatIdentityStatus } from '@/lib/current-identity-model';
-import { issuer } from '@/lib/oidc';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Your identity', robots: { index: false, follow: false } };
-
-/** The sign-in service's own account page, on the public issuer origin. Interim until AccessLobby's own pages replace it. */
-function signInServiceAccountUrl(): string | null {
-  try { const url = new URL(`${issuer().replace(/\/+$/, '')}/account/`); return url.protocol === 'https:' || url.hostname === 'localhost' ? url.href : null; }
-  catch { return null; }
-}
 
 export default async function IdentityProfile() {
   const identity = await getCurrentIdentity();
