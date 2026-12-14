@@ -279,7 +279,7 @@ reconcile_terms_step() {
 
 reconcile_terms_step
 
-# A changed email takes effect only after the new address is confirmed (EML-001).
+# A changed email takes effect only after the new address is confirmed (EML-002).
 # Without this step the account page saves a new address at once as unverified:
 # apps then refuse the person, and a mistyped address locks them out. The step
 # also needs a recent password. It has no off switch. "verifyEmail" here is the
