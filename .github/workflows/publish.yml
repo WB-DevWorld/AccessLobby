@@ -20,38 +20,38 @@ jobs:
       iam_gateway_digest: ${{ steps.iam_gateway.outputs.digest }}
       consumer_digest: ${{ steps.consumer.outputs.digest }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha }}
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         id: api
         with:
           context: .
           file: apps/api/Dockerfile
           push: true
           tags: ghcr.io/wb-devworld/accesslobby-api:sha-${{ github.event.workflow_run.head_sha }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         id: web
         with:
           context: .
           file: apps/web/Dockerfile
           push: true
           tags: ghcr.io/wb-devworld/accesslobby-web:sha-${{ github.event.workflow_run.head_sha }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         id: iam_gateway
         with:
           context: .
           file: infra/iam-gateway/Dockerfile
           push: true
           tags: ghcr.io/wb-devworld/accesslobby-iam-gateway:sha-${{ github.event.workflow_run.head_sha }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         id: consumer
         with:
           context: .
@@ -80,7 +80,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 140
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       with:
         ref: ${{ github.event.workflow_run.head_sha }}
         persist-credentials: false
@@ -134,7 +134,7 @@ jobs:
       run: python3 infra/scripts/published_container_image_audit.py
     - name: Authenticate read-only published-image fixture pulls
       if: success() && steps.published_image_audit.outcome == 'success'
-      uses: docker/login-action@v3
+      uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
       timeout-minutes: 3
       with:
         registry: ghcr.io
@@ -150,7 +150,7 @@ jobs:
           --source "$RELEASE_SOURCE_SHA" \
           --audit "$GITHUB_WORKSPACE/artifacts/published-container-image-audit/report.json" \
           --output "$GITHUB_WORKSPACE/artifacts/deployment-inspection"
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       id: fixture_upload
       if: always()
       timeout-minutes: 3
@@ -159,7 +159,7 @@ jobs:
         path: artifacts/deployment-inspection/
         if-no-files-found: error
         retention-days: 14
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       id: audit_upload
       if: always()
       with:
@@ -213,7 +213,7 @@ jobs:
     - name: Remove the owned verified audit Go toolchain
       if: always()
       run: python3 infra/scripts/audit_go_toolchain.py --cleanup
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       if: always()
       with:
         name: accesslobby-published-audit-go-toolchain
@@ -299,7 +299,7 @@ jobs:
         PY
     - name: Upload machine-readable release identity
       id: identity_upload
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       with:
         name: accesslobby-published-release-identity-${{ github.run_attempt }}
         path: artifacts/release-identity/release-identity.json
@@ -320,7 +320,7 @@ jobs:
       contents: write
       actions: read
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       with:
         ref: ${{ github.event.workflow_run.head_sha }}
         persist-credentials: false
@@ -336,17 +336,17 @@ jobs:
         if len(set(ids)) != 3 or not all(re.fullmatch(r'[1-9][0-9]*', value) for value in ids):
             raise SystemExit('The audited artifact IDs are missing or ambiguous')
         PYTHON
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
       with:
         artifact-ids: ${{ needs.published-image-audit.outputs.identity_id }}
         path: ${{ runner.temp }}/checkpoint/identity
         merge-multiple: true
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
       with:
         artifact-ids: ${{ needs.published-image-audit.outputs.audit_id }}
         path: ${{ runner.temp }}/checkpoint/audit
         merge-multiple: true
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
       with:
         artifact-ids: ${{ needs.published-image-audit.outputs.fixture_id }}
         path: ${{ runner.temp }}/checkpoint/fixtures
