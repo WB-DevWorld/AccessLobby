@@ -198,6 +198,35 @@ async function main() {
       }
     }
 
+    // ADR 033: the Register link follows the gateway's sign-up answer for this client. Keycloak here has no
+    // gateway, so the browser answers /accesslobby/sign-up: 403 hides the link, 204 or a failure keeps it.
+    for (const [answer, hidden] of [[403, true], [204, false], ['abort', false]]) {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
+      const asked = [];
+      await context.route('**/accesslobby/sign-up*', route => { asked.push(new URL(route.request().url()).searchParams.get('client_id'));
+        return answer === 'abort' ? route.abort() : route.fulfill({ status: answer, body: '' }); });
+      const entry = { kind: `register-link-${answer}`, passed: false };
+      report.checks.push(entry);
+      const page = await context.newPage();
+      try {
+        const url = new URL(authorization);
+        url.searchParams.set('client_id', 'named-app');
+        const response = await page.goto(url.href, { waitUntil: 'networkidle', timeout: 30_000 });
+        requireTrue(response?.status() === 200, `${entry.kind}: unexpected HTTP status`);
+        const shown = await page.evaluate(() => { const box = document.querySelector('#kc-registration-container');
+          return { link: !!box?.querySelector('a[href*="registration"]'), text: box?.innerText ?? '' }; });
+        requireTrue(asked.length === 1 && asked[0] === 'named-app', `${entry.kind}: sign-up status not asked for the page's client`);
+        requireTrue(hidden ? !shown.link && shown.text.includes('New accounts are not open here right now') : shown.link,
+          `${entry.kind}: Register link state is wrong`);
+        await page.screenshot({ path: join(output, `${entry.kind}.png`), fullPage: true });
+        entry.passed = true;
+      } catch (error) {
+        entry.reason = error instanceof Error ? error.message : 'register link check failed';
+      } finally {
+        await page.close(); await context.close();
+      }
+    }
+
     // An unregistered callback is a public error route, safe to exercise without an account.
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
     try {

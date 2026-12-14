@@ -279,7 +279,7 @@ reconcile_terms_step() {
 
 reconcile_terms_step
 
-# A changed email takes effect only after the new address is confirmed (EML-001).
+# A changed email takes effect only after the new address is confirmed (EML-002).
 # Without this step the account page saves a new address at once as unverified:
 # apps then refuse the person, and a mistyped address locks them out. The step
 # also needs a recent password. It has no off switch. "verifyEmail" here is the
@@ -298,6 +298,49 @@ require_confirmed_email_changes() {
 }
 
 require_confirmed_email_changes
+
+# Connected apps only sign people in (SCO-001). Every client that signs people in
+# gets tokens limited to its own roles, except the AccessLobby website and the
+# engine's own clients. New apps are registered this way; this brings existing
+# ones into line. Service-only clients are left alone.
+read_wide_apps() {
+  local rows line id="" client="" flow="" scope=""
+  if ! rows=$(kcadm_run get clients -r "$realm" --fields id,clientId,standardFlowEnabled,fullScopeAllowed 2>/dev/null); then
+    echo 'Could not read the registered apps' >&2
+    exit 1
+  fi
+  wide_apps=()
+  while IFS= read -r line; do
+    if [[ "$line" =~ \"id\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9-]+)\" ]]; then id="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" =~ \"clientId\"[[:space:]]*:[[:space:]]*\"([^\"]+)\" ]]; then client="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" =~ \"standardFlowEnabled\"[[:space:]]*:[[:space:]]*(true|false) ]]; then flow="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" =~ \"fullScopeAllowed\"[[:space:]]*:[[:space:]]*(true|false) ]]; then scope="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" == *'}'* ]]; then
+      case "$client" in
+        accesslobby-web|accesslobby-api|account|account-console|admin-cli|broker|realm-management|security-admin-console) ;;
+        *) if [[ -n "$id" && "$flow" == true && "$scope" != false ]]; then wide_apps+=("$id"); fi ;;
+      esac
+      id="" client="" flow="" scope=""
+    fi
+  done <<<"$rows"
+}
+
+limit_app_tokens() {
+  local app
+  read_wide_apps
+  limited_apps=${#wide_apps[@]}
+  if (( limited_apps == 0 )); then return 0; fi
+  for app in "${wide_apps[@]}"; do
+    kcadm_run update "clients/$app" -r "$realm" -s fullScopeAllowed=false >/dev/null
+  done
+  read_wide_apps
+  if (( ${#wide_apps[@]} > 0 )); then
+    echo 'Realm reconciliation mismatch for app token limits; expected every connected app to be limited' >&2
+    exit 1
+  fi
+}
+
+limit_app_tokens
 
 # Email templates cannot see the app's name, so store each registered name in the
 # realm's message texts, which they can read (ADR 029). Names come from reviewed
@@ -333,4 +376,4 @@ sync_app_names() {
 
 sync_app_names
 
-echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session terms_required=$terms_required confirmed_email_changes=true password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"
+echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"

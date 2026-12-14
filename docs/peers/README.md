@@ -143,6 +143,7 @@ The API works out the app from the token's `azp`. You cannot ask about another a
 
 - 403 `application_entry_denied`: the person has no current grant.
 - 403 `application_unavailable`: your client has no active first-party registry row.
+- 403 `application_signup_closed`: your app's sign-up is closed and this person has never entered it. Existing members still get `admitted: true` (ADR 033). Your owner opens and closes sign-up on `/apps/manage/<id>`.
 
 A 200 means broad entry only. Still run your own permission checks. Revoking a grant does not end a local session you never recheck, so recheck it.
 
@@ -327,6 +328,7 @@ Rules for your app:
 6. **Link to the account.** To let people change their name, email or password, or see their connected apps, link to `<AccessLobby web>/identity#account-settings` and `<AccessLobby web>/apps/connected`.
 7. **Other devices can be signed out.** A person can use "Sign out other devices" in AccessLobby. The receipts of those browsers return `401 invalid_peer_session`, and renewed tokens get `401 session_ended` from `/v1/me`. Send `prompt=login` to sign in again.
 8. **Do not block by `sid` alone.** When the same person types their password again, the new sign-in can have the same `sid` with a later `auth_time`. If you keep your own list of ended sessions, let a later `auth_time` through.
+9. **Read `aud` as a string or a list.** An access token for one audience carries `"aud": "accesslobby-api"`, not a list. Tokens carry no roles for your app to use; keep your own permissions.
 
 ## Versioning policy (proposed)
 

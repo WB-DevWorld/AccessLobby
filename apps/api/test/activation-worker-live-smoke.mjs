@@ -228,7 +228,7 @@ try {
   await admin('/clients', { method: 'POST', body: JSON.stringify({ clientId: conflict.input.clientId,
     name: conflict.input.name, enabled: true, protocol: 'openid-connect', publicClient: true,
     standardFlowEnabled: true, implicitFlowEnabled: false, directAccessGrantsEnabled: false,
-    serviceAccountsEnabled: false, redirectUris: [wrongRedirect],
+    serviceAccountsEnabled: false, fullScopeAllowed: false, redirectUris: [wrongRedirect],
     webOrigins: [new URL(conflict.input.redirectUri).origin], attributes: {
       'pkce.code.challenge.method': 'S256', 'post.logout.redirect.uris': conflict.input.logoutUri,
       'backchannel.logout.url': conflict.input.backchannelLogoutUri, 'backchannel.logout.session.required': 'true' },

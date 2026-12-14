@@ -230,9 +230,10 @@ export class ApplicationStore {
     const present = await this.transaction(auth, async db => {
       type Row = { id: string; clientId: string; name: string; platform: ApplicationPlatform;
         visibility: 'discoverable' | 'hidden'; admission: 'authenticated_open' | 'grant_required';
-        redirect_uri: string; grant_status: string | null; grant_expires_at: Date | null };
+        redirect_uri: string; grant_status: string | null; grant_expires_at: Date | null; signup_open: boolean; member: boolean };
       const sql = `SELECT a.id, a.client_id AS "clientId", a.name, a.platform, a.visibility, a.admission,
-          a.redirect_uri,g.status AS grant_status,g.expires_at AS grant_expires_at
+          a.redirect_uri,g.status AS grant_status,g.expires_at AS grant_expires_at,a.signup_open,
+          EXISTS (SELECT 1 FROM application_members m WHERE m.application_id=a.id AND m.person_id=$1) AS member
         FROM applications a LEFT JOIN application_grants g ON g.application_id=a.id AND g.person_id=$1
         WHERE a.status='active' AND a.trust_class='first_party'
           AND (a.visibility='discoverable' OR (g.status='active' AND (g.expires_at IS NULL OR g.expires_at>clock_timestamp())))
@@ -253,14 +254,17 @@ export class ApplicationStore {
       return () => rows.flatMap(row => {
         const granted = row.grant_status === 'active' && (row.grant_expires_at === null || row.grant_expires_at.getTime() > Date.now());
         if (row.visibility === 'hidden' && !granted) return [];
-        const admitted = row.admission === 'authenticated_open' || granted;
+        // ADR 033: a closed sign-up admits members and current grants only.
+        const joinable = row.signup_open || row.member;
+        const admitted = (row.admission === 'authenticated_open' && joinable) || granted;
         let launchUrl: string | undefined;
         const stored = launches.find(link => link.application_id === row.id)?.launch_url;
         if (admitted && stored && !['accesslobby-web', 'accesslobby-api'].includes(row.clientId)) {
           try { launchUrl = applicationLaunchUrl(stored, row.redirect_uri); } catch { /* Invalid navigation metadata supplies no link. */ }
         }
         return [{ id: row.id, clientId: row.clientId, name: row.name, platform: row.platform,
-          visibility: row.visibility, admission: row.admission, admitted, ...(launchUrl ? { launchUrl } : {}) }];
+          visibility: row.visibility, admission: row.admission, admitted, ...(!joinable && !granted ? { signupClosed: true } : {}),
+          ...(launchUrl ? { launchUrl } : {}) }];
       });
     });
     return present();
@@ -269,8 +273,10 @@ export class ApplicationStore {
   async entry(personId: string, clientId: string, auth?: AuthenticatedSubject) {
     if (auth && auth.client !== clientId) return fail(401, 'session_ended');
     return this.transaction(auth, async db => {
-      const result = await db.query<{ id: string; admission: string; status: string; trust_class: string }>(
-        'SELECT id,admission,status,trust_class FROM applications WHERE client_id=$1 FOR SHARE', [clientId]);
+      // FOR SHARE also waits for a sign-up change in flight (ADR 033), so no
+      // new member is admitted after a close commits.
+      const result = await db.query<{ id: string; admission: string; status: string; trust_class: string; signup_open: boolean }>(
+        'SELECT id,admission,status,trust_class,signup_open FROM applications WHERE client_id=$1 FOR SHARE', [clientId]);
       const app = result.rows[0];
       if (!app || app.status !== 'active' || app.trust_class !== 'first_party') return fail(403, 'application_unavailable');
       if (auth !== undefined) await lockRequestAuthentication(db, personId, auth);
@@ -284,6 +290,14 @@ export class ApplicationStore {
       if (auth !== undefined) await lockRequestAuthentication(db, personId, auth);
       if (app.admission === 'grant_required' && (!grant || grant.status !== 'active' ||
           (grant.expires_at !== null && grant.expires_at.getTime() <= Date.now()))) return fail(403, 'application_entry_denied');
+      // ADR 033: a closed sign-up keeps out people who have never entered. A
+      // current grant is the owner's own invitation, so it still admits.
+      const member = await db.query('SELECT 1 FROM application_members WHERE application_id=$1 AND person_id=$2', [app.id, personId]);
+      if (!member.rowCount) {
+        if (!app.signup_open && app.admission !== 'grant_required') return fail(403, 'application_signup_closed');
+        await db.query(`INSERT INTO application_members(application_id,person_id) VALUES($1,$2)
+          ON CONFLICT (application_id,person_id) DO NOTHING`, [app.id, personId]);
+      }
       return { applicationId: app.id, clientId, admitted: true };
     });
   }

@@ -7,6 +7,50 @@
 - **Checks.** A local run against Keycloak 26.8.2 (Docker Hub) with the theme and the CI realm passed all 46 cases with 0 retries. A fake-page test: one refusal then success returns the image, three refusals fail, any other error fails at once. `node --check` passes, and ESLint does not cover `infra/scripts`.
 - **Next action.** Hosted CI, then merge in the coordinator's slot. If `iam-theme` fails again, read `captureRetries` in the uploaded `report.json`.
 
+# Connected apps get limited tokens
+
+**14 December 2026 UTC · No issue (found during SES-007, owner's standing instruction to continue) · Branch `claude/project-thread-3eoicm` after PR 205 · Source only, nothing deployed**
+
+- **Change.** `provision-app.ts` (new apps, readback), `reconcile-realm.sh` (existing apps), activation runner pin with the installed build still accepted, peer guide rule 9. Reason and effect for apps: [SCO-001](docs/handoff/DECISIONS_LOG.md#sco-001).
+- **Local Keycloak 26.8.2 with the real script.** A public and a confidential test app were limited; nothing else about them changed, including the confidential app's secret, addresses and mappers. The website, the engine's clients and a service-only client were untouched. A second run changed nothing. An app signed in before the change renewed and signed in again with the same person, email, `sid` and `auth_time`.
+- **Checks.** 59 realm and theme script tests on Linux; `check-activation-pins.mjs`; API tests with PostgreSQL 17.11 on Windows (the known Windows-only request-file tests fail, as on main).
+- **First hosted run failed, fixed.** A hand-written client in `app-onboarding-live-smoke.mjs` lacked the new setting. `organization-journeys.test.ts` could start with a token about to expire and now allows up to two seconds. The onboarding and activation worker live checks then passed locally against real Keycloak and PostgreSQL.
+- **Not checked.** Any deployed environment, and each connected app's own reading of the access token.
+- **Next action.** Hosted CI, merge in the coordinator's slot, install on staging, then sign in and renew once with Matlao and one WordPress site.
+
+# Sign out other devices also closes sign-in settings
+
+**14 December 2026 UTC · No issue (owner "yes", SES-007) · Branch `claude/project-thread-3eoicm` after PR 204 · Source only, nothing deployed**
+
+- **Change.** `apps/web/lib/account-devices.ts` and `/security/devices/action`: after the API confirms, the website ends the person's other Keycloak sessions with their own token. One new message for a last step that was not confirmed; shorter card text. Reason and dependency: [SES-007](docs/handoff/DECISIONS_LOG.md#ses-007). Also renumbers the decision of PR 204 to EML-002, because EML-001 was taken.
+- **Two browsers (local Keycloak 26.8.2 with the realm template, PostgreSQL 17.11, real API and website, a test app, Edge).** Before: the second browser had the settings page open and could save a name. After the button in the first: the second browser's settings page got 401 for reading and saving and then asked for the password, its app receipt was 401 and its renewal refused. The first browser, its settings page and its app kept working without a password. The second browser worked again after the password.
+- **Checks.** Website 356 of 356 and type check; API type check; builds; `ui-browser-smoke.mjs` with axe-core 4.11.0 passed. The card was viewed in dark at 1280 px.
+- **Staging, read only.** On both realms `accesslobby-web` has the needed role access, and every account has the default role. The action was not tried there.
+- **Not checked.** Any deployed environment; a real outage of the last step (covered by unit tests).
+- **Next action.** Hosted CI, merge in the coordinator's slot, install on staging, then the two-browser test with sign-in settings open on the second browser.
+
+# App sign-up open or closed
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-2dc11h` from main `6a7b837` · Source only until a release is installed**
+
+- **Why.** Owner request of 13 December 2026: each app's admin opens and closes sign-up for their app; AccessLobby admins and operators do it for AccessLobby and every app; default open. Card choice 19:00 UTC: platform owners, platform admins and application operators ([SUP-001](docs/handoff/DECISIONS_LOG.md#sup-001), [ADR 033](docs/adr/033-app-sign-up-open-or-closed.md)).
+- **Change.** Migration `apps/api/migrations/025_application_signup.sql` (023 and 024 belong to PRs 197 and 202); `apps/api/src/application-signup.ts` (owner and operator routes, gateway answer, audit); `applications.ts` entry and visible list enforce it; `operators.ts` and `platform-registration.ts` use the three sign-up roles; `infra/iam-gateway/default.conf` passes `client_id` to the check. Web: sign-up card on `/apps/manage/[id]`, `/admin/applications/[id]/signup`, "App sign-ups" table on `/admin/registration`, app cards say "Not taking new members". Peer docs list `application_signup_closed`.
+- **Checks (local, 13 December 2026).** API: 339/339 tests against PostgreSQL 16 (`TEST_DATABASE_URL`), new `application-signup.integration.test.ts` 3/3, also with `TEST_RUNTIME_ROLE=1`. Web: 351/351 tests, typecheck, production build. `registration_gate_smoke.py` passed with the real gateway image, including six new `client_id` cases. `operator-console-smoke.mjs`: the new owner and application-operator sign-up check passed with axe-core 4.11.0 (no WCAG 2.2 AA violations on the three pages) and no overflow at 360 and 1440 px; the run then stopped at the capacity preflight, which requires PostgreSQL 17.11 (this container has 16), before and after this change.
+- **Register link follow-up (coordinator request, same PR).** `login/resources/js/accesslobby-signup.js` and a `template.ftl` block hide Keycloak's Register link when the gateway's new `/accesslobby/sign-up` answers 403 for the page's validated client. Checks: `test_keycloak_theme`, `test_app_branding`, `test_realm_account_safety` pass; `registration_gate_smoke.py` passed with six status cases; the script's 403, 204 and failure behaviour checked in Chromium on a synthetic page. The real Keycloak page check was added to `verify-theme-browser.mjs` and `keycloak-theme.yml`; it runs only in CI (quay.io is not reachable here).
+- **Merged.** [PR 201](https://github.com/WB-DevWorld/AccessLobby/pull/201) squash-merged as `b7c3cb4` on 14 December 2026 03:20 UTC after main was merged in (PRs 198, 199, 203, 204; ESLint, typecheck, API 351/351 and web 360/360 passed locally). Hosted CI 22/22 green on head `3b1d3e9`. On `b7c3cb4`: CI, Keycloak theme, CodeQL, the IAM image publish and "Publish immutable images" (run 49206916473) succeeded.
+- **Not done.** No deployment and no live check.
+- **Next action.** The go-live thread installs on staging; then sign in on staging as a new person to a closed app (refused) and as a member (admitted).
+
+# Action emails: expired links, the wrong account and the page the link opens
+
+**13 December 2026 UTC · No issue (Chameleon UI guide: emails and their landing pages are product surfaces) · Branch `claude/project-thread-ow1xe0` from main `4668473` (PR 196 merged) · Source only, not deployed**
+
+- **Why.** Emails said how long a link works but not what to do once it expired, and did not address a reader who is not the account holder. An administrator-sent action email (for example verify email) opened Keycloak's default "Perform the following action(s) / » Click here to proceed" page, seen in production, with engine step names such as "Update Password" and a way back that could lead to Keycloak's own account console.
+- **Change.** Email messages: the expiry line adds "If it has expired, go back to where you started and ask for a new email"; the ignore line starts "Not your account, or you did not ask for this?" and ends "Nothing changes unless the link is used". Email step names are plain lower-case phrases ("choose a password, verify your email address"). New `login/info.ftl` (derived from the 26.8.2 base page, Apache-2.0 notice): heading "Finish setting up your account", the steps as a list, one primary Continue button; confirmations ("Email verified", "Your account is up to date") end with one primary button back to the app, or to the AccessLobby website when the only client is Keycloak's account console. Login messages give plain step names and titles. `accesslobby.css` styles the step list and the button (hash updated).
+- **Local evidence.** `python3 -m unittest discover -s infra/scripts -p 'test_*.py'` OK, including two new theme tests; text and HTML emails and three `info.ftl` cases (steps with Continue, a confirmation with only the account console, a named app) rendered with FreeMarker 2.3.33 against a stub layout.
+- **Not checked.** The page inside a real Keycloak and real mail clients.
+- **Next action.** Hosted CI, merge in the coordinator's slot, then on staging send an admin verify-email action and check the email and the page it opens, light and dark.
+
 # ESLint for the API and web app; staging load test; CodeQL triage
 
 **13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-wmv7e1` · Source only; the load test is staging evidence**
@@ -35,9 +79,9 @@
 
 # A changed email must be confirmed first
 
-**14 December 2026 UTC · No issue (owner request of 13 December, EML-001) · Branch `claude/project-thread-3eoicm` after PR 202 · Source only, nothing deployed**
+**14 December 2026 UTC · No issue (owner request of 13 December, EML-002) · Branch `claude/project-thread-3eoicm` after PR 202 · Source only, nothing deployed**
 
-- **Change.** `infra/keycloak/reconcile-realm.sh` switches on the engine's `UPDATE_EMAIL` step with forced confirmation and checks it by read-back. New sign-in texts in the login theme, one sentence on `/identity`, one check in the hosted realm step. Reason and accepted behaviour: [EML-001](docs/handoff/DECISIONS_LOG.md#eml-001).
+- **Change.** `infra/keycloak/reconcile-realm.sh` switches on the engine's `UPDATE_EMAIL` step with forced confirmation and checks it by read-back. New sign-in texts in the login theme, one sentence on `/identity`, one check in the hosted realm step. Reason and accepted behaviour: [EML-002](docs/handoff/DECISIONS_LOG.md#eml-002).
 - **Staging, read only (14 December).** Both staging realms: `verify_email` on, `UPDATE_EMAIL` off, the same state as the local "before" test.
 - **Before, local Keycloak 26.8.2 with the realm template, a mail catcher, a test app and Edge.** Saving a new email through the account page's own API: stored at once as unverified; the app's renewed token said `email_verified: false`; new sign-ins stopped at "Verify your email".
 - **After, the real script run on that realm, with realm verification on and off.** A direct edit is refused (400, read-only). Through the new step: old address stays verified in renewed tokens until the mailed link is opened, then the new one is verified. Entering the old address while a change waits cancelled it, signed the person in, and the old link no longer worked.
@@ -45,6 +89,7 @@
 - **Not checked.** A real email change on staging, the account page's own button (its API and the step it opens were tested), Matlao's or WordPress's reaction.
 - **Matlao, reported by the owner (14 December), not checked here.** It matches people by the AccessLobby subject and person ID, never by email, and stores an email only when it is verified.
 - **Next action.** Hosted CI, merge in the coordinator's slot, install on staging, then one real email change there with Matlao.
+
 
 # Sign out other devices
 
@@ -67,6 +112,7 @@
 - **Staging, signed in, read only (13 December 2026 about 17:55 UTC, owner's own sign-in in the built-in browser; nothing saved or changed).** `/identity` on staging shows the PR 180 "Account settings" section and its link opens the console. The console (stock Keycloak look, title "Account Management") offers: Personal info with username locked and email, first and last name editable; Signing in with password "Update" and an authenticator app (not set up), no passkeys; Device activity listing the signed-in browser with clients and expiry; Applications listing only AccessLobby's own clients. Not tried: saving a changed email (whether it re-verifies) or setting up an authenticator. `/identity` named "passkeys" although none are offered; corrected here.
 - **Not checked.** Any deployed environment. A real peer's reaction to an ended receipt after Disconnect.
 - **Next action.** Owner review and merge in the coordinator's slot. On staging: sign in to a peer, see it on `/apps/connected`, disconnect, confirm the peer signs out on its next receipt check and keeps its data, then sign in again and see it return.
+
 
 # Shared design tokens for the web app, sign-in pages and emails
 

@@ -111,6 +111,11 @@
         </#list>
     </#if>
     <script type="module" src="${url.resourcesPath}/js/passwordVisibility.js"></script>
+<#-- accesslobby-signup:start (ADR 033) -->
+<#if pageId == "login" && realm.registrationAllowed && client?? && client.clientId?matches("[a-z0-9_-]{1,80}")>
+    <script src="${url.resourcesPath}/js/accesslobby-signup.js?v=be34545dbb85" defer data-client="${client.clientId}" data-closed-text="${msg("accesslobbySignupClosed")}"></script>
+</#if>
+<#-- accesslobby-signup:end -->
     <script type="module">
         <#outputformat "JavaScript">
         import { startSessionPolling } from ${(url.resourcesPath + "/js/authChecker.js")?c};

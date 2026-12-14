@@ -77,6 +77,7 @@ export const accountSessionNotices: Record<string, string> = {
   app_session_end_already_recorded: 'A different request already ended that record. Check the current list.',
   invalid_app_session_end: 'Check the recorded session and confirmation before trying again.',
   others_ended: 'Other devices are signed out. Connected apps apply this the next time they check with AccessLobby. This browser stays signed in.',
+  others_ended_settings_open: 'Other devices are signed out of AccessLobby and its apps. Sign-in settings may still be open on them. Try again in a moment; repeating it is safe.',
   others_unconfirmed: 'We could not confirm that your other devices were signed out. Try again; repeating it is safe.',
   unavailable: 'The result could not be confirmed. Check the current list before retrying.',
 };

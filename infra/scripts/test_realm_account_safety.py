@@ -74,6 +74,24 @@ class RealmAccountSafetyTests(unittest.TestCase):
                 self.assertIn("mismatch for confirmed email changes", result.stderr)
                 self.assertNotIn("Realm reconciled:", result.stdout)
 
+    def test_connected_apps_get_limited_tokens_and_the_website_is_left_alone(self):
+        def client(name, flow=True, full=True):
+            return {"id": "id-" + name, "clientId": name, "standardFlowEnabled": flow, "fullScopeAllowed": full}
+        kept = [client(name) for name in ("accesslobby-web", "accesslobby-api", "account", "account-console",
+                                          "admin-cli", "broker", "realm-management", "security-admin-console")]
+        clients = kept + [client("notes-app"), client("ready-app", full=False), client("job-only", flow=False), client("shop-app")]
+        result, calls = run_reconciliation(self, clients=clients)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        written = {call["path"]: call["sets"] for call in calls if call["command"] == "client-update"}
+        self.assertEqual(written, {"clients/id-notes-app": ["fullScopeAllowed=false"],
+                                   "clients/id-shop-app": ["fullScopeAllowed=false"]})
+        self.assertIn("app_tokens=limited apps_changed=2", result.stdout)
+        for state in ({"clientUpdateExit": 1}, {"clientUpdateIgnored": True}, {"clientsExit": 1}):
+            with self.subTest(state=state):
+                result, _ = run_reconciliation(self, clients=clients, **state)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("Realm reconciled:", result.stdout)
+
     def test_terms_box_is_switched_on_with_its_priority_kept(self):
         result, calls = run_reconciliation(self, {"IAM_TERMS_ACCEPTANCE_REQUIRED": "true"}, executions=flow())
         self.assertEqual(result.returncode, 0, result.stderr)

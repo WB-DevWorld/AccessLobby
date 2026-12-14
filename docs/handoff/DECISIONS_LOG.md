@@ -341,8 +341,8 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Decision.** `/security` has "Sign out other devices". `POST /v1/account/devices/end-others` keeps the requesting sign-in, deletes every other receipt of the person, marks those sign-ins ended, and stores one cutoff per person (`person_device_cutoffs`). A sign-in AccessLobby has no record of is refused by its sign-in time (`auth_time`), which a refresh or silent sign-in never moves. No device name, address or browser detail is stored. The action is in the person's history.
 - **Finding, corrects SES-003.** With this realm's settings on Keycloak 26.8.2, `prompt=login` and `max_age=0` ask for the password but keep the same `sid`; only `auth_time` moves. SES-003 recorded a new `sid`. Ended marks were by `sid` alone, so a person whose sign-in had ended while the Keycloak session lived was refused even after typing the password, for up to 30 days, at AccessLobby and at peers.
 - **Change.** An ended mark now carries `ended_at`. It covers sign-ins up to that moment; a later `auth_time` is a new sign-in. Tokens and receipts without a sign-in time stay ended. Marks that existed before the migration count as made at the migration.
-- **Limit.** The API holds no Keycloak credential, so the Keycloak session on the other device stays. It cannot open AccessLobby or an app that uses receipts or `/v1/me`, but it can still open the sign-in service's own settings page, where name and email can be edited. The card says so and links to Device activity, which ends it. Closing this from AccessLobby needs the private job in ADR 025 decision 10.
-- **Alternatives.** The person cutoff (`session_not_before`) would also sign out the requesting browser. Calling Keycloak's account API with the person's own token needs the website's token to carry account-management rights, which it does not have today.
+- **Limit.** The API holds no Keycloak credential, so the Keycloak session on the other device stays. It cannot open AccessLobby or an app that uses receipts or `/v1/me`, but it can still open the sign-in service's own settings page, where name and email can be edited. The card says so and links to Device activity, which ends it. Closed later by [SES-007](#ses-007).
+- **Alternatives.** The person cutoff (`session_not_before`) would also sign out the requesting browser. Calling Keycloak's account API with the person's own token needs the website's token to carry account-management rights, which was believed missing. That test used a person without the realm's default role; see [SES-007](#ses-007).
 - **Risks and reversal.** The earlier API ignores the cutoff and `ended_at`; recorded sign-ins stay ended after a rollback, unrecorded ones could return. The added columns and table can stay.
 
 ## CON-001
@@ -448,9 +448,20 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Conditions from the assessment.** Put the server in a region other than the backup bucket's (GRA). The report recommended installing Dokploy on the d2-8 itself; the owner chose the remote-server model instead, so the shared host's panel holds an SSH key with root-level control of the d2-8, and that panel, its host and its backups must be protected as part of the identity service. Back up the IAM and identity databases at least every 6 hours. Add log rotation and an image prune, because disk is limited to 50 GB. Watch CPU steal and Keycloak startup time.
 - **Risks and reversal.** It is a single server on shared older cores, so sign-in bursts and Keycloak restarts are slower. Before public sign-up, or sooner if steal or startup time degrade, move by snapshot rebuild or dump-and-restore plus a DNS change.
 
-## EML-001
+## SES-007
 
-**14 December 2026 · Owner asked for the risk to be tested and fixed · A changed email counts only after it is confirmed**
+**14 December 2026 · Owner "yes" to closing the lost-phone gap · "Sign out other devices" also ends the sessions at the sign-in service · Replaces the private job in [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md) decision 10**
+
+- **Problem.** After SES-006 the other device could still open the sign-in service's settings page and edit the name.
+- **Decision.** After the API confirms, the website calls `DELETE {issuer}/account/sessions` with the person's own access token. Keycloak ends every other session of that person and keeps the one the token belongs to. Only 204 counts as done. Otherwise the page says sign-in settings may still be open and asks to repeat, which is safe.
+- **Why not the private job.** Ending sessions through the Admin REST API needs `manage-users`, which can also change any member's account. The person's own token reaches only their own account. No new service, secret or network path is needed.
+- **Correction to SES-006.** It recorded that the website's token could not do this. The local test person lacked the realm's default role. Registered people have it: all accounts on both staging realms, read on 14 December.
+- **Depends on.** `accesslobby-web` keeps its access to the `account` client's roles. If that is narrowed, keep `manage-account` for this client, or the page falls back to the honest message.
+- **Reversal.** Revert the website. No data or realm setting changes.
+
+## EML-002
+
+**14 December 2026 · Owner asked for the risk to be tested and fixed · A changed email counts only after it is confirmed · Called EML-001 in PR 204 and its commit; renumbered because that name was taken**
 
 - **Problem.** Keycloak's `UPDATE_EMAIL` step was off on both staging realms. A person who edited their email on the account page got it saved at once as unverified. A signed-in app saw `email_verified: false` at its next renewal (15 minutes at most), so an app that requires a verified email, such as Matlao or the WordPress connector, refuses the person. Their next sign-in stopped at "Verify your email" for the new address. With a mistyped address there was no way back, and password reset mail would go to the wrong address too.
 - **Decision.** `reconcile-realm.sh` switches `UPDATE_EMAIL` on for every realm, with its own "Force Email Verification", and refuses to finish if the read-back differs. It has no off switch. The account page then shows the email as read-only with an update action, which opens the confirmation flow. The engine also asks for the password again when the sign-in is not recent.
@@ -459,6 +470,16 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Limit.** The old address gets no notice that the email changed. Keycloak can send one through its event emails; that is a separate choice.
 - **Alternatives.** Peers dropping their check was already rejected in ADR 028. An AccessLobby form would need an IAM administrator credential.
 - **Reversal.** Switch the step off in the realm and revert this change. No data is converted.
+
+## SCO-001
+
+**14 December 2026 · Found while building SES-007 · Connected apps get tokens limited to signing people in**
+
+- **Decision.** Every client that signs people in has "full scope" off, except `accesslobby-web` and the engine's own clients. `provision-app.ts` registers new apps that way and refuses a client that reads back otherwise. `reconcile-realm.sh` changes existing apps at each `iam-config` run and fails if one stays wide.
+- **Why.** Least privilege. An app needs to know who signed in and to call AccessLobby's API. It does not need roles that belong to other clients.
+- **Effect for apps.** The access token's `aud` is now only `accesslobby-api`, written as a plain string instead of a list, and `resource_access` is absent. ID tokens, names, emails, `sid`, `auth_time` and renewal are unchanged. Existing sign-ins continue and get the limited token at their next renewal, 15 minutes at most.
+- **Kept wide.** `accesslobby-web` needs its access for "Sign out other devices" ([SES-007](#ses-007)). Service-only clients are left alone because their own roles may depend on it.
+- **Reversal.** Set `fullScopeAllowed` back on the client and revert both files; the next `iam-config` run would otherwise limit it again.
 
 ## PRD-001
 
@@ -479,6 +500,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Decision.** ESLint 9.39.5 lives in `infra/lint/` with its own exact npm lock. That keeps it outside the pnpm workspace, as was already done for axe-core. `npm ci --prefix infra/lint && npm run --prefix infra/lint lint` runs in CI's `verify` job with `--max-warnings 0`. Rules: `@eslint/js` and `typescript-eslint` recommended on the API; `eslint-config-next/core-web-vitals` (Next 16.4.6) and `typescript-eslint` recommended on the web app. Named exceptions: `no-control-regex` off in the API (input checks reject control characters on purpose); `no-explicit-any` off only for the Nest controller (`src/main.ts`) and tests; the four React Compiler rules (`error-boundaries`, `purity`, `refs`, `set-state-in-effect`) off, because the app does not use the compiler and they flag deliberate patterns. Rules of hooks and exhaustive deps stay on. `react/no-children-prop` is off in web tests. ESLint stays on 9 because Next's config and its React, import and a11y plugins support ESLint only up to 9; ESLint 9 is marked out of support upstream, so move to 10 when they do.
 - **Alternatives.** Adding ESLint to the workspace (breaks the rehearsal until the previous-release pin moves); type-aware rules (slower, and many findings at the Nest boundary).
 - **Reversal.** Remove `infra/lint/` and the CI step.
+
+## SUP-001
+
+**13 December 2026 · Owner request and decision card (19:00 UTC) · Each app's sign-up can be opened and closed · [ADR 033](../adr/033-app-sign-up-open-or-closed.md)**
+
+- **Problem.** The owner asked that each app's admin open and close sign-up for their app, and that AccessLobby admins and operators do it for AccessLobby and for every app, with everything open by default. Before this, only AccessLobby-wide sign-up could be closed (ADR 031), and only by platform owners and admins.
+- **Decision.** A per-app switch (`applications.signup_open`, default open) separate from admission and visibility. Closed means no new person joins: the sign-in gateway refuses new accounts started from that app's `client_id`, and app entry refuses people who have never entered (`application_signup_closed`). Members (`application_members`, recorded on first entry and backfilled from recorded sessions and grants) and current grant holders still enter. The app owner switches it without step-up; platform owners, platform admins and application operators switch it for any app with step-up and a reference. On the owner's card choice, the same three roles now also change AccessLobby's own sign-up (ADR 031 matrix updated). Identity operators, reviewers and support readers cannot.
+- **Alternatives.** Reusing `grant_required` to mean closed (would lock out every existing member who has no grant); a Keycloak realm or client setting per app (needs IAM credentials in the API, ADR 015); letting every operator role switch sign-up (the owner chose the narrower set).
+- **Risks and reversal.** An app that never calls `/v1/application-entry` or the receipt check is only stopped at account creation. People who used an app before migration 025 without a recorded session or grant are not members yet. Reverse by deploying the previous API image (columns are then ignored, every app behaves as open) and the previous gateway configuration.
 
 ## How to append
 

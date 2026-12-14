@@ -7,7 +7,8 @@ const noStore = { 'cache-control': 'private, no-store, max-age=0' };
 const error = (text: string, status: number) => new Response(text, { status, headers: noStore });
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { ...noStore, location: new URL(path, origin).href } });
 type Dependencies = { getIdentity: () => Promise<CurrentIdentityResult>;
-  api: (path: string, init: { method: string; body: object }) => Promise<Response> };
+  api: (path: string, init: { method: string; body: object }) => Promise<Response>;
+  endOtherSignIns: () => Promise<boolean> };
 
 /** SES-006. The browser sends only its confirmation; which sign-in stays is
  * decided by the API from this browser's own session, never by the form. */
@@ -31,7 +32,23 @@ export async function handleOtherDevicesSignOut(request: Request, origin: string
     if (response.status === 401) return redirect(accountLoginHref('/security'), origin);
     if (response.status === 403) return error('Account unavailable', 403);
     const value = await response.json().catch(() => ({})) as { contract?: string; othersEnded?: boolean };
-    if (response.status === 200 && value.contract === accountDevicesContract && value.othersEnded === true) notice = 'others_ended';
+    if (response.status === 200 && value.contract === accountDevicesContract && value.othersEnded === true) {
+      // AccessLobby and its apps are closed to the other devices from here on.
+      // The last step only decides whether their sign-in settings closed too.
+      notice = await dependencies.endOtherSignIns().catch(() => false) ? 'others_ended' : 'others_ended_settings_open';
+    }
   } catch { /* An uncertain reply does not establish that the action failed. */ }
   return redirect(`/security?notice=${notice}`, origin);
+}
+
+/** SES-007. Ends this person's other sessions at the sign-in service, which
+ * keeps the one this access token belongs to. It uses the person's own token,
+ * so it can reach nobody else's account and needs no administrator credential. */
+export async function endOtherSignInServiceSessions(issuer: string, accessToken: string | null, fetcher: typeof fetch = fetch): Promise<boolean> {
+  if (!accessToken) return false;
+  try {
+    const response = await fetcher(`${issuer.replace(/\/+$/, '')}/account/sessions`, { method: 'DELETE', cache: 'no-store', redirect: 'error',
+      headers: { authorization: `Bearer ${accessToken}`, accept: 'application/json' }, signal: AbortSignal.timeout(5_000) });
+    return response.status === 204;
+  } catch { return false; }
 }

@@ -1,7 +1,7 @@
 import { identityApi } from '@/lib/current-identity';
 import { safeApplicationLaunchUrl } from '@/lib/application-launch';
 export type AvailableApplication = { id: string; name: string; admission: 'authenticated_open' | 'grant_required';
-  admitted?: boolean; launchUrl?: string };
+  admitted?: boolean; signupClosed?: true; launchUrl?: string };
 
 export function parseAvailableApplications(value: unknown): AvailableApplication[] | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -13,13 +13,15 @@ export function parseAvailableApplications(value: unknown): AvailableApplication
     const app = source as Record<string, unknown>;
     if (typeof app.id !== 'string' || typeof app.name !== 'string' ||
         (app.admission !== 'authenticated_open' && app.admission !== 'grant_required') ||
-        (app.admitted !== undefined && typeof app.admitted !== 'boolean')) return null;
+        (app.admitted !== undefined && typeof app.admitted !== 'boolean') ||
+        (app.signupClosed !== undefined && (app.signupClosed !== true || app.admitted !== false))) return null;
     // Old responses carry no admission result. Only open apps can infer entry;
     // an explicit denial always takes precedence over a navigation destination.
     const admitted = app.admitted === undefined ? app.admission === 'authenticated_open' : app.admitted;
     const launchUrl = admitted ? safeApplicationLaunchUrl(app.launchUrl) : null;
+    // ADR 033: the app is not taking new members, and this person is not one yet.
     result.push({ id: app.id, name: app.name, admission: app.admission, admitted,
-      ...(launchUrl ? { launchUrl } : {}) });
+      ...(app.signupClosed === true ? { signupClosed: true as const } : {}), ...(launchUrl ? { launchUrl } : {}) });
   }
   return result;
 }

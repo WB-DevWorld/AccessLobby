@@ -20,6 +20,8 @@ config = args[args.index("--config") + 1] if "--config" in args else None
 sets = [args[i + 1] for i, value in enumerate(args[:-1]) if value == "-s"]
 email_action = "authentication/required-actions/UPDATE_EMAIL"
 label = "email-action" if command == "update" and path == email_action else command
+if command == "update" and path.startswith("clients/"):
+    label = "client-update"
 with (fixture / "calls.jsonl").open("a") as stream:
     stream.write(json.dumps({"command": label, "path": path, "config": config, "sets": sets,
         "homePreserved": os.environ.get("HOME") == state["home"]}) + "\n")
@@ -27,6 +29,10 @@ if command == "config":
     if config:
         pathlib.Path(config).write_text("private-fixture-state")
     sys.exit(0)
+if command == "update" and path.startswith("clients/"):
+    if not state.get("clientUpdateIgnored"):
+        (fixture / path.replace("/", "-")).write_text("limited")
+    sys.exit(state.get("clientUpdateExit", 0))
 if path == email_action:
     if command == "update":
         sys.exit(state.get("emailActionExit", 0))
@@ -78,7 +84,11 @@ if path == "identity-provider/instances":
         sys.exit(3)
     key = "providersAfter" if after else "providers"
 elif path == "clients":
-    print(json.dumps(state.get("clients", []), indent=2))
+    if state.get("clientsExit"):
+        sys.exit(1)
+    rows = [dict(row, fullScopeAllowed=False) if (fixture / ("clients-" + str(row.get("id")))).exists() else row
+            for row in state.get("clients", [])]
+    print(json.dumps(rows, indent=2))
     sys.exit(0)
 elif path == "components":
     if "type=org.keycloak.storage.UserStorageProvider" not in args:

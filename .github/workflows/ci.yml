@@ -239,6 +239,8 @@ jobs:
           UI_AXE_SOURCE: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js
         run: node infra/scripts/ui-browser-smoke.mjs
       - name: Verify operator console with real API and PostgreSQL
+        env:
+          UI_AXE_SOURCE: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js
         run: node infra/scripts/operator-console-smoke.mjs
       - name: Verify explicit operator verification, nested return and native navigation
         run: node infra/scripts/operator-step-up-smoke.mjs
