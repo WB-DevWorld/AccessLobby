@@ -284,6 +284,64 @@ try {
     assert.equal(after.application.review.decision, 'approved'); assert.equal(after.application.status, 'requested');
     noPrivateValues(await page.content());
   });
+  // ADR 033: the app owner and an application operator (with step-up) open and
+  // close one app's sign-up through the real pages, API and database.
+  await check('app sign-up is switched by its owner and by an application operator, with audit', async () => {
+    const confirm = async target => {
+      const dialog = target.getByRole('dialog');
+      if (await dialog.count()) await dialog.getByRole('button', { name: 'Confirm change', exact: true }).click();
+    };
+    const axe = async (target, label) => {
+      if (!process.env.UI_AXE_SOURCE) return;
+      await target.addScriptTag({ path: process.env.UI_AXE_SOURCE });
+      const violations = await target.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag',
+        values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(item => item.id));
+      assert.deepEqual(violations, [], `${label} WCAG violations`);
+    };
+    const signupOpen = async () => (await pool.query('SELECT signup_open FROM applications WHERE id=$1', [app.id])).rows[0].signup_open;
+    assert.equal(await signupOpen(), true, 'every app starts open');
+    await ownerPage.goto(`${origin}/apps/manage/${app.id}`);
+    await ownerPage.getByRole('heading', { name: 'Sign-up', exact: true }).waitFor();
+    await axe(ownerPage, 'owner sign-up');
+    await ownerPage.getByRole('button', { name: 'Close sign-up', exact: true }).click();
+    await confirm(ownerPage);
+    await ownerPage.waitForURL('**signup=closed**');
+    await ownerPage.getByRole('main').getByText('Closed to new members', { exact: true }).waitFor();
+    assert.equal(await signupOpen(), false);
+    await ownerPage.locator('#signup').screenshot({ path: resolve(artifacts, 'app-signup-owner.png') });
+    const forged = await ownerContext.request.post(`${origin}/apps/manage/${app.id}/signup/action`, { maxRedirects: 0,
+      form: { intent: 'change-signup', open: 'true', expectedVersion: '2' }, headers: { origin: 'https://unrelated.example.test' } });
+    assert.equal(forged.status(), 403);
+    assert.equal(await signupOpen(), false);
+
+    const stepped = await mint(actors.fullOperator, 'accesslobby-web', { acr: '2' });
+    const operatorContext = await contextFor(stepped), operatorPage = await operatorContext.newPage();
+    for (const width of [360, 1440]) {
+      await operatorPage.setViewportSize({ width, height: 900 });
+      await operatorPage.goto(`${origin}/admin/applications/${app.id}/signup`);
+      await operatorPage.getByText('Closed to new members', { exact: true }).first().waitFor();
+      assert(await operatorPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Sign-up page overflow at ${width}`);
+    }
+    await axe(operatorPage, 'operator sign-up');
+    await operatorPage.screenshot({ path: resolve(artifacts, 'app-signup-operator.png'), fullPage: true });
+    await operatorPage.getByLabel('Change reference').fill('console-signup-open');
+    await operatorPage.getByRole('button', { name: 'Open sign-up', exact: true }).click();
+    await confirm(operatorPage);
+    await operatorPage.waitForURL('**notice=opened**');
+    assert.equal(await signupOpen(), true);
+    const audit = await pool.query("SELECT actor_person_id,reference FROM operator_audit_events WHERE action='application.signup_opened' AND target_id=$1", [app.id]);
+    assert.deepEqual(audit.rows, [{ actor_person_id: actors.fullOperator.id, reference: 'console-signup-open' }]);
+    await operatorPage.goto(`${origin}/admin/registration`);
+    await operatorPage.getByRole('heading', { name: 'App sign-ups', exact: true }).waitFor();
+    await operatorPage.getByRole('link', { name: appName, exact: true }).waitFor();
+    await axe(operatorPage, 'sign-up overview');
+    await operatorPage.screenshot({ path: resolve(artifacts, 'app-signup-overview.png'), fullPage: true });
+    noPrivateValues(await operatorPage.content());
+    // A reviewer without a sign-up role sees the state but no switch.
+    await page.goto(`${origin}/admin/applications/${app.id}/signup`);
+    await page.getByText('Open', { exact: true }).first().waitFor();
+    assert.equal(await page.getByRole('button', { name: /sign-up/i }).count(), 0);
+  });
   workerSummary = await runOperatorWorkerSmoke({
     browser, origin, reviewerToken: operatorToken, ordinaryToken: ownerToken, organizationId, sessionKey: key,
     revokeReviewer: async () => {

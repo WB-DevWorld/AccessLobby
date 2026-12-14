@@ -1,7 +1,7 @@
 import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
-import { governanceRoles, OperatorError, OperatorStore, operatorContract, validOperatorReference } from './operators.js';
+import { signupRoles, OperatorError, OperatorStore, operatorContract, validOperatorReference } from './operators.js';
 import { requirePrivilegedStepUp } from './platform-roles.js';
 import { validId } from './organizations.js';
 
@@ -77,7 +77,7 @@ export class PlatformRegistrationStore {
       const person = await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR SHARE', [actor]);
       if (person.rows[0]?.status !== 'active') return fail(403, 'operator_access_denied');
       const grant = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND revoked_at IS NULL
-        AND role=ANY($2::text[]) FOR SHARE`, [actor, governanceRoles]);
+        AND role=ANY($2::text[]) FOR SHARE`, [actor, signupRoles]);
       if (!grant.rowCount) return fail(403, 'operator_access_denied');
       await currentOperatorAuthentication(db, actor, auth);
       const row = await readRegistrationSetting(db, true);

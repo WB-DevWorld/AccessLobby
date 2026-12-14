@@ -98,6 +98,9 @@ jobs:
           css_path=$(grep -o "/resources/[^\"]*/login/accesslobby/css/accesslobby.css?v=$css_hash" /tmp/theme-login.html | head -1)
           test -n "$css_path"
           curl -fsS "${issuer%%/realms/*}$css_path" | cmp - infra/keycloak/themes/accesslobby/login/resources/css/accesslobby.css
+          js_hash=$(sha256sum infra/keycloak/themes/accesslobby/login/resources/js/accesslobby-signup.js | cut -c1-12)
+          grep -q "/login/accesslobby/js/accesslobby-signup.js?v=$js_hash\" defer data-client=\"reference-consumer\"" /tmp/theme-login.html
+          ! grep -q 'accesslobby-signup.js' /tmp/theme-register.html
           ! grep -q 'ACCESSLOBBY-FIRST-PARTY' /tmp/theme-login.html
           ! grep -q 'ACCESSLOBBY-FIRST-PARTY' /tmp/theme-register.html
           docker exec accesslobby-theme-iam test -f \

@@ -471,6 +471,35 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Peers dropping their check was already rejected in ADR 028. An AccessLobby form would need an IAM administrator credential.
 - **Reversal.** Switch the step off in the realm and revert this change. No data is converted.
 
+## PRD-001
+
+**13 December 2026 UTC · Accepted · Owner**
+
+- **Problem.** Production was prepared on a shared host; the owner chose its own server ([HOST-001](#host-001)). This records how it is deployed.
+- **Options.** (a) the shared host, (b) a new server with its own Dokploy, (c) a new server added to the existing production Dokploy as a remote server.
+- **Decision.** (c). Dokploy stays where it is and deploys to the new server, as already done for Nextcloud. Dokploy cannot move a service between servers, so a new compose service was created; the shared-host service stays undeployed and is not deleted without the owner's yes.
+- **Rationale.** Isolation of production resources without operating a second control plane.
+- **Impact.** A separate registry entry scoped to the new server; a host firewall that admits web traffic only from Cloudflare; backups to an environment-specific off-host prefix.
+- **Risks and reversal.** Certificates and reachability depend on the names staying Proxied. Reverse by disabling the firewall unit, or by redeploying the prepared shared-host service after a fresh backup and DNS change, with the owner's yes.
+
+## LNT-001
+
+**13 December 2026 · Owner approved the launch follow-ups ("yes", project thread) · ESLint outside the pnpm workspace, with named exceptions**
+
+- **Problem.** The API and web app had no linter: `lint` only ran `tsc --noEmit` (launch review A25). `pnpm-lock.yaml` and `apps/api/package.json` cannot change, because the production migration rehearsal compares them byte for byte with the previous release.
+- **Decision.** ESLint 9.39.5 lives in `infra/lint/` with its own exact npm lock. That keeps it outside the pnpm workspace, as was already done for axe-core. `npm ci --prefix infra/lint && npm run --prefix infra/lint lint` runs in CI's `verify` job with `--max-warnings 0`. Rules: `@eslint/js` and `typescript-eslint` recommended on the API; `eslint-config-next/core-web-vitals` (Next 16.4.6) and `typescript-eslint` recommended on the web app. Named exceptions: `no-control-regex` off in the API (input checks reject control characters on purpose); `no-explicit-any` off only for the Nest controller (`src/main.ts`) and tests; the four React Compiler rules (`error-boundaries`, `purity`, `refs`, `set-state-in-effect`) off, because the app does not use the compiler and they flag deliberate patterns. Rules of hooks and exhaustive deps stay on. `react/no-children-prop` is off in web tests. ESLint stays on 9 because Next's config and its React, import and a11y plugins support ESLint only up to 9; ESLint 9 is marked out of support upstream, so move to 10 when they do.
+- **Alternatives.** Adding ESLint to the workspace (breaks the rehearsal until the previous-release pin moves); type-aware rules (slower, and many findings at the Nest boundary).
+- **Reversal.** Remove `infra/lint/` and the CI step.
+
+## SUP-001
+
+**13 December 2026 · Owner request and decision card (19:00 UTC) · Each app's sign-up can be opened and closed · [ADR 033](../adr/033-app-sign-up-open-or-closed.md)**
+
+- **Problem.** The owner asked that each app's admin open and close sign-up for their app, and that AccessLobby admins and operators do it for AccessLobby and for every app, with everything open by default. Before this, only AccessLobby-wide sign-up could be closed (ADR 031), and only by platform owners and admins.
+- **Decision.** A per-app switch (`applications.signup_open`, default open) separate from admission and visibility. Closed means no new person joins: the sign-in gateway refuses new accounts started from that app's `client_id`, and app entry refuses people who have never entered (`application_signup_closed`). Members (`application_members`, recorded on first entry and backfilled from recorded sessions and grants) and current grant holders still enter. The app owner switches it without step-up; platform owners, platform admins and application operators switch it for any app with step-up and a reference. On the owner's card choice, the same three roles now also change AccessLobby's own sign-up (ADR 031 matrix updated). Identity operators, reviewers and support readers cannot.
+- **Alternatives.** Reusing `grant_required` to mean closed (would lock out every existing member who has no grant); a Keycloak realm or client setting per app (needs IAM credentials in the API, ADR 015); letting every operator role switch sign-up (the owner chose the narrower set).
+- **Risks and reversal.** An app that never calls `/v1/application-entry` or the receipt check is only stopped at account creation. People who used an app before migration 025 without a recorded session or grant are not members yet. Reverse by deploying the previous API image (columns are then ignored, every app behaves as open) and the previous gateway configuration.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
