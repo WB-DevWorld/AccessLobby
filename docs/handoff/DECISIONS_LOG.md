@@ -448,6 +448,18 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Conditions from the assessment.** Put the server in a region other than the backup bucket's (GRA). The report recommended installing Dokploy on the d2-8 itself; the owner chose the remote-server model instead, so the shared host's panel holds an SSH key with root-level control of the d2-8, and that panel, its host and its backups must be protected as part of the identity service. Back up the IAM and identity databases at least every 6 hours. Add log rotation and an image prune, because disk is limited to 50 GB. Watch CPU steal and Keycloak startup time.
 - **Risks and reversal.** It is a single server on shared older cores, so sign-in bursts and Keycloak restarts are slower. Before public sign-up, or sooner if steal or startup time degrade, move by snapshot rebuild or dump-and-restore plus a DNS change.
 
+## EML-001
+
+**14 December 2026 · Owner asked for the risk to be tested and fixed · A changed email counts only after it is confirmed**
+
+- **Problem.** Keycloak's `UPDATE_EMAIL` step was off on both staging realms. A person who edited their email on the account page got it saved at once as unverified. A signed-in app saw `email_verified: false` at its next renewal (15 minutes at most), so an app that requires a verified email, such as Matlao or the WordPress connector, refuses the person. Their next sign-in stopped at "Verify your email" for the new address. With a mistyped address there was no way back, and password reset mail would go to the wrong address too.
+- **Decision.** `reconcile-realm.sh` switches `UPDATE_EMAIL` on for every realm, with its own "Force Email Verification", and refuses to finish if the read-back differs. It has no off switch. The account page then shows the email as read-only with an update action, which opens the confirmation flow. The engine also asks for the password again when the sign-in is not recent.
+- **Result on local Keycloak 26.8.2.** Until the link is opened the old address stays stored, verified and in every token. After it, the new address is verified and apps keep working.
+- **Accepted behaviour.** While a change waits, a new sign-in stops at "Change your email". The person can open the link, send it again, correct the address, or enter the old address, which cancels the change and lets them in. The sign-in text now says so. Apps already signed in continue.
+- **Limit.** The old address gets no notice that the email changed. Keycloak can send one through its event emails; that is a separate choice.
+- **Alternatives.** Peers dropping their check was already rejected in ADR 028. An AccessLobby form would need an IAM administrator credential.
+- **Reversal.** Switch the step off in the realm and revert this change. No data is converted.
+
 ## PRD-001
 
 **13 December 2026 UTC · Accepted · Owner**
