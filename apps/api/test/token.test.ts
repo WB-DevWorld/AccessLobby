@@ -20,7 +20,7 @@ test('cryptographic verification rejects wrong issuer, audience, expiry and sign
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('No local server');
     const settings: Config = { databaseUrl: '', issuer: 'https://issuer.example/realms/test',
-      audience: 'accesslobby-api', allowedClients: ['pilot'], port: 0, version: 'test', operatorMfaRequired: false };
+      audience: 'accesslobby-api', allowedClients: ['pilot'], port: 0, version: 'test', operatorMfaRequired: false, publicRegistrationEnabled: false };
     const verify = tokenVerifier(settings, `http://127.0.0.1:${address.port}/jwks`);
     const sign = (claims: { issuer?: string; audience?: string; expiry?: number; issuedAt?: number; key?: typeof privateKey } = {}) =>
       new SignJWT({ azp: 'pilot' }).setProtectedHeader({ alg: 'RS256', kid: 'test-key' })

@@ -4,7 +4,7 @@ import { validateClaims } from '../src/auth.js';
 import type { Config } from '../src/config.js';
 
 const settings: Config = { databaseUrl: '', issuer: 'https://identity.example/realms/first-party',
-  audience: 'accesslobby-api', allowedClients: ['accesslobby-web', 'poii'], port: 3001, version: 'test', operatorMfaRequired: false };
+  audience: 'accesslobby-api', allowedClients: ['accesslobby-web', 'poii'], port: 3001, version: 'test', operatorMfaRequired: false, publicRegistrationEnabled: false };
 const expiresAt = 1795630300;
 test('requires issuer, subject and allowlisted client', () => {
   assert.deepEqual(validateClaims({ iss: settings.issuer, sub: 'subject', azp: 'poii', exp: expiresAt }, settings),

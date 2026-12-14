@@ -142,7 +142,7 @@ Console rules: no self-change; only an owner grants or revokes `platform_admin` 
 ### Open or close sign-up
 
 1. An owner or administrator opens `/admin/registration`, enters a change reference and selects **Open sign-up** or **Close sign-up** (step-up required). The sign-in gateway and the home page follow the saved choice within a few seconds; existing accounts are not affected. If the gateway cannot reach the API, new accounts are refused and sign-in continues.
-2. `PUBLIC_REGISTRATION_ENABLED` is the deployment's upper limit. It must be `true`, with `IAM_VERIFY_EMAIL=true` (ADR 028), for the console to be able to open sign-up. With `false`, sign-up stays closed whatever is saved.
+2. `PUBLIC_REGISTRATION_ENABLED` is the deployment's upper limit. It must be `true`, with `IAM_VERIFY_EMAIL=true` (ADR 028), for the console to be able to open sign-up. With `false`, sign-up stays closed whatever is saved. The API reads the same variable, so the gateway and `/accesslobby/sign-up` answer 403 for every app while it is `false`. Set it once for the deployment: `iam-config`, `api` and `web` all take it.
 3. Optional second lock: to close sign-up inside Keycloak as well, use the protected apply step below. Reopening in the console then also needs this step or a new deployment. On the protected runner, with the protected `DATABASE_URL`, `IAM_INTERNAL_URL` and the deployment's `PUBLIC_REGISTRATION_ENABLED`, pipe a short-lived realm token with `view-realm` and `manage-realm` (issued and removed by the existing protected procedure) to:
 
    ```text
