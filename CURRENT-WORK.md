@@ -8,6 +8,7 @@
 - **After, the real script run on that realm, with realm verification on and off.** A direct edit is refused (400, read-only). Through the new step: old address stays verified in renewed tokens until the mailed link is opened, then the new one is verified. Entering the old address while a change waits cancelled it, signed the person in, and the old link no longer worked.
 - **Checks.** Realm script tests on Linux (Python 3.12), `test_project_memory.py`, `git diff --check`.
 - **Not checked.** A real email change on staging, the account page's own button (its API and the step it opens were tested), Matlao's or WordPress's reaction.
+- **Matlao, reported by the owner (14 December), not checked here.** It matches people by the AccessLobby subject and person ID, never by email, and stores an email only when it is verified.
 - **Next action.** Hosted CI, merge in the coordinator's slot, install on staging, then one real email change there with Matlao.
 
 # Sign out other devices
