@@ -8,6 +8,35 @@
 - **Not done here.** Staging install of PRs 190 and 193 and the PR 187 log-line check (operator with host access); branch protection and required checks (owner; `main` currently answers "Branch not protected").
 - **Next action.** Hosted CI on this PR, merge in the coordinator's slot, publish and install. Then the owner (or someone with Security tab access) dismisses the triaged CodeQL alerts, and pins the publishing workflows' actions by SHA, before making `CodeQL` and `merge-gate` required.
 
+# Production installed on its own server (13 December)
+
+**13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `docs/production-d2-8-live-20261213` from main `a36ac04` · Docs only**
+
+- **Why.** Owner decision of 13 December: production runs on its own OVH server, deployed from the existing production Dokploy as a remote server (same pattern as Nextcloud), with Dokploy itself staying where it is. Decision [PRD-001](docs/handoff/DECISIONS_LOG.md#prd-001).
+- **Host.** Ubuntu 24.04, security updates and unattended upgrades, 2 GB swap, Docker log rotation, monthly image prune. Dokploy's remote-server setup installed Docker, Swarm and Traefik. Image pulls use a separate registry entry with its own token, scoped to this server; the shared registry entry used by another product was not changed.
+- **Firewall (owner's typed yes, 17:37 UTC).** Web ports 80/443 accept only Cloudflare's published ranges (IPv4 and IPv6); Docker Swarm ports 2377, 7946 and 4789 are closed to the network; SSH unchanged. Applied with a 10-minute automatic undo, tested, made permanent as a systemd unit, then tested again after one restart. Undo: disable that unit. Keep `app`, `api` and `accounts` Proxied, and re-check Cloudflare's ranges a few times a year.
+- **Install (owner's yes, 17:43 UTC).** Release `bf888d6` (publish run 49131763942) with its four digests, sign-up/verify/reset off. Containers healthy, 0 restarts, migrations 20 (latest 022), realm imported with 0 users and 8 clients, Let's Encrypt certificates for all three names. Preflights 11/11, PWA 11/11, auth pages 13/14 (registration page, expected while off).
+- **Backups.** Both databases every 6 hours to the off-host destination for this environment, keeping 28 of each. The first manual run of each exists off-host with sizes matching local dumps. A restore of fresh local dumps into isolated throwaway Postgres 17 containers matched every table and row count. **Runbook section 9 is not complete:** a restore from the off-host files, with IAM and API started against it and a test sign-in, is still owed.
+- **Mail.** The owner typed the SMTP password into the realm in the IAM container (port 587, STARTTLS). A verification email reached the inbox with the right sender and design, and its link confirmed the address on the production issuer. Forward Email recorded SMTP 250. The test account was deleted.
+- **Switches (owner's yes, 18:31 UTC).** Fresh backup first, then sign-up, email verification and password reset set to true; `WEB_SEARCH_INDEXING` set back to empty per [SEO-001](docs/handoff/DECISIONS_LOG.md#seo-001) (robots now `Disallow: /`, home page `noindex`). Preflights 11/11, auth pages 14/14, PWA 11/11.
+- **Owner and admins.** The owner signed up, confirmed the email and signed in and out. On the owner's typed yes (18:45 UTC) their person received `platform_owner`, `identity_operator` and `application_operator`; on a second typed yes (18:54 UTC) the three named admins received `platform_admin`, `identity_operator` and `application_operator`. All read back as active; `/admin` loads for the owner and an admin.
+- **Sign-up closed until launch (owner's yes, 18:55 UTC).** `PUBLIC_REGISTRATION_ENABLED=false` and a redeploy; verification and reset stay on. Auth pages 13/14 (only the registration page, as expected). Launch day needs it set back to `true` and a redeploy.
+- **Not done.** Password-reset journey in production; finishing a password reset (the reset email was sent; the owner kept their password); no account holds `application_reviewer` in production yet; off-host restore with a sign-in; `ACCESSLOBBY_PRODUCTION_UPTIME`; admin authenticator codes right after launch; owner's opt-in to search indexing at go-live; the old shared-host production service stays undeployed.
+- **Next action.** The owner downloads the two 18:57 UTC off-host backup files so the isolated restore with a test sign-in (runbook section 9) can run.
+
+# A changed email must be confirmed first
+
+**14 December 2026 UTC · No issue (owner request of 13 December, EML-001) · Branch `claude/project-thread-3eoicm` after PR 202 · Source only, nothing deployed**
+
+- **Change.** `infra/keycloak/reconcile-realm.sh` switches on the engine's `UPDATE_EMAIL` step with forced confirmation and checks it by read-back. New sign-in texts in the login theme, one sentence on `/identity`, one check in the hosted realm step. Reason and accepted behaviour: [EML-001](docs/handoff/DECISIONS_LOG.md#eml-001).
+- **Staging, read only (14 December).** Both staging realms: `verify_email` on, `UPDATE_EMAIL` off, the same state as the local "before" test.
+- **Before, local Keycloak 26.8.2 with the realm template, a mail catcher, a test app and Edge.** Saving a new email through the account page's own API: stored at once as unverified; the app's renewed token said `email_verified: false`; new sign-ins stopped at "Verify your email".
+- **After, the real script run on that realm, with realm verification on and off.** A direct edit is refused (400, read-only). Through the new step: old address stays verified in renewed tokens until the mailed link is opened, then the new one is verified. Entering the old address while a change waits cancelled it, signed the person in, and the old link no longer worked.
+- **Checks.** Realm script tests on Linux (Python 3.12), `test_project_memory.py`, `git diff --check`.
+- **Not checked.** A real email change on staging, the account page's own button (its API and the step it opens were tested), Matlao's or WordPress's reaction.
+- **Matlao, reported by the owner (14 December), not checked here.** It matches people by the AccessLobby subject and person ID, never by email, and stores an email only when it is verified.
+- **Next action.** Hosted CI, merge in the coordinator's slot, install on staging, then one real email change there with Matlao.
+
 # Sign out other devices
 
 **13 December 2026 UTC · No issue (owner "go ahead", SES-006) · Branch `claude/project-thread-3eoicm` merged with main `b686917` (PR 197) · Source only, nothing deployed**

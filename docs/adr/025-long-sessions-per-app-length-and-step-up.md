@@ -120,7 +120,7 @@ Proposed route (first-party only, `accesslobby-web`): `PUT /v1/applications/:id/
 | Action | Where it happens | Mechanism | Freshness |
 | --- | --- | --- | --- |
 | Change password | Keycloak, started from the portal with `kc_action=UPDATE_PASSWORD` | Native required-action maximum authentication age | 5 min, then password again |
-| Change email | Keycloak, `kc_action=UPDATE_EMAIL`, with verification of the new address | Native | 5 min |
+| Change email | Keycloak, `kc_action=UPDATE_EMAIL`, with verification of the new address; switched on by `reconcile-realm.sh` since [EML-001](../handoff/DECISIONS_LOG.md#eml-001) | Native | 5 min |
 | Add or remove a second factor or passkey | Keycloak, `kc_action=CONFIGURE_TOTP`, `webauthn-register(-passwordless)`, `delete_credential:<id>` | Native, plus the step-up rule that an existing second factor is needed to add or remove one | 5 min |
 | Close the account | AccessLobby (not Keycloak's `delete_account`, which would remove the IAM user and orphan the durable person and links, ADR 001) | AccessLobby API guard: `auth_time` within 5 min, plus `acr` 2 if the person has a second factor | 5 min |
 | Grant, remove or demote an organisation **owner**, or leave as owner (`PATCH`/`DELETE /v1/organizations/:id/members/:personId`) | AccessLobby | API guard | 10 min *proposed* |
