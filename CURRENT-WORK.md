@@ -1,3 +1,12 @@
+# Sign-in theme check: no failure on an unready screenshot
+
+**14 December 2026 UTC · No issue (CI reliability of the `Keycloak theme` workflow) · Branch `claude/project-thread-wmv7e1` · CI only, nothing deployed**
+
+- **Evidence.** `iam-theme` failed on main `f65df71` (job 151141187217, 13 December 16:21 UTC) with `page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot`, the same Chromium error as PR 183's `iam-theme` job. The job printed only that error, not the qualification summary. So it escaped the per-case `try`, most likely at the logo drawing (`setContent` and an immediate `screenshot()` on a fresh page, before Chromium produced a frame). The re-run passed.
+- **Change.** `infra/scripts/verify-theme-browser.mjs`: every capture goes through `capture()`, which waits two animation frames, then retries only that exact error, at most twice, with 250 and 500 ms pauses. Any other error, or a third refusal, still fails. `report.json` records `captureRetries`. No assertion changed.
+- **Checks.** A local run against Keycloak 26.8.2 (Docker Hub) with the theme and the CI realm passed all 46 cases with 0 retries. A fake-page test: one refusal then success returns the image, three refusals fail, any other error fails at once. `node --check` passes, and ESLint does not cover `infra/scripts`.
+- **Next action.** Hosted CI, then merge in the coordinator's slot. If `iam-theme` fails again, read `captureRetries` in the uploaded `report.json`.
+
 # ESLint for the API and web app; staging load test; CodeQL triage
 
 **13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-wmv7e1` · Source only; the load test is staging evidence**

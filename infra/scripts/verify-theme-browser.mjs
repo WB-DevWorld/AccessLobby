@@ -15,6 +15,23 @@ const viewports = [
   { width: 1366, height: 768 },
   { width: 1440, height: 900 },
 ];
+let captureRetries = 0;
+// Headless Chromium sometimes refuses a capture with "Unable to capture
+// screenshot" when a page has not produced a frame yet (seen on a fresh
+// setContent page in CI). Screenshots are evidence, not assertions: wait for
+// two animation frames and retry that exact error up to twice. Any other error,
+// or a third refusal, still fails.
+async function capture(page, options = {}, attempts = 3) {
+  for (let attempt = 1; ; attempt++) {
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    try { return await page.screenshot(options); }
+    catch (error) {
+      if (attempt >= attempts || !/Unable to capture screenshot/.test(String(error?.message))) throw error;
+      captureRetries++;
+      await page.waitForTimeout(250 * attempt);
+    }
+  }
+}
 const challenge = 'A'.repeat(43); // PKCE-shaped fixture; no credential or live session.
 const authorization = new URL(`${issuer}/protocol/openid-connect/auth`);
 for (const [name, value] of Object.entries({
@@ -112,7 +129,7 @@ async function main() {
               await page.evaluate(async () => { await document.fonts.ready; });
               const inspected = await inspect(page, kind === 'registration' ? 'registration' : 'login', colorScheme, viewport);
               Object.assign(entry, inspected);
-              await page.screenshot({ path: join(output, `${kind}-${viewport.width}x${viewport.height}-${colorScheme}.png`), fullPage: true });
+              await capture(page, { path: join(output, `${kind}-${viewport.width}x${viewport.height}-${colorScheme}.png`), fullPage: true });
               if (kind === 'login' && viewport.width === 390) {
                 entry.keyboardFocus = await inspectKeyboardLogin(page);
               }
@@ -135,7 +152,7 @@ async function main() {
       'long-name-app': 'Greater Accra Regional Wholesale Hardware and Building Supplies Cooperative Members Portal' };
     const drawing = await browser.newPage({ viewport: { width: 256, height: 128 } });
     await drawing.setContent('<body style="margin:0;background:#0b6e4f;color:#fff;font:bold 64px sans-serif;display:grid;place-items:center;height:128px">ama</body>');
-    const logo = await drawing.screenshot();
+    const logo = await capture(drawing);
     await drawing.close();
     for (const [clientId, name] of Object.entries(apps)) {
       for (const [width, height, colorScheme, forcedColors] of [[360, 800, 'light', 'none'], [360, 800, 'dark', 'none'],
@@ -160,7 +177,7 @@ async function main() {
                 title: document.title, width: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
                 firstField: document.querySelector('#kc-form-login input:not([type="hidden"]), #kc-register-form input:not([type="hidden"])')
                   ?.getBoundingClientRect().bottom }));
-              await page.screenshot({ path: join(output, `${entry.kind}-${width}-${colorScheme}${forcedColors === 'active' ? '-forced' : ''}.png`), fullPage: true });
+              await capture(page, { path: join(output, `${entry.kind}-${width}-${colorScheme}${forcedColors === 'active' ? '-forced' : ''}.png`), fullPage: true });
               requireTrue(shown.name === name && shown.title.startsWith(name), `${entry.kind}: app name does not lead`);
               requireTrue(shown.note === 'Secure sign-in by AccessLobby', `${entry.kind}: AccessLobby is not named`);
               requireTrue(shown.emailNote?.includes('AccessLobby will email you') && shown.emailNote.includes(name), `${entry.kind}: email sender note is missing`);
@@ -206,7 +223,7 @@ async function main() {
         const nextHref = await nextStep.getAttribute('href');
         requireTrue(typeof nextHref === 'string' && /^https?:\/\//.test(nextHref), 'error: next-step link is not an absolute web address');
         entry.nextStep = await nextStep.getAttribute('id');
-        await page.screenshot({ path: join(output, 'invalid-redirect-390x844-light.png'), fullPage: true });
+        await capture(page, { path: join(output, 'invalid-redirect-390x844-light.png'), fullPage: true });
         entry.passed = true;
       } catch (error) {
         entry.reason = error instanceof Error ? error.message : 'error page check failed';
@@ -229,7 +246,7 @@ async function main() {
           const body = await logout.locator('body').innerText();
           requireTrue(!body.toUpperCase().includes('ACCESSLOBBY-FIRST-PARTY'), 'logout: technical realm shown');
           requireTrue(body.includes('AccessLobby'), 'logout: missing AccessLobby branding');
-          await logout.screenshot({ path: join(output, 'unauthenticated-logout-390x844-light.png'), fullPage: true });
+          await capture(logout, { path: join(output, 'unauthenticated-logout-390x844-light.png'), fullPage: true });
           logoutEntry.surface = 'branded-page';
         } else {
           logoutEntry.surface = 'no-confirmation-without-session';
@@ -252,6 +269,7 @@ async function main() {
         `${kind}: light and dark tokens are identical`);
     }
     report.passed = report.checks.every((entry) => entry.passed);
+    report.captureRetries = captureRetries;
   } finally {
     await browser.close();
     await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
