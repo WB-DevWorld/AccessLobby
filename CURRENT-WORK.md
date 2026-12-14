@@ -1,3 +1,13 @@
+# Action emails: expired links, the wrong account and the page the link opens
+
+**13 December 2026 UTC · No issue (Chameleon UI guide: emails and their landing pages are product surfaces) · Branch `claude/project-thread-ow1xe0` from main `4668473` (PR 196 merged) · Source only, not deployed**
+
+- **Why.** Emails said how long a link works but not what to do once it expired, and did not address a reader who is not the account holder. An administrator-sent action email (for example verify email) opened Keycloak's default "Perform the following action(s) / » Click here to proceed" page, seen in production, with engine step names such as "Update Password" and a way back that could lead to Keycloak's own account console.
+- **Change.** Email messages: the expiry line adds "If it has expired, go back to where you started and ask for a new email"; the ignore line starts "Not your account, or you did not ask for this?" and ends "Nothing changes unless the link is used". Email step names are plain lower-case phrases ("choose a password, verify your email address"). New `login/info.ftl` (derived from the 26.8.2 base page, Apache-2.0 notice): heading "Finish setting up your account", the steps as a list, one primary Continue button; confirmations ("Email verified", "Your account is up to date") end with one primary button back to the app, or to the AccessLobby website when the only client is Keycloak's account console. Login messages give plain step names and titles. `accesslobby.css` styles the step list and the button (hash updated).
+- **Local evidence.** `python3 -m unittest discover -s infra/scripts -p 'test_*.py'` OK, including two new theme tests; text and HTML emails and three `info.ftl` cases (steps with Continue, a confirmation with only the account console, a named app) rendered with FreeMarker 2.3.33 against a stub layout.
+- **Not checked.** The page inside a real Keycloak and real mail clients.
+- **Next action.** Hosted CI, merge in the coordinator's slot, then on staging send an admin verify-email action and check the email and the page it opens, light and dark.
+
 # ESLint for the API and web app; staging load test; CodeQL triage
 
 **13 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-wmv7e1` · Source only; the load test is staging evidence**
@@ -37,6 +47,7 @@
 - **Matlao, reported by the owner (14 December), not checked here.** It matches people by the AccessLobby subject and person ID, never by email, and stores an email only when it is verified.
 - **Next action.** Hosted CI, merge in the coordinator's slot, install on staging, then one real email change there with Matlao.
 
+
 # Sign out other devices
 
 **13 December 2026 UTC · No issue (owner "go ahead", SES-006) · Branch `claude/project-thread-3eoicm` merged with main `b686917` (PR 197) · Source only, nothing deployed**
@@ -58,6 +69,7 @@
 - **Staging, signed in, read only (13 December 2026 about 17:55 UTC, owner's own sign-in in the built-in browser; nothing saved or changed).** `/identity` on staging shows the PR 180 "Account settings" section and its link opens the console. The console (stock Keycloak look, title "Account Management") offers: Personal info with username locked and email, first and last name editable; Signing in with password "Update" and an authenticator app (not set up), no passkeys; Device activity listing the signed-in browser with clients and expiry; Applications listing only AccessLobby's own clients. Not tried: saving a changed email (whether it re-verifies) or setting up an authenticator. `/identity` named "passkeys" although none are offered; corrected here.
 - **Not checked.** Any deployed environment. A real peer's reaction to an ended receipt after Disconnect.
 - **Next action.** Owner review and merge in the coordinator's slot. On staging: sign in to a peer, see it on `/apps/connected`, disconnect, confirm the peer signs out on its next receipt check and keeps its data, then sign in again and see it return.
+
 
 # Shared design tokens for the web app, sign-in pages and emails
 
