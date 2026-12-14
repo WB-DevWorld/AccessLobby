@@ -18,12 +18,20 @@ command = args[0]
 path = args[1] if len(args) > 1 else ""
 config = args[args.index("--config") + 1] if "--config" in args else None
 sets = [args[i + 1] for i, value in enumerate(args[:-1]) if value == "-s"]
+email_action = "authentication/required-actions/UPDATE_EMAIL"
+label = "email-action" if command == "update" and path == email_action else command
 with (fixture / "calls.jsonl").open("a") as stream:
-    stream.write(json.dumps({"command": command, "path": path, "config": config, "sets": sets,
+    stream.write(json.dumps({"command": label, "path": path, "config": config, "sets": sets,
         "homePreserved": os.environ.get("HOME") == state["home"]}) + "\n")
 if command == "config":
     if config:
         pathlib.Path(config).write_text("private-fixture-state")
+    sys.exit(0)
+if path == email_action:
+    if command == "update":
+        sys.exit(state.get("emailActionExit", 0))
+    print(json.dumps(state.get("emailAction", {"alias": "UPDATE_EMAIL", "enabled": True, "defaultAction": False,
+        "config": {"verifyEmail": "true"}}), indent=2))
     sys.exit(0)
 if path == "authentication/flows/registration/executions":
     # The registration flow: "executions" in the state, or none at all.

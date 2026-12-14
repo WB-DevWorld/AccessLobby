@@ -30,7 +30,7 @@ export default async function IdentityProfile() {
           <DataRow label="Two-step sign-in (authenticator app)">{manage}</DataRow>
           <DataRow label="Signed-in devices">{manage}</DataRow>
         </dl>
-        <p>Passkeys are not offered yet. Changing your email or password keeps your AccessLobby ID. A changed email may need verifying before some apps accept it.</p>
+        <p>Passkeys are not offered yet. Changing your email or password keeps your AccessLobby ID. A new email counts once you open the link sent to it. Until then, your current email stays.</p>
       </SurfaceCard>
       <SurfaceCard title="Staying signed in">
         <p>“Keep me signed in on this device for 30 days” is chosen on the sign-in page each time you sign in. It is off unless you tick it, and it applies only to the browser you used.</p>
