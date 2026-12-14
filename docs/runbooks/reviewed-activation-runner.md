@@ -24,11 +24,12 @@ the web build or `/health/ready`. Select one of these supported profiles:
 The compiled worker SHA-256 is
 `ecde548e8472f7195c977da282774e9f4c56250835a19c121cc856a7a615565a`;
 the compiled provisioner SHA-256 is
-`1c45e80b4a9914f904844be58eaee605d773e1b648e2e524baa42780cf149320`
-(since 13 December 2026; `2e9f5c5` tightened `matchesClient` to refuse a second
-audience mapper, and the earlier pin `129cca64…` matched the source before it).
-The runner still accepts that earlier build, so the reviewed 28–30 November
-fixture images keep qualifying it; any other provisioner is refused.
+`66b9923dd1407d98dc78d2ad5f9f835ef3795748c7d8884e54bf2697fe0031b4`
+(since 14 December 2026: new apps get limited tokens, SCO-001). The runner still
+accepts two earlier builds: `1c45e80b…`, compiled from main between `2e9f5c5` and
+that change, for releases already installed, and `129cca64…`, for the reviewed
+28–30 November fixture images. An app registered by either is limited at the next
+`iam-config` run. Any other provisioner is refused.
 These were derived with the repository's pinned compiler and independently
 matched against a local compiled tree. The native driver must match the bytes
 inside the actual immutable images before that profile is accepted. A source

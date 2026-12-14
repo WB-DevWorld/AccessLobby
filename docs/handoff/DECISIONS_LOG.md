@@ -471,6 +471,16 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Peers dropping their check was already rejected in ADR 028. An AccessLobby form would need an IAM administrator credential.
 - **Reversal.** Switch the step off in the realm and revert this change. No data is converted.
 
+## SCO-001
+
+**14 December 2026 · Found while building SES-007 · Connected apps get tokens limited to signing people in**
+
+- **Decision.** Every client that signs people in has "full scope" off, except `accesslobby-web` and the engine's own clients. `provision-app.ts` registers new apps that way and refuses a client that reads back otherwise. `reconcile-realm.sh` changes existing apps at each `iam-config` run and fails if one stays wide.
+- **Why.** Least privilege. An app needs to know who signed in and to call AccessLobby's API. It does not need roles that belong to other clients.
+- **Effect for apps.** The access token's `aud` is now only `accesslobby-api`, written as a plain string instead of a list, and `resource_access` is absent. ID tokens, names, emails, `sid`, `auth_time` and renewal are unchanged. Existing sign-ins continue and get the limited token at their next renewal, 15 minutes at most.
+- **Kept wide.** `accesslobby-web` needs its access for "Sign out other devices" ([SES-007](#ses-007)). Service-only clients are left alone because their own roles may depend on it.
+- **Reversal.** Set `fullScopeAllowed` back on the client and revert both files; the next `iam-config` run would otherwise limit it again.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

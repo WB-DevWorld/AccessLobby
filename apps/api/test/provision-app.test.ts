@@ -20,6 +20,10 @@ test('client readback must retain exact PKCE, callback and API audience', () => 
   assert.equal(matchesClient({ ...desired, attributes: { ...desired.attributes, 'pkce.code.challenge.method': 'plain' } }, desired, desired.protocolMappers), false);
   assert.equal(matchesClient(desired, desired, []), false);
   assert.equal(matchesClient({ ...desired, directAccessGrantsEnabled: true }, desired, desired.protocolMappers), false);
+  assert.equal(desired.fullScopeAllowed, false);
+  assert.equal(matchesClient({ ...desired, fullScopeAllowed: true }, desired, desired.protocolMappers), false);
+  const { fullScopeAllowed: _scope, ...unstated } = desired;
+  assert.equal(matchesClient(unstated as typeof desired, desired, desired.protocolMappers), false);
   assert.equal(desired.attributes['backchannel.logout.url'], 'https://app.example.test/backchannel-logout');
   assert.equal(desired.attributes['backchannel.logout.session.required'], 'true');
   assert.equal(matchesClient({ ...desired, attributes: { ...desired.attributes, 'backchannel.logout.url': 'https://evil.example.test/logout' } }, desired, desired.protocolMappers), false);

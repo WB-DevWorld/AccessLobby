@@ -9,7 +9,7 @@ import { ActivationJobError, completeActivationJob, lockActivationLease, type Ac
 interface AppRow extends ReviewApplicationRow { owner_active: boolean; activation_job_id?: string | null }
 interface ClientRep { clientId: string; name?: string; enabled: boolean; protocol: string; publicClient: boolean;
   standardFlowEnabled: boolean; implicitFlowEnabled: boolean; directAccessGrantsEnabled: boolean;
-  serviceAccountsEnabled: boolean; redirectUris: string[]; webOrigins: string[];
+  serviceAccountsEnabled: boolean; fullScopeAllowed: boolean; redirectUris: string[]; webOrigins: string[];
   attributes: Record<string, string>; protocolMappers?: Array<{ name: string; protocol?: string; protocolMapper: string; config: Record<string, string> }>;
   id?: string }
 
@@ -24,7 +24,8 @@ export function representation(row: AppRow): ClientRep {
   return {
     clientId: row.client_id, name: row.name, enabled: true, protocol: 'openid-connect', publicClient: true,
     standardFlowEnabled: true, implicitFlowEnabled: false, directAccessGrantsEnabled: false,
-    serviceAccountsEnabled: false, redirectUris: [redirect], webOrigins: [new URL(redirect).origin],
+    // An app signs people in; its tokens carry no role outside its own client.
+    serviceAccountsEnabled: false, fullScopeAllowed: false, redirectUris: [redirect], webOrigins: [new URL(redirect).origin],
     attributes: { 'pkce.code.challenge.method': 'S256', 'post.logout.redirect.uris': logout,
       ...(backchannel ? { 'backchannel.logout.url': backchannel, 'backchannel.logout.session.required': 'true' } : {}) },
     protocolMappers: [{ name: 'accesslobby-api-audience', protocol: 'openid-connect', protocolMapper: 'oidc-audience-mapper',
@@ -44,6 +45,7 @@ export function matchesClient(actual: ClientRep, desired: ClientRep, mappers: Cl
   return actual.clientId === desired.clientId && actual.enabled === true && actual.protocol === 'openid-connect' &&
     actual.publicClient === true && actual.standardFlowEnabled === true && actual.implicitFlowEnabled === false &&
     actual.directAccessGrantsEnabled === false && actual.serviceAccountsEnabled === false &&
+    actual.fullScopeAllowed === false &&
     sameList(actual.redirectUris, desired.redirectUris) && sameList(actual.webOrigins, desired.webOrigins) &&
     actual.attributes?.['pkce.code.challenge.method'] === 'S256' &&
     actual.attributes?.['post.logout.redirect.uris'] === desired.attributes['post.logout.redirect.uris'] &&
