@@ -315,7 +315,8 @@ test('organization authority checks target status under sorted person locks, cur
     await blocker.query("UPDATE persons SET status='suspended' WHERE id=$1", [f.people.newcomer]); await blocker.query('COMMIT');
     const result = (await queued)[0]!; assert.equal(result.status, 'rejected'); if (result.status === 'rejected') assert(denied(404, 'person_not_found')(result.reason));
     await blocker.query('BEGIN'); await blocker.query('LOCK TABLE organization_invitations IN ACCESS EXCLUSIVE MODE');
-    const expiring = { ...f.actors.owner!, expiresAt: Math.floor(Date.now() / 1000) + 1 };
+    // Two, not one: rounding down can leave almost no time to reach the lock first.
+    const expiring = { ...f.actors.owner!, expiresAt: Math.floor(Date.now() / 1000) + 2 };
     const observed = observedStore(f.pool);
     const expired = Promise.allSettled([observed.store.list(f.people.owner!, expiring)]);
     await blockedOn(f.pool, pid, 'organization_invitations', { pid: await observed.backend, relation: 'organization_invitations' });
