@@ -3,7 +3,10 @@ import { notFound } from 'next/navigation';
 import { AppShell } from '@/components/app-shell';
 import { ActionForm } from '@/components/action-form';
 import { RetryButton } from '@/components/retry-button';
-import { AccountAccessState, AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
+import { LocalTime } from '@/components/local-time';
+import { isPublicRegistrationEnabled } from '@/lib/features';
+import { AccountAccessState, AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
+import { applicationSignupNotices, effectiveSignup, parseApplicationSignupDetail, type ApplicationSignupDetail } from '@/lib/application-signup';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { applicationLifecycleNotices, lifecycleUuid, ownerApplicationState, parseApplicationLifecycle } from '@/lib/application-lifecycle';
 import { ownerProgressCopy, parseOwnerApplicationProgress, type OwnerApplicationProgress } from '@/lib/owner-application-progress';
@@ -11,8 +14,42 @@ import { ownerProgressCopy, parseOwnerApplicationProgress, type OwnerApplication
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Manage application request', robots: { index: false, follow: false } };
 
+/** ADR 033: the owner's own sign-up switch. Every state is explicit: loading
+ * (route loading UI), failure, open, closed, overridden by AccessLobby, no change. */
+function SignupCard({ appId, detail, noticeKey }: { appId: string; detail: ApplicationSignupDetail | null; noticeKey?: string }) {
+  const notice = typeof noticeKey === 'string' && Object.hasOwn(applicationSignupNotices, noticeKey) ? applicationSignupNotices[noticeKey] : null;
+  const success = ['opened', 'closed', 'unchanged'].includes(noticeKey ?? '');
+  if (!detail) return <section id="signup"><SurfaceCard title="Sign-up">
+    {notice && <p className="context-alert" role="alert">{notice}</p>}
+    <p className="context-alert" role="alert">The sign-up setting could not be checked. <a className="text-link" href={`/apps/manage/${appId}#signup`}>Try again</a></p>
+  </SurfaceCard></section>;
+  const { application: app } = detail, open = app.signup.open, state = effectiveSignup(open, isPublicRegistrationEnabled() && detail.accessLobbySignupOpen);
+  return <section id="signup"><SurfaceCard title="Sign-up">
+    {notice && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{notice}</p>}
+    <p><StatusBadge tone={state.tone}>{state.label}</StatusBadge></p>
+    <p>{state.detail}</p>
+    <dl>
+      <DataRow label="Members">{detail.members === 1 ? '1 person has joined' : `${detail.members} people have joined`}</DataRow>
+      {app.signup.changedAt && <DataRow label="Last changed"><LocalTime value={app.signup.changedAt} /> by {app.signup.changedAs === 'operator' ? 'an AccessLobby administrator' : 'the app owner'}</DataRow>}
+    </dl>
+    {detail.canChange ? <ActionForm className="context-form" action={`/apps/manage/${app.id}/signup/action`} method="post"
+      pendingLabel={open ? 'Closing sign-up…' : 'Opening sign-up…'}>
+      <input type="hidden" name="intent" value="change-signup" /><input type="hidden" name="expectedVersion" value={app.signup.version} />
+      <input type="hidden" name="open" value={open ? 'false' : 'true'} />
+      <button className={`button ${open ? 'button-danger' : 'button-primary'}`} type="submit"
+        data-confirm={open ? `Close sign-up for ${app.name}? Nobody new can join. Existing members can still sign in.` : `Open sign-up for ${app.name}? Anyone can join.`}>
+        {open ? 'Close sign-up' : 'Open sign-up'}</button>
+    </ActionForm> : <p>{app.status === 'cancelled' ? 'Resubmit this request to manage sign-up.' : 'Sign-up for AccessLobby itself is managed by AccessLobby administrators.'}</p>}
+    <details className="information-details"><summary>What sign-up controls</summary>
+      <p>Sign-up decides whether new people can join this app. It is separate from the entry policy (who may enter) and visibility (who sees the app listed).</p>
+      <p>When it is closed, AccessLobby will not create a new account started from this app, and people who have never entered it are refused. People who already entered keep entering. People you give an entry grant can still enter.</p>
+      <p>AccessLobby administrators can also open or close it. AccessLobby can close new accounts for everyone, which no app setting overrides.</p>
+    </details>
+  </SurfaceCard></section>;
+}
+
 export default async function ApplicationRequest({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string; signup?: string }>;
 }) {
   const { id } = await params;
   if (!lifecycleUuid(id)) notFound();
@@ -40,8 +77,18 @@ export default async function ApplicationRequest({ params, searchParams }: {
   } catch (error) {
     if (error instanceof Error && error.message === 'signed_out') return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
   }
+  let signup: ApplicationSignupDetail | null = null;
+  try {
+    const checked = await identityApi(`/v1/applications/${id}/signup`);
+    if (checked.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
+    if (checked.ok) signup = parseApplicationSignupDetail(await checked.json());
+    if (signup && signup.application.id !== app.id.toLowerCase()) signup = null;
+  } catch (error) {
+    if (error instanceof Error && error.message === 'signed_out') return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
+  }
   const editable = ['requested', 'cancelled'].includes(app.status) && app.trustClass === 'unreviewed';
-  const noticeKey = (await searchParams).notice;
+  const query = await searchParams;
+  const noticeKey = query.notice;
   const notice = typeof noticeKey === 'string' && Object.hasOwn(applicationLifecycleNotices, noticeKey) ? applicationLifecycleNotices[noticeKey] : null;
   const hidden = <><input type="hidden" name="applicationId" value={app.id} /><input type="hidden" name="expectedConfigurationHash" value={app.configurationHash} /></>;
   return <AppShell active="apps" title={app.name} description={editable ? 'Manage your inactive app request.' : 'Your registered app connection.'}
@@ -78,6 +125,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
       </details>}
       <details className="information-details"><summary>What this progress means</summary><p>These are stored registry facts. The operator rechecks DNS and IAM at activation. Active registration does not prove that app sign-in or local permissions work.</p></details>
     </SurfaceCard>
+    <SignupCard appId={app.id} detail={signup} noticeKey={query.signup} />
     <section className="context-grid" aria-label="Application request details">
       <SurfaceCard title="Current request"><dl>
         <DataRow label="Application ID" mono>{app.id}</DataRow><DataRow label="Client ID" mono>{app.clientId}</DataRow>

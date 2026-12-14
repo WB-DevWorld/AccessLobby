@@ -50,6 +50,8 @@ class AppBrandingThemeTests(unittest.TestCase):
         start, end = "<#-- accesslobby-app:start -->\n", "<#-- accesslobby-app:end -->\n"
         self.assertEqual(body.count(start), 2)
         body = re.sub(re.escape(start) + ".*?" + re.escape(end), "", body, flags=re.S)
+        # ADR 033: the sign-up status script on the login page (tested in test_keycloak_theme.py).
+        body = re.sub(r"<#-- accesslobby-signup:start \(ADR 033\) -->\n.*?<#-- accesslobby-signup:end -->\n", "", body, flags=re.S)
         body = body.replace('<#if alApp?has_content>${alApp} · </#if>', "")
         body = body.replace('<#if alApp?has_content> al-has-app</#if>', "")
         head, rest = body.split('<#if alApp?has_content>\n<#if properties.appLogoOrigin')

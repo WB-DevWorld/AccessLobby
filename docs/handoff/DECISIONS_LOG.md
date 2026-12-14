@@ -480,6 +480,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Adding ESLint to the workspace (breaks the rehearsal until the previous-release pin moves); type-aware rules (slower, and many findings at the Nest boundary).
 - **Reversal.** Remove `infra/lint/` and the CI step.
 
+## SUP-001
+
+**13 December 2026 · Owner request and decision card (19:00 UTC) · Each app's sign-up can be opened and closed · [ADR 033](../adr/033-app-sign-up-open-or-closed.md)**
+
+- **Problem.** The owner asked that each app's admin open and close sign-up for their app, and that AccessLobby admins and operators do it for AccessLobby and for every app, with everything open by default. Before this, only AccessLobby-wide sign-up could be closed (ADR 031), and only by platform owners and admins.
+- **Decision.** A per-app switch (`applications.signup_open`, default open) separate from admission and visibility. Closed means no new person joins: the sign-in gateway refuses new accounts started from that app's `client_id`, and app entry refuses people who have never entered (`application_signup_closed`). Members (`application_members`, recorded on first entry and backfilled from recorded sessions and grants) and current grant holders still enter. The app owner switches it without step-up; platform owners, platform admins and application operators switch it for any app with step-up and a reference. On the owner's card choice, the same three roles now also change AccessLobby's own sign-up (ADR 031 matrix updated). Identity operators, reviewers and support readers cannot.
+- **Alternatives.** Reusing `grant_required` to mean closed (would lock out every existing member who has no grant); a Keycloak realm or client setting per app (needs IAM credentials in the API, ADR 015); letting every operator role switch sign-up (the owner chose the narrower set).
+- **Risks and reversal.** An app that never calls `/v1/application-entry` or the receipt check is only stopped at account creation. People who used an app before migration 025 without a recorded session or grant are not members yet. Reverse by deploying the previous API image (columns are then ignored, every app behaves as open) and the previous gateway configuration.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

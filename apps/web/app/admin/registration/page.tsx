@@ -3,22 +3,29 @@ import { OperatorVerificationAction } from '@/components/operator-verification-a
 import { getAdminContext, getAdminData } from '@/lib/admin';
 import { isPublicRegistrationEnabled } from '@/lib/features';
 import { parseRegistration, registrationNotices } from '@/lib/platform-governance-action';
-import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../_components';
+import Link from 'next/link';
+import { StatusBadge } from '@/components/ui';
+import { adminUuid } from '@/lib/admin-model';
+import { effectiveSignup, parseApplicationSignupPage } from '@/lib/application-signup';
+import { AdminAccessState, AdminDate, AdminFrame, AdminTable, adminMetadata } from '../_components';
 export const dynamic = 'force-dynamic';
 export const metadata = { ...adminMetadata, title: 'Sign-up · AccessLobby' };
 
 /** ADR 031: the sign-in gateway checks the saved choice before any new account,
  * so it takes effect at once, within what this deployment allows. */
-export default async function Registration({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
+export default async function Registration({ searchParams }: { searchParams: Promise<{ notice?: string; after?: string }> }) {
   const context = await getAdminContext();
   if (context.state !== 'ready') return <AdminAccessState returnTo="/admin/registration" context={context} />;
-  const noticeKey = (await searchParams).notice;
+  const query = await searchParams;
+  const noticeKey = query.notice;
+  const after = adminUuid(query.after) ? query.after.toLowerCase() : null;
+  const apps = await getAdminData(`/v1/admin/application-signups${after ? `?after=${after}` : ''}`, parseApplicationSignupPage);
   const notice = typeof noticeKey === 'string' && Object.hasOwn(registrationNotices, noticeKey) ? noticeKey : null;
   const data = await getAdminData('/v1/admin/registration', parseRegistration);
   const deployDefault = isPublicRegistrationEnabled();
   const open = deployDefault && data !== null && data.enabled !== false;
   const canManage = context.access.capabilities.manageRegistration === true;
-  return <AdminFrame active="registration" title="Sign-up" description="Whether anyone can create an AccessLobby account.">
+  return <AdminFrame active="registration" title="Sign-up" description="Whether anyone can create an AccessLobby account, and whether each app takes new members.">
     {notice && <div className="context-alert" role={['saved', 'unchanged'].includes(notice) ? 'status' : 'alert'}>
       <p>{registrationNotices[notice]}</p>{notice === 'operator_step_up_required' && <OperatorVerificationAction />}</div>}
     {!data ? <p role="alert">The sign-up setting could not be checked. Try again.</p> : <>
@@ -44,7 +51,29 @@ export default async function Registration({ searchParams }: { searchParams: Pro
           <button className="button button-primary" type="submit" name="enabled" value="true" data-confirm="Open sign-up to everyone?">Open sign-up</button>
           <button className="button button-danger" type="submit" name="enabled" value="false" data-confirm="Close sign-up? Existing accounts are not affected.">Close sign-up</button>
         </div>
-      </ActionForm> : <p>Only a platform administrator or owner can change sign-up.</p>}
+      </ActionForm> : <p>Only a platform owner, platform administrator or application operator can change sign-up.</p>}
     </>}
+    <section aria-labelledby="app-signups-heading">
+      <h2 id="app-signups-heading">App sign-ups</h2>
+      <p>Each app’s owner can open or close sign-up for their own app, and so can you. A closed app takes no new members; existing members still sign in. When AccessLobby sign-up is closed, open apps only take people who already have an AccessLobby account.</p>
+      {!apps ? <p className="context-alert" role="alert">App sign-ups could not be checked. <a className="text-link" href="/admin/registration">Try again</a></p> :
+        apps.applications.length === 0 ? <p role="status">No apps are registered yet.</p> : <>
+          <AdminTable label="App sign-ups"><thead><tr><th scope="col">App</th><th scope="col">Sign-up</th><th scope="col">Members</th><th scope="col">Last changed</th></tr></thead>
+            <tbody>{apps.applications.map(app => {
+              const state = effectiveSignup(app.signup.open, deployDefault && apps.accessLobbySignupOpen);
+              return <tr key={app.id}>
+                <td><Link className="text-link" href={`/admin/applications/${app.id}/signup`}>{app.name}</Link><br /><code>{app.clientId}</code>{app.status !== 'active' && <> · {app.status}</>}</td>
+                <td><StatusBadge tone={state.tone}>{state.label}</StatusBadge></td>
+                <td>{app.members}</td>
+                <td>{app.signup.changedAt ? <><AdminDate value={app.signup.changedAt} /> · {app.signup.changedAs === 'operator' ? 'operator' : 'owner'}</> : 'Never (open by default)'}</td>
+              </tr>;
+            })}</tbody>
+          </AdminTable>
+          {(after || apps.nextCursor) && <div className="context-actions">
+            {after && <Link className="text-link" href="/admin/registration">First page</Link>}
+            {apps.nextCursor && <Link className="text-link" href={`/admin/registration?after=${apps.nextCursor}`}>Next page</Link>}
+          </div>}
+        </>}
+    </section>
   </AdminFrame>;
 }

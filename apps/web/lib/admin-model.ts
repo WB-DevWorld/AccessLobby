@@ -3,6 +3,8 @@ export const operatorRoles = ['support_reader', 'application_reviewer', 'identit
   'platform_admin', 'platform_owner'] as const;
 export type OperatorRole = typeof operatorRoles[number];
 export const governanceRoles: readonly OperatorRole[] = ['platform_admin', 'platform_owner'];
+/** ADR 033: who opens and closes sign-up for AccessLobby and any app. */
+export const signupRoles: readonly OperatorRole[] = ['platform_owner', 'platform_admin', 'application_operator'];
 export const validOperatorRole = (role: unknown): role is OperatorRole => (operatorRoles as readonly unknown[]).includes(role);
 export type AdminAccess = { contract: typeof adminContract; roles: OperatorRole[]; capabilities: {
   read: true; reviewApplications: boolean; managePeople?: boolean; activateApplications?: boolean;
@@ -33,7 +35,7 @@ export function parseAdminAccess(value: unknown): AdminAccess | null {
       (value.capabilities.managePeople ?? false) !== value.roles.includes('identity_operator') ||
       (value.capabilities.activateApplications ?? false) !== value.roles.includes('application_operator') ||
       (value.capabilities.manageRoles ?? false) !== value.roles.some(role => governanceRoles.includes(role)) ||
-      (value.capabilities.manageRegistration ?? false) !== value.roles.some(role => governanceRoles.includes(role)) ||
+      (value.capabilities.manageRegistration ?? false) !== value.roles.some(role => signupRoles.includes(role)) ||
       (value.capabilities.manageGovernanceRoles ?? false) !== value.roles.includes('platform_owner')) return null;
   return { contract: adminContract, roles: value.roles, capabilities: { read: true,
     reviewApplications: value.capabilities.reviewApplications as boolean,
