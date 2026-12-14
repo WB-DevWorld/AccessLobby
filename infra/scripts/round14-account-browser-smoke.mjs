@@ -164,7 +164,8 @@ try {
   browser = await chromium.launch({ headless: true, executablePath: process.env.UI_BROWSER_EXECUTABLE || undefined,
     args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   report.browserVersion = browser.version();
-  const context = await browser.newContext({ serviceWorkers: 'block', javaScriptEnabled: false, viewport: { width: 390, height: 844 } }); contexts.push(context);
+  // Reduced motion: the page's smooth scrolling never settles for the driver when scripts are off.
+  const context = await browser.newContext({ serviceWorkers: 'block', reducedMotion: 'reduce', javaScriptEnabled: false, viewport: { width: 390, height: 844 } }); contexts.push(context);
   await context.route('**/*', route => ['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
   const page = await context.newPage(); page.setDefaultTimeout(15000); page.on('pageerror', () => runtimeErrors++);
   const expiredSession = async () => {

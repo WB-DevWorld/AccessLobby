@@ -22,15 +22,15 @@ export default async function SecurityHistory({ searchParams }: { searchParams: 
     }
     catch { /* No cached or invented security history replaces a failed read. */ }
   }
-  return <AppShell active="security" title="Recorded session history" description="Your recorded app-session endings from the past 30 days.">
-    <p>Only session endings initiated from your AccessLobby account appear here.</p>
+  return <AppShell active="security" title="Recorded session history" description="Your session endings, device sign-outs and app disconnections from the past 30 days.">
+    <p>Only session endings, device sign-outs and disconnections made from your AccessLobby account appear here.</p>
     <Link className="text-link" href="/security">Back to recorded sessions</Link>
     {!path ? <p className="context-alert" role="alert">Use a valid history link. <Link href="/security/history">Latest entries</Link></p> : !history ?
       <AvailabilityPanel title="Session history could not be checked" description="Your account, history or the service may have changed. Try again."
         action={<><RetryButton />{query.after && <Link className="button button-secondary" href="/security/history">Latest entries</Link>}</>} /> : <>
-      {!history.events.length ? <p>No recorded session endings in the past 30 days.</p> : <section className="context-grid" aria-label="Your recorded session history">
-        {history.events.map(event => <SurfaceCard title={event.applicationName ?? event.clientId} key={event.id}>
-          <p>Recorded session ended</p>
+      {!history.events.length ? <p>No session endings, device sign-outs or disconnections in the past 30 days.</p> : <section className="context-grid" aria-label="Your recorded session history">
+        {history.events.map(event => <SurfaceCard title={event.action === 'other_devices_signed_out' ? 'All other devices' : event.applicationName ?? event.clientId} key={event.id}>
+          <p>{event.action === 'other_devices_signed_out' ? 'Other devices signed out' : event.action === 'app_disconnected' ? 'App disconnected' : 'Recorded session ended'}</p>
           <dl><DataRow label="When"><LocalTime value={event.occurredAt} /></DataRow>
             <DataRow label="Recorded entries ended">{event.receiptCount}</DataRow></dl>
         </SurfaceCard>)}

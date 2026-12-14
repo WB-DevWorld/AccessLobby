@@ -84,6 +84,7 @@ const api = createServer(async (req, res) => {
     return json({ contract: 'accesslobby.organization-invitations.v0.1', person: { id: personId }, organizationId,
       viewerRole: organizationRole, asOf: recordedAt, invitations: [], nextCursor: null });
   }
+  if (req.url === '/v1/account/connections') return json({ contract: 'accesslobby.account-connections.v0.1', truncated: false, connections: empty ? [] : [{ clientId: 'connected-sample-app', applicationName: 'Connected sample app with a longer name', firstConnectedAt: '2026-12-01T10:00:00.000Z', lastSignedInAt: '2026-12-13T10:00:00.000Z', currentSessions: 2, version: 1 }] });
   if (req.url === '/v1/applications/visible') return json({ contract: 'accesslobby.applications.v0.1', applications: empty ? [] : apps });
   if (req.url === '/v1/applications/mine') return json({ contract: 'accesslobby.applications.v0.1', applications: [{ id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', status: 'active', visibility: 'hidden', admission: 'grant_required' }] });
   if (requestUrl.pathname === '/v1/applications/mine-page') {
@@ -184,7 +185,7 @@ try {
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, '/apps/access', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/security/history'];
+      `/apps/manage/${appId}/grants`, '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/security/history'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       for (const path of paths) {
@@ -389,7 +390,7 @@ try {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/manage', '/contexts', `/organizations/${organizationId}`, '/identity', '/recovery', '/sign-out', '/help', '/privacy']) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);

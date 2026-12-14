@@ -3,7 +3,9 @@ import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { lockRequestAuthentication } from './request-authentication.js';
 
-export interface Identity { id: string; status: 'active' | 'suspended'; sessionNotBefore?: number }
+/** SES-006: the person signed out their other devices at `notBefore`, keeping one sign-in. */
+export interface DeviceCutoff { notBefore: number; keptIssuer: string; keptSid: string }
+export interface Identity { id: string; status: 'active' | 'suspended'; sessionNotBefore?: number; deviceCutoff?: DeviceCutoff }
 export interface IdentityStore { resolve(subject: AuthenticatedSubject): Promise<Identity> }
 
 /** A transition invalidates all earlier bearer authentication, including on resume.
@@ -29,6 +31,21 @@ export function isCurrentPersonAuthentication(person: Pick<Identity, 'sessionNot
   return Number.isSafeInteger(actor.authTime) && actor.authTime >= cutoff;
 }
 
+/** False when this sign-in was ended by "Sign out other devices" (SES-006). The
+ * sign-in that asked stays; any other needs a sign-in at or after the cutoff. */
+export function isCurrentDevice(cutoff: DeviceCutoff | undefined,
+  actor: Pick<AuthenticatedSubject, 'issuer' | 'sid' | 'issuedAt' | 'authTime'>): boolean {
+  if (!cutoff || (actor.sid !== undefined && actor.sid === cutoff.keptSid && actor.issuer === cutoff.keptIssuer)) return true;
+  return isCurrentPersonAuthentication({ sessionNotBefore: cutoff.notBefore }, actor);
+}
+
+/** Call with the person row locked: "Sign out other devices" takes it FOR UPDATE. */
+export async function currentDeviceCutoff(db: PoolClient, personId: string): Promise<DeviceCutoff | undefined> {
+  const row = (await db.query<{ not_before: string; kept_issuer: string; kept_sid: string }>(
+    'SELECT not_before,kept_issuer,kept_sid FROM person_device_cutoffs WHERE person_id=$1', [personId])).rows[0];
+  return row && { notBefore: Number(row.not_before), keptIssuer: row.kept_issuer, keptSid: row.kept_sid };
+}
+
 export class PostgresIdentityStore implements IdentityStore {
   constructor(private readonly pool: Pool) {}
 
@@ -46,10 +63,12 @@ export class PostgresIdentityStore implements IdentityStore {
         [issuer, subject]
       );
       if (existing.rows[0]) {
-        await db.query('COMMIT');
         const row = existing.rows[0];
+        const deviceCutoff = await currentDeviceCutoff(db, row.id);
+        await db.query('COMMIT');
         const cutoff = Number(row.session_not_before);
-        return { id: row.id, status: row.status, ...(cutoff > 0 ? { sessionNotBefore: cutoff } : {}) };
+        return { id: row.id, status: row.status, ...(cutoff > 0 ? { sessionNotBefore: cutoff } : {}),
+          ...(deviceCutoff ? { deviceCutoff } : {}) };
       }
       const id = randomUUID();
       await db.query('INSERT INTO persons (id, status) VALUES ($1, $2)', [id, 'active']);

@@ -1,13 +1,17 @@
 :root {
-  --al-ink: #0b1733;
-  --al-muted: #5c6d8b;
-  --al-blue: #1558d6;
-  --al-blue-strong: #0d47bd;
-  --al-focus-ring: var(--al-blue);
-  --al-blue-soft: #e9f1ff;
-  --al-surface: rgba(255, 255, 255, 0.97);
-  --al-border: #cddbf2;
-  --al-background: #f2f6fc;
+  /* Colours and type come from tokens.css (design/tokens.json), shared with the web app and emails.
+     These short names stay as local aliases; dark mode switches the tokens, not these. */
+  --al-ink: var(--color-text);
+  --al-muted: var(--color-text-muted);
+  --al-link: var(--color-text-accent);
+  --al-link-strong: var(--color-text-accent-strong);
+  --al-blue: var(--color-action-primary);
+  --al-blue-strong: var(--color-action-primary-hover);
+  --al-focus-ring: var(--color-focus);
+  --al-blue-soft: var(--color-action-subtle);
+  --al-surface: var(--color-surface);
+  --al-border: var(--color-border);
+  --al-background: var(--color-canvas);
   --al-shadow: 0 24px 70px rgba(35, 66, 117, 0.15);
   --keycloak-bg-logo-url: none;
   --keycloak-logo-url: none;
@@ -27,7 +31,7 @@ body {
     radial-gradient(circle at 50% 18%, rgba(67, 126, 232, 0.16), transparent 31rem),
     linear-gradient(180deg, #f6f9fe 0%, var(--al-background) 100%);
   background-attachment: fixed;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-family-sans);
 }
 
 .pf-v5-c-login,
@@ -144,8 +148,8 @@ input[type="email"],
 input[type="password"] {
   min-height: 3rem;
   color: var(--al-ink);
-  background: #fff;
-  border: 1px solid #b8c9e5;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-control);
   border-radius: 0.75rem;
   box-shadow: none;
 }
@@ -169,7 +173,7 @@ input:focus {
 .pf-v5-c-button.pf-m-primary,
 .btn-primary,
 input[type="submit"] {
-  color: #fff;
+  color: var(--color-on-action-primary);
   background: var(--al-blue);
   border-color: var(--al-blue);
   box-shadow: 0 10px 26px rgba(21, 88, 214, 0.22);
@@ -194,12 +198,12 @@ summary:focus-visible {
 }
 
 a {
-  color: var(--al-blue);
+  color: var(--al-link);
   font-weight: 650;
 }
 
 a:hover {
-  color: var(--al-blue-strong);
+  color: var(--al-link-strong);
 }
 
 #kc-info,
@@ -208,7 +212,7 @@ a:hover {
   padding: 1rem 1.1rem;
   color: var(--al-muted);
   background: var(--al-blue-soft);
-  border: 1px solid #d6e4fb;
+  border: 1px solid var(--color-border-strong);
   border-radius: 0.9rem;
 }
 
@@ -312,21 +316,13 @@ hr {
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --al-ink: #f4f7ff;
-    --al-muted: #b4c1d9;
-    --al-blue: #6f9dff;
-    --al-blue-strong: #8bb0ff;
-    --al-blue-soft: #132744;
-    --al-surface: rgba(12, 27, 49, 0.97);
-    --al-border: #294465;
-    --al-background: #071425;
     --al-shadow: 0 24px 70px rgba(0, 0, 0, 0.36);
   }
 
   .login-pf body {
     background:
       radial-gradient(circle at 50% 16%, rgba(54, 103, 196, 0.2), transparent 30rem),
-      linear-gradient(180deg, #071425 0%, #06101e 100%);
+      linear-gradient(180deg, var(--al-background) 0%, #06101e 100%);
     background-attachment: fixed;
   }
 
@@ -336,8 +332,7 @@ hr {
   input[type="email"],
   input[type="password"] {
     color: var(--al-ink);
-    background: #0b1c33;
-    border-color: #365477;
+    background: var(--color-surface-subtle);
   }
 
   #kc-locale-dropdown button,
@@ -347,7 +342,7 @@ hr {
 }
 
 /* Match the quieter account UI without replacing engine-owned forms. */
-:root { --al-border: #d6deeb; --al-shadow: 0 12px 36px rgba(35, 66, 117, 0.08); }
+:root { --al-shadow: 0 12px 36px rgba(35, 66, 117, 0.08); }
 .pf-v5-c-login__main, .card-pf { border-radius: 1.1rem; }
 #kc-page-title { font-family: inherit; font-size: clamp(1.5rem, 5vw, 1.9rem); letter-spacing: -0.02em; line-height: 1.2; }
 .pf-v5-c-login__main-footer-band:last-child { padding-block-end: 1rem; }
@@ -359,11 +354,10 @@ hr {
 .pf-v5-c-button:hover, .btn:hover, input[type="submit"]:hover { transform: none; }
 #kc-content, #kc-info, .pf-v5-c-alert { overflow-wrap: anywhere; }
 input, select { font-size: 1rem; }
-input[aria-invalid="true"], .pf-v5-c-form-control.pf-m-error { border-color: #b62f38; }
+input[aria-invalid="true"], .pf-v5-c-form-control.pf-m-error { border-color: var(--color-status-danger); }
 .pf-v5-c-button:disabled, input[type="submit"]:disabled { opacity: 0.65; cursor: wait; }
 @media (prefers-color-scheme: dark) {
-  :root { --al-border: #294465; --al-shadow: 0 12px 36px rgba(0, 0, 0, 0.2); }
-  .pf-v5-c-button.pf-m-primary, .btn-primary, input[type="submit"] { color: #061526; }
+  :root { --al-shadow: 0 12px 36px rgba(0, 0, 0, 0.2); }
   #kc-info, .pf-v5-c-login__main-footer-band { border-color: var(--al-border); }
 }
 
@@ -418,7 +412,7 @@ input[aria-invalid="true"], .pf-v5-c-form-control.pf-m-error { border-color: #b6
 #al-legal-links a:hover { color: var(--al-ink); }
 #al-legal-links a:focus-visible, label[for="termsAccepted"] a:focus-visible { outline: 2px solid var(--al-focus-ring); outline-offset: 2px; border-radius: 2px; }
 label[for="termsAccepted"] { line-height: 1.45; }
-label[for="termsAccepted"] a { color: var(--al-blue); text-decoration: underline; }
+label[for="termsAccepted"] a { color: var(--al-link); text-decoration: underline; }
 
 /* One frame per field (seen on staging 13 Dec 2026). PatternFly draws its own frame on the
    wrapper (a border plus a grey ::after underline), so styling both the wrapper
@@ -437,7 +431,7 @@ label[for="termsAccepted"] a { color: var(--al-blue); text-decoration: underline
 .pf-v5-c-input-group .pf-v5-c-form-control { height: 100%; border-start-end-radius: 0; border-end-end-radius: 0; }
 .pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
   width: auto; min-width: 3rem; min-height: 3rem; height: 100%; margin-inline-start: -1px;
-  color: var(--al-muted); background: #fff; border: 1px solid #b8c9e5; border-radius: 0 0.75rem 0.75rem 0;
+  color: var(--al-muted); background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: 0 0.75rem 0.75rem 0;
 }
 .pf-v5-c-input-group .pf-v5-c-button.pf-m-control::after { border: 0; }
 .pf-v5-c-input-group .pf-v5-c-button.pf-m-control:hover { color: var(--al-ink); }
@@ -446,11 +440,11 @@ label[for="termsAccepted"] a { color: var(--al-blue); text-decoration: underline
 .pf-v5-c-form > .pf-v5-c-form__group, .pf-v5-c-form > div > .pf-v5-c-form__group { margin-block-end: 0; }
 .pf-v5-c-form__group-label.pf-v5-u-pb-xs { padding-block-end: 0.4rem; }
 @media (prefers-color-scheme: dark) {
-  .pf-v5-c-input-group .pf-v5-c-button.pf-m-control { background: #0b1c33; border-color: #365477; }
+  .pf-v5-c-input-group .pf-v5-c-button.pf-m-control { background: var(--color-surface-subtle); }
 }
 /* "* Required fields" sat directly on the first label. */
 .pf-v5-c-login__main-body .subtitle { margin-block-end: 0.75rem; }
-.pf-v5-c-form-control:has(> [aria-invalid="true"]) { border-color: #b62f38; }
+.pf-v5-c-form-control:has(> [aria-invalid="true"]) { border-color: var(--color-status-danger); }
 
 /* Error pages always end with one clear next step (error.ftl). */
 #kc-error-message .al-next-step { margin-block: 1.25rem 0; }

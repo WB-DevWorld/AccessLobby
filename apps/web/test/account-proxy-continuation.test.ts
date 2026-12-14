@@ -6,7 +6,7 @@ import { sealUntil } from '../lib/oidc';
 import { peerSessionContract, protectedWebSession, webSessionPayload, type SessionReceipt } from '../lib/session-receipt';
 import { proxy } from '../proxy';
 
-const pages = ['/account', '/identity', '/contexts', '/apps', '/apps/access', '/apps/manage', '/security', '/security/history',
+const pages = ['/account', '/identity', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/manage', '/security', '/security/history',
   '/organizations/ab79d26a-a981-436f-ac24-27efc10f7af5', '/apps/manage/ab79d26a-a981-436f-ac24-27efc10f7af5'];
 const sessionKey = Buffer.alloc(32, 31);
 

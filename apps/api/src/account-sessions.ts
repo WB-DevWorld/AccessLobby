@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
-import { isCurrentPersonAuthentication } from './identity.js';
+import { currentDeviceCutoff, isCurrentDevice, isCurrentPersonAuthentication } from './identity.js';
 import { OperatorError } from './operators.js';
 import { validId } from './organizations.js';
 import { accountSessionFilters, accountSessionSearch } from './account-session-query.js';
@@ -28,7 +28,8 @@ const associations = `WITH associations AS (
     bool_and(r.issuer=$2 AND r.sid=$3) AS current_browser,
     json_agg(json_build_object('handle',r.console_handle,'createdAt',r.created_at,'expiresAt',r.expires_at)) AS receipts
   FROM peer_session_receipts r WHERE r.person_id=$1 AND r.expires_at>clock_timestamp()
-    AND NOT EXISTS(SELECT 1 FROM revoked_oidc_sessions v WHERE v.issuer=r.issuer AND v.sid=r.sid AND v.expires_at>clock_timestamp())
+    AND NOT EXISTS(SELECT 1 FROM revoked_oidc_sessions v WHERE v.issuer=r.issuer AND v.sid=r.sid AND v.expires_at>clock_timestamp()
+            AND (r.auth_time IS NULL OR v.ended_at>=to_timestamp(r.auth_time)))
   GROUP BY r.issuer,r.sid,r.client_id
 ), matching AS (
   SELECT s.*,a.name AS application_name FROM associations s LEFT JOIN applications a ON a.client_id=s.client_id
@@ -41,7 +42,7 @@ const associations = `WITH associations AS (
 export class AccountSessionsStore {
   constructor(private readonly pool: Pool) {}
 
-  private async person(db: PoolClient, personId: string, actor: AuthenticatedSubject, lock: 'share' | 'update') {
+  protected async person(db: PoolClient, personId: string, actor: AuthenticatedSubject, lock: 'share' | 'update') {
     if (!validId(personId) || !actor.sid || actor.client !== 'accesslobby-web' ||
         !Number.isSafeInteger(actor.expiresAt) || actor.expiresAt! <= Math.floor(Date.now() / 1000)) {
       return fail(401, 'account_session_unauthorized');
@@ -64,8 +65,9 @@ export class AccountSessionsStore {
       [personId, actor.issuer, actor.subject]);
     if (!link.rowCount) return fail(401, 'account_session_unauthorized');
     if (!isCurrentPersonAuthentication({ sessionNotBefore: Number(person.session_not_before) }, actor)) return fail(401, 'session_ended');
+    if (!isCurrentDevice(await currentDeviceCutoff(db, personId), actor)) return fail(401, 'session_ended');
     const revoked = await db.query(`SELECT 1 FROM revoked_oidc_sessions
-      WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp()`, [actor.issuer, actor.sid]);
+      WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp() AND ($3::bigint IS NULL OR ended_at>=to_timestamp($3))`, [actor.issuer, actor.sid, actor.authTime ?? null]);
     if (revoked.rowCount) return fail(401, 'session_ended');
     if (!Number.isSafeInteger(actor.expiresAt) || actor.expiresAt! <= Math.floor(Date.now() / 1000)) {
       return fail(401, 'account_session_unauthorized');
@@ -118,7 +120,7 @@ export class AccountSessionsStore {
         if (!previous.rows[0]) return fail(400, 'invalid_account_security_cursor');
         cursor = previous.rows[0].id;
       }
-      const found = await db.query<{ id: string; event_handle: string; action: 'app_session_ended'; client_id: string;
+      const found = await db.query<{ id: string; event_handle: string; action: 'app_session_ended' | 'app_disconnected' | 'other_devices_signed_out'; client_id: string;
         application_name: string | null; occurred_at: Date; receipt_count: number }>(`SELECT e.id,e.event_handle,e.action,e.client_id,
           a.name AS application_name,e.occurred_at,e.receipt_count FROM account_security_events e
         LEFT JOIN applications a ON a.client_id=e.client_id
@@ -166,11 +168,15 @@ export class AccountSessionsStore {
       const anchor = await db.query<{ issuer: string; sid: string; client_id: string }>(`SELECT issuer,sid,client_id
         FROM peer_session_receipts WHERE person_id=$1 AND console_handle=$2 AND expires_at>clock_timestamp()
         AND NOT EXISTS(SELECT 1 FROM revoked_oidc_sessions v WHERE v.issuer=peer_session_receipts.issuer
-          AND v.sid=peer_session_receipts.sid AND v.expires_at>clock_timestamp())`, [personId, handle]);
+          AND v.sid=peer_session_receipts.sid AND v.expires_at>clock_timestamp()
+            AND (peer_session_receipts.auth_time IS NULL OR v.ended_at>=to_timestamp(peer_session_receipts.auth_time)))`, [personId, handle]);
       const key = anchor.rows[0];
       if (!key) return fail(404, 'app_session_not_found');
       const receipts = await db.query<{ console_handle: string; created_at: Date; expires_at: Date }>(`SELECT console_handle,created_at,expires_at
         FROM peer_session_receipts WHERE person_id=$1 AND issuer=$2 AND sid=$3 AND client_id=$4 AND expires_at>clock_timestamp()
+          AND NOT EXISTS(SELECT 1 FROM revoked_oidc_sessions v WHERE v.issuer=peer_session_receipts.issuer
+            AND v.sid=peer_session_receipts.sid AND v.expires_at>clock_timestamp()
+            AND (peer_session_receipts.auth_time IS NULL OR v.ended_at>=to_timestamp(peer_session_receipts.auth_time)))
         ORDER BY console_handle FOR UPDATE`, [personId, key.issuer, key.sid, key.client_id]);
       const state = snapshot(receipts.rows.map(row => ({ handle: row.console_handle, createdAt: row.created_at.toISOString(), expiresAt: row.expires_at.toISOString() })));
       if (state !== body.expectedState) return fail(409, 'app_session_snapshot_changed');
