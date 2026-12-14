@@ -19,9 +19,12 @@ export default async function Registration({ searchParams }: { searchParams: Pro
   const query = await searchParams;
   const noticeKey = query.notice;
   const after = adminUuid(query.after) ? query.after.toLowerCase() : null;
-  const apps = await getAdminData(`/v1/admin/application-signups${after ? `?after=${after}` : ''}`, parseApplicationSignupPage);
+  // Independent reads: load both at once rather than one after the other.
+  const [apps, data] = await Promise.all([
+    getAdminData(`/v1/admin/application-signups${after ? `?after=${after}` : ''}`, parseApplicationSignupPage),
+    getAdminData('/v1/admin/registration', parseRegistration),
+  ]);
   const notice = typeof noticeKey === 'string' && Object.hasOwn(registrationNotices, noticeKey) ? noticeKey : null;
-  const data = await getAdminData('/v1/admin/registration', parseRegistration);
   const deployDefault = isPublicRegistrationEnabled();
   const open = deployDefault && data !== null && data.enabled !== false;
   const canManage = context.access.capabilities.manageRegistration === true;

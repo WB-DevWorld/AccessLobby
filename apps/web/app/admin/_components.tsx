@@ -29,7 +29,9 @@ const sections = [
 export function AdminFrame({ active, title, description, children }: {
   active: typeof sections[number]['key']; title: string; description: string; children: ReactNode;
 }) {
-  return <AppShell active="admin" title={title} description={description}>
+  // Only rendered after getAdminContext() returned ready in this render, so the
+  // navigation hint needs no second /v1/admin/access call.
+  return <AppShell active="admin" title={title} description={description} operatorVisible>
     <nav className="admin-sections" aria-label="Operator console sections">
       {sections.map(section => <Link key={section.key} href={section.href} className={`button button-secondary button-compact${section.key === active ? ' admin-section-active' : ''}`}
         aria-current={section.key === active ? 'page' : undefined}>{section.label}</Link>)}
