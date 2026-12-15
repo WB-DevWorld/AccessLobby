@@ -1,3 +1,12 @@
+# Moving Matlao to the new staging
+
+**15 December 2026 UTC · No issue (owner's question: when does Matlao move to staging.accesslobby.com and the old staging retire) · Branch `claude/project-thread-e7sar1` from main `94baac1` · Docs only, nothing deployed**
+
+- **Found.** GO-001 (12 December) set the new staging names and said the realjanelove.com staging "retires later", after its apps move. No date or runbook existed. Matlao, Enben, the reference consumer and WordPress test sites still use the old issuer; this repository's staging preflight, promotion workflow, `promote_staging.py` and the PWA browser script still name the old origins.
+- **Change.** [Move Matlao to the new staging](docs/runbooks/move-matlao-to-new-staging.md): realm precheck, read the old client, request, activate, logo, new secret, switch Matlao, tests, other apps, repoint automation, then retire the old staging on the owner's yes with a final backup and a stopped (not deleted) service first.
+- **Not done.** No step of the runbook. Old-staging accounts do not carry over (separate databases and realms; Matlao matches by subject and person ID); the owner is asked whether testers start fresh.
+- **Next action.** Owner's answer on accounts; then steps 1 and 2 (read-only) on both stagings.
+
 # Sign-up answer respects the realm-wide closed state
 
 **14 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-2dc11h` from main `609b45e` · Source only until a release is installed**
