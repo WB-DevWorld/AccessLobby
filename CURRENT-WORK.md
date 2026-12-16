@@ -1,3 +1,15 @@
+# Matlao and POII on the new staging; new staging on 94baac1 (16 December)
+
+**16 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `docs/new-staging-94baac1-20261216` · Records staging operations; no source change**
+
+- **POII staging activated.** The owner approved and activated the POII staging app at 11:13 UTC through a root-only helper on the staging host that asks for the Keycloak master admin at the prompt and never prints secrets. Checked: app active, first party, hidden, `grant_required`.
+- **Matlao staging moved to the new staging** ([move runbook](docs/runbooks/move-matlao-to-new-staging.md)). The Matlao app was activated as `authenticated_open` with a confidential client. At 11:17 UTC a root-only helper backed up Matlao's environment file, set a new client secret without displaying it, pointed Matlao at the new issuer and restarted only Matlao's API. A first attempt stopped safely at step 3 of 7 (a hash comparison included a trailing newline); fixed and rerun. First successful sign-in and code exchange at 11:21 UTC, no errors in Matlao's API. A signed-in user without a Matlao invite lands on Matlao's own invite page; that is Matlao's access rule, not an AccessLobby fault. Old-staging accounts do not carry over.
+- **New staging `c4834e1` to `94baac1`** (same release as production). Before: root-only dump of both databases with checksums, images pre-pulled, helper scripts paused. Only the four digests and `GIT_SHA` changed; `PUBLIC_REGISTRATION_ENABLED=true` kept. Deployed 11:24 UTC; checked 11:27-11:29 UTC: all four services healthy, 0 restarts, databases not restarted, migrate exit 0 with 23 migrations, `iam-config` exit 0 with `app_tokens=limited apps_changed=1` (POII staging client now limited; Matlao, website and API clients unchanged), persons, users, clients, events, apps and role counts identical to the backup, sign-up 204, preflights 11/11, auth pages 14/14, PWA 11/11, no log errors. About 90 s downtime; Matlao's API logged one 503 during it and none after.
+- **Found.** A request for `/sw.js` during the deploy gap left the CDN serving a cached 404 for about 3 minutes; it cleared by itself. Not a release fault.
+- **Helpers.** The staging helper scripts stay paused and pinned to `c4834e1`, so they refuse to run on the new release until re-pinned or retired.
+- **Not done.** Enben, the reference consumer and WordPress test sites still use the old staging; the old staging is not retired. Closing one app's sign-up while signed in, the two-browser sign-out test, a finished password reset, an uptime monitor, admin MFA.
+- **Next action.** Move the next app (Enben) per the move runbook, then the old-staging retirement on the owner's yes.
+
 # Production on 94baac1; off-host restore test passed (15 December)
 
 **15 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `docs/production-94baac1-restore-20261215` · Records deployments and a restore test; no source change**
