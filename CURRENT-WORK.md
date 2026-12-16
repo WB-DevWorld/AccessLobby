@@ -10,6 +10,18 @@
 - **Not done.** Finishing a password reset, an uptime monitor, admin MFA, and the POII staging activation (waiting for the owner's command). On staging: closing one app's sign-up while signed in, the two-browser sign-out test, and Enben and WordPress sign-ins with the new token form (Matlao staging sign-ins succeed).
 - **Next action.** Launch-day steps when the owner chooses: open sign-up (`PUBLIC_REGISTRATION_ENABLED=true`, redeploy) and the owner's opt-in to search indexing.
 
+# Matlao staging switched to the new staging
+
+**16 December 2026 UTC · No issue (owner's request, 15 December) · Follows [the move runbook](docs/runbooks/move-matlao-to-new-staging.md) · Records live changes; no source change**
+
+- **Owner's choices.** Testers start fresh, with no account copy (15 December 14:40 UTC). Matlao staging is open to anyone signed in, as on the old staging (16 December 10:35 UTC). Standing rule (11:07 UTC): final deployments are managed in Dokploy.
+- **Request.** Application `311229a4-ea68-495d-a31a-ea08ba2e772a`, `matlao-staging`, first party, callback `https://staging.matlao.com/api/auth/callback`, logout return `https://staging.matlao.com/`, no back-channel. DNS proof verified 09:28 UTC, with a second TXT value at `_accesslobby-verify.staging.matlao.com`; the old staging's value is kept. Review `MATLAO-STAGING-REVIEW-20261216` by a non-owner reviewer, repeated after the admission change, because admission is part of the reviewed fingerprint.
+- **Activated** 10:47 UTC by a root-only host script run by the owner (provision-app first-party activation, with the Keycloak master admin from the service environment). Read back 10:48: active, `authenticated_open`, one public PKCE S256 client with the right URLs and audience mapper, no temporary clients left. Token scope stays wide (`fullScopeAllowed=true`) until new staging runs a release with PR 208.
+- **Switched** 11:16 UTC. Matlao staging is not in Dokploy: it is plain Docker Compose on the staging host, deployed by a systemd timer with `--env-file /etc/matlao/staging.env`. One script held Matlao's deploy lock, rotated a fresh secret on the client (shown to nobody; 401 without it), backed up the env file, rewrote only `ACCESSLOBBY_ISSUER`, `ACCESSLOBBY_API_URL` and `ACCESSLOBBY_CLIENT_SECRET`, recreated only `api`, and checked discovery and the log. `ACCESSLOBBY_ACCOUNT_URL` already pointed at `https://staging.accesslobby.com/identity#account-settings`. An earlier run of that script stopped on its own extra check, which hashed the database output including a trailing newline; it was fixed before the rerun.
+- **Observed.** `LOGIN` 11:21:37 and `CODE_TO_TOKEN` 11:21:38 for `matlao-staging` on new staging, without error; no Matlao events on old staging since then. Matlao then showed its own invite-only join page for the new Matlao account.
+- **Not done.** Matlao's invite or admin role for the owner's new account (Matlao side), logo upload, renewal, both sign-out choices and the other runbook step 7 tests, moving Matlao staging into Dokploy (Matlao side), Enben, the reference consumer and WordPress test sites, repointing this repository's staging automation, and retiring the old staging (owner's yes).
+- **Undo.** Restore the env backup taken at 11:16:48 UTC on the staging host and recreate Matlao's `api`. The old staging's client is untouched.
+
 # Moving Matlao to the new staging
 
 **15 December 2026 UTC · No issue (owner's question: when does Matlao move to staging.accesslobby.com and the old staging retire) · Branch `claude/project-thread-e7sar1` from main `94baac1` · Docs only, nothing deployed**
