@@ -5,17 +5,17 @@ on:
       target:
         description: Which public staging names to check
         required: true
-        default: legacy
+        default: accesslobby-com
         type: choice
-        options: [legacy, accesslobby-com]
+        options: [accesslobby-com, legacy]
       expected_sha:
         description: Full deployed API source SHA, if known
         required: false
         type: string
       include_consumer:
-        description: Check the separate public reference consumer
+        description: Check the separate public reference consumer (legacy names only)
         required: true
-        default: true
+        default: false
         type: boolean
       check_auth_pages:
         description: Check branded login, registration and invalid-request pages after IAM cutover
