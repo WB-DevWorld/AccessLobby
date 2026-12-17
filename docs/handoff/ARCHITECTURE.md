@@ -139,6 +139,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `023_person_application_connections` | `person_application_connections`: the apps a person has signed in to, for the account page list and disconnect (ADR 032). Grants nothing. |
 | `024_sign_out_other_devices` | `person_device_cutoffs`: when a person last signed out their other devices and the one sign-in kept. `revoked_oidc_sessions.ended_at` and `peer_session_receipts.auth_time`, so a password typed after an ending is a new sign-in. |
 | `025_application_signup` | Per-app sign-up switch on `applications` (`signup_open`, own version, who changed it and how) and `application_members` (first admitted entry, backfilled from receipts and grants). ADR 033. `023` and `024` belong to PRs 197 and 202. |
+| `026_platform_support_contact` | Allows a `support` row in `platform_legal_links` (https page or `mailto:` address) for the operator-set support contact. Expand only. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

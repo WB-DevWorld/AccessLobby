@@ -11,6 +11,16 @@ export function LegalLink({ document, legal }: { document: LegalDocument; legal?
     : <a href={legalRedirectPath[document]}>{legalLinkDefaults[document].anchorText}</a>;
 }
 
+/** The operator-set support contact. An email address is shown in full so it
+ * can be copied; with none set, say where else help comes from. */
+export function SupportContact({ legal, fallback, lowercase = false }: { legal?: LegalLinks; fallback: ReactNode; lowercase?: boolean }) {
+  const support = legal?.support;
+  if (!support) return <>{fallback}</>;
+  const address = support.url.startsWith('mailto:') ? support.url.slice('mailto:'.length) : null;
+  return address ? <>{lowercase ? 'email' : 'Email'} <a className="text-link inline-text-link" href={support.url}>{address}</a></>
+    : <a className="text-link inline-text-link" href={support.url} rel="noopener noreferrer">{support.anchorText}</a>;
+}
+
 export function PublicShell({ children, action, legal }: { children: ReactNode; action?: ReactNode; legal?: LegalLinks }) {
   return <div className="public-page">
     <SkipLink />
