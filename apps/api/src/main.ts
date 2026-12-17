@@ -572,6 +572,13 @@ class ApiController {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => activationJobs.enqueue(id, appId, body, actor));
   }
 
+  // ADR 034: application operators turn automatic activation on (with step-up) or off.
+  @Post('v1/admin/activation-automation')
+  @HttpCode(200)
+  operatorActivationAutomation(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => activationJobs.changeAutomation(id, body, actor));
+  }
+
   @Post('v1/admin/activation-jobs/:jobId/retry')
   @HttpCode(202)
   operatorRetryActivation(@Req() req: any, @Res() res: any, @Param('jobId') jobId: string, @Body() body: any) {
