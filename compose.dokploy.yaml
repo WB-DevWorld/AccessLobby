@@ -212,7 +212,7 @@ services:
     networks: [backend, activation-egress]
     # Healthy while its loop keeps reporting (every 15 seconds).
     healthcheck:
-      test: ["CMD", "node", "-e", "const t=Number(require('fs').readFileSync('/tmp/accesslobby-activation-worker.alive','utf8'));process.exit(Date.now()-t<90000?0:1)"]
+      test: ["CMD", "node", "-e", "const t=Number(require('fs').readFileSync(require('path').join(require('os').homedir(),'.accesslobby-activation-worker.alive'),'utf8'));process.exit(Date.now()-t<90000?0:1)"]
       interval: 30s
       timeout: 10s
       retries: 3

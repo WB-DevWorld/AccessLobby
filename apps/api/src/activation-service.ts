@@ -15,6 +15,8 @@
  * operator audit trail bound what it does.
  */
 import { writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { Pool } from 'pg';
 import { createLocalJWKSet, jwtVerify, type JWTPayload } from 'jose';
 import { runActivationJob } from './activation-worker.js';
@@ -24,7 +26,8 @@ import { workerReportSeconds, type WorkerState } from './activation-automation.j
 export const workerClientId = 'accesslobby-activation-worker';
 /** The realm-management roles the provisioner needs (ADR 016): client writes and protocol mappers. */
 export const workerRoles = ['manage-clients', 'manage-realm', 'query-clients', 'view-clients'] as const;
-export const aliveFile = '/tmp/accesslobby-activation-worker.alive';
+/** In the unprivileged user's own home, not a shared temporary directory. The health check reads it. */
+export const aliveFile = join(homedir(), '.accesslobby-activation-worker.alive');
 const maxTokenSeconds = 300;
 
 export interface WorkerConfig {
@@ -147,7 +150,7 @@ async function main() {
     let delay = workerReportSeconds * 1000;
     try {
       const result = await tick(config);
-      writeFileSync(aliveFile, String(Date.now()));
+      writeFileSync(aliveFile, String(Date.now()), { mode: 0o600 });
       // Log changes and job outcomes only: no token, URL or exception text.
       const line = JSON.stringify(result);
       if (result.jobId || line !== last) console.info(line);
