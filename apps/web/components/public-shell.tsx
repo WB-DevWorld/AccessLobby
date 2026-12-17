@@ -24,7 +24,7 @@ export function PublicShell({ children, action, legal }: { children: ReactNode; 
     </header>
     <main className="public-main" id="main-content">{children}</main>
     <footer className="public-footer"><BrandMark /><span>One identity. Clear choices.</span>
-      <nav aria-label="Footer"><LegalLink document="privacy" legal={legal} /><LegalLink document="terms" legal={legal} /><Link href="/privacy">Privacy information</Link><Link href="/help#display">Display and data use</Link><Link href="/help#access">Pilot access</Link><Link href="/help#support">Support</Link></nav>
+      <nav aria-label="Footer"><LegalLink document="privacy" legal={legal} /><LegalLink document="terms" legal={legal} /><Link href="/privacy">Privacy information</Link><Link href="/help#display">Display and data use</Link><Link href="/help#access">Getting access</Link><Link href="/help#support">Support</Link></nav>
     </footer>
   </div>;
 }

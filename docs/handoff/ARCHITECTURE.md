@@ -78,7 +78,7 @@ VERIFIED by the decorators in `apps/api/src/main.ts`. Authority details are in [
 | Health | `GET health/live`, `GET health/ready` |
 | Identity | `GET v1/me`, `GET v1/consumer-capabilities`, `POST v1/session/end`, `POST v1/backchannel-logout` |
 | Peer receipts | `POST v1/peer-sessions/status`, `POST v1/peer-sessions/end` |
-| Account | `GET v1/account/sessions`, `POST v1/account/sessions/:handle/end`, `POST v1/account/devices/end-others`, `GET v1/account/security-events`, `GET v1/account/application-access` |
+| Account | `GET v1/account/sessions`, `POST v1/account/sessions/:handle/end`, `POST v1/account/devices/end-others`, `GET v1/account/security-events`, `GET v1/account/export`, `GET v1/account/application-access` |
 | Contexts | `GET v1/contexts`, `GET v1/my-organizations` |
 | Organizations | `POST v1/organizations`, `GET v1/organizations/:organizationId`, `GET .../overview`, `GET .../members`, `GET .../invitations`, `POST .../invitations`, `DELETE .../invitations/:invitationId`, `PATCH .../members/:personId`, `DELETE .../members/:personId` |
 | Invitations | `GET v1/invitations/:invitationId`, `POST v1/invitations/:invitationId/respond` |

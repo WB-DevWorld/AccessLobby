@@ -40,6 +40,7 @@ test('identity page lists every account setting with where it is managed or that
   assert.match(readFileSync(new URL('../lib/sign-in-settings.ts', import.meta.url), 'utf8'), /\/account\/`/);
   assert.match(identity, /Keep me signed in on this device for 30 days/);
   assert.match(identity, /To undo it on this device:/);
-  assert.match(identity, /Not available yet/);
+  assert.doesNotMatch(identity, /Not available yet/);
+  assert.match(identity, /href="\/identity\/export" download/);
   assert.doesNotMatch(identity, /Profile editing and identity-check results are unavailable here/);
 });

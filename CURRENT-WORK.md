@@ -1,3 +1,12 @@
+# Frontend ready for real users: page audit and "Download my data" (17 December)
+
+**17 December 2026 UTC · No issue (owner request in the project thread: make every frontend page ready for real users) · Branch `claude/project-thread-lgrshe` · Source change; not deployed**
+
+- **Audit (local, base `8b94bf3`).** Real PostgreSQL 16, the real API and the production web build, with a synthetic loopback OIDC issuer (same pattern as `infra/scripts/operator-console-smoke.mjs`). All 39 page routes opened as signed out, new person, invitee, organization member and owner with every operator role, at 1280 and 360 px, with axe-core 4.11 (WCAG 2.0-2.2 A/AA). Result: every page 200 (unknown route 404 page), no page errors, no broken images, no horizontal overflow, no axe violations. Not covered: live Keycloak pages, emails, staging data.
+- **Gaps found.** (1) Download my data and Delete my account said "Not available yet". (2) No real support contact; help, recovery and verify-email say "contact the administrator who invited you". (3) Pilot wording on help, privacy and the footer. (4) `/legal/privacy` and `/legal/terms` redirect to the GitHub drafts marked "NOT YET IN FORCE" until an operator saves links at `/admin/legal`; the legal text is the owner's.
+- **This change.** `GET /v1/account/export` and `/identity/export` (self-service JSON, [DAT-001](docs/handoff/DECISIONS_LOG.md#dat-001)); the identity page's Your data card; pilot wording removed from help, privacy and the footer. Checks: API 355/355 and web 364/364 tests (PostgreSQL 16), typecheck, ESLint, Python 330/330, web build; the audit walk downloaded `accesslobby-my-data.json` in Chromium as an organization member.
+- **Next action.** Support contact set by operators next to legal links (gap 2), then the deletion request flow the owner chose (DAT-001), then install on new staging and check `/identity/export` signed in.
+
 # Matlao and POII on the new staging; new staging on 94baac1 (16 December)
 
 **16 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `docs/new-staging-94baac1-20261216` · Records staging operations; no source change**
