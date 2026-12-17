@@ -203,7 +203,9 @@ try {
       const response = await page.goto(`${origin}${path}`);
       assert.match(response.headers()['cache-control'], /private/);
       assert.match(response.headers()['cache-control'], /no-store/);
-      await page.getByRole('heading', { name: 'Sign in to continue', exact: true }).waitFor();
+      // Signed-out sign-out stays reachable (ending shared sign-in needs no local session).
+      const heading = path === '/sign-out' ? 'Sign out of shared sign-in' : 'Sign in to continue';
+      await page.getByRole('heading', { name: heading, exact: true }).waitFor();
       assert.equal(await page.getByRole('heading', { name: "You're signed in", exact: true }).count(), 0);
     }
     return cacheBoundary(page);
