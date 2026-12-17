@@ -134,7 +134,7 @@ Older “current” entries in [CURRENT-WORK.md](../../CURRENT-WORK.md) span dif
 
 ## Session checkpoint
 
-**17 December 2026 · DonLoft staging registration · `claude/project-thread-mbx9ly`.** Based on main `8b94bf3`. Docs only. DonLoft (`donloft-staging`, application `eafb04c1-…`) requested, DNS-verified and reviewed on new staging; activation through console job `675616b6` prepared on the host, waiting for the owner to run it. Evidence in the [work record](../../CURRENT-WORK.md#donloft-staging-registration-on-the-new-staging-17-december). Next: owner runs the activation; read back; grant entry.
+**17 December 2026 · DonLoft staging registration · `claude/project-thread-mbx9ly`.** Based on main `8b94bf3`. Docs only. DonLoft (`donloft-staging`, application `eafb04c1-…`) requested, DNS-verified and reviewed on new staging; activated about 19:09 UTC through console job `675616b6` (owner ran the host script; job succeeded). Evidence in the [work record](../../CURRENT-WORK.md#donloft-staging-registration-on-the-new-staging-17-december). Next: grant entry; DonLoft switches and tests.
 
 **13 December 2026 · App sign-up open or closed · `claude/project-thread-2dc11h`.** Based on main `6a7b837`. Owner request and card choice recorded in [SUP-001](DECISIONS_LOG.md#sup-001); design in [ADR 033](../adr/033-app-sign-up-open-or-closed.md); evidence in the [work record](../../CURRENT-WORK.md#app-sign-up-open-or-closed). Migration `025` (023 and 024 belong to PRs 197 and 202). Nothing deployed. Next: hosted CI, merge in the coordinator's slot, staging install by the go-live thread.
 
