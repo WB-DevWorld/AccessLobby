@@ -24,4 +24,5 @@ export const migrationFiles = [
   '024_sign_out_other_devices.sql',
   '025_application_signup.sql',
   '026_platform_support_contact.sql',
+  '027_account_deletion_requests.sql',
 ] as const;

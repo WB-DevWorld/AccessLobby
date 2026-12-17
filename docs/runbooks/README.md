@@ -15,6 +15,7 @@ Check the [implementation status](../handoff/IMPLEMENTATION_STATUS.md) for the d
 | Job | Runbook |
 | --- | --- |
 | Day-to-day administration of people, apps and access | [Daily operator guide](accesslobby-operator-daily-guide.md), [operator console](operator-console.md) |
+| Complete or decline an account deletion request | [Account deletion](account-deletion.md) |
 | Grants, launch links and audit tools | [Round four](operator-round-4.md), extended by [round five](operator-round-5.md). Earlier controls: [round two](operator-round-2.md) (activation) and [round three](operator-round-3.md) (suspension) |
 | Activate one reviewed application privately | [Reviewed activation runner](reviewed-activation-runner.md) |
 | Give a server-side app its own client secret | [Client secret](confidential-client-secret.md) |
