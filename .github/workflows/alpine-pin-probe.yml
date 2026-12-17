@@ -1,0 +1,27 @@
+# TEMPORARY (PR 218): print signature-verified checksums of the current Alpine
+# 3.24 packages the Dockerfiles pin. Removed in the next commit.
+name: Alpine pin probe
+on:
+  pull_request:
+    paths: ['.github/workflows/alpine-pin-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    container: alpine:3.24
+    steps:
+      - name: Fetch and verify
+        run: |
+          set -eu
+          apk update >/dev/null
+          mkdir /probe && cd /probe
+          apk fetch busybox busybox-binsh ssl_client libcrypto3 libssl3
+          apk verify ./*.apk
+          sha256sum ./*.apk
+          for f in ./*.apk; do
+            url="https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/$(basename "$f")"
+            wget -q -O /tmp/cdn.apk "$url"
+            echo "CDN $(sha256sum /tmp/cdn.apk | cut -d' ' -f1) $(basename "$f")"
+          done
+          wget -q -O /tmp/old.apk https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-binsh-1.37.0-r32.apk && sha256sum /tmp/old.apk || echo "r32 not served"
