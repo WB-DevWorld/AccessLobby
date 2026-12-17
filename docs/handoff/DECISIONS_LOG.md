@@ -521,6 +521,16 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Impact.** The web app keeps calling the API server-side through `identityApi`. The same change removed a duplicate `/v1/admin/access` call from every operator page and loads independent reads together on the app request and operator sign-up pages. Candidate combined endpoints, not built: `GET /v1/applications/{id}/overview` (app, progress, sign-up) and organization name and role carried on the members and invitations answers.
 - **Risks and reversal.** None to undo. Revisit only if an external consumer needs flexible queries that per-page REST endpoints cannot serve.
 
+## ACT-001
+
+**17 December 2026 UTC · Accepted · Owner (project thread) · Apps are activated from the operator console · [ADR 034](../adr/034-activation-from-the-operator-console.md)**
+
+- **Problem.** Queued activation jobs only ran when someone with server access started the private runner with a Keycloak admin session. The DonLoft staging job waited for that. The owner asked that activation complete from the console with no operator server access.
+- **Options.** (a) Keycloak admin password in the API's environment; (b) a private always-on worker with its own narrow service account; (c) keep the manual runner.
+- **Decision.** (b). A private `activation-worker` service (API image, no port, internal network plus its own DNS egress bridge) runs queued jobs through the unchanged reviewed worker and provisioner. It signs in with the `accesslobby-activation-worker` service account that `iam-config` creates from `ACTIVATION_WORKER_CLIENT_SECRET`, with exactly four realm-management roles and two-minute tokens. Operators see its state and turn it on (step-up) or off on `/admin/activations`. Six jobs an hour by default; every run is audited.
+- **Rationale.** Keeps IAM power out of the internet-facing API (ADR 016) and out of the API's environment, while removing the server step.
+- **Risks and reversal.** A standing credential with realm-wide client and realm-setting powers in the AccessLobby realm. Turn off in the console, unset the secret and redeploy, or deploy the previous release.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
