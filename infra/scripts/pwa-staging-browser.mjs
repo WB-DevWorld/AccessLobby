@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 
-const origin = 'https://accesslobby.realjanelove.com';
+const origin = new URL(process.env.PWA_ORIGIN ?? 'https://staging.accesslobby.com').origin;
+assert.equal(new URL(origin).protocol, 'https:', 'PWA_ORIGIN must be an HTTPS origin');
 const sha = process.env.EXPECTED_WEB_SHA;
 assert.match(sha ?? '', /^[a-f0-9]{40}$/, 'EXPECTED_WEB_SHA must be the deployed source revision');
 const recoveryMode = process.env.PWA_RECOVERY_MODE ?? 'sign-in';
@@ -32,7 +33,7 @@ const launch = async (transportFailure = false) => {
   context = await chromium.launchPersistentContext(profile, {
     channel: 'chromium', headless: false, serviceWorkers: 'allow',
     viewport: { width: 1366, height: 900 },
-    args: transportFailure ? ['--host-resolver-rules=MAP accesslobby.realjanelove.com ~NOTFOUND'] : [],
+    args: transportFailure ? [`--host-resolver-rules=MAP ${new URL(origin).hostname} ~NOTFOUND`] : [],
   });
   context.setDefaultTimeout(30000);
   context.setDefaultNavigationTimeout(90000);
