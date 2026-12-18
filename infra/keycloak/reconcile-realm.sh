@@ -348,7 +348,8 @@ limit_app_tokens
 # off. The engine names a method only when its step carries a reference value,
 # and drops it once older than the reference's maximum age, so the age equals the
 # longest sign-in (SES-004). Only the two steps' references change; the flow
-# itself, and who is asked for a code, stay as they are. Checked on Keycloak
+# itself, and who is asked for a code, stay as they are. Step settings need
+# realm-unique names, so each carries its step's ID prefix. Checked on Keycloak
 # 26.8.2: the claim keeps "otp" when a person enters another app through an
 # existing sign-in.
 sign_in_scope=accesslobby-sign-in-methods
@@ -393,10 +394,10 @@ set_reference() {
   if reference_is "$config" "$value"; then return 0; fi
   if [[ -z "$config" ]]; then
     kcadm_run create "authentication/executions/$step/config" -r "$realm" \
-      -b "{\"alias\":\"accesslobby-amr-$value\",$settings}" >/dev/null
+      -b "{\"alias\":\"accesslobby-amr-$value-${step:0:8}\",$settings}" >/dev/null
   else
     kcadm_run update "authentication/config/$config" -r "$realm" -n \
-      -b "{\"id\":\"$config\",\"alias\":\"accesslobby-amr-$value\",$settings}" >/dev/null
+      -b "{\"id\":\"$config\",\"alias\":\"accesslobby-amr-$value-${step:0:8}\",$settings}" >/dev/null
   fi
   sign_in_changes=$((sign_in_changes + 1))
 }
