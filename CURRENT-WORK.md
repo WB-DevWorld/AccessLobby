@@ -21,7 +21,9 @@
 - **Checks.** `pnpm --filter web test` 367/367 (new `test/two-step.test.ts`, callback fixture asserts the cookie), `tsc --noEmit` clean, `infra/lint` ESLint clean, `next build` succeeded. Dialog screenshots taken light, dark and phone from the built CSS (static harness, not a live sign-in).
 - **Not verified.** The account API answer shape and the `CONFIGURE_TOTP` pages on the pinned engine, a real sign-in on staging, axe on the dialog.
 - **Proposed (part 2, apps).** `amr` claim (`pwd` without `otp` means off); peer guide section 16 marked "coming". Needs an engine check (existing sign-ins keep `otp`, privileged MFA, PR 162) before build.
-- **Next action.** Hosted CI and merge; deploy to new staging; sign in with two-step off and confirm the reminder, "Remind me later" and set-up return.
+- **Merged and installed.** PR 222 squash-merged 21:19 UTC as `0055e78`; main CI, image publishing and staging promotion succeeded 21:46 UTC; new staging on `0055e78` since 21:52 UTC (health 0 restarts, migrate 25, preflights 11/11, 14/14, PWA 11/11).
+- **Staging check, 21:56 UTC** (owner's staging account, fresh sign-in, in her Edge): the reminder showed on the first account page with all three choices; "Remind me later" returned to the page with no reminder, and other account pages stayed clear; `/two-step` showed "Turn on two-step sign-in". Not tried: finishing an authenticator-app setup (it would change the owner's account).
+- **Next action.** On the owner's yes, set up an authenticator app on a staging account and confirm the reminder stops; then part 2 (`amr`) engine check.
 
 # Frontend ready for real users: page audit and "Download my data" (17 December)
 
