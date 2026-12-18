@@ -1,3 +1,13 @@
+# Staging promotion points at the new staging; Dokploy IDs out of Git (18 December)
+
+**18 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) (old staging retirement; remaining gate below) · Branch `claude/project-thread-e7sar1` from main `dcd8a0b` · Source change; automated install stays off**
+
+- **Changed.** `infra/operations/promote_staging.py` checks the new staging origins (`staging.accesslobby.com`, `stagingapi.accesslobby.com`, `stagingiam.accesslobby.com`). The old Compose ID, environment ID and Dokploy application name, which had been committed in this public repo, are removed. Staging now works the same way as production: the Compose ID comes from the protected `DOKPLOY_STAGING_COMPOSE_ID` variable, the application name comes from the private policy's `appName` (recorded by `--snapshot-enrollment` for both targets), and the environment ID comes from the private policy. `promote-staging.yml` public readback points at the new staging. The runbook `docs/runbooks/staging-auto-promotion.md` is updated to match.
+- **Checks.** `python3 -m pytest infra/operations/test_promote_staging.py test_private_qualification_workflow.py test_staging_qualification.py`: all passed. A new test asserts that policies without a valid `appName`, or with a malformed environment ID, are refused before any Dokploy call, and that the adapter source names no old origin or private identifier.
+- **Not done (needs settings, not code).** The repo variable `DOKPLOY_STAGING_COMPOSE_ID` must hold the new staging Compose ID, and the private staging policy must be re-enrolled (`--snapshot-enrollment`) so it carries `appName`. The new staging Compose service has Dokploy **autodeploy on** (host thread, 22:24 UTC), and the adapter refuses a target with autodeploy on (`staging_target_mismatch`). Whether to switch autodeploy off is the owner's decision. `ACCESSLOBBY_STAGING_CD_ENABLED` stays unset.
+- **Flagged.** `infra/scripts/activate-enben-staging.py` still names the old staging's Dokploy application name. It is a one-off for the old staging and will be replaced when Enben moves, using console activation.
+- **Next action.** On the owner's decision about autodeploy, set the variable and re-enroll on the private runner, then run `Promote audited staging application` with `promote=false`.
+
 # Matlao activated on production; production sign-up opened (18 December)
 
 **18 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-lvme3w` · Records live production changes; no source change**
