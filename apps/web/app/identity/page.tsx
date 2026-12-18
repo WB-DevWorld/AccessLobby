@@ -27,7 +27,7 @@ export default async function IdentityProfile() {
         <dl className="data-list">
           <DataRow label="Name and email">{manage}</DataRow>
           <DataRow label="Password">{manage}</DataRow>
-          <DataRow label="Two-step sign-in (authenticator app)">{manage}</DataRow>
+          <DataRow label="Two-step sign-in (authenticator app)"><Link className="text-link" href="/two-step">Check or set up two-step sign-in →</Link></DataRow>
           <DataRow label="Signed-in devices">{manage}</DataRow>
         </dl>
         <p>Passkeys are not offered yet. Changing your email or password keeps your AccessLobby ID. A new email counts once you open the link sent to it. Until then, your current email stays.</p>

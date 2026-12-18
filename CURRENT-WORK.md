@@ -1,3 +1,13 @@
+# Two-step sign-in reminder (18 December)
+
+**18 December 2026 UTC · No issue (owner's request in the project thread, with two reference screenshots) · Branch `claude/project-thread-j44gi7` from main `8b94bf3` · [ADR 035](docs/adr/035-two-step-sign-in-reminder.md), [TSS-001](docs/handoff/DECISIONS_LOG.md#tss-001) · Nothing deployed**
+
+- **Built (part 1, website).** `apps/web/lib/two-step.ts` (check with the person's own token, `GET <issuer>/account/credentials?type=otp`, 3 s, redirects refused, unclear answers are "unknown"); callback runs it alongside the account lookup and keeps only `off` in an HttpOnly cookie; `components/two-step-prompt.tsx` + `two-step-dialog.tsx` show a modal on account pages from that cookie (no API call); `/auth/login?intent=two-step` starts `CONFIGURE_TOTP` and returns to `/two-step`; `/two-step/later` (same-origin POST) hides it 7 days; `/two-step` public page; `/identity` links to it.
+- **Checks.** `pnpm --filter web test` 367/367 (new `test/two-step.test.ts`, callback fixture asserts the cookie), `tsc --noEmit` clean, `infra/lint` ESLint clean, `next build` succeeded. Dialog screenshots taken light, dark and phone from the built CSS (static harness, not a live sign-in).
+- **Not verified.** The account API answer shape and the `CONFIGURE_TOTP` pages on the pinned engine, a real sign-in on staging, axe on the dialog.
+- **Proposed (part 2, apps).** `amr` claim (`pwd` without `otp` means off); peer guide section 16 marked "coming". Needs an engine check (existing sign-ins keep `otp`, privileged MFA, PR 162) before build.
+- **Next action.** Hosted CI and merge; deploy to new staging; sign in with two-step off and confirm the reminder, "Remind me later" and set-up return.
+
 # Matlao and POII on the new staging; new staging on 94baac1 (16 December)
 
 **16 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `docs/new-staging-94baac1-20261216` · Records staging operations; no source change**

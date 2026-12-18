@@ -83,7 +83,7 @@ export function challenge() {
 }
 /** Request assurance from the issuer; this URL never establishes authority. */
 export function authorizationUrl(doc: Pick<Discovery, 'authorization_endpoint'>,
-  flow: { state: string; nonce: string; codeChallenge: string }, intent: 'register' | 'switch' | 'operator' | 'verify-email' | 'renew' | null) {
+  flow: { state: string; nonce: string; codeChallenge: string }, intent: 'register' | 'switch' | 'operator' | 'verify-email' | 'two-step' | 'renew' | null) {
   const url = new URL(doc.authorization_endpoint);
   for (const [name, value] of Object.entries({ client_id: clientId(), redirect_uri: callbackUrl(), response_type: 'code',
     scope: 'openid profile email', state: flow.state, nonce: flow.nonce, code_challenge: flow.codeChallenge, code_challenge_method: 'S256' })) {
@@ -96,6 +96,8 @@ export function authorizationUrl(doc: Pick<Discovery, 'authorization_endpoint'>,
   if (intent === 'renew') url.searchParams.set('prompt', 'none');
   // Application-initiated action: the engine sends the email and proves the mailbox.
   if (intent === 'verify-email') url.searchParams.set('kc_action', 'VERIFY_EMAIL');
+  // Application-initiated action: the engine sets up the authenticator app on its own pages.
+  if (intent === 'two-step') url.searchParams.set('kc_action', 'CONFIGURE_TOTP');
   return url;
 }
 export async function exchange(code: string, verifier: string, nonce: string) {
