@@ -10,7 +10,7 @@ const accountPages = new Map<string, string>([
   ['/account', 'your account'], ['/identity', 'your identity details'],
   ['/contexts', 'your personal and organization choices'], ['/apps', 'your apps'],
   ['/apps/access', 'your app access'], ['/apps/connected', 'your connected apps'], ['/apps/manage', 'developer tools'],
-  ['/verify-email', 'email verification'],
+  ['/verify-email', 'email verification'], ['/two-step', 'two-step sign-in'],
   ['/security', 'your app sessions'], ['/security/history', 'your session history'],
 ]);
 export function accountLoginReturn(value: unknown): string | null {

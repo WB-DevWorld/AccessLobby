@@ -532,6 +532,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Impact.** The export never includes session IDs, receipt hashes, tokens or other people's IDs. It does include the person's own sign-in provider subject. Deletion: migration `027_account_deletion_requests`, `/v1/account/deletion-request` (request, cancel) and `/v1/admin/deletion-requests` (queue, decision); completing suspends the person and ends their sessions in one transaction; the operator then deletes the sign-in account per the [account deletion runbook](../runbooks/account-deletion.md). The person ID, request record and history stay (no name or email). Keycloak `delete_account` stays off.
 - **Risks and reversal.** An export list longer than 1000 rows is cut, with `truncated: true`. Revisit (b) only if deletion volume makes operator handling impractical.
 
+## TSS-001
+
+**18 December 2026 UTC · Part 1 implemented, part 2 proposed · Owner request (project thread, with reference screenshots) · Remind people to turn on two-step sign-in · [ADR 035](../adr/035-two-step-sign-in-reminder.md)**
+
+- **Problem.** Two-step sign-in is only reachable in the sign-in service's console, and nothing tells a person it is off. The owner asked for a reminder after signing in to AccessLobby directly, and for connected apps to show a similar one.
+- **Decision.** (1) The website checks the person's own credential list with their own token at each sign-in (as SES-007 does), and shows a modal reminder with "Set up authenticator app" (`kc_action=CONFIGURE_TOTP`) and "Remind me later" (7 days, per browser). Only a clear "off" shows it. `/two-step` is a stable page apps may link to. (2) Proposed: connected apps learn it from the standard `amr` claim (`pwd` without `otp`) and show their own reminder linking to `/two-step`.
+- **Alternatives.** An administrator key in the API (owner option A rules it out); account-API access for apps (undoes SCO-001); an API field filled from website visits (wrong for app-only people); a required action (the owner asked for "remind me later").
+- **Risks and reversal.** One extra sign-in-service call per website sign-in, 3-second limit, failure shows nothing. Part 2 changes the browser flow's references and must be verified on the engine (existing sign-ins, privileged MFA, PR 162) before apps rely on it. Reverse part 1 with the previous web image.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
