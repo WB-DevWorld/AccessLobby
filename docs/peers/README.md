@@ -278,6 +278,7 @@ Before you ask for real users, pass these cases against a registered test client
 - [ ] A wrong `state` or `nonce` is rejected, and a callback URL that differs from the registered one is rejected.
 - [ ] Join (`prompt=create`) creates a local account only after all checks pass.
 - [ ] If your app requires a verified email, an unverified person sees that reason with the `/verify-email` link, and signs in after verifying.
+- [ ] After a sign-in whose `amr` is `["pwd"]`, your app offers the two-step reminder (section 16) and never blocks entry on it.
 - [ ] Connect requires both proofs; a conflicting link is refused; nothing links by email.
 - [ ] A signed-in person without local permission is denied a protected resource.
 - [ ] With `grant_required`, a person without a grant is shown the access-needed page and no local account is created.
@@ -330,9 +331,25 @@ Rules for your app:
 8. **Do not block by `sid` alone.** When the same person types their password again, the new sign-in can have the same `sid` with a later `auth_time`. If you keep your own list of ended sessions, let a later `auth_time` through.
 9. **Read `aud` as a string or a list.** An access token for one audience carries `"aud": "accesslobby-api"`, not a list. Tokens carry no roles for your app to use; keep your own permissions.
 
-## 16. Coming: remind people to turn on two-step sign-in
+## 16. Remind people to turn on two-step sign-in
 
-Proposed in [ADR 035](../adr/035-two-step-sign-in-reminder.md), not available yet. AccessLobby will put the standard `amr` claim in your ID token. When it contains `pwd` but not `otp`, the person has no authenticator app set up. Show your own reminder after sign-in, in your own look: **Set up authenticator app** opens `/two-step` on the AccessLobby web origin for the same environment (the page works signed out; add no parameters), and **Remind me later** hides it in your app for 7 days. If `amr` is missing, show nothing. Never block entry on it. AccessLobby's own website already shows this reminder.
+[ADR 035](../adr/035-two-step-sign-in-reminder.md). Your ID token and access token carry the standard `amr` claim (RFC 8176), which lists how the person signed in:
+
+| `amr` | Meaning | What to do |
+| --- | --- | --- |
+| `["pwd", "otp"]` | Password and an authenticator-app code | Nothing |
+| `["pwd"]` | Password only: two-step sign-in is off | Show your reminder |
+| missing, empty, or anything else | Unknown | Show nothing |
+
+The claim describes the AccessLobby sign-in your app joined, including when the person entered your app through an existing AccessLobby sign-in without typing a password again.
+
+Show the reminder after sign-in, in your own look, with the same three choices AccessLobby uses:
+
+- **Set up authenticator app**: open `/two-step` on the AccessLobby web origin for the same environment (for example `https://staging.accesslobby.com/two-step`). The page works signed out. Add no parameters.
+- **Remind me later**: hide it in your app for 7 days. Keep that in your app; AccessLobby does not store it for you.
+- A short line saying why: two-step sign-in makes it much harder for someone else to get into the account, and every app the person uses with it.
+
+Never block entry or change permissions because of `amr`. Someone who has just set up an authenticator app still shows `["pwd"]` until their next full AccessLobby sign-in, so keep the reminder easy to dismiss.
 
 ## Versioning policy (proposed)
 

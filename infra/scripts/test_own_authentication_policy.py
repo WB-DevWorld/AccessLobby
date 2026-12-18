@@ -22,9 +22,65 @@ email_action = "authentication/required-actions/UPDATE_EMAIL"
 label = "email-action" if command == "update" and path == email_action else command
 if command == "update" and path.startswith("clients/"):
     label = "client-update"
+amr_paths = ("authentication/flows/browser/executions", "authentication/config/", "authentication/executions/",
+             "client-scopes", "default-default-client-scopes")
+is_amr = path.startswith(amr_paths) or (path.startswith("clients/") and "/default-client-scopes" in path)
+if is_amr and command in ("create", "update"):
+    label = "sign-in-" + command
 with (fixture / "calls.jsonl").open("a") as stream:
     stream.write(json.dumps({"command": label, "path": path, "config": config, "sets": sets,
         "homePreserved": os.environ.get("HOME") == state["home"]}) + "\n")
+if is_amr:
+    # Sign-in method references and the amr scope (ADR 035). By default the realm
+    # already has them, so an ordinary run changes nothing.
+    done = fixture / "amr-written.json"
+    written = json.loads(done.read_text()) if done.exists() else []
+    if command in ("create", "update"):
+        body = args[args.index("-b") + 1] if "-b" in args else None
+        if not state.get("amrIgnoreWrites"):
+            written.append([command, path])
+            done.write_text(json.dumps(written))
+        with (fixture / "calls.jsonl").open("a") as stream:
+            stream.write(json.dumps({"command": "sign-in-body", "path": path, "config": config, "homePreserved": True,
+                                     "body": json.loads(body) if body else None}) + "\n")
+        sys.exit(state.get("amrWriteExit", 0))
+    made = lambda prefix: any(p.startswith(prefix) for _, p in written)
+    have = state.get("amr", {"pwd": True, "otp": True, "scope": True, "mapper": True, "realmDefault": True, "apps": True})
+    if path == "authentication/flows/browser/executions":
+        steps = state.get("browserSteps", [
+            {"id": "step-pwd", "providerId": "auth-username-password-form", "requirement": "REQUIRED"},
+            {"id": "step-otp", "providerId": "auth-otp-form", "requirement": "ALTERNATIVE"}])
+        rows = []
+        for step in steps:
+            row = dict(step)
+            kind = {"auth-username-password-form": "pwd", "auth-otp-form": "otp"}.get(row.get("providerId"))
+            if kind and (have.get(kind) or made("authentication/executions/" + row["id"])):
+                row["authenticationConfig"] = "cfg-" + kind
+            rows.append(row)
+        print(json.dumps(rows, indent=2)); sys.exit(0)
+    if path.startswith("authentication/config/"):
+        kind = path.rsplit("-", 1)[-1]
+        print(json.dumps({"id": "cfg-" + kind, "alias": "accesslobby-amr-" + kind,
+                          "config": {"default.reference.value": kind, "default.reference.maxAge": state.get("amrAge", "2592000")}}, indent=2))
+        sys.exit(0)
+    if path == "client-scopes":
+        rows = [{"id": "scope-x", "name": "profile"}]
+        if have.get("scope") or made("client-scopes"):
+            rows.append({"id": "scope-amr", "name": "accesslobby-sign-in-methods"})
+        print(json.dumps(rows, indent=2)); sys.exit(0)
+    if path.endswith("/protocol-mappers/models"):
+        rows = [{"name": "amr", "protocolMapper": "oidc-amr-mapper", "config": {"id.token.claim": "true"}}] \
+            if have.get("mapper") or made("client-scopes/scope-amr/protocol-mappers") else []
+        print(json.dumps(rows, indent=2)); sys.exit(0)
+    if path == "default-default-client-scopes":
+        rows = [{"id": "scope-amr", "name": "accesslobby-sign-in-methods"}] \
+            if have.get("realmDefault") or made("default-default-client-scopes/") else []
+        print(json.dumps(rows, indent=2)); sys.exit(0)
+    if path.endswith("/default-client-scopes"):
+        rows = [{"id": "scope-amr", "name": "accesslobby-sign-in-methods"}] \
+            if have.get("apps") or made(path + "/") else []
+        print(json.dumps(rows, indent=2)); sys.exit(0)
+    sys.exit(3)
 if command == "config":
     if config:
         pathlib.Path(config).write_text("private-fixture-state")
