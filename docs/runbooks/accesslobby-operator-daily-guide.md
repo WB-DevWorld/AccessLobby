@@ -14,6 +14,8 @@
 | Set an app's entry link | `/admin/applications/{id}/launch` → **Save launch link**; blank removes the link |
 | Set an app's logo | `/admin/applications/{id}/logo` → **Save logo** (PNG); sign-in pages show it within about five minutes |
 | Suspend an app's AccessLobby admission | `/admin/applications/{id}/suspension` → exact client ID + change reference → **Suspend application** |
+| Handle an account deletion request (within 30 days) | `/admin/deletion-requests` → **Complete or decline**; follow [account deletion](account-deletion.md) |
+| Set the support contact shown on help pages | `/admin/legal` → **Support contact** (email address or HTTPS page) → **Save legal links** |
 | Inspect another person's recorded sessions | `/admin/people/{id}/sessions` → reference → **End app association** |
 | End your own recorded app session | `/security` → **End recorded session** → confirmation; `/security/history` → own ending history |
 | Investigate operator changes or download CSV | `/admin/audit` → **Filters** → **Apply filters**; **Export CSV** uses `/admin/audit/export` |

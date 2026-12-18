@@ -521,6 +521,17 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Impact.** The web app keeps calling the API server-side through `identityApi`. The same change removed a duplicate `/v1/admin/access` call from every operator page and loads independent reads together on the app request and operator sign-up pages. Candidate combined endpoints, not built: `GET /v1/applications/{id}/overview` (app, progress, sign-up) and organization name and role carried on the members and invitations answers.
 - **Risks and reversal.** None to undo. Revisit only if an external consumer needs flexible queries that per-page REST endpoints cannot serve.
 
+## DAT-001
+
+**17 December 2026 UTC · Accepted · Owner (decision card, project thread, 21:04 UTC) · Download my data is self-service; account deletion is a request an operator completes**
+
+- **Problem.** Real users had no way to get a copy of their AccessLobby data or to delete their AccessLobby account: the identity page said "Not available yet" for both.
+- **Options for deletion.** (a) The person requests deletion in their account; the request appears in the operator console and an operator completes it within 30 days using a runbook. (b) Fully automatic deletion, which needs a sign-in service admin key in the API. (c) Keep deletion off and point to support.
+- **Decision.** (a) for deletion. "Download my data" is self-service now: `GET /v1/account/export` (contract `accesslobby.account-export.v0.1`, `expensive-export` budget, first-party browser session only) behind `/identity/export`.
+- **Rationale.** Meets the need for a deletion route without giving the API a sign-in service admin key (consistent with the 13 December choice in [CON-001](#con-001) and ADR 032), and lets an operator handle organizations and apps the person owns. The export reads only AccessLobby's own tables; name, email and credentials stay in the sign-in service, where the person already sees them.
+- **Impact.** The export never includes session IDs, receipt hashes, tokens or other people's IDs. It does include the person's own sign-in provider subject. Deletion: migration `027_account_deletion_requests`, `/v1/account/deletion-request` (request, cancel) and `/v1/admin/deletion-requests` (queue, decision); completing suspends the person and ends their sessions in one transaction; the operator then deletes the sign-in account per the [account deletion runbook](../runbooks/account-deletion.md). The person ID, request record and history stay (no name or email). Keycloak `delete_account` stays off.
+- **Risks and reversal.** An export list longer than 1000 rows is cut, with `truncated: true`. Revisit (b) only if deletion volume makes operator handling impractical.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
