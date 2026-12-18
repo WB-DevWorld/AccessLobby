@@ -3,14 +3,52 @@ import { AppShell } from '@/components/app-shell';
 import { CopyIdentifier } from '@/components/copy-identifier';
 import { AccountAccessState, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
 import { signInServiceAccountUrl } from '@/lib/sign-in-settings';
-import { getCurrentIdentity } from '@/lib/current-identity';
+import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
+import { ActionForm } from '@/components/action-form';
+import { LocalTime } from '@/components/local-time';
+import { accountDeletionNotices, accountDeletionPath, parseAccountDeletion, type AccountDeletion } from '@/lib/account-deletion';
 import { formatIdentityStatus } from '@/lib/current-identity-model';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Your identity', robots: { index: false, follow: false } };
 
-export default async function IdentityProfile() {
+async function readDeletion(): Promise<AccountDeletion | null> {
+  try {
+    const response = await identityApi(accountDeletionPath);
+    return response.status === 200 ? parseAccountDeletion(await response.json()) : null;
+  } catch { return null; }
+}
+
+function DeletionControl({ deletion }: { deletion: AccountDeletion | null }) {
+  if (!deletion) return <span>Could not be checked right now. Reload the page, or <Link className="text-link inline-text-link" href="/help#support">contact support</Link>.</span>;
+  const open = deletion.request?.status === 'requested' ? deletion.request : null;
+  if (open) return <div>
+    <p>Requested <LocalTime value={open.requestedAt} dateOnly />. An operator completes it by <LocalTime value={open.dueAt} dateOnly />. Until then your account works as usual.</p>
+    <ActionForm action="/identity/deletion/action" method="post" className="context-form" pendingLabel="Cancelling…">
+      <input type="hidden" name="intent" value="cancel-deletion" /><input type="hidden" name="requestId" value={open.id} />
+      <button className="button button-secondary" type="submit">Cancel deletion request</button>
+    </ActionForm>
+  </div>;
+  return <details className="information-details"><summary>Request deletion</summary>
+    <p id="deletion-scope">An operator deletes your AccessLobby account within {deletion.dueDays} days. You will no longer be able to sign in to any app with it, and your organizations will need another owner. Each app keeps its own data: delete your account inside an app to remove that data. You can cancel until the operator completes the request.</p>
+    {deletion.request?.status === 'declined' && <p>Your last request was declined. Contact support if you still want your account deleted.</p>}
+    <ActionForm action="/identity/deletion/action" method="post" className="context-form" pendingLabel="Sending request…"
+      confirmMessage="Ask for your AccessLobby account to be deleted? You can cancel until an operator completes it.">
+      <input type="hidden" name="intent" value="request-deletion" />
+      <label htmlFor="confirm-deletion" className="recorded-session-confirm">
+        <input id="confirm-deletion" type="checkbox" name="confirmDeletion" value="yes" required aria-describedby="deletion-scope" /> I understand that I will lose access to my AccessLobby account
+      </label>
+      <button className="button button-danger" type="submit">Request account deletion</button>
+    </ActionForm>
+  </details>;
+}
+
+export default async function IdentityProfile({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
+  // Independent reads start together (api-style rule 3).
+  const deletionRead = readDeletion();
   const identity = await getCurrentIdentity();
   if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo="/identity" />;
+  const [deletion, query] = await Promise.all([deletionRead, searchParams]);
+  const notice = typeof query.notice === 'string' && Object.hasOwn(accountDeletionNotices, query.notice) ? query.notice : null;
   const accountUrl = signInServiceAccountUrl();
   const manage = accountUrl
     ? <a className="text-link" href={accountUrl} rel="noopener">Open sign-in settings <span aria-hidden="true">↗</span></a>
@@ -42,12 +80,14 @@ export default async function IdentityProfile() {
         <p>See the apps you use with AccessLobby, disconnect one, and end an app’s recorded session.</p>
         <div className="action-list"><Link className="text-link" href="/apps/connected">Connected apps →</Link><Link className="text-link" href="/apps/access">My app access →</Link><Link className="text-link" href="/security">Recorded app sessions →</Link></div>
       </SurfaceCard>
-      <SurfaceCard title="Your data">
+      <SurfaceCard id="your-data" title="Your data">
+        {notice && <p className="context-alert" role={['deletion_requested', 'deletion_unchanged', 'deletion_cancelled'].includes(notice) ? 'status' : 'alert'}>{accountDeletionNotices[notice]}</p>}
+        <p>Download everything AccessLobby holds about you as one file: your ID, organizations, invitations, connected apps, app access and security history. Your name and email address are kept in your sign-in settings.</p>
         <dl className="data-list">
-          <DataRow label="Download my data">Not available yet</DataRow>
-          <DataRow label="Delete my AccessLobby account">Not available yet</DataRow>
+          <DataRow label="Download my data"><a className="text-link" href="/identity/export" download>Download (JSON file)</a></DataRow>
+          <DataRow label="Delete my AccessLobby account"><DeletionControl deletion={deletion} /></DataRow>
         </dl>
-        <p>Each app keeps its own data. Deleting your account in one app removes only that app’s data and does not change your AccessLobby account or your other apps. To ask about your AccessLobby data now, <Link className="text-link" href="/help#support">contact support</Link>.</p>
+        <p>Each app keeps its own data. Deleting your account in one app removes only that app’s data and does not change your AccessLobby account or your other apps.</p>
       </SurfaceCard>
     </section>
     <details className="information-details"><summary>About your ID and profile</summary><p>Your ID stays the same when contact details or sign-in methods change. Apps keep their own accounts and permissions.</p><p>Identity-check results are not shown here.</p></details>
