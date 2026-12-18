@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { adminContract, type AdminAccess } from '../lib/admin-model';
 import { adminLegalLinksContract, defaultLegalLinks, getLegalLinks, handleLegalLinksUpdate, legalLinkDefaults, legalLinksContract,
-  parseAdminLegalLinks, parseLegalLinks, resetLegalLinksCache, safeLegalAnchorText, safeLegalUrl } from '../lib/legal-links';
+  parseAdminLegalLinks, parseLegalLinks, resetLegalLinksCache, safeLegalAnchorText, safeLegalUrl, safeSupportUrl, supportUrlFromForm } from '../lib/legal-links';
 import { PublicShell } from '../components/public-shell';
 import { GET as legalRedirect } from '../app/legal/[document]/route';
 
@@ -144,4 +144,31 @@ test('legal link changes require origin, an application operator and a valid for
   assert.equal(denied.status, 303);
   const unchanged = await handleLegalLinksUpdate(request(), origin, { getAccess: ready, api: async () => Response.json({ ...adminDetail(), changed: false }) });
   assert.equal(location(unchanged).searchParams.get('notice'), 'unchanged');
+});
+
+test('the support contact accepts an email address or an HTTPS page and is optional in the form', async () => {
+  let sent: Record<string, unknown> | null = null;
+  const reply = (support: { url: string | null; anchorText: string | null }) => async (_path: string, init: { method: string; body: object }) => {
+    sent = init.body as Record<string, unknown>;
+    const detail = adminDetail();
+    return Response.json({ ...detail, documents: { ...detail.documents, support: { ...support, needsReview: false,
+      updatedAt: '2026-12-17T00:00:00.000Z', updatedBy: '11111111-1111-4111-8111-111111111111', reference: 'issue:10-legal' } }, changed: true });
+  };
+  const location = (response: Response) => new URL(response.headers.get('location')!, origin);
+  const email = await handleLegalLinksUpdate(request({ ...fields, supportUrl: 'support@accesslobby.com', supportAnchorText: '' }), origin,
+    { getAccess: ready, api: reply({ url: 'mailto:support@accesslobby.com', anchorText: null }) });
+  assert.deepEqual(sent!.support, { url: 'mailto:support@accesslobby.com', anchorText: null });
+  assert.equal(location(email).searchParams.get('notice'), 'saved');
+  sent = null;
+  const bad = await handleLegalLinksUpdate(request({ ...fields, supportUrl: 'mailto:a@accesslobby.com?cc=b@x.com', supportAnchorText: '' }), origin,
+    { getAccess: ready, api: reply({ url: null, anchorText: null }) });
+  assert.equal(location(bad).searchParams.get('notice'), 'invalid_support_contact'); assert.equal(sent, null);
+  assert.equal((await handleLegalLinksUpdate(request({ ...fields, supportUrl: '' }), origin, { getAccess: ready, api: reply({ url: null, anchorText: null }) })).status, 400,
+    'Both support fields are needed together');
+  assert.equal(supportUrlFromForm('https://accesslobby.com/support'), 'https://accesslobby.com/support');
+  assert.equal(supportUrlFromForm('not an address'), null);
+  assert.deepEqual(parseLegalLinks({ contract: legalLinksContract, ...defaultLegalLinks, support: { url: 'mailto:support@accesslobby.com', anchorText: 'Email us', source: 'configured' } }).support,
+    { url: 'mailto:support@accesslobby.com', anchorText: 'Email us' });
+  assert.equal(parseLegalLinks({ contract: legalLinksContract, ...defaultLegalLinks, support: { url: 'javascript:alert(1)', anchorText: 'x y' } }).support, undefined);
+  assert.equal(safeSupportUrl('mailto:support@site.test'), null);
 });
