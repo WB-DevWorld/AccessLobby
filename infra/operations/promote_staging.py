@@ -22,23 +22,24 @@ from ops_core import OpsError, atomic_json, read_json, run_tool, secure_path, ta
 
 from staging_qualification import verify_qualification
 
-PROJECT = "accesslobby-accesslobbystaging-beass9"
+# The Dokploy application name is private and comes from the enrollment
+# policy (or the target row when a template is taken). It is never committed.
+PROJECT = None
 REPO = "WB-DevWorld/AccessLobby"
 KEYS = {"api": "API_IMAGE", "web": "WEB_IMAGE", "iam": "IAM_IMAGE", "iam-gateway": "IAM_GATEWAY_IMAGE"}
 REPLACED = ("GIT_SHA", "API_IMAGE", "WEB_IMAGE")
 TAG_PREFIX = "accesslobby-staging-"
 MAX_BODY = 8 * 1024 * 1024
-WEB = "https://accesslobby.realjanelove.com"
-API = "https://api.accesslobby.realjanelove.com"
-ISSUER = "https://iam.accesslobby.realjanelove.com/realms/accesslobby-first-party"
-QUALIFICATION_COMPOSE = "JmgbKJWsIDLQmmJ4aiC-3"
-QUALIFICATION_ENVIRONMENT = "CHKa4alsMLuQ9domokuKM"
+WEB = "https://staging.accesslobby.com"
+API = "https://stagingapi.accesslobby.com"
+ISSUER = "https://stagingiam.accesslobby.com/realms/accesslobby-first-party"
 TARGET = "staging"
 # Public origins and selectors per target. Private identifiers (Compose,
-# environment and Dokploy application names) stay in the private policy for
-# production and are never committed.
+# environment and Dokploy application names) come from protected repository
+# variables and the private enrollment policy for every target; they are never
+# committed to this public repository.
 TARGETS = {
-    "staging": {"project": PROJECT, "web": WEB, "api": API, "issuer": ISSUER, "tagPrefix": TAG_PREFIX,
+    "staging": {"project": None, "web": WEB, "api": API, "issuer": ISSUER, "tagPrefix": TAG_PREFIX,
                 "composeVar": "DOKPLOY_STAGING_COMPOSE_ID", "policyVar": "ACCESSLOBBY_STAGING_POLICY",
                 "tagVar": "STAGING_APPROVED_TAG"},
     "production": {"project": None, "web": "https://app.accesslobby.com", "api": "https://api.accesslobby.com",
@@ -47,6 +48,7 @@ TARGETS = {
                    "policyVar": "ACCESSLOBBY_PRODUCTION_POLICY", "tagVar": "PRODUCTION_APPROVED_TAG"},
 }
 APP_NAME = re.compile(r"[a-z0-9][a-z0-9-]{2,62}")
+DOKPLOY_ID = re.compile(r"[A-Za-z0-9_-]{8,64}")
 POLICY_FLAGS = ("PUBLIC_REGISTRATION_ENABLED", "IAM_VERIFY_EMAIL", "IAM_RESET_PASSWORD_ENABLED", "OPERATOR_MFA_REQUIRED")
 # These paths can advance automatically after an operator has qualified a baseline.
 # All other changes require a new qualifiedSource, e.g. migrations, dependencies,
@@ -60,7 +62,7 @@ def need(ok, code):
 
 
 def configure(name, app_name=None):
-    """Select the target whose public origins, tag prefix and project are checked."""
+    """Select the target whose public origins, tag prefix and private project are checked."""
     global TARGET, PROJECT, WEB, API, ISSUER, TAG_PREFIX
     need(name in TARGETS, "unknown_target")
     target = TARGETS[name]
@@ -429,9 +431,10 @@ def installed_baseline(state, policy):
 def private_qualification(policy, images, source, call):
     """Check durable installed pins independently of the verified main publisher."""
     need(isinstance(source, str) and SHA.fullmatch(source), "full_revision_required")
+    compose_id = os.environ.get("DOKPLOY_STAGING_COMPOSE_ID", "")
     need(isinstance(policy, dict) and policy.get("contract") == "accesslobby.staging-enrollment.v1"
-         and policy.get("composeId") == QUALIFICATION_COMPOSE == os.environ["DOKPLOY_STAGING_COMPOSE_ID"]
-         and policy.get("environmentId") == QUALIFICATION_ENVIRONMENT
+         and DOKPLOY_ID.fullmatch(compose_id) and policy.get("composeId") == compose_id
+         and isinstance(policy.get("environmentId"), str) and DOKPLOY_ID.fullmatch(policy["environmentId"])
          and isinstance(policy.get("configurationFingerprint"), str)
          and re.fullmatch(r"[0-9a-f]{64}", policy["configurationFingerprint"])
          and isinstance(policy.get("stateDirectory"), str) and policy["stateDirectory"],
@@ -462,9 +465,9 @@ def private_qualification(policy, images, source, call):
             run_tool(["git", "merge-base", "--is-ancestor", installed, source], timeout=30)
         except OpsError:
             raise OpsError("installed_ancestry_unverified") from None
-    row = call("compose.one", {"composeId": QUALIFICATION_COMPOSE}, write=False)
+    row = call("compose.one", {"composeId": compose_id}, write=False)
     need(isinstance(row, dict), "staging_target_mismatch")
-    pins = check_target(row, policy, QUALIFICATION_COMPOSE)
+    pins = check_target(row, policy, compose_id)
     need(pins == expected["pins"] and row[branch_field(row)] == expected["branch"], "enrolled_baseline_drift")
     need(installed_baseline(state, policy) == (basis, expected), "concurrent_promotion")
     # Only public Git identities and bounded comparison results leave the runner.
@@ -477,13 +480,16 @@ def qualify_private(args):
                "productionAuthorized": False, "deploymentAuthorized": False, "status": "failed"}
     try:
         need(os.environ.get("DOKPLOY_API_KEY"), "protected_credentials_required")
-        need(os.environ.get("DOKPLOY_STAGING_COMPOSE_ID") == QUALIFICATION_COMPOSE, "staging_target_mismatch")
+        compose_id = os.environ.get("DOKPLOY_STAGING_COMPOSE_ID", "")
+        need(DOKPLOY_ID.fullmatch(compose_id), "staging_target_mismatch")
         need(os.environ.get("ACCESSLOBBY_STAGING_POLICY"), "staging_enrollment_required")
         policy = read_json(os.environ["ACCESSLOBBY_STAGING_POLICY"])
+        need(isinstance(policy, dict), "staging_enrollment_required")
+        configure("staging", policy.get("appName"))
         need(SHA.fullmatch(args.source) and SHA.fullmatch(args.tree), "full_revision_required")
         images = release_data(parse(Path(args.identity).read_bytes()), args.source, args.tree)
         def call(method, params, *, write=False):
-            need(write is False and method == "compose.one" and params == {"composeId": QUALIFICATION_COMPOSE},
+            need(write is False and method == "compose.one" and params == {"composeId": compose_id},
                  "private_qualification_mutation_refused")
             return control(policy["origin"], os.environ["DOKPLOY_API_KEY"], method, params)
         receipt.update(private_qualification(policy, images, args.source, call))
@@ -504,12 +510,12 @@ def snapshot_template(output):
     origin, cid = os.environ["DOKPLOY_ORIGIN"], os.environ[TARGETS[TARGET]["composeVar"]]
     need(re.fullmatch(r"https://[A-Za-z0-9.-]+(?::[0-9]+)?", origin), "invalid_control_plane_origin")
     row = control(origin, os.environ["DOKPLOY_API_KEY"], "compose.one", {"composeId": cid})
-    extra = {}
+    need(DOKPLOY_ID.fullmatch(cid), "staging_target_mismatch")
     if TARGET == "production":
-        # The operator reviews this private Dokploy application name in the template.
-        configure("production", row.get("appName"))
-        need(cid != QUALIFICATION_COMPOSE, "staging_target_mismatch")
-        extra["appName"] = PROJECT
+        need(cid != os.environ.get("DOKPLOY_STAGING_COMPOSE_ID"), "staging_target_mismatch")
+    # The operator reviews this private Dokploy application name in the template.
+    configure(TARGET, row.get("appName"))
+    extra = {"appName": PROJECT}
     pins, fingerprint = target_snapshot(row, row["environmentId"], cid)
     need(not output.exists(), "existing_enrollment_output")
     atomic_json(output, {"contract": "accesslobby." + TARGET + "-enrollment.v1", **extra,
@@ -553,9 +559,9 @@ def main():
                "productionAuthorized": args.target == "production", "status": "failed"}
     try:
         policy = read_json(os.environ[target["policyVar"]])
+        configure(args.target, policy.get("appName"))
         if args.target == "production":
-            configure("production", policy.get("appName"))
-            need(policy["composeId"] != QUALIFICATION_COMPOSE, "staging_target_mismatch")
+            need(policy["composeId"] != os.environ.get("DOKPLOY_STAGING_COMPOSE_ID"), "staging_target_mismatch")
         need(policy["contract"] == "accesslobby." + args.target + "-enrollment.v1" and policy["composeId"] ==
              os.environ[target["composeVar"]] and policy["environmentId"] and
              policy["origin"] == os.environ["DOKPLOY_ORIGIN"] and
