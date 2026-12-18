@@ -20,7 +20,7 @@ on:
       expected_web_sha:
         description: Full source SHA of the web image currently deployed to staging
         required: true
-        default: 94baac18abbb838d9c6c14019dbe52277fefe06a
+        default: 9e719b47e9cd5c03d684c7974e0bf4b4f4437fdd
         type: string
       recovery_mode:
         description: Exact deployed recovery page profile
@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      EXPECTED_WEB_SHA: ${{ inputs.expected_web_sha || '94baac18abbb838d9c6c14019dbe52277fefe06a' }}
+      EXPECTED_WEB_SHA: ${{ inputs.expected_web_sha || '9e719b47e9cd5c03d684c7974e0bf4b4f4437fdd' }}
       PWA_ORIGIN: ${{ inputs.origin || 'https://staging.accesslobby.com' }}
       PWA_RECOVERY_MODE: ${{ inputs.recovery_mode || 'public-help' }}
     steps:
