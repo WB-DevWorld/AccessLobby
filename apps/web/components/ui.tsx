@@ -32,14 +32,16 @@ export function SurfaceCard({
   eyebrow,
   children,
   className = '',
+  id,
 }: {
   title?: string;
   eyebrow?: string;
   children: ReactNode;
   className?: string;
+  id?: string;
 }) {
   return (
-    <section className={`surface-card ${className}`.trim()}>
+    <section id={id} className={`surface-card ${className}`.trim()}>
       {(title || eyebrow) && (
         <header className="card-heading">
           {eyebrow && <p className="eyebrow">{eyebrow}</p>}

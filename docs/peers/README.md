@@ -330,6 +330,10 @@ Rules for your app:
 8. **Do not block by `sid` alone.** When the same person types their password again, the new sign-in can have the same `sid` with a later `auth_time`. If you keep your own list of ended sessions, let a later `auth_time` through.
 9. **Read `aud` as a string or a list.** An access token for one audience carries `"aud": "accesslobby-api"`, not a list. Tokens carry no roles for your app to use; keep your own permissions.
 
+## 16. Coming: remind people to turn on two-step sign-in
+
+Proposed in [ADR 035](../adr/035-two-step-sign-in-reminder.md), not available yet. AccessLobby will put the standard `amr` claim in your ID token. When it contains `pwd` but not `otp`, the person has no authenticator app set up. Show your own reminder after sign-in, in your own look: **Set up authenticator app** opens `/two-step` on the AccessLobby web origin for the same environment (the page works signed out; add no parameters), and **Remind me later** hides it in your app for 7 days. If `amr` is missing, show nothing. Never block entry on it. AccessLobby's own website already shows this reminder.
+
 ## Versioning policy (proposed)
 
 > **Proposed, not yet agreed by the owner.** Items marked *existing* are already in the [contract](../integration-contract-v0.1.md#session-and-logout-choice).

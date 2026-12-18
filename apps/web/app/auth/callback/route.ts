@@ -1,10 +1,11 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
-import { clearCookie, exchange, flowCookie, origin, secureCookie, sealUntil, sessionCookie, sessionCookieSeconds, unseal } from '@/lib/oidc';
+import { clearCookie, exchange, flowCookie, issuer, origin, secureCookie, sealUntil, sessionCookie, sessionCookieSeconds, unseal } from '@/lib/oidc';
 import { contextCookie } from '@/lib/contexts';
 import { AccountResolutionError, resolveAccountSession } from '@/lib/account-landing';
 import { accountLoginReturn, sealedLoginReturn } from '@/lib/auth-return';
 import { webSessionPayload } from '@/lib/session-receipt';
+import { checkTwoStepSignIn, rememberTwoStep } from '@/lib/two-step';
 export async function GET(request: NextRequest) {
   // Next may dispatch HEAD and background router/speculative requests through
   // GET. Leave the one-time code and current cookies for document navigation.
@@ -50,6 +51,9 @@ export async function GET(request: NextRequest) {
     if (Object.hasOwn(pending, 'returnTo') && !returnTo) return failure();
     const tokens = await exchange(code, pending.verifier, pending.nonce);
     const tokenCutoff = tokens.expires_at;
+    // Independent reads start together. The two-step answer only decides
+    // whether a reminder shows; an unclear answer shows nothing.
+    const twoStep = checkTwoStepSignIn(issuer(), tokens.access_token);
     const account = await resolveAccountSession(tokens.access_token, tokenCutoff);
     const expiresAt = Math.min(tokenCutoff, account.peerSession?.expiresAt ?? tokenCutoff);
     const response = NextResponse.redirect(new URL(returnTo ?? account.destination, origin()));
@@ -58,6 +62,7 @@ export async function GET(request: NextRequest) {
     response.cookies.set(sessionCookie(), await sealUntil(webSessionPayload(tokens.access_token, account.peerSession, account.receiptCheckedAt), expiresAt), {
       httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: sessionCookieSeconds
     });
+    rememberTwoStep(response, await twoStep, sessionCookieSeconds);
     return response;
   } catch (error) {
     return failure(error instanceof AccountResolutionError ? error.code : 'login_failed');
