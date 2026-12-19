@@ -3,7 +3,6 @@ import { PublicShell } from '@/components/public-shell';
 import { SurfaceCard } from '@/components/ui';
 import { getCurrentAccessToken } from '@/lib/current-identity';
 import { issuer } from '@/lib/oidc';
-import { signInServiceAccountUrl } from '@/lib/sign-in-settings';
 import { checkTwoStepSignIn, twoStepSetupHref, type TwoStepSignIn } from '@/lib/two-step';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Two-step sign-in', robots: { index: false, follow: false } };
@@ -22,7 +21,7 @@ export default async function TwoStepPage() {
     const token = await getCurrentAccessToken();
     state = token ? await checkTwoStepSignIn(issuer(), token) : 'signed-out';
   } catch { state = 'unknown'; }
-  const copy = heading[state], settings = signInServiceAccountUrl();
+  const copy = heading[state];
   return <PublicShell>
     <section className="public-hero"><div className="hero-copy">
       <h1>{copy.title}</h1>
@@ -34,10 +33,10 @@ export default async function TwoStepPage() {
       <SurfaceCard title="What you need">
         <p>An authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or a password manager that shows codes.</p>
         <p>You scan a code with it once. After that, each sign-in asks for the 6-digit code it shows.</p>
+        <p>Prefer a security key? Add one, or recovery codes, under <Link className="text-link inline-text-link" href="/security#sign-in-methods">Security</Link>.</p>
       </SurfaceCard>
       <SurfaceCard title="Changing or removing it">
-        <p>{settings ? <>Remove or replace your authenticator app in <a className="text-link inline-text-link" href={settings} rel="noopener">sign-in settings <span aria-hidden="true">↗</span></a>, under Signing in.</>
-          : 'Sign-in settings are unavailable right now.'}</p>
+        <p>Remove or replace your authenticator app, security keys and recovery codes under <Link className="text-link inline-text-link" href="/security#sign-in-methods">Security</Link>.</p>
         <p>Lost your phone? <Link className="text-link inline-text-link" href="/recovery">Recovery &amp; help</Link> explains what to do.</p>
       </SurfaceCard>
     </section>

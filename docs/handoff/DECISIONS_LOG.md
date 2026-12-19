@@ -541,6 +541,16 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** An administrator key in the API (owner option A rules it out); account-API access for apps (undoes SCO-001); an API field filled from website visits (wrong for app-only people); a required action (the owner asked for "remind me later").
 - **Risks and reversal.** One extra sign-in-service call per website sign-in, 3-second limit, failure shows nothing. Part 2 changes the browser flow's references and must be verified on the engine (existing sign-ins, privileged MFA, PR 162) before apps rely on it. Reverse part 1 with the previous web image.
 - **Update, 18 December 2026 22:30 UTC.** Part 2 built after the owner's "complete and merge and deploy" (22:10 UTC). Engine check on Keycloak 26.8.2: `amr` is `["pwd"]` or `["pwd","otp"]` and survives entering another app through an existing sign-in; the step references need a maximum age (30 days used) or the claim comes out empty. Reverse by removing the scope from the apps and the two step configs (the flow itself is unchanged).
+- **Update, 18 December 2026 23:50 UTC.** With optional sign-in methods (SIM-001) a security key or a recovery code is also a second step: the website counts them as "on", the reminder gains "Use a different method" (the Security page), and the security-key step carries `hwk` and the recovery-code step `otp`. Apps treat anything but `["pwd"]` as "show nothing", so the new value needs no change on their side.
+
+## SIM-001
+
+**18 December 2026 UTC · Implemented in source · Owner decision of 12 December 2026 ("should be implemented but optional for now; only for users who want it") and the owner's 22:10 UTC "complete and merge and deploy" · Optional two-step sign-in methods and passkeys**
+
+- **Problem.** People could add an authenticator app only in the sign-in service's own console, and had no passkeys, security keys or recovery codes.
+- **Decision.** Bring draft PR 162 onto main: an owned `accesslobby-browser` flow (password or passkey on one form, then a second step only for people who configured one: authenticator app, security key or recovery code), and a Sign-in methods section on `/security` that reads the person's own credential list with their own token and opens finite `kc_action` links. Nobody is made to enrol. The built-in `browser` flow is never edited.
+- **Alternatives.** Keep the stock console (unbranded, no passkeys); edit the built-in flow (breaks rollback); an administrator key in the API (owner option A rules it out).
+- **Risks and reversal.** Every person's sign-in flow changes on the next IAM deploy. `IAM_OPTIONAL_SIGN_IN_METHODS=false` and a redeploy return to the built-in flow with passkeys off. If the privileged MFA helper was applied, re-plan it (see `docs/runbooks/privileged-mfa.md`). Runbook: `docs/runbooks/optional-sign-in-methods.md`.
 
 ## How to append
 

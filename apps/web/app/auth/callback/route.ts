@@ -6,6 +6,7 @@ import { AccountResolutionError, resolveAccountSession } from '@/lib/account-lan
 import { accountLoginReturn, sealedLoginReturn } from '@/lib/auth-return';
 import { webSessionPayload } from '@/lib/session-receipt';
 import { checkTwoStepSignIn, rememberTwoStep } from '@/lib/two-step';
+import { signInActionNotice, signInMethodsReturn } from '@/lib/sign-in-actions';
 export async function GET(request: NextRequest) {
   // Next may dispatch HEAD and background router/speculative requests through
   // GET. Leave the one-time code and current cookies for document navigation.
@@ -50,13 +51,27 @@ export async function GET(request: NextRequest) {
     const returnTo = Object.hasOwn(pending, 'returnTo') ? sealedLoginReturn(pending.returnTo) : null;
     if (Object.hasOwn(pending, 'returnTo') && !returnTo) return failure();
     const tokens = await exchange(code, pending.verifier, pending.nonce);
+    const changingSignInMethod = Object.hasOwn(pending, 'kcAction');
+    if (changingSignInMethod) {
+      // A sign-in method change belongs to the person already signed in here.
+      // If the engine's page was completed as someone else, keep this web
+      // session and say so; never install the other person's session.
+      if (returnTo !== signInMethodsReturn || typeof pending.expectedSubject !== 'string' || !pending.expectedSubject) return failure();
+      if (tokens.subject !== pending.expectedSubject) {
+        const response = NextResponse.redirect(new URL(`${signInMethodsReturn}?notice=sign_in_method_person_changed`, origin()));
+        clearCookie(response, flowCookie());
+        return response;
+      }
+    }
     const tokenCutoff = tokens.expires_at;
     // Independent reads start together. The two-step answer only decides
     // whether a reminder shows; an unclear answer shows nothing.
     const twoStep = checkTwoStepSignIn(issuer(), tokens.access_token);
     const account = await resolveAccountSession(tokens.access_token, tokenCutoff);
     const expiresAt = Math.min(tokenCutoff, account.peerSession?.expiresAt ?? tokenCutoff);
-    const response = NextResponse.redirect(new URL(returnTo ?? account.destination, origin()));
+    const destination = changingSignInMethod ? `${signInMethodsReturn}?${new URLSearchParams({
+      notice: signInActionNotice(pending.kcAction, query.get('kc_action'), query.get('kc_action_status')) })}` : returnTo ?? account.destination;
+    const response = NextResponse.redirect(new URL(destination, origin()));
     clearCookie(response, flowCookie());
     clearCookie(response, contextCookie());
     response.cookies.set(sessionCookie(), await sealUntil(webSessionPayload(tokens.access_token, account.peerSession, account.receiptCheckedAt), expiresAt), {

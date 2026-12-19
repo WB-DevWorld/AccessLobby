@@ -93,24 +93,26 @@ class RealmAccountSafetyTests(unittest.TestCase):
                 self.assertNotIn("Realm reconciled:", result.stdout)
 
     def test_apps_learn_how_a_person_signed_in(self):
-        # ADR 035: pwd and otp references on the two sign-in steps, and the amr
+        # ADR 035: pwd, otp and hwk references on the sign-in steps, and the amr
         # claim on every app that signs people in, for apps' two-step reminders.
         def client(name, flow=True):
             return {"id": "id-" + name, "clientId": name, "standardFlowEnabled": flow, "fullScopeAllowed": False}
         clients = [client("accesslobby-web"), client("account-console"), client("notes-app"), client("job-only", flow=False)]
-        nothing = {"pwd": False, "otp": False, "scope": False, "mapper": False, "realmDefault": False, "apps": False}
-        result, calls = run_reconciliation(self, clients=clients, amr=nothing)
+        nothing = {"scope": False, "mapper": False, "realmDefault": False, "apps": False}
+        result, calls = run_reconciliation(self, clients=clients, amr=nothing, amrPreset=False)
         self.assertEqual(result.returncode, 0, result.stderr)
         bodies = {c["path"]: c["body"] for c in calls if c["command"] == "sign-in-body"}
-        self.assertEqual(bodies["authentication/executions/step-pwd/config"]["config"],
-                         {"default.reference.value": "pwd", "default.reference.maxAge": "2592000"})
-        self.assertEqual(bodies["authentication/executions/step-otp/config"]["config"]["default.reference.value"], "otp")
+        references = sorted(body["config"]["default.reference.value"] for path, body in bodies.items()
+                            if path.startswith("authentication/executions/"))
+        self.assertEqual(references, ["hwk", "otp", "otp", "pwd"])
+        self.assertTrue(all(body["config"]["default.reference.maxAge"] == "2592000" for path, body in bodies.items()
+                            if path.startswith("authentication/executions/")))
         self.assertEqual(bodies["client-scopes"]["name"], "accesslobby-sign-in-methods")
         self.assertEqual(bodies["client-scopes/scope-amr/protocol-mappers/models"]["protocolMapper"], "oidc-amr-mapper")
         self.assertIn("default-default-client-scopes/scope-amr", bodies)
         app_scopes = sorted(path for path in bodies if "/default-client-scopes/" in path and path.startswith("clients/"))
         self.assertEqual(app_scopes, ["clients/id-notes-app/default-client-scopes/scope-amr"])
-        self.assertIn("sign_in_methods=amr sign_in_changes=6", result.stdout)
+        self.assertIn("sign_in_methods=amr sign_in_changes=8", result.stdout)
         # Already in place: read only.
         result, calls = run_reconciliation(self, clients=clients)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -120,18 +122,32 @@ class RealmAccountSafetyTests(unittest.TestCase):
     def test_sign_in_method_claim_fails_closed(self):
         pwd = {"id": "step-pwd", "providerId": "auth-username-password-form"}
         otp = {"id": "step-otp", "providerId": "auth-otp-form"}
-        nothing = {"pwd": False, "otp": False, "scope": False, "mapper": False, "realmDefault": False, "apps": False}
-        cases = [({"browserSteps": [pwd]}, "exactly one password step and one authenticator-code step"),
-                 ({"browserSteps": [pwd, otp, dict(otp, id="step-otp-2")]}, "exactly one password step"),
-                 ({"amrAge": "60"}, "mismatch for sign-in method references"),
-                 ({"amr": nothing, "amrIgnoreWrites": True}, "mismatch for sign-in method references"),
-                 ({"amr": dict(nothing, pwd=True, otp=True), "amrIgnoreWrites": True}, "mismatch for the sign-in methods scope")]
+        nothing = {"scope": False, "mapper": False, "realmDefault": False, "apps": False}
+        builtin = {"IAM_OPTIONAL_SIGN_IN_METHODS": "false"}
+        cases = [({"browserSteps": [pwd, dict(pwd, id="step-pwd-2"), otp]}, "at most one step of each kind"),
+                 ({"browserSteps": [pwd, otp, dict(otp, id="step-otp-2")]}, "at most one step of each kind"),
+                 ({"amrPreset": False, "amrIgnoreWrites": True}, "mismatch for sign-in method references"),
+                 ({"amr": nothing, "amrIgnoreWrites": True}, "mismatch for the sign-in methods scope")]
         for state, message in cases:
             with self.subTest(message=message, state=state):
-                result, _ = run_reconciliation(self, **state)
+                result, _ = run_reconciliation(self, builtin if "browserSteps" in state else None, **state)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(message, result.stderr)
                 self.assertNotIn("Realm reconciled:", result.stdout)
+
+    def test_a_flow_without_a_password_step_gets_no_claim_but_still_deploys(self):
+        result, calls = run_reconciliation(self, {"IAM_OPTIONAL_SIGN_IN_METHODS": "false"},
+                                           browserSteps=[{"id": "c", "providerId": "auth-cookie"}])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("no password step", result.stderr)
+        self.assertFalse([c for c in calls if c["path"].startswith("authentication/executions/")])
+
+    def test_a_drifted_reference_age_is_corrected(self):
+        result, calls = run_reconciliation(self, amrAge="60")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        updated = [c for c in calls if c["command"] == "sign-in-body" and c["path"].startswith("authentication/config/")]
+        self.assertEqual(len(updated), 4)
+        self.assertTrue(all(c["body"]["config"]["default.reference.maxAge"] == "2592000" for c in updated))
 
     def test_terms_box_is_switched_on_with_its_priority_kept(self):
         result, calls = run_reconciliation(self, {"IAM_TERMS_ACCEPTANCE_REQUIRED": "true"}, executions=flow())

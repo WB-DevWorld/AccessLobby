@@ -452,3 +452,12 @@ label[for="termsAccepted"] a { color: var(--al-link); text-decoration: underline
 /* Steps an action email asks for (info.ftl): a plain list, then one Continue button. */
 #al-required-actions { margin: 0.5rem 0 0; padding-inline-start: 1.25rem; color: var(--al-ink); font-weight: 650; }
 #al-required-actions li { margin-block: 0.25rem; }
+/* Optional sign-in methods: authenticator setup, passkeys and recovery codes. */
+#kc-totp-secret-qr-code, #kc-totp-settings img { max-width: min(100%, 14rem); height: auto; }
+#kc-totp-secret-key { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; letter-spacing: 0.04em; }
+#kc-totp-settings, #kc-totp-supported-apps { padding-inline-start: 1.25rem; }
+#kc-recovery-codes-list { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
+@media (max-width: 480px) {
+  #kc-recovery-codes-list { columns: 1; column-count: 1; }
+}
+#authenticateWebAuthnButton { display: flex; align-items: center; justify-content: center; min-height: 3rem; border-radius: 0.7rem; font-weight: 750; text-decoration: none; }

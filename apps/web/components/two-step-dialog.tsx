@@ -16,6 +16,7 @@ export function TwoStepDialog({ returnTo }: { returnTo: string }) {
     <p id="two-step-description">AccessLobby strongly recommends turning it on. After your password, you also enter a code from an authenticator app on your phone. That makes it much harder for someone else to get into your account and every app you use with it.</p>
     {/* Document navigation: an OIDC start is never prefetched by the client router. */}
     <a className="button button-primary two-step-primary" href={twoStepSetupHref} autoFocus>Set up authenticator app</a>
+    <a className="button button-secondary two-step-other" href="/security#sign-in-methods">Use a different method</a>
     <form method="post" action="/two-step/later" className="two-step-later">
       <input type="hidden" name="returnTo" value={returnTo} />
       <button className="button button-quiet" type="submit">Remind me later</button>
