@@ -1,3 +1,11 @@
+# Connected apps can tell whether two-step sign-in was used (18 December)
+
+**18 December 2026 UTC · No issue (owner: "complete and merge and deploy all of these to the extent that I am not needed", 22:10 UTC) · Branch `claude/project-thread-j44gi7` · [ADR 035](docs/adr/035-two-step-sign-in-reminder.md) part 2 · Nothing deployed yet**
+
+- **Engine check** (local `keycloak/keycloak:26.8.2`, throwaway realms, Playwright): password-only `amr=["pwd"]`, with authenticator code `["pwd","otp"]`; unchanged when entering a second app through the existing sign-in, with `prompt=none`, and on returning to the first app. Without `default.reference.maxAge` the engine dropped the methods (empty or `["otp"]` only). Right after setting up an authenticator app in a sign-in, that sign-in still says `["pwd"]`.
+- **Built.** `infra/keycloak/reconcile-realm.sh`: `pwd`/`otp` references (30-day age) on the bound browser flow's password and authenticator-code steps; client scope `accesslobby-sign-in-methods` with the AMR mapper (ID and access token), realm default, added to every app that signs people in except the website and the engine's own clients; everything read back, fails closed. Peer guide section 16 and checklist line.
+- **Checks.** The real reconciler run twice against the local engine with the repository realm template and a test app: first `sign_in_changes=6`, then `0`; the test app's ID and access tokens carried `["pwd"]`. `python3 -m unittest` of the realm tests: 58 pass (two new tests, fake `kcadm` extended); the whole `infra/scripts` suite has the same 8 import errors with and without this change (modules needing local tools).
+- **Next action.** Hosted CI, merge, `iam-config` on new staging (expect `sign_in_methods=amr sign_in_changes=` more than 0 the first time), one Matlao or POII staging sign-in showing `amr`.
 # Staging promotion points at the new staging; Dokploy IDs out of Git (18 December)
 
 **18 December 2026 UTC · Relates to [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) (old staging retirement; remaining gate below) · Branch `claude/project-thread-e7sar1` from main `dcd8a0b` · Source change; automated install stays off**

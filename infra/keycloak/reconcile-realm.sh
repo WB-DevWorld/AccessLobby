@@ -342,6 +342,179 @@ limit_app_tokens() {
 
 limit_app_tokens
 
+# Sign-in methods for connected apps (ADR 035 part 2). Each app's tokens carry the
+# standard "amr" claim: "pwd" after the password, and "otp" after an
+# authenticator-app code, so an app can remind a person whose two-step sign-in is
+# off. The engine names a method only when its step carries a reference value,
+# and drops it once older than the reference's maximum age, so the age equals the
+# longest sign-in (SES-004). Only the two steps' references change; the flow
+# itself, and who is asked for a code, stay as they are. Step settings need
+# realm-unique names, so each carries its step's ID prefix. Checked on Keycloak
+# 26.8.2: the claim keeps "otp" when a person enters another app through an
+# existing sign-in.
+sign_in_scope=accesslobby-sign-in-methods
+reference_age=$remembered_session
+
+read_sign_in_steps() {
+  local rows line id="" provider="" config=""
+  if ! rows=$(kcadm_run get "authentication/flows/$browser_flow/executions" -r "$realm" 2>/dev/null); then
+    echo 'Could not read the sign-in flow' >&2
+    exit 1
+  fi
+  pwd_step="" pwd_config="" pwd_steps=0 otp_step="" otp_config="" otp_steps=0
+  while IFS= read -r line; do
+    if [[ "$line" =~ \"id\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9-]+)\" ]]; then id="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" =~ \"providerId\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9-]+)\" ]]; then provider="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" =~ \"authenticationConfig\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9-]+)\" ]]; then config="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" == *'}'* ]]; then
+      case "$provider" in
+        auth-username-password-form) pwd_step="$id" pwd_config="$config" pwd_steps=$((pwd_steps + 1)) ;;
+        auth-otp-form) otp_step="$id" otp_config="$config" otp_steps=$((otp_steps + 1)) ;;
+      esac
+      id="" provider="" config=""
+    fi
+  done <<<"$rows"
+  if (( pwd_steps != 1 || otp_steps != 1 )); then
+    echo "The sign-in flow must have exactly one password step and one authenticator-code step" >&2
+    exit 1
+  fi
+}
+
+reference_is() {
+  local config="$1" value="$2" document
+  [[ -n "$config" ]] || return 1
+  document=$(kcadm_run get "authentication/config/$config" -r "$realm" 2>/dev/null) || return 1
+  grep -Eq "\"default\.reference\.value\"[[:space:]]*:[[:space:]]*\"$value\"" <<<"$document" &&
+    grep -Eq "\"default\.reference\.maxAge\"[[:space:]]*:[[:space:]]*\"$reference_age\"" <<<"$document"
+}
+
+set_reference() {
+  local step="$1" config="$2" value="$3"
+  local settings="\"config\":{\"default.reference.value\":\"$value\",\"default.reference.maxAge\":\"$reference_age\"}"
+  if reference_is "$config" "$value"; then return 0; fi
+  if [[ -z "$config" ]]; then
+    kcadm_run create "authentication/executions/$step/config" -r "$realm" \
+      -b "{\"alias\":\"accesslobby-amr-$value-${step:0:8}\",$settings}" >/dev/null
+  else
+    kcadm_run update "authentication/config/$config" -r "$realm" -n \
+      -b "{\"id\":\"$config\",\"alias\":\"accesslobby-amr-$value-${step:0:8}\",$settings}" >/dev/null
+  fi
+  sign_in_changes=$((sign_in_changes + 1))
+}
+
+reconcile_sign_in_references() {
+  local flows
+  if ! flows=$(kcadm_run get "realms/$realm" --fields browserFlow 2>/dev/null); then
+    echo 'Could not read the sign-in flow binding' >&2
+    exit 1
+  fi
+  browser_flow=browser
+  if [[ "$flows" =~ \"browserFlow\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9\ ._-]+)\" ]]; then browser_flow="${BASH_REMATCH[1]}"; fi
+  browser_flow="${browser_flow// /%20}"
+  read_sign_in_steps
+  set_reference "$pwd_step" "$pwd_config" pwd
+  set_reference "$otp_step" "$otp_config" otp
+  read_sign_in_steps
+  if ! reference_is "$pwd_config" pwd || ! reference_is "$otp_config" otp; then
+    echo 'Realm reconciliation mismatch for sign-in method references; expected pwd and otp' >&2
+    exit 1
+  fi
+}
+
+read_sign_in_scope() {
+  local rows line id="" name=""
+  if ! rows=$(kcadm_run get client-scopes -r "$realm" --fields id,name 2>/dev/null); then
+    echo 'Could not read the client scopes' >&2
+    exit 1
+  fi
+  scope_id=""
+  while IFS= read -r line; do
+    if [[ "$line" =~ \"id\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9-]+)\" ]]; then id="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" =~ \"name\"[[:space:]]*:[[:space:]]*\"([^\"]+)\" ]]; then name="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" == *'}'* ]]; then
+      if [[ "$name" == "$sign_in_scope" ]]; then scope_id="$id"; fi
+      id="" name=""
+    fi
+  done <<<"$rows"
+}
+
+scope_has_amr_mapper() {
+  local document
+  document=$(kcadm_run get "client-scopes/$scope_id/protocol-mappers/models" -r "$realm" 2>/dev/null) || return 1
+  grep -Eq '"protocolMapper"[[:space:]]*:[[:space:]]*"oidc-amr-mapper"' <<<"$document" &&
+    grep -Eq '"id\.token\.claim"[[:space:]]*:[[:space:]]*"true"' <<<"$document"
+}
+
+# Every app that signs people in, except the website and the engine's own clients.
+read_sign_in_apps() {
+  local rows line id="" client="" flow=""
+  if ! rows=$(kcadm_run get clients -r "$realm" --fields id,clientId,standardFlowEnabled 2>/dev/null); then
+    echo 'Could not read the registered apps' >&2
+    exit 1
+  fi
+  sign_in_apps=()
+  while IFS= read -r line; do
+    if [[ "$line" =~ \"id\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9-]+)\" ]]; then id="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" =~ \"clientId\"[[:space:]]*:[[:space:]]*\"([^\"]+)\" ]]; then client="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" =~ \"standardFlowEnabled\"[[:space:]]*:[[:space:]]*(true|false) ]]; then flow="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" == *'}'* ]]; then
+      case "$client" in
+        accesslobby-web|accesslobby-api|account|account-console|admin-cli|broker|realm-management|security-admin-console) ;;
+        *) if [[ -n "$id" && "$flow" == true ]]; then sign_in_apps+=("$id"); fi ;;
+      esac
+      id="" client="" flow=""
+    fi
+  done <<<"$rows"
+}
+
+has_sign_in_scope() {
+  local document
+  document=$(kcadm_run get "$1" -r "$realm" 2>/dev/null) || return 1
+  grep -Fq "\"$scope_id\"" <<<"$document"
+}
+
+reconcile_sign_in_scope() {
+  local app mapper='{"name":"sign-in methods (amr)","protocol":"openid-connect","protocolMapper":"oidc-amr-mapper","config":{"id.token.claim":"true","access.token.claim":"true","introspection.token.claim":"true","userinfo.token.claim":"false"}}'
+  read_sign_in_scope
+  if [[ -z "$scope_id" ]]; then
+    kcadm_run create client-scopes -r "$realm" \
+      -b "{\"name\":\"$sign_in_scope\",\"description\":\"How a person signed in (amr), for apps' two-step reminders (ADR 035)\",\"protocol\":\"openid-connect\",\"attributes\":{\"include.in.token.scope\":\"false\",\"display.on.consent.screen\":\"false\"}}" >/dev/null
+    sign_in_changes=$((sign_in_changes + 1))
+    read_sign_in_scope
+    if [[ -z "$scope_id" ]]; then
+      echo 'Realm reconciliation mismatch for the sign-in methods scope; it was not created' >&2
+      exit 1
+    fi
+  fi
+  if ! scope_has_amr_mapper; then
+    kcadm_run create "client-scopes/$scope_id/protocol-mappers/models" -r "$realm" -b "$mapper" >/dev/null
+    sign_in_changes=$((sign_in_changes + 1))
+  fi
+  if ! has_sign_in_scope default-default-client-scopes; then
+    kcadm_run update "default-default-client-scopes/$scope_id" -r "$realm" -n -b '{}' >/dev/null
+    sign_in_changes=$((sign_in_changes + 1))
+  fi
+  read_sign_in_apps
+  for app in "${sign_in_apps[@]}"; do
+    if ! has_sign_in_scope "clients/$app/default-client-scopes"; then
+      kcadm_run update "clients/$app/default-client-scopes/$scope_id" -r "$realm" -n -b '{}' >/dev/null
+      sign_in_changes=$((sign_in_changes + 1))
+    fi
+  done
+  local missing=0
+  scope_has_amr_mapper || missing=1
+  has_sign_in_scope default-default-client-scopes || missing=1
+  for app in "${sign_in_apps[@]}"; do has_sign_in_scope "clients/$app/default-client-scopes" || missing=1; done
+  if (( missing )); then
+    echo 'Realm reconciliation mismatch for the sign-in methods claim; expected every app to carry it' >&2
+    exit 1
+  fi
+}
+
+sign_in_changes=0
+reconcile_sign_in_references
+reconcile_sign_in_scope
+
 # Email templates cannot see the app's name, so store each registered name in the
 # realm's message texts, which they can read (ADR 029). Names come from reviewed
 # registrations. Only names without quotes, braces, angle brackets or escapes are
@@ -376,4 +549,4 @@ sync_app_names() {
 
 sync_app_names
 
-echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"
+echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"

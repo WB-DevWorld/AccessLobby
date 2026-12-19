@@ -1,6 +1,6 @@
 # ADR 035: Remind people to turn on two-step sign-in, in AccessLobby and in connected apps
 
-Status: part 1 implemented (AccessLobby website, this change); part 2 proposed (connected apps).
+Status: part 1 implemented and on new staging (PR 222); part 2 implemented (connected apps, `amr` claim).
 Date: 18 December 2026. Requested by the owner, with two reference screenshots of a
 "2FA off · Keep your account secure · Set up authenticator app · Remind me later" dialog.
 
@@ -40,7 +40,7 @@ person back from sign-in.
 - **Not offered.** "Use a different method" from the reference: passkeys and security keys are
   not offered yet (draft PR 162), so only the authenticator app is shown.
 
-## Part 2: connected apps (proposed)
+## Part 2: connected apps (implemented)
 
 Connected apps' tokens are limited to their own roles (SCO-001), so they cannot ask the
 account API, and the AccessLobby API holds no sign-in-service administrator key (ADR 015,
@@ -58,10 +58,19 @@ is the OIDC `amr` claim (RFC 8176).
   `<AccessLobby web origin>/two-step`. "Remind me later" is kept by the app for 7 days. A
   missing or unreadable `amr` shows nothing. The reminder never blocks entry and is never an
   authorization input.
-- **Must be verified on the real engine before apps rely on it:** that `amr` keeps `otp`
-  when a person enters an app through an existing sign-in (no new password), that the flow
-  change does not alter who is asked for a code, and how it interacts with the privileged
-  MFA package and PR 162's owned flow.
+- **Checked on the engine** (Keycloak 26.8.2, local, 18 December 2026): a password-only person
+  gets `["pwd"]`; a person with an authenticator app gets `["pwd","otp"]`; both keep the same value
+  when they enter a second app through the existing sign-in, with `prompt=none`, and on a later
+  return to the first app. The reference needs a maximum age: without one the engine drops the
+  methods within seconds and the claim comes out empty. The age is 30 days, the longest sign-in.
+  A person who sets up an authenticator app during a sign-in keeps `["pwd"]` until their next full
+  sign-in, so apps may remind them once more.
+- **How it is applied.** `reconcile-realm.sh` gives the realm's browser flow password step the
+  reference `pwd` and its authenticator-code step `otp` (each with the 30-day age), creates the
+  client scope `accesslobby-sign-in-methods` with the AMR mapper (ID and access tokens), makes it a
+  realm default for new apps, and adds it to every existing app that signs people in, except the
+  website and the engine's own clients. Every value is read back; a mismatch stops the run. The
+  flow's steps, requirements and order are not changed, so who is asked for a code stays the same.
 - **Alternatives rejected.** An API field filled from the website's checks (wrong for people
   who never visit AccessLobby directly); an administrator key in the API (owner option A);
   giving apps account-API access (undoes SCO-001); forcing setup with a required action

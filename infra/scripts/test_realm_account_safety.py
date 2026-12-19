@@ -92,6 +92,47 @@ class RealmAccountSafetyTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertNotIn("Realm reconciled:", result.stdout)
 
+    def test_apps_learn_how_a_person_signed_in(self):
+        # ADR 035: pwd and otp references on the two sign-in steps, and the amr
+        # claim on every app that signs people in, for apps' two-step reminders.
+        def client(name, flow=True):
+            return {"id": "id-" + name, "clientId": name, "standardFlowEnabled": flow, "fullScopeAllowed": False}
+        clients = [client("accesslobby-web"), client("account-console"), client("notes-app"), client("job-only", flow=False)]
+        nothing = {"pwd": False, "otp": False, "scope": False, "mapper": False, "realmDefault": False, "apps": False}
+        result, calls = run_reconciliation(self, clients=clients, amr=nothing)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        bodies = {c["path"]: c["body"] for c in calls if c["command"] == "sign-in-body"}
+        self.assertEqual(bodies["authentication/executions/step-pwd/config"]["config"],
+                         {"default.reference.value": "pwd", "default.reference.maxAge": "2592000"})
+        self.assertEqual(bodies["authentication/executions/step-otp/config"]["config"]["default.reference.value"], "otp")
+        self.assertEqual(bodies["client-scopes"]["name"], "accesslobby-sign-in-methods")
+        self.assertEqual(bodies["client-scopes/scope-amr/protocol-mappers/models"]["protocolMapper"], "oidc-amr-mapper")
+        self.assertIn("default-default-client-scopes/scope-amr", bodies)
+        app_scopes = sorted(path for path in bodies if "/default-client-scopes/" in path and path.startswith("clients/"))
+        self.assertEqual(app_scopes, ["clients/id-notes-app/default-client-scopes/scope-amr"])
+        self.assertIn("sign_in_methods=amr sign_in_changes=6", result.stdout)
+        # Already in place: read only.
+        result, calls = run_reconciliation(self, clients=clients)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("sign-in-body", [c["command"] for c in calls])
+        self.assertIn("sign_in_changes=0", result.stdout)
+
+    def test_sign_in_method_claim_fails_closed(self):
+        pwd = {"id": "step-pwd", "providerId": "auth-username-password-form"}
+        otp = {"id": "step-otp", "providerId": "auth-otp-form"}
+        nothing = {"pwd": False, "otp": False, "scope": False, "mapper": False, "realmDefault": False, "apps": False}
+        cases = [({"browserSteps": [pwd]}, "exactly one password step and one authenticator-code step"),
+                 ({"browserSteps": [pwd, otp, dict(otp, id="step-otp-2")]}, "exactly one password step"),
+                 ({"amrAge": "60"}, "mismatch for sign-in method references"),
+                 ({"amr": nothing, "amrIgnoreWrites": True}, "mismatch for sign-in method references"),
+                 ({"amr": dict(nothing, pwd=True, otp=True), "amrIgnoreWrites": True}, "mismatch for the sign-in methods scope")]
+        for state, message in cases:
+            with self.subTest(message=message, state=state):
+                result, _ = run_reconciliation(self, **state)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+                self.assertNotIn("Realm reconciled:", result.stdout)
+
     def test_terms_box_is_switched_on_with_its_priority_kept(self):
         result, calls = run_reconciliation(self, {"IAM_TERMS_ACCEPTANCE_REQUIRED": "true"}, executions=flow())
         self.assertEqual(result.returncode, 0, result.stderr)
