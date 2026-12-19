@@ -14,7 +14,7 @@ class AppNameReconciliationTests(unittest.TestCase):
     def names(self, clients, **changes):
         result, calls = run_reconciliation(self, clients=clients, **changes)
         self.assertEqual(result.returncode, 0, result.stderr)
-        return result, [row["body"] for row in calls if row["command"] == "names"]
+        return result, [row["body"] for row in calls if row["command"] == "names-body"]
 
     def test_registered_names_are_stored_in_either_field_order_with_apostrophes_escaped(self):
         _, written = self.names([{"clientId": "matlao-staging", "name": "Matlao staging"},
