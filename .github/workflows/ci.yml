@@ -853,7 +853,9 @@ jobs:
           grep -q 'create authentication/flows ' /tmp/legacy-first.log
           reconcile | tee /tmp/legacy-second.log | grep -E '^Realm reconciled:'
           # Every deploy reruns this: the second run writes no flow, action or binding.
-          if grep -E '^\+ kcadm_run (create|delete) |^\+ kcadm_run update (authentication|realms/al-legacy-sign-in -s browserFlow)' /tmp/legacy-second.log; then exit 1; fi
+          # The email-change step (EML-002) is set on every run by design and is left out.
+          if grep -E '^\+ kcadm_run (create|delete) |^\+ kcadm_run update (authentication|realms/al-legacy-sign-in -s browserFlow)' /tmp/legacy-second.log \
+              | grep -v '^+ kcadm_run update authentication/required-actions/UPDATE_EMAIL '; then exit 1; fi
           kcadm get authentication/flows/accesslobby-browser/executions -r al-legacy-sign-in \
             --format csv --noquotes --fields requirement,providerId,level,index > /tmp/legacy-flow.csv
           python3 - <<'PY'
