@@ -17,8 +17,16 @@ def image(role, value):
     return "ghcr.io/wb-devworld/accesslobby-" + role + "@sha256:" + value * 64
 
 
+# Private Dokploy identifiers are never committed; tests use placeholders.
+STAGING_APP = "accesslobby-staging-test"
+QUALIFIED_COMPOSE = "qualified-compose-id"
+QUALIFIED_ENVIRONMENT = "qualified-environment-id"
+
+
 class StageTests(unittest.TestCase):
     def setUp(self):
+        if stage.TARGET == "staging":
+            stage.configure("staging", STAGING_APP)
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.journal = Path(self.directory.name) / "promotion.json"
@@ -276,7 +284,7 @@ class ProductionTargetTests(StageTests):
 
     def setUp(self):
         stage.configure("production", "accesslobby-production-app")
-        self.addCleanup(stage.configure, "staging")
+        self.addCleanup(stage.configure, "staging", STAGING_APP)
         super().setUp()
 
     def test_production_origins_tag_prefix_and_project_are_selected(self):
@@ -350,11 +358,11 @@ class PrivateQualificationTests(StageTests):
 
     def enrolled(self):
         row = copy.deepcopy(self.row)
-        row["composeId"] = stage.QUALIFICATION_COMPOSE
-        row["environmentId"] = stage.QUALIFICATION_ENVIRONMENT
-        pins, fingerprint = stage.target_snapshot(row, stage.QUALIFICATION_ENVIRONMENT, stage.QUALIFICATION_COMPOSE)
-        policy = {"contract": "accesslobby.staging-enrollment.v1", "composeId": stage.QUALIFICATION_COMPOSE,
-                  "environmentId": stage.QUALIFICATION_ENVIRONMENT, "configurationFingerprint": fingerprint,
+        row["composeId"] = QUALIFIED_COMPOSE
+        row["environmentId"] = QUALIFIED_ENVIRONMENT
+        pins, fingerprint = stage.target_snapshot(row, QUALIFIED_ENVIRONMENT, QUALIFIED_COMPOSE)
+        policy = {"contract": "accesslobby.staging-enrollment.v1", "composeId": QUALIFIED_COMPOSE, "appName": STAGING_APP,
+                  "environmentId": QUALIFIED_ENVIRONMENT, "configurationFingerprint": fingerprint,
                   "origin": self.ORIGIN, "stateDirectory": str(self.journal.parent),
                   "preserve": {key: pins[key] for key in ("IAM_IMAGE", "IAM_GATEWAY_IMAGE")},
                   "bootstrap": {"phase": "installed", "branch": "main", "pins": pins}}
@@ -368,7 +376,7 @@ class PrivateQualificationTests(StageTests):
             if write or method != "compose.one":
                 raise AssertionError(method)
             return copy.deepcopy(row)
-        with patch.dict("os.environ", DOKPLOY_STAGING_COMPOSE_ID=stage.QUALIFICATION_COMPOSE,
+        with patch.dict("os.environ", DOKPLOY_STAGING_COMPOSE_ID=QUALIFIED_COMPOSE,
                         DOKPLOY_ORIGIN=self.ORIGIN):
             result = stage.private_qualification(policy, images, source, call)
         return result, calls
@@ -384,7 +392,7 @@ class PrivateQualificationTests(StageTests):
             sourceSha=OLD, sourceTree=TREE, auditPassed=audited, promotionAuthorized=False,
             liveIamSelected=False, images=images)))
         env = dict(DOKPLOY_API_KEY="dummy-key", DOKPLOY_ORIGIN=origin, ACCESSLOBBY_STAGING_POLICY=str(root / "policy.json"),
-                   DOKPLOY_STAGING_COMPOSE_ID=stage.QUALIFICATION_COMPOSE)
+                   DOKPLOY_STAGING_COMPOSE_ID=QUALIFIED_COMPOSE)
         with patch.dict("os.environ", env, clear=True), patch.object(stage, "control", return_value=row) as control, \
                 patch("sys.stdout", new_callable=io.StringIO) as out:
             status = stage.qualify_private(args)
@@ -394,7 +402,7 @@ class PrivateQualificationTests(StageTests):
         self.assertEqual(status, int(receipt["status"] == "failed"))
         self.assertIs(receipt["deploymentAuthorized"], False)
         self.assertIs(receipt["productionAuthorized"], False)
-        for private in ("dummy-key", self.ORIGIN, stage.QUALIFICATION_COMPOSE, stage.QUALIFICATION_ENVIRONMENT,
+        for private in ("dummy-key", self.ORIGIN, QUALIFIED_COMPOSE, QUALIFIED_ENVIRONMENT,
                         "not shown", "OPERATOR_MFA_REQUIRED", "ghcr.io", policy["configurationFingerprint"]):
             self.assertNotIn(private, out.getvalue())
         return receipt, control
@@ -411,8 +419,25 @@ class PrivateQualificationTests(StageTests):
                 control.assert_not_called()
                 self.assertEqual(receipt["reason"], "invalid_control_plane_origin")
         receipt, control = self.invoke(row, policy)
-        control.assert_called_once_with(self.ORIGIN, "dummy-key", "compose.one", {"composeId": stage.QUALIFICATION_COMPOSE})
+        control.assert_called_once_with(self.ORIGIN, "dummy-key", "compose.one", {"composeId": QUALIFIED_COMPOSE})
         self.assertEqual(receipt["status"], "passed")
+
+    def test_private_application_name_and_compose_id_come_from_protected_inputs(self):
+        row, policy, _, _ = self.enrolled()
+        for name in (None, "", "Bad Name"):
+            changed = dict(policy, appName=name)
+            if name is None:
+                del changed["appName"]
+            with self.subTest(name=name):
+                receipt, control = self.invoke(row, changed)
+                control.assert_not_called()
+                self.assertEqual(receipt["reason"], "target_application_name_required")
+        receipt, control = self.invoke(row, dict(policy, environmentId="x"))
+        control.assert_not_called()
+        self.assertEqual(receipt["reason"], "staging_enrollment_required")
+        source = Path(stage.__file__).read_text()
+        for committed in ("realjanelove", "accesslobby-accesslobby", "QUALIFICATION_COMPOSE"):
+            self.assertNotIn(committed, source)
 
     def test_unverified_publication_and_missing_state_prevent_transport(self):
         row, policy, _, _ = self.enrolled()
@@ -425,8 +450,8 @@ class PrivateQualificationTests(StageTests):
 
     def test_transport_boundary_denies_other_operations_targets_and_writes(self):
         row, policy, _, _ = self.enrolled()
-        for method, target, write in (("compose.update", stage.QUALIFICATION_COMPOSE, False),
-                                      ("compose.one", "other", False), ("compose.one", stage.QUALIFICATION_COMPOSE, True)):
+        for method, target, write in (("compose.update", QUALIFIED_COMPOSE, False),
+                                      ("compose.one", "other", False), ("compose.one", QUALIFIED_COMPOSE, True)):
             def mutate(_policy, _images, _source, call):
                 return call(method, {"composeId": target}, write=write)
             with patch.object(stage, "private_qualification", side_effect=mutate):
@@ -437,7 +462,7 @@ class PrivateQualificationTests(StageTests):
     def test_read_only_comparison_keeps_secrets_out_of_the_result(self):
         row, policy, _, images = self.enrolled()
         result, calls = self.qualify(row, policy, images)
-        self.assertEqual(calls, [("compose.one", False, {"composeId": stage.QUALIFICATION_COMPOSE})])
+        self.assertEqual(calls, [("compose.one", False, {"composeId": QUALIFIED_COMPOSE})])
         self.assertEqual(result, dict(installedSource=OLD, candidateSource=OLD, candidateRelation="same_release",
                                       baseline="bootstrap", readOnly=True))
         self.assertEqual(list(self.journal.parent.iterdir()), [])
@@ -520,7 +545,7 @@ class PrivateQualificationTests(StageTests):
         def racing_lookup(*args, **kwargs):
             stage.atomic_json(self.journal, {"phase": "config-intent"})
             return row
-        with patch.dict("os.environ", DOKPLOY_STAGING_COMPOSE_ID=stage.QUALIFICATION_COMPOSE,
+        with patch.dict("os.environ", DOKPLOY_STAGING_COMPOSE_ID=QUALIFIED_COMPOSE,
                         DOKPLOY_ORIGIN=self.ORIGIN):
             with self.assertRaisesRegex(stage.OpsError, "unfinished_promotion_requires_reconciliation"):
                 stage.private_qualification(policy, images, OLD, racing_lookup)

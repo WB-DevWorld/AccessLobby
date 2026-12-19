@@ -85,8 +85,9 @@ export default async function IdentityProfile({ searchParams }: { searchParams: 
         <p>Download everything AccessLobby holds about you as one file: your ID, organizations, invitations, connected apps, app access and security history. Your name and email address are kept in your sign-in settings.</p>
         <dl className="data-list">
           <DataRow label="Download my data"><a className="text-link" href="/identity/export" download>Download (JSON file)</a></DataRow>
-          <DataRow label="Delete my AccessLobby account"><DeletionControl deletion={deletion} /></DataRow>
         </dl>
+        <h3>Delete my AccessLobby account</h3>
+        <DeletionControl deletion={deletion} />
         <p>Each app keeps its own data. Deleting your account in one app removes only that app’s data and does not change your AccessLobby account or your other apps.</p>
       </SurfaceCard>
     </section>
