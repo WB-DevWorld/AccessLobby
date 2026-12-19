@@ -337,7 +337,8 @@ Rules for your app:
 
 | `amr` | Meaning | What to do |
 | --- | --- | --- |
-| `["pwd", "otp"]` | Password and an authenticator-app code | Nothing |
+| `["pwd", "otp"]` | Password and an authenticator-app or recovery code | Nothing |
+| `["pwd", "hwk"]` | Password and a security key | Nothing |
 | `["pwd"]` | Password only: two-step sign-in is off | Show your reminder |
 | missing, empty, or anything else | Unknown | Show nothing |
 
@@ -349,7 +350,7 @@ Show the reminder after sign-in, in your own look, with the same three choices A
 - **Remind me later**: hide it in your app for 7 days. Keep that in your app; AccessLobby does not store it for you.
 - A short line saying why: two-step sign-in makes it much harder for someone else to get into the account, and every app the person uses with it.
 
-Never block entry or change permissions because of `amr`. Someone who has just set up an authenticator app still shows `["pwd"]` until their next full AccessLobby sign-in, so keep the reminder easy to dismiss.
+Never block entry or change permissions because of `amr`. Someone who has just set up an authenticator app still shows `["pwd"]` until their next full AccessLobby sign-in, so keep the reminder easy to dismiss. A person who signed in with a passkey may also show `["pwd"]`; their password alone still opens the account, so the reminder still applies. Treat any value you do not recognise as "show nothing".
 
 ## Versioning policy (proposed)
 

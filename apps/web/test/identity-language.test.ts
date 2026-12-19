@@ -34,7 +34,7 @@ test('owner-selected logout choices remain visible without overclaiming', () => 
 
 test('identity page lists every account setting with where it is managed or that it is missing', () => {
   assert.match(identity, /id="account-settings"/);
-  for (const label of ['Name and email', 'Password', 'Two-step sign-in (authenticator app)', 'Signed-in devices', 'Download my data', 'Delete my AccessLobby account'])
+  for (const label of ['Name and email', 'Password', 'Two-step sign-in and passkeys', 'Signed-in devices', 'Download my data', 'Delete my AccessLobby account'])
     assert.ok(identity.includes(`label="${label}"`) || identity.includes(`<h3>${label}</h3>`), label);
   assert.match(identity, /signInServiceAccountUrl\(\)/);
   assert.match(readFileSync(new URL('../lib/sign-in-settings.ts', import.meta.url), 'utf8'), /\/account\/`/);

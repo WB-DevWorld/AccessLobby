@@ -9,6 +9,12 @@ import { checkTwoStepSignIn, rememberTwoStep, shouldPromptTwoStep, twoStepFromCr
 test('only a clear answer from the sign-in service says two-step sign-in is on or off', () => {
   assert.equal(twoStepFromCredentials([{ type: 'otp', userCredentialMetadatas: [{ credential: { id: 'x' } }] }]), 'on');
   assert.equal(twoStepFromCredentials([{ type: 'password', userCredentialMetadatas: [{}] }, { type: 'otp', userCredentialMetadatas: [] }]), 'off');
+  // A security key or recovery codes are a second step too; a passkey alone is not.
+  const none = { type: 'otp', userCredentialMetadatas: [] };
+  assert.equal(twoStepFromCredentials([none, { type: 'webauthn', userCredentialMetadatas: [{}] }]), 'on');
+  assert.equal(twoStepFromCredentials([none, { type: 'recovery-authn-codes', userCredentialMetadatas: [{}] }]), 'on');
+  assert.equal(twoStepFromCredentials([none, { type: 'webauthn-passwordless', userCredentialMetadatas: [{}] }]), 'off');
+  assert.equal(twoStepFromCredentials([none, { type: 'webauthn', userCredentialMetadatas: null }]), 'unknown');
   for (const value of [null, {}, [], [{ type: 'password', userCredentialMetadatas: [] }], [{ type: 'otp' }], [{ type: 'otp', userCredentialMetadatas: 'x' }], 'otp']) {
     assert.equal(twoStepFromCredentials(value), 'unknown');
   }
@@ -20,7 +26,7 @@ test('the check uses the person\'s own token, refuses redirects and never guesse
     seen = { url: String(url), init }; return Response.json([{ type: 'otp', userCredentialMetadatas: [] }]);
   });
   assert.equal(off, 'off');
-  assert.equal(seen!.url, 'https://iam.example.test/realms/r/account/credentials?type=otp');
+  assert.equal(seen!.url, 'https://iam.example.test/realms/r/account/credentials');
   assert.equal(new Headers(seen!.init!.headers).get('authorization'), 'Bearer token-1');
   assert.equal(seen!.init!.redirect, 'error');
   assert.equal(await checkTwoStepSignIn('https://iam.example.test', null, async () => { throw new Error('no call'); }), 'unknown');

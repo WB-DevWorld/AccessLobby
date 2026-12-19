@@ -22,6 +22,10 @@ export default async function RecoveryPage() {
         <p>If that page expired or no email came, start again with the same account. You do not need to create another account.</p>
         <a className="text-link" href="/auth/login?intent=verify-email">Verify your email →</a>
       </SurfaceCard>
+      <SurfaceCard title="Lost your authenticator app?">
+        <p>Sign in with a passkey or one of your recovery codes instead, then remove the lost app on your Security page.</p>
+        <p>Without either, contact the administrator who invited you. An operator checks it is you before resetting your two-step sign-in. Do not send codes or passwords.</p>
+      </SurfaceCard>
       <SurfaceCard title="Cannot use your email?">
         <p><SupportContact legal={legal} fallback="Contact the administrator of the app or organization that gave you access" /> and say which email address your account uses. Do not send passwords or sign-in links.</p>
         <p>Account access needs a protected recovery check. An app administrator cannot change your AccessLobby password.</p>

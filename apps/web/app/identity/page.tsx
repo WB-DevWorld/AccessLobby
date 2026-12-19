@@ -65,10 +65,10 @@ export default async function IdentityProfile({ searchParams }: { searchParams: 
         <dl className="data-list">
           <DataRow label="Name and email">{manage}</DataRow>
           <DataRow label="Password">{manage}</DataRow>
-          <DataRow label="Two-step sign-in (authenticator app)"><Link className="text-link" href="/two-step">Check or set up two-step sign-in →</Link></DataRow>
+          <DataRow label="Two-step sign-in and passkeys"><Link className="text-link" href="/security#sign-in-methods">Check or set up sign-in methods →</Link></DataRow>
           <DataRow label="Signed-in devices">{manage}</DataRow>
         </dl>
-        <p>Passkeys are not offered yet. Changing your email or password keeps your AccessLobby ID. A new email counts once you open the link sent to it. Until then, your current email stays.</p>
+        <p>Changing your email or password keeps your AccessLobby ID. A new email counts once you open the link sent to it. Until then, your current email stays.</p>
       </SurfaceCard>
       <SurfaceCard title="Staying signed in">
         <p>“Keep me signed in on this device for 30 days” is chosen on the sign-in page each time you sign in. It is off unless you tick it, and it applies only to the browser you used.</p>

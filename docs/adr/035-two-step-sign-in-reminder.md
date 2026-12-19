@@ -76,6 +76,15 @@ is the OIDC `amr` claim (RFC 8176).
   giving apps account-API access (undoes SCO-001); forcing setup with a required action
   (the owner asked for a reminder with "Remind me later", not a requirement).
 
+## Security keys and recovery codes (SIM-001)
+
+With the optional sign-in methods flow, a security key or a recovery code is also a second step.
+The website reads the full credential list and counts an authenticator app, a security key or
+recovery codes as "on"; a passkey alone is a first step and does not. The reminder gains "Use a
+different method", which opens the Security page. The security-key step carries the reference
+`hwk` and the recovery-code step `otp` (RFC 8176), so apps still see "anything but `["pwd"]`"
+as nothing to do.
+
 ## Risks and reversal
 
 Part 1 adds one call to the sign-in service per sign-in, with a 3-second limit; if it fails,
