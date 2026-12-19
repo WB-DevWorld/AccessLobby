@@ -267,7 +267,12 @@ p { text-wrap: pretty; }
 .two-step-status { display: inline-flex; align-items: center; gap: .45rem; margin: 0 0 .5rem; font-size: .85rem; font-weight: 600; color: var(--color-status-danger); }
 .two-step-dot { width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
 .two-step-dialog h2 { margin: 0 0 .6rem; font-size: 1.3rem; }
-.two-step-dialog p#two-step-description { margin: 0 0 1.4rem; color: var(--text-soft); line-height: 1.55; }
+#two-step-description { margin: 0 0 1.25rem; color: var(--text-soft); line-height: 1.55; }
+#two-step-description p { margin: 0 0 .75rem; }
+.two-step-points { list-style: none; margin: 0; padding: .75rem .9rem; display: grid; gap: .45rem; text-align: left; border-radius: .75rem; background: var(--surface-tint); border: 1px solid var(--border); font-size: .92rem; }
+.two-step-points li { position: relative; padding-left: 1.5rem; }
+.two-step-points li::before { content: ""; position: absolute; left: .15rem; top: .3rem; width: .8rem; height: .45rem; border-left: 2px solid var(--color-status-success); border-bottom: 2px solid var(--color-status-success); transform: rotate(-45deg); }
+.two-step-hint { margin: .45rem 0 .25rem; font-size: .82rem; color: var(--text-soft); }
 .two-step-primary { width: 100%; }
 .two-step-other { display: flex; width: 100%; justify-content: center; margin-top: .5rem; }
 .two-step-later { margin: .5rem 0 0; }
@@ -275,8 +280,15 @@ p { text-wrap: pretty; }
 .two-step-later .button-quiet:hover { background: var(--surface-tint); transform: none; }
 .two-step-learn { display: inline-block; margin-top: .6rem; font-size: .88rem; }
 @media (prefers-reduced-motion: reduce) { .two-step-later .button-quiet { transition: none; } }
+@media (max-width: 30rem) { .two-step-dialog { padding: 1.4rem 1.1rem 1.1rem; } .two-step-mark { width: 3.25rem; height: 3.25rem; margin-bottom: .8rem; } .two-step-mark svg { width: 1.7rem; height: 1.7rem; } .two-step-dialog h2 { font-size: 1.2rem; } }
 .surface-card > h3 { font-size: .95rem; margin: 1.25rem 0 .25rem; }
 .sign-in-methods { margin-block-end: 2rem; }
+.two-step-overview { margin: 1rem 0 1.25rem; padding: 1.25rem 1.35rem; border-radius: 1rem; border: 1px solid var(--border); background: var(--surface); }
+.two-step-overview-off { border-color: color-mix(in srgb, var(--color-status-danger) 45%, var(--border)); }
+.two-step-overview-next { border-color: color-mix(in srgb, var(--color-status-warning) 45%, var(--border)); }
+.two-step-overview h3 { margin: .35rem 0 .4rem; font-size: 1.15rem; }
+.two-step-overview p { margin: 0 0 .6rem; max-width: 62ch; }
+.two-step-overview .context-actions { margin-top: .75rem; }
 .sign-in-methods > h2, #recorded-sessions-heading { margin-block: 1.25rem .5rem; }
 .sign-in-method-list { list-style: none; margin: .75rem 0; padding: 0; display: grid; gap: .5rem; }
 .sign-in-method-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; padding: .55rem .7rem; border: 1px solid var(--border); border-radius: .6rem; min-width: 0; }

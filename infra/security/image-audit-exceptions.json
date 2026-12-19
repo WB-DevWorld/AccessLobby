@@ -55,6 +55,28 @@
       "reviewer": "owner approved 2026-12-11",
       "recorded": "2026-12-11",
       "expires": "2027-01-10"
+    },
+    {
+      "id": "CVE-2026-154739",
+      "package": "sqlite-libs",
+      "installedVersion": "3.34.1-12.el9_9",
+      "role": "iam",
+      "severity": "HIGH",
+      "justification": "Observed by CI run 50505584896 (19 Dec 2026) in the unmodified official quay.io/keycloak/keycloak:26.8.2-4 base; no fixed sqlite-libs release is listed. Checked 19 Dec: no Keycloak jar bundles SQLite and Keycloak stores data in PostgreSQL. In the image only NSS (libsoftokn3) and NSS test tools link libsqlite3; Java reaches NSS only in FIPS mode, which AccessLobby does not use. A running Keycloak 26.8.2 maps neither libsqlite3 nor libsoftokn3. Short expiry: re-pin to the next official rebuild and drop this entry.",
+      "reviewer": "owner approval pending",
+      "recorded": "2026-12-19",
+      "expires": "2027-01-02"
+    },
+    {
+      "id": "CVE-2026-154740",
+      "package": "sqlite-libs",
+      "installedVersion": "3.34.1-12.el9_9",
+      "role": "iam",
+      "severity": "HIGH",
+      "justification": "Observed by CI run 50505584896 (19 Dec 2026) in the unmodified official quay.io/keycloak/keycloak:26.8.2-4 base; no fixed sqlite-libs release is listed. Checked 19 Dec: no Keycloak jar bundles SQLite and Keycloak stores data in PostgreSQL. In the image only NSS (libsoftokn3) and NSS test tools link libsqlite3; Java reaches NSS only in FIPS mode, which AccessLobby does not use. A running Keycloak 26.8.2 maps neither libsqlite3 nor libsoftokn3. Short expiry: re-pin to the next official rebuild and drop this entry.",
+      "reviewer": "owner approval pending",
+      "recorded": "2026-12-19",
+      "expires": "2027-01-02"
     }
   ]
 }

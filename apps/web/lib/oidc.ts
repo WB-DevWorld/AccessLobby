@@ -148,5 +148,5 @@ export async function exchange(code: string, verifier: string, nonce: string) {
   }
   // Preserve the verified bearer/response cutoffs across later JWKS and account
   // awaits. ID-token verification remains separate from API bearer lifetime.
-  return { ...tokens, subject: identity.sub, expires_at: Math.min(receivedAt + Math.min(tokens.expires_in, 3600), access.exp!) };
+  return { ...tokens, subject: identity.sub, givenName: typeof identity.given_name === 'string' ? identity.given_name : null, expires_at: Math.min(receivedAt + Math.min(tokens.expires_in, 3600), access.exp!) };
 }
