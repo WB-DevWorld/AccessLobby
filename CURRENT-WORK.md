@@ -5,7 +5,9 @@
 - **Built.** PR 162's owned `accesslobby-browser` flow, Security page Sign-in methods section, theme pages, runbook `docs/runbooks/optional-sign-in-methods.md`, `infra/scripts/fake_kcadm.py`, merged with main (registration, email change, refresh rotation, app-token limits and the `amr` references). The `amr` references now also cover the security-key (`hwk`) and recovery-code (`otp`) steps; a missing password step is a warning, duplicates fail. The two-step reminder counts a security key or recovery codes as "on" and offers "Use a different method" (Security page).
 - **Checks (local).** `apps/web`: 387/387 tests, `tsc --noEmit` clean, `infra/lint` ESLint clean, `next build` succeeded. `infra/scripts`: 79/79 across the realm, sign-in methods, token, registration and theme suites.
 - **Not verified.** Hosted CI (its iam-smoke runs `iam-sign-in-methods-smoke.mjs` against the real engine); a passkey or security key on staging; whether a passkey sign-in reports `amr=["pwd"]`.
-- **Next action.** Hosted CI, merge, new-staging install (expect `optional_sign_in_methods=true` and `sign_in_methods=amr` in the `iam-config` log), then a signed-in look at `/security`.
+- **Merged and installed.** PR 228 squash-merged 19 December 2026 01:33 UTC as `d6ec2cc` (supersedes closed draft PR 162). PR 226 (`98d8adb`) on new staging 01:32 UTC (`sign_in_methods=amr sign_in_changes=8`; scope on donloft, matlao, poii). `d6ec2cc` on new staging 02:08 UTC: `sign_in_flow=accesslobby-browser optional_sign_in_methods=true sign_in_methods=amr sign_in_changes=4`, passkey RP ID `stagingiam.accesslobby.com`. 02:13 UTC, owner's Edge, existing sign-in: `/auth/login` returned to `/account`; `/security` showed password set, two-step off, passkeys none.
+- **Not verified.** The password form itself on staging (the check reused a sign-in), adding any method, `amr` in a real app's token.
+- **Next action.** With a staging test account the owner agrees to: add an authenticator app, a passkey and a security key, sign in with each, and confirm the reminder stops.
 
 # Connected apps can tell whether two-step sign-in was used (18 December)
 
