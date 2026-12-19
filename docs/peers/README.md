@@ -346,9 +346,10 @@ The claim describes the AccessLobby sign-in your app joined, including when the 
 
 Show the reminder after sign-in, in your own look, with the same three choices AccessLobby uses:
 
-- **Set up authenticator app**: open `/two-step` on the AccessLobby web origin for the same environment (for example `https://staging.accesslobby.com/two-step`). The page works signed out. Add no parameters.
+- **Turn on two-step sign-in**: open `/two-step` on the AccessLobby web origin for the same environment (for example `https://staging.accesslobby.com/two-step`). The page works signed out. Add no parameters.
 - **Remind me later**: hide it in your app for 7 days. Keep that in your app; AccessLobby does not store it for you.
 - A short line saying why: two-step sign-in makes it much harder for someone else to get into the account, and every app the person uses with it.
+- What works best (ADR 035): greet the person by first name, say that a stolen password is then no longer enough, use a short "Turn on" button, and make "Remind me later" visibly quieter. Every button should leave the reminder.
 
 Never block entry or change permissions because of `amr`. Someone who has just set up an authenticator app still shows `["pwd"]` until their next full AccessLobby sign-in, so keep the reminder easy to dismiss. A person who signed in with a passkey may also show `["pwd"]`; their password alone still opens the account, so the reminder still applies. Treat any value you do not recognise as "show nothing".
 

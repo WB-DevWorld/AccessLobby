@@ -1,6 +1,6 @@
 /**
  * Optional sign-in methods (owner decision, 12 December 2026): a person may
- * change their password, add an authenticator app or a passkey, create
+ * change their password, add an authenticator app, a security key or a passkey, create
  * recovery codes or remove one of their own methods. Each change is a
  * Keycloak application-initiated action (kc_action) started by the ordinary
  * OIDC route and finished on the engine's own pages, which re-authenticate
@@ -15,6 +15,7 @@ export const signInActions = {
   'change-password': 'UPDATE_PASSWORD',
   'add-authenticator-app': 'CONFIGURE_TOTP',
   'add-passkey': 'webauthn-register-passwordless',
+  'add-security-key': 'webauthn-register',
   'create-recovery-codes': 'CONFIGURE_RECOVERY_AUTHN_CODES',
   remove: 'delete_credential',
 } as const;
@@ -65,6 +66,7 @@ export function signInActionNotice(requested: unknown, reportedAction: string | 
     UPDATE_PASSWORD: 'password_changed',
     CONFIGURE_TOTP: 'authenticator_app_added',
     'webauthn-register-passwordless': 'passkey_added',
+    'webauthn-register': 'security_key_added',
     CONFIGURE_RECOVERY_AUTHN_CODES: 'recovery_codes_saved',
     delete_credential: 'sign_in_method_removed',
   } as Record<string, string>)[alias]!;
@@ -72,8 +74,9 @@ export function signInActionNotice(requested: unknown, reportedAction: string | 
 
 export const signInMethodNotices: Record<string, { text: string; role: 'status' | 'alert' }> = {
   password_changed: { text: 'Your password was changed.', role: 'status' },
-  authenticator_app_added: { text: 'Authenticator app added. When you sign in with your password, AccessLobby now asks for a code from it.', role: 'status' },
+  authenticator_app_added: { text: 'Two-step sign-in is on. When you sign in with your password, AccessLobby now asks for a code from your authenticator app.', role: 'status' },
   passkey_added: { text: 'Passkey added. You can now sign in with it instead of your password.', role: 'status' },
+  security_key_added: { text: 'Security key added. Two-step sign-in is on: after your password, AccessLobby asks you to use your key.', role: 'status' },
   recovery_codes_saved: { text: 'Recovery codes saved. Keep them somewhere safe; each one works once.', role: 'status' },
   sign_in_method_removed: { text: 'Sign-in method removed.', role: 'status' },
   sign_in_method_unchanged: { text: 'Nothing was changed.', role: 'status' },

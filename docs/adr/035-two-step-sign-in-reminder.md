@@ -37,8 +37,8 @@ person back from sign-in.
 - **`/two-step`.** A stable public page (works signed out) that explains two-step sign-in,
   shows the current state when signed in (one live check), and starts setup. Connected apps
   link here.
-- **Not offered.** "Use a different method" from the reference: passkeys and security keys are
-  not offered yet (draft PR 162), so only the authenticator app is shown.
+- **Not offered (superseded 19 December 2026, see the redesign below).** "Use a different method"
+  from the reference: passkeys and security keys were not offered yet (draft PR 162).
 
 ## Part 2: connected apps (implemented)
 
@@ -84,6 +84,32 @@ recovery codes as "on"; a passkey alone is a first step and does not. The remind
 different method", which opens the Security page. The security-key step carries the reference
 `hwk` and the recovery-code step `otp` (RFC 8176), so apps still see "anything but `["pwd"]`"
 as nothing to do.
+
+## Reminder redesign for sign-up (19 December 2026)
+
+The owner found that "Use a different method" scrolled the Security page behind a dialog that
+stayed open, so nothing seemed to happen. The dialog now follows what raised sign-up in
+Facebook's two-factor notification experiments (Golla et al., USENIX Security 2021, about
+600,000 people per test): the person's first name in the headline (about +26%), a short
+explanation of how it protects them (about +28%), a blocking prompt rather than a banner (about
++22%), a "Turn on" call to action next to a quieter "remind me later" (about +11%).
+
+- **Every choice leaves the dialog.** "Turn on two-step sign-in" (authenticator app) and "Use a
+  security key instead" start the engine action directly (`/auth/login?action=...`) and return to
+  Security with a confirmation; nothing changes behind an open dialog.
+- **First name.** The callback keeps the verified ID token's `given_name`, checked to letters,
+  marks, apostrophes and hyphens (40 at most), in the same HttpOnly cookie as `off`
+  (`off.<base64url>`). No new API call. Without a usable name the headline is "Protect your account".
+- **Security page.** A panel above the cards states the one next step: turn it on (with the
+  security-key alternative), then save recovery codes, then "well protected". The two-step card
+  comes first and offers "Add security key" (`kc_action=webauthn-register`).
+- **Security-key page.** The engine uses one page for passkeys and security keys; the theme's
+  `webauthn-register.ftl` now names a security key correctly (title, explanation, button, label)
+  when the policy does not require a discoverable credential.
+- **Evidence.** Local Keycloak 26.8.2 with the repository realm, the real API and the production
+  web build: authenticator app, recovery codes and security key (virtual authenticator) each
+  completed from the reminder and the Security page; next sign-in asked for the code and showed no
+  reminder; remind-me-later; axe (WCAG 2.2 AA rules) clean in light and dark.
 
 ## Risks and reversal
 

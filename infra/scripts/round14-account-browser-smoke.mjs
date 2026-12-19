@@ -353,7 +353,7 @@ try {
     assert.equal(refused.headers().location, origin + '/security?notice=sign_in_method_unavailable');
     assert.equal(refused.headers()['set-cookie'], undefined); assert.equal(authorizations, before.authorizations);
     await section.getByRole('link', { name: 'Add authenticator app', exact: true }).click();
-    await page.getByRole('status').filter({ hasText: 'Authenticator app added.' }).waitFor();
+    await page.getByRole('status').filter({ hasText: 'Two-step sign-in is on.' }).waitFor();
     assert.equal(new URL(page.url()).pathname, '/security');
     assert.equal(lastAuthorization.searchParams.get('kc_action'), 'CONFIGURE_TOTP');
     assert.equal(lastAuthorization.searchParams.has('prompt'), false); assert.equal(lastAuthorization.searchParams.has('acr_values'), false);

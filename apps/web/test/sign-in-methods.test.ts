@@ -56,6 +56,7 @@ test('only exact known actions map to engine actions; every other request is ref
   const parse = (query: string) => parseSignInAction(new URLSearchParams(query));
   assert.deepEqual(parse('action=add-authenticator-app'), { action: 'add-authenticator-app', kcAction: 'CONFIGURE_TOTP', credential: null });
   assert.deepEqual(parse('action=add-passkey'), { action: 'add-passkey', kcAction: 'webauthn-register-passwordless', credential: null });
+  assert.deepEqual(parse('action=add-security-key'), { action: 'add-security-key', kcAction: 'webauthn-register', credential: null });
   assert.deepEqual(parse('action=change-password'), { action: 'change-password', kcAction: 'UPDATE_PASSWORD', credential: null });
   assert.deepEqual(parse(`action=remove&credential=${own.otp}`), { action: 'remove', kcAction: `delete_credential:${own.otp}`, credential: own.otp });
   for (const query of ['action=CONFIGURE_TOTP', 'action=delete_credential', 'action=add-passkey&action=add-passkey',
@@ -70,6 +71,7 @@ test('the engine result is reported only for the requested action', () => {
   assert.equal(signInActionNotice('CONFIGURE_TOTP', 'CONFIGURE_TOTP', 'success'), 'authenticator_app_added');
   assert.equal(signInActionNotice(`delete_credential:${own.otp}`, 'delete_credential', 'success'), 'sign_in_method_removed');
   assert.equal(signInActionNotice('webauthn-register-passwordless', 'webauthn-register-passwordless', 'success'), 'passkey_added');
+  assert.equal(signInActionNotice('webauthn-register', 'webauthn-register', 'success'), 'security_key_added');
   assert.equal(signInActionNotice('CONFIGURE_TOTP', 'CONFIGURE_TOTP', 'cancelled'), 'sign_in_method_unchanged');
   assert.equal(signInActionNotice('CONFIGURE_TOTP', 'CONFIGURE_TOTP', 'error'), 'sign_in_method_not_changed');
   assert.equal(signInActionNotice('CONFIGURE_TOTP', null, null), 'sign_in_method_not_changed');
@@ -136,7 +138,7 @@ test('the read uses the person\'s own bearer at the configured issuer only and n
 
 test('the security section shows status and engine actions without inline code, and only unknown status when unread', () => {
   const html = renderToStaticMarkup(createElement(SignInMethodsSection, { methods: parseSignInMethods(accountResponse()) }));
-  for (const text of ['Sign-in methods', 'Two-step sign-in', 'Passkeys', 'Recovery codes', 'Work phone', 'Laptop', '10 left', 'optional']) assert.match(html, new RegExp(text, 'i'));
+  for (const text of ['Sign-in methods', 'Two-step sign-in', 'Passkeys', 'Recovery codes', 'Work phone', 'Laptop', '10 left', 'well protected']) assert.match(html, new RegExp(text, 'i'));
   for (const href of ['/auth/login?action=change-password', '/auth/login?action=add-authenticator-app', '/auth/login?action=add-passkey',
     '/auth/login?action=create-recovery-codes', `/auth/login?action=remove&amp;credential=${own.otp}`, `/auth/login?action=remove&amp;credential=${own.passkey}`]) {
     assert.ok(html.includes(`href="${href}"`), href);
@@ -145,6 +147,13 @@ test('the security section shows status and engine actions without inline code, 
   assert.doesNotMatch(html, /<script|style=|on[a-z]+=|kc_action/i, 'nonce CSP: no inline script, style or handler');
   const none = renderToStaticMarkup(createElement(SignInMethodsSection, { methods: parseSignInMethods(accountResponse({ otp: false, passkey: false, codes: false })) }));
   assert.match(none, /Off/); assert.match(none, /Add authenticator app/);
+  // Off: the next step leads, with one obvious way to turn it on and a security-key alternative.
+  assert.match(none, /Two-step sign-in is off/); assert.match(none, />Turn on two-step sign-in</);
+  assert.ok(none.indexOf('Turn on two-step sign-in') < none.indexOf('Add authenticator app'), 'the call to action comes before the cards');
+  assert.ok(none.includes('href="/auth/login?action=add-security-key"'));
+  // On without recovery codes: the next step is saving them.
+  const noCodes = renderToStaticMarkup(createElement(SignInMethodsSection, { methods: parseSignInMethods(accountResponse({ codes: false })) }));
+  assert.match(noCodes, /One more step: save recovery codes/);
   assert.doesNotMatch(none, /Recovery codes/, 'recovery codes are offered only with a second step');
   const onlyCodes = renderToStaticMarkup(createElement(SignInMethodsSection, { methods: parseSignInMethods(accountResponse({ otp: false, passkey: false })) }));
   assert.match(onlyCodes, /only second step/);

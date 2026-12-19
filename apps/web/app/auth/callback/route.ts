@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
     response.cookies.set(sessionCookie(), await sealUntil(webSessionPayload(tokens.access_token, account.peerSession, account.receiptCheckedAt), expiresAt), {
       httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: sessionCookieSeconds
     });
-    rememberTwoStep(response, await twoStep, sessionCookieSeconds);
+    rememberTwoStep(response, await twoStep, sessionCookieSeconds, tokens.givenName);
     return response;
   } catch (error) {
     return failure(error instanceof AccountResolutionError ? error.code : 'login_failed');
