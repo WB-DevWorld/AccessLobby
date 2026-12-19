@@ -552,6 +552,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Keep the stock console (unbranded, no passkeys); edit the built-in flow (breaks rollback); an administrator key in the API (owner option A rules it out).
 - **Risks and reversal.** Every person's sign-in flow changes on the next IAM deploy. `IAM_OPTIONAL_SIGN_IN_METHODS=false` and a redeploy return to the built-in flow with passkeys off. If the privileged MFA helper was applied, re-plan it (see `docs/runbooks/privileged-mfa.md`). Runbook: `docs/runbooks/optional-sign-in-methods.md`.
 
+## SIGNIN-001
+
+**19 December 2026 UTC · Implemented in source · Owner request ("analyze this properly and refine this UI"; the code step "should just be only the auth code field"; scope "all AccessLobby and peer apps auth pages") · One hierarchy on every sign-in page**
+
+- **Problem.** Branded sign-in pages repeated the app name three times, showed a note meant only for unverified accounts to everyone, and later steps repeated the username as a read-only field, which read as a second thing to fill in.
+- **Decision.** Shared theme only, no per-app code: the logo (or, without one, the name) leads, the AccessLobby line stays (Chameleon §28: the real sign-in provider stays obvious), one heading in the card. Later steps name the person in a line with "Not you?" that restarts sign-in. Secondary actions share one rounded style. The owner-approved remember-me wording (SES-004) is unchanged, so it sits on its own line instead of beside the reset link.
+- **Alternatives.** Override `login.ftl` and `field.ftl` to put the reset link beside the Password label (more upstream files to track); shortening the remember-me label (changes an owner-approved text).
+- **Risks and reversal.** Template and stylesheet only; revert the PR. `#kc-attempted-username` keeps its ID (now the name in the line) for tests that read it.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

@@ -2,31 +2,20 @@
   Derived from Keycloak26.8.2 theme/keycloak.v2/login/template.ftl.
   SPDX-License-Identifier: Apache-2.0
   Upstream: https://github.com/keycloak/keycloak/blob/26.8.2/themes/src/main/resources/theme/keycloak.v2/login/template.ftl
-  Only shows the app the person came from: name and logo, and who sends the verification email (ADR 029 and 030).
+  Only shows the app the person came from: name and logo, and who sends the verification email (ADR 029 and 030),
+  and names who is signing in on later steps instead of a second username box (SIGNIN-001).
 -->
 <#import "field.ftl" as field>
 <#import "footer.ftl" as loginFooter>
 <#import "theme-resources.ftl" as themeResourceTags>
 <#macro username>
-  <#assign label>
-    <#if !realm.loginWithEmailAllowed>${msg("username")}<#elseif !realm.registrationEmailAsUsername>${msg("usernameOrEmail")}<#else>${msg("email")}</#if>
-  </#assign>
-  <@field.group name="username" label=label>
-    <div class="${properties.kcInputGroup}">
-      <div class="${properties.kcInputGroupItemClass} ${properties.kcFill}">
-        <span class="${properties.kcInputClass} ${properties.kcFormReadOnlyClass}">
-          <input id="kc-attempted-username" value="${auth.attemptedUsername}" readonly>
-        </span>
-      </div>
-      <div class="${properties.kcInputGroupItemClass}">
-        <button id="reset-login" class="${properties.kcFormPasswordVisibilityButtonClass} kc-login-tooltip" type="button" 
-              aria-label="${msg('restartLoginTooltip')}" onclick="location.href='${url.loginRestartFlowUrl}'">
-            <i class="fa-sync-alt fas" aria-hidden="true"></i>
-            <span class="kc-tooltip-text">${msg("restartLoginTooltip")}</span>
-        </button>
-      </div>
-    </div>
-  </@field.group>
+<#-- accesslobby-username:start: a quiet "Signing in as ... Not you?" line replaces the engine's read-only
+     username box, so a later step (code, passkey, password) shows only the field it asks for. -->
+  <div id="al-signing-in-as">
+    <span class="al-signing-in-as-text">${msg("accesslobbySigningInAs")} <strong id="kc-attempted-username">${auth.attemptedUsername}</strong></span>
+    <a id="reset-login" href="${url.loginRestartFlowUrl}" aria-label="${msg("accesslobbyNotYouLabel", auth.attemptedUsername)}">${msg("accesslobbyNotYou")}</a>
+  </div>
+<#-- accesslobby-username:end -->
 </#macro>
 
 <#macro registrationLayout bodyClass="" displayInfo=false displayMessage=true displayRequiredFields=false>
@@ -181,7 +170,7 @@
     </header>
     <main class="${properties.kcLoginMain!}">
       <div class="${properties.kcLoginMainHeader!}">
-        <h1 class="${properties.kcLoginMainTitle!}" id="kc-page-title"><#if alApp?has_content && pageId == "login">${msg("accesslobbyAppLogin", alApp)}<#elseif alApp?has_content && pageId == "register" && !messageHeader??>${msg("accesslobbyAppRegister", alApp)}<#else><#nested "header"></#if></h1>
+        <h1 class="${properties.kcLoginMainTitle!}" id="kc-page-title"><#if alApp?has_content && pageId == "login">${msg("accesslobbyAppLogin", alApp)}<#elseif alApp?has_content && pageId == "register" && !messageHeader??>${msg("accesslobbyAppRegister", alApp)}<#elseif pageId == "login-otp">${msg("accesslobbyOtpTitle")}<#else><#nested "header"></#if></h1>
         <#if realm.internationalizationEnabled  && locale.supported?size gt 1>
         <div class="${properties.kcLoginMainHeaderUtilities!}">
           <div class="${properties.kcInputClass!}">
@@ -268,13 +257,19 @@
         </#if>
 
 <#-- accesslobby-app:start -->
-<#if alApp?has_content && ["login", "register", "login-verify-email"]?seq_contains(pageId)>
-        <p id="al-email-note">${msg((pageId == "login")?then("accesslobbyEmailNoteLogin", (pageId == "register")?then("accesslobbyEmailNoteRegister", "accesslobbyEmailNoteVerify")), alApp)}</p>
+<#if alApp?has_content && ["register", "login-verify-email"]?seq_contains(pageId)>
+        <p id="al-email-note">${msg((pageId == "register")?then("accesslobbyEmailNoteRegister", "accesslobbyEmailNoteVerify"), alApp)}</p>
 <#elseif pageId == "register" && !passwordRequired??>
         <p id="al-email-note">${msg("accesslobbyEmailNoteRegisterDirect")}</p>
 </#if>
 <#-- accesslobby-app:end -->
         <#nested "form">
+<#-- accesslobby-app:start -->
+<#-- Only people who have not verified their email need this note, so it follows the buttons. -->
+<#if alApp?has_content && pageId == "login">
+        <p id="al-email-note" class="al-footnote">${msg("accesslobbyEmailNoteLogin", alApp)}</p>
+</#if>
+<#-- accesslobby-app:end -->
 
         <#if auth?has_content && auth.showTryAnotherWayLink()>
           <form id="kc-select-try-another-way-form" action="${url.loginAction}" method="post" novalidate="novalidate">

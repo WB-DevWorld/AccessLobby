@@ -48,8 +48,11 @@ class AppBrandingThemeTests(unittest.TestCase):
         self.assertIn("SPDX-License-Identifier: Apache-2.0", notice)
         self.assertIn("https://github.com/keycloak/keycloak/blob/26.8.2/", notice)
         start, end = "<#-- accesslobby-app:start -->\n", "<#-- accesslobby-app:end -->\n"
-        self.assertEqual(body.count(start), 2)
+        self.assertEqual(body.count(start), 3)
         body = re.sub(re.escape(start) + ".*?" + re.escape(end), "", body, flags=re.S)
+        # The username macro's body is AccessLobby's "Signing in as ... Not you?" line, not upstream's read-only box.
+        body, replaced = re.subn(r"<#-- accesslobby-username:start.*?<#-- accesslobby-username:end -->\n", "", body, flags=re.S)
+        self.assertEqual(replaced, 1)
         # ADR 033: the sign-up status script on the login page (tested in test_keycloak_theme.py).
         body = re.sub(r"<#-- accesslobby-signup:start \(ADR 033\) -->\n.*?<#-- accesslobby-signup:end -->\n", "", body, flags=re.S)
         body = body.replace('<#if alApp?has_content>${alApp} · </#if>', "")
@@ -59,7 +62,7 @@ class AppBrandingThemeTests(unittest.TestCase):
         head, rest = body.split('<#if alApp?has_content && pageId == "login">')
         body = head + '<#nested "header">' + rest.split('<#else><#nested "header"></#if>', 1)[1]
         self.assertEqual(hashlib.sha256(body.encode()).hexdigest(),
-                         "6221a3176c73a3fd67abc97076deb9cef112378ce157735a78bd865800315b37")
+                         "62200739ef3153430c614c27f6e3404ae2a697e271a70d552fa56f2e1b52503b")
 
     def test_email_templates_never_bypass_escaping(self):
         for path in (THEME / "email").rglob("*.ftl"):
