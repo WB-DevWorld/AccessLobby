@@ -36,6 +36,8 @@ If reconciliation refuses with *differs from the reviewed shape*, inspect the fl
 
 Set `IAM_OPTIONAL_SIGN_IN_METHODS=false` for `iam-config` and redeploy. The reconciler rebinds the engine's built-in `browser` flow and turns passkey sign-in off. It keeps the owned flow for review and does not delete anyone's credentials. In older realms the built-in flow still has its own conditional authenticator-app step, so people who set up an app keep being asked for a code. Passkey-only sign-in stops; those people use their password. The AccessLobby security page hides passkeys automatically, because the engine's account API stops offering that type.
 
+**Before rolling back, check who has only a security key or only recovery codes as their second step.** The built-in flow asks only for an authenticator-app code, so those people cannot finish signing in after a rollback. Have them add an authenticator app first, or remove that credential for them privately with an operator check, then roll back.
+
 Re-enable by setting the variable back to `true` (or removing it) and redeploying.
 
 ## How a person uses it
