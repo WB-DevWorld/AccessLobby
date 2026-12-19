@@ -27,7 +27,7 @@ export default async function TwoStepPage() {
       <h1>{copy.title}</h1>
       <p>{copy.body}</p>
       <div className="hero-actions">{state === 'on' ? <Link className="button button-primary" href="/apps">See your apps</Link>
-        : <a className="button button-primary" href={twoStepSetupHref}>{state === 'signed-out' ? 'Sign in and set up' : 'Set up authenticator app'}</a>}</div>
+        : <a className="button button-primary" href={twoStepSetupHref}>{state === 'signed-out' ? 'Sign in and turn it on' : 'Turn on two-step sign-in'}</a>}</div>
     </div></section>
     <section className="context-grid" aria-label="Two-step sign-in help">
       <SurfaceCard title="What you need">

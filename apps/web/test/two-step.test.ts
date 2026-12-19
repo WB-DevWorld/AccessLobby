@@ -4,7 +4,7 @@ import { GET } from '../app/auth/login/route';
 import { POST as later } from '../app/two-step/later/route';
 import { sealedLoginReturn } from '../lib/auth-return';
 import { unseal } from '../lib/oidc';
-import { checkTwoStepSignIn, rememberTwoStep, shouldPromptTwoStep, twoStepFromCredentials } from '../lib/two-step';
+import { checkTwoStepSignIn, greetingName, rememberTwoStep, shouldPromptTwoStep, twoStepFromCredentials, twoStepGreeting } from '../lib/two-step';
 
 test('only a clear answer from the sign-in service says two-step sign-in is on or off', () => {
   assert.equal(twoStepFromCredentials([{ type: 'otp', userCredentialMetadatas: [{ credential: { id: 'x' } }] }]), 'on');
@@ -40,10 +40,20 @@ test('the reminder shows only after an "off" sign-in and not while "Remind me la
   assert.equal(shouldPromptTwoStep('off', 'yes'), false);
   assert.equal(shouldPromptTwoStep(undefined, undefined), false);
   assert.equal(shouldPromptTwoStep('on', undefined), false);
+  // A greeting rides along only as a checked first name.
+  assert.equal(greetingName('Jane Love'), 'Jane'); assert.equal(greetingName('  Ama  '), 'Ama'); assert.equal(greetingName("O'Neil-Ba"), "O'Neil-Ba");
+  for (const bad of ['<b>', 'J4ne', '', 'x'.repeat(41), 42, null]) assert.equal(greetingName(bad), null);
+  const named = `off.${Buffer.from('Jane').toString('base64url')}`;
+  assert.equal(shouldPromptTwoStep(named, undefined), true); assert.equal(twoStepGreeting(named), 'Jane');
+  assert.equal(twoStepGreeting('off'), null); assert.equal(twoStepGreeting(`off.${Buffer.from('<b>').toString('base64url')}`), null);
+  assert.equal(shouldPromptTwoStep('off.!!', undefined), false); assert.equal(twoStepGreeting('on'), null);
   const set: Array<[string, string, Record<string, unknown>]> = [];
   const response = { cookies: { set: (name: string, value: string, options: Record<string, unknown>) => { set.push([name, value, options]); } } };
   rememberTwoStep(response, 'off', 100); rememberTwoStep(response, 'on', 100); rememberTwoStep(response, 'unknown', 100);
   assert.deepEqual(set.map(([, value, options]) => [value, options.maxAge, options.httpOnly]), [['off', 100, true], ['', 0, true], ['', 0, true]]);
+  set.length = 0;
+  rememberTwoStep(response, 'off', 100, 'Jane Love'); rememberTwoStep(response, 'on', 100, 'Jane'); rememberTwoStep(response, 'off', 100, '<script>');
+  assert.deepEqual(set.map(([, value]) => value), [`off.${Buffer.from('Jane').toString('base64url')}`, '', 'off']);
 }));
 
 async function withEnv(work: () => Promise<void>) {

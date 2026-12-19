@@ -461,3 +461,10 @@ label[for="termsAccepted"] a { color: var(--al-link); text-decoration: underline
   #kc-recovery-codes-list { columns: 1; column-count: 1; }
 }
 #authenticateWebAuthnButton { display: flex; align-items: center; justify-content: center; min-height: 3rem; border-radius: 0.7rem; font-weight: 750; text-decoration: none; }
+
+/* Explanation above a sign-in method's setup button (ADR 035). */
+.al-action-intro {
+  margin: 0 0 1rem;
+  color: var(--al-muted);
+  line-height: 1.5;
+}

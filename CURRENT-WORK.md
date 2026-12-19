@@ -1,3 +1,12 @@
+# Two-step reminder redesign and sign-in methods test (19 December)
+
+**19 December 2026 UTC · No issue (owner in the project thread: "use a different method ... it is as though nothing happens", test the workflow, make it the best for conversion) · Branch `claude/project-thread-j44gi7` from main `becdba3` · [ADR 035](docs/adr/035-two-step-sign-in-reminder.md)**
+
+- **Cause.** The dialog's "Use a different method" was a same-origin link to `/security#sign-in-methods`; on Security it only scrolled the page behind the still-open modal.
+- **Change.** Dialog: first-name headline, explanation, "Turn on two-step sign-in" (authenticator app via `action=add-authenticator-app`), "Use a security key instead" (`action=add-security-key`, new, `webauthn-register`), quieter "Remind me later". Security: next-step panel (turn on, then recovery codes, then well protected), two-step card first with "Add security key". Theme: `webauthn-register.ftl` names security keys correctly. Callback stores the checked first name with `off`.
+- **Checks (local).** `apps/web` tests 387/387, `tsc`, `infra/lint` clean, `next build`; theme tests 17/17; `round14-account-browser-smoke.mjs` passed. Real engine end to end (Keycloak 26.8.2 + realm template + reconciler, real API on PostgreSQL 16, production web build, Playwright): app setup from the reminder, recovery codes, next sign-in asks for a code with no reminder; security key from the reminder (virtual authenticator); remind-me-later; axe WCAG 2.2 AA clean in light and dark. Screenshots: project files `two-step/v2/`.
+- **Next action.** Hosted CI, merge, new-staging install, then a signed-in look in the owner's Edge.
+
 # Optional sign-in methods: passkeys, security keys and recovery codes (18 December)
 
 **18 December 2026 UTC · No issue (owner decision of 12 December, optional only; owner's "complete and merge and deploy", 22:10 UTC) · Ports draft PR 162 onto main after PR 226 · [SIM-001](docs/handoff/DECISIONS_LOG.md#sim-001), [ADR 035](docs/adr/035-two-step-sign-in-reminder.md)**
