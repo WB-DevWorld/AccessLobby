@@ -352,6 +352,15 @@ jobs:
               assert not service.get('ports'), f'{name} publishes a host port'
               assert set(service.get('networks', {})) == expected[name], f'{name} has an unexpected network'
           assert config['services']['iam']['image'].startswith('ghcr.io/example/iam@sha256:')
+          # The API never receives the database owner's password (SEC-004).
+          api_service = config['services']['api']
+          assert api_service['environment']['DATABASE_URL'] == ''
+          assert 'IDENTITY_DB_PASSWORD' not in api_service['environment'] and 'postgres://' not in json.dumps(api_service)
+          credential = '/var/lib/accesslobby/database'
+          assert api_service['environment']['DATABASE_URL_FILE'].startswith(credential + '/')
+          assert api_service['environment']['DATABASE_URL_FILE'] == config['services']['migrate']['environment']['RUNTIME_DATABASE_URL_FILE']
+          mounts = {name: mount for name, service in config['services'].items() for mount in service.get('volumes', []) if mount['target'] == credential}
+          assert set(mounts) == {'migrate', 'api'} and mounts['api'].get('read_only') is True
           assert config['services']['iam-config']['image'] == config['services']['iam']['image']
           iam_service = config['services']['iam']
           assert iam_service['command'] == ['start', '--optimized', '--import-realm'], 'IAM must start the prebuilt optimized image'

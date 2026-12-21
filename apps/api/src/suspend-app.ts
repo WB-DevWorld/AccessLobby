@@ -3,6 +3,7 @@ import { Pool } from 'pg';
 import { internalBase } from './provision-app.js';
 import { validId } from './organizations.js';
 import { validOperatorReference } from './operators.js';
+import { databaseUrl } from './database-url.js';
 
 /** Core AccessLobby clients are protected here exactly as in the console route. */
 export const protectedSuspensionClients: ReadonlySet<string> = new Set(['accesslobby-web', 'accesslobby-api']);
@@ -81,15 +82,15 @@ async function main() {
   if (!validId(appId) || mode !== '--suspend' || !reference) {
     throw new Error('Usage: suspend-app <application-uuid> --suspend <reference>');
   }
-  const databaseUrl = process.env.DATABASE_URL;
+  const database = databaseUrl();
   const issuer = process.env.OIDC_ISSUER;
   const token = process.env.IAM_PROVISIONING_TOKEN;
-  if (!databaseUrl || !issuer || !token) throw new Error('DATABASE_URL, OIDC_ISSUER and IAM_PROVISIONING_TOKEN required');
+  if (!database || !issuer || !token) throw new Error('DATABASE_URL, OIDC_ISSUER and IAM_PROVISIONING_TOKEN required');
   const issuerUrl = new URL(issuer);
   if (issuerUrl.pathname !== '/realms/accesslobby-first-party' || issuerUrl.search || issuerUrl.hash ||
       (issuerUrl.protocol !== 'https:' && issuerUrl.hostname !== 'localhost')) throw new Error('Unexpected issuer');
   const base = internalBase(process.env.IAM_INTERNAL_URL ?? 'http://iam:8080');
-  const pool = new Pool({ connectionString: databaseUrl, max: 1 });
+  const pool = new Pool({ connectionString: database, max: 1 });
   try {
     const clientId = await suspendRegistry(pool, appId, reference);
     // If IAM is unavailable, the registry remains suspended. Retry this command to finish disable.

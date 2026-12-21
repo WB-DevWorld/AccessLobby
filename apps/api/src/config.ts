@@ -1,3 +1,5 @@
+import { databaseUrl } from './database-url.js';
+
 export interface Config {
   databaseUrl: string;
   issuer: string;
@@ -36,8 +38,10 @@ export function config(env: NodeJS.ProcessEnv = process.env): Config {
   }
   const wait = env.OIDC_DISCOVERY_WAIT_SECONDS ?? '180';
   if (!/^\d{1,4}$/.test(wait) || Number(wait) > 900) throw new Error('OIDC_DISCOVERY_WAIT_SECONDS must be 0 to 900');
+  const database = databaseUrl(env);
+  if (!database) throw new Error('Missing DATABASE_URL');
   return {
-    databaseUrl: required('DATABASE_URL'), issuer,
+    databaseUrl: database, issuer,
     audience: required('OIDC_API_AUDIENCE'), allowedClients,
     port: Number(env.PORT ?? 3001), version: env.GIT_SHA ?? 'local', operatorMfaRequired: mfa === 'true',
     publicRegistrationEnabled: registration === 'true',

@@ -12,7 +12,7 @@ def job(name, text):
     start = text.index(marker)
     rest = text[start + len(marker):]
     end = len(rest)
-    for other in ("candidate", "qualify-private", "pin", "install", "public-readback"):
+    for other in ("candidate", "qualify-private", "pin", "install"):
         if other == name:
             continue
         found = rest.find(f"\n  {other}:\n")
@@ -109,10 +109,22 @@ class PrivateQualificationWorkflowTests(unittest.TestCase):
         self.assertIn("environment: accesslobby-staging", self.job)
         self.assertIn("group: accesslobby-staging-deployment", self.job)
         self.assertIn("labels: accesslobby-private-staging", self.job)
-        for public in (job("candidate", self.text), job("pin", self.text), job("public-readback", self.text)):
+        for public in (job("candidate", self.text), job("pin", self.text)):
             self.assertNotIn("DOKPLOY_API_KEY", public)
         self.assertIn("DOKPLOY_API_KEY", self.job)
         self.assertIn("DOKPLOY_API_KEY", job("install", self.text))
+
+    def test_installation_uses_a_hosted_runner_and_rechecks_the_candidate_before_the_credential(self):
+        install = job("install", self.text)
+        self.assertIn("runs-on: ubuntu-latest", install)
+        self.assertNotIn("labels: accesslobby-private-staging", install)
+        self.assertIn("environment: accesslobby-staging", install)
+        self.assertIn("cancel-in-progress: false", install)
+        self.assertNotIn("contents: write", install)
+        before, apply = install.split("      - name: Back up, install and check", 1)
+        self.assertNotIn("DOKPLOY_API_KEY", before)
+        self.assertIn("sha256sum --check --status", before)
+        self.assertIn("staging_autoinstall.py", apply)
 
 
 if __name__ == "__main__":

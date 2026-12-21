@@ -9,6 +9,17 @@
 - **Not verified.** Hosted CI on PostgreSQL 17.11; install on new staging.
 - **Next action.** Hosted CI, merge, then organization-owned apps (EX03) on the same thread.
 
+# Everything switched off gets turned on (21 December)
+
+**21 December 2026 UTC · No issue (owner in the project thread: "Everything that is already switched off should be turned on now") · Branch `claude/project-thread-bgud7y` from main `57c7c28` · [STG-CD-001](docs/handoff/DECISIONS_LOG.md#stg-cd-001), [SEC-004](docs/handoff/DECISIONS_LOG.md#sec-004)**
+
+- **Inventory (read-only, owner's browser).** Off on staging and production: `OPERATOR_MFA_REQUIRED=false`, `IAM_TERMS_ACCEPTANCE_REQUIRED` unset/false, no least-privilege database role. Production search indexing empty. GitHub: staging installs `false`, production uptime unset, Dependabot, secret scanning and private vulnerability reports off.
+- **Turned on in GitHub (19:35-19:37 UTC).** `ACCESSLOBBY_PRODUCTION_UPTIME=true`; dependency graph, Dependabot alerts, malware alerts, grouped security updates, secret scanning, push protection, private vulnerability reporting.
+- **Built here.** `infra/operations/staging_autoinstall.py` and the `promote-staging.yml` install job; `apps/api/src/database-url.ts`, `migrate.ts`, every API entry point, the API image's credential directory and `compose.dokploy.yaml`.
+- **Checks (local).** `infra/operations` 310/310, API 362/362 on PostgreSQL 16, typecheck clean. `migrate` run twice as the owner: same stored password, and the written connection signs in as `accesslobby_api` and is refused a history delete.
+- **Not verified.** Hosted CI; the volume's ownership in a real container; the Dokploy key's access to the new staging service; any install by this route.
+- **Next action.** Merge, set `DOKPLOY_STAGING_COMPOSE_ID` to the new staging service and `ACCESSLOBBY_STAGING_CD_ENABLED=true`, and watch the first automatic install.
+
 # Publish runs no longer fail on superseded commits (21 December)
 
 **21 December 2026 UTC · No issue (owner request in the project thread: find and fix the failing publish runs) · Branch `claude/project-thread-il6ogx` from main `57c7c28` · [REL-001](docs/handoff/DECISIONS_LOG.md#rel-001)**
@@ -26,7 +37,11 @@
 - **Cause.** Every `kcadm` call starts its own JVM. A converged run made 45 calls (1 sign-in, 42 reads, 2 writes); many reads repeated with no write between them (the owned flow's shape and passkey condition three times, the sign-in references twice, the amr scope twice).
 - **Change.** `infra/keycloak/reconcile-realm.sh`: JVM options for `kcadm` (quick compiler tier, serial collector, a class archive written into the run's private directory, JVM messages to stderr only), and an identical successful read since the last write is answered from the run's own copy; any create, update or delete clears every copy. The broker and user-storage guard always reads the engine. Commands and checks are otherwise unchanged.
 - **Checks (local Keycloak 26.8.2, repository realm, no-op run).** 45 calls in 44.7 s before, 31 calls in 20.5 s after, same result line, `sign_in_changes=0`. Rollback (`IAM_OPTIONAL_SIGN_IN_METHODS=false`) and restore both converge; with the amr mapper deleted, the run recreated it (`sign_in_changes=1`) and the next run reported 0. `infra/scripts` suite 356/356 (new `test_reconcile_kcadm_reads.py`, which fails on the old script).
-- **Next action.** Hosted CI, merge, install on new staging and compare the `iam-config` duration with 3m03s.
+- **Merged and on new staging (21 December).** PR 233 squash-merged 19:00 UTC as `57c7c28` (all checks green at base `e738302`). Main CI `50875511270`, IAM publish `50876585527` and Publish immutable images `50879569597` succeeded. New staging deployed through Dokploy at 19:59:19 UTC (only the four digests and `GIT_SHA` changed; Dokploy checked out main tip `8644e7a`, which differs only in documentation; the mounted `reconcile-realm.sh` matched `57c7c28` by checksum). Root-only backups of both databases were taken first (`/root/backups/accesslobby-newstaging-pre-57c7c28-20261221T195442Z` and another at 19:58:24).
+- **Measured (probe every 2 s from the owner's PC, so each figure is about ±2 s).** `iam-config` ran 63.8 s (19:59:33.7–20:00:37.5, exit 0), against 3m03s on `e738302`; last line unchanged with `apps_changed=0 sign_in_changes=0`. Sign-in discovery was down 78 s, API `/health/ready` 84 s and the website 80 s. Matlao staging logged eight 503s during the window and none after.
+- **Checks.** iam, iam-gateway, api and web healthy with 0 restarts; databases not restarted; migrate exit 0 with 25 recorded migrations (latest 027); API reports `57c7c28`; sign-up 204; realm settings, users (10), persons (9), clients (18), roles and credentials unchanged; preflights 11/11, 14/14, PWA 11/11; no error lines. Staging disk 83% full (13 GB free).
+- **Found.** Two sessions prepared the same install at once (only one deployed). One thread should own staging installs at a time.
+- **Next action.** Cut the remaining window: `iam-config` is still about 64 of the 78 seconds, and the gateway, API and web each wait on a 10 s health-check interval in turn.
 
 # Sign-in pages refined for AccessLobby and every connected app (19 December)
 
