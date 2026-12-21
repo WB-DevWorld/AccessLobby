@@ -102,8 +102,38 @@ kcadm=/opt/keycloak/bin/kcadm.sh
 umask 077
 kcadm_config_dir=$(mktemp -d /tmp/accesslobby-kcadm.XXXXXX)
 trap 'rm -rf -- "$kcadm_config_dir"' EXIT
+kcadm_read_cache="$kcadm_config_dir/reads"
+mkdir "$kcadm_read_cache"
+# Every kcadm call starts its own JVM, and a deploy waits for this script. Two
+# start-up savings, neither of which changes what any command does:
+# - JVM: quick compiler tier, serial collector, and a class archive the first
+#   call writes into this run's private directory for the later calls. JVM
+#   messages go to stderr only, never into the output this script parses.
+# - Reads: an identical successful read since the last write is answered from
+#   this run's own copy. Any create, update or delete clears every copy first,
+#   so each check after a write still reads the engine. The broker and user
+#   storage guard always reads the engine (kcadm_live): its second run looks
+#   for providers added while this script was working.
+kcadm_jvm_options="-XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:+AutoCreateSharedArchive -XX:SharedArchiveFile=$kcadm_config_dir/kcadm.jsa -Xlog:disable -Xlog:all=warning:stderr"
+kcadm_live() {
+  KC_OPTS="$kcadm_jvm_options" "$kcadm" "$@" --config "$kcadm_config_dir/config"
+}
 kcadm_run() {
-  "$kcadm" "$@" --config "$kcadm_config_dir/config"
+  local key output
+  if [[ "${1:-}" != get ]]; then
+    rm -f -- "$kcadm_read_cache"/*
+    kcadm_live "$@"
+    return
+  fi
+  key=$(printf '%s\0' "$@" | sha256sum)
+  key="$kcadm_read_cache/${key%% *}"
+  if [[ -f "$key" ]]; then
+    cat -- "$key"
+    return 0
+  fi
+  output=$(kcadm_live "$@") || return
+  printf '%s\n' "$output" >"$key"
+  printf '%s\n' "$output"
 }
 
 # Inspect configured brokers, including hidden, disabled and organization ones,
@@ -112,12 +142,12 @@ require_own_authentication() {
   # JSON whitespace is space, horizontal tab, CR and LF only. POSIX [:space:]
   # additionally accepts form-feed and vertical-tab, which are invalid JSON.
   local providers storage empty_array=$'^[ \t\r\n]*\\[[ \t\r\n]*\\][ \t\r\n]*$'
-  if ! providers=$(kcadm_run get identity-provider/instances -r "$realm" -q first=0 -q max=1 2>/dev/null) ||
+  if ! providers=$(kcadm_live get identity-provider/instances -r "$realm" -q first=0 -q max=1 2>/dev/null) ||
      [[ ! "$providers" =~ $empty_array ]]; then
     echo 'Own-authentication policy refused: identity-provider inventory is not empty or unavailable' >&2
     exit 1
   fi
-  if ! storage=$(kcadm_run get components -r "$realm" -q type=org.keycloak.storage.UserStorageProvider 2>/dev/null) ||
+  if ! storage=$(kcadm_live get components -r "$realm" -q type=org.keycloak.storage.UserStorageProvider 2>/dev/null) ||
      [[ ! "$storage" =~ $empty_array ]]; then
     echo 'Own-authentication policy refused: user-storage inventory is not empty or unavailable' >&2
     exit 1
