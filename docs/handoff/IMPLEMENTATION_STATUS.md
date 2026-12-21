@@ -12,6 +12,7 @@ File 2 of 3 · [Master memory](README.md) · **Read [the decisions log](DECISION
 
 ## Next action
 
+0. **PostgreSQL 17.12 (21 December 2026, [PG-001](DECISIONS_LOG.md#pg-001)).** Digest-pinned in source. Next: hosted CI, merge, backup, new staging and `server_version` readback, then the production list. See `CURRENT-WORK.md`.
 0. **Sign-in pages refined (19 December 2026, [SIGNIN-001](DECISIONS_LOG.md#signin-001)).** Shared theme change for AccessLobby and every app: one hierarchy, quieter notes, and later steps show "Signing in as … Not you?" instead of a second username box. Next: hosted CI, merge, IAM image on new staging, one Matlao staging code-step check. See `CURRENT-WORK.md`.
 0. **Matlao production pilot (18 December 2026).** Matlao is active and sign-up is open on production. Next: the Matlao team's client secret on 19 December ([runbook](../runbooks/confidential-client-secret.md)). See `CURRENT-WORK.md`.
 0. **Frontend ready for real users (owner, 17 December 2026).** Page audit done and "Download my data" built ([CURRENT-WORK](../../CURRENT-WORK.md), [DAT-001](DECISIONS_LOG.md#dat-001)). Operator-set support contact (migration 026) and account deletion requests (migration 027, [runbook](../runbooks/account-deletion.md)) built on the same branch, PR 221. Next: CI (blocked by an Alpine package checksum change, owner's choice), merge, install on new staging; the owner sets the support address at `/admin/legal`. Legal text for `/admin/legal` stays the owner's.

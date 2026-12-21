@@ -28,7 +28,7 @@ def complete_inventory(manifest):
     images = manifest["images"]
     main = []
     for service, image_key in inspector.MAIN_SERVICES.items():
-        image = images[image_key] if image_key else "postgres:17.11"
+        image = images[image_key] if image_key else inspector.POSTGRES_IMAGE
         networks = [MAIN + "_backend"]
         if service == "iam":
             networks.extend([MAIN + "_iam-edge", MAIN + "_iam-egress"])

@@ -225,7 +225,7 @@ other outstanding acceptance work.
 ## Isolated native acceptance
 
 The coordinator's workflow first pulls the exact profile API/IAM images and
-`postgres:17.11`, then removes registry credentials. The driver pulls no images
+the pinned PostgreSQL image, then removes registry credentials. The driver pulls no images
 and receives no service credentials. Run each profile on its own runner:
 
 ```sh

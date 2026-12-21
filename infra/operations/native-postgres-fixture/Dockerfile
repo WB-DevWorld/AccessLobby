@@ -1,7 +1,7 @@
 # This is an owned CI reader fixture, separate from every application image.
 # The harness supplies immutable RepoDigests observed for these explicit images.
 ARG PYTHON_IMAGE=python:3.12-slim-bookworm
-ARG POSTGRES_IMAGE=postgres:17.11
+ARG POSTGRES_IMAGE=postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
 FROM ${PYTHON_IMAGE} AS python
 FROM ${POSTGRES_IMAGE}
 COPY --from=python /usr/local/bin/python3.12 /usr/local/bin/python3.12

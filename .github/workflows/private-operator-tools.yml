@@ -112,7 +112,7 @@ jobs:
           chmod 700 "$al_registry_dir"
           trap 'rm -rf -- "$al_registry_dir"' EXIT
           printf '%s' "$AL_REGISTRY_TOKEN" | docker --config "$al_registry_dir" login ghcr.io --username "$AL_REGISTRY_USER" --password-stdin > /dev/null
-          for al_image in "$AL_API_IMAGE" "$AL_IAM_IMAGE" postgres:17.11; do
+          for al_image in "$AL_API_IMAGE" "$AL_IAM_IMAGE" postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a; do
             docker --config "$al_registry_dir" pull --platform linux/amd64 "$al_image"
           done
           rm -rf -- "$al_registry_dir"

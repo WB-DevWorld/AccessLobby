@@ -10,6 +10,9 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "operations"))
+from postgres_image import POSTGRES_IMAGE, PREVIOUS_POSTGRES_IMAGES
+
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 DIGEST_REF = re.compile(r"ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}\Z")
 PROJECT = re.compile(r"[a-z0-9][a-z0-9_-]*\Z")
@@ -146,7 +149,7 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
             report["services"].append(item)
             if image_key and image_ref != manifest["images"][image_key]:
                 fail("image_ref_mismatch", role, service)
-            if not image_key and image_ref != "postgres:17.11":
+            if not image_key and image_ref not in {POSTGRES_IMAGE, *PREVIOUS_POSTGRES_IMAGES}:
                 fail("database_image_mismatch", role, service)
             if service in JOBS:
                 if container.get("state") != "exited" or container.get("exitCode") != 0:

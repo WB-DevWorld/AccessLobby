@@ -59,7 +59,7 @@ test('owned API cleanup confirms exit even when a real child refuses graceful te
   }
 });
 
-test('actual PG17.11 application login is restricted to its owned schema, survives options loss and cleans exact owned resources', async () => {
+test('actual pinned PostgreSQL application login is restricted to its owned schema, survives options loss and cleans exact owned resources', async () => {
   assert(process.env.TEST_DATABASE_URL, 'TEST_DATABASE_URL required; missing PostgreSQL is not a skipped MFA pass');
   const source = new URL(process.env.TEST_DATABASE_URL);
   const expectedDatabase = decodeURIComponent(source.pathname.slice(1));

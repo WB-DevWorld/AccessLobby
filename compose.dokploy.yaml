@@ -10,7 +10,7 @@
 # 4480 MiB (about 4.4 GiB); see the sizing table in the go-live runbook before changing a value.
 services:
   iam-db:
-    image: postgres:17.11
+    image: postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
     restart: unless-stopped
     environment:
       POSTGRES_DB: keycloak
@@ -27,7 +27,7 @@ services:
       retries: 10
 
   identity-db:
-    image: postgres:17.11
+    image: postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
     restart: unless-stopped
     environment:
       POSTGRES_DB: accesslobby

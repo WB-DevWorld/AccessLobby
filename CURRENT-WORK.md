@@ -1,3 +1,13 @@
+# PostgreSQL 17.12 security update, pinned by digest (21 December)
+
+**21 December 2026 UTC · No issue (ownership review finding; owner's 21 December 19:32 UTC "keep building, merging and deploying") · Branch `claude/project-thread-78osly` from main `57c7c28` · [PG-001](docs/handoff/DECISIONS_LOG.md#pg-001) · Nothing deployed yet**
+
+- **Changed.** Both databases, CI and the fixtures move from the `postgres:17.11` tag to `postgres:17.12@sha256:1b1eb5b6…` ([release notes](https://www.postgresql.org/docs/release/17.12/)). `compose.dokploy.yaml` is the one source: `infra/operations/postgres_image.py` and `infra/scripts/postgres-image.mjs` read it, and `test_postgres_image.py` fails if a workflow, Compose file or fixture names anything else.
+- **Move between versions.** Promotion and the staging inspector accept `postgres:17.11` or the new pin; a deploy may only keep an engine or move it to the pin. The archive inspector runs the 17.12 reader and also reads 17.11 archives, so retained backups stay usable. Remove the 17.11 entries once staging and production both run 17.12.
+- **After installing.** No dump and restore. The release notes' reindex cases (GIN, `pg_trgm` GiST, unbounded `bpchar`, `REINDEX CONCURRENTLY` on TOAST) were searched for in the AccessLobby migrations and none is used; Keycloak's own tables were not inspected. Backups are full logical dumps, so the incremental-backup warning does not apply. Take a fresh backup before and after. Rollback is the previous image on the same volume.
+- **Checks (local).** `infra/operations` and `infra/scripts` Python suites pass; Node syntax and the fixture unit tests pass. Real 17.12 engine checks run only in hosted CI.
+- **Next action.** Hosted CI, merge, backup, install on new staging, read back `server_version`; then the production list.
+
 # Faster realm reconciliation on every deploy (19 December)
 
 **19 December 2026 UTC · No issue (deploy downtime: `iam-config` took 3m03s on new staging for `e738302` with nothing to change; the gateway, API and web wait for it) · Branch `claude/project-thread-j44gi7` from main `e738302`**
