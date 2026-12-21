@@ -17,6 +17,11 @@ on:
       - infra/scripts/*fixture-recovery-email*
       - infra/scripts/*private*operator*report*
       - infra/operations/*offhost*
+# A newer commit on a pull request replaces its older runs. Pushes to main each get
+# their own group, so nothing on main waits for or cancels another run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
   packages: read
