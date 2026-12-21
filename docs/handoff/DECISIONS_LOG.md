@@ -571,7 +571,7 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Open the private runner group to a public repository (a runner on the shared host is a larger risk than an API call); Dokploy's own auto-deploy (would build from a push before images are audited).
 - **Risks and reversal.** Sign-in on staging restarts at every merge. A bad release reaches staging without a person looking; that is its purpose. Set `ACCESSLOBBY_STAGING_CD_ENABLED=false` to pause. Production is unchanged and still needs the owner's yes.
 
-## SEC-003
+## SEC-004
 
 **21 December 2026 UTC · Accepted · Owner (same request); completes [SEC-002](#sec-002) · The API always uses the least-privilege database role, with a password nobody handles**
 

@@ -94,7 +94,7 @@ async function main() {
   let phase = 'preflight', report = { contract: 'accesslobby.api-image-runtime.v1', passed: false, scope: 'owned CI image, isolated PostgreSQL database and synthetic loopback issuer', actualDockerImage: true, liveTested: false, checks: {}, startedAt: new Date().toISOString() };
   let work, admin, database, created = false, server, image, running, failed = false, cleaning = false;
   const containers = [], tag = randomUUID(), databaseName = 'al_image_' + tag.replaceAll('-', '');
-  // SEC-003: the migration job writes the API's own role to a fresh volume; the API gets nothing else.
+  // SEC-004: the migration job writes the API's own role to a fresh volume; the API gets nothing else.
   const roleName = 'al_image_role_' + tag.replaceAll('-', '').slice(0, 12), volume = 'al-api-image-' + tag, credentials = '/var/lib/accesslobby/database';
   let volumeCreated = false;
   const deadline = Date.now() + 180000;

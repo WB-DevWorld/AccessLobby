@@ -148,7 +148,7 @@ services:
     environment:
       DATABASE_URL: postgres://accesslobby:${IDENTITY_DB_PASSWORD:?}@identity-db:5432/accesslobby
       # The API's least-privilege role (SEC-002). This job makes its password and
-      # keeps the connection on a volume only the API also reads (SEC-003).
+      # keeps the connection on a volume only the API also reads (SEC-004).
       RUNTIME_DATABASE_USER: accesslobby_api
       RUNTIME_DATABASE_URL_FILE: /var/lib/accesslobby/database/api-url
     volumes: ["api_database_url:/var/lib/accesslobby/database"]
@@ -160,7 +160,7 @@ services:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: unless-stopped
     environment:
-      # The least-privilege role written by migrate (SEC-003), never the owner's
+      # The least-privilege role written by migrate (SEC-004), never the owner's
       # password. API_DATABASE_URL overrides it only for an emergency.
       DATABASE_URL: ${API_DATABASE_URL:-}
       DATABASE_URL_FILE: /var/lib/accesslobby/database/api-url

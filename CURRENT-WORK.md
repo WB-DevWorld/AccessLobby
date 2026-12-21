@@ -1,6 +1,6 @@
 # Everything switched off gets turned on (21 December)
 
-**21 December 2026 UTC · No issue (owner in the project thread: "Everything that is already switched off should be turned on now") · Branch `claude/project-thread-bgud7y` from main `57c7c28` · [STG-CD-001](docs/handoff/DECISIONS_LOG.md#stg-cd-001), [SEC-003](docs/handoff/DECISIONS_LOG.md#sec-003)**
+**21 December 2026 UTC · No issue (owner in the project thread: "Everything that is already switched off should be turned on now") · Branch `claude/project-thread-bgud7y` from main `57c7c28` · [STG-CD-001](docs/handoff/DECISIONS_LOG.md#stg-cd-001), [SEC-004](docs/handoff/DECISIONS_LOG.md#sec-004)**
 
 - **Inventory (read-only, owner's browser).** Off on staging and production: `OPERATOR_MFA_REQUIRED=false`, `IAM_TERMS_ACCEPTANCE_REQUIRED` unset/false, no least-privilege database role. Production search indexing empty. GitHub: staging installs `false`, production uptime unset, Dependabot, secret scanning and private vulnerability reports off.
 - **Turned on in GitHub (19:35-19:37 UTC).** `ACCESSLOBBY_PRODUCTION_UPTIME=true`; dependency graph, Dependabot alerts, malware alerts, grouped security updates, secret scanning, push protection, private vulnerability reporting.

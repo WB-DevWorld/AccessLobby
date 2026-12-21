@@ -5,7 +5,7 @@ import { chmodSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
  * Where a process finds its database connection.
  *
  * Deployments keep the API's least-privilege connection in a file on a volume
- * that only the migration job writes (SEC-003), so nobody has to create, copy
+ * that only the migration job writes (SEC-004), so nobody has to create, copy
  * or store its password. DATABASE_URL, when set, always wins.
  */
 export function databaseUrl(env: NodeJS.ProcessEnv = process.env): string | undefined {

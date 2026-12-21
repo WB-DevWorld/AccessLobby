@@ -43,7 +43,7 @@ Each environment gets its own values. **S** marks a secret: generate it fresh, k
 | --- | --- | --- | --- |
 | `IAM_DB_PASSWORD` | S | `openssl rand -hex 32` | own value, same recipe |
 | `IDENTITY_DB_PASSWORD` | S | `openssl rand -hex 32` (hex only, because it is placed inside a URL) | own value |
-| `API_DATABASE_URL` | S | leave unset; the API uses the least-privilege role that `migrate` creates by itself ([SEC-003](../handoff/DECISIONS_LOG.md#sec-003)). Only for an emergency override | unset |
+| `API_DATABASE_URL` | S | leave unset; the API uses the least-privilege role that `migrate` creates by itself ([SEC-004](../handoff/DECISIONS_LOG.md#sec-004)). Only for an emergency override | unset |
 | `IAM_ADMIN_USERNAME` | S | private admin name | own value |
 | `IAM_ADMIN_PASSWORD` | S | long random | own value |
 | `SESSION_SECRET` | S | 32 random bytes, base64url | own value |

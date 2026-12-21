@@ -348,7 +348,7 @@ jobs:
               assert not service.get('ports'), f'{name} publishes a host port'
               assert set(service.get('networks', {})) == expected[name], f'{name} has an unexpected network'
           assert config['services']['iam']['image'].startswith('ghcr.io/example/iam@sha256:')
-          # The API never receives the database owner's password (SEC-003).
+          # The API never receives the database owner's password (SEC-004).
           api_service = config['services']['api']
           assert api_service['environment']['DATABASE_URL'] == ''
           assert 'IDENTITY_DB_PASSWORD' not in api_service['environment'] and 'postgres://' not in json.dumps(api_service)

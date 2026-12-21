@@ -13,7 +13,7 @@ try {
   };
   // Refuse a bad role setting before any migration runs.
   const runtimeRole = process.env.RUNTIME_DATABASE_USER ? runtimeRoleName(process.env.RUNTIME_DATABASE_USER) : null;
-  // With a URL file, the job makes the password itself and keeps it across deploys (SEC-003).
+  // With a URL file, the job makes the password itself and keeps it across deploys (SEC-004).
   const urlFile = process.env.RUNTIME_DATABASE_URL_FILE || null;
   const runtimePassword = process.env.RUNTIME_DATABASE_PASSWORD
     || (runtimeRole && urlFile ? storedRuntimePassword(urlFile, runtimeRole) ?? newRuntimePassword() : '');
