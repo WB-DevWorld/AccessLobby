@@ -9,6 +9,15 @@
 - **Not verified.** Hosted CI (image build from quay, image audit, iam-smoke and theme browser checks on 26.8.4); install on new staging; production (needs the owner's yes, with a fresh backup of both databases first; Keycloak migrates its schema on first start, so rollback is restore-from-backup plus the previous image).
 - **Next action.** Hosted CI, merge after PR 233's publish run, install the IAM and gateway images on new staging, check `/health/ready`, server version 26.8.4, PAR 404, and one sign-in; then ask the owner for production.
 
+# Faster realm reconciliation on every deploy (19 December)
+
+**19 December 2026 UTC · No issue (deploy downtime: `iam-config` took 3m03s on new staging for `e738302` with nothing to change; the gateway, API and web wait for it) · Branch `claude/project-thread-j44gi7` from main `e738302`**
+
+- **Cause.** Every `kcadm` call starts its own JVM. A converged run made 45 calls (1 sign-in, 42 reads, 2 writes); many reads repeated with no write between them (the owned flow's shape and passkey condition three times, the sign-in references twice, the amr scope twice).
+- **Change.** `infra/keycloak/reconcile-realm.sh`: JVM options for `kcadm` (quick compiler tier, serial collector, a class archive written into the run's private directory, JVM messages to stderr only), and an identical successful read since the last write is answered from the run's own copy; any create, update or delete clears every copy. The broker and user-storage guard always reads the engine. Commands and checks are otherwise unchanged.
+- **Checks (local Keycloak 26.8.2, repository realm, no-op run).** 45 calls in 44.7 s before, 31 calls in 20.5 s after, same result line, `sign_in_changes=0`. Rollback (`IAM_OPTIONAL_SIGN_IN_METHODS=false`) and restore both converge; with the amr mapper deleted, the run recreated it (`sign_in_changes=1`) and the next run reported 0. `infra/scripts` suite 356/356 (new `test_reconcile_kcadm_reads.py`, which fails on the old script).
+- **Next action.** Hosted CI, merge, install on new staging and compare the `iam-config` duration with 3m03s.
+
 # Sign-in pages refined for AccessLobby and every connected app (19 December)
 
 **19 December 2026 UTC · No issue (owner request in the project thread: "analyze this properly and refine this UI", for AccessLobby's own and every peer app's sign-in pages, with the code step showing only the code field) · Branch `claude/project-thread-uq3yn0` · [SIGNIN-001](docs/handoff/DECISIONS_LOG.md#signin-001) · Nothing deployed yet**
