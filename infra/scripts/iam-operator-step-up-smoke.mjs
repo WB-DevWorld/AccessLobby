@@ -260,10 +260,12 @@ async function main() {
   report.passed = true;
 }
 
+// Engine and page text stays in the job log; the saved report has only our own words.
+let failure;
 try {
   await main();
 } catch (error) {
-  report.failure = error instanceof Error ? error.message.split('\n')[0] : 'operator step-up smoke failed';
+  failure = error instanceof Error ? error.message.split('\n')[0] : 'operator step-up smoke failed';
   process.exitCode = 1;
 } finally {
   await browser?.close().catch(() => {});
@@ -272,5 +274,5 @@ try {
   for (const path of paths) await admin(path, { method: 'DELETE' }).catch(() => { report.cleanup = 'incomplete'; process.exitCode = 1; });
   await mkdir(output, { recursive: true });
   await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
-  console.info(report.passed ? 'Operator step-up verified' : `Operator step-up failed: ${report.failure}`);
+  console.info(report.passed ? 'Operator step-up verified' : `Operator step-up failed: ${failure}`);
 }
