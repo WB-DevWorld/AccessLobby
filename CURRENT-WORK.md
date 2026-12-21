@@ -7,6 +7,14 @@
 - **Checks (local, PostgreSQL 16, Node 22).** API `tsc` clean; all API tests 361/361 (new: `rejoining starts a new membership term and keeps the earlier one unchanged`); organization, invitation, person and export tests 59/59 under `TEST_RUNTIME_ROLE=1`; migrations applied twice.
 - **Not verified.** Hosted CI on PostgreSQL 17; install on new staging (migration 028 runs with the next API deploy).
 - **Next action.** Hosted CI, merge, then organization-owned apps (EX03) on the same thread.
+# Faster realm reconciliation on every deploy (19 December)
+
+**19 December 2026 UTC · No issue (deploy downtime: `iam-config` took 3m03s on new staging for `e738302` with nothing to change; the gateway, API and web wait for it) · Branch `claude/project-thread-j44gi7` from main `e738302`**
+
+- **Cause.** Every `kcadm` call starts its own JVM. A converged run made 45 calls (1 sign-in, 42 reads, 2 writes); many reads repeated with no write between them (the owned flow's shape and passkey condition three times, the sign-in references twice, the amr scope twice).
+- **Change.** `infra/keycloak/reconcile-realm.sh`: JVM options for `kcadm` (quick compiler tier, serial collector, a class archive written into the run's private directory, JVM messages to stderr only), and an identical successful read since the last write is answered from the run's own copy; any create, update or delete clears every copy. The broker and user-storage guard always reads the engine. Commands and checks are otherwise unchanged.
+- **Checks (local Keycloak 26.8.2, repository realm, no-op run).** 45 calls in 44.7 s before, 31 calls in 20.5 s after, same result line, `sign_in_changes=0`. Rollback (`IAM_OPTIONAL_SIGN_IN_METHODS=false`) and restore both converge; with the amr mapper deleted, the run recreated it (`sign_in_changes=1`) and the next run reported 0. `infra/scripts` suite 356/356 (new `test_reconcile_kcadm_reads.py`, which fails on the old script).
+- **Next action.** Hosted CI, merge, install on new staging and compare the `iam-config` duration with 3m03s.
 
 # Sign-in pages refined for AccessLobby and every connected app (19 December)
 
