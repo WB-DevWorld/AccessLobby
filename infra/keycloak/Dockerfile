@@ -8,7 +8,8 @@ FROM quay.io/keycloak/keycloak:26.8.2-4@sha256:b12c63c23040beff917078db3d32acfef
 # Build-time options, matching the runtime settings in the Compose files.
 ENV KC_DB=postgres \
     KC_HEALTH_ENABLED=true \
-    KC_METRICS_ENABLED=true
+    KC_METRICS_ENABLED=true \
+    KC_EVENT_METRICS_USER_ENABLED=true
 COPY --chown=1000:0 infra/keycloak/themes/accesslobby /opt/keycloak/themes/accesslobby
 RUN /opt/keycloak/bin/kc.sh build
 
@@ -23,6 +24,7 @@ LABEL org.opencontainers.image.source="https://github.com/WB-DevWorld/AccessLobb
 # limit (MaxRAMPercentage=70 by default); always set a limit.
 ENV KC_HEALTH_ENABLED=true \
     KC_METRICS_ENABLED=true \
+    KC_EVENT_METRICS_USER_ENABLED=true \
     KC_RUN_IN_CONTAINER=true
 USER 1000
 ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]

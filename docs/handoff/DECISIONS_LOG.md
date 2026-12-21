@@ -571,6 +571,14 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Accept a publisher run filed under a different commit (weakens the identity binding the audit exists for); keep one merge per publish run by hand (people forget, and it slows merging).
 - **Risks and reversal.** If the newer commit's CI fails, the older one has no audited images until main is fixed; staging never installed such commits anyway, because promotion takes only main's tip. Revert the two conditions to go back.
 
+## ALR-001
+
+**21 December 2026 UTC · Implemented in source · Owner request ("do everything that do not need me") · Alerts for errors, failed sign-ins and a broken sign-in journey · [ADR 036](../adr/036-error-and-sign-in-alerts.md)**
+
+- **Decision.** The API and website publish a coarse alarm state; the existing uptime workflow fails on it and GitHub sends the email. A second workflow signs in to staging and production. GitHub runs both only about five times a day in practice, so an ended alarm stays visible for 12 hours.
+- **Alternatives.** Installing `monitor.py` on each host (needs host access and mail secrets); a hosted error tracker (new data processor).
+- **Risks and reversal.** Counts are in memory and restart with a container. Revert the change; older releases are reported as "no alarm state", not as failures.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

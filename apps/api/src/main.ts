@@ -48,6 +48,7 @@ import { PlatformRoleStore } from './platform-roles.js';
 import { PlatformRegistrationStore, registrationOpen } from './platform-registration.js';
 import { ApplicationSignupStore, validSignupClientId } from './application-signup.js';
 import { LegalLinksStore } from './legal-links.js';
+import { AlertStatus, alertSettings } from './alert-status.js';
 
 const settings = config();
 const requestBudgets = new RequestBudgets(loadRequestBudgetConfig());
@@ -100,6 +101,8 @@ const platformRoles = new PlatformRoleStore(pool);
 const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
+const alerts = new AlertStatus(alertSettings(process.env, settings.issuer));
+alerts.start();
 
 @Controller()
 class ApiController {
@@ -113,6 +116,13 @@ class ApiController {
   async ready(@Res() res: any) {
     try { await pool.query('SELECT 1'); res.json({ status: 'ready', version: settings.version }); }
     catch { res.status(503).json({ status: 'unavailable' }); }
+  }
+
+  /** Read by the scheduled uptime check. In-memory and coarse: no counts or causes. */
+  @Get('health/alerts')
+  alertState(@Res() res: any) {
+    res.setHeader('cache-control', 'no-store');
+    return res.json(alerts.status());
   }
 
   @Get('v1/consumer-capabilities')
@@ -874,6 +884,8 @@ app.use((req: any, res: any, next: () => void) => {
     const milliseconds = Number((process.hrtime.bigint() - started) / 1_000_000n);
     if (res.statusCode < 500 && milliseconds < 1000) return;
     const route = typeof req.route?.path === 'string' ? req.route.path : 'unmatched';
+    // The uptime check already watches readiness.
+    if (res.statusCode >= 500 && !route.endsWith('health/ready')) alerts.recordServerError();
     console.warn(JSON.stringify({ event: res.statusCode >= 500 ? 'http.server_error' : 'http.slow_request',
       method: req.method, route, status: res.statusCode, milliseconds }));
   });

@@ -93,6 +93,10 @@ services:
       OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
       # Same value as iam-config's: the registration answer never exceeds the realm (ADR 031/033).
       PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
+      # Alarm state for the uptime check (ADR 036): failures per half hour.
+      IAM_METRICS_URL: http://iam:9000/metrics
+      ALERT_SERVER_ERRORS: ${ALERT_SERVER_ERRORS:-5}
+      ALERT_SIGN_IN_FAILURES: ${ALERT_SIGN_IN_FAILURES:-30}
       GIT_SHA: ${GIT_SHA:?}
     ports: ["127.0.0.1:3001:3001"]
     depends_on:

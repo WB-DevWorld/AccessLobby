@@ -1,3 +1,13 @@
+# Alerts for errors, failed sign-ins and a broken sign-in journey (21 December)
+
+**21 December 2026 UTC · No issue (owner request in the project thread) · Branch `claude/project-thread-il6ogx` · [ALR-001](docs/handoff/DECISIONS_LOG.md#alr-001), [ADR 036](docs/adr/036-error-and-sign-in-alerts.md)**
+
+- **Changed.** `GET /health/alerts` on the API and website; Keycloak event metrics turned on in the IAM image; the uptime workflow reads the alarm state; new `sign-in-journey.yml`.
+- **Checks (local Keycloak 26.8.2 in development mode, repository realm and theme, the API from source, the production web build).** The journey passed with a test account (form, sign-in, account page, sign-out everywhere) and named the step for a wrong password. With the limit set to 3, failed sign-ins turned the API's state to `attention`. New unit tests pass.
+- **Not verified.** The optimized IAM image with event metrics (a CI step checks it), the private `accesslobby-iam` name on a real Dokploy host, a real alert email, and the journey through Cloudflare.
+- **Found on the way.** GitHub starts these scheduled runs late and drops many: 18 to 21 December 2026 had about five a day, with gaps up to nine and a half hours. PR 240 is confirmed on main: the publish run for `8644e7a` (run 50896436738, filed under `46c35a8`) was skipped, not failed.
+- **Next action.** Hosted CI, merge, install on new staging, one controlled failed sign-in there, then the test accounts.
+
 # Publish runs no longer fail on superseded commits (21 December)
 
 **21 December 2026 UTC · No issue (owner request in the project thread: find and fix the failing publish runs) · Branch `claude/project-thread-il6ogx` from main `57c7c28` · [REL-001](docs/handoff/DECISIONS_LOG.md#rel-001)**
