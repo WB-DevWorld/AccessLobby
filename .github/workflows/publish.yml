@@ -9,9 +9,14 @@ permissions:
   packages: write
 jobs:
   images:
+    # github.sha is main's tip when this run was created. If another merge landed
+    # while CI ran, GitHub files the run under that newer commit and its identity
+    # could never match. Skip it: the newer commit publishes its own images, which
+    # contain this one's changes, and staging only ever takes the tip of main.
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_sha == github.sha &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     outputs:
@@ -283,6 +288,10 @@ jobs:
                 need(p.digest(scan['imageId']) == image_id)
                 images.append({'role': role, 'reference': reference, 'imageId': image_id})
             result = {'contract': 'accesslobby.published-release-identity.v1', 'sourceSha': source, 'sourceTree': tree, 'images': images, 'publication': provenance, 'auditReportSha256': hashlib.sha256(raw).hexdigest(), 'auditPassed': True, 'promotionAuthorized': False, 'liveIamSelected': False}
+        except s.Refusal as error:
+            # Refusal codes are fixed words from the audit scripts, never report content.
+            print('::error title=Release identity refused::' + error.args[0])
+            raise SystemExit(error.args[0]) from None
         except Exception:
             raise SystemExit('public_release_identity_invalid') from None
         print(json.dumps(result, sort_keys=True, separators=(',', ':'), allow_nan=False))

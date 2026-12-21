@@ -1,3 +1,13 @@
+# Publish runs no longer fail on superseded commits (21 December)
+
+**21 December 2026 UTC · No issue (owner request in the project thread: find and fix the failing publish runs) · Branch `claude/project-thread-il6ogx` from main `57c7c28` · [REL-001](docs/handoff/DECISIONS_LOG.md#rel-001)**
+
+- **Found.** Of runs 146–179 of "Publish immutable images", four failed, for two reasons. Runs 178 (`ea431f3`) and 177 (`6fde687`) refused with `public_release_identity_invalid` because two SQLite image exceptions still waited for the owner; approving them (PR 232) fixed that. Runs 172 and 164 refused with `publication_run_untrusted`: they published `86ddb57` and `c18b3e9`, but the next merge landed 37 seconds and 12 minutes later, before their CI finished, and GitHub files a `workflow_run` run under main's newest commit, so the identity could not match (job logs: `HEAD is now at 86ddb57` in a run filed under `cfb036f`).
+- **Changed.** `publish.yml` and `publish-iam.yml` skip a superseded commit; the newer commit publishes its own images. The audit ignores such a skipped run when it looks for the IAM image. A pending exception now has its own reason, `image_exception_owner_approval_pending`, and CI's `fast-checks` refuses it before merge.
+- **Checks.** `infra/scripts` and `infra/operations` suites pass locally.
+- **Not verified.** Hosted CI, and a real superseded run being skipped after merge.
+- **Next action.** Merge, then confirm that the next two close merges give one skipped and one successful publish run.
+
 # Faster realm reconciliation on every deploy (19 December)
 
 **19 December 2026 UTC · No issue (deploy downtime: `iam-config` took 3m03s on new staging for `e738302` with nothing to change; the gateway, API and web wait for it) · Branch `claude/project-thread-j44gi7` from main `e738302`**
