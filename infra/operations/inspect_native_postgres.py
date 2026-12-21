@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline, bounded pg_restore17.11 --list inventory of one retained gzip.
+"""Offline, bounded pg_restore 17 --list inventory of one retained gzip.
 
 The operator supplies an independently trusted reader pin. Matching that pin is
 not producer provenance. Listing a TOC does not validate table data, execute SQL,
@@ -31,7 +31,10 @@ from ops_core import OpsError, absolute_timeout, exact, integer, secure_path, ti
 
 CONTRACT = 'accesslobby.native-postgres-toc-inspection.v1'
 READER_CONTRACT = 'accesslobby.native-postgres-reader.v1'
-VERSION = '17.11'
+# The reader is the pinned release. It also reads archives taken by the release
+# before it, so backups retained across a patch upgrade stay inspectable.
+VERSION = '17.12'
+ARCHIVE_VERSIONS = (VERSION, '17.11')
 BLOCK = 65536
 MAXIMUM = 20 * 1024 ** 3
 # Linux UAPI values: some Python builds omit the names despite supporting
@@ -238,9 +241,12 @@ def toc_summary(raw, maximum_entries):
         counts[kind] = counts.get(kind, 0) + 1
     if set(fields) != set(names) or not selected or fields['Format'] != b'CUSTOM' or fields['Dump Version'] != b'1.16-0' or fields['Integer'] != b'4 bytes' or fields['Offset'] != b'8 bytes':
         raise OpsError('qualified_native_custom_format_required')
+    observed = {}
     for key in ('Dumped from database version', 'Dumped by pg_dump version'):
-        if not re.fullmatch(rb'17\.11(?: \([a-zA-Z0-9.+~:_ -]{1,100}\))?', fields[key]):
+        match = re.fullmatch(rb'([0-9.]{1,10})(?: \([a-zA-Z0-9.+~:_ -]{1,100}\))?', fields[key])
+        if not match or match[1].decode('ascii') not in ARCHIVE_VERSIONS:
             raise OpsError('matching_native_postgres_version_required')
+        observed[key] = match[1].decode('ascii')
     if not re.fullmatch(rb'[0-9]{1,10}', fields['TOC Entries']):
         raise OpsError('invalid_native_toc')
     total = int(fields['TOC Entries'])
@@ -249,7 +255,8 @@ def toc_summary(raw, maximum_entries):
     if fields['Compression'] not in {b'none', b'gzip', b'lz4', b'zstd'}:
         raise OpsError('qualified_native_compression_required')
     return {'archiveFormatObserved': 'CUSTOM', 'archiveVersionObserved': '1.16-0',
-            'databaseVersionObserved': VERSION, 'dumpVersionObserved': VERSION,
+            'databaseVersionObserved': observed['Dumped from database version'],
+            'dumpVersionObserved': observed['Dumped by pg_dump version'],
             'compressionObserved': fields['Compression'].decode('ascii'), 'reportedTocEntryCount': total,
             'defaultSelectedTocEntryCount': rows, 'tocClassPrefixesObserved': counts, 'tocSha256': hashlib.sha256(raw).hexdigest()}
 
@@ -310,7 +317,7 @@ def inspect(inspection_report, gzip_report, role, reader_config, work_dir, *,
             reader_fd = sealed_reader(binary, config['sha256'])
             options = dict(deadline=deadline, memory_bytes=reader_memory_bytes, cpu_seconds=reader_cpu_seconds)
             version = run_reader(reader_fd, ['--version'], output_limit=256, **options)
-            if not re.fullmatch(rb'pg_restore \(PostgreSQL\) 17\.11(?: \([a-zA-Z0-9.+~:_ -]{1,100}\))?\n', version):
+            if not re.fullmatch(rb'pg_restore \(PostgreSQL\) ' + re.escape(VERSION.encode()) + rb'(?: \([a-zA-Z0-9.+~:_ -]{1,100}\))?\n', version):
                 raise OpsError('matching_native_reader_version_required')
             directory = secure_path(work_dir, directory=True)
             tmpfs_required(directory)

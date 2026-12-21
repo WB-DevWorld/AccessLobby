@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import net from 'node:net';
 import { chromium } from 'playwright';
+import { POSTGRES_IMAGE } from './postgres-image.mjs';
 import { createConnectProxy } from '../private-iam/connect-proxy.mjs';
 import { loopbackHttpsGet } from '../private-iam/loopback-https.mjs';
 import { canonicalCapabilities, nginxProcessIdentity, nginxProcStatusCommand } from '../private-iam/runtime-assertions.mjs';
@@ -287,7 +288,7 @@ try {
   await createNetwork(networks.public);
   phase = 'database_create_start';
   await addContainer(names.db, ['--memory', '512m', '--network', networks.backend, '--network-alias', 'private-db',
-    '-e', 'POSTGRES_DB=private_iam', '-e', 'POSTGRES_USER=private_iam', '-e', 'POSTGRES_PASSWORD', 'postgres:17.11']);
+    '-e', 'POSTGRES_DB=private_iam', '-e', 'POSTGRES_USER=private_iam', '-e', 'POSTGRES_PASSWORD', POSTGRES_IMAGE]);
   phase = 'database_readiness';
   for (let i = 0; i < 60; i++) {
     try { await docker(['exec', names.db, 'pg_isready', '-U', 'private_iam', '-d', 'private_iam']); break; } catch {}

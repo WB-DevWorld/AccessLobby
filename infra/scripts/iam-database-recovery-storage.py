@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'infra/operations'))
 import backup
 from ops_core import OpsError, absolute_timeout, read_private, run_tool, secure_path
+from postgres_image import POSTGRES_IMAGE, POSTGRES_VERSION_NUM
 from s3_store import S3Store
 from test_operations import OperationsTests, OPENSSL
 
@@ -87,7 +88,7 @@ def main(argv=None):
     secure_path(Path(args.request).parent, directory=True)
     container, user = plan['container'], plan['user']
     inspected = json.loads(run_tool(['docker', 'inspect', '--format={{json .}}', container], output_limit=1024 * 1024))
-    actual_image = run_tool(['docker', 'image', 'inspect', '--format={{.Id}}', 'postgres:17.11']).decode().strip()
+    actual_image = run_tool(['docker', 'image', 'inspect', '--format={{.Id}}', POSTGRES_IMAGE]).decode().strip()
     if (inspected.get('Id') != container or inspected.get('Image') != actual_image
             or inspected.get('Config', {}).get('Labels', {}).get(LABEL) != plan['tag']
             or inspected.get('State', {}).get('Running') is not True):
@@ -109,8 +110,8 @@ def main(argv=None):
 
     try:
         with absolute_timeout(170):
-            if sql('postgres', "SELECT current_setting('server_version_num')").decode().strip() != '170011':
-                raise OpsError('actual_postgres_17_11_required')
+            if sql('postgres', "SELECT current_setting('server_version_num')").decode().strip() != str(POSTGRES_VERSION_NUM):
+                raise OpsError('actual_pinned_postgres_required')
             # Refuse an existing recovery target rather than cleaning/replacing it.
             targets = [RESTORES, ROLLBACKS] if 'rollbackDatabases' in plan else [RESTORES]
             names = ','.join("'" + database + "'" for target in targets for database in target.values())
@@ -198,7 +199,7 @@ def main(argv=None):
                       'actualRollbackStoreRestores': 2 if len(targets) == 2 else 0,
                       'rollbackFromSamePreUpgradeArchives': len(targets) == 2,
                       'fullInventoriesMatched': True, 'iamSchemaNative': True,
-                      'serverVersionNum': 170011, 'source': plan['source'], 'reports': reports,
+                      'serverVersionNum': POSTGRES_VERSION_NUM, 'source': plan['source'], 'reports': reports,
                       'remoteService': 'isolated TLS SigV4 fixture', 'actualOffhostServiceTested': False}
     except Exception as error:
         primary_error = error.code if isinstance(error, OpsError) else 'owned_storage_rehearsal_failed'

@@ -105,7 +105,7 @@ Root's subsequent app work must independently validate the engine-issued access-
 
 ## Separate native engine and compiled API qualification extension
 
-The optional extension runs the **actual compiled assurance API** with `OPERATOR_MFA_REQUIRED=true`, its protected person-authentication cutoff CLI, PostgreSQL17.11 and the same owned native engine. Its source is a separate delta over the original six-file preparation package. It requires the reviewed API assurance integration, including the main-controller gate; a baseline API without that gate must fail the check. It does not supply a synthetic JWT signer or manufacture a native assurance claim.
+The optional extension runs the **actual compiled assurance API** with `OPERATOR_MFA_REQUIRED=true`, its protected person-authentication cutoff CLI, the pinned PostgreSQL and the same owned native engine. Its source is a separate delta over the original six-file preparation package. It requires the reviewed API assurance integration, including the main-controller gate; a baseline API without that gate must fail the check. It does not supply a synthetic JWT signer or manufacture a native assurance claim.
 
 After the assurance API is compiled, the existing isolated IAM CI job can run:
 
@@ -136,7 +136,7 @@ Local tests for the extension require real PostgreSQL and do not prove native MF
 TEST_DATABASE_URL=DISPOSABLE_LOCAL_PG17_11_URL node --test infra/scripts/iam-privileged-mfa-api.test.mjs
 ```
 
-They verify strict destination selection, required-mode refusal, actual PG17.11 isolation after URL-option loss and exact cleanup. Joined real native-engine/API execution remains **NOT RUN** locally because Docker is unavailable; it becomes evidence only after exact-source CI executes the required mode. This extension does not replace genuine web step-up testing, a human's enrollment or independent production recovery.
+They verify strict destination selection, required-mode refusal, actual pinned-PostgreSQL isolation after URL-option loss and exact cleanup. Joined real native-engine/API execution remains **NOT RUN** locally because Docker is unavailable; it becomes evidence only after exact-source CI executes the required mode. This extension does not replace genuine web step-up testing, a human's enrollment or independent production recovery.
 
 After native CI and independent source review, Cursor's queue is: privately confirm exact source and existing client/realm/SSO/audit settings; establish an independently usable recovery route; plan each selected client without mutation; review hashes and narrow changes; coordinate the current person's app cutoff and native human enrollment; prove signed access assurance and all lower-assurance denials through the actual protected route; exercise authorized owned-fixture recovery with a second operator; remove temporary authority and record exact evidence. Preserve current real owner/WordPress users, roles, mappings, orders and selected release throughout. Do not repurpose the shared WordPress qualification person as a lost-factor fixture.
 

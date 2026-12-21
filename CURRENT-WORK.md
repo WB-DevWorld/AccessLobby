@@ -10,6 +10,16 @@
 - **Not verified.** Hosted CI on PostgreSQL 17.11; install on new staging.
 - **Next action.** Hosted CI, merge, then organization-owned apps (EX03) on the same thread.
 
+# PostgreSQL 17.12 security update, pinned by digest (21 December)
+
+**21 December 2026 UTC · No issue (ownership review finding; owner's 21 December 19:32 UTC "keep building, merging and deploying") · Branch `claude/project-thread-78osly` from main `57c7c28` · [PG-001](docs/handoff/DECISIONS_LOG.md#pg-001) · Nothing deployed yet**
+
+- **Changed.** Both databases, CI and the fixtures move from the `postgres:17.11` tag to `postgres:17.12@sha256:1b1eb5b6…` ([release notes](https://www.postgresql.org/docs/release/17.12/)). `compose.dokploy.yaml` is the one source: `infra/operations/postgres_image.py` and `infra/scripts/postgres-image.mjs` read it, and `test_postgres_image.py` fails if a workflow, Compose file or fixture names anything else.
+- **Move between versions.** Promotion and the staging inspector accept `postgres:17.11` or the new pin; a deploy may only keep an engine or move it to the pin. The archive inspector runs the 17.12 reader and also reads 17.11 archives, so retained backups stay usable. Remove the 17.11 entries once staging and production both run 17.12.
+- **After installing.** No dump and restore. The release notes' reindex cases (GIN, `pg_trgm` GiST, unbounded `bpchar`, `REINDEX CONCURRENTLY` on TOAST) were searched for in the AccessLobby migrations and none is used; Keycloak's own tables were not inspected. Backups are full logical dumps, so the incremental-backup warning does not apply. Take a fresh backup before and after. Rollback is the previous image on the same volume.
+- **Checks (local).** `infra/operations` and `infra/scripts` Python suites pass; Node syntax and the fixture unit tests pass. Hosted CI passed every check on a real 17.12 engine at `cc754f0`, before main `46c35a8` was merged in. The branch also cancels a pull request's older workflow runs when a newer commit arrives (pull requests only).
+- **Next action.** Hosted CI, merge; staging then backs up and installs it by itself (STG-CD-001). Read back `server_version` there, then the production list.
+
 # Activation from the operator console
 
 **17 December 2026 UTC · Relates to [issue 74](https://github.com/WB-DevWorld/AccessLobby/issues/74) and [issue 44](https://github.com/WB-DevWorld/AccessLobby/issues/44) · Branch `claude/project-thread-x20b7f` · [ADR 034](docs/adr/034-activation-from-the-operator-console.md), [ACT-001](docs/handoff/DECISIONS_LOG.md#act-001)**
@@ -327,7 +337,6 @@
 - **Matlao, reported by the owner (14 December), not checked here.** It matches people by the AccessLobby subject and person ID, never by email, and stores an email only when it is verified.
 - **Next action.** Hosted CI, merge in the coordinator's slot, install on staging, then one real email change there with Matlao.
 
-
 # Sign out other devices
 
 **13 December 2026 UTC · No issue (owner "go ahead", SES-006) · Branch `claude/project-thread-3eoicm` merged with main `b686917` (PR 197) · Source only, nothing deployed**
@@ -350,7 +359,6 @@
 - **Not checked.** Any deployed environment. A real peer's reaction to an ended receipt after Disconnect.
 - **Next action.** Owner review and merge in the coordinator's slot. On staging: sign in to a peer, see it on `/apps/connected`, disconnect, confirm the peer signs out on its next receipt check and keeps its data, then sign in again and see it return.
 
-
 # Shared design tokens for the web app, sign-in pages and emails
 
 **13 December 2026 UTC · No issue (Chameleon UI guide gap: one role-semantic token set, CT-01) · Branch `claude/project-thread-ow1xe0` from main `38d0e35` · Source only, not deployed**
@@ -361,7 +369,6 @@
 - **Local evidence.** `test_design_tokens.py` 7/7 and `test_keycloak_theme.py` 12/12; `design_tokens.py --check` exit 0; `pnpm --filter ./apps/web build` passed; computed styles on `/help` in Chromium resolve every alias in light and dark; all five HTML and the text email templates rendered with FreeMarker 2.3.33 and contain only token values; a static mock of the sign-in markup with both stylesheets shows the colours in both modes (PatternFly not loaded, so layout not judged).
 - **Not checked.** Real Keycloak pages and real mail clients; the native recovery smoke in CI renders both emails against a real engine.
 - **Next action.** Hosted CI, merge in the coordinator's slot, then check the sign-in page and a verification email in light and dark on new staging.
-
 
 # Activation runner pin follows the current provisioner
 

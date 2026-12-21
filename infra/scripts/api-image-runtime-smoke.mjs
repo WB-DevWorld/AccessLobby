@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { POSTGRES_VERSION_NUM } from './postgres-image.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const imageTag = 'accesslobby-api:ci';
@@ -138,7 +139,7 @@ async function main() {
     const requireApi = createRequire(join(root, 'apps/api/package.json')), { Pool } = requireApi('pg');
     const { SignJWT } = await import(requireApi.resolve('jose'));
     admin = new Pool({connectionString:database.href, connectionTimeoutMillis:5000, query_timeout:10000});
-    assert.equal(Number((await admin.query('SHOW server_version_num')).rows[0].server_version_num), 170011);
+    assert.equal(Number((await admin.query('SHOW server_version_num')).rows[0].server_version_num), POSTGRES_VERSION_NUM);
     phase = 'isolated_migration';
     await admin.query('CREATE DATABASE '+databaseName); created = true;
     const ownedUrl = new URL(database); ownedUrl.pathname = '/'+databaseName;
