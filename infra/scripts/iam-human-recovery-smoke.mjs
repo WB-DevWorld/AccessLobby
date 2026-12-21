@@ -330,7 +330,7 @@ try {
     headers: { authorization: `Bearer ${await getAdminToken()}` }, signal: AbortSignal.timeout(8000) });
   assert.equal(versionResponse.status, 200, 'Disposable engine version readback failed');
   const engineVersion = (await versionResponse.json()).systemInfo?.version;
-  assert.equal(engineVersion, '26.8.2', 'Unexpected native recovery engine version');
+  assert.equal(engineVersion, '26.8.4', 'Unexpected native recovery engine version');
   report.engineVersion = engineVersion;
   phase = 'owned_realm';
   await admin('', { method: 'POST', body: JSON.stringify({ realm, enabled: true, sslRequired: 'none', loginTheme: 'accesslobby',
@@ -485,7 +485,7 @@ try {
   phase = 'protected_pilot_ordinary_callback';
   await clickNavigation(ordinary, '#kc-login'); await diagnose(phase, ordinary); assert.equal(await signedIn(ordinary, ordinaryState), subject);
   const beforeDenied = mailbox.count();
-  // Keycloak26.8.2 requires its native kc-admin-api scope AND Admin API
+  // Keycloak26.8.4 requires its native kc-admin-api scope AND Admin API
   // audience. This ordinary application token has neither; its first refusal
   // is therefore401 before the separate administrative-role permission check.
   const ordinaryClaims = (await jwtVerify(results.get(ordinaryState).accessToken,

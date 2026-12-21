@@ -22,7 +22,10 @@ from urllib.parse import quote, urlencode, urlsplit
 import uuid
 
 CONTRACT = 'accesslobby.privileged-mfa.v1'
-VERSION = '26.8.2'
+VERSION = '26.8.4'
+# 26.8.4 is a security patch of 26.8.2 with the same admin API and flow
+# checks; accept both while staging and production move to 26.8.4.
+ACCEPTED_VERSIONS = ('26.8.2', VERSION)
 UUID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}')
 LOA = {'loa-condition-level': '2', 'loa-max-age': '0'}
 PRIMARY_LOA = {'loa-condition-level': '1', 'loa-max-age': '36000'}
@@ -274,7 +277,8 @@ class Policy:
         return result
 
     def inspect(self):
-        if self.admin.call(server=True).get('systemInfo', {}).get('version') != VERSION:
+        engine_version = self.admin.call(server=True).get('systemInfo', {}).get('version')
+        if engine_version not in ACCEPTED_VERSIONS:
             raise Refusal('qualified_engine_version_required')
         realm = self.admin.call()
         clients = self.admin.call('/clients?' + urlencode({'clientId': self.config['client_id']}))
@@ -315,11 +319,11 @@ class Policy:
             target_states.append({'id': user, 'enabled': person.get('enabled'), 'notBefore': person.get('notBefore', 0),
                 'requiredActions': person.get('requiredActions', []), 'credentials': [{'id': value.get('id'), 'type': value.get('type'), 'createdDate': value.get('createdDate')} for value in credentials],
                 'sessions': sorted(value['id'] for value in sessions)})
-        return {'realm': realm, 'client': client, 'flows': flows, 'effective': effective,
+        return {'engineVersion': engine_version, 'realm': realm, 'client': client, 'flows': flows, 'effective': effective,
                 'baselineHash': digest(baseline), 'targetStateHash': digest(target_states), 'targetStates': target_states}
 
     def report(self, state):
-        return {'contract': CONTRACT, 'engineVersion': VERSION, 'profile': self.config['profile'], 'reference': self.config['reference'],
+        return {'contract': CONTRACT, 'engineVersion': state.get('engineVersion', VERSION), 'profile': self.config['profile'], 'reference': self.config['reference'],
                 'baselineHash': state['baselineHash'], 'targetStateHash': state['targetStateHash'], 'targetCount': len(state['targetStates']),
                 'nativeBrowserQualified': False, 'applicationAssuranceQualified': False, 'productionQualified': False}
 

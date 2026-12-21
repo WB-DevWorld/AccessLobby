@@ -18,9 +18,11 @@ const acceptedProvisionerSha256 = Object.freeze([provisionerSha256,
 // readback/cleanup. This is a refusal budget, never an IAM lifespan setting.
 export const borrowedExecutionBudgetSeconds = 480;
 export const profiles = Object.freeze({
-  legacy: Object.freeze({ version: '26.7.4', helperSha256: '09763070a9b773668fd03ed97afe6aca1effafd95b1b16dca688336f5c2b4c13',
+  legacy: Object.freeze({ versions: Object.freeze(['26.7.4']), helperSha256: '09763070a9b773668fd03ed97afe6aca1effafd95b1b16dca688336f5c2b4c13',
     helperSource: '8f63578deb485a9457522f2b8ff0d4b89bb2c588', workerSha256, provisionerSha256, acceptedProvisionerSha256 }),
-  selected: Object.freeze({ version: '26.8.2', helperSha256: '27e4b38b20294b186e9eec99db04d93498923a0c76055adf30a395df8a88170a',
+  // 26.8.4 is the security patch of 26.8.2 (same admin API); both are accepted
+  // while staging and production move to it.
+  selected: Object.freeze({ versions: Object.freeze(['26.8.2', '26.8.4']), helperSha256: '27e4b38b20294b186e9eec99db04d93498923a0c76055adf30a395df8a88170a',
     helperSource: '00f143a5683b5d70073ef3c2b0badd87951b82b1', workerSha256, provisionerSha256, acceptedProvisionerSha256 }),
 });
 export class RunnerError extends Error {
@@ -170,7 +172,7 @@ export async function createAdminSession(config, input, jose, fetcher = fetch) {
   return {
     async observeVersion() {
       const value = await jsonResponse(await admin('/admin/serverinfo'));
-      if (value?.systemInfo?.version !== profiles[config.profile].version) refuse('engine_profile_mismatch');
+      if (!profiles[config.profile].versions.includes(value?.systemInfo?.version)) refuse('engine_profile_mismatch');
       return value.systemInfo.version;
     },
     async startExecute() {
