@@ -44,9 +44,7 @@ Each environment gets its own values. **S** marks a secret: generate it fresh, k
 | --- | --- | --- | --- |
 | `IAM_DB_PASSWORD` | S | `openssl rand -hex 32` | own value, same recipe |
 | `IDENTITY_DB_PASSWORD` | S | `openssl rand -hex 32` (hex only, because it is placed inside a URL) | own value |
-| `IDENTITY_DB_RUNTIME_USER` | | `accesslobby_api` (optional; the API's least-privilege database role, SEC-002) | same |
-| `IDENTITY_DB_RUNTIME_PASSWORD` | S | `openssl rand -hex 32` (only with the user above) | own value |
-| `API_DATABASE_URL` | S | `postgres://accesslobby_api:<runtime password>@identity-db:5432/accesslobby`, set in the same deploy as the two above or later; unset keeps the owner role | own value |
+| `API_DATABASE_URL` | S | leave unset; the API uses the least-privilege role that `migrate` creates by itself ([SEC-004](../handoff/DECISIONS_LOG.md#sec-004)). Only for an emergency override | unset |
 | `IAM_ADMIN_USERNAME` | S | private admin name | own value |
 | `IAM_ADMIN_PASSWORD` | S | long random | own value |
 | `SESSION_SECRET` | S | 32 random bytes, base64url | own value |
