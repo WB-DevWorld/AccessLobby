@@ -32,9 +32,8 @@ export class PersonRelationshipsStore {
         role: 'owner' | 'administrator' | 'member'; status: 'active' | 'left' | 'removed'; joined_at: Date; ended_at: Date | null }>(
         `SELECT m.organization_id, o.name AS organization_name, o.status AS organization_status,
           m.role, m.status, m.joined_at, m.ended_at
-        FROM (SELECT DISTINCT ON (organization_id) * FROM organization_memberships WHERE person_id=$1
-          ORDER BY organization_id, joined_at DESC, id DESC) m JOIN organizations o ON o.id=m.organization_id
-        WHERE ($2::uuid IS NULL OR m.organization_id>$2::uuid)
+        FROM organization_memberships m JOIN organizations o ON o.id=m.organization_id
+        WHERE m.person_id=$1 AND ($2::uuid IS NULL OR m.organization_id>$2::uuid)
         ORDER BY m.organization_id LIMIT $3`, [personId, after, pageSize + 1]);
       const rows = found.rows.slice(0, pageSize);
       return { contract: operatorContract, personId, memberships: rows.map(row => ({ organizationId: row.organization_id,

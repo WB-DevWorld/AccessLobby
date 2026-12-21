@@ -1,11 +1,12 @@
-# Membership terms: rejoining starts a new membership (21 December)
+# Membership terms: rejoining keeps the earlier membership on record (21 December)
 
 **21 December 2026 UTC · Relates to the audit's EX05 (owner request in the project thread, 18:59 UTC: "lets work on these") · Branch `claude/project-thread-k6pahb` from main `e738302` · [MEM-001](docs/handoff/DECISIONS_LOG.md#mem-001)**
 
 - **Found.** `invitation-links.ts` accepted an invitation with `INSERT ... ON CONFLICT (organization_id, person_id) DO UPDATE`, reopening a left or removed membership and overwriting its role, start and end.
-- **Changed.** Migration `028_membership_terms` (id primary key, one active term per organization and person via a partial unique index); accepting inserts a new term (a race returns 409 `already_a_member`); role change and leave/remove update only the active term; operator member lists show the latest term per pair (unchanged answers and cursors).
-- **Checks (local, PostgreSQL 16, Node 22).** API `tsc` clean; all API tests 361/361 (new: `rejoining starts a new membership term and keeps the earlier one unchanged`); organization, invitation, person and export tests 59/59 under `TEST_RUNTIME_ROLE=1`; migrations applied twice.
-- **Not verified.** Hosted CI on PostgreSQL 17; install on new staging (migration 028 runs with the next API deploy).
+- **Changed.** Migration `028_membership_terms`, expand-only: new append-only `organization_membership_terms` and a trigger that archives the ended row when a left or removed membership is reopened (works for the previous release too). The data export includes archived terms. `organization_membership_terms` joins the runtime role's no-delete history tables.
+- **First attempt replaced.** A new primary key on `organization_memberships` failed CI's production migration rehearsal (run 50877609055: previous schema objects must stay unchanged for rollback).
+- **Checks (local, PostgreSQL 16, Node 22).** API `tsc` clean; API tests pass (new `rejoining keeps the earlier membership term on record`); production migration rehearsal 9/9 with the PostgreSQL 17.11 version check relaxed locally (no PostgreSQL 17 here).
+- **Not verified.** Hosted CI on PostgreSQL 17.11; install on new staging.
 - **Next action.** Hosted CI, merge, then organization-owned apps (EX03) on the same thread.
 # Faster realm reconciliation on every deploy (19 December)
 

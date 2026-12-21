@@ -564,12 +564,12 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 
 ## MEM-001
 
-**21 December 2026 UTC · Implemented in source · Owner request ("lets work on these", 21 December 18:59 UTC, on the audit finding that memberships are reused on rejoin) · A new membership term each time a person joins**
+**21 December 2026 UTC · Implemented in source · Owner request ("lets work on these", 21 December 18:59 UTC, on the audit finding that memberships are reused on rejoin) · Keep the earlier membership term when a person rejoins**
 
 - **Problem.** `organization_memberships` had one row per organization and person. Accepting a later invitation reopened that row and overwrote its role, start and end, so the earlier term disappeared from the record (only `organization_events` kept a trace). Audit EX05.
-- **Decision.** Migration `028_membership_terms`: each row gets an `id` primary key; a partial unique index allows one *active* term per organization and person. Accepting an invitation inserts a new term. Role changes and leave/remove touch only the active term. Operator lists (organization members, a person's memberships) show the latest term per person or organization, as before; the person's own data export lists every term.
-- **Alternatives.** A separate history table (two places to read); keep the row and rely on events (the audit's finding stands).
-- **Risks and reversal.** Existing rows keep their values. Reversal needs a data step only if a person has rejoined since (two rows for one pair): keep the active or newest row, then restore the two-column primary key.
+- **Decision.** Migration `028_membership_terms`, expand-only: `organization_memberships` keeps one current row per organization and person (unchanged, so the previous release keeps working). A trigger copies a left or removed row into the new append-only `organization_membership_terms` table at the moment it is made active again, so the earlier term keeps its own role, start and end whichever release wrote the change. The person's own data export lists the current row and every archived term. The runtime role cannot delete terms.
+- **Alternatives.** One row per term with a new primary key (first attempt): it changed the previous release's primary key and broke the production migration rehearsal's expand-only check and rollback; relying on `organization_events` alone (the audit's finding stands).
+- **Risks and reversal.** Additive only; the previous API image runs on the new schema (rehearsal passes). Remove the trigger to stop archiving; archived rows stay.
 
 ## How to append
 
