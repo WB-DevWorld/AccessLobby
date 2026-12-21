@@ -233,7 +233,13 @@ async function login(tab, secret, succeeds = true) {
   await assertNativeCredentialRefusal(tab, response, issuer);
   assert.equal(results.has(state), false); phase = prefix; return null;
 }
+// Keycloak 26.8.3+ sends at most one reset email per user every 30 seconds
+// (SEND_RESET_PASSWORD_ERROR slow_down). Wait out that cooldown before the
+// same person asks again, so each request really sends mail.
+const resetCooldownMs = 31000, lastResetAt = new Map();
 async function reset(tab, name = username) {
+  const waitMs = (lastResetAt.get(name) ?? 0) + resetCooldownMs - Date.now();
+  if (waitMs > 0) await new Promise(resolveWait => setTimeout(resolveWait, waitMs));
   const prefix = phase; phase = prefix + '_login_open'; await start(tab);
   phase = prefix + '_reset_form_open'; await clickNavigation(tab, tab.getByRole('link', { name: 'Forgot your password?', exact: true }));
   await diagnose(phase, tab);
@@ -245,7 +251,7 @@ async function reset(tab, name = username) {
       facts => boundedNote(report.browserDiagnostics, { stage: phase, ...facts }));
   }
   const after = mailbox.count();
-  phase = prefix + '_reset_submit'; const response = await clickNavigation(tab, resetSubmit);
+  phase = prefix + '_reset_submit'; lastResetAt.set(name, Date.now()); const response = await clickNavigation(tab, resetSubmit);
   // Preserve the three-second signed-expiry probe's existing timing budget.
   if (prefix === 'expired_reset') boundedNote(report.browserDiagnostics, { stage: phase, lastResponseStatus: response?.status() ?? null, resetSubmitted: true });
   else await diagnose(phase, tab);
