@@ -15,7 +15,8 @@ earlier "no waivers" rule. It is deliberately narrow:
   finding is acceptable for the time being (reachability, compensating
   control, upstream fix status).
 - `reviewer` is `owner approval pending` until the owner approves, then
-  `owner approved YYYY-MM-DD`. Never write a personal name or email.
+  `owner approved YYYY-MM-DD`. Never write a personal name or email. CI stays
+  red while any entry is pending, because publishing refuses that release.
 - `recorded` and `expires` are ISO dates. `expires` is the first day the entry
   stops working and must be 1 to 30 days after `recorded`. Renewing means a new
   review, a new `recorded` date and a new justification check.

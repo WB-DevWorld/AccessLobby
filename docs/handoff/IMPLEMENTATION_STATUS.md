@@ -13,6 +13,7 @@ File 2 of 3 · [Master memory](README.md) · **Read [the decisions log](DECISION
 ## Next action
 
 0. **Company-owned apps and membership terms (owner, 21 December 2026, audit EX03-EX06).** First PR: rejoining an organization keeps the earlier membership term on record ([MEM-001](DECISIONS_LOG.md#mem-001), migration 028). Next: organization-owned apps with managers and an accepted transfer; the registration form waits on the owner's choice of "me or my organization". See `CURRENT-WORK.md`.
+0. **Publishing (21 December 2026, [REL-001](DECISIONS_LOG.md#rel-001)).** Superseded commits are skipped instead of failing, and CI refuses image exceptions that wait for the owner. Next: merge, then watch the next two close merges. See `CURRENT-WORK.md`.
 0. **Sign-in pages refined (19 December 2026, [SIGNIN-001](DECISIONS_LOG.md#signin-001)).** Shared theme change for AccessLobby and every app: one hierarchy, quieter notes, and later steps show "Signing in as … Not you?" instead of a second username box. Next: hosted CI, merge, IAM image on new staging, one Matlao staging code-step check. See `CURRENT-WORK.md`.
 0. **Matlao production pilot (18 December 2026).** Matlao is active and sign-up is open on production. Next: the Matlao team's client secret on 19 December ([runbook](../runbooks/confidential-client-secret.md)). See `CURRENT-WORK.md`.
 0. **Frontend ready for real users (owner, 17 December 2026).** Page audit done and "Download my data" built ([CURRENT-WORK](../../CURRENT-WORK.md), [DAT-001](DECISIONS_LOG.md#dat-001)). Operator-set support contact (migration 026) and account deletion requests (migration 027, [runbook](../runbooks/account-deletion.md)) built on the same branch, PR 221. Next: CI (blocked by an Alpine package checksum change, owner's choice), merge, install on new staging; the owner sets the support address at `/admin/legal`. Legal text for `/admin/legal` stays the owner's.
@@ -139,6 +140,8 @@ The 60-package snapshot recorded 16 scoped PASS, 38 NOT RUN, 2 BLOCKED (R2.09 an
 Older “current” entries in [CURRENT-WORK.md](../../CURRENT-WORK.md) span different dates and branches. The September overview, earlier candidate selections and the December publication describe different checkpoints. Order by dated proof and scope. Keep private host claims explicitly attributed until verified by authorized readback.
 
 ## Session checkpoint
+
+**17 December 2026 · DonLoft staging registration · `claude/project-thread-mbx9ly`.** Based on main `8b94bf3`. Docs only. DonLoft (`donloft-staging`, application `eafb04c1-…`) requested, DNS-verified and reviewed on new staging; activated about 19:09 UTC through console job `675616b6` (owner ran the host script; job succeeded). Evidence in the [work record](../../CURRENT-WORK.md#donloft-staging-registration-on-the-new-staging-17-december). Next: grant entry; DonLoft switches and tests.
 
 **13 December 2026 · App sign-up open or closed · `claude/project-thread-2dc11h`.** Based on main `6a7b837`. Owner request and card choice recorded in [SUP-001](DECISIONS_LOG.md#sup-001); design in [ADR 033](../adr/033-app-sign-up-open-or-closed.md); evidence in the [work record](../../CURRENT-WORK.md#app-sign-up-open-or-closed). Migration `025` (023 and 024 belong to PRs 197 and 202). Nothing deployed. Next: hosted CI, merge in the coordinator's slot, staging install by the go-live thread.
 

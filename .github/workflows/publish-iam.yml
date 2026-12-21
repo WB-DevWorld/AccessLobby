@@ -9,9 +9,11 @@ permissions:
   packages: write
 jobs:
   iam-image:
+    # A superseded commit publishes nothing; see the images job in publish.yml.
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_sha == github.sha &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
