@@ -1,3 +1,14 @@
+# Everything switched off gets turned on (21 December)
+
+**21 December 2026 UTC · No issue (owner in the project thread: "Everything that is already switched off should be turned on now") · Branch `claude/project-thread-bgud7y` from main `57c7c28` · [STG-CD-001](docs/handoff/DECISIONS_LOG.md#stg-cd-001), [SEC-003](docs/handoff/DECISIONS_LOG.md#sec-003)**
+
+- **Inventory (read-only, owner's browser).** Off on staging and production: `OPERATOR_MFA_REQUIRED=false`, `IAM_TERMS_ACCEPTANCE_REQUIRED` unset/false, no least-privilege database role. Production search indexing empty. GitHub: staging installs `false`, production uptime unset, Dependabot, secret scanning and private vulnerability reports off.
+- **Turned on in GitHub (19:35-19:37 UTC).** `ACCESSLOBBY_PRODUCTION_UPTIME=true`; dependency graph, Dependabot alerts, malware alerts, grouped security updates, secret scanning, push protection, private vulnerability reporting.
+- **Built here.** `infra/operations/staging_autoinstall.py` and the `promote-staging.yml` install job; `apps/api/src/database-url.ts`, `migrate.ts`, every API entry point, the API image's credential directory and `compose.dokploy.yaml`.
+- **Checks (local).** `infra/operations` 310/310, API 362/362 on PostgreSQL 16, typecheck clean. `migrate` run twice as the owner: same stored password, and the written connection signs in as `accesslobby_api` and is refused a history delete.
+- **Not verified.** Hosted CI; the volume's ownership in a real container; the Dokploy key's access to the new staging service; any install by this route.
+- **Next action.** Merge, set `DOKPLOY_STAGING_COMPOSE_ID` to the new staging service and `ACCESSLOBBY_STAGING_CD_ENABLED=true`, and watch the first automatic install.
+
 # Faster realm reconciliation on every deploy (19 December)
 
 **19 December 2026 UTC · No issue (deploy downtime: `iam-config` took 3m03s on new staging for `e738302` with nothing to change; the gateway, API and web wait for it) · Branch `claude/project-thread-j44gi7` from main `e738302`**

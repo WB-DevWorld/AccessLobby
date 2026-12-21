@@ -562,6 +562,24 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Override `login.ftl` and `field.ftl` to put the reset link beside the Password label (more upstream files to track); shortening the remember-me label (changes an owner-approved text).
 - **Risks and reversal.** Template and stylesheet only; revert the PR. `#kc-attempted-username` keeps its ID (now the name in the line) for tests that read it.
 
+## STG-CD-001
+
+**21 December 2026 UTC · Accepted · Owner ("keep building, merging and deploying everything … nothing should be switched off", project thread, 19:32 UTC) · Staging installs every published main commit by itself**
+
+- **Problem.** The install step was switched off, so people installed staging by hand. It could not simply be switched on: it needed a private runner that a public repository's default runner group settings refuse, and a hand-refreshed approval for every change beyond stylesheets.
+- **Decision.** A GitHub-hosted job in the protected `accesslobby-staging` environment (main only) backs up both databases off-host, pins the audited digests and source tag through Dokploy's API, deploys, and runs the public checks. Staging only. This replaces the per-release private qualification for staging; CI's migration rehearsal, engine tests and image audit are the qualification.
+- **Alternatives.** Open the private runner group to a public repository (a runner on the shared host is a larger risk than an API call); Dokploy's own auto-deploy (would build from a push before images are audited).
+- **Risks and reversal.** Sign-in on staging restarts at every merge. A bad release reaches staging without a person looking; that is its purpose. Set `ACCESSLOBBY_STAGING_CD_ENABLED=false` to pause. Production is unchanged and still needs the owner's yes.
+
+## SEC-003
+
+**21 December 2026 UTC · Accepted · Owner (same request); completes [SEC-002](#sec-002) · The API always uses the least-privilege database role, with a password nobody handles**
+
+- **Problem.** SEC-002 was built but off everywhere, because someone had to generate a password and store three settings per deployment.
+- **Decision.** The migration job makes the password itself, keeps it across deploys, and writes the role's connection to a volume that only it (write) and the API (read-only) mount. The API reads `DATABASE_URL_FILE` and no longer receives the owner's password at all. Command-line tools run inside the API container use the same file.
+- **Alternatives.** Ask the owner for the three values per deployment (a secret to copy, and off until done); a fixed default password (not a secret).
+- **Risks and reversal.** `compose.dokploy.yaml` and the API image must come from the same release: an older image does not read the file. Rolling back means the older commit as well as its digests. Emergency only: `API_DATABASE_URL` overrides the file.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

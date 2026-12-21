@@ -147,9 +147,11 @@ services:
     cpus: 0.5
     environment:
       DATABASE_URL: postgres://accesslobby:${IDENTITY_DB_PASSWORD:?}@identity-db:5432/accesslobby
-      # Optional least-privilege API role (SEC-002); empty leaves the owner role only.
-      RUNTIME_DATABASE_USER: ${IDENTITY_DB_RUNTIME_USER:-}
-      RUNTIME_DATABASE_PASSWORD: ${IDENTITY_DB_RUNTIME_PASSWORD:-}
+      # The API's least-privilege role (SEC-002). This job makes its password and
+      # keeps the connection on a volume only the API also reads (SEC-003).
+      RUNTIME_DATABASE_USER: accesslobby_api
+      RUNTIME_DATABASE_URL_FILE: /var/lib/accesslobby/database/api-url
+    volumes: ["api_database_url:/var/lib/accesslobby/database"]
     networks: [backend]
     depends_on:
       identity-db: { condition: service_healthy }
@@ -158,8 +160,10 @@ services:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: unless-stopped
     environment:
-      # Set API_DATABASE_URL to the least-privilege role's URL (SEC-002); unset keeps the owner.
-      DATABASE_URL: ${API_DATABASE_URL:-postgres://accesslobby:${IDENTITY_DB_PASSWORD:?}@identity-db:5432/accesslobby}
+      # The least-privilege role written by migrate (SEC-003), never the owner's
+      # password. API_DATABASE_URL overrides it only for an emergency.
+      DATABASE_URL: ${API_DATABASE_URL:-}
+      DATABASE_URL_FILE: /var/lib/accesslobby/database/api-url
       OIDC_ISSUER: ${OIDC_ISSUER:?}
       OIDC_API_AUDIENCE: accesslobby-api
       ALLOWED_CLIENT_IDS: ${ALLOWED_CLIENT_IDS:?}
@@ -167,6 +171,7 @@ services:
       # Same value as iam-config's: the registration answer never exceeds the realm (ADR 031/033).
       PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
       GIT_SHA: ${GIT_SHA:?}
+    volumes: ["api_database_url:/var/lib/accesslobby/database:ro"]
     mem_limit: 512m
     memswap_limit: 512m
     cpus: 1.0
@@ -235,3 +240,4 @@ networks:
 volumes:
   iam_data:
   identity_data:
+  api_database_url:
