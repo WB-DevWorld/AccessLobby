@@ -3,6 +3,7 @@ import { adminContract, adminUuid, governanceRoles, validOperatorRole, type Admi
 import { actionNotSavedRedirect } from './auth-return';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 import { validPersonReference, validPersonVersion } from './person-controls-model';
+import { activationContract } from './activation-model';
 
 type AccessResult = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
 type Dependencies = { getAccess: () => Promise<AccessResult>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
@@ -118,3 +119,37 @@ export function parseRegistration(value: unknown): RegistrationView | null {
 export const assignableRoles = (access: AdminAccess) =>
   access.capabilities.manageGovernanceRoles ? ['support_reader', 'application_reviewer', 'identity_operator', 'application_operator', ...governanceRoles]
     : ['support_reader', 'application_reviewer', 'identity_operator', 'application_operator'];
+
+/** ADR 034 notices for the automatic-activation switch on /admin/activations. */
+export const automationNotices: Record<string, string> = {
+  automation_on: 'Automatic activation is on. Queued jobs start within about 15 seconds.',
+  automation_off: 'Automatic activation is off. Queued jobs wait until it is turned back on.',
+  unchanged: 'Nothing changed: that is already the saved setting.',
+  operator_step_up_required: 'Turning automatic activation on needs a fresh second sign-in step. Verify access, then submit again.',
+  stale_automation_change: 'The setting changed after this page loaded. Review it and try again.',
+  invalid_automation_change: 'Check the change reference and try again.',
+  operator_access_denied: 'Only an application operator can change automatic activation.',
+  unavailable: 'The result could not be confirmed. Reload the page before retrying.',
+};
+
+export async function handleActivationAutomationChange(request: Request, expectedOrigin: string, dependencies: Dependencies) {
+  const page = '/admin/activations';
+  const form = await gate(request, expectedOrigin, dependencies, page, access => access.capabilities.activateApplications === true);
+  if (form instanceof Response) return form;
+  if (!exactFields(form, ['intent', 'enabled', 'reference', 'expectedVersion'])) return error('Invalid automatic activation change', 400);
+  const enabled = form.get('enabled'), reference = form.get('reference')?.trim(), expectedVersion = form.get('expectedVersion');
+  if (form.get('intent') !== 'change-automation' || (enabled !== 'true' && enabled !== 'false') ||
+      !validPersonReference(reference) || !validPersonVersion(expectedVersion)) return error('Invalid automatic activation change', 400);
+  let notice = 'unavailable';
+  try {
+    const response = await dependencies.api('/v1/admin/activation-automation', { method: 'POST',
+      body: { enabled: enabled === 'true', reference, expectedVersion } });
+    if (response.status === 401) return actionNotSavedRedirect(page, expectedOrigin);
+    const body = await response.json().catch(() => ({})) as { contract?: string; changed?: unknown; error?: string };
+    if (operatorStepUpDenied(response.status, body)) notice = 'operator_step_up_required';
+    else if (response.ok && body.contract === activationContract && typeof body.changed === 'boolean') {
+      notice = body.changed ? enabled === 'true' ? 'automation_on' : 'automation_off' : 'unchanged';
+    } else if (!response.ok && typeof body.error === 'string' && Object.hasOwn(automationNotices, body.error)) notice = body.error;
+  } catch { /* Uncertain; the page shows the current saved state. */ }
+  return redirect(`${page}?notice=${encodeURIComponent(notice)}`, expectedOrigin);
+}

@@ -30,10 +30,11 @@ Every service in `compose.dokploy.yaml` has a memory limit, an equal `memswap_li
 | `api` (NestJS) | 512 MiB | 1.0 | A single Node process. Normal use is well under 256 MiB. |
 | `web` (Next.js) | 512 MiB | 1.0 | A single Node process for server rendering. |
 | `iam-gateway` (nginx) | 128 MiB | 0.5 | Reverse proxy only. |
+| `activation-worker` (Node, ADR 034) | 128 MiB | 0.25 | Checks the activation queue every 15 seconds and runs at most one job at a time. |
 | `iam-config` (one-shot kcadm JVM) | 512 MiB | 1.0 | Runs and exits on each deploy. |
 | `migrate` (one-shot Node) | 256 MiB | 0.5 | Runs and exits on each deploy. |
 
-The six long-running services can use at most 4480 MiB (about 4.4 GiB). On a host with about 8 GB, that leaves at least 3.5 GB for the operating system, Dokploy, Traefik and the other business apps, even in the worst case. Normal use is about 1.5–2 GiB. CPU limits are caps, not reservations. If Keycloak needs more memory, raise its limit **and** check the host budget. Never raise the heap percentage instead. Before the first production deploy, check the host's free memory and the other apps' use **[OWNER]**.
+The seven long-running services can use at most 4608 MiB (about 4.5 GiB). On a host with about 8 GB, that leaves at least 3.4 GB for the operating system, Dokploy, Traefik and the other business apps, even in the worst case. Normal use is about 1.5–2 GiB. CPU limits are caps, not reservations. If Keycloak needs more memory, raise its limit **and** check the host budget. Never raise the heap percentage instead. Before the first production deploy, check the host's free memory and the other apps' use **[OWNER]**.
 
 ## 3. Environment values (Dokploy → service → Environment)
 
@@ -60,6 +61,8 @@ Each environment gets its own values. **S** marks a secret: generate it fresh, k
 | `WEB_SEARCH_INDEXING` | | unset (staging stays out of search) | `allow` once the owner wants the public pages in search results ([SEO-001](../handoff/DECISIONS_LOG.md#seo-001)) |
 | `OPERATOR_MFA_REQUIRED` | | explicit `true` or `false` | explicit `true` or `false` |
 | `IAM_ACCESS_TOKEN_LIFESPAN` | | `900` (optional, default) | `900` |
+| `ACTIVATION_WORKER_CLIENT_SECRET` | S | `openssl rand -hex 32`. Lets the activation worker run jobs queued in the console ([ADR 034](../adr/034-activation-from-the-operator-console.md)). Unset leaves it off and the console says "Not set up". | own value |
+| `ACTIVATION_WORKER_MAX_JOBS_PER_HOUR` | | `6` (optional, default; 1 to 60) | `6` |
 
 Write each value unquoted on its own line. The promotion adapter refuses duplicate, multi-line or missing pin values, and needs all four policy switches set explicitly. SMTP details are **not** environment values. They are set only in Keycloak (section 8).
 

@@ -6,8 +6,8 @@
 # This one file serves staging and production (docs/runbooks/go-live-accesslobby-com.md);
 # only the Dokploy environment values differ.
 # Every service has a memory cap with swap disabled and a CPU cap so AccessLobby
-# cannot starve a shared host. Worst case for the six long-running services is
-# 4480 MiB (about 4.4 GiB); see the sizing table in the go-live runbook before changing a value.
+# cannot starve a shared host. Worst case for the seven long-running services is
+# 4608 MiB (about 4.5 GiB); see the sizing table in the go-live runbook before changing a value.
 services:
   iam-db:
     image: postgres:17.11
@@ -107,6 +107,8 @@ services:
       IAM_ACCESS_TOKEN_LIFESPAN: ${IAM_ACCESS_TOKEN_LIFESPAN:-900}
       IAM_PUBLIC_ORIGIN: ${IAM_PUBLIC_ORIGIN:?}
       IAM_OPTIONAL_SIGN_IN_METHODS: ${IAM_OPTIONAL_SIGN_IN_METHODS:-true}
+      # ADR 034: the activation worker's own service account. Empty switches it off.
+      ACTIVATION_WORKER_CLIENT_SECRET: ${ACTIVATION_WORKER_CLIENT_SECRET:-}
     volumes: ["./infra/keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro"]
     # One-shot kcadm (JVM) job; exits after reconciling the realm.
     mem_limit: 512m
@@ -196,6 +198,39 @@ services:
       iam-config: { condition: service_completed_successfully }
       iam-gateway: { condition: service_healthy }
 
+  # ADR 034: runs the activation jobs operators queue in the console. Same API
+  # image, its own process. No port and no domain: it is on the private backend
+  # with the database and IAM, plus its own outbound bridge for the DNS proof
+  # check. It never receives the IAM admin password, only its own service
+  # account secret, and the public API never receives that secret.
+  activation-worker:
+    image: ${API_IMAGE:?pin qualified image digest}
+    restart: unless-stopped
+    command: ["node", "dist/activation-service.js"]
+    environment:
+      # Same least-privilege database role as the API (SEC-004), never the owner's password.
+      DATABASE_URL: ${API_DATABASE_URL:-}
+      DATABASE_URL_FILE: /var/lib/accesslobby/database/api-url
+      OIDC_ISSUER: ${OIDC_ISSUER:?}
+      IAM_INTERNAL_URL: http://iam:8080
+      ACTIVATION_WORKER_CLIENT_SECRET: ${ACTIVATION_WORKER_CLIENT_SECRET:-}
+      ACTIVATION_WORKER_MAX_JOBS_PER_HOUR: ${ACTIVATION_WORKER_MAX_JOBS_PER_HOUR:-6}
+    volumes: ["api_database_url:/var/lib/accesslobby/database:ro"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.25
+    networks: [backend, activation-egress]
+    # Healthy while its loop keeps reporting (every 15 seconds).
+    healthcheck:
+      test: ["CMD", "node", "-e", "const t=Number(require('fs').readFileSync(require('path').join(require('os').homedir(),'.accesslobby-activation-worker.alive'),'utf8'));process.exit(Date.now()-t<90000?0:1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      iam-config: { condition: service_completed_successfully }
+
   web:
     image: ${WEB_IMAGE:?pin qualified image digest}
     restart: unless-stopped
@@ -235,6 +270,10 @@ networks:
   registration-gate:
     internal: true
   iam-egress:
+    driver: bridge
+    internal: false
+  # The activation worker's outbound DNS lookups for domain proof. Not the shared proxy network.
+  activation-egress:
     driver: bridge
     internal: false
 volumes:
