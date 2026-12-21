@@ -567,9 +567,19 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 **21 December 2026 UTC · Implemented in source · Owner request ("lets work on these", 21 December 18:59 UTC, on the audit finding that memberships are reused on rejoin) · Keep the earlier membership term when a person rejoins**
 
 - **Problem.** `organization_memberships` had one row per organization and person. Accepting a later invitation reopened that row and overwrote its role, start and end, so the earlier term disappeared from the record (only `organization_events` kept a trace). Audit EX05.
-- **Decision.** Migration `028_membership_terms`, expand-only: `organization_memberships` keeps one current row per organization and person (unchanged, so the previous release keeps working). A trigger copies a left or removed row into the new append-only `organization_membership_terms` table at the moment it is made active again, so the earlier term keeps its own role, start and end whichever release wrote the change. The person's own data export lists the current row and every archived term. The runtime role cannot delete terms.
+- **Decision.** Migration `029_membership_terms`, expand-only: `organization_memberships` keeps one current row per organization and person (unchanged, so the previous release keeps working). A trigger copies a left or removed row into the new append-only `organization_membership_terms` table at the moment it is made active again, so the earlier term keeps its own role, start and end whichever release wrote the change. The person's own data export lists the current row and every archived term. The runtime role cannot delete terms.
 - **Alternatives.** One row per term with a new primary key (first attempt): it changed the previous release's primary key and broke the production migration rehearsal's expand-only check and rollback; relying on `organization_events` alone (the audit's finding stands).
 - **Risks and reversal.** Additive only; the previous API image runs on the new schema (rehearsal passes). Remove the trigger to stop archiving; archived rows stay.
+
+## ACT-001
+
+**17 December 2026 UTC · Accepted · Owner (project thread) · Apps are activated from the operator console · [ADR 034](../adr/034-activation-from-the-operator-console.md)**
+
+- **Problem.** Queued activation jobs only ran when someone with server access started the private runner with a Keycloak admin session. The DonLoft staging job waited for that. The owner asked that activation complete from the console with no operator server access.
+- **Options.** (a) Keycloak admin password in the API's environment; (b) a private always-on worker with its own narrow service account; (c) keep the manual runner.
+- **Decision.** (b). A private `activation-worker` service (API image, no port, internal network plus its own DNS egress bridge) runs queued jobs through the unchanged reviewed worker and provisioner. It signs in with the `accesslobby-activation-worker` service account that `iam-config` creates from `ACTIVATION_WORKER_CLIENT_SECRET`, with exactly four realm-management roles and two-minute tokens. Operators see its state and turn it on (step-up) or off on `/admin/activations`. Six jobs an hour by default; every run is audited.
+- **Rationale.** Keeps IAM power out of the internet-facing API (ADR 016) and out of the API's environment, while removing the server step.
+- **Risks and reversal.** A standing credential with realm-wide client and realm-setting powers in the AccessLobby realm. Turn off in the console, unset the secret and redeploy, or deploy the previous release.
 
 ## STG-CD-001
 

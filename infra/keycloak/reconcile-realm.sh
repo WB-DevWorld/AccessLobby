@@ -837,7 +837,7 @@ sync_app_names() {
     if [[ "$line" =~ $id_pattern ]]; then id="${BASH_REMATCH[1]}"; fi
     if [[ "$line" =~ $name_pattern ]]; then name="${BASH_REMATCH[1]}"; fi
     if [[ "$line" == *'}'* ]]; then
-      if [[ -n "$id" && -n "$name" && "$name" != "$id" && "$id" != accesslobby-web && "$id" != accesslobby-api ]]; then
+      if [[ -n "$id" && -n "$name" && "$name" != "$id" && "$id" != accesslobby-web && "$id" != accesslobby-api && "$id" != accesslobby-activation-worker ]]; then
         # Message texts use an apostrophe as an escape; double it to keep it.
         body+="${body:+,}\"accesslobbyApp.$id\":\"${name//\'/\'\'}\""
         count=$((count + 1))
@@ -853,5 +853,106 @@ sync_app_names() {
 }
 
 sync_app_names
+
+# ADR 034: the private activation worker's own service account. It may manage
+# clients and the realm configuration that client protocol mappers need, in this
+# realm only, and nothing else; it is never a master-realm administrator. Its
+# secret comes only from ACTIVATION_WORKER_CLIENT_SECRET, given to this job and
+# the worker. With no secret the account is switched off, so removing the
+# secret in Dokploy and redeploying revokes it.
+worker_client=accesslobby-activation-worker
+worker_roles=(manage-clients manage-realm query-clients view-clients)
+worker_secret="${ACTIVATION_WORKER_CLIENT_SECRET:-}"
+
+json_id() {
+  local pattern='"id"[[:space:]]*:[[:space:]]*"([A-Za-z0-9-]+)"'
+  if [[ "$1" =~ $pattern ]]; then printf '%s' "${BASH_REMATCH[1]}"; fi
+}
+
+# The internal ID of the client whose clientId is exactly $1, or nothing.
+# Fails when the client list cannot be read.
+client_uuid() {
+  local rows line id="" client=""
+  rows=$(kcadm_run get clients -r "$realm" -q "clientId=$1" --fields id,clientId 2>/dev/null) || return 1
+  while IFS= read -r line; do
+    if [[ "$line" =~ \"id\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9-]+)\" ]]; then id="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" =~ \"clientId\"[[:space:]]*:[[:space:]]*\"([^\"]+)\" ]]; then client="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" == *'}'* ]]; then
+      if [[ "$client" == "$1" && -n "$id" ]]; then printf '%s' "$id"; return 0; fi
+      id="" client=""
+    fi
+  done <<<"$rows"
+}
+
+reconcile_activation_worker() {
+  local client_id management account role roles_json="" assigned name representation
+  if [[ -n "$worker_secret" && ! "$worker_secret" =~ ^[A-Za-z0-9._~-]{32,256}$ ]]; then
+    echo 'ACTIVATION_WORKER_CLIENT_SECRET must be 32 to 256 URL-safe characters' >&2
+    exit 2
+  fi
+  if ! client_id=$(client_uuid "$worker_client"); then
+    echo 'Could not read the activation worker account' >&2
+    exit 1
+  fi
+  if [[ -z "$worker_secret" ]]; then
+    if [[ -n "$client_id" ]]; then
+      kcadm_run update "clients/$client_id" -r "$realm" -s enabled=false >/dev/null
+      echo 'Activation worker account: off (no secret set)'
+    else
+      echo 'Activation worker account: not set up (no secret set)'
+    fi
+    return 0
+  fi
+  representation="$kcadm_config_dir/worker-client.json"
+  # Written only inside this job's private directory (umask 077), never echoed.
+  printf '{"clientId":"%s","name":"AccessLobby activation worker","enabled":true,"protocol":"openid-connect","publicClient":false,"clientAuthenticatorType":"client-secret","secret":"%s","serviceAccountsEnabled":true,"standardFlowEnabled":false,"implicitFlowEnabled":false,"directAccessGrantsEnabled":false,"fullScopeAllowed":false,"defaultClientScopes":["roles","kc-admin-api"],"optionalClientScopes":[],"attributes":{"access.token.lifespan":"120","use.refresh.tokens":"false","client_credentials.use_refresh_token":"false"}}' \
+    "$worker_client" "$worker_secret" >"$representation"
+  if [[ -z "$client_id" ]]; then
+    kcadm_run create clients -r "$realm" -f "$representation" >/dev/null
+    client_id=$(client_uuid "$worker_client")
+  else
+    kcadm_run update "clients/$client_id" -r "$realm" -f "$representation" >/dev/null
+  fi
+  rm -f -- "$representation"
+  if [[ -z "$client_id" ]]; then
+    echo 'Activation worker account was not created' >&2
+    exit 1
+  fi
+  management=$(client_uuid realm-management)
+  account=$(json_id "$(kcadm_run get "clients/$client_id/service-account-user" -r "$realm" --fields id)")
+  if [[ -z "$management" || -z "$account" ]]; then
+    echo 'Could not read the activation worker service account' >&2
+    exit 1
+  fi
+  for role in "${worker_roles[@]}"; do
+    roles_json+="${roles_json:+,}$(kcadm_run get "clients/$management/roles/$role" -r "$realm")"
+  done
+  kcadm_run create "users/$account/role-mappings/clients/$management" -r "$realm" -b "[$roles_json]" >/dev/null
+  kcadm_run create "clients/$client_id/scope-mappings/clients/$management" -r "$realm" -b "[$roles_json]" >/dev/null
+  # Exactly these realm-management roles: anything else added by hand is removed.
+  assigned=$(kcadm_run get "users/$account/role-mappings/clients/$management" -r "$realm" --fields name)
+  while IFS= read -r name; do
+    if [[ "$name" =~ \"name\"[[:space:]]*:[[:space:]]*\"([a-z-]+)\" ]]; then
+      case " ${worker_roles[*]} " in
+        *" ${BASH_REMATCH[1]} "*) ;;
+        *) kcadm_run remove-roles -r "$realm" --uid "$account" --cclientid realm-management --rolename "${BASH_REMATCH[1]}" >/dev/null ;;
+      esac
+    fi
+  done <<<"$assigned"
+  assigned=$(kcadm_run get "users/$account/role-mappings/clients/$management" -r "$realm" --fields name)
+  for role in "${worker_roles[@]}"; do
+    if ! grep -Eq "\"name\"[[:space:]]*:[[:space:]]*\"$role\"" <<<"$assigned"; then
+      echo "Realm reconciliation mismatch for the activation worker; missing $role" >&2
+      exit 1
+    fi
+  done
+  if (( $(grep -Ec '"name"' <<<"$assigned") != ${#worker_roles[@]} )); then
+    echo 'Realm reconciliation mismatch for the activation worker; unexpected roles remain' >&2
+    exit 1
+  fi
+  echo 'Activation worker account: on'
+}
+
+reconcile_activation_worker
 
 echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"

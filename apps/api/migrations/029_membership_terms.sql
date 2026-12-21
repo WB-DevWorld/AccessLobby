@@ -47,4 +47,4 @@ DROP TRIGGER IF EXISTS organization_membership_terms_no_truncate ON organization
 CREATE TRIGGER organization_membership_terms_no_truncate BEFORE TRUNCATE ON organization_membership_terms
   FOR EACH STATEMENT EXECUTE FUNCTION reject_membership_term_changes();
 
-INSERT INTO schema_migrations(version) VALUES ('028_membership_terms') ON CONFLICT (version) DO NOTHING;
+INSERT INTO schema_migrations(version) VALUES ('029_membership_terms') ON CONFLICT (version) DO NOTHING;
