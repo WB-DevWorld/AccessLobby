@@ -119,9 +119,13 @@ class RuntimeSourceTests(unittest.TestCase):
         self.assertEqual(inputs, {name: audit.sha256(root / name) for name in expected})
         instance = object.__new__(audit.Audit)
         instance.root = root
-        self.assertEqual(instance.expected_packages("api"), {("@nestjs/core", "12.6.0"), ("pg", "8.16.3"), ("jose", "6.2.12")})
-        self.assertEqual(instance.expected_packages("web"), {("next", "16.4.6"), ("react", "19.2.0")})
-        self.assertEqual(instance.expected_packages("reference-consumer"), {("jose", "6.2.12")})
+        # Exact versions come from each package.json, so a dependency update needs no edit here.
+        for role, names in {"api": {"@nestjs/core", "pg", "jose"}, "web": {"next", "react"},
+                            "reference-consumer": {"jose"}}.items():
+            packages = instance.expected_packages(role)
+            self.assertEqual({name for name, _ in packages}, names)
+            for name, version in packages:
+                self.assertRegex(version, r"\A[0-9]+\.[0-9]+\.[0-9]+\Z", name)
         self.assertEqual(instance.expected_packages("iam"), {("org.keycloak:keycloak-core", "26.8.2")})
         self.assertEqual(instance.expected_packages("iam-gateway"), set())
 

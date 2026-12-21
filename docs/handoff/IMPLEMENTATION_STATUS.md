@@ -12,6 +12,7 @@ File 2 of 3 · [Master memory](README.md) · **Read [the decisions log](DECISION
 
 ## Next action
 
+0. **Next.js 16.5.3 (21 December 2026, [DEP-001](DECISIONS_LOG.md#dep-001)).** Security update in source; package updates are no longer blocked by the release rehearsals. Next: hosted CI, merge, new staging, then the production list. See `CURRENT-WORK.md`.
 0. **PostgreSQL 17.12 (21 December 2026, [PG-001](DECISIONS_LOG.md#pg-001)).** Digest-pinned in source. Next: hosted CI, merge, backup, new staging and `server_version` readback, then the production list. See `CURRENT-WORK.md`.
 0. **Turn on everything switched off (owner, 21 December 2026).** On: production uptime check (`ACCESSLOBBY_PRODUCTION_UPTIME=true`), Dependabot, secret scanning with push protection. In this change: automatic staging installs ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)) and the least-privilege database role ([SEC-004](DECISIONS_LOG.md#sec-004)). Next: merge, switch staging installs on, verify the first one; then the activation worker's own credential (after PR 218) and `OPERATOR_MFA_REQUIRED` on staging; then one production list for the owner's yes. Owner supplies: legal text for the terms switch.
 0. **Publishing (21 December 2026, [REL-001](DECISIONS_LOG.md#rel-001)).** Superseded commits are skipped instead of failing, and CI refuses image exceptions that wait for the owner. Next: merge, then watch the next two close merges. See `CURRENT-WORK.md`.

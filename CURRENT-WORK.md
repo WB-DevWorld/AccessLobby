@@ -1,3 +1,13 @@
+# Next.js 16.5.3, and release rehearsals that allow dependency updates (21 December)
+
+**21 December 2026 UTC · No issue (ownership review finding; owner's 21 December 19:32 UTC "keep building, merging and deploying") · Branch `claude/project-thread-78osly` · [DEP-001](docs/handoff/DECISIONS_LOG.md#dep-001) · Nothing deployed yet**
+
+- **Why.** The 15 December Next.js security release fixes 16.0.0 to 16.5.1 only in 16.5.2 and later; 16.4 gets no patch. 16.5.3 is the current release.
+- **Changed.** `next` 16.4.6 to 16.5.3 in `apps/web` and `infra/lint` (with `eslint-config-next`). No application code change was needed.
+- **Rehearsals.** The migration rehearsal and the web rollback rehearsal compared this checkout's lockfile to release `8f63578` byte for byte, which blocked every package update. They now install that release's own locked packages in their temporary copy (`previous-release-dependencies.mjs`, no install scripts), so the old binary is tested with the packages it shipped with.
+- **Checks (local).** `pnpm audit --prod` clean; web tests 387/387, type check, ESLint and `next build` pass; `ui-browser-smoke` passes on the 16.5.3 production build; the previous release builds from its own lock; the migration rehearsal passes every check on a local PostgreSQL 16 with only its version assertion relaxed.
+- **Next action.** Hosted CI, merge, install on new staging, signed-in look; then the production list.
+
 # PostgreSQL 17.12 security update, pinned by digest (21 December)
 
 **21 December 2026 UTC · No issue (ownership review finding; owner's 21 December 19:32 UTC "keep building, merging and deploying") · Branch `claude/project-thread-78osly` from main `57c7c28` · [PG-001](docs/handoff/DECISIONS_LOG.md#pg-001) · Nothing deployed yet**

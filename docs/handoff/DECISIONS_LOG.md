@@ -608,6 +608,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Accept a publisher run filed under a different commit (weakens the identity binding the audit exists for); keep one merge per publish run by hand (people forget, and it slows merging).
 - **Risks and reversal.** If the newer commit's CI fails, the older one has no audited images until main is fixed; staging never installed such commits anyway, because promotion takes only main's tip. Revert the two conditions to go back.
 
+## DEP-001
+
+**21 December 2026 UTC · Implemented in source · Packages may move independently of the rehearsal's previous release**
+
+- **Problem.** Two release rehearsals required `pnpm-lock.yaml` to equal release `8f63578`, so no package, including security fixes, could be updated. ESLint and axe-core were kept outside the workspace for the same reason ([LNT-001](#lnt-001)).
+- **Decision.** The rehearsals install the previous release's own locked packages, without install scripts, inside their owned temporary directory.
+- **Alternatives.** Move the previous release forward on every update (changes what the rehearsal proves); drop the check (loses rollback evidence).
+- **Risks and reversal.** The rehearsals need the npm registry and take about 30 seconds longer. ESLint stays in `infra/lint`; moving it back is optional.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

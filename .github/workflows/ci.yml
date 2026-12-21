@@ -124,8 +124,7 @@ jobs:
       - run: pnpm --filter @accesslobby/api migrate
       - run: pnpm typecheck
       - name: Lint API and web with ESLint
-        # infra/lint keeps its own exact npm lock, outside the pnpm workspace, so
-        # pnpm-lock.yaml stays identical for the production migration rehearsal.
+        # infra/lint keeps its own exact npm lock, outside the pnpm workspace.
         run: |
           npm ci --prefix infra/lint --ignore-scripts --no-audit --no-fund
           npm run --prefix infra/lint lint
@@ -240,8 +239,7 @@ jobs:
       - run: node --test infra/scripts/iam-human-native-assertions.test.mjs
       - run: node --test infra/scripts/iam-privileged-mfa-assertions.test.mjs
       - name: Install pinned axe-core outside the workspace
-        # Kept out of pnpm-lock.yaml: the production migration rehearsal requires the
-        # lockfile to match the previous release. Exact version, no install scripts.
+        # Kept out of pnpm-lock.yaml. Exact version, no install scripts.
         run: npm install --prefix "$RUNNER_TEMP/axe" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund axe-core@4.11.0
       - name: Verify refined production UI and native account actions
         env:
