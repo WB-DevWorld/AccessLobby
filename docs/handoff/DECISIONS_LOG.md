@@ -571,6 +571,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Keep exact literals everywhere (every patch touches 25 files); accept any 17.x (loses the exact-engine evidence).
 - **Risks and reversal.** Restarting the databases interrupts sign-in briefly during the deploy. Reverse with the previous image on the same data volume; a minor release needs no data conversion.
 
+## REL-001
+
+**21 December 2026 UTC · Implemented in source · Owner request ("do everything that do not need me", failed releases) · Only the newest main commit publishes**
+
+- **Problem.** Two merges close together made the older commit's publish run fail after about six minutes, and a pull request with a pending image exception merged green but could not be published.
+- **Decision.** The publishing jobs run only when the commit CI tested is still main's tip (`workflow_run.head_sha == github.sha`); otherwise the run is skipped. CI refuses pending image exceptions, so approval comes before the merge.
+- **Alternatives.** Accept a publisher run filed under a different commit (weakens the identity binding the audit exists for); keep one merge per publish run by hand (people forget, and it slows merging).
+- **Risks and reversal.** If the newer commit's CI fails, the older one has no audited images until main is fixed; staging never installed such commits anyway, because promotion takes only main's tip. Revert the two conditions to go back.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
