@@ -1,6 +1,6 @@
 # ADR 034 — Activating apps from the operator console
 
-Status: **Requested by the owner, implemented — 17 December 2026.** Written against main `8b94bf3`. Builds on [ADR 016](016-operator-controls-and-activation-jobs.md) (activation jobs and the private worker) and the [reviewed activation runner](../runbooks/reviewed-activation-runner.md). Migration `026_activation_automation.sql`.
+Status: **Requested by the owner, implemented — 17 December 2026.** Written against main `8b94bf3`. Builds on [ADR 016](016-operator-controls-and-activation-jobs.md) (activation jobs and the private worker) and the [reviewed activation runner](../runbooks/reviewed-activation-runner.md). Migration `028_activation_automation.sql` (renumbered from 026 after main took 026 and 027).
 
 ## Owner request
 
