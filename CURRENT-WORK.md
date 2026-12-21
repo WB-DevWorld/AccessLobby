@@ -1,3 +1,13 @@
+# Membership terms: rejoining starts a new membership (21 December)
+
+**21 December 2026 UTC · Relates to the audit's EX05 (owner request in the project thread, 18:59 UTC: "lets work on these") · Branch `claude/project-thread-k6pahb` from main `e738302` · [MEM-001](docs/handoff/DECISIONS_LOG.md#mem-001)**
+
+- **Found.** `invitation-links.ts` accepted an invitation with `INSERT ... ON CONFLICT (organization_id, person_id) DO UPDATE`, reopening a left or removed membership and overwriting its role, start and end.
+- **Changed.** Migration `028_membership_terms` (id primary key, one active term per organization and person via a partial unique index); accepting inserts a new term (a race returns 409 `already_a_member`); role change and leave/remove update only the active term; operator member lists show the latest term per pair (unchanged answers and cursors).
+- **Checks (local, PostgreSQL 16, Node 22).** API `tsc` clean; all API tests 361/361 (new: `rejoining starts a new membership term and keeps the earlier one unchanged`); organization, invitation, person and export tests 59/59 under `TEST_RUNTIME_ROLE=1`; migrations applied twice.
+- **Not verified.** Hosted CI on PostgreSQL 17; install on new staging (migration 028 runs with the next API deploy).
+- **Next action.** Hosted CI, merge, then organization-owned apps (EX03) on the same thread.
+
 # Sign-in pages refined for AccessLobby and every connected app (19 December)
 
 **19 December 2026 UTC · No issue (owner request in the project thread: "analyze this properly and refine this UI", for AccessLobby's own and every peer app's sign-in pages, with the code step showing only the code field) · Branch `claude/project-thread-uq3yn0` · [SIGNIN-001](docs/handoff/DECISIONS_LOG.md#signin-001) · Nothing deployed yet**

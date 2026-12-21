@@ -108,8 +108,10 @@ export class OrganizationInspectionStore {
       const query = parseOrganizationMembersQuery(source);
       const result = await db.query<{ person_id: string; person_status: 'active' | 'suspended'; role: 'owner' | 'administrator' | 'member';
         status: 'active' | 'left' | 'removed'; joined_at: Date; ended_at: Date | null }>(`SELECT m.person_id, p.status AS person_status,
-        m.role, m.status, m.joined_at, m.ended_at FROM organization_memberships m JOIN persons p ON p.id = m.person_id
-        WHERE m.organization_id = $1 AND ($2::uuid IS NULL OR m.person_id > $2::uuid)
+        m.role, m.status, m.joined_at, m.ended_at
+        FROM (SELECT DISTINCT ON (person_id) * FROM organization_memberships WHERE organization_id = $1
+          ORDER BY person_id, joined_at DESC, id DESC) m JOIN persons p ON p.id = m.person_id
+        WHERE ($2::uuid IS NULL OR m.person_id > $2::uuid)
           AND ($3::text IS NULL OR m.status=$3) AND ($4::text IS NULL OR m.role=$4)
           AND ($5::text IS NULL OR m.person_id::text LIKE $5 || '%' ESCAPE '\\')
         ORDER BY m.person_id LIMIT $6`, [organizationId, query.after ?? null, query.membershipStatus ?? null,

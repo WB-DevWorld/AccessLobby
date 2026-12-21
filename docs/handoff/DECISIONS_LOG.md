@@ -562,6 +562,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Override `login.ftl` and `field.ftl` to put the reset link beside the Password label (more upstream files to track); shortening the remember-me label (changes an owner-approved text).
 - **Risks and reversal.** Template and stylesheet only; revert the PR. `#kc-attempted-username` keeps its ID (now the name in the line) for tests that read it.
 
+## MEM-001
+
+**21 December 2026 UTC · Implemented in source · Owner request ("lets work on these", 21 December 18:59 UTC, on the audit finding that memberships are reused on rejoin) · A new membership term each time a person joins**
+
+- **Problem.** `organization_memberships` had one row per organization and person. Accepting a later invitation reopened that row and overwrote its role, start and end, so the earlier term disappeared from the record (only `organization_events` kept a trace). Audit EX05.
+- **Decision.** Migration `028_membership_terms`: each row gets an `id` primary key; a partial unique index allows one *active* term per organization and person. Accepting an invitation inserts a new term. Role changes and leave/remove touch only the active term. Operator lists (organization members, a person's memberships) show the latest term per person or organization, as before; the person's own data export lists every term.
+- **Alternatives.** A separate history table (two places to read); keep the row and rely on events (the audit's finding stands).
+- **Risks and reversal.** Existing rows keep their values. Reversal needs a data step only if a person has rejoined since (two rows for one pair): keep the active or newest row, then restore the two-column primary key.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

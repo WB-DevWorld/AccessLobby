@@ -266,7 +266,7 @@ export class OrganizationStore {
       const { person, people } = await this.people(db, actor, auth, [target, ...owners]);
       if (people.find(person => person.id === target.toLowerCase())?.status !== 'active') return fail(404, 'member_not_found');
       if (member.rows[0].role === 'owner' && role !== 'owner') this.requireAnotherOwner(people, owners);
-      await db.query('UPDATE organization_memberships SET role = $3 WHERE organization_id = $1 AND person_id = $2', [orgId, target, role]);
+      await db.query("UPDATE organization_memberships SET role = $3 WHERE organization_id = $1 AND person_id = $2 AND status = 'active'", [orgId, target, role]);
       await this.event(db, orgId, actor, `membership.role.${role}`, target);
       await this.revokeIssuedInvitations(db, orgId, actor, target, role === 'owner' ? [] : role === 'administrator' ? ['administrator'] : ['administrator', 'member']);
       await this.current(db, person, auth);
@@ -308,7 +308,7 @@ export class OrganizationStore {
       const { person, people } = await this.people(db, actor, auth, [target, ...owners]);
       if (member.rows[0].role === 'owner') this.requireAnotherOwner(people, owners);
       const status = actor.toLowerCase() === target.toLowerCase() ? 'left' : 'removed';
-      await db.query('UPDATE organization_memberships SET status = $3, ended_at = now() WHERE organization_id = $1 AND person_id = $2', [orgId, target, status]);
+      await db.query("UPDATE organization_memberships SET status = $3, ended_at = now() WHERE organization_id = $1 AND person_id = $2 AND status = 'active'", [orgId, target, status]);
       await this.event(db, orgId, actor, `membership.${status}`, target);
       await this.revokeIssuedInvitations(db, orgId, actor, target, ['administrator', 'member']);
       await this.current(db, person, auth);

@@ -113,9 +113,16 @@ export class InvitationLinksStore {
       await lockSelfServicePerson(db, personId, actor);
       if (row.expires_at.getTime() <= Date.now()) return fail(404, 'invitation_not_found');
       if (accept) {
-        await db.query(`INSERT INTO organization_memberships(organization_id,person_id,role,status) VALUES($1,$2,$3,'active')
-          ON CONFLICT(organization_id,person_id) DO UPDATE SET role=EXCLUDED.role,status='active',joined_at=clock_timestamp(),ended_at=NULL`,
-        [row.organization_id, personId, row.role]);
+        // MEM-001: rejoining starts a new membership term. The earlier term
+        // keeps its own role, start and end; the partial unique index allows
+        // one active term, so a concurrent accept cannot add a second.
+        try {
+          await db.query(`INSERT INTO organization_memberships(organization_id,person_id,role,status) VALUES($1,$2,$3,'active')`,
+            [row.organization_id, personId, row.role]);
+        } catch (error) {
+          if ((error as { code?: string }).code === '23505') return fail(409, 'already_a_member');
+          throw error;
+        }
       }
       await db.query('UPDATE organization_invitations SET status=$2,decided_at=clock_timestamp() WHERE id=$1', [id, accept ? 'accepted' : 'declined']);
       await db.query('INSERT INTO organization_events(organization_id,actor_person_id,target_person_id,action) VALUES($1,$2,$2,$3)',
