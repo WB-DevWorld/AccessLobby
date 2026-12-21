@@ -571,6 +571,34 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Keep exact literals everywhere (every patch touches 25 files); accept any 17.x (loses the exact-engine evidence).
 - **Risks and reversal.** Restarting the databases interrupts sign-in briefly during the deploy. Reverse with the previous image on the same data volume; a minor release needs no data conversion.
 
+## ACT-001
+
+**17 December 2026 UTC · Accepted · Owner (project thread) · Apps are activated from the operator console · [ADR 034](../adr/034-activation-from-the-operator-console.md)**
+
+- **Problem.** Queued activation jobs only ran when someone with server access started the private runner with a Keycloak admin session. The DonLoft staging job waited for that. The owner asked that activation complete from the console with no operator server access.
+- **Options.** (a) Keycloak admin password in the API's environment; (b) a private always-on worker with its own narrow service account; (c) keep the manual runner.
+- **Decision.** (b). A private `activation-worker` service (API image, no port, internal network plus its own DNS egress bridge) runs queued jobs through the unchanged reviewed worker and provisioner. It signs in with the `accesslobby-activation-worker` service account that `iam-config` creates from `ACTIVATION_WORKER_CLIENT_SECRET`, with exactly four realm-management roles and two-minute tokens. Operators see its state and turn it on (step-up) or off on `/admin/activations`. Six jobs an hour by default; every run is audited.
+- **Rationale.** Keeps IAM power out of the internet-facing API (ADR 016) and out of the API's environment, while removing the server step.
+- **Risks and reversal.** A standing credential with realm-wide client and realm-setting powers in the AccessLobby realm. Turn off in the console, unset the secret and redeploy, or deploy the previous release.
+
+## STG-CD-001
+
+**21 December 2026 UTC · Accepted · Owner ("keep building, merging and deploying everything … nothing should be switched off", project thread, 19:32 UTC) · Staging installs every published main commit by itself**
+
+- **Problem.** The install step was switched off, so people installed staging by hand. It could not simply be switched on: it needed a private runner that a public repository's default runner group settings refuse, and a hand-refreshed approval for every change beyond stylesheets.
+- **Decision.** A GitHub-hosted job in the protected `accesslobby-staging` environment (main only) backs up both databases off-host, pins the audited digests and source tag through Dokploy's API, deploys, and runs the public checks. Staging only. This replaces the per-release private qualification for staging; CI's migration rehearsal, engine tests and image audit are the qualification.
+- **Alternatives.** Open the private runner group to a public repository (a runner on the shared host is a larger risk than an API call); Dokploy's own auto-deploy (would build from a push before images are audited).
+- **Risks and reversal.** Sign-in on staging restarts at every merge. A bad release reaches staging without a person looking; that is its purpose. Set `ACCESSLOBBY_STAGING_CD_ENABLED=false` to pause. Production is unchanged and still needs the owner's yes.
+
+## SEC-004
+
+**21 December 2026 UTC · Accepted · Owner (same request); completes [SEC-002](#sec-002) · The API always uses the least-privilege database role, with a password nobody handles**
+
+- **Problem.** SEC-002 was built but off everywhere, because someone had to generate a password and store three settings per deployment.
+- **Decision.** The migration job makes the password itself, keeps it across deploys, and writes the role's connection to a volume that only it (write) and the API (read-only) mount. The API reads `DATABASE_URL_FILE` and no longer receives the owner's password at all. Command-line tools run inside the API container use the same file, except the pinned activation worker and provisioner: their reviewed sources stay byte-identical and the private runner gives them their own connection.
+- **Alternatives.** Ask the owner for the three values per deployment (a secret to copy, and off until done); a fixed default password (not a secret).
+- **Risks and reversal.** `compose.dokploy.yaml` and the API image must come from the same release: an older image does not read the file. Rolling back means the older commit as well as its digests. Emergency only: `API_DATABASE_URL` overrides the file.
+
 ## REL-001
 
 **21 December 2026 UTC · Implemented in source · Owner request ("do everything that do not need me", failed releases) · Only the newest main commit publishes**

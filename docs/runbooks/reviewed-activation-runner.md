@@ -1,5 +1,7 @@
 # Run one reviewed activation privately
 
+> **Since 17 December 2026 ([ADR 034](../adr/034-activation-from-the-operator-console.md)), queued jobs normally run automatically.** The `activation-worker` service picks them up within about 15 seconds when `ACTIVATION_WORKER_CLIENT_SECRET` is set and automatic activation is on at `/admin/activations`. Use this manual runner only when that worker cannot be used. **Turn automatic activation off in the console first** and wait until its status reads Off: the runner's serialized-execution acknowledgement requires that no other worker can act.
+
 `infra/scripts/run-reviewed-activation.mjs` consumes one explicitly selected,
 already queued activation job. It supplies the existing worker with a temporary
 IAM credential instead of requiring a permanent `IAM_PROVISIONING_TOKEN` on the

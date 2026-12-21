@@ -78,13 +78,13 @@ class NoRedirect(request.HTTPRedirectHandler):
         return None
 
 
-def http_json(address, headers, body=None, *, missing_ok=False):
+def http_json(address, headers, body=None, *, missing_ok=False, timeout=15):
     encoded = None if body is None else json.dumps(body).encode()
     req = request.Request(address, data=encoded, headers={**headers, "Content-Type": "application/json"})
     # A control-plane credential is scoped to the selected TLS origin.
     opener = request.build_opener(request.ProxyHandler({}), NoRedirect)
     try:
-        with opener.open(req, timeout=15) as response:
+        with opener.open(req, timeout=timeout) as response:
             raw = response.read(MAX_BODY + 1)
         need(len(raw) <= MAX_BODY, "response_too_large")
         return parse(raw)
@@ -174,11 +174,11 @@ def dotenv(text, changes):
     return values, "".join(result)
 
 
-def control(origin, key, method, params, *, write=False):
+def control(origin, key, method, params, *, write=False, timeout=15):
     path = origin + "/api/" + method
     if not write and params:
         path += "?" + url.urlencode(params)
-    return http_json(path, {"x-api-key": key}, params if write else None)
+    return http_json(path, {"x-api-key": key}, params if write else None, timeout=timeout)
 
 
 def branch_field(row):
