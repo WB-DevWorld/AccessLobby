@@ -3,10 +3,20 @@
 **21 December 2026 UTC · No issue (owner in the project thread: "Everything that is already switched off should be turned on now") · Branch `claude/project-thread-bgud7y` · PR 243 · [MFA-001](docs/handoff/DECISIONS_LOG.md#mfa-001), [ACT-002](docs/handoff/DECISIONS_LOG.md#act-002)**
 
 - **Operator step-up.** `infra/keycloak/reconcile-realm.sh` builds, checks and binds the `accesslobby-step-up` flow on `accesslobby-web` when `OPERATOR_MFA_REQUIRED=true`, and unbinds it when `false`. Both Compose files pass the switch to `iam-config`. New `test_operator_step_up.py` and `iam-operator-step-up-smoke.mjs` (CI `iam-smoke`).
-- **Checks (local).** Real Keycloak 26.8.2 and 26.8.4 with the repository realm: switch on, rerun, off, on again; a changed bound flow is refused; the step-up smoke passes, including first setup, one code per fresh sign-in, no carry-over, no silent step-up, and removing a lost authenticator with a recovery code. Reconciler suites pass. Hosted CI passed on `1cf07a1`, before the worker credential was added.
+- **Checks (local).** Real Keycloak 26.8.2 and 26.8.4 with the repository realm: switch on, rerun, off, on again; a changed bound flow is refused; the step-up smoke passes, including first setup, one code per fresh sign-in, no carry-over, no silent step-up, and removing a lost authenticator with a recovery code. Reconciler suites pass. Hosted CI passed.
 - **Worker credential.** `migrate` makes the activation worker's secret on its own volume (`apps/api/src/worker-secret.ts`); `iam-config` and the worker read it read-only, and the worker uses the API's limited database role. `ACTIVATION_WORKER_CLIENT_SECRET` is no longer used; `ACTIVATION_WORKER_ENABLED=false` switches the worker off. Checked locally: the secret is created once, kept, and removed when switched off; the worker signed in to a real Keycloak and reported `idle`.
-- **Not verified.** Hosted CI on the combined change; any deployment; an operator's real enrolment.
+- **Not verified.** Any deployment; an operator's real enrolment.
 - **Next action.** Merge, install on staging, check that `iam-config` prints `Activation worker account: on` and `/admin/activations` reads **On**. Then set `OPERATOR_MFA_REQUIRED` to `true` on staging, owner sets up an authenticator on the next console visit there.
+
+# PostgreSQL 17.12 security update, pinned by digest (21 December)
+
+**21 December 2026 UTC · No issue (ownership review finding; owner's 21 December 19:32 UTC "keep building, merging and deploying") · Branch `claude/project-thread-78osly` from main `57c7c28` · [PG-001](docs/handoff/DECISIONS_LOG.md#pg-001) · Nothing deployed yet**
+
+- **Changed.** Both databases, CI and the fixtures move from the `postgres:17.11` tag to `postgres:17.12@sha256:1b1eb5b6…` ([release notes](https://www.postgresql.org/docs/release/17.12/)). `compose.dokploy.yaml` is the one source: `infra/operations/postgres_image.py` and `infra/scripts/postgres-image.mjs` read it, and `test_postgres_image.py` fails if a workflow, Compose file or fixture names anything else.
+- **Move between versions.** Promotion and the staging inspector accept `postgres:17.11` or the new pin; a deploy may only keep an engine or move it to the pin. The archive inspector runs the 17.12 reader and also reads 17.11 archives, so retained backups stay usable. Remove the 17.11 entries once staging and production both run 17.12.
+- **After installing.** No dump and restore. The release notes' reindex cases (GIN, `pg_trgm` GiST, unbounded `bpchar`, `REINDEX CONCURRENTLY` on TOAST) were searched for in the AccessLobby migrations and none is used; Keycloak's own tables were not inspected. Backups are full logical dumps, so the incremental-backup warning does not apply. Take a fresh backup before and after. Rollback is the previous image on the same volume.
+- **Checks (local).** `infra/operations` and `infra/scripts` Python suites pass; Node syntax and the fixture unit tests pass. Hosted CI passed every check on a real 17.12 engine at `cc754f0`, before main `46c35a8` was merged in. The branch also cancels a pull request's older workflow runs when a newer commit arrives (pull requests only).
+- **Next action.** Hosted CI, merge; staging then backs up and installs it by itself (STG-CD-001). Read back `server_version` there, then the production list.
 
 # Activation from the operator console
 

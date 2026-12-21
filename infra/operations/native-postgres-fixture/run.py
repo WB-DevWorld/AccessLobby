@@ -107,7 +107,7 @@ def main(argv=None):
             prior = {**prior, 'compressedSha256': hashlib.sha256(damaged).hexdigest(), 'compressedBytes': len(damaged)}
         gzip_path, config_path = directory / 'gzip.json', directory / 'reader.json'
         write(gzip_path, prior)
-        write(config_path, {'contract': 'accesslobby.native-postgres-reader.v1', 'version': '17.11',
+        write(config_path, {'contract': 'accesslobby.native-postgres-reader.v1', 'version': '17.12',
                             'pg_restore': str(READER), 'sha256': '0' * 64 if wrong_pin else args.reader_sha256})
         effective = {**LIMITS, **(limits or {})}
         arguments = ['--inspection-report', str(inspection_path), '--gzip-report', str(gzip_path),
@@ -119,7 +119,7 @@ def main(argv=None):
         if error is None:
             require(report.get('passed') is True and report.get('nativeTocParsed') is True
                     and report.get('sealedReaderBytesExecuted') is True and report.get('readerPinMatched') is True
-                    and report.get('readerVersionObserved') == '17.11'
+                    and report.get('readerVersionObserved') == '17.12'
                     and report.get('readerSha256') == args.reader_sha256
                     and report.get('temporaryPlaintextRemoved') is True and report.get('plaintextPublished') is False,
                     'actual_production_native_runner_required')
@@ -142,8 +142,8 @@ def main(argv=None):
     run_case('reader_pin_mismatch', raw, wrong_pin=True, error='native_reader_digest_mismatch')
     run_case('pgdmp_only', b'PGDMP' + bytes(59), error='native_reader_refused_archive')
     run_case('truncated_genuine_toc', raw[:128], error='native_reader_refused_archive')
-    require(b'17.11' in raw, 'native_archive_version_fixture_required')
-    run_case('native_toc_version_mismatch', raw.replace(b'17.11', b'17.10', 1), error='matching_native_postgres_version_required')
+    require(b'17.12' in raw, 'native_archive_version_fixture_required')
+    run_case('native_toc_version_mismatch', raw.replace(b'17.12', b'17.10', 1), error='matching_native_postgres_version_required')
     run_case('crc_reverified', raw, corrupt_crc=True, error='invalid_native_gzip')
     run_case('toc_output_limit', raw, limits={'max-toc-bytes': 1024}, error='native_toc_output_limit_exceeded')
     run_case('toc_entry_limit', raw, limits={'max-toc-entries': 1}, error='native_toc_entry_limit_exceeded')
