@@ -1,5 +1,7 @@
 # Continuous delivery to the existing AccessLobby staging service
 
+> **Since 21 December 2026** staging installs itself from a GitHub-hosted runner after every publication. Start with [how it works](staging-auto-promotion.md); the private runner and policy steps on this page describe the earlier design.
+
 A successful main publication produces immutable images, their audited release identity and a durable publication record. The **Promote audited staging application** workflow verifies the exact publisher attempt on a GitHub-hosted runner. Every verified identity is usable for release planning even when automated installation is paused. The workflow can install the first-party API and web within the enrolled staging compatibility policy. The reference consumer, WordPress estate, IAM engine changes and production have independent selection and acceptance.
 
 ## Enroll once
