@@ -44,6 +44,10 @@ public_origin="${IAM_PUBLIC_ORIGIN:-}"
 # Optional two-step sign-in and passkeys. "false" is the operator's rollback:
 # it rebinds the engine's built-in browser flow and turns passkey sign-in off.
 sign_in_methods="${IAM_OPTIONAL_SIGN_IN_METHODS:-true}"
+# Operators confirm an authenticator code before the operator console (MFA-001).
+# The API enforces it with the same variable; this script gives the website the
+# sign-in steps that can satisfy it, so the two are always switched together.
+operator_mfa="${OPERATOR_MFA_REQUIRED:-false}"
 
 validate_boolean() {
   case "$2" in
@@ -77,6 +81,7 @@ if [[ "$registration" == true && "$verify_email" != true && "$allow_unverified" 
   exit 2
 fi
 validate_boolean IAM_OPTIONAL_SIGN_IN_METHODS "$sign_in_methods"
+validate_boolean OPERATOR_MFA_REQUIRED "$operator_mfa"
 validate_nonempty IAM_LOGIN_THEME "$login_theme"
 validate_nonempty IAM_DISPLAY_NAME "$display_name"
 validate_lifespan IAM_ACCESS_TOKEN_LIFESPAN "$access_token_lifespan"
@@ -229,15 +234,16 @@ owned_flow_id() {
   return 0
 }
 
-passkey_condition_configured() {
+# "Skip this step after signing in with credential $3", in sub-flow $1.
+credential_condition_configured() {
   local rows provider config details
-  rows=$(kcadm_run get "authentication/flows/$second_step_alias/executions" -r "$realm" \
+  rows=$(kcadm_run get "authentication/flows/$1/executions" -r "$realm" \
     --format csv --noquotes --fields providerId,authenticationConfig) || return 1
   while IFS=, read -r provider config; do
     [[ "$provider" == conditional-credential && -n "$config" ]] || continue
     details=$(kcadm_run get "authentication/config/$config" -r "$realm") || return 1
-    grep -Eq "\"alias\"[[:space:]]*:[[:space:]]*\"$passkey_condition_alias\"" <<<"$details" &&
-      grep -Eq '"credentials"[[:space:]]*:[[:space:]]*"webauthn-passwordless"' <<<"$details" &&
+    grep -Eq "\"alias\"[[:space:]]*:[[:space:]]*\"$2\"" <<<"$details" &&
+      grep -Eq "\"credentials\"[[:space:]]*:[[:space:]]*\"$3\"" <<<"$details" &&
       grep -Eq '"included"[[:space:]]*:[[:space:]]*"false"' <<<"$details"
     return
   done <<<"$rows"
@@ -247,7 +253,8 @@ passkey_condition_configured() {
 owned_flow_matches() {
   local shape
   shape=$(owned_flow_shape) || return 1
-  [[ "$shape" == "$expected_flow_shape" ]] && passkey_condition_configured
+  [[ "$shape" == "$expected_flow_shape" ]] &&
+    credential_condition_configured "$second_step_alias" "$passkey_condition_alias" webauthn-passwordless
 }
 
 add_execution() {
@@ -258,6 +265,13 @@ add_execution() {
 add_subflow() {
   kcadm_run create "authentication/flows/$1/executions/flow" -r "$realm" -i \
     -b "{\"alias\":\"$2\",\"type\":\"basic-flow\",\"priority\":$3,\"description\":\"$4\"}" >/dev/null
+}
+
+add_condition() {
+  local execution
+  execution=$(add_execution "$1" "$2" "$3")
+  [[ "$execution" =~ ^[A-Za-z0-9-]+$ ]] || sign_in_failure "condition $4 was not created"
+  kcadm_run create "authentication/executions/$execution/config" -r "$realm" -b "{\"alias\":\"$4\",\"config\":$5}" >/dev/null
 }
 
 # New executions start DISABLED. Set each requirement while keeping its
@@ -286,7 +300,6 @@ apply_flow_requirements() {
 }
 
 create_owned_browser_flow() {
-  local condition
   kcadm_run create authentication/flows -r "$realm" -s "alias=$flow_alias" -s providerId=basic-flow \
     -s topLevel=true -s builtIn=false \
     -s 'description=AccessLobby sign-in: password or passkey, then a second step only for people who set one up' >/dev/null
@@ -295,10 +308,8 @@ create_owned_browser_flow() {
   add_execution "$forms_alias" auth-username-password-form 10 >/dev/null
   add_subflow "$forms_alias" "$second_step_alias" 20 'Optional second step for people who set one up'
   add_execution "$second_step_alias" conditional-user-configured 10 >/dev/null
-  condition=$(add_execution "$second_step_alias" conditional-credential 20)
-  [[ "$condition" =~ ^[A-Za-z0-9-]+$ ]] || sign_in_failure 'passkey condition was not created'
-  kcadm_run create "authentication/executions/$condition/config" -r "$realm" \
-    -b "{\"alias\":\"$passkey_condition_alias\",\"config\":{\"credentials\":\"webauthn-passwordless\",\"included\":\"false\"}}" >/dev/null
+  add_condition "$second_step_alias" conditional-credential 20 "$passkey_condition_alias" \
+    '{"credentials":"webauthn-passwordless","included":"false"}'
   add_execution "$second_step_alias" auth-otp-form 30 >/dev/null
   add_execution "$second_step_alias" webauthn-authenticator 40 >/dev/null
   add_execution "$second_step_alias" auth-recovery-authn-code-form 50 >/dev/null
@@ -369,6 +380,191 @@ ensure_sign_in_methods() {
   owned_flow_matches || sign_in_failure "the $flow_alias flow does not match the reviewed shape"
   [[ "$binding" == "$flow_alias" ]] ||
     kcadm_run update "realms/$realm" -s "browserFlow=$flow_alias" >/dev/null
+}
+
+# Operator step-up (MFA-001). The website asks for level 2 when an operator opens
+# the console; only this flow can grant it. It is bound to the website's client
+# alone, so other apps keep the realm flow. Level 1 is the same sign-in as
+# above. Level 2 is a second step done now (authenticator code, security key or
+# recovery code): it is never carried over from an earlier sign-in, and an
+# operator who has none sets up an authenticator app there. A second step already
+# done in the same sign-in counts, because the engine accepts each code once and
+# would otherwise make the person wait for the next one. The engine also uses
+# these levels to protect the second steps themselves: removing one, or adding
+# another, needs level 2, so an open session alone cannot replace them. That is
+# why level 2 lists every second step: a lost phone must not block recovery.
+step_up_client=accesslobby-web
+step_up_level_age=36000
+step_up_shape='ALTERNATIVE,auth-cookie,0,0
+ALTERNATIVE,flow:accesslobby-step-up-levels,0,1
+CONDITIONAL,flow:accesslobby-step-up-level-1,1,0
+REQUIRED,conditional-level-of-authentication,2,0
+REQUIRED,auth-username-password-form,2,1
+CONDITIONAL,flow:accesslobby-step-up-second-step,2,2
+REQUIRED,conditional-user-configured,3,0
+REQUIRED,conditional-credential,3,1
+ALTERNATIVE,auth-otp-form,3,2
+ALTERNATIVE,webauthn-authenticator,3,3
+ALTERNATIVE,auth-recovery-authn-code-form,3,4
+CONDITIONAL,flow:accesslobby-step-up-level-2,1,1
+REQUIRED,conditional-level-of-authentication,2,0
+CONDITIONAL,flow:accesslobby-step-up-code,2,1
+REQUIRED,conditional-user-configured,3,0
+REQUIRED,conditional-credential,3,1
+ALTERNATIVE,auth-otp-form,3,2
+ALTERNATIVE,webauthn-authenticator,3,3
+ALTERNATIVE,auth-recovery-authn-code-form,3,4
+CONDITIONAL,flow:accesslobby-step-up-first-setup,2,2
+REQUIRED,conditional-credential,3,0
+REQUIRED,auth-otp-form,3,1
+REQUIRED,allow-access-authenticator,2,3'
+step_up_factors='otp##webauthn##recovery-authn-codes'
+
+# Run one of the flow helpers above against the step-up flow instead.
+for_step_up() {
+  local flow_alias=accesslobby-step-up expected_flow_shape="$step_up_shape"
+  local second_step_alias=accesslobby-step-up-second-step passkey_condition_alias=accesslobby-step-up-passkey-skips-second-step
+  "$@"
+}
+
+level_condition_configured() {
+  local rows provider config details
+  rows=$(kcadm_run get "authentication/flows/$1/executions" -r "$realm" \
+    --format csv --noquotes --fields providerId,authenticationConfig) || return 1
+  while IFS=, read -r provider config; do
+    [[ "$provider" == conditional-level-of-authentication && -n "$config" ]] || continue
+    details=$(kcadm_run get "authentication/config/$config" -r "$realm") || return 1
+    grep -Eq "\"loa-condition-level\"[[:space:]]*:[[:space:]]*\"$2\"" <<<"$details" &&
+      grep -Eq "\"loa-max-age\"[[:space:]]*:[[:space:]]*\"$3\"" <<<"$details"
+    return
+  done <<<"$rows"
+  return 1
+}
+
+step_up_flow_matches() {
+  for_step_up owned_flow_matches &&
+    level_condition_configured accesslobby-step-up-level-1 1 "$step_up_level_age" &&
+    level_condition_configured accesslobby-step-up-level-2 2 0 &&
+    credential_condition_configured accesslobby-step-up-code accesslobby-step-up-code-already-done "$step_up_factors" &&
+    credential_condition_configured accesslobby-step-up-first-setup accesslobby-step-up-setup-not-needed "$step_up_factors"
+}
+
+create_step_up_flow() {
+  local level1=accesslobby-step-up-level-1 level2=accesslobby-step-up-level-2
+  local code=accesslobby-step-up-code setup=accesslobby-step-up-first-setup
+  kcadm_run create authentication/flows -r "$realm" -s "alias=$flow_alias" -s providerId=basic-flow \
+    -s topLevel=true -s builtIn=false \
+    -s 'description=AccessLobby website sign-in, with a second step for operators' >/dev/null
+  add_execution "$flow_alias" auth-cookie 10 >/dev/null
+  add_subflow "$flow_alias" accesslobby-step-up-levels 20 'Sign-in levels'
+  add_subflow accesslobby-step-up-levels "$level1" 10 'Ordinary sign-in'
+  add_condition "$level1" conditional-level-of-authentication 10 accesslobby-step-up-level-1-condition \
+    "{\"loa-condition-level\":\"1\",\"loa-max-age\":\"$step_up_level_age\"}"
+  add_execution "$level1" auth-username-password-form 20 >/dev/null
+  add_subflow "$level1" "$second_step_alias" 30 'Optional second step for people who set one up'
+  add_execution "$second_step_alias" conditional-user-configured 10 >/dev/null
+  add_condition "$second_step_alias" conditional-credential 20 "$passkey_condition_alias" \
+    '{"credentials":"webauthn-passwordless","included":"false"}'
+  add_execution "$second_step_alias" auth-otp-form 30 >/dev/null
+  add_execution "$second_step_alias" webauthn-authenticator 40 >/dev/null
+  add_execution "$second_step_alias" auth-recovery-authn-code-form 50 >/dev/null
+  add_subflow accesslobby-step-up-levels "$level2" 20 'Operator access'
+  add_condition "$level2" conditional-level-of-authentication 10 accesslobby-step-up-level-2-condition \
+    '{"loa-condition-level":"2","loa-max-age":"0"}'
+  add_subflow "$level2" "$code" 20 'Second step, unless done in this sign-in'
+  add_execution "$code" conditional-user-configured 10 >/dev/null
+  add_condition "$code" conditional-credential 20 accesslobby-step-up-code-already-done \
+    "{\"credentials\":\"$step_up_factors\",\"included\":\"false\"}"
+  add_execution "$code" auth-otp-form 30 >/dev/null
+  add_execution "$code" webauthn-authenticator 40 >/dev/null
+  add_execution "$code" auth-recovery-authn-code-form 50 >/dev/null
+  add_subflow "$level2" "$setup" 30 'Set up an authenticator app when there is no second step yet'
+  add_condition "$setup" conditional-credential 10 accesslobby-step-up-setup-not-needed \
+    "{\"credentials\":\"$step_up_factors\",\"included\":\"false\"}"
+  add_execution "$setup" auth-otp-form 20 >/dev/null
+  # The engine refuses a level whose every step was skipped, so level 2 ends with
+  # a step that always succeeds. It is reached only past the two steps above.
+  add_execution "$level2" allow-access-authenticator 40 >/dev/null
+  apply_flow_requirements
+}
+
+# Sets step_up_client_id and step_up_binding (a flow ID, or empty).
+read_step_up_client() {
+  local rows id client document
+  step_up_client_id="" step_up_binding=""
+  rows=$(kcadm_run get clients -r "$realm" -q "clientId=$step_up_client" --format csv --noquotes --fields id,clientId) ||
+    sign_in_failure 'the website client is unavailable'
+  while IFS=, read -r id client; do
+    if [[ "$client" == "$step_up_client" ]]; then step_up_client_id="$id"; fi
+  done <<<"$rows"
+  [[ -n "$step_up_client_id" ]] || return 0
+  # Whole document: "--fields" prints the engine's nested maps as empty.
+  document=$(kcadm_run get "clients/$step_up_client_id" -r "$realm") ||
+    sign_in_failure 'the website client is unavailable'
+  if [[ "$document" =~ \"browser\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9-]+)\" ]]; then step_up_binding="${BASH_REMATCH[1]}"; fi
+  step_up_levels_mapped=false
+  if grep -Fq '"acr.loa.map" : "{"1":1,"2":2}"' <<<"${document//\\/}"; then step_up_levels_mapped=true; fi
+}
+
+# Every step names how the person signed in, as in the realm flow (ADR 035).
+step_up_references() {
+  local mode="$1" rows step provider config value
+  rows=$(kcadm_run get authentication/flows/accesslobby-step-up/executions -r "$realm" \
+    --format csv --noquotes --fields id,providerId,authenticationConfig) || sign_in_failure 'the step-up flow is unavailable'
+  while IFS=, read -r step provider config; do
+    case "$provider" in
+      auth-username-password-form) value=pwd ;;
+      auth-otp-form|auth-recovery-authn-code-form) value=otp ;;
+      webauthn-authenticator) value=hwk ;;
+      *) continue ;;
+    esac
+    if [[ "$mode" == set ]]; then
+      set_reference "$step" "$config" "$value"
+    else
+      reference_is "$config" "$value" || sign_in_failure 'step-up sign-in method references do not match'
+    fi
+  done <<<"$rows"
+}
+
+ensure_operator_step_up() {
+  local id
+  read_step_up_client
+  id=$(for_step_up owned_flow_id)
+  if [[ -n "$step_up_binding" && "$step_up_binding" != "$id" ]]; then
+    sign_in_failure 'the website uses a different sign-in flow; review the binding before changing it'
+  fi
+  if [[ "$operator_mfa" != true ]]; then
+    # The flow is kept for later review; the website only stops using it.
+    [[ -z "$step_up_binding" ]] ||
+      kcadm_run update "clients/$step_up_client_id" -r "$realm" -s 'authenticationFlowBindingOverrides.browser=' >/dev/null
+  else
+    [[ -n "$step_up_client_id" ]] || sign_in_failure 'operator step-up needs the website client'
+    if [[ -n "$id" ]] && ! step_up_flow_matches; then
+      # Same rule as the realm flow: rebuild a partial one, never a bound one.
+      [[ -z "$step_up_binding" ]] ||
+        sign_in_failure 'the bound accesslobby-step-up flow differs from the reviewed shape; inspect it privately'
+      kcadm_run delete "authentication/flows/$id" -r "$realm" >/dev/null ||
+        sign_in_failure 'the unbound accesslobby-step-up flow could not be replaced'
+      id=''
+    fi
+    if [[ -z "$id" ]]; then
+      for_step_up create_step_up_flow
+      id=$(for_step_up owned_flow_id)
+    fi
+    step_up_flow_matches || sign_in_failure 'the accesslobby-step-up flow does not match the reviewed shape'
+    step_up_references set
+    if [[ "$step_up_binding" != "$id" || "$step_up_levels_mapped" != true ]]; then
+      kcadm_run update "clients/$step_up_client_id" -r "$realm" -s "authenticationFlowBindingOverrides.browser=$id" \
+        -s 'attributes."acr.loa.map"="{\"1\":1,\"2\":2}"' >/dev/null
+    fi
+    step_up_references check
+  fi
+  read_step_up_client
+  if [[ "$operator_mfa" == true ]]; then
+    [[ "$step_up_binding" == "$id" && "$step_up_levels_mapped" == true ]] || sign_in_failure 'the website does not use the step-up flow'
+  else
+    [[ -z "$step_up_binding" ]] || sign_in_failure 'the website still uses the step-up flow'
+  fi
 }
 
 verify_sign_in_methods() {
@@ -819,6 +1015,7 @@ reconcile_sign_in_scope() {
 sign_in_changes=0
 reconcile_sign_in_references
 reconcile_sign_in_scope
+ensure_operator_step_up
 
 # Email templates cannot see the app's name, so store each registered name in the
 # realm's message texts, which they can read (ADR 029). Names come from reviewed
@@ -854,4 +1051,4 @@ sync_app_names() {
 
 sync_app_names
 
-echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"
+echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes operator_mfa=$operator_mfa password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"

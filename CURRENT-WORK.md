@@ -1,3 +1,12 @@
+# Operator two-step sign-in can be switched on (21 December)
+
+**21 December 2026 UTC · No issue (owner in the project thread: "Everything that is already switched off should be turned on now") · Branch `claude/project-thread-bgud7y` · [MFA-001](docs/handoff/DECISIONS_LOG.md#mfa-001)**
+
+- **Change.** `infra/keycloak/reconcile-realm.sh` builds, checks and binds the `accesslobby-step-up` flow on `accesslobby-web` when `OPERATOR_MFA_REQUIRED=true`, and unbinds it when `false`. Both Compose files pass the switch to `iam-config`. New `test_operator_step_up.py` and `iam-operator-step-up-smoke.mjs` (CI `iam-smoke`).
+- **Checks (local).** Real Keycloak 26.8.2 and 26.8.4 with the repository realm: switch on, rerun, off, on again; a changed bound flow is refused; the step-up smoke passes, including first setup, one code per fresh sign-in, no carry-over, no silent step-up, and removing a lost authenticator with a recovery code. Reconciler suites pass.
+- **Not verified.** Hosted CI; any deployment; an operator's real enrolment.
+- **Next action.** Merge, set the switch to `true` on staging, owner sets up an authenticator on the next console visit there.
+
 # Everything switched off gets turned on (21 December)
 
 **21 December 2026 UTC · No issue (owner in the project thread: "Everything that is already switched off should be turned on now") · Branch `claude/project-thread-bgud7y` from main `57c7c28` · [STG-CD-001](docs/handoff/DECISIONS_LOG.md#stg-cd-001), [SEC-004](docs/handoff/DECISIONS_LOG.md#sec-004)**

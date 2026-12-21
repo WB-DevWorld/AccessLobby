@@ -4,6 +4,16 @@ R4.04 is not accepted by source, a role marker, a required action, a visible QR 
 
 The intended application boundary is **both** a current database operator grant and an issuer-verified access token carrying the native, qualified `acr:"2"`. An IAM marker role is not authority or assurance. Neither a browser-supplied value, an ID token pasted to the API, a newly issued `iat`, `CONFIGURE_TOTP`, nor a hardcoded claim mapper is proof of a second factor. Root owns the application assurance/role policy and any migration; this helper creates none.
 
+## Platform operators: switched on with one variable
+
+Since [MFA-001](../handoff/DECISIONS_LOG.md#mfa-001) the `accesslobby-web` client no longer needs the private helper below. Set `OPERATOR_MFA_REQUIRED=true` for the deployment and redeploy: `iam-config` builds and binds the `accesslobby-step-up` flow before the API starts to require it, and prints `operator_mfa=true`. Do not also apply the helper's `platform` profile: the reconciler refuses a binding it does not own. The helper stays for the IAM console (`iam-console`) and for recovering one person.
+
+What an operator sees: **Verify operator access**, then a second step. The first time, without one, the engine shows the authenticator setup. Each operator should create recovery codes on `/security` straight afterwards. Console access lasts as long as the access token; the next request after that asks again.
+
+Switch off: set `false` and redeploy. A lost authenticator without recovery codes needs the recovery steps in this runbook or [the operator steps for optional methods](optional-sign-in-methods.md#lost-second-step-operator-recovery).
+
+Proof: `infra/scripts/test_operator_step_up.py` and, on the real engine in CI, `infra/scripts/iam-operator-step-up-smoke.mjs`.
+
 ## Exact engine-native preparation
 
 The helper accepts only the `accesslobby-web` client in `accesslobby-first-party`, the `security-admin-console` client in `master`, or an explicitly named owned `al-mfa-UUID` CI realm. It requires actual server version26.8.2, bounded current client/flow/target inventories and a read-only plan hash. It copies the effective existing browser flow instead of overwriting it, creates an owned per-client wrapper, and changes only that client's browser binding and native ACR settings. Realm default browser/registration/reset bindings are never written. Standard code flow remains required; direct/implicit grants are refused for the selected browser client. Existing custom ACR mappings that conflict with native numeric levels1/2 are refused, not overwritten.

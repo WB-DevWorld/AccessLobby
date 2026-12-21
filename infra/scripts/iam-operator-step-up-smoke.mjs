@@ -1,0 +1,276 @@
+#!/usr/bin/env node
+// Operator step-up (MFA-001) against a disposable, reconciled IAM.
+//
+// Run after reconcile-realm.sh with OPERATOR_MFA_REQUIRED=true. Proves with the
+// engine's own pages and tokens that:
+// - ordinary website sign-in still asks for a password only and gives level 1;
+// - the operator request (acr_values=2) makes a person without an authenticator
+//   app set one up, and only then gives level 2;
+// - a later operator request in the same browser asks for a new code only, also
+//   when an earlier sign-in used one, and never answers silently;
+// - an operator who enters a code while signing in is not asked for a second;
+// - a wrong code gives no access;
+// - an open session alone cannot add or remove an authenticator, while a recovery
+//   code lets someone who lost their phone remove it;
+// - returning to the website asks for nothing, and an app keeps the realm flow.
+//
+// CI only (or IAM_STEP_UP_SMOKE_LOCAL=1 against a disposable local engine).
+// Creates disposable people and an app, never prints passwords, codes, secrets
+// or tokens, and removes what it created.
+import assert from 'node:assert/strict';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+
+if (process.env.CI !== 'true' && process.env.IAM_STEP_UP_SMOKE_LOCAL !== '1') {
+  throw new Error('Run against a disposable engine only: set CI=true or IAM_STEP_UP_SMOKE_LOCAL=1');
+}
+const base = process.env.IAM_SIGN_IN_SMOKE_BASE ?? 'http://localhost:8080';
+const realm = process.env.IAM_SIGN_IN_SMOKE_REALM ?? 'accesslobby-first-party';
+const adminUser = process.env.IAM_SIGN_IN_SMOKE_ADMIN_USERNAME;
+const adminPassword = process.env.IAM_SIGN_IN_SMOKE_ADMIN_PASSWORD;
+const output = process.env.IAM_STEP_UP_SMOKE_OUTPUT ?? 'artifacts/iam-operator-step-up';
+if (!adminUser || !adminPassword) throw new Error('Disposable engine administrator required');
+// WebAuthn needs a domain RP ID; the engine derives it from this host name.
+if (new URL(base).hostname !== 'localhost') throw new Error('Use a loopback engine on http://localhost');
+
+const issuer = `${base}/realms/${realm}`;
+const redirectUri = 'http://localhost:3000/auth/callback';
+const tag = randomBytes(4).toString('hex');
+const peer = `al-step-up-peer-${tag}`;
+const report = { contract: 'accesslobby.iam-operator-step-up.v1', realm, passed: false, checks: [] };
+const people = [];
+let browser, callbackServer, awaitingCallback = null, peerId;
+
+const b64url = bytes => Buffer.from(bytes).toString('base64url');
+const check = name => { report.checks.push({ name, passed: true }); console.info(`ok - ${name}`); };
+
+async function admin(path, init = {}) {
+  const token = await fetch(`${base}/realms/master/protocol/openid-connect/token`, {
+    method: 'POST', body: new URLSearchParams({ grant_type: 'password', client_id: 'admin-cli', username: adminUser, password: adminPassword }),
+  });
+  assert.equal(token.status, 200, 'administrator token');
+  const response = await fetch(`${base}/admin/realms/${realm}${path}`, {
+    ...init, headers: { authorization: `Bearer ${(await token.json()).access_token}`, 'content-type': 'application/json' },
+  });
+  if (!response.ok) throw new Error(`admin ${init.method ?? 'GET'} ${path.split('/')[1]} returned ${response.status}`);
+  return init.method ? response : response.json();
+}
+async function createPerson(name) {
+  const username = `al-step-up-${name}-${tag}`, password = b64url(randomBytes(18));
+  await admin('/users', { method: 'POST', body: JSON.stringify({ username, enabled: true, email: `${username}@example.test`,
+    emailVerified: true, firstName: 'Smoke', lastName: name, credentials: [{ type: 'password', value: password, temporary: false }] }) });
+  const [user] = await admin(`/users?exact=true&username=${encodeURIComponent(username)}`);
+  const person = { username, password, id: user.id };
+  people.push(person);
+  return person;
+}
+
+/** RFC 6238 codes with the realm's policy. The engine accepts each code once. */
+const usedSteps = new Set();
+function totp(secretBase32, counterValue) {
+  let bits = '';
+  for (const char of secretBase32.replace(/[\s=]/g, '').toUpperCase()) bits += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(char).toString(2).padStart(5, '0');
+  const key = Buffer.from(bits.match(/.{8}/g).map(byte => parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(counterValue));
+  const digest = createHmac('sha1', key).update(counter).digest();
+  const offset = digest[digest.length - 1] & 0xf;
+  return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
+async function freshCode(secret) {
+  for (;;) {
+    const now = Math.floor(Date.now() / 30_000);
+    const step = [now, now + 1].find(value => !usedSteps.has(value));
+    if (step !== undefined) { usedSteps.add(step); return totp(secret, step); }
+    await new Promise(done => setTimeout(done, 1_000));
+  }
+}
+
+async function start(page, { client = 'accesslobby-web', level, prompt, action } = {}) {
+  const verifier = b64url(randomBytes(32)), state = b64url(randomBytes(16)), nonce = b64url(randomBytes(16));
+  const url = new URL(`${issuer}/protocol/openid-connect/auth`);
+  for (const [name, value] of Object.entries({ client_id: client, redirect_uri: redirectUri, response_type: 'code', scope: 'openid profile email',
+    state, nonce, code_challenge: b64url(createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256' })) url.searchParams.set(name, value);
+  if (level) url.searchParams.set('acr_values', level);
+  if (prompt) url.searchParams.set('prompt', prompt);
+  if (action) url.searchParams.set('kc_action', action);
+  const callback = new Promise(resolve => { awaitingCallback = resolve; });
+  await page.goto(url.href);
+  return { callback, verifier, state, nonce, client };
+}
+async function returned(page, flow) {
+  const url = await Promise.race([flow.callback, page.waitForTimeout(15_000).then(() => { throw new Error(`no callback from ${page.url().split('?')[0]}`); })]);
+  assert.equal(url.searchParams.get('state'), flow.state);
+  return url;
+}
+async function finish(page, flow) {
+  const url = await returned(page, flow);
+  assert.equal(url.searchParams.get('error'), null, 'authorization error');
+  const response = await fetch(`${issuer}/protocol/openid-connect/token`, { method: 'POST', redirect: 'error', body: new URLSearchParams({
+    grant_type: 'authorization_code', client_id: flow.client, code: url.searchParams.get('code'), redirect_uri: redirectUri, code_verifier: flow.verifier }) });
+  assert.equal(response.status, 200, 'code exchange');
+  const tokens = await response.json();
+  const claims = token => JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+  const id = claims(tokens.id_token);
+  assert.equal(id.nonce, flow.nonce);
+  return { sub: id.sub, amr: id.amr, acr: claims(tokens.access_token).acr };
+}
+async function password(page, person) {
+  await page.waitForSelector('#password');
+  if (await page.locator('#username').isVisible()) await page.fill('#username', person.username);
+  await page.fill('#password', person.password);
+  await page.click('#kc-login');
+}
+async function code(page, value) {
+  await page.waitForSelector('#kc-otp-login-form');
+  await page.fill('#otp', value);
+  await page.click('#kc-login');
+}
+async function newPage() {
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })).newPage();
+  page.on('dialog', dialog => dialog.accept('Smoke passkey'));
+  return page;
+}
+
+async function main() {
+  browser = await chromium.launch();
+  callbackServer = createServer((request, response) => {
+    const url = new URL(request.url, redirectUri);
+    response.end('ok');
+    if (url.pathname === '/auth/callback') awaitingCallback?.(url);
+  });
+  await new Promise((resolve, reject) => callbackServer.once('error', reject).listen(3000, 'localhost', resolve));
+  await admin('/clients', { method: 'POST', body: JSON.stringify({ clientId: peer, enabled: true, protocol: 'openid-connect', publicClient: true,
+    standardFlowEnabled: true, directAccessGrantsEnabled: false, redirectUris: [redirectUri] }) });
+  peerId = (await admin(`/clients?clientId=${peer}`))[0].id;
+  const ordinary = await createPerson('ordinary'), operator = await createPerson('operator');
+
+  // Ordinary people notice nothing.
+  let page = await newPage(), flow = await start(page), result;
+  await password(page, ordinary);
+  result = await finish(page, flow);
+  assert.equal(result.sub, ordinary.id);
+  assert.notEqual(result.acr, '2');
+  result = await finish(page, await start(page));
+  assert.notEqual(result.acr, '2');
+  result = await finish(page, await start(page, { client: peer }));
+  assert.equal(result.sub, ordinary.id);
+  check('ordinary website sign-in needs a password only, returning needs nothing, and an app shares the sign-in');
+  await page.context().close();
+
+  // First operator visit: password, then authenticator setup.
+  page = await newPage();
+  await password(page, (flow = await start(page), operator));
+  await finish(page, flow);
+  flow = await start(page, { level: '2', prompt: 'none' });
+  assert.ok((await returned(page, flow)).searchParams.get('error'), 'silent step-up must be refused');
+  flow = await start(page, { level: '2' });
+  await page.waitForSelector('#kc-totp-settings-form');
+  await page.click('#mode-manual');
+  const secret = (await page.textContent('#kc-totp-secret-key')).trim();
+  await page.fill('#totp', await freshCode(secret));
+  await page.fill('#userLabel', 'Smoke phone');
+  await page.click('#saveTOTPBtn');
+  result = await finish(page, flow);
+  assert.deepEqual([result.sub, result.acr], [operator.id, '2']);
+  check('first operator visit sets up an authenticator app, then gives level 2; a silent request is refused');
+
+  // The same browser: ordinary pages stay open, each operator request needs a new code.
+  result = await finish(page, await start(page));
+  assert.notEqual(result.acr, '2', 'an ordinary request must not carry operator access');
+  flow = await start(page, { level: '2' });
+  await page.waitForSelector('#kc-otp-login-form');
+  assert.equal(await page.locator('#password').count(), 0);
+  await code(page, '000000');
+  await page.waitForSelector('#kc-otp-login-form');
+  await code(page, await freshCode(secret));
+  assert.equal((await finish(page, flow)).acr, '2');
+  check('a later operator visit asks for a new code only, and a wrong code gives nothing');
+  await page.context().close();
+
+  // Straight to the console in a new browser: one password, one code.
+  page = await newPage();
+  flow = await start(page, { level: '2' });
+  await password(page, operator);
+  await code(page, await freshCode(secret));
+  assert.equal((await finish(page, flow)).acr, '2');
+  check('an operator who enters a code while signing in is not asked for a second one');
+  // That code belongs to the finished sign-in only.
+  flow = await start(page, { level: '2' });
+  await page.waitForSelector('#kc-otp-login-form');
+  await code(page, await freshCode(secret));
+  assert.equal((await finish(page, flow)).acr, '2');
+  check('a code from an earlier sign-in is not carried over');
+  await page.context().close();
+
+  // Coming from another app: that sign-in has no website level yet.
+  page = await newPage();
+  flow = await start(page, { client: peer });
+  await password(page, operator);
+  await code(page, await freshCode(secret));
+  result = await finish(page, flow);
+  assert.deepEqual([...(result.amr ?? [])].sort(), process.env.IAM_STEP_UP_SMOKE_AMR === 'false' ? [] : ['otp', 'pwd']);
+  result = await finish(page, await start(page));
+  assert.notEqual(result.acr, '2');
+  flow = await start(page, { level: '2' });
+  await page.waitForSelector('#password, #kc-otp-login-form');
+  if (await page.locator('#password').count()) await password(page, operator);
+  await code(page, await freshCode(secret));
+  assert.equal((await finish(page, flow)).acr, '2');
+  check('an operator who signed in through an app opens the website freely and still proves a new code for the console');
+  await page.context().close();
+
+  // The second steps protect themselves; a recovery code replaces a lost phone.
+  page = await newPage();
+  flow = await start(page);
+  await password(page, operator);
+  await code(page, await freshCode(secret));
+  await finish(page, flow);
+  const authenticator = (await admin(`/users/${operator.id}/credentials`)).find(item => item.type === 'otp').id;
+  for (const action of ['CONFIGURE_TOTP', `delete_credential:${authenticator}`]) {
+    await start(page, { action });
+    await page.waitForSelector('#kc-otp-login-form');
+  }
+  flow = await start(page, { action: 'CONFIGURE_RECOVERY_AUTHN_CODES' });
+  await page.waitForSelector('#kc-otp-login-form, #kc-recovery-codes-settings-form');
+  assert.equal(await page.locator('#kc-otp-login-form').count(), 1, 'recovery codes need the existing second step');
+  await code(page, await freshCode(secret));
+  await page.waitForSelector('#kc-recovery-codes-settings-form');
+  const recovery = await page.locator('#kc-recovery-codes-list li').allInnerTexts();
+  await page.check('#kcRecoveryCodesConfirmationCheck');
+  await page.click('#saveRecoveryAuthnCodesBtn');
+  await finish(page, flow);
+  flow = await start(page, { action: `delete_credential:${authenticator}` });
+  await page.waitForSelector('#kc-otp-login-form');
+  await page.click('#try-another-way');
+  await page.locator('.select-auth-box-parent, .pf-v5-c-data-list__item, [name="authenticationExecution"], button, li').filter({ hasText: /recovery/i }).first().click();
+  await page.waitForSelector('#recoveryCodeInput');
+  const number = Number((await page.locator('label[for="recoveryCodeInput"]').innerText()).match(/\d+/)?.[0] ?? 1);
+  await page.fill('#recoveryCodeInput', recovery[number - 1].replace(/^\s*\d+\s*[:.]\s*/, '').replace(/[\s-]/g, ''));
+  await page.click('#kc-login');
+  await page.waitForSelector('#kc-accept');
+  await page.click('#kc-accept');
+  await finish(page, flow);
+  assert.ok(!(await admin(`/users/${operator.id}/credentials`)).some(item => item.type === 'otp'));
+  check('an open session cannot replace an authenticator, and a recovery code removes a lost one');
+  await page.context().close();
+  report.passed = true;
+}
+
+try {
+  await main();
+} catch (error) {
+  report.failure = error instanceof Error ? error.message.split('\n')[0] : 'operator step-up smoke failed';
+  process.exitCode = 1;
+} finally {
+  await browser?.close().catch(() => {});
+  callbackServer?.close();
+  const paths = [...people.map(person => `/users/${person.id}`), ...(peerId ? [`/clients/${peerId}`] : [])];
+  for (const path of paths) await admin(path, { method: 'DELETE' }).catch(() => { report.cleanup = 'incomplete'; process.exitCode = 1; });
+  await mkdir(output, { recursive: true });
+  await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+  console.info(report.passed ? 'Operator step-up verified' : `Operator step-up failed: ${report.failure}`);
+}
