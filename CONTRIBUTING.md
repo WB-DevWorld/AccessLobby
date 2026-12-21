@@ -6,6 +6,8 @@ Start with a bounded issue, a short-lived branch and one outcome that a named pe
 
 The pull request records the contract and security impact, exact revision, evidence and remaining acceptance gate. A change affecting identity mapping or OIDC validation needs negative authentication tests. UI changes must preserve the AccessLobby identity and describe the relevant end-to-end task, including return, recovery, access scope, keyboard or mobile behaviour where applicable.
 
+Fill in the template's experience and accessibility quality gate in every pull request. CI refuses a missing or half-done one. The rules and the list of known gaps are in the [experience audit](docs/ui/EXPERIENCE-AUDIT.md). After editing a description, re-run the failed job.
+
 ## Feedback before merge
 
 Run the affected tests locally and keep the branch mergeable. Every pull request and push to main runs fast Python checks independently of Node installation, builds and database startup. To reproduce the two operator and delivery suites locally, run from the repository root:
@@ -15,7 +17,7 @@ python3 -m unittest discover -s infra/scripts -p 'test_*.py'
 python3 -m unittest discover -s infra/operations -p 'test_*.py' -v
 ```
 
-CI also checks workflow definitions using actionlint v1.7.12. To run the same check with the installed binary, use `actionlint -shellcheck= -pyflakes=`. The `verify` check waits for fast checks, application and release tests, IAM smoke, native PostgreSQL inspection and the private IAM console. Open the failed job to see its individual steps. Check the separately triggered theme, WordPress, PWA or operator-tools workflows applicable to the change. Resolve failures before merging.
+CI also checks workflow definitions using actionlint v1.7.12. To run the same check with the installed binary, use `actionlint -shellcheck= -pyflakes=`. The `verify` check waits for fast checks, the quality gate, application and release tests, IAM smoke, native PostgreSQL inspection and the private IAM console. Open the failed job to see its individual steps. Check the separately triggered theme, WordPress, PWA or operator-tools workflows applicable to the change. Resolve failures before merging.
 
 ## Handoff for a usable increment
 

@@ -562,6 +562,16 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Override `login.ftl` and `field.ftl` to put the reset link beside the Password label (more upstream files to track); shortening the remember-me label (changes an owner-approved text).
 - **Risks and reversal.** Template and stylesheet only; revert the PR. `#kc-attempted-username` keeps its ID (now the name in the line) for tests that read it.
 
+## XQG-001
+
+**21 December 2026 UTC · Implemented in source · Owner instruction to keep building what does not need the owner (project thread, 21 December 19:32 UTC), following the ownership review's recommendation · AccessLobby keeps its own experience audit and a quality gate on every pull request**
+
+- **Problem.** Known experience gaps, such as a restricted app card that names no route to access, lived in reports outside the repository. The PR template asked about security and evidence but never about people or accessibility.
+- **Decision.** [One audit log](../ui/EXPERIENCE-AUDIT.md) with stable `EA-` IDs, severities S1 to S4 and states. Every PR says whether people will notice it; if so it answers ten checks as Verified, Failed, Unknown or N/A. Failed and Unknown must cite a live finding, and an open S1 blocks. The `quality-gate` CI job enforces this, and the existing required `verify` check waits for it, so no ruleset change is needed.
+- **Scope.** This is AccessLobby's own practice. The owner has not formally adopted the Chameleon Experience Standard proposal, and this record does not adopt it for any product.
+- **Alternatives.** A separate workflow on description edits (not a required check without a ruleset change); checkboxes (can be ticked without saying anything).
+- **Risks and reversal.** CI proves the answers are complete, not true, and does not re-check a description edited after it passed. Remove `quality-gate` from `merge-gate` to switch it off.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

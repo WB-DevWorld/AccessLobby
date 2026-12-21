@@ -1,3 +1,12 @@
+# Experience audit and pull request quality gate (21 December)
+
+**21 December 2026 UTC · Relates to [issue 27](https://github.com/WB-DevWorld/AccessLobby/issues/27) · Branch `claude/project-thread-fus5yf` from main `57c7c28` · [XQG-001](docs/handoff/DECISIONS_LOG.md#xqg-001) · No product change, nothing to deploy**
+
+- **Added.** `docs/ui/EXPERIENCE-AUDIT.md` with six findings (EA-001 to EA-006) read from source and earlier records; a ten-row quality gate in the PR template; `infra/scripts/pr_quality_gate.py` with tests; the `quality-gate` CI job, which the required `verify` check waits for.
+- **Tracker.** The open acceptance checks of issues 72, 74, 76, 85 and 90 moved to [issue 237](https://github.com/WB-DevWorld/AccessLobby/issues/237); draft PR 60 closed unmerged, branch kept.
+- **Not verified.** None of the six findings is fixed. The acceptance checks in issue 237 were collected, not run.
+- **Next action.** Hosted CI, merge in the coordinator's slot, then fix EA-001.
+
 # Faster realm reconciliation on every deploy (19 December)
 
 **19 December 2026 UTC · No issue (deploy downtime: `iam-config` took 3m03s on new staging for `e738302` with nothing to change; the gateway, API and web wait for it) · Branch `claude/project-thread-j44gi7` from main `e738302`**
