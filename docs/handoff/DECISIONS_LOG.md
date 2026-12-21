@@ -609,6 +609,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Accept a publisher run filed under a different commit (weakens the identity binding the audit exists for); keep one merge per publish run by hand (people forget, and it slows merging).
 - **Risks and reversal.** If the newer commit's CI fails, the older one has no audited images until main is fixed; staging never installed such commits anyway, because promotion takes only main's tip. Revert the two conditions to go back.
 
+## ACT-002
+
+**21 December 2026 UTC · Accepted · Owner ("Everything that is already switched off should be turned on now") · The activation worker is on by default, with a secret nobody handles; amends [ACT-001](#act-001)**
+
+- **Problem.** The worker shipped off until someone generated a secret and stored it in Dokploy for each deployment. It also connected to the database as its owner.
+- **Decision.** The migration job makes the secret once on a volume that only it (write), `iam-config` and the worker (read-only) mount, so `iam-config` now waits for `migrate`. The worker uses the API's least-privilege database role ([SEC-004](#sec-004)). The console switch, hourly limit, role check and audit trail are unchanged.
+- **Alternatives.** A secret per deployment in Dokploy (off until someone acts; readable by every Dokploy user).
+- **Risks and reversal.** A failed migration now also stops the sign-in settings from being reconciled, so the previous containers keep running. `ACTIVATION_WORKER_ENABLED=false` and a redeploy remove the secret and switch the account off; switching back on makes a new one.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

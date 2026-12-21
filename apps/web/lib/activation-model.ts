@@ -52,7 +52,7 @@ export function automationSummary(a: ActivationAutomation): {tone:'success'|'war
     case 'running': return {tone:'success',label:'On, activating now',detail:'A job is running. Its result appears below.'};
     case 'paused': return {tone:'warning',label:'Starting',detail:'The worker has not picked up the new setting yet. Check again in a few seconds.'};
     case 'limited': return {tone:'warning',label:'On, hourly limit reached',detail:`The worker has run ${a.worker.runsLastHour} jobs in the last hour, its limit. Queued jobs start when the hour rolls over.`};
-    case 'not_set_up': return {tone:'warning',label:'Not set up',detail:'The worker has no sign-in credential. Set ACTIVATION_WORKER_CLIENT_SECRET for this deployment in Dokploy and redeploy.'};
+    case 'not_set_up': return {tone:'warning',label:'Not set up',detail:'The worker has no sign-in credential. Remove ACTIVATION_WORKER_ENABLED=false for this deployment in Dokploy, or redeploy to create one.'};
     case 'iam_unavailable': return {tone:'warning',label:'Cannot reach the sign-in service',detail:'The worker could not sign in with its service account. Queued jobs wait and no attempt is spent. Check the sign-in service and the worker credential.'};
     default: return {tone:'warning',label:'Worker not running',detail:'The activation worker has not reported recently. Queued jobs wait until it runs. Check the activation-worker service in Dokploy.'};
   }

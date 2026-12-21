@@ -1054,12 +1054,19 @@ sync_app_names
 # ADR 034: the private activation worker's own service account. It may manage
 # clients and the realm configuration that client protocol mappers need, in this
 # realm only, and nothing else; it is never a master-realm administrator. Its
-# secret comes only from ACTIVATION_WORKER_CLIENT_SECRET, given to this job and
-# the worker. With no secret the account is switched off, so removing the
-# secret in Dokploy and redeploying revokes it.
+# secret comes from the file the migration job made, which only this job and the
+# worker read (ACT-002). With no secret the account is switched off, so
+# ACTIVATION_WORKER_ENABLED=false and a redeploy revoke it.
 worker_client=accesslobby-activation-worker
 worker_roles=(manage-clients manage-realm query-clients view-clients)
 worker_secret="${ACTIVATION_WORKER_CLIENT_SECRET:-}"
+if [[ -z "$worker_secret" && -n "${ACTIVATION_WORKER_SECRET_FILE:-}" && -e "$ACTIVATION_WORKER_SECRET_FILE" ]]; then
+  worker_secret=$(<"$ACTIVATION_WORKER_SECRET_FILE")
+  if [[ -z "$worker_secret" ]]; then
+    echo 'The activation worker secret file is empty' >&2
+    exit 1
+  fi
+fi
 
 json_id() {
   local pattern='"id"[[:space:]]*:[[:space:]]*"([A-Za-z0-9-]+)"'
@@ -1084,7 +1091,7 @@ client_uuid() {
 reconcile_activation_worker() {
   local client_id management account role roles_json="" assigned name representation
   if [[ -n "$worker_secret" && ! "$worker_secret" =~ ^[A-Za-z0-9._~-]{32,256}$ ]]; then
-    echo 'ACTIVATION_WORKER_CLIENT_SECRET must be 32 to 256 URL-safe characters' >&2
+    echo 'The activation worker secret must be 32 to 256 URL-safe characters' >&2
     exit 2
   fi
   if ! client_id=$(client_uuid "$worker_client"); then

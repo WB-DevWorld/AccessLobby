@@ -21,7 +21,8 @@ import { Pool } from 'pg';
 import { createLocalJWKSet, jwtVerify, type JWTPayload } from 'jose';
 import { runActivationJob } from './activation-worker.js';
 import { internalBase } from './provision-app.js';
-import { databaseUrl as configuredDatabaseUrl } from './database-url.js';
+import { databaseUrl } from './database-url.js';
+import { workerSecret } from './worker-secret.js';
 import { workerReportSeconds, type WorkerState } from './activation-automation.js';
 
 export const workerClientId = 'accesslobby-activation-worker';
@@ -132,12 +133,12 @@ export async function tick(config: WorkerConfig): Promise<TickResult> {
 }
 
 async function main() {
-  const databaseUrl = configuredDatabaseUrl(), issuer = process.env.OIDC_ISSUER;
-  if (!databaseUrl || !issuer) throw new Error('DATABASE_URL (or DATABASE_URL_FILE) and OIDC_ISSUER are required');
+  const connection = databaseUrl(), issuer = process.env.OIDC_ISSUER;
+  if (!connection || !issuer) throw new Error('DATABASE_URL (or DATABASE_URL_FILE) and OIDC_ISSUER are required');
   const config: WorkerConfig = {
-    pool: new Pool({ connectionString: databaseUrl, max: 3 }), issuer,
+    pool: new Pool({ connectionString: connection, max: 3 }), issuer,
     base: internalBase(process.env.IAM_INTERNAL_URL ?? 'http://iam:8080'),
-    clientSecret: parseClientSecret(process.env.ACTIVATION_WORKER_CLIENT_SECRET),
+    clientSecret: parseClientSecret(workerSecret()),
     hourlyLimit: parseHourlyLimit(process.env.ACTIVATION_WORKER_MAX_JOBS_PER_HOUR),
   };
   config.pool.on('error', () => { /* A dropped idle connection is retried on the next pass. */ });

@@ -407,7 +407,11 @@ jobs:
           assert str(web_environment.get('WEB_SEARCH_INDEXING') or '') == '', 'Search indexing is opt-in per deployment'
           worker = config['services']['activation-worker']
           assert worker['command'] == ['node', 'dist/activation-service.js'] and worker['image'] == config['services']['api']['image']
-          assert 'ACTIVATION_WORKER_CLIENT_SECRET' not in config['services']['api']['environment'], 'The public API never holds an IAM credential'
+          def mounts(service): return {item['source']: bool(item.get('read_only')) for item in config['services'][service].get('volumes', []) if item['type'] == 'volume'}
+          holders = {name: mounts(name)['activation_worker_secret'] for name in config['services'] if 'activation_worker_secret' in mounts(name)}
+          assert holders == {'migrate': False, 'iam-config': True, 'activation-worker': True}, 'Only these jobs hold the worker secret, and only migrate writes it'
+          assert mounts('activation-worker')['api_database_url'] is True and 'IDENTITY_DB_PASSWORD' not in str(worker['environment'])
+          assert config['services']['iam-config']['depends_on']['migrate']['condition'] == 'service_completed_successfully'
           assert 'IAM_ADMIN_PASSWORD' not in worker['environment'], 'The worker never holds the IAM admin password'
           iam_config = config['services']['iam-config']['environment']
           assert iam_config['IAM_LOGIN_THEME'] == 'accesslobby'

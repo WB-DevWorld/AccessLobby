@@ -58,7 +58,7 @@ else:
 '''
 
 
-def run(secret=None, **state_changes):
+def run(secret=None, from_file=None, **state_changes):
     with tempfile.TemporaryDirectory(prefix="worker-account-") as directory:
         fixture = Path(directory)
         state = {"clients": [{"id": "rm-uuid", "clientId": "realm-management"},
@@ -79,6 +79,9 @@ def run(secret=None, **state_changes):
         environment.pop("ACTIVATION_WORKER_CLIENT_SECRET", None)
         if secret is not None:
             environment["ACTIVATION_WORKER_CLIENT_SECRET"] = secret
+        environment["ACTIVATION_WORKER_SECRET_FILE"] = str(fixture / "client-secret")
+        if from_file is not None:
+            (fixture / "client-secret").write_text(from_file)
         result = subprocess.run(["bash", str(script)], env=environment, text=True, capture_output=True, timeout=15)
         calls = [json.loads(line) for line in (fixture / "calls.jsonl").read_text().splitlines()] \
             if (fixture / "calls.jsonl").exists() else []
@@ -118,6 +121,16 @@ class ActivationWorkerAccountTests(unittest.TestCase):
         self.assertEqual(worker["defaultClientScopes"], ["roles", "kc-admin-api"])
         self.assertEqual(sorted(state["assigned"]), ROLES)
         self.assertEqual(state["scoped"], ROLES)
+
+    def test_the_file_the_migration_job_made_switches_the_account_on(self):
+        result, calls, state, _ = run(from_file=SECRET + "\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        worker = next(c for c in state["clients"] if c["clientId"] == "accesslobby-activation-worker")
+        self.assertEqual(worker["secret"], SECRET)
+        self.assertFalse(any(SECRET in " ".join(c["args"]) for c in calls))
+        damaged, calls, _, _ = run(from_file="")
+        self.assertNotEqual(damaged.returncode, 0)
+        self.assertEqual(calls, [])
 
     def test_existing_account_is_updated_and_extra_roles_are_removed(self):
         existing = {"id": "worker-uuid", "clientId": "accesslobby-activation-worker", "enabled": False, "secret": "old"}
