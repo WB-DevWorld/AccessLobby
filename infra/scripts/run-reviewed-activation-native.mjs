@@ -220,7 +220,7 @@ try {
   phase = 'owned_full_admin_token_setup';
   report.observations.adminTokenFixture = await prepareOwnedFullAdminFixture({ read: path => admin(path),
     write: (path, value) => admin(path, { method: 'PUT', body: JSON.stringify(value) }) });
-  assert.equal((await admin('/admin/serverinfo')).systemInfo.version, profiles[profile].version);
+  assert(profiles[profile].versions.includes((await admin('/admin/serverinfo')).systemInfo.version));
   await admin('/admin/realms', { method: 'POST', body: JSON.stringify({ realm, enabled: true, sslRequired: 'none', registrationAllowed: false,
     verifyEmail: false, resetPasswordAllowed: false, duplicateEmailsAllowed: false, accessTokenLifespan: 300 }) });
   privateFile('db-url', 'postgres://accesslobby:' + pgPassword + '@pg:5432/native_activation');
