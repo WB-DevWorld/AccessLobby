@@ -24,8 +24,9 @@ test('the connection comes from DATABASE_URL first, then from the file the migra
     assert(!readFileSync(stored, 'utf8').includes('secret'));
   } finally { closeSync(stored); }
   assert.throws(() => databaseUrl({ DATABASE_URL_FILE: join(path, 'missing') }));
-  writeFileSync(path, 'not a url');
-  assert.throws(() => databaseUrl({ DATABASE_URL_FILE: path }), /invalid_database_url_file/);
+  const damaged = join(directory(t), 'damaged');
+  writeFileSync(damaged, 'not a url');
+  assert.throws(() => databaseUrl({ DATABASE_URL_FILE: damaged }), /invalid_database_url_file/);
 });
 
 test('a stored password is reused only for its own role and shape', t => {
