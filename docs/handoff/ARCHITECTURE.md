@@ -52,7 +52,7 @@ Local Compose (`infra/compose.local.yaml`) runs only `iam-db`, `identity-db`, `i
 
 ## API shape
 
-`apps/api/src/main.ts` defines a single `ApiController` and wires stores at startup. There are no `*.module.ts` files. Introducing Nest modules would change this structure.
+`apps/api/src/main.ts` only registers the controllers and starts the server. `apps/api/src/services.ts` creates the configuration, pool and stores once at startup. Each file in `apps/api/src/controllers/` holds one area's routes; `request-handling.ts` there is the shared base with `withPerson`, `withOperatorPerson` and the request-budget checks, so no controller authenticates on its own. `apps/api/test/route-table.txt` lists every route with its caller, budget class and status; `route-table.test.ts` fails when one changes. There are no `*.module.ts` files.
 
 Startup loads `config()`, creates the identity pool, discovers the issuer JWKS with a 5-second timeout (`apps/api/src/auth.ts`), and builds stores. `GET /health/live` returns `{status, version}` without the database. `version` is `GIT_SHA` or `local` (`apps/api/src/config.ts`). `GET /health/ready` runs `SELECT 1` and returns 503 when the pool fails.
 
@@ -64,14 +64,14 @@ The required settings in `config()` are `OIDC_ISSUER` (HTTPS, or HTTP only for `
 - `azp` must be allowed. [Client lookup](../../apps/api/src/applications.ts) requires an active first-party row when a row exists. Only an absent row falls back to the legacy allowlist.
 - `sub` is required and is not the person ID.
 - A present `iat` must be a non-negative safe integer at most five seconds in the future. A nonzero `session_not_before` requires a valid issuance time at or after that cutoff. See [identity.ts](../../apps/api/src/identity.ts).
-- A present `sid` must be a non-empty string. The [web client and shared session end](../../apps/api/src/main.ts) and [receipt issuance](../../apps/api/src/peer-sessions.ts) require it.
+- A present `sid` must be a non-empty string. The [web client and shared session end](../../apps/api/src/controllers/sessions.ts) and [receipt issuance](../../apps/api/src/peer-sessions.ts) require it.
 - `acr` is copied when it is a string. Operator step-up uses the string `2`.
 
 `PostgresIdentityStore.resolve` locks `(issuer, subject)`, returns the existing person, or inserts `persons` plus `iam_subject_links` in one transaction. First mapping re-checks request authentication before commit when the actor has an expiry. Suspended people are rejected by callers with 403. A non-zero `session_not_before` rejects bearers issued earlier.
 
 ### Routes present on the controller
 
-VERIFIED by the decorators in `apps/api/src/main.ts`. Authority details are in [docs/integration-contract-v0.1.md](../integration-contract-v0.1.md). Do not add a route that accepts a caller-selected person ID for a self-scoped read.
+VERIFIED by the decorators in `apps/api/src/controllers/`. Authority details are in [docs/integration-contract-v0.1.md](../integration-contract-v0.1.md). Do not add a route that accepts a caller-selected person ID for a self-scoped read.
 
 | Area | Methods and paths |
 | --- | --- |
@@ -185,7 +185,7 @@ The reference consumer's activation job succeeded once at attempt 1. A later sig
 
 - Do not resolve identity by email.
 - Do not put organization, role, or admission claims into `/v1/me` or into OIDC tokens. The contract says `/v1/me` stays `accesslobby.identity.v0.1`.
-- Do not let `accesslobby-web` require an ordinary application grant before its own account screens. The special case is in `main.ts` and is commented. Other clients still need entry before a receipt.
+- Do not let `accesslobby-web` require an ordinary application grant before its own account screens. The special case is in `services.ts` and is commented. Other clients still need entry before a receipt.
 - Do not store access tokens in browser-readable storage.
 - Do not treat a launch URL as authorization.
 - Do not treat a recorded session row as a physical device.

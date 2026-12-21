@@ -1,0 +1,93 @@
+DELETE v1/applications/:applicationId/grants/:personId accesslobby-web invitation-write
+DELETE v1/organizations/:organizationId/invitations/:invitationId accesslobby-web invitation-write
+DELETE v1/organizations/:organizationId/members/:personId accesslobby-web invitation-write
+GET health/live public unmetered
+GET health/ready public unmetered
+GET v1/account/application-access accesslobby-web private-read
+GET v1/account/connections accesslobby-web private-read
+GET v1/account/deletion-request accesslobby-web private-read
+GET v1/account/export accesslobby-web expensive-export
+GET v1/account/security-events accesslobby-web private-read
+GET v1/account/sessions accesslobby-web private-read
+GET v1/admin/access operator private-read
+GET v1/admin/activation-jobs operator private-read
+GET v1/admin/activation-jobs/:jobId operator private-read
+GET v1/admin/application-signups operator private-read
+GET v1/admin/applications operator private-read
+GET v1/admin/applications/:applicationId operator private-read
+GET v1/admin/applications/:applicationId/launch operator private-read
+GET v1/admin/applications/:applicationId/logo operator private-read
+GET v1/admin/applications/:applicationId/readiness operator private-read
+GET v1/admin/applications/:applicationId/signup operator private-read
+GET v1/admin/applications/:applicationId/suspension operator private-read
+GET v1/admin/audit operator private-read
+GET v1/admin/audit/export operator expensive-export
+GET v1/admin/deletion-requests operator private-read
+GET v1/admin/legal-links operator private-read
+GET v1/admin/operators operator private-read
+GET v1/admin/organizations operator private-read
+GET v1/admin/organizations/:organizationId operator private-read
+GET v1/admin/organizations/:organizationId/events operator private-read
+GET v1/admin/organizations/:organizationId/invitations operator private-read
+GET v1/admin/organizations/:organizationId/members operator private-read
+GET v1/admin/people operator private-read
+GET v1/admin/people/:personId operator private-read
+GET v1/admin/people/:personId/relationships/applications operator private-read
+GET v1/admin/people/:personId/relationships/memberships operator private-read
+GET v1/admin/people/:personId/sessions operator private-read
+GET v1/admin/registration operator private-read
+GET v1/app-logos/:clientId public unmetered
+GET v1/application-entry any-client private-read
+GET v1/applications/:applicationId accesslobby-web private-read
+GET v1/applications/:applicationId/grants accesslobby-web private-read
+GET v1/applications/:applicationId/grants/export accesslobby-web expensive-export
+GET v1/applications/:applicationId/progress accesslobby-web private-read
+GET v1/applications/:applicationId/signup accesslobby-web private-read
+GET v1/applications/mine accesslobby-web private-read
+GET v1/applications/mine-page accesslobby-web private-read
+GET v1/applications/visible accesslobby-web private-read
+GET v1/consumer-capabilities public capability
+GET v1/contexts accesslobby-web private-read
+GET v1/invitations/:invitationId accesslobby-web private-read
+GET v1/legal-links public capability
+GET v1/me any-client private-read
+GET v1/my-organizations any-client private-read
+GET v1/organizations/:organizationId accesslobby-web private-read
+GET v1/organizations/:organizationId/invitations accesslobby-web private-read
+GET v1/organizations/:organizationId/members accesslobby-web private-read
+GET v1/organizations/:organizationId/overview accesslobby-web private-read
+GET v1/public/registration public unmetered
+PATCH v1/applications/:applicationId accesslobby-web invitation-write
+PATCH v1/organizations/:organizationId/members/:personId accesslobby-web invitation-write
+PATCH v1/organizations/:organizationId/profile accesslobby-web invitation-write
+POST v1/account/connections/:clientId/disconnect accesslobby-web invitation-write 200
+POST v1/account/deletion-request accesslobby-web invitation-write 200
+POST v1/account/deletion-request/cancel accesslobby-web invitation-write 200
+POST v1/account/devices/end-others accesslobby-web invitation-write 200
+POST v1/account/sessions/:handle/end accesslobby-web invitation-write 200
+POST v1/admin/activation-jobs/:jobId/retry operator invitation-write 202
+POST v1/admin/applications/:applicationId/activation-jobs operator invitation-write 202
+POST v1/admin/applications/:applicationId/launch operator invitation-write 200
+POST v1/admin/applications/:applicationId/logo operator invitation-write 200
+POST v1/admin/applications/:applicationId/review operator invitation-write 200
+POST v1/admin/applications/:applicationId/signup operator invitation-write 200
+POST v1/admin/applications/:applicationId/suspension operator invitation-write 200
+POST v1/admin/deletion-requests/:requestId/decision operator invitation-write 200
+POST v1/admin/legal-links operator invitation-write 200
+POST v1/admin/people/:personId/roles operator invitation-write 200
+POST v1/admin/people/:personId/sessions/:handle/end operator invitation-write 200
+POST v1/admin/people/:personId/status operator invitation-write 200
+POST v1/admin/registration operator invitation-write 200
+POST v1/applications accesslobby-web app-registration-write
+POST v1/applications/:applicationId/cancel accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/grants accesslobby-web invitation-write
+POST v1/applications/:applicationId/resubmit accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/signup accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/verify-origin accesslobby-web invitation-write
+POST v1/backchannel-logout public unmetered
+POST v1/invitations/:invitationId/respond accesslobby-web invitation-write
+POST v1/organizations accesslobby-web invitation-write
+POST v1/organizations/:organizationId/invitations accesslobby-web invitation-write
+POST v1/peer-sessions/end peer-receipt capability
+POST v1/peer-sessions/status peer-receipt capability
+POST v1/session/end bearer auth-resolution

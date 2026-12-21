@@ -27,11 +27,11 @@ export default defineConfig([
     }
   },
   {
-    // Nest hands the controller Express request and response objects; the
-    // controller and test doubles keep `any` there. Everywhere else it is an error.
+    // Nest hands the controllers Express request and response objects; the
+    // controllers and test doubles keep `any` there. Everywhere else it is an error.
     name: 'accesslobby/api-boundary',
     basePath: resolve(root, 'apps/api'),
-    files: ['src/main.ts', 'test/**'],
+    files: ['src/main.ts', 'src/controllers/**', 'test/**'],
     rules: { '@typescript-eslint/no-explicit-any': 'off' }
   },
   {

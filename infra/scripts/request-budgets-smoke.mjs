@@ -172,7 +172,7 @@ try {
   report.source = sourceIdentity();
   assert.equal(report.source.budgetSourceSha256, '07a79e29d60bd0a7b33850ba745ff326b0b6a2d50073f16f4183a6829c4f1b21',
     'Expected the reviewed request-budget module');
-  assert(readFileSync(join(apiRoot, 'apps/api/dist/main.js'), 'utf8').includes('decideAnonymous'),
+  assert(readFileSync(join(apiRoot, 'apps/api/dist/controllers/public.js'), 'utf8').includes('decideAnonymous'),
     'Compiled candidate lacks request-budget wiring');
   phase = 'schema_setup';
   admin = new Pool({ connectionString: database.href, max: 1 });
