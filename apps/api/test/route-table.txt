@@ -65,6 +65,7 @@ POST v1/account/deletion-request accesslobby-web invitation-write 200
 POST v1/account/deletion-request/cancel accesslobby-web invitation-write 200
 POST v1/account/devices/end-others accesslobby-web invitation-write 200
 POST v1/account/sessions/:handle/end accesslobby-web invitation-write 200
+POST v1/admin/activation-automation operator invitation-write 200
 POST v1/admin/activation-jobs/:jobId/retry operator invitation-write 202
 POST v1/admin/applications/:applicationId/activation-jobs operator invitation-write 202
 POST v1/admin/applications/:applicationId/launch operator invitation-write 200

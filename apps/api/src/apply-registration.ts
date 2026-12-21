@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { readActivationToken } from './activation-worker.js';
 import { internalBase } from './provision-app.js';
 import { readRegistrationSetting } from './platform-registration.js';
+import { databaseUrl } from './database-url.js';
 
 export const registrationApplyContract = 'accesslobby.registration-apply.v0.1' as const;
 const realm = 'accesslobby-first-party';
@@ -82,9 +83,10 @@ async function main() {
   if (args.length !== 2 || !mode || args[1] !== '--token-stdin') {
     throw new RegistrationApplyError('usage: apply-registration --check|--apply --token-stdin');
   }
-  if (!process.env.DATABASE_URL) throw new RegistrationApplyError('protected_configuration_required');
+  const database = databaseUrl();
+  if (!database) throw new RegistrationApplyError('protected_configuration_required');
   const token = await readActivationToken(process.stdin, !!process.stdin.isTTY);
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  const pool = new Pool({ connectionString: database, max: 1 });
   try {
     const result = await applyRegistration(pool, mode, { token, base: process.env.IAM_INTERNAL_URL,
       deployDefault: process.env.PUBLIC_REGISTRATION_ENABLED });

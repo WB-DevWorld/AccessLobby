@@ -3,6 +3,7 @@ import { Pool } from 'pg';
 import { validId } from './organizations.js';
 import { OperatorError, operatorRoles, validOperatorReference, validOperatorRole } from './operators.js';
 import { writeRoleChange } from './platform-roles.js';
+import { databaseUrl } from './database-url.js';
 
 export async function manageOperatorRole(pool: Pool, personId: unknown, operation: unknown,
   role: unknown, reference: unknown) {
@@ -31,8 +32,9 @@ async function main() {
       !validOperatorRole(role) || !validOperatorReference(reference)) {
     throw new Error(`Usage: manage-operator <person-uuid> grant|revoke ${operatorRoles.join('|')} <review-reference>`);
   }
-  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL required on the protected operator runner');
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  const database = databaseUrl();
+  if (!database) throw new Error('DATABASE_URL required on the protected operator runner');
+  const pool = new Pool({ connectionString: database, max: 1 });
   try { console.info(JSON.stringify(await manageOperatorRole(pool, personId, operation, role, reference))); }
   finally { await pool.end(); }
 }

@@ -94,6 +94,9 @@ async function main() {
   let phase = 'preflight', report = { contract: 'accesslobby.api-image-runtime.v1', passed: false, scope: 'owned CI image, isolated PostgreSQL database and synthetic loopback issuer', actualDockerImage: true, liveTested: false, checks: {}, startedAt: new Date().toISOString() };
   let work, admin, database, created = false, server, image, running, failed = false, cleaning = false;
   const containers = [], tag = randomUUID(), databaseName = 'al_image_' + tag.replaceAll('-', '');
+  // SEC-004: the migration job writes the API's own role to a fresh volume; the API gets nothing else.
+  const roleName = 'al_image_role_' + tag.replaceAll('-', '').slice(0, 12), volume = 'al-api-image-' + tag, credentials = '/var/lib/accesslobby/database';
+  let volumeCreated = false;
   const deadline = Date.now() + 180000;
   let commandEnv;
   async function command(args, input, allowFailure = false) {
@@ -144,16 +147,20 @@ async function main() {
     server.listen(0,'127.0.0.1'); await once(server,'listening');
     const issuerPath = '/realms/owned-api-image', issuer = 'http://127.0.0.1:'+server.address().port+issuerPath;
     const reserve = createServer(); reserve.listen(0,'127.0.0.1'); await once(reserve,'listening'); const port=reserve.address().port; await new Promise(resolve=>reserve.close(resolve));
-    const env = join(work,'runtime.env'); writeFileSync(env, ['DATABASE_URL='+ownedUrl.href,'OIDC_ISSUER='+issuer,'OIDC_API_AUDIENCE=accesslobby-api','ALLOWED_CLIENT_IDS=api-image-client','GIT_SHA='+process.env.GITHUB_SHA,'PORT='+port].join('\n')+'\n',{mode:0o600,flag:'wx'});
+    const migrateEnv = join(work,'migrate.env'); writeFileSync(migrateEnv, ['DATABASE_URL='+ownedUrl.href,'RUNTIME_DATABASE_USER='+roleName,'RUNTIME_DATABASE_URL_FILE='+credentials+'/api-url'].join('\n')+'\n',{mode:0o600,flag:'wx'});
+    const env = join(work,'runtime.env'); writeFileSync(env, ['DATABASE_URL=','DATABASE_URL_FILE='+credentials+'/api-url','OIDC_ISSUER='+issuer,'OIDC_API_AUDIENCE=accesslobby-api','ALLOWED_CLIENT_IDS=api-image-client','GIT_SHA='+process.env.GITHUB_SHA,'PORT='+port].join('\n')+'\n',{mode:0o600,flag:'wx'});
+    await docker(['volume','create','--label','accesslobby.api-image-fixture='+tag,volume]); volumeCreated = true;
     const migrateName = 'al-api-image-'+randomUUID(); containers.push(migrateName);
-    const migrated = await command(['run','--rm','--pull','never','--name',migrateName,'--label','accesslobby.api-image-fixture='+tag,'--network','host','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--env-file',env,image,'node','dist/migrate.js']);
+    const migrated = await command(['run','--rm','--pull','never','--name',migrateName,'--label','accesslobby.api-image-fixture='+tag,'--network','host','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--env-file',migrateEnv,'-v',volume+':'+credentials,image,'node','dist/migrate.js']);
     const migration = JSON.parse(migrated.stdout); assert(migration.files.length>=20);assert.equal(migration.applied,migration.files.length); report.checks.actualImageRunsAllCompiledMigrations = true;
     phase='api_startup'; running='al-api-image-'+randomUUID(); containers.push(running);
-    await docker(['run','-d','--pull','never','--name',running,'--label','accesslobby.api-image-fixture='+tag,'--network','host','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--pids-limit','128','--memory','512m','--env-file',env,image]);
+    await docker(['run','-d','--pull','never','--name',running,'--label','accesslobby.api-image-fixture='+tag,'--network','host','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--pids-limit','128','--memory','512m','--env-file',env,'-v',volume+':'+credentials+':ro',image]);
     const origin='http://127.0.0.1:'+port; let ready;
     for(let i=0;i<60;i++){try{const r=await fetch(origin+'/health/ready',{signal:AbortSignal.timeout(1000)});if(r.status===200){ready=await r.json();break;}}catch{} await new Promise(resolve=>setTimeout(resolve,250));}
     assert.deepEqual(ready,{status:'ready',version:process.env.GITHUB_SHA});
     const live=await fetch(origin+'/health/live',{signal:AbortSignal.timeout(5000)});assert.deepEqual(await live.json(),{status:'ok',version:process.env.GITHUB_SHA});report.checks.actualImageApiStartupAndReadiness=true;
+    assert((await admin.query('SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname=$1 AND usename=$2',[databaseName,roleName])).rows[0].n>0,'api_not_on_its_own_role');
+    assert.equal((await admin.query('SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname=$1 AND usename<>$2',[databaseName,roleName])).rows[0].n,0);report.checks.apiUsesGeneratedLeastPrivilegeRole=true;
     phase='signed_api_identity';
     const token=await new SignJWT({azp:'api-image-client'}).setProtectedHeader({alg:'RS256',kid:key.kid}).setIssuer(issuer).setAudience('accesslobby-api').setSubject('owned-'+tag).setIssuedAt().setExpirationTime('300s').sign(pair.privateKey);
     const me=await fetch(origin+'/v1/me',{headers:{authorization:'Bearer '+token},signal:AbortSignal.timeout(5000)});assert.equal(me.status,200);const first=await me.json();
@@ -180,8 +187,9 @@ async function main() {
       }
       catch {report.passed=false;report.cleanupFailed=true;}
     }
+    if(volumeCreated) {try {await docker(['volume','rm',volume]);}catch{report.passed=false;report.cleanupFailed=true;}}
     if(server) await new Promise(resolve=>server.close(resolve));
-    if(created) {try {await admin.query('DROP DATABASE '+databaseName+' WITH (FORCE)');}catch{report.passed=false;report.cleanupFailed=true;}}
+    if(created) {try {await admin.query('DROP DATABASE '+databaseName+' WITH (FORCE)');await admin.query('DROP ROLE IF EXISTS '+roleName);}catch{report.passed=false;report.cleanupFailed=true;}}
     await admin?.end();if(work)rmSync(work,{recursive:true,force:true});report.finishedAt=new Date().toISOString();
     if(report.source){const output=join(root,'artifacts/api-image-runtime');mkdirSync(output,{recursive:true,mode:0o700});writeFileSync(join(output,'report.json'),JSON.stringify(report,null,2)+'\n',{mode:0o600,flag:'wx'});}
   }
