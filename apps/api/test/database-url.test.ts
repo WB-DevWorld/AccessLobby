@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, fstatSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -18,8 +18,11 @@ test('the connection comes from DATABASE_URL first, then from the file the migra
     `postgres://accesslobby_api:${'a'.repeat(64)}@identity-db:5432/accesslobby`);
   assert.equal(databaseUrl({ DATABASE_URL: 'postgres://override', DATABASE_URL_FILE: path }), 'postgres://override');
   assert.equal(databaseUrl({}), undefined);
-  assert.equal(statSync(path).mode & 0o777, 0o600);
-  assert(!readFileSync(path, 'utf8').includes('secret'));
+  const stored = openSync(path, 'r');
+  try {
+    assert.equal(fstatSync(stored).mode & 0o777, 0o600);
+    assert(!readFileSync(stored, 'utf8').includes('secret'));
+  } finally { closeSync(stored); }
   assert.throws(() => databaseUrl({ DATABASE_URL_FILE: join(path, 'missing') }));
   writeFileSync(path, 'not a url');
   assert.throws(() => databaseUrl({ DATABASE_URL_FILE: path }), /invalid_database_url_file/);
