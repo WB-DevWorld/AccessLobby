@@ -10,6 +10,8 @@ const messages: Record<string, { title: string; description: string }> = {
   application_grants_unavailable: { title: 'Entry grants are not available', description: 'Entry grants can be downloaded only for an active, restricted first-party app.' },
   invalid_grant_export_query: { title: 'Use the download link on the page', description: 'This download link is not valid. Return to the page and use its download link.' },
   invalid_audit_query: { title: 'Check the history filters', description: 'The filters for this download are not valid. Return to operator history and check them.' },
+  invalid_account_export_query: { title: 'Use the download link on the page', description: 'This download link is not valid. Return to your identity page and use “Download my data”.' },
+  account_export_busy: { title: 'Please wait a moment', description: 'You have downloaded your data several times in a short time. No file was created. Try again in a minute.' },
   method_not_allowed: { title: 'Use the download link on the page', description: 'This address only supports opening the download link.' },
 };
 const unavailable = { title: 'The download could not be created', description: 'No file was created. Try again in a moment.' };

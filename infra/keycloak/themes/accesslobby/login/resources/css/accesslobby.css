@@ -452,3 +452,71 @@ label[for="termsAccepted"] a { color: var(--al-link); text-decoration: underline
 /* Steps an action email asks for (info.ftl): a plain list, then one Continue button. */
 #al-required-actions { margin: 0.5rem 0 0; padding-inline-start: 1.25rem; color: var(--al-ink); font-weight: 650; }
 #al-required-actions li { margin-block: 0.25rem; }
+/* Optional sign-in methods: authenticator setup, passkeys and recovery codes. */
+#kc-totp-secret-qr-code, #kc-totp-settings img { max-width: min(100%, 14rem); height: auto; }
+#kc-totp-secret-key { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; letter-spacing: 0.04em; }
+#kc-totp-settings, #kc-totp-supported-apps { padding-inline-start: 1.25rem; }
+#kc-recovery-codes-list { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
+@media (max-width: 480px) {
+  #kc-recovery-codes-list { columns: 1; column-count: 1; }
+}
+#authenticateWebAuthnButton { display: flex; align-items: center; justify-content: center; min-height: 3rem; border-radius: 0.7rem; font-weight: 750; text-decoration: none; }
+
+/* Explanation above a sign-in method's setup button (ADR 035). */
+.al-action-intro {
+  margin: 0 0 1rem;
+  color: var(--al-muted);
+  line-height: 1.5;
+}
+/* Sign-in page refinements (19 Dec 2026, owner review of the Matlao staging sign-in).
+   One clear hierarchy: the app's logo, the AccessLobby line, then one heading in the card. */
+/* The logo already names the app and the card heading says "Sign in to <app>", so the large
+   name only shows when there is no logo (none registered, or it failed and was removed). */
+.al-has-app:has(#al-app-logo) #al-app-name { display: none; }
+#al-app-name { font-size: clamp(1.35rem, 4.5vw, 1.6rem); font-weight: 750; letter-spacing: -0.025em; }
+#al-app-logo { max-height: 3.75rem; margin-block-end: 0.75rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); }
+#al-app-note { margin-block: 0 0.25rem; font-size: 0.9rem; }
+#kc-page-title { font-size: clamp(1.45rem, 4.5vw, 1.7rem); font-weight: 750; letter-spacing: -0.02em; }
+.pf-v5-c-login__main-header { padding-block-end: 1.25rem; }
+
+/* The owner-approved "Keep me signed in" label (SES-004) does not fit beside the reset link without wrapping
+   mid-sentence, so each gets its own line, left-aligned, in reading and keyboard order. */
+.pf-v5-c-form__helper-text > .pf-v5-c-helper-text { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.pf-v5-c-form__helper-text .pf-v5-c-check { align-items: center; min-height: var(--touch-target, 2.75rem); }
+.pf-v5-c-form__helper-text .pf-v5-c-check, .pf-v5-c-form__helper-text label.pf-v5-c-check { display: flex; }
+.pf-v5-c-form__helper-text .pf-v5-c-check label { display: flex; align-items: center; gap: 0.6rem; color: var(--al-ink); font-size: 0.95rem; font-weight: 500; line-height: 1.35; cursor: pointer; }
+.pf-v5-c-check__input { width: 1.1rem; height: 1.1rem; margin: 0; flex: 0 0 auto; align-self: center; transform: none; accent-color: var(--al-blue); }
+.pf-v5-c-form__helper-text .pf-v5-c-helper-text__item { flex: 0 0 auto; }
+.pf-v5-c-form__helper-text .pf-v5-c-helper-text__item a { display: inline-flex; align-items: center; min-height: 2rem; font-size: 0.95rem; }
+.pf-v5-c-form__helper-text { margin-block-start: 0.25rem; }
+@media (max-width: 480px) { .pf-v5-c-form__helper-text .pf-v5-c-check label { font-size: 0.9rem; gap: 0.5rem; } }
+
+/* Sign in, then the passkey option as a clearly separate, equally rounded button. */
+#kc-form-login .pf-v5-c-form__actions { margin-block-start: 0.25rem; }
+#authenticateWebAuthnButton { margin-block-start: 0.75rem; }
+/* Every secondary action (passkey, "Back to sign in", "Try another way") is the same rounded, centred button. */
+.pf-v5-c-button.pf-m-secondary { display: flex; align-items: center; justify-content: center; min-height: 3rem; color: var(--al-link); background: var(--color-surface); border: 1px solid var(--color-border-control); border-radius: 0.7rem; text-decoration: none; }
+.pf-v5-c-button.pf-m-secondary::after { border: 0; }
+.pf-v5-c-button.pf-m-secondary:hover { color: var(--al-link-strong); background: var(--al-blue-soft); }
+
+/* "New to AccessLobby? Create account" is a quiet line under a divider, not a second panel. */
+#kc-info.pf-v5-c-login__main-footer-band, .pf-v5-c-login__main-footer-band { margin-block-start: 1.5rem; padding: 1.25rem 0 0; text-align: center; background: transparent; border: 0; border-block-start: 1px solid var(--al-border); border-radius: 0; }
+#kc-info-wrapper { color: var(--al-muted); font-size: 0.95rem; }
+/* Only people with an unverified email need this note, so it is a small line after the buttons. */
+#al-email-note.al-footnote { margin: 1rem 0 0; font-size: 0.875rem; line-height: 1.45; text-align: center; }
+
+/* Less empty space above the legal links at the bottom of the card. */
+.pf-v5-c-login__main-body { padding-block-end: 0.75rem; }
+#al-legal-links { padding-block: 0.25rem 0.5rem; font-size: 0.85rem; }
+
+/* Later steps (code, passkey, password): who is signing in, and a way back, instead of a second username box. */
+#al-signing-in-as { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; padding: 0.35rem 0.4rem 0.35rem 0.9rem; color: var(--al-muted); background: var(--color-surface-subtle); border: 1px solid var(--al-border); border-radius: 0.75rem; font-size: 0.95rem; margin-block-end: 0.5rem; }
+#al-signing-in-as strong { color: var(--al-ink); font-weight: 700; overflow-wrap: anywhere; }
+#al-signing-in-as a { display: inline-flex; align-items: center; min-height: var(--touch-target, 2.75rem); padding-inline: 0.5rem; white-space: nowrap; }
+/* A 6-digit code reads best spaced out, in even-width digits. */
+#otp { font-size: 1.25rem; letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
+/* AccessLobby's own sign-in: the hidden title text is a flex item too, so "gap" doubled the space
+   between the mark and the name. Keep them together and centred at every width. */
+#kc-header-wrapper { gap: 0; }
+#kc-header-wrapper::before { margin-inline-end: 0.6rem; }
+@media (max-width: 480px) { #kc-header-wrapper { justify-content: center; } }

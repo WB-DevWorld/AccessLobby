@@ -105,6 +105,8 @@ services:
       IAM_RESET_PASSWORD_ENABLED: ${IAM_RESET_PASSWORD_ENABLED:-false}
       IAM_TERMS_ACCEPTANCE_REQUIRED: ${IAM_TERMS_ACCEPTANCE_REQUIRED:-false}
       IAM_ACCESS_TOKEN_LIFESPAN: ${IAM_ACCESS_TOKEN_LIFESPAN:-900}
+      IAM_PUBLIC_ORIGIN: ${IAM_PUBLIC_ORIGIN:?}
+      IAM_OPTIONAL_SIGN_IN_METHODS: ${IAM_OPTIONAL_SIGN_IN_METHODS:-true}
     volumes: ["./infra/keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro"]
     # One-shot kcadm (JVM) job; exits after reconciling the realm.
     mem_limit: 512m

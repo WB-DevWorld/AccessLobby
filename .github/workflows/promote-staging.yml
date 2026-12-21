@@ -299,12 +299,12 @@ jobs:
           REPORT_DIR="$RUNNER_TEMP/accesslobby-public-verification"
           mkdir -m 700 "$REPORT_DIR"
           python3 infra/scripts/staging_preflight.py \
-            --web-origin https://accesslobby.realjanelove.com \
-            --api-origin https://api.accesslobby.realjanelove.com \
-            --issuer https://iam.accesslobby.realjanelove.com/realms/accesslobby-first-party \
+            --web-origin https://staging.accesslobby.com \
+            --api-origin https://stagingapi.accesslobby.com \
+            --issuer https://stagingiam.accesslobby.com/realms/accesslobby-first-party \
             --expected-sha "$SOURCE_SHA" --output "$REPORT_DIR/public.json"
           python3 infra/scripts/pwa_staging_preflight.py \
-            --web-origin https://accesslobby.realjanelove.com \
+            --web-origin https://staging.accesslobby.com \
             --expected-web-sha "$SOURCE_SHA" --output "$REPORT_DIR/pwa.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
