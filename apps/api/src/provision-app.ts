@@ -5,7 +5,6 @@ import { validId } from './organizations.js';
 import { originProofPresent, proofHost, verifiableOrigin } from './origin-proof.js';
 import { requireApprovedApplicationReview, type ReviewApplicationRow } from './application-reviews.js';
 import { ActivationJobError, completeActivationJob, lockActivationLease, type ActivationLease } from './activation-jobs.js';
-import { databaseUrl } from './database-url.js';
 
 interface AppRow extends ReviewApplicationRow { owner_active: boolean; activation_job_id?: string | null }
 interface ClientRep { clientId: string; name?: string; enabled: boolean; protocol: string; publicClient: boolean;
@@ -170,10 +169,10 @@ async function main() {
       (mode === '--plan' && reviewReference)) {
     throw new Error('Usage: provision-app <application-uuid> --plan | --activate-first-party <review-reference>');
   }
-  const database = databaseUrl();
+  const databaseUrl = process.env.DATABASE_URL;
   const issuer = process.env.OIDC_ISSUER;
-  if (!database || !issuer) throw new Error('DATABASE_URL and OIDC_ISSUER required');
-  const pool = new Pool({ connectionString: database, max: 1 });
+  if (!databaseUrl || !issuer) throw new Error('DATABASE_URL and OIDC_ISSUER required');
+  const pool = new Pool({ connectionString: databaseUrl, max: 1 });
   try {
     console.info(JSON.stringify(await provisionApp(pool, appId, mode, reviewReference, {
       issuer, token: process.env.IAM_PROVISIONING_TOKEN, base: process.env.IAM_INTERNAL_URL

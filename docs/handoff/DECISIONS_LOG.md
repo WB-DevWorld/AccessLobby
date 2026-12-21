@@ -576,7 +576,7 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 **21 December 2026 UTC · Accepted · Owner (same request); completes [SEC-002](#sec-002) · The API always uses the least-privilege database role, with a password nobody handles**
 
 - **Problem.** SEC-002 was built but off everywhere, because someone had to generate a password and store three settings per deployment.
-- **Decision.** The migration job makes the password itself, keeps it across deploys, and writes the role's connection to a volume that only it (write) and the API (read-only) mount. The API reads `DATABASE_URL_FILE` and no longer receives the owner's password at all. Command-line tools run inside the API container use the same file.
+- **Decision.** The migration job makes the password itself, keeps it across deploys, and writes the role's connection to a volume that only it (write) and the API (read-only) mount. The API reads `DATABASE_URL_FILE` and no longer receives the owner's password at all. Command-line tools run inside the API container use the same file, except the pinned activation worker and provisioner: their reviewed sources stay byte-identical and the private runner gives them their own connection.
 - **Alternatives.** Ask the owner for the three values per deployment (a secret to copy, and off until done); a fixed default password (not a secret).
 - **Risks and reversal.** `compose.dokploy.yaml` and the API image must come from the same release: an older image does not read the file. Rolling back means the older commit as well as its digests. Emergency only: `API_DATABASE_URL` overrides the file.
 

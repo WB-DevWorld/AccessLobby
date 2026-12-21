@@ -4,7 +4,6 @@ import { validId } from './organizations.js';
 import { OperatorError } from './operators.js';
 import { activationContract, claimActivationJob, failActivationJob } from './activation-jobs.js';
 import { provisionApp, type ProvisionOptions } from './provision-app.js';
-import { databaseUrl } from './database-url.js';
 
 export function activationFailure(error: unknown): { code: string; retryable: boolean } {
   if (error instanceof OperatorError) {
@@ -60,10 +59,9 @@ async function main() {
   const next = args.length === 2 && args[0] === '--next' && args[1] === '--token-stdin';
   const selected = args.length === 3 && args[0] === '--job' && validId(args[1]) && args[2] === '--token-stdin';
   if (!next && !selected) throw new Error('Usage: activation-worker --next --token-stdin | --job JOB_UUID --token-stdin');
-  const database = databaseUrl();
-  if (!database || !process.env.OIDC_ISSUER) throw new Error('Protected worker configuration is required');
+  if (!process.env.DATABASE_URL || !process.env.OIDC_ISSUER) throw new Error('Protected worker configuration is required');
   const token = await readActivationToken(process.stdin, !!process.stdin.isTTY);
-  const pool = new Pool({ connectionString: database, max: 3 });
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
   try {
     const result = await runActivationJob(pool, { issuer: process.env.OIDC_ISSUER, token, base: process.env.IAM_INTERNAL_URL }, selected ? args[1] : undefined);
     console.info(JSON.stringify(result));
