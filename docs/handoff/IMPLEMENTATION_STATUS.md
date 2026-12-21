@@ -194,6 +194,7 @@ Older “current” entries in [CURRENT-WORK.md](../../CURRENT-WORK.md) span dif
 
 **Not verified.** No branch is merged, published, installed or accepted on staging. Staging still runs the recorded `850c95a` release with IAM 26.7.4. Merge conflicts between these branches and later main commits must be reconciled at merge time. **Gates before staging.** PR 149: owner sign-off per exception (glibc CVE-2026-136270 ×3, OpenJDK CVE-2026-91403, Guava CVE-2026-102554); with `start --optimized` the retained 26.7.4 image cannot start, so disable Git auto-deploy and switch image and compose revision together, or drop `--optimized`. PR 150: back up the IAM database, run only `iam-config`, confirm 900. PR 148: run its read-only checklist to confirm the earlier 502 cause; never requeue activation. **Follow-ups found by the review** are recorded in [CURRENT-WORK.md](../../CURRENT-WORK.md#claude-review-and-owner-approved-branches).
 
+
 **11 December 2026 · Main readback.** [Source integration and verification](#verified-merge-record) complete through `6511f94`. The [earlier integration notes](#qualification-review-history) below retain their original scope. Follow [Next action](#next-action). The current mission allowance, target recovery and operator acceptance remain unresolved.
 
 ### Qualification review history

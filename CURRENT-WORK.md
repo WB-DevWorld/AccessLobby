@@ -337,6 +337,7 @@
 - **Matlao, reported by the owner (14 December), not checked here.** It matches people by the AccessLobby subject and person ID, never by email, and stores an email only when it is verified.
 - **Next action.** Hosted CI, merge in the coordinator's slot, install on staging, then one real email change there with Matlao.
 
+
 # Sign out other devices
 
 **13 December 2026 UTC · No issue (owner "go ahead", SES-006) · Branch `claude/project-thread-3eoicm` merged with main `b686917` (PR 197) · Source only, nothing deployed**
@@ -359,6 +360,7 @@
 - **Not checked.** Any deployed environment. A real peer's reaction to an ended receipt after Disconnect.
 - **Next action.** Owner review and merge in the coordinator's slot. On staging: sign in to a peer, see it on `/apps/connected`, disconnect, confirm the peer signs out on its next receipt check and keeps its data, then sign in again and see it return.
 
+
 # Shared design tokens for the web app, sign-in pages and emails
 
 **13 December 2026 UTC · No issue (Chameleon UI guide gap: one role-semantic token set, CT-01) · Branch `claude/project-thread-ow1xe0` from main `38d0e35` · Source only, not deployed**
@@ -369,6 +371,7 @@
 - **Local evidence.** `test_design_tokens.py` 7/7 and `test_keycloak_theme.py` 12/12; `design_tokens.py --check` exit 0; `pnpm --filter ./apps/web build` passed; computed styles on `/help` in Chromium resolve every alias in light and dark; all five HTML and the text email templates rendered with FreeMarker 2.3.33 and contain only token values; a static mock of the sign-in markup with both stylesheets shows the colours in both modes (PatternFly not loaded, so layout not judged).
 - **Not checked.** Real Keycloak pages and real mail clients; the native recovery smoke in CI renders both emails against a real engine.
 - **Next action.** Hosted CI, merge in the coordinator's slot, then check the sign-in page and a verification email in light and dark on new staging.
+
 
 # Activation runner pin follows the current provisioner
 
