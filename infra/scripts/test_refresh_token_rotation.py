@@ -35,7 +35,7 @@ class RefreshTokenRotationTests(unittest.TestCase):
                 self.assertNotIn("Realm reconciled:", result.stdout)
 
     def test_readback_requests_both_fields(self):
-        fields = re.search(r"--fields ([A-Za-z,]+)", SCRIPT.read_text()).group(1).split(",")
+        fields = re.search(r"--fields (realm,[A-Za-z,]+)", SCRIPT.read_text()).group(1).split(",")
         self.assertIn("revokeRefreshToken", fields)
         self.assertIn("refreshTokenMaxReuse", fields)
 

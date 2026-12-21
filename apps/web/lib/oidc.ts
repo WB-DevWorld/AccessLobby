@@ -81,9 +81,10 @@ export function challenge() {
   const codeChallenge = base64url(createHash('sha256').update(verifier).digest());
   return { state, nonce, verifier, codeChallenge };
 }
-/** Request assurance from the issuer; this URL never establishes authority. */
+/** Request assurance from the issuer; this URL never establishes authority.
+ * kcAction comes only from parseSignInAction's finite list (sign-in-actions.ts). */
 export function authorizationUrl(doc: Pick<Discovery, 'authorization_endpoint'>,
-  flow: { state: string; nonce: string; codeChallenge: string }, intent: 'register' | 'switch' | 'operator' | 'verify-email' | 'renew' | null) {
+  flow: { state: string; nonce: string; codeChallenge: string }, intent: 'register' | 'switch' | 'operator' | 'verify-email' | 'two-step' | 'renew' | null, kcAction?: string) {
   const url = new URL(doc.authorization_endpoint);
   for (const [name, value] of Object.entries({ client_id: clientId(), redirect_uri: callbackUrl(), response_type: 'code',
     scope: 'openid profile email', state: flow.state, nonce: flow.nonce, code_challenge: flow.codeChallenge, code_challenge_method: 'S256' })) {
@@ -96,6 +97,12 @@ export function authorizationUrl(doc: Pick<Discovery, 'authorization_endpoint'>,
   if (intent === 'renew') url.searchParams.set('prompt', 'none');
   // Application-initiated action: the engine sends the email and proves the mailbox.
   if (intent === 'verify-email') url.searchParams.set('kc_action', 'VERIFY_EMAIL');
+  // Application-initiated action: the engine sets up the authenticator app on its own pages.
+  if (intent === 'two-step') url.searchParams.set('kc_action', 'CONFIGURE_TOTP');
+  if (kcAction !== undefined) {
+    if (intent !== null || !/^[A-Za-z_-]{1,40}(?::[0-9a-f-]{36})?$/.test(kcAction)) throw new Error('Invalid application-initiated action');
+    url.searchParams.set('kc_action', kcAction);
+  }
   return url;
 }
 export async function exchange(code: string, verifier: string, nonce: string) {
@@ -141,5 +148,5 @@ export async function exchange(code: string, verifier: string, nonce: string) {
   }
   // Preserve the verified bearer/response cutoffs across later JWKS and account
   // awaits. ID-token verification remains separate from API bearer lifetime.
-  return { ...tokens, expires_at: Math.min(receivedAt + Math.min(tokens.expires_in, 3600), access.exp!) };
+  return { ...tokens, subject: identity.sub, givenName: typeof identity.given_name === 'string' ? identity.given_name : null, expires_at: Math.min(receivedAt + Math.min(tokens.expires_in, 3600), access.exp!) };
 }

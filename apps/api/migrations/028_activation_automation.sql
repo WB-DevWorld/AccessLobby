@@ -19,4 +19,4 @@ INSERT INTO activation_automation_setting(singleton) VALUES (true) ON CONFLICT (
 -- The worker's hourly limit counts its own recorded runs.
 CREATE INDEX IF NOT EXISTS operator_audit_events_action_time_idx ON operator_audit_events(action, occurred_at);
 
-INSERT INTO schema_migrations(version) VALUES ('026_activation_automation') ON CONFLICT (version) DO NOTHING;
+INSERT INTO schema_migrations(version) VALUES ('028_activation_automation') ON CONFLICT (version) DO NOTHING;

@@ -2,7 +2,9 @@
 export const legalDocuments = ['privacy', 'terms'] as const;
 export type LegalDocument = typeof legalDocuments[number];
 export type LegalLink = { url: string; anchorText: string; source: 'configured' | 'default' };
-export type LegalLinks = Record<LegalDocument, LegalLink>;
+export type SupportLink = { url: string; anchorText: string };
+/** `support` is present only when an operator has set a support contact. */
+export type LegalLinks = Record<LegalDocument, LegalLink> & { support?: SupportLink };
 
 /** Until an operator links an externally hosted page, use the Markdown drafts
  * in the public repository. Matches apps/api/src/legal-links.ts. */

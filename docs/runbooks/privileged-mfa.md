@@ -27,6 +27,8 @@ For `accesslobby-web`, default/minimum ACR settings are preserved: ordinary acco
 
 For `security-admin-console`, `minimum.acr.value=2` additionally prevents an omitted or explicitly lower requested ACR from downgrading the browser administrator. A default ACR alone is insufficient for this policy. This is the browser administration boundary; independent protected host recovery is a different authority route. Do not expose master/admin/private recovery endpoints or retain password-only management shortcuts publicly to make a test pass.
 
+**Optional sign-in methods (12 December 2026).** Ordinary people may now opt in to an authenticator app or a passkey through the owned `accesslobby-browser` flow ([runbook](optional-sign-in-methods.md)). That flow is not a step-up policy and does not change `OPERATOR_MFA_REQUIRED`. A wrapper applied before it was deployed keeps its older LoA1 copy of the realm flow; plan and apply the helper again so LoA1 copies `accesslobby-browser`. The LoA2 OTP step is unchanged.
+
 ## Protected tool and bounded behavior
 
 `infra/private-iam/privileged_mfa.py` uses stdlib, fixed scoped REST resources, verified HTTPS (or exact loopback HTTP for a protected local runner), no redirects and a bounded noninteractive stdin bearer. No administrative credential enters public web/API configuration, arguments, URLs, normal logs or receipts. Config/password files must be private regular files with protected ownership/ancestors and no symlinks. Core dumps are disabled. The operation has a120second deadline with at most15seconds of fail-closed disable cleanup. Per-realm host file locks serialize this tool's writers sharing the protected configuration directory; they do not lock other IAM administrators or create a distributed transaction.

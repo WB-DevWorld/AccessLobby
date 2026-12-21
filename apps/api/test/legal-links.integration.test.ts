@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { openIsolatedDatabase } from './isolated-database.js';
-import { legalAnchorText, legalLinkDefaults, legalLinkUrl, LegalLinksStore, resolvedLegalLinks } from '../src/legal-links.js';
+import { legalAnchorText, legalLinkDefaults, legalLinkUrl, LegalLinksStore, resolvedLegalLinks, supportContactUrl } from '../src/legal-links.js';
 import { OperatorError, OperatorStore } from '../src/operators.js';
 import { manageOperatorRole } from '../src/manage-operator.js';
 
@@ -70,7 +70,7 @@ test('only an application operator changes legal links; every change is audited 
     assert.deepEqual(saved.documents.privacy, { url: privacyUrl, anchorText: 'Privacy policy', needsReview: false,
       updatedAt: saved.documents.privacy.updatedAt, updatedBy: f.operator, reference: 'issue:10-legal-links' });
     assert.deepEqual(await f.store.public(), { contract: 'accesslobby.legal-links.v0.1',
-      privacy: { url: privacyUrl, anchorText: 'Privacy policy', source: 'configured' }, terms: { url: termsUrl, anchorText: 'Terms of use', source: 'configured' } });
+      privacy: { url: privacyUrl, anchorText: 'Privacy policy', source: 'configured' }, terms: { url: termsUrl, anchorText: 'Terms of use', source: 'configured' }, support: null });
     const audit = (await f.pool.query(`SELECT actor_person_id,action,target_type,target_id,reference FROM operator_audit_events
       WHERE target_type='legal_link' ORDER BY target_id`)).rows;
     assert.deepEqual(audit, [
@@ -98,5 +98,39 @@ test('only an application operator changes legal links; every change is audited 
     // A revoked grant ends write authority at once.
     await manageOperatorRole(f.pool, f.operator, 'revoke', 'application_operator', 'legal-links-revoke-fixture');
     await assert.rejects(f.store.update(f.operator, body(reset.version, { reference: 'issue:10-after-revoke' })), rejected('operator_access_denied'));
+  } finally { await f.close(); }
+});
+
+test('the support contact is an HTTPS page or a plain mailto address', () => {
+  for (const good of ['mailto:support@accesslobby.com', 'mailto:help.desk+al@mail.accesslobby.com', 'https://accesslobby.com/support']) {
+    assert.equal(supportContactUrl(good), good, good);
+  }
+  for (const bad of ['support@accesslobby.com', 'mailto:support@accesslobby.com?cc=x@y.com', 'mailto:a@b@accesslobby.com', 'mailto:support@localhost',
+    'mailto:support@site.test', 'mailto: support@accesslobby.com', 'mailto:support@accesslobby', 'http://accesslobby.com/support', 'javascript:alert(1)', 42, null]) {
+    assert.equal(supportContactUrl(bad), null, String(bad));
+  }
+  assert.equal(resolvedLegalLinks({}).support, null);
+});
+
+test('an operator sets and clears the support contact; earlier web releases that omit it leave it unchanged', enabled, async () => {
+  const f = await fixture(); try {
+    const initial = await f.store.detail(f.operator);
+    assert.equal(initial.documents.support.url, null);
+    await assert.rejects(f.store.update(f.operator, body(initial.version, { support: { url: 'mailto:support@accesslobby.com?subject=x', anchorText: null } })), rejected('invalid_support_contact'));
+    await assert.rejects(f.store.update(f.operator, body(initial.version, { support: { url: 'mailto:support@accesslobby.com' } })), rejected('invalid_legal_links'));
+    const saved = await f.store.update(f.operator, body(initial.version, { support: { url: 'mailto:support@accesslobby.com', anchorText: null } }));
+    assert.equal(saved.changed, true);
+    assert.deepEqual((await f.store.public()).support, { url: 'mailto:support@accesslobby.com', anchorText: 'Contact support', source: 'configured' });
+    const audit = (await f.pool.query("SELECT action FROM operator_audit_events WHERE target_type='legal_link' AND target_id='support'")).rows;
+    assert.deepEqual(audit, [{ action: 'platform.legal_link_set' }]);
+    // An earlier web release sends only privacy and terms: the support contact stays.
+    const legacy = await f.store.update(f.operator, body(saved.version, { privacy: { url: null, anchorText: null }, reference: 'issue:10-legacy-web' }));
+    assert.equal(legacy.changed, true);
+    assert.equal((await f.store.public()).support?.url, 'mailto:support@accesslobby.com');
+    const cleared = await f.store.update(f.operator, body(legacy.version, { privacy: { url: null, anchorText: null }, support: { url: null, anchorText: null }, reference: 'issue:10-clear-support' }));
+    assert.equal(cleared.changed, true);
+    assert.equal((await f.store.public()).support, null);
+    // The database refuses a mailto link for a legal document.
+    await assert.rejects(f.pool.query("UPDATE platform_legal_links SET url='mailto:support@accesslobby.com' WHERE document='terms'"), (error: any) => error.code === '23514');
   } finally { await f.close(); }
 });

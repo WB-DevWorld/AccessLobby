@@ -5,13 +5,14 @@ import { AccountMenu } from '@/components/account-menu';
 import { BrandMark, SkipLink } from '@/components/ui';
 import { LegalLink } from '@/components/public-shell';
 import { OperatorConsoleLink, operatorNavigationVisible } from '@/components/operator-console-link';
+import { TwoStepPrompt } from '@/components/two-step-prompt';
 
 type ActiveSection = 'overview' | 'identity' | 'contexts' | 'apps' | 'security' | 'recovery' | 'admin';
 const enabledNavigation = [
   { key: 'overview', label: 'Home', href: '/account', icon: 'home' },
   { key: 'apps', label: 'Apps', href: '/apps', icon: 'apps' },
   { key: 'identity', label: 'Identity', href: '/identity', icon: 'person' },
-  { key: 'security', label: 'App sessions', href: '/security', icon: 'security' },
+  { key: 'security', label: 'Security', href: '/security', icon: 'security' },
   { key: 'contexts', label: 'Personal & organizations', href: '/contexts', icon: 'organizations' },
   { key: 'recovery', label: 'Recovery & help', href: '/recovery', icon: 'recovery' },
 ] as const;
@@ -72,6 +73,7 @@ export function AppShell({ active, title, description, children, actions, contex
       </header>
       <nav className="tablet-nav" aria-label="Account sections"><AccountLinks active={active} itemClassName="tablet-nav-item" /></nav>
       <main className="app-main" id="main-content">{children}</main>
+      {!loading && <Suspense fallback={null}><TwoStepPrompt returnTo={enabledNavigation.find(item => item.key === active)?.href ?? '/account'} /></Suspense>}
     </div>
     <nav className="mobile-nav" aria-label="Mobile account navigation"><AccountLinks active={active} itemClassName="mobile-nav-item" mobile /><AccountMenu mobile operatorLink={operatorLink} /></nav>
   </div>;

@@ -4,6 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import { NextRequest, NextResponse } from 'next/server';
 import ts from 'typescript';
+import * as signInActions from '../lib/sign-in-actions';
 
 /** Execute the actual callback with owned issuer/account boundaries. This keeps
  * background requests from touching even the pending browser cookie. Real
@@ -27,11 +28,14 @@ function callback(options: { pending?: Record<string, unknown>; session?: string
       if (name === '@/lib/contexts') return { contextCookie: () => 'al-context' };
       if (name === '@/lib/auth-return') return { sealedLoginReturn: () => null,
         accountLoginReturn: (value: unknown) => value === '/security' ? value : null };
+      if (name === '@/lib/two-step') return { checkTwoStepSignIn: async (issuer: string, token: string) => issuer === 'https://iam.example.test' && token === 'owned-access' ? 'off' : 'unknown',
+        rememberTwoStep: (response: NextResponse, state: string) => response.cookies.set('al-two-step', state === 'off' ? 'off' : '', { maxAge: state === 'off' ? 60 : 0 }) };
+      if (name === '@/lib/sign-in-actions') return signInActions;
       if (name === '@/lib/session-receipt') return { webSessionPayload: () => ({ accessToken: 'owned-access' }) };
       if (name === '@/lib/account-landing') return { AccountResolutionError,
         resolveAccountSession: async () => { resolutions++; return { destination: '/account' }; } };
       if (name === '@/lib/oidc') return {
-        origin: () => 'http://localhost:3000', secureCookie: () => false,
+        origin: () => 'http://localhost:3000', issuer: () => 'https://iam.example.test', secureCookie: () => false,
         flowCookie: () => 'al-flow', sessionCookie: () => 'al-session',
         unseal: async (value: string) => {
           if (value === 'owned-pending-flow') return options.pending ?? { state: 'owned-state', verifier: 'owned-verifier', nonce: 'owned-nonce' };
@@ -70,6 +74,8 @@ test('speculative and RSC callbacks leave the pending code, session and challeng
   assert.equal(response.status, 307);
   assert.equal(response.headers.get('location'), 'http://localhost:3000/account');
   assert.equal(response.cookies.get('al-session')?.value, 'owned-new-session');
+  // A completed sign-in records whether two-step sign-in is off, with the new token.
+  assert.equal(response.cookies.get('al-two-step')?.value, 'off');
   assert.deepEqual(route.observations(), { cookieReads: 1, exchanges: 1, resolutions: 1 });
 });
 

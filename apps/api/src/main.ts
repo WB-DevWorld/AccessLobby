@@ -28,6 +28,8 @@ import { SessionInspectionStore } from './session-inspection.js';
 import { OrganizationInspectionStore } from './organization-inspection.js';
 import { AccountSessionsStore } from './account-sessions.js';
 import { AccountConnectionsStore } from './account-connections.js';
+import { AccountExportStore, accountExportFilename } from './account-export.js';
+import { AccountDeletionStore, AdminDeletionRequestsStore } from './account-deletion.js';
 import { AccountDevicesStore } from './account-devices.js';
 import { accountSessionQuery } from './account-session-query.js';
 import { ApplicationLaunchStore } from './application-launch.js';
@@ -72,6 +74,7 @@ const organizationWorkspace = new OrganizationWorkspaceStore(organizations);
 const operators = new OperatorStore(pool);
 const applicationReviews = new ApplicationReviewStore(pool, operators);
 const personControls = new PersonControlStore(pool, operators);
+const adminDeletionRequests = new AdminDeletionRequestsStore(pool, operators);
 const applicationLifecycle = new ApplicationLifecycleStore(pool);
 const activationJobs = new ActivationJobStore(pool, operators);
 const applicationSuspension = new ApplicationSuspensionStore(pool, operators);
@@ -79,6 +82,8 @@ const sessionInspection = new SessionInspectionStore(pool, operators);
 const organizationInspection = new OrganizationInspectionStore(pool, operators);
 const accountSessions = new AccountSessionsStore(pool);
 const accountConnections = new AccountConnectionsStore(pool);
+const accountExport = new AccountExportStore(pool);
+const accountDeletion = new AccountDeletionStore(pool);
 const accountDevices = new AccountDevicesStore(pool);
 const applicationLaunch = new ApplicationLaunchStore(pool, operators);
 const applicationLogo = new ApplicationLogoStore(pool, operators);
@@ -305,6 +310,40 @@ class ApiController {
     }, true);
   }
 
+  /** "Download my data": the signed-in person's own AccessLobby record as a JSON file. */
+  @Get('v1/account/export')
+  accountDataExport(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_account_export_query');
+      return accountExport.export(id, actor);
+    }, true, value => {
+      res.setHeader('content-disposition', `attachment; filename="${accountExportFilename}"`);
+      res.setHeader('x-content-type-options', 'nosniff');
+      return res.status(200).json(value);
+    }, 'expensive-export');
+  }
+
+  /** DAT-001: the person's own AccessLobby account deletion request. */
+  @Get('v1/account/deletion-request')
+  accountDeletionStatus(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_deletion_request');
+      return accountDeletion.status(id, actor);
+    }, true);
+  }
+
+  @Post('v1/account/deletion-request')
+  @HttpCode(200)
+  accountDeletionRequest(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountDeletion.request(id, actor, body), true);
+  }
+
+  @Post('v1/account/deletion-request/cancel')
+  @HttpCode(200)
+  accountDeletionCancel(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountDeletion.cancel(id, actor, body), true);
+  }
+
   @Post('v1/account/connections/:clientId/disconnect')
   @HttpCode(200)
   disconnectAccountConnection(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string, @Body() body: unknown) {
@@ -365,6 +404,17 @@ class ApiController {
   @Get('v1/admin/people/:personId/relationships/applications')
   operatorPersonApplications(@Req() req: any, @Res() res: any, @Param('personId') personId: string) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => personRelationships.applications(id, personId, req.query, actor));
+  }
+
+  @Get('v1/admin/deletion-requests')
+  operatorDeletionRequests(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminDeletionRequests.list(id, req.query, actor));
+  }
+
+  @Post('v1/admin/deletion-requests/:requestId/decision')
+  @HttpCode(200)
+  operatorDeletionDecision(@Req() req: any, @Res() res: any, @Param('requestId') requestId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminDeletionRequests.decide(id, requestId, body, actor));
   }
 
   @Post('v1/admin/people/:personId/status')
