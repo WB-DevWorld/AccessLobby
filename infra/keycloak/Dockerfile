@@ -24,8 +24,11 @@ LABEL org.opencontainers.image.source="https://github.com/WB-DevWorld/AccessLobb
 # start-dev. Health and metrics match the persisted build options.
 # KC_RUN_IN_CONTAINER makes kc.sh size the heap from the container memory
 # limit (MaxRAMPercentage=70 by default); always set a limit.
+# KC_FEATURES_DISABLED repeats the build option so start-dev (CI and
+# development fixtures re-augment) also keeps PAR off.
 ENV KC_HEALTH_ENABLED=true \
     KC_METRICS_ENABLED=true \
+    KC_FEATURES_DISABLED=par \
     KC_RUN_IN_CONTAINER=true
 USER 1000
 ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]
