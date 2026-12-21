@@ -139,6 +139,8 @@ Older “current” entries in [CURRENT-WORK.md](../../CURRENT-WORK.md) span dif
 
 ## Session checkpoint
 
+**17 December 2026 · DonLoft staging registration · `claude/project-thread-mbx9ly`.** Based on main `8b94bf3`. Docs only. DonLoft (`donloft-staging`, application `eafb04c1-…`) requested, DNS-verified and reviewed on new staging; activated about 19:09 UTC through console job `675616b6` (owner ran the host script; job succeeded). Evidence in the [work record](../../CURRENT-WORK.md#donloft-staging-registration-on-the-new-staging-17-december). Next: grant entry; DonLoft switches and tests.
+
 **13 December 2026 · App sign-up open or closed · `claude/project-thread-2dc11h`.** Based on main `6a7b837`. Owner request and card choice recorded in [SUP-001](DECISIONS_LOG.md#sup-001); design in [ADR 033](../adr/033-app-sign-up-open-or-closed.md); evidence in the [work record](../../CURRENT-WORK.md#app-sign-up-open-or-closed). Migration `025` (023 and 024 belong to PRs 197 and 202). Nothing deployed. Next: hosted CI, merge in the coordinator's slot, staging install by the go-live thread.
 
 **13 December 2026 · Action emails and their landing page · `claude/project-thread-ow1xe0`.** Based on main `4668473` (PR 196, shared design tokens, merged 21:33 UTC). Emails now handle expiry and the wrong account; the action-email landing page is branded with one Continue button. Evidence in the [work record](../../CURRENT-WORK.md#action-emails-expired-links-the-wrong-account-and-the-page-the-link-opens).
