@@ -24,13 +24,9 @@ jobs:
           - target: staging
             web: https://staging.accesslobby.com
             issuer: https://stagingiam.accesslobby.com/realms/accesslobby-first-party
-            username: SYNTHETIC_STAGING_USERNAME
-            password: SYNTHETIC_STAGING_PASSWORD
           - target: production
             web: https://app.accesslobby.com
             issuer: https://accounts.accesslobby.com/realms/accesslobby-first-party
-            username: SYNTHETIC_PRODUCTION_USERNAME
-            password: SYNTHETIC_PRODUCTION_PASSWORD
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -41,8 +37,10 @@ jobs:
           PRODUCTION_ENABLED: ${{ vars.ACCESSLOBBY_PRODUCTION_UPTIME }}
           WEB: ${{ matrix.web }}
           ISSUER: ${{ matrix.issuer }}
-          SYNTHETIC_USERNAME: ${{ secrets[matrix.username] }}
-          SYNTHETIC_PASSWORD: ${{ secrets[matrix.password] }}
+          # Named one by one, so the runner receives no other secret. A missing one
+          # stays empty and never falls back to the other environment's account.
+          SYNTHETIC_USERNAME: ${{ matrix.target == 'staging' && secrets.SYNTHETIC_STAGING_USERNAME || matrix.target == 'production' && secrets.SYNTHETIC_PRODUCTION_USERNAME || '' }}
+          SYNTHETIC_PASSWORD: ${{ matrix.target == 'staging' && secrets.SYNTHETIC_STAGING_PASSWORD || matrix.target == 'production' && secrets.SYNTHETIC_PRODUCTION_PASSWORD || '' }}
         run: |
           if [ "$TARGET" = production ] && [ "$PRODUCTION_ENABLED" != true ]; then
             echo '::warning title=Production sign-in is not checked::Set the variable ACCESSLOBBY_PRODUCTION_UPTIME to true.'
