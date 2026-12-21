@@ -1,6 +1,7 @@
 """Source-only trust/parser/orchestration tests; no network, Docker or scanner."""
 from copy import deepcopy
 from contextlib import redirect_stdout
+from datetime import timedelta
 import hashlib
 from http.client import HTTPResponse
 import io
@@ -331,6 +332,15 @@ class ReadbackTests(unittest.TestCase):
         self.assertEqual(provenance["jobId"], 301)
         self.assertFalse(provenance["liveIamSelected"])
         self.assertTrue(provenance["rootSeparatePublisherReviewRequired"])
+
+    def test_skipped_run_of_a_superseded_commit_is_ignored(self):
+        api = FakeGitHub()
+        skipped = {**workflow_run(), "id": 31, "conclusion": "skipped"}
+        original = api.json
+        api.json = lambda path: ({"workflow_runs": [skipped, api.publisher]}
+                                 if "workflows/publish-iam.yml/runs?" in path else original(path))
+        with patch.object(audit, "git", return_value=TREE):
+            self.assertEqual(audit.read_iam(api, {"sourceSha": SOURCE}, ROOT)[0], DIGEST)
 
     def test_missing_publication_or_manifest_is_bounded_blocked_not_skipped(self):
         for api in (FakeGitHub(empty=True), FakeGitHub(missing=True)):
@@ -837,7 +847,6 @@ class AcceptedFindingsTests(unittest.TestCase):
             "unwaived": lambda r: self.image(r, "iam").update(unwaivedHighCriticalCount=1),
             "unknown version": lambda r: self.image(r, "api").update(unknownVersionCount=1),
             "finding in an uncovered role": lambda r: self.image(r, "web").update(highCriticalCount=1),
-            "approval pending": lambda r: r["auditExceptions"].update(ownerApprovalPending=True),
             "unapproved entry": lambda r: r["auditExceptions"]["applied"][0].update(ownerApproved=False),
             "unknown role": lambda r: r["auditExceptions"]["applied"][0].update(role="other"),
             "other source": lambda r: r["auditExceptions"].update(source="elsewhere.json"),
@@ -849,6 +858,31 @@ class AcceptedFindingsTests(unittest.TestCase):
         for name, target in cases.items():
             with self.subTest(name), self.assertRaisesRegex(audit.scanner.Refusal, "public_release_identity_invalid"):
                 audit.require_accepted_findings(change(target))
+
+    def test_pending_owner_approval_is_named(self):
+        report = self.report()
+        report["auditExceptions"]["ownerApprovalPending"] = True
+        with self.assertRaisesRegex(audit.scanner.Refusal, "^image_exception_owner_approval_pending$"):
+            audit.require_accepted_findings(report)
+
+    def test_exception_check_refuses_an_entry_that_waits_for_the_owner(self):
+        recorded = audit.scanner.utcnow().date()
+        entry = {"id": "CVE-2026-10001", "package": "pkg", "installedVersion": "1", "role": "iam", "severity": "HIGH",
+                 "justification": "x" * 40, "recorded": recorded.isoformat(),
+                 "expires": (recorded + timedelta(days=2)).isoformat()}
+        for reviewer, accepted in ((audit.scanner.REVIEW_PENDING, False), (f"owner approved {recorded}", True)):
+            listed = {"contract": audit.scanner.EXCEPTIONS_CONTRACT, "exceptions": [{**entry, "reviewer": reviewer}]}
+            with self.subTest(reviewer), patch.object(audit.scanner, "read_json", return_value=listed):
+                if accepted:
+                    audit.require_approved_exceptions(ROOT)
+                else:
+                    with self.assertRaisesRegex(audit.scanner.Refusal, "image_exception_owner_approval_pending"):
+                        audit.require_approved_exceptions(ROOT)
+
+    def test_a_superseded_commit_publishes_nothing(self):
+        for name in ("publish.yml", "publish-iam.yml"):
+            workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+            self.assertEqual(workflow.count("github.event.workflow_run.head_sha == github.sha &&"), 1)
 
     def test_publisher_uses_the_shared_rule(self):
         workflow = (Path(__file__).parents[2] / ".github/workflows/publish.yml").read_text(encoding="utf-8")
