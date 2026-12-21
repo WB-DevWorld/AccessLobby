@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism, cpus, totalmem } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { POSTGRES_VERSION_NUM } from './postgres-image.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const output = join(root, 'artifacts/production-capacity/report.json');
@@ -137,13 +138,13 @@ export async function runProductionCapacitySmoke({ pool, issuer, apiOrigin, mint
     const schema = (await pool.query('SELECT current_schema() AS schema')).rows[0].schema;
     assert(/^al(?:admin|iso)_[a-f0-9]{16}$/.test(schema), 'Capacity smoke requires caller-owned isolated schema');
     assert(['127.0.0.1', 'localhost'].includes(new URL(pool.options.connectionString).hostname));
-    assert.equal((await pool.query('SHOW server_version_num')).rows[0].server_version_num, '170011');
+    assert.equal((await pool.query('SHOW server_version_num')).rows[0].server_version_num, String(POSTGRES_VERSION_NUM));
     report.source = { commit: git('rev-parse', 'HEAD'), dirtyWorktree: Boolean(git('status', '--porcelain')),
       helperSha256: sha256(readFileSync(fileURLToPath(import.meta.url))),
       apiSourceSha256: treeDigest(join(root, 'apps/api/src')), apiCompiledSha256: treeDigest(join(root, 'apps/api/dist')),
       dependencyLockSha256: sha256(readFileSync(join(root, 'pnpm-lock.yaml'))) };
     report.environment = { node: process.version, platform: process.platform, arch: process.arch, logicalCpus: cpus().length,
-      availableParallelism: availableParallelism(), hostMemoryBytes: totalmem(), postgresVersionNum: 170011,
+      availableParallelism: availableParallelism(), hostMemoryBytes: totalmem(), postgresVersionNum: POSTGRES_VERSION_NUM,
       postgresMaxConnections: Number((await pool.query('SHOW max_connections')).rows[0].max_connections),
       callerResidentBytesAtStart: process.memoryUsage().rss, loopbackOnly: true, schemaIsolationVerified: true };
     report.dataBefore = await dataSize();

@@ -1,12 +1,13 @@
-# Alerts for errors, failed sign-ins and a broken sign-in journey (21 December)
+# PostgreSQL 17.12 security update, pinned by digest (21 December)
 
-**21 December 2026 UTC · No issue (owner request in the project thread) · Branch `claude/project-thread-il6ogx` · [ALR-001](docs/handoff/DECISIONS_LOG.md#alr-001), [ADR 036](docs/adr/036-error-and-sign-in-alerts.md)**
+**21 December 2026 UTC · No issue (ownership review finding; owner's 21 December 19:32 UTC "keep building, merging and deploying") · Branch `claude/project-thread-78osly` from main `57c7c28` · [PG-001](docs/handoff/DECISIONS_LOG.md#pg-001) · Nothing deployed yet**
 
-- **Changed.** `GET /health/alerts` on the API and website; Keycloak event metrics turned on in the IAM image; the uptime workflow reads the alarm state; new `sign-in-journey.yml`.
-- **Checks (local Keycloak 26.8.2 in development mode, repository realm and theme, the API from source, the production web build).** The journey passed with a test account (form, sign-in, account page, sign-out everywhere) and named the step for a wrong password. With the limit set to 3, failed sign-ins turned the API's state to `attention`. New unit tests pass.
-- **Not verified.** The optimized IAM image with event metrics (a CI step checks it), the private `accesslobby-iam` name on a real Dokploy host, a real alert email, and the journey through Cloudflare.
-- **Found on the way.** GitHub starts these scheduled runs late and drops many: 18 to 21 December 2026 had about five a day, with gaps up to nine and a half hours. PR 240 is confirmed on main: the publish run for `8644e7a` (run 50896436738, filed under `46c35a8`) was skipped, not failed.
-- **Next action.** Hosted CI, merge, install on new staging, one controlled failed sign-in there, then the test accounts.
+- **Changed.** Both databases, CI and the fixtures move from the `postgres:17.11` tag to `postgres:17.12@sha256:1b1eb5b6…` ([release notes](https://www.postgresql.org/docs/release/17.12/)). `compose.dokploy.yaml` is the one source: `infra/operations/postgres_image.py` and `infra/scripts/postgres-image.mjs` read it, and `test_postgres_image.py` fails if a workflow, Compose file or fixture names anything else.
+- **Move between versions.** Promotion and the staging inspector accept `postgres:17.11` or the new pin; a deploy may only keep an engine or move it to the pin. The archive inspector runs the 17.12 reader and also reads 17.11 archives, so retained backups stay usable. Remove the 17.11 entries once staging and production both run 17.12.
+- **After installing.** No dump and restore. The release notes' reindex cases (GIN, `pg_trgm` GiST, unbounded `bpchar`, `REINDEX CONCURRENTLY` on TOAST) were searched for in the AccessLobby migrations and none is used; Keycloak's own tables were not inspected. Backups are full logical dumps, so the incremental-backup warning does not apply. Take a fresh backup before and after. Rollback is the previous image on the same volume.
+- **Checks (local).** `infra/operations` and `infra/scripts` Python suites pass; Node syntax and the fixture unit tests pass. Hosted CI passed every check on a real 17.12 engine at `cc754f0`, before main `46c35a8` was merged in. The branch also cancels a pull request's older workflow runs when a newer commit arrives (pull requests only).
+- **Next action.** Hosted CI, merge; staging then backs up and installs it by itself (STG-CD-001). Read back `server_version` there, then the production list.
+
 # Activation from the operator console
 
 **17 December 2026 UTC · Relates to [issue 74](https://github.com/WB-DevWorld/AccessLobby/issues/74) and [issue 44](https://github.com/WB-DevWorld/AccessLobby/issues/44) · Branch `claude/project-thread-x20b7f` · [ADR 034](docs/adr/034-activation-from-the-operator-console.md), [ACT-001](docs/handoff/DECISIONS_LOG.md#act-001)**
@@ -38,6 +39,16 @@
 - **Checks.** `infra/scripts` and `infra/operations` suites pass locally.
 - **Not verified.** Hosted CI, and a real superseded run being skipped after merge.
 - **Next action.** Merge, then confirm that the next two close merges give one skipped and one successful publish run.
+
+# Alerts for errors, failed sign-ins and a broken sign-in journey (21 December)
+
+**21 December 2026 UTC · No issue (owner request in the project thread) · Branch `claude/project-thread-il6ogx` · [ALR-001](docs/handoff/DECISIONS_LOG.md#alr-001), [ADR 036](docs/adr/036-error-and-sign-in-alerts.md)**
+
+- **Changed.** `GET /health/alerts` on the API and website; Keycloak event metrics turned on in the IAM image; the uptime workflow reads the alarm state; new `sign-in-journey.yml`.
+- **Checks (local Keycloak 26.8.2 in development mode, repository realm and theme, the API from source, the production web build).** The journey passed with a test account (form, sign-in, account page, sign-out everywhere) and named the step for a wrong password. With the limit set to 3, failed sign-ins turned the API's state to `attention`. New unit tests pass.
+- **Not verified.** The optimized IAM image with event metrics (a CI step checks it), the private `accesslobby-iam` name on a real Dokploy host, a real alert email, and the journey through Cloudflare.
+- **Found on the way.** GitHub starts these scheduled runs late and drops many: 18 to 21 December 2026 had about five a day, with gaps up to nine and a half hours. PR 240 is confirmed on main: the publish run for `8644e7a` (run 50896436738, filed under `46c35a8`) was skipped, not failed.
+- **Next action.** Hosted CI, merge, install on new staging, one controlled failed sign-in there, then the test accounts.
 
 # Faster realm reconciliation on every deploy (19 December)
 
