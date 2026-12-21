@@ -31,6 +31,10 @@ jobs:
           python3 infra/keycloak/runtime/verify_lock.py
       - run: python3 -m unittest discover -s infra/operations -p 'test_*.py' -v
       - run: python3 -m unittest discover -s infra/private-iam -p 'test_*.py'
+      # Publishing refuses a release while an image exception waits for the owner,
+      # so a pull request that adds one stays red until the owner approves it.
+      - name: Require owner approval for every image exception
+        run: python3 infra/scripts/published_container_image_audit.py --check-exceptions
   native-postgres-inspection:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
