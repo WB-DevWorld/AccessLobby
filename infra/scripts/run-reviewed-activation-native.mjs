@@ -175,7 +175,8 @@ try {
   for (const ref of Object.values(report.runtimeImages)) {
     const item = JSON.parse(command(['image', 'inspect', ref]).stdout)[0];
     assert.equal(item.Os, 'linux'); assert.equal(item.Architecture, 'amd64');
-    if (ref.includes('@sha256:')) assert(item.RepoDigests.includes(ref));
+    // Docker records the digest without the tag that a reference may also carry.
+    if (ref.includes('@sha256:')) assert(item.RepoDigests.includes(ref.replace(/:[^:/@]+@/, '@')));
   }
   privateRoot = mkdtempSync(join(process.env.RUNNER_TEMP, owner + '-')); chmodSync(privateRoot, 0o700);
   const toolDir = join(privateRoot, 'tools'); mkdirSync(toolDir, { mode: 0o755 });
