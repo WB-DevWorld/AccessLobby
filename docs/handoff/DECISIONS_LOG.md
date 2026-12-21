@@ -695,6 +695,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Keep the three-file read (slow starts and constant conflicts); split `CURRENT-WORK.md` by month (still a shared file every pull request edits).
 - **Risks and reversal.** Evidence now spreads across pull requests; `STATUS.md` links the ones that matter for current state. `infra/scripts/test_project_memory.py` enforces the size limit and the archive banners. To reverse, restore the previous `AGENTS.md` and test and resume the archives.
 
+## DEP-002
+
+**21 December 2026 UTC · Implemented in source · Dependabot proposes updates; only green patch groups merge without a person**
+
+- **Problem.** Nothing proposed updates, so Keycloak, PostgreSQL and Next.js fell behind their security releases.
+- **Decision.** Dependabot, weekly and grouped, with a cooldown. A daily scheduled Claude task merges a patch group only under the conditions in the [runbook](../runbooks/dependency-updates.md). Production installs keep their separate approval.
+- **Alternatives.** Renovate can also edit the workflow copies of an image, but needs a new third-party app with write access. An auto-merge workflow using `GITHUB_TOKEN` starts no CI or publish run on main.
+- **Risks and reversal.** Patch releases can still break things; the full CI suite and staging come first. Delete `.github/dependabot.yml` and stop the scheduled task to reverse.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

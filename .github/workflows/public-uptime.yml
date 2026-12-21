@@ -40,7 +40,7 @@ jobs:
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: steps.live.outputs.run == 'true'
       - name: Check public endpoints
         if: steps.live.outputs.run == 'true'
@@ -65,7 +65,7 @@ jobs:
           done
           echo "::error title=$TARGET is down::Public checks failed twice, 60 seconds apart. See the report artifact."
           exit 1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
           name: uptime-${{ matrix.target }}
