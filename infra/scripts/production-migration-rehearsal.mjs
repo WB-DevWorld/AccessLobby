@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Isolated local migration/binary rollback rehearsal. Never a deployment,
  * image rollback, live restore, IAM login or permission to run against live DBs.
- * Run in an owned disposable PostgreSQL17.11 cluster with TEST_DATABASE_URL. */
+ * Run in an owned disposable cluster of the pinned PostgreSQL with TEST_DATABASE_URL. */
 import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpath
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { POSTGRES_VERSION, POSTGRES_VERSION_NUM } from './postgres-image.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), api = join(root, 'apps/api');
 const requireApi = createRequire(join(api, 'package.json'));
@@ -24,7 +25,7 @@ let previousSource;
 const report = { contract: 'accesslobby.production-migration-rehearsal.v0.1', result: 'FAIL', startedAt: new Date().toISOString(),
   source: null, dirtyWorktree: null, previousSource: null,
   rehearsalSha256: hash(readFileSync(fileURLToPath(import.meta.url))),
-  scope: 'owned local PostgreSQL17.11; actual source-compiled previous and candidate API binaries; synthetic signed local issuer',
+  scope: 'owned local PostgreSQL' + POSTGRES_VERSION + '; actual source-compiled previous and candidate API binaries; synthetic signed local issuer',
   syntheticTokenLifetimeSeconds: 300,
   liveMigration: 'NOT RUN', imageRollback: 'NOT RUN', liveRestore: 'NOT RUN', liveIam: 'NOT RUN', productionPromotion: 'NOT RUN',
   downMigration: false, checks: [] };
@@ -130,7 +131,7 @@ try {
   assert(['127.0.0.1', 'localhost'].includes(base.hostname), 'Rehearsal refuses non-loopback PostgreSQL');
   admin = new Pool({ connectionString: base.href, max: 2 });
   const version = (await admin.query('SHOW server_version_num')).rows[0].server_version_num;
-  assert.equal(version, '170011', 'This qualification requires actual PostgreSQL17.11'); report.postgresVersionNum = Number(version);
+  assert.equal(version, String(POSTGRES_VERSION_NUM), 'This qualification requires the pinned PostgreSQL release'); report.postgresVersionNum = Number(version);
   work = mkdtempSync(join(tmpdir(), 'accesslobby-production-migration-'));
   const old = join(work, 'previous'); mkdirSync(old);
   const archive = execFileSync('git', ['archive', previousSource, 'apps/api', 'pnpm-lock.yaml'], { cwd: root, maxBuffer: 20 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });

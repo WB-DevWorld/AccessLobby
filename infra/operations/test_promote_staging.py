@@ -229,7 +229,7 @@ class StageTests(unittest.TestCase):
                 stage.check_runtime("read-only", pins, candidates)
 
     def test_database_tag_drift_and_failed_migration_rejected(self):
-        db = dict(state="running", health="healthy", imageRef="postgres:17.11", imageId="id1")
+        db = dict(state="running", health="healthy", imageRef=stage.POSTGRES_IMAGE, imageId="id1")
         with patch.object(stage, "observe", return_value=db), patch.object(stage, "docker_read", return_value=b"id2"):
             with self.assertRaisesRegex(stage.OpsError, "database_tag_mapping_changed"):
                 stage.database_state("docker")
@@ -238,6 +238,13 @@ class StageTests(unittest.TestCase):
         with patch.object(stage, "observe", return_value=job), patch.object(stage, "docker_read", return_value=b"1"):
             with self.assertRaisesRegex(stage.OpsError, "compose_prerequisite_failed"):
                 stage.completed_jobs("docker", pins)
+
+    def test_database_engine_may_only_stay_or_move_to_the_reviewed_pin(self):
+        old, new = ("postgres:17.11", "id1"), (stage.POSTGRES_IMAGE, "id2")
+        for before, after, kept in [(old, old, True), (new, new, True), (old, new, True), (new, old, False),
+                                    (old, ("postgres:17.11", "id3"), False), (new, (stage.POSTGRES_IMAGE, "id3"), False)]:
+            with self.subTest(before=before, after=after):
+                self.assertEqual(stage.database_engines_kept({"iam-db": before}, {"iam-db": after}), kept)
 
     def test_two_new_jobs_are_ambiguous_even_if_one_has_right_commit(self):
         self.rows = [dict(composeId="abc", deploymentId=val, status="done", description="Commit: " + NEW)

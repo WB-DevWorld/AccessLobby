@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { POSTGRES_VERSION, POSTGRES_VERSION_NUM } from './postgres-image.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const apiRoot = realpathSync(process.env.ACCESSLOBBY_BUDGET_SMOKE_API_ROOT ?? root);
@@ -177,8 +178,8 @@ try {
   phase = 'schema_setup';
   admin = new Pool({ connectionString: database.href, max: 1 });
   admin.on('error', () => {});
-  assert.equal((await admin.query('SHOW server_version_num')).rows[0].server_version_num, '170011');
-  report.postgresVersion = '17.11';
+  assert.equal((await admin.query('SHOW server_version_num')).rows[0].server_version_num, String(POSTGRES_VERSION_NUM));
+  report.postgresVersion = POSTGRES_VERSION;
   await admin.query('CREATE SCHEMA ' + schema); schemaCreated = true;
   database.searchParams.set('options', '-c search_path=' + schema);
   pool = new Pool({ connectionString: database.href, max: 2 }); pool.on('error', () => {});

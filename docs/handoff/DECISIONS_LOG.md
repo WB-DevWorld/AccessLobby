@@ -571,6 +571,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** 26.8.3 only (leaves the 26.8.4 CVEs, including a required-action bypass); gateway block alone (the engine would still advertise PAR in discovery); the owned source build (retained, not the default path).
 - **Risks and reversal.** Keycloak migrates its database on first start, so reversal is the previous IAM image plus restore of the pre-install IAM database backup. A client that wants PAR would need the feature back on and the gateway rule removed.
 
+## PG-001
+
+**21 December 2026 UTC · Implemented in source · PostgreSQL is pinned by digest and named in one place**
+
+- **Problem.** PostgreSQL 17.11 was named by a movable tag, and its version was repeated in about 50 exact checks, so each security update was a wide manual edit.
+- **Decision.** `compose.dokploy.yaml` holds the one digest-pinned reference. Code reads it; a test keeps the literal copies (workflows, other Compose files, a fixture) equal. Operator tools accept the previous release only while environments move.
+- **Alternatives.** Keep exact literals everywhere (every patch touches 25 files); accept any 17.x (loses the exact-engine evidence).
+- **Risks and reversal.** Restarting the databases interrupts sign-in briefly during the deploy. Reverse with the previous image on the same data volume; a minor release needs no data conversion.
+
 ## ACT-001
 
 **17 December 2026 UTC · Accepted · Owner (project thread) · Apps are activated from the operator console · [ADR 034](../adr/034-activation-from-the-operator-console.md)**

@@ -120,7 +120,7 @@ systemd-analyze verify infra/operations/*.service infra/operations/*.timer
 
 The isolated tests use actual local TLS, SigV4 verification, OpenSSL authenticated encryption/decryption and a local SMTP STARTTLS/auth/recipient fixture. They test failure logic and source machinery; they do not contact OVH, send real mail or prove installed timers. PostgreSQL clients are absent in the current Work runtime, and that absence explicitly fails a database job rather than becoming a skipped pass.
 
-Required CI command inside the existing GitHub verify job, using its actual PostgreSQL17.11 service ID:
+Required CI command inside the existing GitHub verify job, using its actual pinned PostgreSQL service ID:
 
 ```sh
 python3 infra/operations/ci_postgres_backup.py --container ACTUAL_JOB_POSTGRES_CONTAINER_ID
