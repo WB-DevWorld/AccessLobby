@@ -24,7 +24,7 @@ test('cleanup accepts only exact immutable image/container identities and this u
   const container = 'a'.repeat(64), tag = 'c0804873-93ce-4642-96bb-8855a31c01a8';
   assert.equal(imageIdentity('sha256:' + container), 'sha256:' + container);
   assert.equal(ownedIdentity(container, tag, tag), container);
-  for (const value of ['postgres:17.11', 'sha256:short', 'sha256:' + 'g'.repeat(64)]) assert.throws(() => imageIdentity(value));
+  for (const value of ['postgres:17.12', 'sha256:short', 'sha256:' + 'g'.repeat(64)]) assert.throws(() => imageIdentity(value));
   assert.throws(() => ownedIdentity('short', tag, tag));
   assert.throws(() => ownedIdentity(container, tag, 'another-owner'));
   assert.throws(() => ownedIdentity(container, 'a'.repeat(36), 'a'.repeat(36)));

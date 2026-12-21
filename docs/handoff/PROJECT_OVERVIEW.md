@@ -71,7 +71,7 @@ Versions refer to the source at `850c95a` unless a row names other evidence.
 | Web | Next.js `16.4.6`, React `19.2.0`, JOSE `6.2.12` | `apps/web/package.json`. Consult the installed version’s documentation before changing routing or caching. |
 | API | NestJS `12.6.0` (`@nestjs/common`, `core`, `platform-express`), `pg` `8.16.3`, JOSE `6.2.12`, `tsx` `4.20.5` | `apps/api/package.json`. The API has one controller in `apps/api/src/main.ts`. |
 | Reference consumer | Node, JOSE `6.2.12`, no TypeScript dependency on the API | `examples/reference-consumer/package.json` |
-| Database | PostgreSQL `17.11` for local IAM and identity databases | `infra/compose.local.yaml` |
+| Database | PostgreSQL `17.12` for local IAM and identity databases | `infra/compose.local.yaml` |
 | IAM candidate in source | Owned derivative `26.8.2-accesslobby.guava1` of upstream Keycloak `26.8.2`, Quarkus `3.40.1.1`, JDK 21 | `infra/keycloak/source-build/pins.json` |
 | IAM reported installed | `26.7.4` in the 5 December protected observation | LEDGER in [docs/runbooks/release-checkpoint.md](../runbooks/release-checkpoint.md). Not re-checked on the host in this audit. Do not replace it from this document. |
 | Gateway | nginx `1.31.10-alpine-slim` pinned by digest | `infra/iam-gateway/Dockerfile` |

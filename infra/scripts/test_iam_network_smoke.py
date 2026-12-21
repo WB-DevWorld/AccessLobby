@@ -10,7 +10,7 @@ from infra.scripts import iam_network_smoke as smoke
 def source_config():
     return {
         "services": {
-            "iam-db": {"image": "postgres:17.11", "networks": {"backend": {}}},
+            "iam-db": {"image": "postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a", "networks": {"backend": {}}},
             "iam": {"image": "fixture-iam", "networks": {"backend": {}, "iam-edge": {}, "iam-egress": {}},
                     "volumes": [{"source": "/original", "target": "/opt/keycloak/data/import"}]},
             "api": {"image": "not-started"},

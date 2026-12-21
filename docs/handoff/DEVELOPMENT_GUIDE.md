@@ -6,7 +6,7 @@ Use only a disposable local environment for these commands. The [work record](..
 
 ## Prerequisites
 
-The [root guide](../../README.md) calls for Node 24, pnpm 11.19.0, Docker Compose, Python 3. Dockerfiles pin Node `24.22.3`. CI uses `ubuntu-24.04` or `ubuntu-latest` and PostgreSQL `17.11`. WordPress work needs PHP 8.3+ and Composer inside `integrations/wordpress/`. Actionlint `1.7.12` is what CI installs for workflow lint.
+The [root guide](../../README.md) calls for Node 24, pnpm 11.19.0, Docker Compose, Python 3. Dockerfiles pin Node `24.22.3`. CI uses `ubuntu-24.04` or `ubuntu-latest` and PostgreSQL `17.12`. WordPress work needs PHP 8.3+ and Composer inside `integrations/wordpress/`. Actionlint `1.7.12` is what CI installs for workflow lint.
 
 ## Configure
 
@@ -62,7 +62,7 @@ Use `pnpm install --frozen-lockfile` even if an earlier checkout had dependencie
 
 ### Root scripts in `package.json`
 
-For integration tests, provision a **disposable PostgreSQL 17.11 database** with permission to create and drop schemas. In a dedicated test shell, set `DATABASE_URL` and `TEST_DATABASE_URL` to the disposable database as in [CI](../../.github/workflows/ci.yml). Run the API migrations on that target first. The [test helper](../../apps/api/test/isolated-database.ts) requires `TEST_DATABASE_URL`. Some tests skip without it and others fail. Never use retained identity or IAM data for these tests.
+For integration tests, provision a **disposable PostgreSQL 17.12 database** with permission to create and drop schemas. In a dedicated test shell, set `DATABASE_URL` and `TEST_DATABASE_URL` to the disposable database as in [CI](../../.github/workflows/ci.yml). Run the API migrations on that target first. The [test helper](../../apps/api/test/isolated-database.ts) requires `TEST_DATABASE_URL`. Some tests skip without it and others fail. Never use retained identity or IAM data for these tests.
 
 ```sh
 pnpm --filter @accesslobby/api migrate

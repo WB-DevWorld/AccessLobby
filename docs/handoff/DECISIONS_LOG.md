@@ -562,6 +562,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Override `login.ftl` and `field.ftl` to put the reset link beside the Password label (more upstream files to track); shortening the remember-me label (changes an owner-approved text).
 - **Risks and reversal.** Template and stylesheet only; revert the PR. `#kc-attempted-username` keeps its ID (now the name in the line) for tests that read it.
 
+## PG-001
+
+**21 December 2026 UTC · Implemented in source · PostgreSQL is pinned by digest and named in one place**
+
+- **Problem.** PostgreSQL 17.11 was named by a movable tag, and its version was repeated in about 50 exact checks, so each security update was a wide manual edit.
+- **Decision.** `compose.dokploy.yaml` holds the one digest-pinned reference. Code reads it; a test keeps the literal copies (workflows, other Compose files, a fixture) equal. Operator tools accept the previous release only while environments move.
+- **Alternatives.** Keep exact literals everywhere (every patch touches 25 files); accept any 17.x (loses the exact-engine evidence).
+- **Risks and reversal.** Restarting the databases interrupts sign-in briefly during the deploy. Reverse with the previous image on the same data volume; a minor release needs no data conversion.
+
 ## ACT-001
 
 **17 December 2026 UTC · Accepted · Owner (project thread) · Apps are activated from the operator console · [ADR 034](../adr/034-activation-from-the-operator-console.md)**

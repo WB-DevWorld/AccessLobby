@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { POSTGRES_VERSION_NUM } from './postgres-image.mjs';
 
 const schemaPattern = /^almfa_[0-9a-f]{16}$/;
 const rolePattern = /^almfa_role_[0-9a-f]{16}$/;
@@ -50,7 +51,7 @@ export async function createOwnedPostgres({ source, apiRoot, expectedDatabase })
   }
   try {
     const found = (await admin.query("SELECT current_database() AS name,current_setting('server_version_num') AS version")).rows[0];
-    assert.equal(found.version, '170011', 'Actual PostgreSQL17.11 required');
+    assert.equal(found.version, String(POSTGRES_VERSION_NUM), 'The pinned PostgreSQL release is required');
     databaseName = found.name; assert(/^[A-Za-z0-9_]+$/.test(databaseName));
     // Only generated fixed-alphabet identifiers/password enter these DDL forms;
     // no protected request, token, URL or caller-supplied SQL is interpolated.
@@ -63,7 +64,7 @@ export async function createOwnedPostgres({ source, apiRoot, expectedDatabase })
     pool = new Pool({ connectionString: database.href, max: 4, connectionTimeoutMillis: 5000, statement_timeout: 5000 });
     pool.on('error', () => {});
     assert.equal((await pool.query('SELECT current_schema() AS name')).rows[0].name, schema, 'Owned schema route was not applied');
-    return { pool, databaseUrl: database.href, schema, role, serverVersionNum: 170011, close };
+    return { pool, databaseUrl: database.href, schema, role, serverVersionNum: POSTGRES_VERSION_NUM, close };
   } catch (error) { await close(); throw error; }
 }
 
@@ -116,7 +117,7 @@ export async function createNativeApiQualification({ source, repository, issuer,
   const store = await createOwnedPostgres({ source, apiRoot });
   const checks = {}, people = new Map();
   let child, apiOrigin, snapshot, closed = false;
-  const summary = { contract: 'accesslobby.native-mfa-api.v1', actualCompiledApi: true, serverVersionNum: 170011,
+  const summary = { contract: 'accesslobby.native-mfa-api.v1', actualCompiledApi: true, serverVersionNum: POSTGRES_VERSION_NUM,
     apiMainSha256: sha(files[0]), cutoffCliSha256: sha(files[1]), configuredSource: sourceSha, migrationCount: migrationFiles.length, checks };
   async function json(path, token, expected = 200, options = {}) {
     const response = await fetch(apiOrigin + path, { ...options, headers: {
