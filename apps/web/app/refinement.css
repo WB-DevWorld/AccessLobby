@@ -334,3 +334,7 @@ p { text-wrap: pretty; }
 .admin-binding-list .data-row { display: block; padding: .4rem 0; }
 .admin-binding-list .data-row dt { margin-bottom: .15rem; }
 .admin-binding-list .data-row dd { margin: 0; overflow-wrap: anywhere; word-break: normal; }
+/* ORG-001: one organization, or none, for a connected app. */
+.context-form .organization-choice input[type="radio"] { width: 1.5rem; min-height: 1.5rem; height: 1.5rem; }
+.context-form .organization-choice label { font-size: .95rem; overflow-wrap: anywhere; }
+.context-form .organization-choice small { font-size: .85rem; }

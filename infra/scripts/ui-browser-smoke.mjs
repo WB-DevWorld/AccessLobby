@@ -29,6 +29,7 @@ const key = Buffer.alloc(32, 32);
 const mutations = [], pageWeights = [], failures = [], consoleErrors = [];
 let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = false, sectionsUnavailable = false, empty = false, membership = true, organizationRole = 'owner';
 let grantStatus = 'active', emailDelivery = 'on';
+let organizationChoice = { organizationId: null, version: 0 };
 const recordedAt = '2026-12-01T00:00:00.000Z';
 const ownedApp = { id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', platform: 'web',
   status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: recordedAt, organization: null };
@@ -52,6 +53,10 @@ const api = createServer(async (req, res) => {
         backchannelLogoutUri: body.backchannelLogoutUri || null,
         originVerificationHost: `_accesslobby-verify.${new URL(body.redirectUri).hostname}`,
         originVerificationValue: 'accesslobby-verify=' + 'p'.repeat(43) });
+    }
+    if (req.url === '/v1/account/connections/connected-sample-app/organization') {
+      organizationChoice = { organizationId: mutations.at(-1).body.organizationId, version: organizationChoice.version + 1 };
+      return json({ contract: 'accesslobby.organization-choice.v0.1', clientId: 'connected-sample-app', organizationId: organizationChoice.organizationId, version: organizationChoice.version, changed: true });
     }
     if (req.url === `/v1/applications/${appId}/grants` && req.method === 'POST') {
       res.statusCode = 201;
@@ -97,6 +102,13 @@ const api = createServer(async (req, res) => {
       nextCursor: null });
   }
   if (req.url === '/v1/account/connections') return json({ contract: 'accesslobby.account-connections.v0.1', truncated: false, connections: empty ? [] : [{ clientId: 'connected-sample-app', applicationName: 'Connected sample app with a longer name', firstConnectedAt: '2026-12-01T10:00:00.000Z', lastSignedInAt: '2026-12-13T10:00:00.000Z', currentSessions: 2, version: 1 }] });
+  if (req.url === '/v1/account/connections/connected-sample-app/organization') {
+    const { organizationId: chosen, version } = organizationChoice;
+    return json({ contract: 'accesslobby.organization-choice.v0.1', clientId: 'connected-sample-app', applicationName: 'Connected sample app with a longer name',
+      choice: { state: !version ? 'not_chosen' : chosen ? 'chosen' : 'none', organizationId: chosen, version, chosenAt: version ? '2026-12-22T10:00:00.000Z' : null },
+      organizations: [{ id: organizationId, name: 'Sample organization with a longer name', role: 'administrator' }, { id: appId, name: 'Second sample organization', role: 'member' }],
+      truncated: false, launchUrl: 'https://sample.example.test/' });
+  }
   if (req.url === '/v1/applications/visible') return json({ contract: 'accesslobby.applications.v0.1', applications: empty ? [] : apps });
   if (req.url === '/v1/applications/mine') return json({ contract: 'accesslobby.applications.v0.1', applications: [{ id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', status: 'active', visibility: 'hidden', admission: 'grant_required' }] });
   if (requestUrl.pathname === '/v1/applications/mine-page') {
@@ -220,7 +232,7 @@ try {
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/products', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/security/history'];
+      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/security/history'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       for (const path of paths) {
@@ -283,6 +295,28 @@ try {
     await page.getByRole('searchbox').fill('missing'); await page.getByText('No apps match your search.', { exact: true }).waitFor();
     empty = true; await page.reload(); await page.getByRole('heading', { name: 'No apps listed', exact: true }).waitFor(); empty = false;
   });
+  await check('a person picks one organization, or none, for an app and sees what the app sees', async () => {
+    const choicePage = `${origin}/apps/connected/connected-sample-app/organization`;
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.goto(`${origin}/apps/connected`);
+    await page.getByRole('link', { name: /^Choose which organization/ }).click();
+    await page.waitForURL(choicePage);
+    await page.getByText('You have not chosen yet.', { exact: false }).waitFor();
+    assert.equal(await page.locator('input[name=organization]:checked').count(), 0, 'nothing is chosen for the person');
+    await page.screenshot({ path: resolve(artifacts, 'organization-choice-desktop.png'), fullPage: true });
+    await page.getByRole('radio', { name: /^Sample organization/ }).check();
+    await page.getByRole('button', { name: 'Save choice' }).click();
+    await page.waitForURL(`${choicePage}?notice=saved`);
+    await page.getByText('sees only Sample organization with a longer name.', { exact: false }).waitFor();
+    assert.equal(await page.getByRole('link', { name: /^Go to Connected sample app/ }).getAttribute('href'), 'https://sample.example.test/');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: resolve(artifacts, 'organization-choice-phone.png'), fullPage: true });
+    await page.getByRole('radio', { name: 'None of them' }).check();
+    await page.getByRole('button', { name: 'Save choice' }).click();
+    await page.getByText('sees none of your organizations.', { exact: false }).waitFor();
+    assert.deepEqual(mutations.splice(0).map(item => item.body), [{ expectedVersion: 0, organizationId }, { expectedVersion: 1, organizationId: null }]);
+    await page.setViewportSize({ width: 1366, height: 900 });
+  });
   await check('app insights keep hidden, empty and counted totals apart', async () => {
     await page.goto(`${origin}/apps/manage/${appId}/insights`);
     const total = label => page.getByRole('region', { name: 'People using this app' }).locator('.data-row').filter({ hasText: label }).locator('dd').innerText();
@@ -295,7 +329,7 @@ try {
   await check('an outage never reads as empty, and a refusal never reads as an outage', async () => {
     sectionsUnavailable = true;
     try {
-      for (const path of ['/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/manage', `/apps/manage/${appId}`,
+      for (const path of ['/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/manage', `/apps/manage/${appId}`,
         `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/security', '/security/history', `/organizations/${organizationId}`]) {
         await page.goto(`${origin}${path}`);
         await page.getByText(/could not be (checked|loaded|confirmed)|cannot be checked/).filter({ visible: true }).first().waitFor();

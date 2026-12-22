@@ -268,6 +268,19 @@ A person who registers from your Join button may need several minutes to open th
 
 Without the header, or with `accesslobby.memberships.v0.1`, the response is exactly v0.1. Any other value returns 400 `unsupported_memberships_contract`. Check the `contract` string you asked for. Label a self-described type as such, and say "verified" only for `verified`. Never grant anything because of the type. Supplier, seller and similar roles stay in your app. Only an organization owner can set the type, in the AccessLobby portal; there is no peer write route. The [reference consumer](../../examples/reference-consumer/memberships.mjs) shows the opt-in (`loadMemberships(api, session, fetch, { organizationProfile: true })`).
 
+**One organization the person chose (opt-in v0.3, [ORG-001](../handoff/decisions/ORG-001.md)).** Use this for new work. A person decides which one organization your app sees, or none. Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.3`. The response has the v0.2 fields for at most one organization, and a `choice`:
+
+| `choice.state` | `organizations` | What to do |
+| --- | --- | --- |
+| `not_chosen` | empty | If your app needs an organization, show a button that opens `choice.path` |
+| `chosen` | the one they picked | Use it. Its `organizationStatus` can be `suspended`: then do not act for it |
+| `none` | empty | Respect it. Do not ask again on every visit |
+| `ended` | empty | They left the organization or it closed. Offer `choice.path` again |
+
+`choice.path` is a path on the AccessLobby website that signs people in to your app, such as `https://accesslobby.com` + `/apps/connected/your-client-id/organization`. The person must have signed in to your app first. After saving they return through your reviewed launch link, so your app needs no new callback; read the choice again when they arrive. People can change their choice at any time under Connected apps.
+
+Once a person has chosen, v0.1 and v0.2 also return only that organization, or none. Until then, v0.1 and v0.2 return every membership, as before.
+
 ## 12. Conformance checklist
 
 Before you ask for real users, pass these cases against a registered test client. They come from [consumer onboarding](../consumer-onboarding.md#independent-conformance-evidence) and ADR 005. Record the commit, issuer, client ID, API version and result. Leave out tokens and personal data.
@@ -360,7 +373,7 @@ Never block entry or change permissions because of `amr`. Someone who has just s
 - Every response body carries a `contract` string such as `accesslobby.identity.v0.1`. Check it. Contracts today:
   - `accesslobby.identity.v0.1`
   - `accesslobby.app-entry.v0.1`
-  - `accesslobby.memberships.v0.1`, and `accesslobby.memberships.v0.2` (opt-in organisation profile, section 11)
+  - `accesslobby.memberships.v0.1`, and `accesslobby.memberships.v0.2` (opt-in organisation profile, section 11), and `accesslobby.memberships.v0.3` (opt-in, the one organization the person chose, section 11)
   - `accesslobby.peer-session.v0.1`
   - `accesslobby.browser-session.v0.1`
   - `accesslobby.consumer-capabilities.v0.1`

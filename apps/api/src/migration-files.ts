@@ -33,4 +33,6 @@ export const migrationFiles = [
   // 033, 034 and 036 to 039 are reserved for pull requests that may merge later.
   '035_organization_email_invitations.sql',
   '040_application_insights.sql',
+  // 041 to 069 are reserved for work in progress.
+  '070_organization_choices.sql',
 ] as const;
