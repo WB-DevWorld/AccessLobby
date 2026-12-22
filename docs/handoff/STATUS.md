@@ -22,7 +22,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Organization-owned apps** ([D6](#owner-decisions-22-december)). Membership terms (PR 234, migration 029) and organization owners ([OWN-001](decisions/OWN-001.md), 030) merged; transfers of a personal app to an organization ([OWN-002](decisions/OWN-002.md), 031) in review; then the account removal record (audit EX04, 032).
 
-- **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next conflicting organization changes (EA-017), and a signed-in load test (EA-009).
+- **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next a readable page while a release installs (EA-018), a signed-in load test (EA-009), and a staging recheck of the signed-in pages (EA-013 to EA-017).
 
 - **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002)). Report merged (PR 247); next feed in the sign-in journey check from PR 242, then timed no-change and rollback runs on staging.
 

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { businessCategoryInput, handleOrganizationCreateAction, handleOrganizationProfileAction, organizationTypeOptions,
   parseOrganizationProfile, typeStatusLabels } from '../lib/organization-profile';
+import { contextError } from '../lib/context-errors';
 import type { CurrentIdentityResult } from '../lib/current-identity-model';
 
 const origin = 'https://accesslobby.example.test', org = '11111111-1111-4111-8111-111111111111',
@@ -92,6 +93,15 @@ test('owner profile change sends an exact PATCH and redirects to a fresh read of
     origin, org, { getIdentity: async () => identity, api: async (path, init) => { calls.push({ path, init }); return saved(init!.body as Record<string, unknown>); } });
   assert.equal(location(cleared).searchParams.get('notice'), 'profile');
   assert.deepEqual(calls[1]!.init!.body, { organizationType: null, businessCategory: null });
+  // The values the page showed travel with the change, and a conflict is named without claiming a save.
+  const seen = { organizationType: 'nonprofit', businessCategory: '', expectedType: '', expectedCategory: 'Salon' };
+  await handleOrganizationProfileAction(form(`/organizations/${org}/profile/action`, seen),
+    origin, org, { getIdentity: async () => identity, api: async (path, init) => { calls.push({ path, init }); return saved(init!.body as Record<string, unknown>); } });
+  assert.deepEqual(calls[2]!.init!.body, { organizationType: 'nonprofit', businessCategory: null, expected: { organizationType: null, businessCategory: 'Salon' } });
+  const stale = await handleOrganizationProfileAction(form(`/organizations/${org}/profile/action`, seen),
+    origin, org, { getIdentity: async () => identity, api: async () => Response.json({ error: 'stale_organization_profile' }, { status: 409 }) });
+  assert.equal(location(stale).searchParams.get('error'), 'stale_organization_profile'); assert.equal(location(stale).searchParams.get('notice'), null);
+  assert.match(contextError('stale_organization_profile')!, /was not saved/);
   // An administrator or member is refused by the API; the route shows the refusal, never success.
   const denied = await handleOrganizationProfileAction(form(`/organizations/${org}/profile/action`, { organizationType: 'business', businessCategory: '' }),
     origin, org, { getIdentity: async () => identity, api: async () => Response.json({ error: 'membership_permission_denied' }, { status: 403 }) });
@@ -115,7 +125,8 @@ test('owner profile route rejects cross-origin, unknown fields, bad ids and inva
   const valid = { organizationType: 'business', businessCategory: '' };
   assert.equal((await handleOrganizationProfileAction(form(`/organizations/${org}/profile/action`, valid, 'https://attacker.invalid'), origin, org, dependencies)).status, 403);
   assert.equal((await handleOrganizationProfileAction(form(`/organizations/${org}/profile/action`, valid), origin, '../admin', dependencies)).status, 404);
-  for (const fields of [{ organizationType: 'business' }, { ...valid, typeStatus: 'verified' }, { ...valid, name: 'Rename' }]) {
+  for (const fields of [{ organizationType: 'business' }, { ...valid, typeStatus: 'verified' }, { ...valid, name: 'Rename' },
+    { ...valid, expectedType: 'business' }, { ...valid, expectedType: 'supplier', expectedCategory: '' }]) {
     assert.equal((await handleOrganizationProfileAction(form(`/organizations/${org}/profile/action`, fields), origin, org, dependencies)).status, 400);
   }
   for (const [fields, code] of [[{ ...valid, organizationType: 'supplier' }, 'invalid_organization_type'],
