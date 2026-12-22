@@ -10,6 +10,7 @@ const accountPages = new Map<string, string>([
   ['/account', 'your account'], ['/identity', 'your identity details'], ['/identity/responsibilities', 'your responsibilities'],
   ['/contexts', 'your personal and organization choices'], ['/apps', 'your apps'], ['/directory', 'the app directory'],
   ['/apps/access', 'your app access'], ['/apps/connected', 'your connected apps'], ['/apps/manage', 'developer tools'],
+  ['/apps/manage/agents', 'your services and AI agents'],
   ['/verify-email', 'email verification'], ['/two-step', 'two-step sign-in'], ['/switch', 'your apps'],
   ['/security', 'your sign-in methods and app sessions'], ['/security/history', 'your session history'],
   ['/security/recovery-key', 'your recovery key'],
@@ -18,6 +19,8 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function accountLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   if (accountPages.has(value)) return value;
+  const agent = /^\/apps\/manage\/agents\/([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})$/.exec(value);
+  if (agent && agent[0] === value) return value.toLowerCase();
   // The chosen people are not carried through sign-in, so return to the organization to choose again.
   const change = /^(\/organizations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/members\/change$/i.exec(value);
   if (change) return change[1]!.toLowerCase();
@@ -49,7 +52,8 @@ export function accountLoginDestination(value: unknown): string {
   if (path?.endsWith('/support')) return 'the app’s support contact';
   if (path?.endsWith('/keys')) return 'the app’s keys';
   if (path?.endsWith('/connection')) return 'the app’s connection page';
-  if (path?.startsWith('/apps/manage/')) return 'the application request';
+  if (path?.startsWith('/apps/manage/agents/')) return 'the service or AI agent';
+  if (path?.startsWith('/apps/manage/') && !accountPages.has(path)) return 'the application request';
   return accountPages.get(path ?? '') ?? 'your account';
 }
 
@@ -63,7 +67,7 @@ export function accountLoginHref(value?: unknown, switchPerson = false): string 
 /** Queryless console pages only: never an action, export, or arbitrary URL. */
 export function operatorLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 160) return null;
-  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|ai|legal|approvals|deletion-requests|recovery-requests|invitation-reports))?$/.test(value)) return value;
+  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|ai|legal|approvals|deletion-requests|recovery-requests|invitation-reports|agents))?$/.test(value)) return value;
   const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|roles|readiness|launch|logo|signup|suspension|staff-import))?$/i.exec(value);
   if (!match) return null;
   const [, section, id, child] = match.map(part => part?.toLowerCase());

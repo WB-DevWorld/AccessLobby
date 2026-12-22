@@ -29,6 +29,14 @@ const appId = '55555555-5555-4555-8555-555555555555';
 const unitIds = [1, 2, 3].map(n => `7000000${n}-0000-4000-8000-000000000000`), structure = `/organizations/${organizationId}/structure`;
 const installationId = '66666666-6666-4666-8666-666666666666', offerId = '77777777-7777-4777-8777-777777777777';
 const key = Buffer.alloc(32, 32);
+const agentId = '77777777-7777-4777-8777-777777777777';
+const agent = (over = {}) => ({ id: agentId, kind: 'ai_agent', name: 'Weekly report writer', purpose: 'Reads sales figures and writes the weekly report for the team.',
+  owner: { type: 'organization', id: organizationId, name: 'Sample organization' }, responsiblePersonId: otherId, state: 'approved', version: 3,
+  createdAt: '2026-12-01T00:00:00.000Z', expiresAt: '2027-03-01T00:00:00.000Z', decidedAt: '2026-12-01T00:00:00.000Z', stoppedAt: null,
+  applications: [{ id: appId, name: 'Owned sample app', access: 'read', available: true }],
+  signIn: { clientId: `machine-${agentId}`, status: 'ready', keyId: 'k'.repeat(43), problem: null }, ...over });
+let agentStopped = false, operatorAgents = false;
+const currentAgent = () => agentStopped ? agent({ state: 'stopped', stoppedAt: '2026-12-02T00:00:00.000Z' }) : agent();
 const mutations = [], pageWeights = [], failures = [], consoleErrors = [];
 let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = false, sectionsUnavailable = false, empty = false, manyConnections = false, membership = true, organizationRole = 'owner';
 let grantStatus = 'active', directoryOpen = true, emailDelivery = 'on', staffImport = 'on', sameName = false, adminStaffStatus = 'off';
@@ -166,9 +174,17 @@ const api = createServer(async (req, res) => {
       contract: 'accesslobby.organization-units.v0.1', organizationId, unitId: unitIds[1], change: mutations.at(-1).body.change, changed: 1 });
     if (req.url.startsWith(`/v1/organizations/${organizationId}/units/${unitIds[1]}/app-rules`) && req.method === 'POST') return json({
       contract: 'accesslobby.unit-app-rules.v0.1', organizationId, unitId: unitIds[1], id: offerId, changed: true });
+    if (req.url === `/v1/machine-identities/${agentId}/stop`) {
+      agentStopped = true;
+      return json({ contract: 'accesslobby.machine-identities.v0.1', identity: currentAgent(), changed: true });
+    }
+    if (req.url === '/v1/machine-identities') return json({ contract: 'accesslobby.machine-identities.v0.1', identity: agent({ state: 'requested', signIn: null }) });
     return json({ id: organizationId });
   }
   await new Promise(resolve => setTimeout(resolve, req.url === '/v1/me' ? identityDelay : sectionDelay));
+  if (operatorAgents && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['application_reviewer'], capabilities: { read: true, reviewApplications: true } });
+  if (operatorAgents && requestUrl.pathname === '/v1/admin/machine-identities') return json({ contract: 'accesslobby.admin-machine-identities.v0.1', status: 'requested', nextCursor: null,
+    identities: [{ ...agent({ state: 'requested', signIn: null }), createdBy: otherId, approvable: true, decisionReference: null }] });
   if (!operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['identity_operator'], capabilities: { read: true, reviewApplications: false, managePeople: true } });
   if (!operatorRecords && req.url === `/v1/admin/organizations/${organizationId}/staff-import`) return json(adminStaffImport());
   if (recoveryReview && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['identity_operator'], capabilities: { read: true, reviewApplications: false, managePeople: true } });
@@ -338,6 +354,10 @@ const api = createServer(async (req, res) => {
       ['entry', 'working', recordedAt, { at: recordedAt, code: 'application_entry_denied' }], ['receipt', 'working', recordedAt],
       ['session_check', 'attention', recordedAt], ['sign_out', 'not_seen'], ['sign_out_notice', 'registered']]
       .map(([id, state, lastAcceptedAt = null, lastRefusal = null]) => ({ id, state, lastAcceptedAt, lastRefusal })) });
+  if (req.url === '/v1/machine-identities') return json({ contract: 'accesslobby.machine-identities.v0.1', truncated: false, identities: empty ? [] : [currentAgent()],
+    owners: [{ organizationId: null, name: null, applications: [] }, { organizationId, name: 'Sample organization', applications: [{ id: appId, name: 'Owned sample app' }, { id: otherId, name: 'Second sample app' }] }] });
+  if (req.url === `/v1/machine-identities/${agentId}`) return json({ contract: 'accesslobby.machine-identities.v0.1', identity: currentAgent(), history: [
+    { action: 'key_set', occurredAt: recordedAt, actorPersonId: personId }, { action: 'approved', occurredAt: recordedAt, actorPersonId: null }, { action: 'created', occurredAt: recordedAt, actorPersonId: otherId }] });
   res.statusCode = 404; json({ error: 'fixture_route_missing' });
 });
 function adminStaffImport() {
@@ -412,9 +432,9 @@ try {
     await families.getByRole('link', { name: 'Machine Identity', exact: true }).click();
     await page.waitForURL(`${origin}/products#machine-identity`);
     const machine = page.getByRole('region', { name: 'Machine Identity', exact: true });
-    await machine.getByText('Not yet available', { exact: true }).waitFor();
-    assert.equal(await machine.getByRole('heading', { name: 'What you can do now', exact: true }).count(), 0);
-    assert.equal(await machine.getByRole('link').count(), 0);
+    await machine.getByText('Partly available', { exact: true }).waitFor();
+    await machine.getByRole('heading', { name: 'Not available yet', exact: true }).waitFor();
+    assert.equal(await machine.getByRole('link', { name: 'Open services and agents' }).getAttribute('href'), '/apps/manage/agents');
     for (const width of [390, 1366]) {
       await page.setViewportSize({ width, height: 900 }); await page.goto(`${origin}/products`);
       await page.screenshot({ path: resolve(artifacts, `products-${width}.png`), fullPage: true });
@@ -516,7 +536,7 @@ try {
   });
   const token = await new EncryptJWT({ accessToken: 'ui-test-only' }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('1h').encrypt(key);
   // Its own line, so that two changes adding pages do not clash on the long lists below.
-  const appToolPaths = [`/apps/manage/${appId}/support`, `/help/app/${ownedApp.clientId}`];
+  const appToolPaths = [`/apps/manage/${appId}/support`, `/help/app/${ownedApp.clientId}`, '/apps/manage/agents', `/apps/manage/agents/${agentId}`];
   const session = () => context.addCookies([{ name: 'al-session', value: token, url: origin, httpOnly: true, sameSite: 'Lax' }]);
   await session();
   await check('a directory closed to visitors still opens for signed-in people', async () => {
@@ -768,16 +788,50 @@ try {
     await page.getByRole('heading', { name: 'Help signing in', exact: true }).waitFor();
     await page.getByRole('link', { name: 'get sign-in help', exact: true }).waitFor();
   });
+  await check('a service or AI agent is registered, read and stopped only on purpose', async () => {
+    empty = true;
+    try { await page.goto(`${origin}/apps/manage/agents`); await page.getByRole('heading', { name: 'No services or agents yet' }).waitFor(); } finally { empty = false; }
+    await page.goto(`${origin}/apps/manage/agents`);
+    await page.getByRole('link', { name: 'Sample organization', exact: true }).and(page.locator('[aria-current="true"]')).waitFor();
+    await page.screenshot({ path: resolve(artifacts, 'agents-desktop.png'), fullPage: true });
+    await page.getByLabel('Name', { exact: true }).fill('Weekly report writer');
+    await page.getByLabel('What it does and why').fill('Writes the weekly report.');
+    await page.getByLabel('Owned sample app').selectOption('read');
+    await page.getByRole('button', { name: 'Register', exact: true }).click();
+    await page.waitForURL(`**/apps/manage/agents/${agentId}?notice=created`);
+    assert.deepEqual(mutations.at(-1).body, { kind: 'service', name: 'Weekly report writer', purpose: 'Writes the weekly report.', days: 90, organizationId, applications: [{ id: appId, access: 'read' }] });
+    await page.getByRole('button', { name: 'Take responsibility' }).waitFor();
+    await page.screenshot({ path: resolve(artifacts, 'agent-desktop.png'), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: resolve(artifacts, 'agent-phone.png'), fullPage: true });
+    await page.setViewportSize({ width: 1366, height: 900 });
+    const before = mutations.length, stop = page.getByRole('button', { name: 'Stop it for good' });
+    await stop.click(); await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.equal(mutations.length, before, 'Cancelling sends nothing');
+    await stop.click(); await page.getByRole('button', { name: 'Confirm change' }).click();
+    await page.waitForURL(`**/apps/manage/agents/${agentId}?notice=stopped`);
+    assert.deepEqual(mutations.at(-1), { path: `/v1/machine-identities/${agentId}/stop`, method: 'POST', body: { confirm: true } });
+    assert.equal(await stop.count(), 0); assert.equal(await page.getByLabel(/public key/i).count(), 0);
+    agentStopped = false;
+    operatorAgents = true;
+    try {
+      await page.goto(`${origin}/admin/agents`);
+      await page.getByText('Decide', { exact: true }).click();
+      await page.getByRole('button', { name: 'Approve', exact: true }).waitFor();
+      assert.equal(await page.getByRole('button', { name: 'Stop it for good' }).count(), 0, 'A reviewer cannot stop');
+      await page.screenshot({ path: resolve(artifacts, 'admin-agents-desktop.png'), fullPage: true });
+    } finally { operatorAgents = false; mutations.length = 0; }
+  });
   await check('an outage never reads as empty, and a refusal never reads as an outage', async () => {
     sectionsUnavailable = true;
     try {
       for (const path of ['/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/manage', `/apps/manage/${appId}`,
-        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/support`, `/apps/manage/${appId}/listing`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
+        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/apps/manage/agents', `/apps/manage/agents/${agentId}`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/support`, `/apps/manage/${appId}/listing`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
         await page.goto(`${origin}${path}`);
         await page.getByText(/could not be (checked|loaded|confirmed)|cannot be checked/).filter({ visible: true }).first().waitFor();
         await page.getByRole('button', { name: /^(Try|Check) again$/ }).filter({ visible: true }).first().waitFor();
         const text = (await page.locator('#main-content').filter({ visible: true }).allInnerTexts()).join(' ');
-        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|Nobody has signed in|in the past 30 days\./, path);
+        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|Nobody has signed in|No services or agents|in the past 30 days\./, path);
       }
     } finally { sectionsUnavailable = false; }
     await page.goto(`${origin}/organizations/${otherId}`);

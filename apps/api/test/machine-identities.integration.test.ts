@@ -66,6 +66,10 @@ test('only the owner\'s current managers register, see and stop an identity, for
     assert.deepEqual(identity.owner, { type: 'organization', id: f.organization.id, name: 'Agents test company' });
     assert.deepEqual(identity.applications.map(item => [item.id, item.access, item.available]), [[f.companyApp, 'read', true]]);
     assert.equal((await f.store.identities(f.administrator.id, f.administrator.actor)).identities.length, 1);
+    const owners = async (person: typeof f.owner) => (await f.store.identities(person.id, person.actor)).owners.map(item => [item.organizationId, item.applications.map(app => app.id)]);
+    assert.deepEqual(await owners(f.owner), [[null, [f.personalApp]], [f.organization.id, [f.companyApp]]]);
+    assert.deepEqual(await owners(f.administrator), [[null, []], [f.organization.id, [f.companyApp]]]);
+    assert.deepEqual(await owners(f.member), [[null, []]]);
 
     for (const person of [f.member, f.stranger]) {
       assert.equal((await f.store.identities(person.id, person.actor)).identities.length, 0);

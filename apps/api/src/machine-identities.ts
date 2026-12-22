@@ -163,8 +163,15 @@ export class MachineIdentityStore extends AccountSessionsStore {
       await this.person(db, personId, actor, 'share');
       const rows = (await db.query<MachineIdentityRow>(`${selection} WHERE ${managedApplicationPredicate('m', '$1')}
         ORDER BY (m.status IN ('requested','approved')) DESC,m.created_at DESC,m.id LIMIT $2`, [personId, listLimit + 1])).rows;
+      // Who the person may register one for, with that owner's apps: the form needs both, in one call.
+      const owners = (await db.query<{ id: string | null; name: string | null; applications: { id: string; name: string }[] }>(`WITH owners AS (
+          SELECT NULL::uuid AS id,NULL::text AS name UNION ALL SELECT o.id,o.name FROM organizations o JOIN organization_memberships r ON r.organization_id=o.id
+            WHERE r.person_id=$1 AND r.status='active' AND r.role IN ('owner','administrator') AND o.status='active')
+        SELECT w.id,w.name,coalesce((SELECT json_agg(json_build_object('id',a.id,'name',a.name) ORDER BY a.name,a.id) FROM (SELECT id,name FROM applications
+          WHERE status IN ('requested','active') AND owner_organization_id IS NOT DISTINCT FROM w.id AND (w.id IS NOT NULL OR owner_person_id=$1)
+          ORDER BY name,id LIMIT $2) a),'[]') AS applications FROM owners w ORDER BY w.id IS NOT NULL,w.name,w.id LIMIT $2`, [personId, listLimit])).rows;
       await this.person(db, personId, actor, 'share');
-      return { contract: machineIdentitiesContract, truncated: rows.length > listLimit, identities: rows.slice(0, listLimit).map(view) };
+      return { contract: machineIdentitiesContract, owners: owners.map(row => ({ organizationId: row.id, name: row.name, applications: row.applications })), truncated: rows.length > listLimit, identities: rows.slice(0, listLimit).map(view) };
     });
   }
 
