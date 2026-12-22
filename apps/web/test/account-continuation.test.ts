@@ -30,6 +30,7 @@ test('account continuation accepts only its finite GET pages and exact UUID deta
   assert.equal(accountLoginDestination('/apps/connected/sample-app/organization'), 'your choice of organization');
   for (const path of ['/apps/connected/Sample/organization', '/apps/connected/a/b/organization', '/apps/connected/sample-app/organization\n',
     '/apps/connected/sample-app/organization?next=x', '/apps/connected//organization', '/apps/connected/sample-app']) assert.equal(accountLoginReturn(path), null);
+  assert.equal(accountLoginDestination(`/apps/manage/${id}/keys`), 'the app’s keys');
   assert.equal(accountLoginReturn(`/apps/manage/${id}/connection`), `/apps/manage/${id.toLowerCase()}/connection`);
   assert.equal(accountLoginDestination(`/apps/manage/${id}/connection`), 'the app’s connection page');
   for (const path of [undefined, null, [], {}, '', '/', '/admin', '/admin/audit/export', '/auth/logout', '/security/action',

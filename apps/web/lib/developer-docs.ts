@@ -22,6 +22,10 @@ export const developerEnvironments = [
     issuer: 'https://accounts.accesslobby.com/realms/accesslobby-first-party', api: 'https://api.accesslobby.com' },
 ] as const;
 
+/** Makes the pair an app proves itself with (DEV-003). The private half stays on the app's server. */
+export const keyPairCommand = `openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out accesslobby-private.pem
+openssl pkey -in accesslobby-private.pem -pubout -out accesslobby-public.pem`;
+
 export type ErrorHelp = { meaning: string; action: string };
 /** One entry for every code the description lists; developer-docs.test.ts fails on a missing or unused one. */
 export const errorHelp: Record<string, ErrorHelp> = {
