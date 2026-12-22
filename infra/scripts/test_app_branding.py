@@ -55,6 +55,9 @@ class AppBrandingThemeTests(unittest.TestCase):
         self.assertEqual(replaced, 1)
         # ADR 033: the sign-up status script on the login page (tested in test_keycloak_theme.py).
         body = re.sub(r"<#-- accesslobby-signup:start \(ADR 033\) -->\n.*?<#-- accesslobby-signup:end -->\n", "", body, flags=re.S)
+        # The note after a refused password (EA-015, tested in test_keycloak_theme.py).
+        body, replaced = re.subn(r"<#-- accesslobby-try-note:start.*?<#-- accesslobby-try-note:end -->\n", "", body, flags=re.S)
+        self.assertEqual(replaced, 1)
         body = body.replace('<#if alApp?has_content>${alApp} · </#if>', "")
         body = body.replace('<#if alApp?has_content> al-has-app</#if>', "")
         head, rest = body.split('<#if alApp?has_content>\n<#if properties.appLogoOrigin')

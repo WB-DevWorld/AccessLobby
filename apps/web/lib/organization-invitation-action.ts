@@ -1,8 +1,9 @@
+import { actionFailurePage } from './action-failure';
 import type { CurrentIdentityResult } from './current-identity-model';
 import { loadOrganizationInvitations, workspaceHref, workspacePath, workspaceUuid } from './organization-workspace';
 
 const headers = { 'cache-control': 'private, no-store, max-age=0', 'x-content-type-options': 'nosniff' };
-const error = (text: string, status: number) => new Response(text, { status, headers });
+const error = (text: string, status: number) => actionFailurePage(text, status, headers);
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const knownErrors = new Set(['invalid_invitation', 'person_not_found', 'already_a_member', 'invitation_pending',
   'invitation_not_found', 'membership_permission_denied', 'organization_not_found', 'cannot_invite_self']);

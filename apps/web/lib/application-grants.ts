@@ -1,3 +1,4 @@
+import { actionFailurePage } from './action-failure';
 import { lifecycleUuid } from './application-lifecycle';
 import { handleApplicationAction } from './application-lifecycle-action';
 import { actionNotSavedRedirect } from './auth-return';
@@ -60,7 +61,7 @@ export const applicationGrantNotices: Record<string, string> = {
 };
 type Dependencies = { hasSession: () => Promise<boolean>; api: (path: string, init: { method: string; body?: object }) => Promise<Response> };
 const headers = { 'cache-control': 'private, no-store, max-age=0' };
-const error = (message: string, status: number) => new Response(message, { status, headers });
+const error = (text: string, status: number) => actionFailurePage(text, status, headers);
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(path, origin).href } });
 async function formBody(request: Request) {
   if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded' || !request.body) return null;

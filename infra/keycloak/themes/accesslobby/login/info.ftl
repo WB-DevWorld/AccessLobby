@@ -25,9 +25,13 @@
                 <#list requiredActions as reqActionItem><li>${kcSanitize(msg("requiredAction.${reqActionItem}"))?no_esc}</li></#list>
             </ul>
         </#if>
+        <#assign alWeb = (properties.appLogoOrigin!"")?remove_ending("/")>
+        <#-- skipLink means the engine knows no app to return to, for example after sign-out: the website still is a way on. -->
         <#if skipLink??>
+            <#if alWeb?has_content>
+                <p class="al-next-step"><a id="al-info-home" class="${properties.kcButtonClass} ${properties.kcButtonPrimaryClass}" href="${alWeb}/">${msg("accesslobbyErrorHomeLink")}</a></p>
+            </#if>
         <#else>
-            <#assign alWeb = (properties.appLogoOrigin!"")?remove_ending("/")>
             <#assign alClientHome = (client?? && (client.baseUrl)?has_content && !["account", "account-console"]?seq_contains(client.clientId))>
             <#if pageRedirectUri?has_content>
                 <p class="al-next-step"><a id="backToApplication" class="${properties.kcButtonClass} ${properties.kcButtonPrimaryClass}" href="${pageRedirectUri}">${msg("backToApplication")}</a></p>

@@ -447,8 +447,8 @@ label[for="termsAccepted"] a { color: var(--al-link); text-decoration: underline
 .pf-v5-c-form-control:has(> [aria-invalid="true"]) { border-color: var(--color-status-danger); }
 
 /* Error pages always end with one clear next step (error.ftl). */
-#kc-error-message .al-next-step, #kc-info-message .al-next-step { margin-block: 1.25rem 0; }
-#kc-error-message .al-next-step .pf-v5-c-button, #kc-info-message .al-next-step .pf-v5-c-button { display: inline-flex; justify-content: center; width: 100%; min-height: 2.75rem; text-decoration: none; }
+#kc-error-message .al-next-step, #kc-info-message .al-next-step, #al-page-expired .al-next-step { margin-block: 1.25rem 0; }
+#kc-error-message .al-next-step .pf-v5-c-button, #kc-info-message .al-next-step .pf-v5-c-button, #al-page-expired .al-next-step .pf-v5-c-button { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 2.75rem; text-decoration: none; }
 /* Steps an action email asks for (info.ftl): a plain list, then one Continue button. */
 #al-required-actions { margin: 0.5rem 0 0; padding-inline-start: 1.25rem; color: var(--al-ink); font-weight: 650; }
 #al-required-actions li { margin-block: 0.25rem; }
@@ -504,6 +504,8 @@ label[for="termsAccepted"] a { color: var(--al-link); text-decoration: underline
 #kc-info-wrapper { color: var(--al-muted); font-size: 0.95rem; }
 /* Only people with an unverified email need this note, so it is a small line after the buttons. */
 #al-email-note.al-footnote { margin: 1rem 0 0; font-size: 0.875rem; line-height: 1.45; text-align: center; }
+/* Shown only after a refused password. */
+#al-try-note { margin: 0 0 1rem; color: var(--al-muted); font-size: 0.95rem; line-height: 1.45; }
 
 /* Less empty space above the legal links at the bottom of the card. */
 .pf-v5-c-login__main-body { padding-block-end: 0.75rem; }

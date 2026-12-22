@@ -26,8 +26,10 @@ import uuid
 SCANNER_COMMIT = "3f6334d223b52188324af3b9923b4249cd206652"
 SCANNER_VERSION = "0.76.2"
 SCANNER_GO_MOD_SHA256 = "fd931d9b670a0173e962fef43268ac8ff8b6bbf22bd600d9617e61abae8f1897"
-NODE_VERSION = "24.22.3"
-NGINX_VERSION = "1.31.10"
+NODE_VERSION = "24.24.0"
+# The Dockerfiles install security rebuilds from this Alpine release, so the base must match it.
+NODE_ALPINE = "3.24"
+NGINX_VERSION = "1.31.11"
 KEYCLOAK_VERSION = "26.8.4"
 ROLES = ("api", "web", "iam", "iam-gateway", "reference-consumer")
 DOCKER = "/usr/bin/docker"
@@ -481,7 +483,7 @@ def validate_node_dockerfile(document):
     """
     _, stages = runtime_from_lines(document)
     expected = (r"FROM[ \t]+node:" + re.escape(NODE_VERSION) +
-                r"-alpine@sha256:[0-9a-f]{64}(?:[ \t]+AS[ \t]+[A-Za-z_][A-Za-z0-9_.-]*)?[ \t]*")
+                r"-alpine" + re.escape(NODE_ALPINE) + r"@sha256:[0-9a-f]{64}(?:[ \t]+AS[ \t]+[A-Za-z_][A-Za-z0-9_.-]*)?[ \t]*")
     require(stages and all(re.fullmatch(expected, line) for line in stages), "runtime_source_version_invalid")
 
 

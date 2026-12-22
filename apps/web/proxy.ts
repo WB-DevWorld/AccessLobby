@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { errors } from 'jose';
+import { actionFailurePage, sessionUnavailablePage } from './lib/action-failure';
 import { accountLoginReturn, operatorLoginReturn } from './lib/auth-return';
 import { flowCookie, origin, sessionCookie, unseal } from './lib/oidc';
 import { normalizeWebSession, protectedWebSession } from './lib/session-receipt';
@@ -60,9 +61,12 @@ async function sessionGate(request: NextRequest, next: () => NextResponse): Prom
   }
   const session = await protectedWebSession(cookie);
   if (session.state === 'active') return next();
-  if (session.state === 'unavailable') return new NextResponse('Your session could not be checked. Try again.', {
-    status: 503, headers: { 'cache-control': noStore, 'retry-after': '30' },
-  });
+  if (session.state === 'unavailable') {
+    const waiting = { 'cache-control': noStore, 'retry-after': '30' };
+    // A form is not sent again by itself, so it goes back; a page can simply be opened again.
+    const page = request.method === 'GET' || request.method === 'HEAD' ? sessionUnavailablePage(waiting) : actionFailurePage('Account unavailable', 503, waiting);
+    return new NextResponse(page.body, { status: page.status, headers: page.headers });
+  }
   if (session.state === 'signed-out' && renderSignedOutPage) {
     // The finite account GET rechecks protectedWebSession and renders its
     // signed-out gate. This starts no OIDC flow and supplies no API authority.
