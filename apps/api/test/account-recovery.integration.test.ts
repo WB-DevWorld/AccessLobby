@@ -88,7 +88,7 @@ test('a request opens once per account, keeps no address, and the signed-in pers
     assert.equal(one.request.id, two.request.id); assert.deepEqual([one.changed, two.changed].sort(), [false, true]);
     await assert.rejects(signedOut.request({ recoveryKey, newEmail: 'other@example.org' }), refusal(409, 'recovery_email_differs'));
     const stored = JSON.stringify((await f.pool.query('SELECT * FROM account_recovery_requests')).rows).toLowerCase();
-    assert(!stored.includes('example.org'));
+    assert(!stored.includes('@'), 'No email address is stored');
     assert(!JSON.stringify(one).includes(person.id), 'The signed-out answer names no account');
     assert.equal(await account.isOpen(person.id), true);
     // While it is open the key cannot be swapped or removed; stopping it is the way.
