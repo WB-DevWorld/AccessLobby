@@ -14,7 +14,35 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  # DEL-003: a push to main does not repeat the tests its exact commit just passed in the
+  # merge queue, and a documentation-only pull request skips the heavy jobs. Any doubt
+  # leaves the mode at "full", and so does a missing answer. The queue always runs everything.
+  ci-scope:
+    if: github.event_name != 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      mode: ${{ steps.scope.outputs.mode }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: infra/scripts/ci_scope.py
+          sparse-checkout-cone-mode: false
+      - name: Decide how much this run must test
+        id: scope
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 -I infra/scripts/ci_scope.py
   fast-checks:
+    needs: ci-scope
+    if: ${{ !cancelled() && needs.ci-scope.outputs.mode != 'reuse' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -66,6 +94,8 @@ jobs:
           STAGING_CD_ENABLED: ${{ vars.ACCESSLOBBY_STAGING_CD_ENABLED }}
         run: python3 -I infra/scripts/release_slot.py
   quality-gate:
+    needs: ci-scope
+    if: ${{ !cancelled() && needs.ci-scope.outputs.mode != 'reuse' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -83,6 +113,8 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python3 infra/scripts/pr_quality_gate.py
   native-postgres-inspection:
+    needs: ci-scope
+    if: ${{ !cancelled() && needs.ci-scope.outputs.mode != 'reuse' && needs.ci-scope.outputs.mode != 'light' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -115,6 +147,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   verify:
+    needs: ci-scope
+    if: ${{ !cancelled() && needs.ci-scope.outputs.mode != 'reuse' && needs.ci-scope.outputs.mode != 'light' }}
     name: Application and release tests
     timeout-minutes: 90
     runs-on: ubuntu-latest
@@ -590,39 +624,17 @@ jobs:
                        'GOROOT': os.environ['GOROOT'], 'GOCACHE': cache, 'GOMODCACHE': cache + '/modules'})
               print(result.decode(), end='')
           PY
-      - name: Build the exact reviewed image scanner outside the candidate worktree
+      - name: Restore the pinned image scanner
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/accesslobby-image-scanner-cache
+          key: image-scanner-${{ hashFiles('infra/toolchains/image-scanner.sha256') }}
+      - name: Check or build the exact reviewed image scanner outside the candidate worktree
+        id: scanner
         timeout-minutes: 15
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          test "$GITHUB_ACTIONS" = true
-          test "$CI" = true
-          test "$RUNNER_ENVIRONMENT" = github-hosted
-          test "$RUNNER_OS" = Linux
-          tool="$RUNNER_TEMP/accesslobby-image-audit-tool"
-          test ! -e "$tool"
-          mkdir -m 700 "$tool"
-          export GOTOOLCHAIN=local GOWORK=off GOENV=off
-          cd "$tool"
-          go_bin="$ACCESSLOBBY_AUDIT_GO"
-          python3 "$GITHUB_WORKSPACE/infra/scripts/audit_go_toolchain.py" --verify
-          export GOCACHE="$tool/go-cache" GOMODCACHE="$tool/go-modules" GOPATH="$tool/go-path"
-          export GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
-          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_GLOBAL=/dev/null
-          git init --quiet "$tool/source"
-          git -C "$tool/source" remote add origin https://github.com/aquasecurity/trivy.git
-          git -C "$tool/source" -c credential.helper= fetch --quiet --depth 1 origin 3f6334d223b52188324af3b9923b4249cd206652
-          git -C "$tool/source" checkout --quiet --detach FETCH_HEAD
-          test "$(git -C "$tool/source" rev-parse HEAD)" = 3f6334d223b52188324af3b9923b4249cd206652
-          mkdir -m 700 "$tool/bin"
-          cd "$tool/source"
-          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod download
-          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod verify
-          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" build -mod=readonly -trimpath -buildvcs=true -ldflags '-X github.com/aquasecurity/trivy/pkg/version/app.ver=0.76.2' -o "$tool/bin/trivy" ./cmd/trivy
-          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" version -m "$tool/bin/trivy" > "$tool/build-info.txt"
-          git diff --quiet HEAD --
-          test -z "$(git ls-files --others --exclude-standard)"
+        run: bash infra/scripts/image_scanner.sh
       - name: Audit immutable local images, coverage, DB freshness and actual runtimes
         timeout-minutes: 40
         run: python3 infra/scripts/container_image_audit.py
@@ -755,6 +767,8 @@ jobs:
           test "$(curl -sS -o /tmp/bad-consumer-callback -w '%{http_code}' 'http://127.0.0.1:14000/callback?state=invalid&code=invalid')" = 400
           grep -q 'We could not complete sign-in' /tmp/bad-consumer-callback
   iam-smoke:
+    needs: ci-scope
+    if: ${{ !cancelled() && needs.ci-scope.outputs.mode != 'reuse' && needs.ci-scope.outputs.mode != 'light' }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     permissions:
@@ -1289,6 +1303,8 @@ jobs:
           retention-days: 14
 
   private-iam-console:
+    needs: ci-scope
+    if: ${{ !cancelled() && needs.ci-scope.outputs.mode != 'reuse' && needs.ci-scope.outputs.mode != 'light' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -1333,7 +1349,7 @@ jobs:
   # historical job ID because IAM build evidence uses github.job in artifact names.
   merge-gate:
     name: verify
-    needs: [fast-checks, quality-gate, verify, iam-smoke, native-postgres-inspection, private-iam-console, release-slot]
+    needs: [ci-scope, fast-checks, quality-gate, verify, iam-smoke, native-postgres-inspection, private-iam-console, release-slot]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -1342,8 +1358,20 @@ jobs:
       - name: Require every core CI job to succeed
         env:
           JOB_RESULTS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+          MODE: ${{ needs.ci-scope.outputs.mode }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$JOB_RESULTS"
-          # release-slot runs only in the merge queue; elsewhere it is skipped.
-          jq -e 'length > 0 and all(to_entries[]; .value.result == "success"
-            or (.key == "release-slot" and .value.result == "skipped"))' <<< "$JOB_RESULTS"
+          # A job may be skipped only where ci-scope said so (DEL-003), and release-slot
+          # outside the merge queue. ci-scope itself decides nothing when it fails:
+          # its mode is then empty, so every other job must have run and passed.
+          jq -e --arg event "$EVENT" --arg mode "$MODE" '
+            (if $event == "push" and $mode == "reuse" then
+               ["fast-checks", "quality-gate", "verify", "iam-smoke", "native-postgres-inspection", "private-iam-console"]
+             elif $event == "pull_request" and $mode == "light" then
+               ["verify", "iam-smoke", "native-postgres-inspection", "private-iam-console"]
+             else [] end
+             + if $event != "merge_group" then ["release-slot"] else [] end) as $skippable
+            | del(.["ci-scope"])
+            | length == 7 and all(to_entries[]; .value.result == "success"
+                or (.value.result == "skipped" and (.key as $key | $skippable | index($key) != null)))' <<< "$JOB_RESULTS"

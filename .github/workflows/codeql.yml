@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # The documentation paths of infra/scripts/ci_scope.py (DEL-003).
+    paths-ignore: ['docs/adr/**.md', 'docs/handoff/**.md', 'docs/runbooks/**.md', 'docs/ui/**.md', 'README.md', 'AGENTS.md', 'CLAUDE.md', 'CONTRIBUTING.md']
   schedule:
     - cron: '17 3 * * 1'
 # A newer commit on a pull request replaces its older runs. Pushes to main each get
