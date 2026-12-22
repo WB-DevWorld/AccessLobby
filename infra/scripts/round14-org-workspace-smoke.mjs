@@ -165,6 +165,21 @@ export async function runRound14OrganizationWorkspaceSmoke({ pool, issuer, apiOr
     }
     for (const actor of Object.values(actors)) await pool.query('DELETE FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2', [issuer, actor.sid]);
     await pool.query('DELETE FROM iam_subject_links WHERE person_id=ANY($1::uuid[])', [people]);
+    // Authority events (EVT-001) are append-only too and name the acting person.
+    // Remove this fixture's own events the same way, in one transaction. Stream
+    // revisions stay: they reference nothing and only ever advance.
+    const scopes = organizationId ? [...people, organizationId] : people;
+    const events = await pool.connect();
+    try {
+      await events.query('BEGIN');
+      await events.query('ALTER TABLE authority_events DISABLE TRIGGER authority_events_append_only');
+      await events.query(`DELETE FROM authority_event_deliveries WHERE event_id IN
+        (SELECT id FROM authority_events WHERE person_id=ANY($1::uuid[]) OR scope_id=ANY($2::uuid[]))`, [people, scopes]);
+      await events.query('DELETE FROM authority_events WHERE person_id=ANY($1::uuid[]) OR scope_id=ANY($2::uuid[])', [people, scopes]);
+      await events.query('ALTER TABLE authority_events ENABLE TRIGGER authority_events_append_only');
+      await events.query('COMMIT');
+    } catch (error) { await events.query('ROLLBACK'); throw error; }
+    finally { events.release(); }
     await pool.query('DELETE FROM persons WHERE id=ANY($1::uuid[])', [people]);
   }
 }
