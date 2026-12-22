@@ -1,7 +1,7 @@
 """Local custody/process controls using an explicitly synthetic owned ELF.
 
 The ELF's controlled TOC text is not a PostgreSQL parser or native archive proof.
-Required real17.11 pg_dump/pg_restore qualification belongs to the separate CI
+Required real 17.12 pg_dump/pg_restore qualification belongs to the separate CI
 driver; these tests never substitute a PGDMP marker for that native proof.
 """
 import copy
@@ -25,7 +25,7 @@ from ops_core import OpsError
 TOC = (b';\n; Archive created at owned-fixture\n;     dbname: PRIVATE_NAME_CANARY\n'
        b';     TOC Entries: 5\n;     Compression: gzip\n;     Dump Version: 1.16-0\n'
        b';     Format: CUSTOM\n;     Integer: 4 bytes\n;     Offset: 8 bytes\n'
-       b';     Dumped from database version: 17.11\n;     Dumped by pg_dump version: 17.11\n'
+       b';     Dumped from database version: 17.12\n;     Dumped by pg_dump version: 17.12\n'
        b';\n;\n; Selected TOC Entries:\n;\n'
        b'1; 2615 100 SCHEMA - PRIVATE_SCHEMA_CANARY PRIVATE_OWNER_CANARY\n'
        b'2; 1259 101 TABLE PRIVATE_SCHEMA_CANARY PRIVATE_TABLE_CANARY PRIVATE_OWNER_CANARY\n')
@@ -39,7 +39,7 @@ class NativePostgresInspectionTests(unittest.TestCase):
         code = ('#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <unistd.h>\n'
                 'int main(int argc,char **argv){\n'
                 'if(getenv("LD_PRELOAD") || getenv("PGHOST"))return 19;\n'
-                'if(argc==2 && !strcmp(argv[1],"--version")){puts("pg_restore (PostgreSQL) 17.11");return 0;}\n'
+                'if(argc==2 && !strcmp(argv[1],"--version")){puts("pg_restore (PostgreSQL) 17.12");return 0;}\n'
                 'if(argc!=3 || strcmp(argv[1],"--list"))return 20;\n'
                 'FILE *f=fopen(argv[2],"rb");unsigned char b[32];if(!f || fread(b,1,32,f)!=32)return 21;\n'
                 'if(memcmp(b,"PGDMP",5))return 22;\n'
@@ -72,7 +72,7 @@ class NativePostgresInspectionTests(unittest.TestCase):
         self.gzip_report = self.root / 'gzip.json'
         self.config = self.root / 'reader.json'
         self.reader_config = {'contract': native.READER_CONTRACT, 'pg_restore': str(self.reader),
-                              'sha256': self.reader_digest, 'version': '17.11'}
+                              'sha256': self.reader_digest, 'version': '17.12'}
         self.write(self.config, self.reader_config)
         self.bind(b'PGDMPG' + b'\0' * 64)
 
@@ -194,12 +194,18 @@ class NativePostgresInspectionTests(unittest.TestCase):
         with self.assertRaises(OpsError): self.inspect()
 
     def test_malformed_duplicate_oversized_or_wrong_version_toc_is_refused_without_names(self):
-        for raw in [TOC.replace(b'CUSTOM', b'TAR'), TOC.replace(b'17.11', b'18.1'),
+        for raw in [TOC.replace(b'CUSTOM', b'TAR'), TOC.replace(b'17.12', b'18.1'),
                     TOC.replace(b';     TOC Entries: 5', b';     TOC Entries: 5\n;     TOC Entries: 5'),
                     TOC + b'1; 0 0 TABLE PRIVATE_DUPLICATE\n', TOC + b'X' * 65537,
                     TOC.replace(b'TOC Entries: 5', b'TOC Entries: 9999999999')]:
             with self.assertRaises(OpsError): native.toc_summary(raw, 100000)
         with self.assertRaises(OpsError): native.toc_summary(TOC, 1)
+
+    def test_archives_from_the_previous_patch_release_stay_inspectable(self):
+        summary = native.toc_summary(TOC.replace(b'17.12', b'17.11'), 100000)
+        self.assertEqual((summary['databaseVersionObserved'], summary['dumpVersionObserved']), ('17.11', '17.11'))
+        with self.assertRaisesRegex(OpsError, 'matching_native_postgres_version_required'):
+            native.toc_summary(TOC.replace(b'17.12', b'17.10'), 100000)
 
     def test_actual_output_memory_cpu_and_wall_limits_terminate_owned_child_and_leave_no_plain_file(self):
         cases = [('O', {'max_toc_bytes': 1024}, 'native_toc_output_limit_exceeded'),

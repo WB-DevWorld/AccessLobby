@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { OperatorError, OperatorStore, validOperatorReference } from './operators.js';
 import { validId } from './organizations.js';
+import { automationView, changeAutomation, readAutomation } from './activation-automation.js';
 import { applicationConfigurationHash, requireApprovedApplicationReview, type ReviewApplicationRow } from './application-reviews.js';
 
 export const activationContract = 'accesslobby.activation-jobs.v0.1' as const;
@@ -129,7 +130,9 @@ export class ActivationJobStore {
         AND ($2::text IS NULL OR j.status=$2) AND ($3::uuid IS NULL OR j.application_id=$3::uuid)
         ORDER BY j.id LIMIT 26`, [after ?? null, filters.status ?? null, filters.applicationId ?? null]);
       const rows = result.rows.slice(0, 25);
-      return { contract: activationContract, jobs: rows.map(present), filters,
+      // ADR 034: the page shows the automatic-activation switch with the queue.
+      const automation = automationView(await readAutomation(db));
+      return { contract: activationContract, jobs: rows.map(present), filters, automation,
         nextCursor: result.rows.length > 25 ? rows.at(-1)!.id : null };
     }, auth);
   }
@@ -227,6 +230,11 @@ export class ActivationJobStore {
     } catch (error) { await db.query('ROLLBACK'); throw error; }
     finally { db.release(); }
     return this.detail(actor,jobId,auth);
+  }
+
+  async changeAutomation(actor: string, body: unknown, auth?: AuthenticatedSubject) {
+    await this.operators.require(actor, 'activate');
+    return { contract: activationContract, ...await changeAutomation(this.pool, actor, body, auth) };
   }
 }
 

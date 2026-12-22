@@ -19,6 +19,7 @@ from urllib import error, parse as url, request
 
 from inspect_deployment import ROLES, SHA, docker_read, observe, parse, reference, validate_release
 from ops_core import OpsError, atomic_json, read_json, run_tool, secure_path, task_lock, timestamp
+from postgres_image import POSTGRES_IMAGE, PREVIOUS_POSTGRES_IMAGES
 
 from staging_qualification import verify_qualification
 
@@ -77,13 +78,13 @@ class NoRedirect(request.HTTPRedirectHandler):
         return None
 
 
-def http_json(address, headers, body=None, *, missing_ok=False):
+def http_json(address, headers, body=None, *, missing_ok=False, timeout=15):
     encoded = None if body is None else json.dumps(body).encode()
     req = request.Request(address, data=encoded, headers={**headers, "Content-Type": "application/json"})
     # A control-plane credential is scoped to the selected TLS origin.
     opener = request.build_opener(request.ProxyHandler({}), NoRedirect)
     try:
-        with opener.open(req, timeout=15) as response:
+        with opener.open(req, timeout=timeout) as response:
             raw = response.read(MAX_BODY + 1)
         need(len(raw) <= MAX_BODY, "response_too_large")
         return parse(raw)
@@ -173,11 +174,11 @@ def dotenv(text, changes):
     return values, "".join(result)
 
 
-def control(origin, key, method, params, *, write=False):
+def control(origin, key, method, params, *, write=False, timeout=15):
     path = origin + "/api/" + method
     if not write and params:
         path += "?" + url.urlencode(params)
-    return http_json(path, {"x-api-key": key}, params if write else None)
+    return http_json(path, {"x-api-key": key}, params if write else None, timeout=timeout)
 
 
 def branch_field(row):
@@ -259,14 +260,21 @@ def database_state(tool):
     ids = {}
     for service in ("identity-db", "iam-db"):
         item = observe(tool, PROJECT, service, service)
-        need(item["state"] == "running" and item["health"] == "healthy" and item["imageRef"] == "postgres:17.11",
-             "database_baseline_unhealthy")
-        # Root Compose currently names a PostgreSQL patch tag. Require its local
-        # mapping to agree with the running engine before allowing Compose up.
+        need(item["state"] == "running" and item["health"] == "healthy" and
+             item["imageRef"] in {POSTGRES_IMAGE, *PREVIOUS_POSTGRES_IMAGES}, "database_baseline_unhealthy")
+        # Require the reference's local mapping to agree with the running engine
+        # before allowing Compose up.
         current = docker_read(tool, "image", "inspect", "--format", "{{.Id}}", item["imageRef"]).decode().strip()
         need(current == item["imageId"], "database_tag_mapping_changed")
-        ids[service] = current
+        ids[service] = (item["imageRef"], current)
     return ids
+
+
+def database_engines_kept(before, after):
+    """A deploy leaves each engine alone or moves it to the reviewed Compose pin."""
+    return set(before) == set(after) and all(
+        after[name] == before[name] or
+        (before[name][0] in PREVIOUS_POSTGRES_IMAGES and after[name][0] == POSTGRES_IMAGE) for name in before)
 
 
 def completed_jobs(tool, pins):
@@ -371,7 +379,7 @@ def promote(policy, journal, call, source, tree, images, *, refs=git_refs, runti
          installed[field] == tag, "installed_configuration_drift")
     runtime(policy["docker"], desired, images)
     jobs(policy["docker"], desired)
-    need(databases(policy["docker"]) == engines, "database_engine_changed")
+    need(database_engines_kept(engines, databases(policy["docker"])), "database_engine_changed")
     if smoke:
         smoke(source)
     completed = {**intent, "phase": "installed", "deploymentId": job, "time": timestamp()}

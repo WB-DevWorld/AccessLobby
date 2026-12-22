@@ -8,6 +8,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { profiles } from './run-reviewed-activation.mjs';
 import { withNativeAdminSession, prepareOwnedFullAdminFixture } from './private-native-admin.mjs';
+import { POSTGRES_IMAGE, POSTGRES_VERSION } from './postgres-image.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const images = {
@@ -16,7 +17,7 @@ const images = {
   selected: { api: 'ghcr.io/wb-devworld/accesslobby-api@sha256:4507d712e9084725f92e87e8f4f39f870b77f35ab4d39f2c71406a29bc742c7c',
     iam: 'ghcr.io/wb-devworld/accesslobby-iam@sha256:8fbfcd269faf349f54bc04e02eac7b33923c6f22d849fee484cd2fa1e6faa791' },
 };
-const postgres = 'postgres:17.11';
+const postgres = POSTGRES_IMAGE;
 const owner = 'activation-native-' + randomBytes(8).toString('hex');
 const label = 'accesslobby.activation-runner.fixture';
 const realm = 'accesslobby-first-party';
@@ -174,7 +175,8 @@ try {
   for (const ref of Object.values(report.runtimeImages)) {
     const item = JSON.parse(command(['image', 'inspect', ref]).stdout)[0];
     assert.equal(item.Os, 'linux'); assert.equal(item.Architecture, 'amd64');
-    if (ref.includes('@sha256:')) assert(item.RepoDigests.includes(ref));
+    // Docker records the digest without the tag that a reference may also carry.
+    if (ref.includes('@sha256:')) assert(item.RepoDigests.includes(ref.replace(/:[^:/@]+@/, '@')));
   }
   privateRoot = mkdtempSync(join(process.env.RUNNER_TEMP, owner + '-')); chmodSync(privateRoot, 0o700);
   const toolDir = join(privateRoot, 'tools'); mkdirSync(toolDir, { mode: 0o755 });
@@ -207,8 +209,8 @@ try {
   const pg = start('postgres', postgres, { before: ['--network-alias', 'pg'], after: [] }, { POSTGRES_USER: 'accesslobby', POSTGRES_PASSWORD: pgPassword, POSTGRES_DB: 'native_activation' });
   const pgDeadline = Date.now() + 60000;
   while (true) { const result = command(['exec', pg, 'pg_isready', '-U', 'accesslobby'], { allowFailure: true, timeout: 5000 }); if (result.status === 0) break; assert(Date.now() < pgDeadline); await sleep(500); }
-  assert.match(command(['exec', pg, 'postgres', '--version']).stdout, /^postgres \(PostgreSQL\) 17\.11(?:\s|$)/);
-  report.observations.postgresqlVersion = '17.11';
+  assert.equal(command(['exec', pg, 'postgres', '--version']).stdout.split(/\s+/)[2], POSTGRES_VERSION);
+  report.observations.postgresqlVersion = POSTGRES_VERSION;
   adminUsername = 'activation-admin-' + randomBytes(8).toString('hex'); adminPassword = randomBytes(24).toString('hex'); secrets.add(adminUsername); secrets.add(adminPassword);
   const iam = start('iam', images[profile].iam, { before: ['--network-alias', 'iam'], after: ['start-dev', '--http-host=0.0.0.0', '--http-port=8080'] },
     { KC_BOOTSTRAP_ADMIN_USERNAME: adminUsername, KC_BOOTSTRAP_ADMIN_PASSWORD: adminPassword, KC_HOSTNAME: 'http://localhost:8080' });
@@ -220,7 +222,7 @@ try {
   phase = 'owned_full_admin_token_setup';
   report.observations.adminTokenFixture = await prepareOwnedFullAdminFixture({ read: path => admin(path),
     write: (path, value) => admin(path, { method: 'PUT', body: JSON.stringify(value) }) });
-  assert.equal((await admin('/admin/serverinfo')).systemInfo.version, profiles[profile].version);
+  assert(profiles[profile].versions.includes((await admin('/admin/serverinfo')).systemInfo.version));
   await admin('/admin/realms', { method: 'POST', body: JSON.stringify({ realm, enabled: true, sslRequired: 'none', registrationAllowed: false,
     verifyEmail: false, resetPasswordAllowed: false, duplicateEmailsAllowed: false, accessTokenLifespan: 300 }) });
   privateFile('db-url', 'postgres://accesslobby:' + pgPassword + '@pg:5432/native_activation');

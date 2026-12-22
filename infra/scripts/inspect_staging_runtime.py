@@ -10,16 +10,20 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "operations"))
+from postgres_image import POSTGRES_IMAGE, PREVIOUS_POSTGRES_IMAGES
+
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 DIGEST_REF = re.compile(r"ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}\Z")
 PROJECT = re.compile(r"[a-z0-9][a-z0-9_-]*\Z")
 MAIN_SERVICES = {
     "iam-db": None, "identity-db": None, "iam": "iam", "iam-config": "iam",
     "iam-gateway": "iam-gateway", "migrate": "api", "api": "api", "web": "web",
+    "activation-worker": "api",
 }
 CONSUMER_SERVICES = {"consumer": "consumer"}
 JOBS = {"iam-config", "migrate"}
-PRIVATE = {"iam-db", "identity-db", "iam", "iam-config", "migrate"}
+PRIVATE = {"iam-db", "identity-db", "iam", "iam-config", "migrate", "activation-worker"}
 # Ask Docker for only these fields. A full container inspect includes secrets in Config.Env.
 INSPECT_FORMAT = (
     '{"project":{{json (index .Config.Labels "com.docker.compose.project")}},'
@@ -74,7 +78,7 @@ def inventory(project: str) -> list[dict]:
 
 
 def network_inventory(project: str) -> list[dict]:
-    names = [project + "_" + name for name in ("backend", "iam-edge", "iam-egress", "registration-gate")]
+    names = [project + "_" + name for name in ("backend", "iam-edge", "iam-egress", "registration-gate", "activation-egress")]
     return [json.loads(line) for line in docker("network", "inspect", "--format", NETWORK_INSPECT_FORMAT,
                                                *names).splitlines() if line.strip()]
 
@@ -94,7 +98,7 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
 
     expected_networks = {projects["main"] + "_" + name: internal for name, internal in
                          (("backend", True), ("iam-edge", True), ("iam-egress", False),
-                          ("registration-gate", True))}
+                          ("registration-gate", True), ("activation-egress", False))}
     found_networks = {}
     for network in network_metadata:
         name = network.get("name")
@@ -108,6 +112,8 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
             fail("network_isolation_mismatch", "main", "network-policy", network=True)
         if name.endswith("_iam-egress") and network.get("peerCount") != 1:
             fail("iam_egress_not_exclusive", "main", "iam", network=True)
+        if name.endswith("_activation-egress") and network.get("peerCount") != 1:
+            fail("activation_egress_not_exclusive", "main", "activation-worker", network=True)
     if set(found_networks) != set(expected_networks):
         fail("missing_network", "main", "network-policy", network=True)
 
@@ -146,7 +152,7 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
             report["services"].append(item)
             if image_key and image_ref != manifest["images"][image_key]:
                 fail("image_ref_mismatch", role, service)
-            if not image_key and image_ref != "postgres:17.11":
+            if not image_key and image_ref not in {POSTGRES_IMAGE, *PREVIOUS_POSTGRES_IMAGES}:
                 fail("database_image_mismatch", role, service)
             if service in JOBS:
                 if container.get("state") != "exited" or container.get("exitCode") != 0:
@@ -163,6 +169,9 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
                 allowed = {projects["main"] + "_backend"}
                 if service == "iam":
                     allowed.update({projects["main"] + "_iam-edge", projects["main"] + "_iam-egress"})
+                # ADR 034: the worker's own outbound bridge, for DNS proof lookups only.
+                if service == "activation-worker":
+                    allowed.add(projects["main"] + "_activation-egress")
                 # Stopped one-shot containers may no longer retain a network attachment.
                 if (service in JOBS and set(networks) - allowed) or (service not in JOBS and set(networks) != allowed):
                     fail("private_network_mismatch", role, service, network=True)
@@ -173,6 +182,8 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
                 fail("registration_gate_mismatch", role, service, network=True)
             if service != "iam" and projects["main"] + "_iam-egress" in networks:
                 fail("iam_egress_not_exclusive", role, service, network=True)
+            if service != "activation-worker" and projects["main"] + "_activation-egress" in networks:
+                fail("activation_egress_not_exclusive", role, service, network=True)
 
     report["networkPolicyPassed"] = not network_failed
     report["passed"] = not report["failures"]

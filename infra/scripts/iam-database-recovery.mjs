@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Real, disposable PG17.11 + native IAM + compiled API recovery. No live target. */
+/** Real, disposable PostgreSQL 17 + native IAM + compiled API recovery. No live target. */
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -12,6 +12,7 @@ import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { qualifyNativeLoginCounter, nativeMonitorStep, nativeMonitorDiagnostic } from './monitor-native-login.mjs';
+import { POSTGRES_IMAGE, POSTGRES_VERSION_NUM } from './postgres-image.mjs';
 
 const repository = resolve(new URL('../..', import.meta.url).pathname);
 const execute = promisify(execFile);
@@ -38,7 +39,7 @@ export function imageIdentity(value) {
   assert.match(value, /^sha256:[a-f0-9]{64}$/); return value;
 }
 export function recoveryEngines(candidateImage, baselineImage) {
-  const candidate = { image: imageIdentity(candidateImage), version: '26.8.2' };
+  const candidate = { image: imageIdentity(candidateImage), version: '26.8.4' };
   if (baselineImage === undefined) return { before: candidate, after: candidate, upgrade: false };
   const before = { image: imageIdentity(baselineImage), version: '26.7.4' };
   assert.notEqual(before.image, candidate.image, 'Upgrade requires two distinct immutable images');
@@ -322,8 +323,8 @@ export async function main() {
       assert.equal(imageIdentity(await docker(['image', 'inspect', '--format', '{{.Id}}', engines.before.image])), engines.before.image);
       report.scope = 'isolated_native_iam_upgrade_and_preupgrade_two_store_rollback';
     }
-    await docker(['pull', 'postgres:17.11'], 120000);
-    const pgImage = imageIdentity(await docker(['image', 'inspect', '--format', '{{.Id}}', 'postgres:17.11'])); report.postgresImageId = pgImage;
+    await docker(['pull', POSTGRES_IMAGE], 120000);
+    const pgImage = imageIdentity(await docker(['image', 'inspect', '--format', '{{.Id}}', POSTGRES_IMAGE])); report.postgresImageId = pgImage;
     privateDirectory = await mkdtemp(join(homedir(), '.accesslobby-database-recovery-')); await chmod(privateDirectory, 0o700);
     const pgEnv = join(privateDirectory, 'postgres.env'); await writeFile(pgEnv,
       'POSTGRES_USER=' + dbUser + '\nPOSTGRES_PASSWORD=' + secret + '\nPOSTGRES_DB=postgres\n', { flag: 'wx', mode: 0o600 });
@@ -340,10 +341,10 @@ export async function main() {
     await docker(['cp', passfile, pg + ':' + pgPassFile]); await docker(['start', pg]);
     let ready = false; const pgDeadline = Date.now() + 60000;
     while (Date.now() < pgDeadline) {
-      try { if (await sql('postgres', "SELECT current_setting('server_version_num')") === '170011') { ready = true; break; } } catch {}
+      try { if (await sql('postgres', "SELECT current_setting('server_version_num')") === String(POSTGRES_VERSION_NUM)) { ready = true; break; } } catch {}
       await new Promise(done => setTimeout(done, 250));
     }
-    assert(ready, 'Owned PostgreSQL17.11 readiness failed'); report.serverVersionNum = 170011;
+    assert(ready, 'Owned PostgreSQL readiness failed'); report.serverVersionNum = POSTGRES_VERSION_NUM;
     checks.finalPostgresTcpReadiness = true;
     phase = 'source_database_creation';
     for (const name of Object.values(sourceDbs)) await sql('postgres', 'CREATE DATABASE ' + name);

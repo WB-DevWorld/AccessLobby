@@ -34,7 +34,7 @@ API_PREFIX = "/repos/" + REPOSITORY + "/actions/"
 REPOSITORIES = {role: "ghcr.io/wb-devworld/accesslobby-" + role for role in scanner.ROLES}
 OUTPUT_ENV = {"api": "PUBLISHED_API_DIGEST", "web": "PUBLISHED_WEB_DIGEST",
               "iam-gateway": "PUBLISHED_IAM_GATEWAY_DIGEST", "reference-consumer": "PUBLISHED_CONSUMER_DIGEST"}
-SCANNER_HELPER_SHA256 = "8914e4bd6db1f581403207ad51c22c6316800c7f3f9047429ebb2a78019f66f0"
+SCANNER_HELPER_SHA256 = "9d6a17ebeac99bd9e93795dcfaa041683c252d7b648ce337520023ebec13c922"
 MAX_ARCHIVE = 65_536
 MAX_MANIFEST = 8192
 MAX_REGISTRY_MANIFEST = 4 * 1024 * 1024
@@ -43,6 +43,7 @@ MAX_REGISTRY_MANIFEST = 4 * 1024 * 1024
 IAM_WAIT_SECONDS = 3600
 MAX_POLLS = 120
 POLL_SECONDS = 30
+PENDING_APPROVAL = "image_exception_owner_approval_pending"
 
 
 def positive(value):
@@ -98,6 +99,9 @@ def require_accepted_findings(report):
     """
     code = "public_release_identity_invalid"
     summary = report.get("auditExceptions") if isinstance(report, dict) else None
+    # Named separately: this is a decision waiting for the owner, not a broken release.
+    scanner.require(not (isinstance(summary, dict) and summary.get("ownerApprovalPending") is True),
+                    PENDING_APPROVAL)
     scanner.require(isinstance(summary, dict) and summary.get("source") == scanner.EXCEPTIONS_PATH
         and summary.get("ownerApprovalPending") is False and isinstance(summary.get("applied"), list), code)
     covered = set()
@@ -114,6 +118,12 @@ def require_accepted_findings(report):
         severe, unwaived, unknown = counts
         scanner.require(unwaived == 0 and unknown == 0, code)
         scanner.require((severe > 0) == (image["role"] in covered), code)
+
+
+def require_approved_exceptions(root):
+    """Every listed exception is owner approved, so a merge can also be published."""
+    exceptions = scanner.load_exceptions(scanner.read_json(root / scanner.EXCEPTIONS_PATH), scanner.utcnow().date())
+    scanner.require(all(entry["reviewer"] != scanner.REVIEW_PENDING for entry in exceptions), PENDING_APPROVAL)
 
 
 def trigger_context(env, root, *, iam=False):
@@ -365,7 +375,9 @@ def read_iam(api, context, root, *, monotonic=time.monotonic, sleep=time.sleep):
         scanner.require(isinstance(listing, dict) and isinstance(listing.get("workflow_runs"), list)
                         and len(listing["workflow_runs"]) <= 20, "iam_run_listing_invalid")
         candidates = [run for run in listing["workflow_runs"] if isinstance(run, dict)
-                      and run.get("head_sha") == context["sourceSha"]]
+                      and run.get("head_sha") == context["sourceSha"]
+                      # A superseded commit's skipped run is filed under the newer commit.
+                      and not (run.get("status") == "completed" and run.get("conclusion") == "skipped")]
         if candidates:
             selected = max(candidates, key=lambda run: positive(run.get("id")))
             if selected.get("status") == "completed":
@@ -659,6 +671,14 @@ def audit_published(root, env):
 
 def main():
     root = Path(__file__).resolve().parents[2]
+    if sys.argv[1:] == ["--check-exceptions"]:
+        try:
+            require_approved_exceptions(root)
+        except scanner.Refusal as error:
+            print("::error title=Image exceptions::" + error.args[0])
+            return 1
+        print("Every image exception is owner approved.")
+        return 0
     reason, passed = "published_audit_internal_failure", False
     try:
         if sys.argv[1:] == ["--record-iam-publication"]:

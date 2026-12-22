@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Required CI proof with actual PG17.11 container tools; never a live runner.
+"""Required CI proof with actual pinned PostgreSQL 17 container tools; never a live runner.
 
 Creates only UUID-named disposable databases in the existing CI PostgreSQL
 service. Uses its actual pg_dump/pg_restore/psql through a fixed test adapter.
@@ -19,6 +19,7 @@ import backup
 import monitor
 import recover_archive
 from ops_core import OpsError, run_tool
+from postgres_image import POSTGRES_IMAGE, POSTGRES_VERSION_NUM
 from test_operations import OperationsTests, OPENSSL
 
 
@@ -49,8 +50,8 @@ def main(argv=None):
         raise OpsError('exact_ci_postgres_container_required')
     container = args.container
     image = run_tool(['docker', 'inspect', '--format={{.Config.Image}}', container]).decode().strip()
-    if image != 'postgres:17.11':
-        raise OpsError('postgresql_17_11_ci_service_required')
+    if image != POSTGRES_IMAGE:
+        raise OpsError('pinned_postgresql_ci_service_required')
     suffix = uuid.uuid4().hex
     internal = '/tmp/accesslobby-operations-ci-' + suffix
     names = {kind: 'alops_' + kind + '_' + suffix for kind in ['identity', 'iam', 'restore_identity', 'restore_iam']}
@@ -64,8 +65,8 @@ def main(argv=None):
     # Commands below contain test schema/UUID fixture identifiers, never live data.
     try:
         version = sql('accesslobby', "SELECT current_setting('server_version_num')").decode().strip()
-        if version != '170011':
-            raise OpsError('postgresql_17_11_actual_version_required')
+        if version != str(POSTGRES_VERSION_NUM):
+            raise OpsError('pinned_postgresql_actual_version_required')
         for name in names.values():
             sql('accesslobby', 'CREATE DATABASE ' + name)
             created.append(name)
@@ -95,7 +96,7 @@ def main(argv=None):
         run_tool(['docker', 'cp', str(passfile), container + ':' + internal + '/pgpass'])
         config['tools'].update({name: str(fixture.case / name) for name in ['psql', 'pg_dump', 'pg_restore']})
         # The protected path check remains real. Commands for this owned CI
-        # marker are delegated below to the actual verified PG17.11 container.
+        # marker are delegated below to the actual verified PostgreSQL container.
         reader = Path(config['tools']['pg_restore'])
         fixture.write(reader, '#!/bin/sh\nexit 126\n'); reader.chmod(0o700)
         calls = []
@@ -127,7 +128,7 @@ def main(argv=None):
                 patch('recover_archive.run_tool', side_effect=postgres_adapter):
             for kind in ['identity', 'iam']:
                 report = backup.execute(config, kind)
-                if report['status'] != 'pass' or report.get('serverVersionNum') != 170011:
+                if report['status'] != 'pass' or report.get('serverVersionNum') != POSTGRES_VERSION_NUM:
                     raise OpsError('actual_database_backup_failed')
                 reports.append(report)
                 encrypted = fixture.work / (kind + '.cms')
@@ -166,7 +167,7 @@ def main(argv=None):
                 raise OpsError('included_login_error_policy_fixture_failed')
         if calls.count('pg_dump') != 2 or calls.count('pg_restore') != 6 or len(recovery_reads) != 2:
             raise OpsError('actual_client_invocation_missing')
-        outcome = {'contract': 'accesslobby.operations-ci.v1', 'status': 'pass', 'serverVersionNum': 170011,
+        outcome = {'contract': 'accesslobby.operations-ci.v1', 'status': 'pass', 'serverVersionNum': POSTGRES_VERSION_NUM,
                           'actualCustomDumps': 2, 'decryptedAndRestored': 2, 'identityMigrationCount': len(migrations),
                           'authenticatedRecoveryExtractions': 2, 'readerDoesNotRestoreDatabases': True,
                           'identityLinkCount': 1, 'iamStorageFixtureEventCount': 1,

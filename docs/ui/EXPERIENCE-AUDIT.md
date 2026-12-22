@@ -1,6 +1,6 @@
 # AccessLobby experience audit
 
-The living list of known experience and accessibility gaps in AccessLobby: the website, the sign-in pages, emails, the operator console and the WordPress connector's screens. This is AccessLobby's own record ([XQG-001](../handoff/DECISIONS_LOG.md#xqg-001)). It does not adopt the wider Chameleon Experience Standard proposal for other products.
+The living list of known experience and accessibility gaps in AccessLobby: the website, the sign-in pages, emails, the operator console and the WordPress connector's screens. The owner adopted it, with the quality gate below, for AccessLobby on 22 December 2026 ([XQG-001](../handoff/DECISIONS_LOG.md#xqg-001)). Other products adopt through their own record.
 
 ## How it works
 

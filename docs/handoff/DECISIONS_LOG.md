@@ -562,13 +562,87 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Override `login.ftl` and `field.ftl` to put the reset link beside the Password label (more upstream files to track); shortening the remember-me label (changes an owner-approved text).
 - **Risks and reversal.** Template and stylesheet only; revert the PR. `#kc-attempted-username` keeps its ID (now the name in the line) for tests that read it.
 
+## IAM-PATCH-001
+
+**21 December 2026 UTC · Implemented in source · Owner request ("work on this" on the unpatched production sign-in engine) · Keycloak 26.8.4 and PAR switched off**
+
+- **Problem.** Production and staging run Keycloak 26.8.2-4. 26.8.3 and 26.8.4 fix 55 CVEs between them; the PAR endpoint (CVE-2026-112206) was reachable through the gateway without sign-in.
+- **Decision.** Move the official image to 26.8.4-0 (newest patch, includes 26.8.3) rather than stopping at 26.8.3 as first planned. Disable the `par` feature at build time and refuse its path at the gateway, since no AccessLobby client uses PAR (none in the realm template, reconciler or apps). Live operator tools accept 26.8.2 and 26.8.4 during the move.
+- **Alternatives.** 26.8.3 only (leaves the 26.8.4 CVEs, including a required-action bypass); gateway block alone (the engine would still advertise PAR in discovery); the owned source build (retained, not the default path).
+- **Risks and reversal.** Keycloak migrates its database on first start, so reversal is the previous IAM image plus restore of the pre-install IAM database backup. A client that wants PAR would need the feature back on and the gateway rule removed.
+
+## PG-001
+
+**21 December 2026 UTC · Implemented in source · PostgreSQL is pinned by digest and named in one place**
+
+- **Problem.** PostgreSQL 17.11 was named by a movable tag, and its version was repeated in about 50 exact checks, so each security update was a wide manual edit.
+- **Decision.** `compose.dokploy.yaml` holds the one digest-pinned reference. Code reads it; a test keeps the literal copies (workflows, other Compose files, a fixture) equal. Operator tools accept the previous release only while environments move.
+- **Alternatives.** Keep exact literals everywhere (every patch touches 25 files); accept any 17.x (loses the exact-engine evidence).
+- **Risks and reversal.** Restarting the databases interrupts sign-in briefly during the deploy. Reverse with the previous image on the same data volume; a minor release needs no data conversion.
+
+## ACT-001
+
+**17 December 2026 UTC · Accepted · Owner (project thread) · Apps are activated from the operator console · [ADR 034](../adr/034-activation-from-the-operator-console.md)**
+
+- **Problem.** Queued activation jobs only ran when someone with server access started the private runner with a Keycloak admin session. The DonLoft staging job waited for that. The owner asked that activation complete from the console with no operator server access.
+- **Options.** (a) Keycloak admin password in the API's environment; (b) a private always-on worker with its own narrow service account; (c) keep the manual runner.
+- **Decision.** (b). A private `activation-worker` service (API image, no port, internal network plus its own DNS egress bridge) runs queued jobs through the unchanged reviewed worker and provisioner. It signs in with the `accesslobby-activation-worker` service account that `iam-config` creates from `ACTIVATION_WORKER_CLIENT_SECRET`, with exactly four realm-management roles and two-minute tokens. Operators see its state and turn it on (step-up) or off on `/admin/activations`. Six jobs an hour by default; every run is audited.
+- **Rationale.** Keeps IAM power out of the internet-facing API (ADR 016) and out of the API's environment, while removing the server step.
+- **Risks and reversal.** A standing credential with realm-wide client and realm-setting powers in the AccessLobby realm. Turn off in the console, unset the secret and redeploy, or deploy the previous release.
+
+## STG-CD-001
+
+**21 December 2026 UTC · Accepted · Owner ("keep building, merging and deploying everything … nothing should be switched off", project thread, 19:32 UTC) · Staging installs every published main commit by itself**
+
+- **Problem.** The install step was switched off, so people installed staging by hand. It could not simply be switched on: it needed a private runner that a public repository's default runner group settings refuse, and a hand-refreshed approval for every change beyond stylesheets.
+- **Decision.** A GitHub-hosted job in the protected `accesslobby-staging` environment (main only) backs up both databases off-host, pins the audited digests and source tag through Dokploy's API, deploys, and runs the public checks. Staging only. This replaces the per-release private qualification for staging; CI's migration rehearsal, engine tests and image audit are the qualification.
+- **Alternatives.** Open the private runner group to a public repository (a runner on the shared host is a larger risk than an API call); Dokploy's own auto-deploy (would build from a push before images are audited).
+- **Risks and reversal.** Sign-in on staging restarts at every merge. A bad release reaches staging without a person looking; that is its purpose. Set `ACCESSLOBBY_STAGING_CD_ENABLED=false` to pause. Production is unchanged and still needs the owner's yes.
+
+## SEC-004
+
+**21 December 2026 UTC · Accepted · Owner (same request); completes [SEC-002](#sec-002) · The API always uses the least-privilege database role, with a password nobody handles**
+
+- **Problem.** SEC-002 was built but off everywhere, because someone had to generate a password and store three settings per deployment.
+- **Decision.** The migration job makes the password itself, keeps it across deploys, and writes the role's connection to a volume that only it (write) and the API (read-only) mount. The API reads `DATABASE_URL_FILE` and no longer receives the owner's password at all. Command-line tools run inside the API container use the same file, except the pinned activation worker and provisioner: their reviewed sources stay byte-identical and the private runner gives them their own connection.
+- **Alternatives.** Ask the owner for the three values per deployment (a secret to copy, and off until done); a fixed default password (not a secret).
+- **Risks and reversal.** `compose.dokploy.yaml` and the API image must come from the same release: an older image does not read the file. Rolling back means the older commit as well as its digests. Emergency only: `API_DATABASE_URL` overrides the file.
+
+## MFA-001
+
+**21 December 2026 UTC · Accepted · Owner (same request; authenticator codes for operators approved earlier) · Each deploy gives the website the sign-in steps that operator MFA needs**
+
+- **Problem.** `OPERATOR_MFA_REQUIRED` only made the API refuse operators without level 2. Nothing in the deployed realm could grant level 2, so switching it on would have locked every operator out, and governance actions (ADR 031), which always need level 2, could not be used at all. The separate helper (`privileged_mfa.py`) needs a private host session per deployment.
+- **Decision.** With the switch on, `reconcile-realm.sh` builds the owned `accesslobby-step-up` flow and binds it to the `accesslobby-web` client only; with it off, it removes the binding. Compose gives the API and `iam-config` the same variable. Level 1 is the ordinary sign-in. Level 2 is a second step done in that request (authenticator code, security key or recovery code), never remembered; an operator with none sets up an authenticator app. One done moments earlier in the same sign-in counts.
+- **Consequence for everyone.** The engine now protects second steps with the same levels: removing one, or adding another, on the website asks for an existing one first. Without this, an open operator session could swap the authenticator and pass. A recovery code satisfies it, so a lost phone does not block recovery; someone with neither needs an operator.
+- **Alternatives.** Run the private helper by hand per deployment (stays off); authenticator codes only at level 2 (people who lost a phone could not remove it, found by the sign-in smoke); a separate operator client (the swap stays possible through the website client).
+- **Risks and reversal.** Set the variable to `false` and redeploy: the website returns to the realm flow and nobody's credentials change. A bound flow that differs from the reviewed shape stops the deploy instead of being rewritten.
+
+## REL-001
+
+**21 December 2026 UTC · Implemented in source · Owner request ("do everything that do not need me", failed releases) · Only the newest main commit publishes**
+
+- **Problem.** Two merges close together made the older commit's publish run fail after about six minutes, and a pull request with a pending image exception merged green but could not be published.
+- **Decision.** The publishing jobs run only when the commit CI tested is still main's tip (`workflow_run.head_sha == github.sha`); otherwise the run is skipped. CI refuses pending image exceptions, so approval comes before the merge.
+- **Alternatives.** Accept a publisher run filed under a different commit (weakens the identity binding the audit exists for); keep one merge per publish run by hand (people forget, and it slows merging).
+- **Risks and reversal.** If the newer commit's CI fails, the older one has no audited images until main is fixed; staging never installed such commits anyway, because promotion takes only main's tip. Revert the two conditions to go back.
+
+## ACT-002
+
+**21 December 2026 UTC · Accepted · Owner ("Everything that is already switched off should be turned on now") · The activation worker is on by default, with a secret nobody handles; amends [ACT-001](#act-001)**
+
+- **Problem.** The worker shipped off until someone generated a secret and stored it in Dokploy for each deployment. It also connected to the database as its owner.
+- **Decision.** The migration job makes the secret once on a volume that only it (write), `iam-config` and the worker (read-only) mount, so `iam-config` now waits for `migrate`. The worker uses the API's least-privilege database role ([SEC-004](#sec-004)). The console switch, hourly limit, role check and audit trail are unchanged.
+- **Alternatives.** A secret per deployment in Dokploy (off until someone acts; readable by every Dokploy user).
+- **Risks and reversal.** A failed migration now also stops the sign-in settings from being reconciled, so the previous containers keep running. `ACTIVATION_WORKER_ENABLED=false` and a redeploy remove the secret and switch the account off; switching back on makes a new one.
+
 ## XQG-001
 
-**21 December 2026 UTC · Implemented in source · Owner instruction to keep building what does not need the owner (project thread, 21 December 19:32 UTC), following the ownership review's recommendation · AccessLobby keeps its own experience audit and a quality gate on every pull request**
+**22 December 2026 UTC · Implemented in source · Owner decision D7 on the ownership review (22 December 01:27 UTC: "Yes, as soon as possible") · AccessLobby keeps its own experience audit and a quality gate on every pull request**
 
 - **Problem.** Known experience gaps, such as a restricted app card that names no route to access, lived in reports outside the repository. The PR template asked about security and evidence but never about people or accessibility.
 - **Decision.** [One audit log](../ui/EXPERIENCE-AUDIT.md) with stable `EA-` IDs, severities S1 to S4 and states. Every PR says whether people will notice it; if so it answers ten checks as Verified, Failed, Unknown or N/A. Failed and Unknown must cite a live finding, and an open S1 blocks. The `quality-gate` CI job enforces this, and the existing required `verify` check waits for it, so no ruleset change is needed.
-- **Scope.** This is AccessLobby's own practice. The owner has not formally adopted the Chameleon Experience Standard proposal, and this record does not adopt it for any product.
+- **Scope.** The owner adopted the experience audit and quality gate for AccessLobby. Other products adopt through their own record; the wider Chameleon Experience Standard proposal is not adopted by this one.
 - **Alternatives.** A separate workflow on description edits (not a required check without a ruleset change); checkboxes (can be ticked without saying anything).
 - **Risks and reversal.** CI proves the answers are complete, not true, and does not re-check a description edited after it passed. Remove `quality-gate` from `merge-gate` to switch it off.
 

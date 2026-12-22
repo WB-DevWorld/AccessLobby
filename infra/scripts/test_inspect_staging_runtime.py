@@ -28,7 +28,7 @@ def complete_inventory(manifest):
     images = manifest["images"]
     main = []
     for service, image_key in inspector.MAIN_SERVICES.items():
-        image = images[image_key] if image_key else "postgres:17.11"
+        image = images[image_key] if image_key else inspector.POSTGRES_IMAGE
         networks = [MAIN + "_backend"]
         if service == "iam":
             networks.extend([MAIN + "_iam-edge", MAIN + "_iam-egress"])
@@ -38,6 +38,8 @@ def complete_inventory(manifest):
             networks.append("dokploy-network")
         if service in {"api", "iam-gateway"}:
             networks.append(MAIN + "_registration-gate")
+        if service == "activation-worker":
+            networks.append(MAIN + "_activation-egress")
         main.append(container(MAIN, service, image, job=service in inspector.JOBS,
                               health="healthy" if service.endswith("-db") else None,
                               networks=networks))
@@ -48,8 +50,9 @@ def complete_inventory(manifest):
 
 def complete_network_inventory():
     return [{"name": MAIN + "_" + name, "driver": "bridge", "internal": internal, "peerCount": peers}
-            for name, internal, peers in (("backend", True, 5), ("iam-edge", True, 2),
-                                          ("iam-egress", False, 1), ("registration-gate", True, 2))]
+            for name, internal, peers in (("backend", True, 6), ("iam-edge", True, 2),
+                                          ("iam-egress", False, 1), ("registration-gate", True, 2),
+                                          ("activation-egress", False, 1))]
 
 
 class RuntimeInventoryTests(unittest.TestCase):
@@ -64,7 +67,7 @@ class RuntimeInventoryTests(unittest.TestCase):
         report = self.assess(complete_inventory(self.manifest))
         self.assertTrue(report["passed"])
         self.assertTrue(report["networkPolicyPassed"])
-        self.assertEqual(len(report["services"]), 9)
+        self.assertEqual(len(report["services"]), 10)
         self.assertNotIn("never-export-this", json.dumps(report))
 
     def test_registration_gate_joins_only_the_gateway_and_api(self):
@@ -78,6 +81,19 @@ class RuntimeInventoryTests(unittest.TestCase):
             report = self.assess(inventory)
             self.assertFalse(report["networkPolicyPassed"])
             self.assertIn({"code": "registration_gate_mismatch", "projectRole": "main", "service": service}, report["failures"])
+
+    def test_activation_egress_is_the_workers_alone(self):
+        inventory = complete_inventory(self.manifest)
+        api = next(item for item in inventory["main"] if item["service"] == "api")
+        api["networks"][MAIN + "_activation-egress"] = {}
+        report = self.assess(inventory)
+        self.assertFalse(report["networkPolicyPassed"])
+        self.assertIn({"code": "activation_egress_not_exclusive", "projectRole": "main", "service": "api"}, report["failures"])
+        inventory = complete_inventory(self.manifest)
+        worker = next(item for item in inventory["main"] if item["service"] == "activation-worker")
+        worker["networks"]["dokploy-network"] = {}
+        report = self.assess(inventory)
+        self.assertIn({"code": "private_network_mismatch", "projectRole": "main", "service": "activation-worker"}, report["failures"])
 
     def test_wrong_image_failed_job_and_exposed_database_fail(self):
         inventory = complete_inventory(self.manifest)

@@ -214,9 +214,9 @@ jobs:
       (github.event_name == 'workflow_run' ||
        (github.event_name == 'workflow_dispatch' && inputs.promote && !inputs.qualify_private))
     environment: accesslobby-staging
-    runs-on:
-      group: accesslobby-staging-deployment
-      labels: accesslobby-private-staging
+    # A GitHub-hosted runner: a public repository cannot use the private runner
+    # group, and Dokploy's HTTPS API is all this job needs (STG-CD-001).
+    runs-on: ubuntu-latest
     timeout-minutes: 35
     concurrency:
       group: accesslobby-existing-dokploy-staging
@@ -258,58 +258,22 @@ jobs:
           report_dir="$RUNNER_TEMP/accesslobby-staging-reports-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           mkdir -m 700 "$report_dir"
           echo "REPORT_DIR=$report_dir" >> "$GITHUB_ENV"
-      - name: Apply the staging policy and verify the running application
+      - name: Back up, install and check the published release
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
           DOKPLOY_ORIGIN: ${{ vars.DOKPLOY_ORIGIN }}
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
           DOKPLOY_STAGING_COMPOSE_ID: ${{ vars.DOKPLOY_STAGING_COMPOSE_ID }}
-          ACCESSLOBBY_STAGING_POLICY: ${{ vars.ACCESSLOBBY_STAGING_POLICY }}
-          STAGING_APPROVED_TAG: accesslobby-staging-${{ env.SOURCE_SHA }}
         run: |
-          python3 infra/operations/promote_staging.py \
+          python3 infra/operations/staging_autoinstall.py \
             --identity "$RUNNER_TEMP/accesslobby-install-identity-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/release-identity.json" \
             --source "$SOURCE_SHA" --tree "$SOURCE_TREE" --receipt "$REPORT_DIR/installation.json"
+          echo "Staging: $(jq -r .status "$REPORT_DIR/installation.json") \`$SOURCE_SHA\`." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: accesslobby-staging-receipt-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/accesslobby-staging-reports-${{ github.run_id }}-${{ github.run_attempt }}/installation.json
-          if-no-files-found: warn
-          retention-days: 30
-
-  public-readback:
-    needs: [candidate, install]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    env:
-      SOURCE_SHA: ${{ needs.candidate.outputs.source }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ needs.candidate.outputs.source }}
-          persist-credentials: false
-      - name: Verify staging API, issuer, web worker and private cache headers
-        shell: bash
-        run: |
-          set -euo pipefail
-          REPORT_DIR="$RUNNER_TEMP/accesslobby-public-verification"
-          mkdir -m 700 "$REPORT_DIR"
-          python3 infra/scripts/staging_preflight.py \
-            --web-origin https://staging.accesslobby.com \
-            --api-origin https://stagingapi.accesslobby.com \
-            --issuer https://stagingiam.accesslobby.com/realms/accesslobby-first-party \
-            --expected-sha "$SOURCE_SHA" --output "$REPORT_DIR/public.json"
-          python3 infra/scripts/pwa_staging_preflight.py \
-            --web-origin https://staging.accesslobby.com \
-            --expected-web-sha "$SOURCE_SHA" --output "$REPORT_DIR/pwa.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: accesslobby-staging-public-readback-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/accesslobby-public-verification/*.json
           if-no-files-found: warn
           retention-days: 30

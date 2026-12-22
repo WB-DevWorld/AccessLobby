@@ -12,6 +12,7 @@ import tempfile
 import uuid
 
 from ops_core import OpsError, atomic_json
+from postgres_image import POSTGRES_IMAGE, POSTGRES_VERSION, POSTGRES_VERSION_NUM
 
 CONTRACT = 'accesslobby.native-postgres-production-ci.v1'
 PYTHON_IMAGE = 'python:3.12-slim-bookworm'
@@ -88,8 +89,8 @@ def main(argv=None):
         report['fixtureSourceFilesSha256'] = {name: hashlib.sha256((root / 'infra/operations' / name).read_bytes()).hexdigest()
                                             for name in fixture_files}
         existing = json_command(['docker', 'inspect', args.container], 'postgres_service_identity')[0]
-        if existing['Config']['Image'] != 'postgres:17.11' or existing['State']['Running'] is not True:
-            raise FixtureFailure('postgres_service_identity', 'owned_postgres17_11_service_required')
+        if existing['Config']['Image'] != POSTGRES_IMAGE or existing['State']['Running'] is not True:
+            raise FixtureFailure('postgres_service_identity', 'owned_pinned_postgres_service_required')
         service_image = json_command(['docker', 'image', 'inspect', existing['Image']], 'postgres_image_identity')[0]
         postgres_digests = [value for value in service_image.get('RepoDigests', []) if re.fullmatch(r'(?:docker.io/library/)?postgres@sha256:[0-9a-f]{64}', value)]
         if service_image.get('Architecture') != 'amd64' or not postgres_digests:
@@ -102,17 +103,17 @@ def main(argv=None):
                 '--username=accesslobby', '--dbname=' + name, '--tuples-only', '--no-align',
                 '--set=ON_ERROR_STOP=1', '--command=' + statement], 'owned_database_sql').stdout.decode().strip()
 
-        if sql('accesslobby', "SELECT current_setting('server_version_num')") != '170011':
-            raise FixtureFailure('postgres_version', 'actual_postgres17_11_required')
-        report['serverVersionNum'] = 170011
+        if sql('accesslobby', "SELECT current_setting('server_version_num')") != str(POSTGRES_VERSION_NUM):
+            raise FixtureFailure('postgres_version', 'actual_pinned_postgres_required')
+        report['serverVersionNum'] = POSTGRES_VERSION_NUM
         native = command(['docker', 'exec', args.container, 'sha256sum', READER], 'native_reader_pin').stdout.decode().split()[0]
         if not re.fullmatch(r'[0-9a-f]{64}', native):
             raise FixtureFailure('native_reader_pin', 'actual_native_reader_sha_required')
         report['readerSha256'] = native
-        report['readerPinProvenance'] = 'independently_observed_owned_postgres17_11_service_image_bytes'
+        report['readerPinProvenance'] = 'independently_observed_owned_pinned_postgres_service_image_bytes'
         report['producerVersion'] = command(['docker', 'exec', args.container, 'pg_dump', '--version'], 'producer_version').stdout.decode().strip()
         report['readerVersion'] = command(['docker', 'exec', args.container, READER, '--version'], 'reader_version').stdout.decode().strip()
-        if not report['producerVersion'].startswith('pg_dump (PostgreSQL) 17.11') or not report['readerVersion'].startswith('pg_restore (PostgreSQL) 17.11'):
+        if not report['producerVersion'].startswith('pg_dump (PostgreSQL) ' + POSTGRES_VERSION) or not report['readerVersion'].startswith('pg_restore (PostgreSQL) ' + POSTGRES_VERSION):
             raise FixtureFailure('native_client_versions', 'matching_actual_native_clients_required')
         suffix = uuid.uuid4().hex
         database, image_tag = 'al_toc_' + suffix, 'accesslobby-native-toc-ci:' + suffix

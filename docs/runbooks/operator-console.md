@@ -66,7 +66,8 @@ People data currently contains IDs and status rather than a complete profile. Th
 2. A different, explicitly authorized `application_reviewer` opens its console detail. Review the publisher's first-party status, ownership, exact callback/logout/backchannel routes, supported platform, entry policy and visibility. Record the underlying evidence privately. This profile cannot activate arbitrary external publishers.
 3. Enter a concise evidence reference and choose **Approve first-party review** or **Reject request**. References accept 4–120 letters/digits or `.`, `_`, `:`, `/`, `-`. Keep secrets and personal data out of them.
 4. Confirm the recorded decision and current configuration. Approval reads **Approved · awaiting private activation**; the application remains inactive. A rejection records the refusal but does not delete the request.
-5. The protected operator inspects the existing plan, then activates using the exact approved reference:
+5. **Normally (since 17 December 2026, [ADR 034](../adr/034-activation-from-the-operator-console.md)):** an `application_operator` opens the application, presses **Queue activation**, and watches `/admin/activations`. With automatic activation on and its status reading **On**, the private `activation-worker` runs the job within about 15 seconds and the job reads **Succeeded**. If the status reads **Not set up**, remove `ACTIVATION_WORKER_ENABLED=false` from the deployment in Dokploy and redeploy; **Worker not running** means the `activation-worker` service is down in Dokploy. Steps 5a and 6 below are the manual fallback only; turn automatic activation off before using them.
+5a. The protected operator inspects the existing plan, then activates using the exact approved reference:
 
    ```text
    node dist/provision-app.js APPLICATION_UUID --plan
