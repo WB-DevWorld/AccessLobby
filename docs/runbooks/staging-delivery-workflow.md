@@ -78,12 +78,23 @@ Every run ends with a **report** job. Its verdict is on the run's summary page a
 | `evidence_mismatch` | A receipt is about another release, target or time, or a running image differs | Treat the release as unproven and inspect staging privately |
 | `running_unconfirmed` | Installed, but the running containers could not be read | Check the Dokploy key's permission to read containers |
 | `journey_failed` | A sign-in or connected-app check failed | Try a sign-in yourself, then fix forward |
-| `journey_pending` | Installed and running. No full fresh sign-in is proven | Needs a sign-in with a test account and an action in a connected app |
+| `journey_pending` | Installed and running. No full fresh sign-in is proven | The **sign-in** job signs in after each install once a [test account](public-uptime.md) is stored. Opening a connected app is not automated yet, so this is the best verdict today |
 | `verified` | All of the above are proven for this exact release | None |
 
 While a release installs, `probe_downtime.py` samples the sign-in service, API and website every two seconds. The report shows each one's longest outage as an upper limit against the 90-second budget the owner accepted. "Inconclusive" means the start or the recovery was not seen. This times the services, not a person's sign-in, and does not change the verdict.
 
 The report holds revisions, run numbers and fixed codes only. It never authorizes a deployment. A release installed by hand has no report; record it in `docs/handoff/STATUS.md`. To classify an older run, save its run and jobs JSON with `gh api` and pass them as `--run` and `--jobs`.
+
+## Time a deployment
+
+Run **Time a staging deployment** on main by hand (`staging-deploy-timing.yml`). It uses the automatic installer's backups, pinning, checks and lock. It starts only when main's newest commit is the installed release and no CI, publish or install run is under way on main. Agree the time with whoever is testing on staging.
+
+- **no-change** deploys the installed release again.
+- **rollback** goes back to the release you name and then forward again, so one run gives a rollback sample and a change sample. Both releases need the merge of PR 245 and identical `infra/keycloak`, `infra/iam-gateway`, Compose files and migrations. Any other pair is refused, because going back could need a database restore.
+
+The audit's set needs three runs of each. The summary gives each service's longest outage against the 90-second budget. It does not prove a sign-in: after a rollback, sign in and open one connected app yourself until a test account does it.
+
+If the step forward fails, staging stays on the earlier release and the run is red. Read the Dokploy deployment, then run **Promote audited staging application** with **promote** selected.
 
 ## Pause and resume
 

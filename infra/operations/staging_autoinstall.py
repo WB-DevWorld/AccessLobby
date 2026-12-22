@@ -91,28 +91,14 @@ def smoke(source, attempts=4, pause=20):
             time.sleep(pause)
 
 
-def install(call, compose_id, source, images, *, refs=release.git_refs, ancestor=is_ancestor,
-            backup=back_up, await_job=release.wait_for_job, check=smoke):
+def pins_for(source, images):
+    return {"GIT_SHA": source, **{key: images[role]["reference"] for role, key in release.KEYS.items()}, **SWITCHES}
+
+
+def deploy(call, compose_id, row, source, wanted, *, backup=back_up, await_job=release.wait_for_job, check=smoke):
+    """Back up, pin, deploy once and check. The caller decides whether `source` may be installed."""
     args = {"composeId": compose_id}
-    row = call("compose.one", args)
-    field, values = check_service(row, compose_id)
-    try:
-        refs(source)
-    except OpsError as exc:
-        # A newer merge landed while this run waited. Its own run installs it.
-        if exc.code == "stale_main_or_tag":
-            return "superseded"
-        raise
-    wanted = {"GIT_SHA": source, **{key: images[role]["reference"] for role, key in release.KEYS.items()}, **SWITCHES}
-    current = {key: values[key] for key in wanted}
-    tag = release.TAG_PREFIX + source
-    if current == wanted and row.get("composeStatus") == "done":
-        check(source)
-        return "already-installed"
-    try:
-        ancestor(current["GIT_SHA"], source)
-    except OpsError:
-        raise OpsError("installed_release_is_not_an_ancestor") from None
+    field, tag = release.branch_field(row), release.TAG_PREFIX + source
     need(call("patch.byEntityId", {"id": compose_id, "type": "compose"}) == [], "compose_patches_require_review")
     release.idle_deployment_boundary(call, compose_id)
     backup(call, compose_id)
@@ -128,6 +114,30 @@ def install(call, compose_id, source, images, *, refs=release.git_refs, ancestor
     need(isinstance(response, dict) and response.get("success") is True, "queue_receipt_ambiguous")
     await_job(call, compose_id, prior, source)
     check(source)
+
+
+def install(call, compose_id, source, images, *, refs=release.git_refs, ancestor=is_ancestor,
+            backup=back_up, await_job=release.wait_for_job, check=smoke):
+    args = {"composeId": compose_id}
+    row = call("compose.one", args)
+    _, values = check_service(row, compose_id)
+    try:
+        refs(source)
+    except OpsError as exc:
+        # A newer merge landed while this run waited. Its own run installs it.
+        if exc.code == "stale_main_or_tag":
+            return "superseded"
+        raise
+    wanted = pins_for(source, images)
+    current = {key: values[key] for key in wanted}
+    if current == wanted and row.get("composeStatus") == "done":
+        check(source)
+        return "already-installed"
+    try:
+        ancestor(current["GIT_SHA"], source)
+    except OpsError:
+        raise OpsError("installed_release_is_not_an_ancestor") from None
+    deploy(call, compose_id, row, source, wanted, backup=backup, await_job=await_job, check=check)
     return "installed"
 
 

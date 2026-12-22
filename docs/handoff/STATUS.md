@@ -22,7 +22,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 | Organization-owned apps ([D6](#owner-decisions-22-december)) | PR 234 (membership terms, migration 029), then organization owners (030) and transfers (031) | PR 234 open |
 | Open experience gaps ([XQG-002](DECISIONS_LOG.md#xqg-002)) | [Experience audit](../ui/EXPERIENCE-AUDIT.md) | Next: EA-008 on the operator console and sign-in pages, then the EA-009 speed baseline |
 | Error, failed-release and sign-in journey alerts | PR 242 | Open |
-| Release proof report and deploy timing ([REL-002](DECISIONS_LOG.md#rel-002)) | PR 247 | Open. Next: feed in the PR 242 sign-in check, then timed no-change and rollback runs on staging |
+| Release proof report and deploy timing ([REL-002](DECISIONS_LOG.md#rel-002)) | Report merged (PR 247); timing workflow and sign-in check in the pull request after it | Next: timed no-change and rollback runs on staging, once its checks there are finished. A proven sign-in needs a staging test account from the owner |
 | Next.js 16.5.3 ([DEP-001](DECISIONS_LOG.md#dep-001)) and Dependabot | Next.js in PR 244; Dependabot and commit-pinned actions in the PR after it | Next.js needs a signed-in look on new staging, then the production list |
 | Operator two-step on for staging | PR 245 | Open |
 | Merge queue on main ([DEL-001](DECISIONS_LOG.md#del-001)) | CI side merged (PR 246); the `Protect main` ruleset change is next | Until it is on, merge directly after main's newest staging install finishes |

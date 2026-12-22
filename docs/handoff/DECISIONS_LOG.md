@@ -723,6 +723,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Fail the run until a sign-in is proven (every release would be red until test accounts exist, and real failures would be missed); trust the pins saved in Dokploy (they say what should run, not what does).
 - **Risks and reversal.** Reading containers uses Dokploy's `docker.getConfig`; if the key may not read it, the report says `running_unconfirmed` and the install is unaffected. Remove the `report` job and the read step to go back.
 
+## REL-003
+
+**22 December 2026 UTC · Implemented in source · Owner request (audit item EX02) · Staging may go back one release, by hand, to time it**
+
+- **Problem.** The audit asks for three timed runs each of no change, a change and a rollback. One install had been timed (78 seconds of sign-in downtime), and the installer refuses to go back.
+- **Decision.** A manual workflow (`staging-deploy-timing.yml`) deploys the installed release again, or goes back one release and then forward. It shares the installer's backup, pinning, checks and lock, and starts only when nothing is on its way to staging. A pair may be used only if both releases contain PR 245 and have identical sign-in settings, gateway, Compose files and migrations, so no database restore is needed. The automatic path still refuses older releases. Production has no such path.
+- **Alternatives.** Roll back by hand in Dokploy (no gate, no record); allow any older release (an engine or schema change could need a restore).
+- **Risks and reversal.** Each run takes staging's sign-in down for about a minute, twice for a rollback. If the step forward fails, staging stays on the earlier release and the run is red. Delete the workflow and `staging_timing.py` to go back.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
