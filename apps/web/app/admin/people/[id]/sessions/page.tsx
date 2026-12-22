@@ -1,12 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
-import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
-import { RetryButton } from '@/components/retry-button';
-import { getAdminContext, getAdminData } from '@/lib/admin';
+import { DataRow, SurfaceCard } from '@/components/ui';
+import { getAdminContext, getAdminRecord } from '@/lib/admin';
 import { adminUuid } from '@/lib/admin-model';
 import { parseSessionInspection, sessionInspectionNotices } from '@/lib/session-inspection-model';
-import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../../../_components';
+import { AdminAccessState, AdminDate, AdminFrame, AdminRecordUnavailable, adminMetadata } from '../../../_components';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { ...adminMetadata, title: 'Participating app sessions · Operator console' };
@@ -18,8 +17,8 @@ export default async function PersonSessions({ params, searchParams }: {
   const { id } = await params; if (!adminUuid(id)) notFound();
   const query = await searchParams;
   const validCursor = query.after === undefined || adminUuid(query.after);
-  const result = validCursor ? await getAdminData(`/v1/admin/people/${id}/sessions${query.after ? `?after=${encodeURIComponent(query.after)}` : ''}`,
-    value => parseSessionInspection(value, id, query.after)) : null;
+  const { data: result, missing } = validCursor ? await getAdminRecord(`/v1/admin/people/${id}/sessions${query.after ? `?after=${encodeURIComponent(query.after)}` : ''}`,
+    value => parseSessionInspection(value, id, query.after)) : { data: null, missing: 'unavailable' as const };
   const notice = typeof query.notice === 'string' && Object.hasOwn(sessionInspectionNotices, query.notice) ? sessionInspectionNotices[query.notice] : null;
   const canEnd = result && context.access.capabilities.managePeople === true && context.personId !== id && !result.person.protectedOperator;
   return <AdminFrame active="people" title="Participating app sessions" description="View this person’s recorded app associations.">
@@ -30,7 +29,7 @@ export default async function PersonSessions({ params, searchParams }: {
       <p>Ending an association invalidates its recorded receipts. Apps apply their outage grace and expiry rules; other app associations and Keycloak sign-in remain separate.</p>
     </details>
     {notice && <p className="context-alert" role={['ended', 'unchanged'].includes(query.notice ?? '') ? 'status' : 'alert'}>{notice}</p>}
-    {!validCursor ? <p className="context-alert" role="alert">Use a valid results link.</p> : !result ? <AvailabilityPanel title="App associations could not be loaded" description="The record or your access may have changed. Try again." action={<RetryButton />} /> : <>
+    {!validCursor ? <p className="context-alert" role="alert">Use a valid results link.</p> : !result ? <AdminRecordUnavailable name="person" missing={missing} /> : <>
       {result.person.protectedOperator ? <p>Protected operator associations require the protected offboarding process.</p> : context.personId === id ? <p>Use your account sign-out controls for your own sessions.</p> : !canEnd && <p>Ending associations requires an identity operator grant.</p>}
       {!result.sessions.length ? <p>No unexpired app associations are recorded.</p> : <section className="context-grid" aria-label="Recorded app associations">
         {result.sessions.map(session => <SurfaceCard title={session.applicationName ?? session.clientId} key={session.handle}>

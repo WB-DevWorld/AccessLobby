@@ -2,11 +2,11 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell';
 import { RetryButton } from '@/components/retry-button';
-import { BrandMark, SkipLink } from '@/components/ui';
+import { AvailabilityPanel, BrandMark, SkipLink } from '@/components/ui';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { OperatorStepUp } from './_step-up';
 import type { AdminContext } from '@/lib/admin';
-import { adminNextHref, type AdminListKind } from '@/lib/admin-model';
+import { adminNextHref, type AdminListKind, type AdminRecordMissing } from '@/lib/admin-model';
 import { consoleLoginHref } from '@/lib/auth-return';
 import './admin.css';
 
@@ -52,7 +52,7 @@ export function AdminAccessState({ context, returnTo }: { context: Exclude<Admin
       <h1>{signedOut ? 'Sign in to continue' : unavailable ? 'Operator access could not be checked' : 'Operator access required'}</h1>
       <p>{signedOut ? 'Sign in with an authorized operator account.' : unavailable ?
         'Operator access is unavailable. Please try again.' :
-        'This account needs a platform operator grant.'}</p>
+        'This account needs a platform operator grant. A platform owner or administrator can give one under Operator access.'}</p>
       <div className="state-actions">
         {unavailable ? <RetryButton /> : <a className="button button-primary" href={consoleLoginHref(returnTo, !signedOut)}>{signedOut ? 'Sign in' : 'Use a different account'}</a>}
         <Link className="button button-secondary" href="/account">Your account</Link>
@@ -84,6 +84,13 @@ export function AdminTable({ label, children }: { label: string; children: React
 }
 export function AdminDate({ value }: { value: string }) {
   return <time dateTime={value}>{new Date(value).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC</time>;
+}
+/** Why one record is not shown. `name` reads after "This", for example "person". */
+export function AdminRecordUnavailable({ name, missing }: { name: string; missing: AdminRecordMissing }) {
+  if (missing === 'not-found') return <AvailabilityPanel title={`This ${name} was not found`} description="Check the ID or link. The record may have been removed." />;
+  if (missing === 'forbidden') return <AvailabilityPanel title={`You cannot open this ${name}`}
+    description="Your operator role does not allow it now. A platform owner or administrator can change it under Operator access." />;
+  return <AvailabilityPanel title={`This ${name} could not be checked`} description="Nothing has changed. Please try again." action={<RetryButton />} />;
 }
 export function InvalidAdminQuery() {
   return <p className="context-alert" role="alert">Check your search text or use a valid results link.</p>;

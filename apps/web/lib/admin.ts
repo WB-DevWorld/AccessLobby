@@ -1,4 +1,5 @@
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
+import { adminRecordMissing, type AdminRecordMissing } from '@/lib/admin-model';
 import { operatorAccessContext, type AdminContext } from '@/lib/operator-step-up';
 export type { AdminContext } from '@/lib/operator-step-up';
 
@@ -19,4 +20,15 @@ export async function getAdminData<T>(path: string, parse: (value: unknown) => T
     const response = await identityApi(path);
     return response.ok ? parse(await response.json()) : null;
   } catch { return null; }
+}
+
+/** Like getAdminData for one record, but keeps why it is missing: an outage must
+ * not read as a deleted record, nor a refusal as an outage. */
+export async function getAdminRecord<T>(path: string, parse: (value: unknown) => T | null): Promise<{ data: T | null; missing: AdminRecordMissing }> {
+  if (!path.startsWith('/v1/admin/')) return { data: null, missing: 'unavailable' };
+  try {
+    const response = await identityApi(path);
+    if (response.ok) return { data: parse(await response.json()), missing: 'unavailable' };
+    return { data: null, missing: adminRecordMissing(response.status) };
+  } catch { return { data: null, missing: 'unavailable' }; }
 }

@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { getAdminContext, getAdminData } from '@/lib/admin';
 import { directoryRoles, operatorDirectoryPath, parseOperatorDirectory } from '@/lib/operator-access-directory';
 import { ActionForm } from '@/components/action-form';
+import { RetryButton } from '@/components/retry-button';
+import { AvailabilityPanel } from '@/components/ui';
 import { OperatorVerificationAction } from '@/components/operator-verification-action';
 import { assignableRoles, roleChangeNotices } from '@/lib/platform-governance-action';
 import { AdminAccessState, AdminDate, AdminFrame, AdminTable, InvalidAdminQuery, adminMetadata } from '../_components';
@@ -27,7 +29,7 @@ export default async function Operators({ searchParams }: { searchParams: Promis
         <option value="active">Active grants</option><option value="revoked">Revoked grants</option><option value="all">All grants</option></select>
       <div className="context-actions"><button className="button button-primary">Filter</button><Link className="button button-secondary" href="/admin/operators">Clear</Link></div>
     </form>
-    {!path ? <InvalidAdminQuery /> : !data ? <p role="alert">Operator grants could not be checked. Try again.</p> : <>
+    {!path ? <InvalidAdminQuery /> : !data ? <AvailabilityPanel title="Operator grants could not be checked" description="Nothing has changed. Please try again." action={<RetryButton />} /> : <>
       <AdminTable label="Operator grants"><thead><tr><th>Person</th><th>Person status</th><th>Matching grants</th></tr></thead><tbody>
         {data.operators.map(person => <tr key={person.personId}><td><Link href={`/admin/people/${person.personId}`}>{person.personId}</Link></td><td>{person.personStatus}</td><td>
           {person.grants.map(grant => <details key={grant.role}><summary>{grant.role.replaceAll('_', ' ')} · {grant.effective ? 'Effective' : grant.revokedAt ? 'Revoked' : 'Person suspended'}</summary>
