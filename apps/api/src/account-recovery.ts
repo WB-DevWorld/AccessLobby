@@ -29,7 +29,7 @@ export const recoveryPolicy = Object.freeze({
   recentSignInSeconds: 600,
 });
 
-const pageSize = 25, day = 86_400_000;
+const pageSize = 25;
 const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const fail = (status: number, code: string): never => { throw new OperatorError(status, code); };
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
