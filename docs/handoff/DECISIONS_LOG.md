@@ -703,6 +703,16 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Keep the three-file read (slow starts and constant conflicts); split `CURRENT-WORK.md` by month (still a shared file every pull request edits).
 - **Risks and reversal.** Evidence now spreads across pull requests; `STATUS.md` links the ones that matter for current state. `infra/scripts/test_project_memory.py` enforces the size limit and the archive banners. To reverse, restore the previous `AGENTS.md` and test and resume the archives.
 
+## REL-002
+
+**22 December 2026 UTC · Implemented in source · Owner request (audit item EX01) · Every staging run ends with a report of what it proves**
+
+- **Problem.** A green `Promote audited staging application` run could mean only that a build was ready: run 50518306905 passed with the install skipped.
+- **Decision.** A last job runs `infra/operations/release_report.py`. It keeps built, pinned, installed, running, signed in and connected-app action apart and gives one verdict. `verified` needs matching evidence for all of them; a missing, older or different-release receipt never counts. After each install a read-only step compares the running containers' image digests with the release. The report observes only: it neither fails the run nor authorizes anything.
+- **Qualification.** The private comparison is shown but not required, because [STG-CD-001](#stg-cd-001) replaced it for staging. One about another release, or a failed one, blocks `verified`.
+- **Alternatives.** Fail the run until a sign-in is proven (every release would be red until test accounts exist, and real failures would be missed); trust the pins saved in Dokploy (they say what should run, not what does).
+- **Risks and reversal.** Reading containers uses Dokploy's `docker.getConfig`; if the key may not read it, the report says `running_unconfirmed` and the install is unaffected. Remove the `report` job and the read step to go back.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
