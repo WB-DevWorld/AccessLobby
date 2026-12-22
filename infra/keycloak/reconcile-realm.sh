@@ -1129,9 +1129,11 @@ json_id() {
 
 # The internal ID of the client whose clientId is exactly $1, or nothing.
 # Fails when the client list cannot be read.
+# It reads the same client list as read_wide_apps, so between writes the
+# lookups share one read instead of one each.
 client_uuid() {
   local rows line id="" client=""
-  rows=$(kcadm_run get clients -r "$realm" -q "clientId=$1" --fields id,clientId 2>/dev/null) || return 1
+  rows=$(kcadm_run get clients -r "$realm" --fields id,clientId,standardFlowEnabled,fullScopeAllowed 2>/dev/null) || return 1
   while IFS= read -r line; do
     if [[ "$line" =~ \"id\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9-]+)\" ]]; then id="${BASH_REMATCH[1]}"; fi
     if [[ "$line" =~ \"clientId\"[[:space:]]*:[[:space:]]*\"([^\"]+)\" ]]; then client="${BASH_REMATCH[1]}"; fi
