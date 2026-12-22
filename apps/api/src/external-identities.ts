@@ -67,7 +67,7 @@ export class ExternalIdentityStore {
   }
 
   private async move(db: PoolClient, app: ExternalApplicationRow, organizationId: string, to: string, changeReference: string): Promise<void> {
-    await db.query('UPDATE external_applications SET organization_id=$2,space_id=$3 WHERE application_id=$1', [app.application_id, organizationId, to]);
+    await db.query('UPDATE external_space_applications SET organization_id=$2,space_id=$3 WHERE application_id=$1', [app.application_id, organizationId, to]);
     await db.query(`INSERT INTO external_space_moves(id,application_id,from_space_id,to_space_id,reference,moved_at,handover_until)
       SELECT $1,$2,$3,$4,$5,t,t+make_interval(days=>$6) FROM clock_timestamp() AS t`,
     [randomUUID(), app.application_id, app.space_id, to, changeReference, this.handoverDays]);
@@ -90,8 +90,8 @@ export class ExternalIdentityStore {
       const companyId = randomUUID();
       await db.query('INSERT INTO external_companies(id,organization_id,legal_name,confirmation_reference) VALUES($1,$2,$3,$4)',
         [companyId, organizationId, name, reviewReference]);
-      await db.query('SELECT 1 FROM external_applications WHERE organization_id=$1 ORDER BY application_id FOR UPDATE', [organizationId]);
-      const apps = (await db.query<ExternalApplicationRow>(`SELECT e.application_id,e.organization_id,e.space_id FROM external_applications e
+      await db.query('SELECT 1 FROM external_space_applications WHERE organization_id=$1 ORDER BY application_id FOR UPDATE', [organizationId]);
+      const apps = (await db.query<ExternalApplicationRow>(`SELECT e.application_id,e.organization_id,e.space_id FROM external_space_applications e
         LEFT JOIN external_subject_uses u ON u.application_id=e.application_id AND u.space_id=e.space_id
         WHERE e.organization_id=$1 GROUP BY e.application_id ORDER BY count(u.person_id) DESC,e.created_at,e.application_id`, [organizationId])).rows;
       const [keeps, ...others] = apps;
@@ -111,11 +111,11 @@ export class ExternalIdentityStore {
     await this.transaction(async db => {
       const owner = await this.lockOwner(db, appId);
       const app = (await db.query<ExternalApplicationRow>(
-        'SELECT application_id,organization_id,space_id FROM external_applications WHERE application_id=$1 FOR UPDATE', [appId])).rows[0];
+        'SELECT application_id,organization_id,space_id FROM external_space_applications WHERE application_id=$1 FOR UPDATE', [appId])).rows[0];
       if (app?.organization_id === owner) return;
       const space = await this.spaceFor(db, owner);
       if (app) await this.move(db, app, owner, space, 'application-owner-changed');
-      else await db.query('INSERT INTO external_applications(application_id,organization_id,space_id) VALUES($1,$2,$3)', [appId, owner, space]);
+      else await db.query('INSERT INTO external_space_applications(application_id,organization_id,space_id) VALUES($1,$2,$3)', [appId, owner, space]);
     });
   }
 
@@ -126,7 +126,7 @@ export class ExternalIdentityStore {
   async subjectFor(personId: string, appId: string): Promise<ExternalSubject> {
     if (!validId(personId) || !validId(appId)) return fail(400, 'invalid_id');
     const current = `SELECT e.space_id,e.organization_id IS NOT DISTINCT FROM a.owner_organization_id AS same_owner
-      FROM applications a JOIN external_applications e ON e.application_id=a.id WHERE a.id=$1 AND a.trust_class='external'`;
+      FROM applications a JOIN external_space_applications e ON e.application_id=a.id WHERE a.id=$1 AND a.trust_class='external'`;
     type Current = { space_id: string; same_owner: boolean };
     // The app was sold: separate its IDs before answering. Rechecked under lock below.
     if ((await this.pool.query<Current>(current, [appId])).rows[0]?.same_owner === false) await this.register(appId);
@@ -157,7 +157,7 @@ export class ExternalIdentityStore {
   async sharingApplications(appId: string): Promise<{ applicationId: string; name: string }[]> {
     if (!validId(appId)) return fail(400, 'invalid_id');
     return (await this.pool.query<{ applicationId: string; name: string }>(`SELECT a.id AS "applicationId",a.name
-      FROM external_applications mine JOIN external_applications other ON other.space_id=mine.space_id AND other.application_id<>mine.application_id
+      FROM external_space_applications mine JOIN external_space_applications other ON other.space_id=mine.space_id AND other.application_id<>mine.application_id
       JOIN applications a ON a.id=other.application_id WHERE mine.application_id=$1 ORDER BY a.name,a.id`, [appId])).rows;
   }
 }

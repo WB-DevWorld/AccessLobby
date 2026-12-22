@@ -14,15 +14,15 @@ CREATE TABLE IF NOT EXISTS external_id_spaces (
   company_id uuid UNIQUE REFERENCES external_companies(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
-CREATE TABLE IF NOT EXISTS external_applications (
+CREATE TABLE IF NOT EXISTS external_space_applications (
   application_id uuid PRIMARY KEY REFERENCES applications(id) ON DELETE RESTRICT,
   -- The owner the current IDs belong to. A different owner on the application means a sale.
   organization_id uuid NOT NULL REFERENCES organizations(id) ON DELETE RESTRICT,
   space_id uuid NOT NULL REFERENCES external_id_spaces(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
-CREATE INDEX IF NOT EXISTS external_applications_space_idx ON external_applications (space_id);
-CREATE INDEX IF NOT EXISTS external_applications_organization_idx ON external_applications (organization_id);
+CREATE INDEX IF NOT EXISTS external_space_applications_space_idx ON external_space_applications (space_id);
+CREATE INDEX IF NOT EXISTS external_space_applications_organization_idx ON external_space_applications (organization_id);
 
 CREATE TABLE IF NOT EXISTS external_subjects (
   space_id uuid NOT NULL REFERENCES external_id_spaces(id) ON DELETE RESTRICT,
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS external_subjects (
 -- Which app was actually given a person's ID. A handover may only repeat an ID
 -- the same app already holds, never one that belongs to a sister app.
 CREATE TABLE IF NOT EXISTS external_subject_uses (
-  application_id uuid NOT NULL REFERENCES external_applications(application_id) ON DELETE RESTRICT,
+  application_id uuid NOT NULL REFERENCES external_space_applications(application_id) ON DELETE RESTRICT,
   space_id uuid NOT NULL,
   person_id uuid NOT NULL,
   first_used_at timestamptz NOT NULL DEFAULT clock_timestamp(),
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS external_subject_uses (
 );
 CREATE TABLE IF NOT EXISTS external_space_moves (
   id uuid PRIMARY KEY,
-  application_id uuid NOT NULL REFERENCES external_applications(application_id) ON DELETE RESTRICT,
+  application_id uuid NOT NULL REFERENCES external_space_applications(application_id) ON DELETE RESTRICT,
   from_space_id uuid NOT NULL REFERENCES external_id_spaces(id) ON DELETE RESTRICT,
   to_space_id uuid NOT NULL REFERENCES external_id_spaces(id) ON DELETE RESTRICT,
   reference text NOT NULL CHECK (reference ~ '^[A-Za-z0-9._:/-]{4,120}$'),
