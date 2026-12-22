@@ -2,14 +2,14 @@
 
 | File | Status |
 | --- | --- |
-| [privacy-notice.md](privacy-notice.md) | Draft 0.1, 12 December 2026. Needs legal review and owner details. |
-| [terms-of-service.md](terms-of-service.md) | Draft 0.1, 12 December 2026. Needs legal review and owner details. |
+| [privacy-notice.md](privacy-notice.md) | Draft 0.2, 22 December 2026. Needs legal review and owner details. |
+| [terms-of-service.md](terms-of-service.md) | Draft 0.2, 22 December 2026. Needs legal review and owner details. |
 
 Both drafts were written from the source code and design records on main at `5ca40cb`. They describe what AccessLobby stores and does at that revision. Update them whenever data handling changes, for example when account deletion, data export, verification through ZeroTrust Verify or moderation reports are built.
 
 ## Before publishing
 
-1. Replace every remaining **[OWNER TO CONFIRM]** placeholder. The owner confirmed on 12 December 2026: entity DesignJenius, Festac Town, Lagos, Nigeria; contact support@accesslobby.com (company support@designjenius.com); minimum age 18. Still open: data-protection contact, governing law and jurisdiction, effective date, service providers, retention periods, transfer safeguards, the appeal route and the deletion process.
+1. Replace every remaining **[OWNER TO CONFIRM]** placeholder. The owner confirmed on 22 December 2026 that AccessLobby is run by BPA CETECH GLOBAL LTD, No. 1 Adjei Adjetey Street, Ashaley Botwe, Accra, Ghana ([LEG-002](../handoff/decisions/LEG-002.md)), and on 12 December 2026 the contact support@accesslobby.com and minimum age 18. Still open: data-protection contact, governing law and jurisdiction, effective date, service providers, retention periods, transfer safeguards, the appeal route and the deletion process.
 2. Have a lawyer review both documents for each market (including Ghana, Nigeria and the EU, where the servers are).
 3. Remove the "DRAFT — NOT YET IN FORCE" box and set the version and effective date.
 

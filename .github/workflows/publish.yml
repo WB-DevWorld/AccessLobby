@@ -94,39 +94,26 @@ jobs:
     - name: Install the exact checksum-verified audit Go compiler
       timeout-minutes: 5
       run: python3 infra/scripts/audit_go_toolchain.py
-    - name: Build the exact reviewed image scanner outside the candidate worktree
+    - name: Restore the pinned image scanner
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      timeout-minutes: 3
+      continue-on-error: true
+      with:
+        path: ${{ runner.temp }}/accesslobby-image-scanner-cache
+        key: image-scanner-${{ hashFiles('infra/toolchains/image-scanner.sha256') }}
+    - name: Check or build the exact reviewed image scanner outside the candidate worktree
+      id: scanner
       timeout-minutes: 15
-      shell: bash
-      run: |
-        set -euo pipefail
-        umask 077
-        test "$GITHUB_ACTIONS" = true
-        test "$CI" = true
-        test "$RUNNER_ENVIRONMENT" = github-hosted
-        test "$RUNNER_OS" = Linux
-        tool="$RUNNER_TEMP/accesslobby-image-audit-tool"
-        test ! -e "$tool"
-        mkdir -m 700 "$tool"
-        export GOTOOLCHAIN=local GOWORK=off GOENV=off
-        cd "$tool"
-        go_bin="$ACCESSLOBBY_AUDIT_GO"
-        python3 "$GITHUB_WORKSPACE/infra/scripts/audit_go_toolchain.py" --verify
-        export GOCACHE="$tool/go-cache" GOMODCACHE="$tool/go-modules" GOPATH="$tool/go-path"
-        export GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
-        export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_GLOBAL=/dev/null
-        git init --quiet "$tool/source"
-        git -C "$tool/source" remote add origin https://github.com/aquasecurity/trivy.git
-        git -C "$tool/source" -c credential.helper= fetch --quiet --depth 1 origin 3f6334d223b52188324af3b9923b4249cd206652
-        git -C "$tool/source" checkout --quiet --detach FETCH_HEAD
-        test "$(git -C "$tool/source" rev-parse HEAD)" = 3f6334d223b52188324af3b9923b4249cd206652
-        mkdir -m 700 "$tool/bin"
-        cd "$tool/source"
-        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod download
-        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod verify
-        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" build -mod=readonly -trimpath -buildvcs=true -ldflags '-X github.com/aquasecurity/trivy/pkg/version/app.ver=0.76.2' -o "$tool/bin/trivy" ./cmd/trivy
-        env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" version -m "$tool/bin/trivy" > "$tool/build-info.txt"
-        git diff --quiet HEAD --
-        test -z "$(git ls-files --others --exclude-standard)"
+      run: bash infra/scripts/image_scanner.sh
+    # Only this workflow runs for main outside the queue, so only its entry reaches every branch.
+    - name: Keep the pinned image scanner for later runs
+      if: steps.scanner.outputs.rebuilt == 'true'
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      timeout-minutes: 3
+      continue-on-error: true
+      with:
+        path: ${{ runner.temp }}/accesslobby-image-scanner-cache
+        key: image-scanner-${{ hashFiles('infra/toolchains/image-scanner.sha256') }}
     - name: Audit actual publisher output digests and same-source IAM publication
       id: published_image_audit
       timeout-minutes: 110

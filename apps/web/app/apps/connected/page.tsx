@@ -29,7 +29,7 @@ export default async function ConnectedApps({ searchParams }: { searchParams: Pr
     actions={<Link className="button button-secondary button-compact" href="/apps">Browse apps</Link>}>
     <p>Your AccessLobby account is yours, not any one app’s. Each app here keeps its own account and data.</p>
     <details className="information-details"><summary>Disconnect or delete: what is the difference?</summary>
-      <p><strong>Disconnect</strong> (here) signs you out of that app everywhere and removes it from this list. The app keeps your data there. It comes back if you sign in to the app again.</p>
+      <p><strong>Disconnect</strong> (here) ends the sign-ins AccessLobby has recorded for that app and removes it from this list. The app signs you out when it next checks with AccessLobby. An app that does not check may keep you signed in for a while. The app keeps your data there. It comes back if you sign in to the app again.</p>
       <p><strong>Delete your account in an app</strong> (inside that app) removes your data in that app only. Your AccessLobby account and your other apps stay as they are. If you sign in to that app again later, you start with a new, empty account there.</p>
       <p>Neither one deletes your AccessLobby account.</p>
     </details>
@@ -46,9 +46,9 @@ export default async function ConnectedApps({ searchParams }: { searchParams: Pr
                 <DataRow label="Last signed in"><When value={app.lastSignedInAt} /></DataRow>
                 <DataRow label="Signed-in sessions">{app.currentSessions === 0 ? 'None recorded' : app.currentSessions}</DataRow></dl>
               <details className="information-details"><summary>Disconnect {label}</summary>
-                <p id={scope}>This signs you out of <strong>{label}</strong> on every device, when it next checks with AccessLobby. Your data in {label} stays there. To remove it, delete your account inside {label}. To undo this, sign in to {label} again.</p>
+                <p id={scope}>This ends your recorded sign-ins to <strong>{label}</strong> on every device. {label} signs you out when it next checks with AccessLobby. Your data in {label} stays there. To remove it, delete your account inside {label}. To undo this, sign in to {label} again.</p>
                 <ActionForm action="/apps/connected/action" method="post" className="context-form recorded-session-form" pendingLabel="Disconnecting…"
-                  confirmMessage={`Disconnect ${label}? You will be signed out of it everywhere. Your data in ${label} is not deleted.`}>
+                  confirmMessage={`Disconnect ${label}? It signs you out when it next checks with AccessLobby. Your data in ${label} is not deleted.`}>
                   <input type="hidden" name="intent" value="disconnect-app" /><input type="hidden" name="clientId" value={app.clientId} />
                   <input type="hidden" name="expectedVersion" value={String(app.version)} />
                   <label htmlFor={`confirm-disconnect-${app.clientId}`} className="recorded-session-confirm">
