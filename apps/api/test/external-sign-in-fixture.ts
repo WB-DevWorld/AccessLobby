@@ -5,7 +5,12 @@ import type { AddressInfo } from 'node:net';
 import { createRemoteJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import { ApplicationStore } from '../src/applications.js';
 import { ExternalIdentityStore } from '../src/external-identities.js';
-import { externalSignIn } from '../src/external-sign-in.js';
+import { externalSignIn, type Release } from '../src/external-sign-in.js';
+import { recordedPermission } from '../src/external-sign-in-service.js';
+import { CompanyCheckStore, companyTerms } from '../src/company-checks.js';
+import { PostgresIdentityStore } from '../src/identity.js';
+import { OperatorStore } from '../src/operators.js';
+import { SharingPermissionStore } from '../src/sharing-permissions.js';
 import { OrganizationStore } from '../src/organizations.js';
 import { openIsolatedDatabase } from './isolated-database.js';
 
@@ -77,9 +82,9 @@ async function build(real?: { issuer: string; page: SignInPage }) {
   assert.equal(gate.length, 1);
   await db.pool.query(`ALTER TABLE applications DROP CONSTRAINT ${gate[0]!.conname}`);
   const organizations = new OrganizationStore(db.pool), apps = new ApplicationStore(db.pool, []), identities = new ExternalIdentityStore(db.pool);
-  const app = async (organizationId: string, admission = 'authenticated_open', signOutAddress = true) => {
+  const app = async (organizationId: string, admission = 'authenticated_open', signOutAddress = true, requester = owner) => {
     const clientId = `outside-${randomUUID().slice(0, 8)}`, callback = `https://${clientId}.example.test/callback`;
-    const { id } = await apps.request(owner, { clientId, name: clientId, redirectUri: callback, logoutUri: `https://${clientId}.example.test/`,
+    const { id } = await apps.request(requester, { clientId, name: clientId, redirectUri: callback, logoutUri: `https://${clientId}.example.test/`,
       ...(signOutAddress ? { backchannelLogoutUri: `https://${clientId}.example.test/ended` } : {}),
       visibility: 'hidden', admission, organizationId });
     await db.pool.query("UPDATE applications SET trust_class='external',status='active',activated_at=now(),origin_verified_at=now() WHERE id=$1", [id]);
@@ -93,13 +98,14 @@ async function build(real?: { issuer: string; page: SignInPage }) {
   let prompts = 0;
   const ended = new Map<string, string>();
   const permissions = new Map<string, Permission>();
+  let release: Release = async (_person, id) => permissions.get(id) ?? { state: 'not_asked', name: false, email: false };
   const { privateKey } = await generateKeyPair('RS256', { extractable: true });
   const jwk = { ...await exportJWK(privateKey), kid: 'outside-1', alg: 'RS256', use: 'sig' };
   let endings!: ReturnType<typeof externalSignIn>['endings'];
   const down = new Set<string>();
   const service = await listen(origin => { const made = externalSignIn(db.pool, { issuer: origin, jwks: { keys: [jwk as never] }, cookieKeys: [randomBytes(32).toString('hex')],
     upstream: { issuer: upstreamIssuer, clientId: 'accesslobby-external' },
-    release: async (_person, id) => permissions.get(id) ?? { state: 'not_asked', name: false, email: false },
+    release: (person, id) => release(person, id),
     fetcher: async (target, init) => {
       const name = new URL(String(target)).hostname.split('.')[0]!;
       if (down.has(name)) return new Response(null, { status: 503 });
@@ -171,7 +177,44 @@ async function build(real?: { issuer: string; page: SignInPage }) {
     return { idToken: payload as Record<string, unknown>, accessToken: tokens.access_token, userInfo: await info.json() as Record<string, unknown> };
   };
   const allow = (id: string, name = false, email = false) => permissions.set(id, { state: 'allowed', name, email });
-  return { db, owner, ended, down, endings, keys, signedOutMessage: standIn?.signedOutMessage, organizations, identities, app, ama, lobby, permissions, allow, browser, exchange, userinfo, complete, service, prompts: () => prompts,
+  /** Uses the real permission records instead of the map: a checked company, a reviewed request and the person's own answer. */
+  const recorded = async () => {
+    const operators = new OperatorStore(db.pool), store = new SharingPermissionStore(db.pool, operators), checks = new CompanyCheckStore(db.pool, operators);
+    const signedIn = async () => {
+      const actor = { issuer: 'https://staff.example.test/realms/test', subject: randomUUID(), client: 'accesslobby-web', sid: randomUUID(), issuedAt: now(), expiresAt: now() + 300 };
+      return { actor, id: (await new PostgresIdentityStore(db.pool).resolve(actor)).id };
+    };
+    const manager = await signedIn(), reviewer = await signedIn();
+    await db.pool.query("INSERT INTO platform_operator_roles(person_id,role,grant_reference) VALUES($1,'application_reviewer','test:sign-in')", [reviewer.id]);
+    release = recordedPermission(store);
+    return { store,
+      /** A checked company of its own with one app that asks for sign-in. */
+      async company(name: string) {
+        const organizationId = (await organizations.create(manager.id, name)).id, created = await app(organizationId, 'authenticated_open', true, manager.id);
+        await db.pool.query("UPDATE applications SET origin_verified_host=client_id||'.example.test' WHERE id=$1", [created.id]);
+        const website = `${created.clientId}.example.test`;
+        await checks.submit(manager.id, manager.actor, organizationId, { legalName: `${name} Limited`, website, privacyNoticeUrl: `https://${website}/privacy`,
+          privacyContact: `privacy@${website}`, acceptedTerms: companyTerms.version });
+        const waiting = (await checks.queue(reviewer.id, reviewer.actor)).checks;
+        await checks.review(reviewer.id, waiting[0]!.id, { decision: 'approved', reference: 'ticket:0' }, reviewer.actor);
+        const request = await store.propose(manager.id, manager.actor, created.id, { purposeCode: 'sign_in', purpose: 'Sign you in to your own account.', name: 'optional', email: 'optional', neededReason: null });
+        await store.review(reviewer.id, request.id, { decision: 'approved', reference: 'ticket:1' }, reviewer.actor);
+        return created;
+      },
+      /** What the permission page does for the person who just signed in. */
+      async person() {
+        const link = (await db.pool.query<{ person_id: string; subject: string }>('SELECT person_id,subject FROM iam_subject_links WHERE issuer=$1', [upstreamIssuer])).rows[0]!;
+        const actor = { issuer: upstreamIssuer, subject: link.subject, client: 'accesslobby-web', sid: randomUUID(), issuedAt: now(), expiresAt: now() + 300, authTime: now() };
+        return {
+          async answer(id: string, choice: 'allowed' | 'refused', name = false, email = false) {
+            const screen = await store.screen(link.person_id, actor, id, 'sign_in');
+            await store.decide(link.person_id, actor, id, 'sign_in', { requestId: screen.requestId, wordingHash: screen.wordingHash, choice, name, email });
+          },
+          withdraw: (id: string) => store.withdraw(link.person_id, actor, id, 'sign_in'),
+        };
+      } };
+  };
+  return { recorded, db, owner, ended, down, endings, keys, signedOutMessage: standIn?.signedOutMessage, organizations, identities, app, ama, lobby, permissions, allow, browser, exchange, userinfo, complete, service, prompts: () => prompts,
     stop: () => { for (const running of [service, standIn]) { running?.server.closeAllConnections(); running?.server.close(); } } };
 }
 

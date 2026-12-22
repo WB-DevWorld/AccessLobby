@@ -10,7 +10,7 @@ Runs on one machine with a disposable database and a loopback Keycloak. No real 
 2. Copy `infra/keycloak/themes/accesslobby` into the Keycloak `themes` folder and start it with a random password in its environment: `EXTERNAL_LIVE_PASSWORD=<random> bin/kc.sh start-dev --import-realm --http-port 18080 --hostname http://127.0.0.1:18080`
 3. In `apps/api`: `EXTERNAL_LIVE_ISSUER=http://127.0.0.1:18080/realms/accesslobby-first-party EXTERNAL_LIVE_PASSWORD=<same> TEST_DATABASE_URL=<disposable PostgreSQL> node --import tsx --test test/external-sign-in-live.test.ts`
 
-The test signs one person in to two companies' apps with one password prompt. It fails if anything the companies receive could match the person. The permission page is still a stand-in in this test.
+The test signs one person in to two companies' apps with one password prompt. It fails if anything the companies receive could match the person. It uses real permission records: a checked company, a reviewed request and the person's own answer. The permission page itself is not opened in a browser in this test.
 
 ## 2. What the first real company supplies
 
@@ -25,7 +25,7 @@ The test signs one person in to two companies' apps with one password prompt. It
 ## 3. Gates before a real company takes part
 
 - The lawyer has checked the rules, terms and permission wording.
-- "Left before opening" in EXT-001 is done, with evidence.
+- "Left before opening" in [EXT-002](../handoff/decisions/EXT-002.md) is done, with evidence.
 - The owner has approved this trial, the company and the environment. Opening to other companies is a separate approval.
 
 ## 4. What the trial must show

@@ -18,8 +18,8 @@ import { lockRequestAuthentication, RequestAuthenticationError } from './request
  * app alone, and a name or email address only when the person allowed it. The
  * access token is random text with nothing inside; it works only at /me here.
  *
- * Nothing starts this service: there is no entry point, container or address,
- * and the database refuses to activate an outside app.
+ * Nothing starts this service: its entry point (EXT-002) is switched off, no
+ * container or address exists, and the database refuses an active outside app.
  */
 export const signInPurpose = 'sign_in';
 /** What the person currently allows. Anything but `allowed` releases nothing. */
