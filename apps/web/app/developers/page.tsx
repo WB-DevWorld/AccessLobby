@@ -8,7 +8,7 @@ export default function Developers() {
   return <DeveloperPage current="/developers" title="Add AccessLobby sign-in to your app"
     lede="People use one account for every app that supports it. You keep your own users, permissions and data.">
     <section><h2>Who can connect today</h2>
-      <p>AccessLobby approves every app before it goes live. Apps from outside publishers are not open yet. You can request a connection and read everything here, but an outside app will not be activated for now.</p></section>
+      <p>AccessLobby approves every app before it goes live. Sign-in for apps from other companies is not open yet. You can read everything here and request a connection, but an app from another company will not be activated for now.</p></section>
     <section><h2>What you get, and what stays yours</h2>
       <ul className="check-list">
         <li>Sign-in with standard OpenID Connect</li>

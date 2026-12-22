@@ -23,7 +23,7 @@ export default function ConnectYourApp() {
   &nonce={random, kept on your server}
   &code_challenge={SHA-256 of your verifier, base64url}
   &code_challenge_method=S256`}</Code>
-      <p>The callback address must match your registration character for character. For a “Create account” button, add <code>prompt=create</code>.</p></section>
+      <p>The callback address must match your registration character for character. For a “Create account” button, add <code>prompt=create</code>. It works only where AccessLobby and your app both accept new accounts.</p></section>
 
     <section id="callback"><h2>2. Check what comes back</h2>
       <p>Compare <code>state</code>, then exchange the code with your verifier at the token endpoint. Check both tokens with the issuer’s published keys before you use anything in them.</p>
