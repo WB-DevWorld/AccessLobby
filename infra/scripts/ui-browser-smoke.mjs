@@ -510,19 +510,28 @@ try {
     await openAppManagement(page);
     await checkManagementLabels(page);
   });
+  const scanAccessibility = async () => {
+    await page.addScriptTag({ path: axeSource });
+    return await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.map(node => ({ selector: node.target, summary: node.failureSummary })) })));
+  };
   if (axeSource) await check('automated WCAG checks on light/dark public and account routes', async () => {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/privacy', ...developerPaths]) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);
           await page.waitForFunction(() => !document.querySelector('.skeleton'));
         }
-        await page.addScriptTag({ path: axeSource });
-        const report = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.map(node => ({ selector: node.target, summary: node.failureSummary })) })));
-        results.push({ scheme, path, violations: report });
+        results.push({ scheme, path, violations: await scanAccessibility() });
+      }
+    }
+    for (const scheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const path of developerPaths) {
+        await page.goto(origin + path);
+        results.push({ scheme, path, violations: await scanAccessibility() });
       }
     }
     writeFileSync(resolve(artifacts, 'accessibility.json'), JSON.stringify(results, null, 2));
