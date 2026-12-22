@@ -120,6 +120,35 @@ class KeycloakThemeTests(unittest.TestCase):
             self.assertIn("sign-in again", values[key])
         self.assertIn("Return to your app", values["accountPasswordUpdatedMessage"])
 
+    def test_refusals_explain_themselves_without_revealing_account_state(self) -> None:
+        values = dict(line.split("=", 1) for line in
+                      (THEME / "messages/messages_en.properties").read_text().splitlines()
+                      if line and not line.startswith("#"))
+        # A paused or locked account reads exactly like a wrong password; one note follows both.
+        for key in ("accountTemporarilyDisabledMessage", "accountPermanentlyDisabledMessage"):
+            self.assertEqual(values[key], values["invalidUserMessage"], key)
+        template = (THEME / "template.ftl").read_text()
+        self.assertIn('<#if pageId == "login" && messagesPerField?? && messagesPerField.existsError("username", "password")>',
+                      template)
+        self.assertIn("15 minutes", values["accesslobbyTryNote"])
+        # The engine shows this above the sign-in form and for an email link that was already used.
+        self.assertNotIn("email", values["expiredActionMessage"])
+        self.assertIn("already used", values["expiredActionMessage"])
+        for key in ("clientNotFoundMessage", "clientDisabledMessage", "cookieNotFoundMessage"):
+            self.assertNotIn("client", values[key].lower(), key)
+        for key in ("accountDisabledMessage", "emailSendErrorMessage"):
+            self.assertNotIn("dministrator", values[key], key)
+            self.assertIn("open Help below", values[key], key)
+        self.assertIn('href="${alWeb}/help"', (THEME / "footer.ftl").read_text())
+
+    def test_expired_page_offers_two_named_buttons(self) -> None:
+        notice, body = (THEME / "login-page-expired.ftl").read_text().split("-->\n", 1)
+        self.assertIn("SPDX-License-Identifier: Apache-2.0", notice)
+        self.assertIn("https://github.com/keycloak/keycloak/blob/26.8.4/", notice)
+        self.assertIn('id="loginContinueLink"', body)
+        self.assertIn('id="loginRestartLink"', body)
+        self.assertNotIn("doClickHere", body)
+
     def test_optional_sign_in_method_pages_use_accesslobby_words(self) -> None:
         values = dict(line.split("=", 1) for line in
                       (THEME / "messages/messages_en.properties").read_text().splitlines()

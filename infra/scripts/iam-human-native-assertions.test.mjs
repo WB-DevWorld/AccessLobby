@@ -35,7 +35,7 @@ test('actual browser assertions reject500, hidden reasons, wrong paths and gener
       { status: 400, html: errorHeading + '<p hidden>' + expiredText + '</p>' },
       { status: 400, html: '<h1 hidden>We could not complete that request</h1><p>' + expiredText + '</p>' },
       { status: 400, html: errorHeading + '<p>' + invalidText + '</p>' },
-      { status: 400, html: errorHeading + '<p>This link has expired. Start sign-in again to request a new email.</p>' },
+      { status: 400, html: errorHeading + '<p>This step has expired or was already used. Start sign-in again.</p>' },
       { status: 400, html: errorHeading + '<p>' + expiredText + '</p><form id="kc-passwd-update-form" hidden></form>' },
       { status: 400, html: errorHeading + '<p>' + expiredText + '</p><h1>Sign-in complete</h1>' },
     ]) {

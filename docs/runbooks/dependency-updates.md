@@ -1,6 +1,6 @@
 # Dependency updates
 
-[Dependabot](../../.github/dependabot.yml) opens update pull requests every Monday from 03:00 UTC. Security fixes arrive as soon as GitHub publishes them. New versions wait 7 days (Node and nginx images 3 days) before Dependabot proposes them, so a bad release is usually withdrawn first. Security fixes do not wait.
+[Dependabot](../../.github/dependabot.yml) opens update pull requests at 03:00 UTC, each kind on its own weekday: packages on Monday, base images on Tuesday, actions and lint tools on Wednesday, PostgreSQL and the WordPress connector on Thursday. Security fixes arrive as soon as GitHub publishes them. New versions wait 7 days (Node and nginx images 3 days) before Dependabot proposes them, so a bad release is usually withdrawn first. Security fixes do not wait.
 
 ## What may merge without a person
 
@@ -22,7 +22,7 @@ The task merges with its own GitHub access, not a workflow token. GitHub starts 
 | --- | --- |
 | Security group | Handle the same day. Read the advisory, confirm the checks and merge as a normal reviewed change. |
 | `minor` groups, lint tools, WordPress connector | Read the release notes, then merge as a normal reviewed change. |
-| Node or nginx version | Update `NODE_VERSION` or `NGINX_VERSION` in `infra/scripts/container_image_audit.py`, then `SCANNER_HELPER_SHA256` in `published_container_image_audit.py`. For Node, also update `node-version` in the workflows and the runtime smokes. CI fails until these agree. |
+| Node or nginx version | Read the release notes: Node often ships security fixes as a normal release, and Dependabot does not mark them. Update `NODE_VERSION` or `NGINX_VERSION` in `infra/scripts/container_image_audit.py`, then `SCANNER_HELPER_SHA256` in `published_container_image_audit.py`. For Node, also update `node-version` in the workflows and the runtime smokes and their tests. CI fails until these agree. The Dockerfiles also install OpenSSL and BusyBox rebuilds from one Alpine release: when the base moves to another Alpine release, move those packages with it (`NODE_ALPINE`), or they replace newer files with older ones. |
 | Same version, new image digest | A rebuilt base image. No guard to change. |
 | Keycloak | Follow the [IAM upgrade runbook](iam-security-upgrade.md). Its database migrates on first start. Check whether the new image still needs the `packages` stage that removes NSS and SQLite ([IAM-PATCH-002](../handoff/DECISIONS_LOG.md#iam-patch-002)). |
 | Red Hat UBI (`/infra/keycloak`) | Build tool only; it never ships. Merge as a normal reviewed change. |

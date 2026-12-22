@@ -1,3 +1,4 @@
+import { actionFailurePage } from './action-failure';
 import { actionNotSavedRedirect } from './auth-return';
 import type { CurrentIdentityResult } from './current-identity-model';
 import { businessCategoryInput, isOrganizationType, parseOrganizationProfile, workspacePath, workspaceUuid,
@@ -29,7 +30,7 @@ export const typeStatusLabels: Record<OrganizationTypeStatus, string> = {
 };
 
 const headers = { 'cache-control': 'private, no-store, max-age=0', 'x-content-type-options': 'nosniff' };
-const error = (text: string, status: number) => new Response(text, { status, headers });
+const error = (text: string, status: number) => actionFailurePage(text, status, headers);
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 type Api = (path: string, init?: { method?: string; body?: object }) => Promise<Response>;
 type Dependencies = { getIdentity: () => Promise<CurrentIdentityResult>; api: Api };

@@ -490,6 +490,28 @@ try {
       assert.equal(refused.status(), 403); assert.equal(mutations.length, count + 1);
     } finally { await native.close(); }
   });
+  await check('a form sent during an outage says nothing was changed, and Back returns to it', async () => {
+    const own = await browser.newContext({ serviceWorkers: 'block' });
+    try {
+      await own.addCookies([{ name: 'al-session', value: token, url: origin, httpOnly: true, sameSite: 'Lax' }]);
+      const form = await own.newPage(); form.setDefaultTimeout(8000);
+      const target = `${origin}/contexts`, count = mutations.length;
+      const field = form.locator('#organization-name').filter({ visible: true });
+      await form.goto(target);
+      await form.locator('details', { has: form.locator('#organization-name') }).evaluateAll(nodes => nodes.forEach(node => { node.open = true; }));
+      await field.fill('Example shop');
+      unavailable = true;
+      await form.getByRole('button', { name: 'Create organization', exact: true }).click();
+      await form.getByRole('heading', { name: 'We could not save that', exact: true }).waitFor();
+      assert.equal(mutations.length, count);
+      // The page's stylesheet must load under the site's content security policy.
+      assert.equal(await form.locator('main').evaluate(node => getComputedStyle(node).boxSizing), 'border-box');
+      await form.setViewportSize({ width: 320, height: 640 });
+      assert.equal(await form.evaluate(() => document.documentElement.scrollWidth), 320);
+      await form.screenshot({ path: resolve(artifacts, 'form-not-saved-320.png') });
+      unavailable = false; await form.goBack(); await field.waitFor();
+    } finally { unavailable = false; await own.close(); }
+  });
   await check('no hydration errors; missing-page navigation works', async () => {
     await page.goto(`${origin}/not-a-real-page`); await page.getByRole('heading', { name: 'Let’s find your way back.', exact: true }).waitFor();
     assert.deepEqual(consoleErrors, []);

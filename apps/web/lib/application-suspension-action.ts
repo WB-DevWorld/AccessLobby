@@ -1,3 +1,4 @@
+import { actionFailurePage } from './action-failure';
 import { adminUuid, type AdminAccess } from './admin-model';
 import { actionNotSavedRedirect } from './auth-return';
 import { applicationSuspensionNotices, parseApplicationSuspensionDetail, validApplicationVersion, validSuspensionReference } from './application-suspension-model';
@@ -6,7 +7,7 @@ import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect
 type Access = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
 type Dependencies = { getAccess: () => Promise<Access>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 const headers = { 'cache-control': 'private, no-store, max-age=0' };
-const error = (message: string, status: number) => new Response(message, { status, headers });
+const error = (text: string, status: number) => actionFailurePage(text, status, headers);
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(path, origin).href } });
 async function formBody(request: Request): Promise<URLSearchParams | null> {
   if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded' || !request.body) return null;

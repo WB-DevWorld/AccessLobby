@@ -231,6 +231,16 @@ class GatewayLimitTests(unittest.TestCase):
         self.assertIn("limit_req_status 429;", config)
         self.assertEqual(config.count("error_page 429 = @rate_limited;"), 2)
 
+    def test_a_restarting_sign_in_service_is_explained_with_a_5xx_status(self):
+        config = (ROOT / "infra/iam-gateway/default.conf").read_text()
+        # A location with its own error_page inherits none, so each public sign-in location needs it.
+        self.assertEqual(config.count("error_page 502 504 = @sign_in_unavailable;"), 3)
+        page = config.split("location @sign_in_unavailable {", 1)[1].split("    }\n", 1)[0]
+        self.assertIn("return 503 '", page)
+        self.assertIn('add_header Retry-After "30" always;', page)
+        self.assertIn("Your account is not affected.", page)
+        self.assertNotIn("proxy_intercept_errors on", config)
+
 
 if __name__ == "__main__":
     unittest.main()

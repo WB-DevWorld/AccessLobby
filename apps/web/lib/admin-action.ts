@@ -1,3 +1,4 @@
+import { actionFailurePage } from './action-failure';
 import { adminHash, adminNotices, adminUuid, type AdminAccess } from './admin-model';
 import { actionNotSavedRedirect } from './auth-return';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
@@ -24,7 +25,7 @@ export async function boundedForm(request: Request): Promise<URLSearchParams | n
   finally { reader.releaseLock(); }
 }
 
-const error = (message: string, status: number) => new Response(message, { status, headers: { 'cache-control': 'private, no-store, max-age=0' } });
+const error = (text: string, status: number) => actionFailurePage(text, status, { 'cache-control': 'private, no-store, max-age=0' });
 const redirect = (path: string, origin: string) => new Response(null, { status: 303,
   headers: { location: new URL(path, origin).href, 'cache-control': 'private, no-store, max-age=0' } });
 

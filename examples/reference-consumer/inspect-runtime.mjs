@@ -3,7 +3,7 @@ import { createPublicKey } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
-const expectedNode = '24.22.3';
+const expectedNode = '24.24.0';
 const requestMilliseconds = 5000;
 const totalMilliseconds = 20000;
 const metadataBytes = 262144;
