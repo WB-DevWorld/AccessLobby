@@ -6,12 +6,12 @@
 | | |
 | --- | --- |
 | Service | AccessLobby (shared sign-in and identity service) |
-| Controller (who is responsible for your data) | DesignJenius |
-| Registered address | Festac Town, Lagos, Nigeria |
-| Contact for privacy questions | support@accesslobby.com (company: support@designjenius.com) |
+| Controller (who is responsible for your data) | BPA CETECH GLOBAL LTD |
+| Registered address | No. 1 Adjei Adjetey Street, Ashaley Botwe, Accra, Ghana |
+| Contact for privacy questions | support@accesslobby.com |
 | Data-protection contact or officer | **[OWNER TO CONFIRM: name or role and contact, if one is required or appointed]** |
 | Effective date | **[OWNER TO CONFIRM: effective date]** |
-| Version | Draft 0.1 |
+| Version | Draft 0.2, 22 December 2026 |
 
 ## 1. What AccessLobby is
 
@@ -28,7 +28,7 @@ AccessLobby lets you sign in once and use several independent apps (we call them
 | The link between your AccessLobby ID and your sign-in account (the issuer and the sign-in service's subject identifier) | The AccessLobby identity database | To connect each sign-in to the right AccessLobby ID. |
 | If you save a recovery key: a fingerprint of the key (never the key itself), when you made it, and any request to recover your account. The new email address in a request is kept only as a fingerprint and erased when the request ends | The AccessLobby identity database | To give your account back to you if you lose your email address, and to stop anyone else from taking it. |
 | Sign-in sessions: when you signed in, which app the session was for, and session identifiers | Sign-in service, identity database, and an encrypted cookie in your browser | To keep you signed in, let you see and end your sessions, and sign you out everywhere you choose. |
-| Sign-in events (for example successful and failed sign-ins) | Sign-in service | Security and abuse prevention. Kept for 7 days under the current configuration. |
+| Sign-in events (for example successful and failed sign-ins) | Sign-in service | Security and abuse prevention. Kept for 90 days under the current configuration. |
 | Your recent session history (sessions you ended and related security events) | Identity database | So you can review your own recent activity. Shown to you for 30 days and removed after that. |
 
 ### 2.2 Organisations
@@ -95,8 +95,8 @@ AccessLobby runs on servers in the European Union (Germany). Backups are encrypt
 
 | Data | How long |
 | --- | --- |
-| Account, AccessLobby ID and sign-in link | While your account exists. AccessLobby suspends rather than deletes accounts today (see section 9). |
-| Sign-in service events | 7 days (current configuration) |
+| Account, AccessLobby ID and sign-in link | While your account exists. You can ask for it to be deleted (see section 9). |
+| Sign-in service events | 90 days (current configuration) |
 | Your session history shown on your account | 30 days |
 | Session receipts given to apps | Until they expire or the session ends (minutes to hours) |
 | Administrative history (section 2.4) | Kept with no automatic deletion, for accountability and security. **[OWNER TO CONFIRM: retention limit.]** |
@@ -111,12 +111,12 @@ What you can do in AccessLobby today:
 
 - see your AccessLobby ID, your organisations, your apps and your recent sessions, and end sessions;
 - reset your password from the sign-in page, where password reset is switched on;
-- leave an organisation, and manage invitations.
+- leave an organisation, and manage invitations;
+- download a copy of your AccessLobby data from your identity page. Your name and email address are kept by the sign-in service and are not in that file; ask us for them using the contact above;
+- ask for your AccessLobby account to be deleted, from the same page. An operator completes or declines the request within 30 days, and you can cancel it until then. Each connected app keeps its own data, so delete your account inside each app too. After deletion we keep your AccessLobby ID, the request and the administrative history, without your name or email address.
 
 What is **not built yet**:
 
-- **Self-service data export.** Ask us using the contact above and we will provide a copy.
-- **Self-service account deletion.** Ask us using the contact above. Today an operator can suspend your account at once. Deleting the remaining records is a manual process. Administrative history records may be kept for accountability where the law allows. **[OWNER TO CONFIRM: deletion process and response time.]**
 - **Self-service changes to your name or email address.** Ask us using the contact above.
 - **Fine-grained consent controls** for apps.
 
@@ -140,4 +140,4 @@ We will update this notice when AccessLobby changes. We will change the version 
 
 ## 14. Contact
 
-DesignJenius, Festac Town, Lagos, Nigeria, support@accesslobby.com (company: support@designjenius.com).
+BPA CETECH GLOBAL LTD, No. 1 Adjei Adjetey Street, Ashaley Botwe, Accra, Ghana, support@accesslobby.com.
