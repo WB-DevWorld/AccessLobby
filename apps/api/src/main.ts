@@ -44,6 +44,7 @@ import { OrganizationAccessCheck } from './organization-access.js';
 import { AccessRequestStore } from './access-requests.js';
 import { AccessReviewStore } from './access-reviews.js';
 import { JobRuleStore } from './job-rules.js';
+import { ExternalParticipantStore } from './external-participants.js';
 import { CompanyAppsPage } from './company-apps.js';
 import { ApplicationLogoStore } from './application-logo.js';
 import { AuditToolsStore, auditCsvFilename } from './audit-tools.js';
@@ -135,6 +136,7 @@ const organizationAccess = new OrganizationAccessCheck(pool);
 const accessRequests = new AccessRequestStore(pool);
 const accessReviews = new AccessReviewStore(pool);
 const jobRules = new JobRuleStore(pool);
+const externalParticipants = new ExternalParticipantStore(pool);
 const companyApps = new CompanyAppsPage(pool);
 const applicationLogo = new ApplicationLogoStore(pool, operators);
 const auditTools = new AuditToolsStore(pool, operators);
@@ -1190,6 +1192,18 @@ class ApiController {
   @HttpCode(200)
   retireInstallationJobRule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('ruleId') ruleId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => jobRules.retireRule(id, installationId, ruleId, actor), true);
+  }
+
+  // GUEST-001: guests and suppliers with a sponsor and an end date.
+  @Get('v1/organizations/:organizationId/participants')
+  organizationParticipants(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => externalParticipants.listParticipants(id, organizationId, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/members/:personId/participation')
+  @HttpCode(200)
+  setMemberParticipation(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string, @Param('personId') personId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => externalParticipants.setParticipation(id, organizationId, personId, body, actor), true);
   }
 
   @Get('v1/applications/:applicationId')

@@ -112,3 +112,14 @@ test('missing entry, revoked grant, ended session, suspension, departure and end
       error instanceof ApplicationError || error instanceof RequestAuthenticationError);
   } finally { await f.close(); }
 });
+
+test('a guest or supplier past their end date is refused by the check (GUEST-001)', live, async () => {
+  const f = await fixture();
+  try {
+    const body = { installationId: f.a.id, capability: 'studio.write' };
+    assert.equal((await f.check(body)).decision, 'eligible');
+    await f.pool.query(`INSERT INTO organization_external_participants(id,organization_id,term_id,kind,sponsor_person_id,ends_at,set_by,set_at)
+      VALUES($1,$2,$3,'guest',$4,now()-interval '1 minute',$4,now()-interval '1 day')`, [randomUUID(), f.companyA.id, f.term, f.aOwner]);
+    await assert.rejects(f.check(body), refused(403, 'participation_ended'));
+  } finally { await f.close(); }
+});

@@ -61,7 +61,8 @@ export type EffectiveReason = { id: string; sourceKind: 'direct' | 'group'; grou
 /** Reasons that hold right now for a term and capability: open, started,
  * not yet expired, inside a confirmed installation, an open period of an
  * active membership in an active organization, and, for a group reason, an
- * open group stay. Reads only; callers lock what they rely on. */
+ * open group stay. A guest or supplier whose end date has passed has none
+ * (GUEST-001). Reads only; callers lock what they rely on. */
 export async function effectiveReasons(db: PoolClient, installationId: string, termId: string, capability: Capability): Promise<EffectiveReason[]> {
   return (await db.query<{ id: string; source_kind: 'direct' | 'group'; group_id: string | null; expires_at: Date }>(
     `SELECT a.id,a.source_kind,gm.group_id,a.expires_at FROM organization_assignments a
@@ -73,6 +74,8 @@ export async function effectiveReasons(db: PoolClient, installationId: string, t
       WHERE a.installation_id=$1 AND a.term_id=$2 AND a.capability=$3 AND a.ended_at IS NULL
         AND a.starts_at<=clock_timestamp() AND a.expires_at>clock_timestamp()
         AND (a.source_kind='direct' OR (gm.id IS NOT NULL AND gm.ended_at IS NULL))
+        AND NOT EXISTS (SELECT 1 FROM organization_external_participants x
+          WHERE x.term_id=a.term_id AND x.ended_at IS NULL AND x.ends_at<=clock_timestamp())
       ORDER BY a.expires_at,a.id`, [installationId, termId, capability])).rows
     .map(row => ({ id: row.id, sourceKind: row.source_kind, groupId: row.group_id, expiresAt: row.expires_at }));
 }
