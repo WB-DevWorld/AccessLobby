@@ -66,6 +66,20 @@ def reversible(previous, installed, oldest=OLDEST):
     need(changed.returncode == 0, "release_pair_not_reversible")
 
 
+def settle(call, compose_id, *, limit=300, pause=10):
+    """A step back with an unconfirmed outcome may still be deploying. Let it end."""
+    deadline = time.monotonic() + limit
+    while True:
+        try:
+            release.idle_deployment_boundary(call, compose_id)
+            return
+        except OpsError:
+            # Still busy at the limit: the step forward reports it by its own check.
+            if time.monotonic() >= deadline:
+                return
+        time.sleep(pause)
+
+
 def leg(case, call, compose_id, source, images, *, deploy=auto.deploy, probe=probe_downtime.start,
         clock=time.monotonic):
     """One measured deployment. A failure is a result, not an exception."""
@@ -86,7 +100,7 @@ def leg(case, call, compose_id, source, images, *, deploy=auto.deploy, probe=pro
 
 
 def run(mode, call, compose_id, installed, previous=None, *, refs=release.git_refs, evidence=published,
-        tag=pinned, pair=reversible, measure=leg):
+        tag=pinned, pair=reversible, measure=leg, wait=settle):
     row = call("compose.one", {"composeId": compose_id})
     _, values = auto.check_service(row, compose_id)
     refs(installed)
@@ -101,8 +115,9 @@ def run(mode, call, compose_id, installed, previous=None, *, refs=release.git_re
     tag(previous)
     older = evidence(previous)
     # Always go forward again, also after a failed step back: staging must not stay behind main.
-    return [measure("rollback", call, compose_id, previous, older),
-            measure("change", call, compose_id, installed, images)]
+    back = measure("rollback", call, compose_id, previous, older)
+    wait(call, compose_id)
+    return [back, measure("change", call, compose_id, installed, images)]
 
 
 def markdown(receipt):

@@ -18,11 +18,31 @@ on:
 permissions: {}
 
 jobs:
-  timing:
+  # Outside the install lock. GitHub keeps one waiting job per lock, so joining it
+  # while an automatic install waits would cancel that install.
+  ready:
     if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Refuse to start while a release is on its way
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash infra/operations/main_is_quiet.sh
+
+  timing:
+    needs: ready
     environment: accesslobby-staging
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Two deployments with their backups and checks. Stopping between them would
+    # leave staging on the older release.
+    timeout-minutes: 90
     # The same lock as the automatic installs.
     concurrency:
       group: accesslobby-existing-dokploy-staging
@@ -35,20 +55,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Refuse to start while a release is on its way
-        shell: bash
+      - name: Check again now that the lock is held
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          for workflow in ci.yml publish-iam.yml publish.yml promote-staging.yml; do
-            busy="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?branch=main&per_page=20" \
-              --jq '[.workflow_runs[] | select(.status != "completed")] | length')"
-            if [ "$busy" != 0 ]; then
-              echo "::error title=Not started::$workflow is still running on main. Try again when it has finished."
-              exit 1
-            fi
-          done
+        run: bash infra/operations/main_is_quiet.sh
       - name: Deploy and measure
         shell: bash
         env:

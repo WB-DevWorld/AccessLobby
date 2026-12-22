@@ -30,6 +30,7 @@ class TimingTests(unittest.TestCase):
                     "env": "\n".join(f"{key}={value}" for key, value in settings.items())}
         self.order = []
         self.gates = {"refs": Mock(), "evidence": images, "tag": Mock(), "pair": Mock(),
+                      "wait": lambda *_: self.order.append("wait"),
                       "measure": lambda case, call, target, source, found: self.order.append((case, source)) or {}}
 
     def run_mode(self, mode, previous=None):
@@ -40,7 +41,7 @@ class TimingTests(unittest.TestCase):
         self.assertEqual(self.run_mode("no-change"), [("no_change", NEW)])
 
     def test_rollback_always_goes_forward_again(self):
-        self.assertEqual(self.run_mode("rollback", OLD), [("rollback", OLD), ("change", NEW)])
+        self.assertEqual(self.run_mode("rollback", OLD), [("rollback", OLD), "wait", ("change", NEW)])
         self.gates["pair"].assert_called_once_with(OLD, NEW)
 
     def test_nothing_is_deployed_unless_every_gate_passes(self):
@@ -54,6 +55,14 @@ class TimingTests(unittest.TestCase):
         with self.assertRaisesRegex(OpsError, "current_main_must_be_installed_first"):
             self.run_mode("no-change")
         self.assertEqual(self.order, [])
+
+    def test_waits_for_an_unconfirmed_step_back_but_not_forever(self):
+        with patch.object(release, "idle_deployment_boundary", side_effect=[OpsError("competing_deployment")] * 2 + [[]]) as idle:
+            timing.settle(None, "service", pause=0)
+            self.assertEqual(idle.call_count, 3)
+        with patch.object(release, "idle_deployment_boundary", side_effect=OpsError("competing_deployment")) as idle:
+            timing.settle(None, "service", limit=0, pause=0)
+            self.assertEqual(idle.call_count, 1)
 
     def test_failed_deployment_is_recorded_with_its_downtime(self):
         deploy = Mock(side_effect=OpsError("dokploy_deployment_failed"))
@@ -138,7 +147,12 @@ class TimingWorkflowTests(unittest.TestCase):
         self.assertIn("github.ref == 'refs/heads/main'", text)
         self.assertNotIn(": write", text)
         self.assertNotIn("${{ inputs", text.split("run: |")[-1])
-        self.assertLess(text.index("Refuse to start"), text.index("DOKPLOY_API_KEY"))
+        ready, timed = text.split("\n  timing:\n")
+        # Joining the lock could cancel a waiting install, so check first, outside it.
+        self.assertNotIn("concurrency:", ready)
+        self.assertIn("needs: ready", timed)
+        for part in (ready, timed.split("DOKPLOY_API_KEY")[0]):
+            self.assertIn("run: bash infra/operations/main_is_quiet.sh", part)
 
 
 if __name__ == "__main__":

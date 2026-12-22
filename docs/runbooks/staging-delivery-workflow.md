@@ -94,7 +94,7 @@ Run **Time a staging deployment** on main by hand (`staging-deploy-timing.yml`).
 
 The audit's set needs three runs of each. The summary gives each service's longest outage against the 90-second budget. It does not prove a sign-in: after a rollback, sign in and open one connected app yourself until a test account does it.
 
-If the step forward fails, staging stays on the earlier release and the run is red. Read the Dokploy deployment, then run **Promote audited staging application** with **promote** selected.
+If the step back ends as `queued_outcome_unconfirmed`, the run waits up to five minutes for that deployment to end before going forward. If the step forward fails, staging stays on the earlier release and the run is red. Read the Dokploy deployment, then run **Promote audited staging application** with **promote** selected.
 
 ## Pause and resume
 
