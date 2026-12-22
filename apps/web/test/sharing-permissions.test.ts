@@ -21,7 +21,8 @@ test('the API answer is checked before anything is shown', () => {
     assert.equal(parseSharingScreen({ ...screen, ...bad }, app, 'orders'), null, JSON.stringify(bad));
   }
   const item = { applicationId: app, app: 'Shop', company: 'Outside Shop Ltd', purposeCode: 'orders', purpose: 'Order news.', name: false, email: true, state: 'allowed',
-    decidedAt: '2026-12-22T10:00:00.000Z', askAgainAt: '2027-12-22T10:00:00.000Z' };
+    decidedAt: '2026-12-22T10:00:00.000Z', askAgainAt: '2027-12-22T10:00:00.000Z',
+    privacyContact: 'privacy@shop.example.test', deleteBy: null, deletedAt: null };
   assert.equal(parseSharingPermissions({ contract, truncated: false, permissions: [item] })?.permissions.length, 1);
   assert.equal(parseSharingPermissions({ contract, truncated: false, permissions: [{ ...item, state: 'fine' }] }), null);
 });

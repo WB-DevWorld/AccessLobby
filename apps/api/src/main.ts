@@ -79,7 +79,7 @@ import { ApplicationKeyStore } from './application-keys.js';
 import { ApplicationGroupStore } from './application-groups.js';
 import { ApplicationSupportStore } from './application-support.js';
 import { AdminMachineIdentityStore } from './machine-identities.js';
-import { CompanyCheckStore } from './company-checks.js';
+import { SharingStopStore } from './sharing-stops.js';
 import { outsideAppsEnabled, SharingPermissionStore } from './sharing-permissions.js';
 import { MachineSignInStore, machineClientId, machineEntry, machineTokenVerifier } from './machine-sign-in.js';
 import { LegalLinksStore } from './legal-links.js';
@@ -172,7 +172,7 @@ const applicationConnection = new ApplicationConnectionStore(pool);
 const connectionSignals = new ConnectionSignals(pool);
 const machineIdentities = new MachineSignInStore(pool);
 const sharingPermissions = new SharingPermissionStore(pool, operators);
-const companyChecks = new CompanyCheckStore(pool, operators);
+const companyChecks = new SharingStopStore(pool, operators);
 const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
 const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
@@ -1114,6 +1114,18 @@ class ApiController {
   @Post('v1/organizations/:organizationId/company-checks')
   submitCompanyCheck(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string, @Body() body: any) {
     return this.withSharing(req, res, (id, actor) => companyChecks.submit(id, actor, organizationId, body));
+  }
+
+  /** CNS-003: people who stopped sharing, by private ID, and what the company says it deleted. */
+  @Get('v1/organizations/:organizationId/sharing-stops')
+  sharingStops(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withSharing(req, res, (id, actor) => companyChecks.stops(id, actor, organizationId));
+  }
+
+  @Post('v1/organizations/:organizationId/sharing-stops/confirmation')
+  @HttpCode(200)
+  confirmSharingStops(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string, @Body() body: any) {
+    return this.withSharing(req, res, (id, actor) => companyChecks.confirmDeleted(id, actor, organizationId, body));
   }
 
   @Post('v1/applications/:applicationId/sharing-requests')

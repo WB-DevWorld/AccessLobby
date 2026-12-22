@@ -10,7 +10,7 @@ const contract = 'accesslobby.company-checks.v0.1', at = '2026-12-22T10:00:00.00
 const check = { id, legalName: 'Outside Shop Ltd', website: 'shop.example.test', websiteProven: true, privacyNoticeUrl: 'https://shop.example.test/privacy', privacyContact: 'privacy@shop.example.test',
   submittedAt: at, status: 'requested', confirmBy: null };
 const request = { id, purposeCode: 'orders', version: 1, purpose: 'Order news.', name: 'none', email: 'needed', status: 'requested' };
-const company = { contract, organization: { id: organization, name: 'Outside shop' }, state: 'waiting', latest: check, approved: null, terms: { version: 't1', lines: ['One.'] },
+const company = { contract, organization: { id: organization, name: 'Outside shop' }, stops: { open: 0, overdue: 0 }, state: 'waiting', latest: check, approved: null, terms: { version: 't1', lines: ['One.'] },
   applications: [{ id, name: 'Shop', provenHost: null, requests: [request] }] };
 const post = (path: string, form: Record<string, string>, from = origin) => new Request(origin + path, { method: 'POST',
   headers: { origin: from, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form) });
@@ -18,10 +18,10 @@ const post = (path: string, form: Record<string, string>, from = origin) => new 
 test('company answers are checked before anything is shown', () => {
   assert.equal(parseCompany(company, organization)?.applications[0]?.requests.length, 1);
   assert.equal(parseCompany(company, id), null);
-  for (const bad of [{ contract: 'x' }, { state: 'fine' }, { latest: { ...check, privacyNoticeUrl: 'javascript:alert(1)' } }, { terms: { version: 't1', lines: [1] } },
+  for (const bad of [{ contract: 'x' }, { state: 'fine' }, { stops: { open: -1, overdue: 0 } }, { latest: { ...check, privacyNoticeUrl: 'javascript:alert(1)' } }, { terms: { version: 't1', lines: [1] } },
     { applications: [{ ...company.applications[0], requests: [{ ...request, email: 'always' }] }] }]) assert.equal(parseCompany({ ...company, ...bad }, organization), null, JSON.stringify(bad));
   const named = { id: organization, name: 'Outside shop' };
-  const queue = { contract, truncated: false, checks: [{ ...check, organization: named }], requests: [{ ...request, application: { id, name: 'Shop' }, organization: named, neededReason: 'To send them.', companyChecked: false }] };
+  const queue = { contract, truncated: false, overdue: [{ organization: named, waiting: 2, oldestDeleteBy: at }], checks: [{ ...check, organization: named }], requests: [{ ...request, application: { id, name: 'Shop' }, organization: named, neededReason: 'To send them.', companyChecked: false }] };
   assert.equal(parseCompanyQueue(queue)?.requests[0]?.companyChecked, false);
   assert.equal(parseCompanyQueue({ ...queue, checks: [check] }), null);
 });

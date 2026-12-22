@@ -37,15 +37,18 @@ export function parseSharingScreen(value: unknown, applicationId: string, purpos
 }
 
 export type SharingPermission = { applicationId: string; app: string; company: string; purposeCode: string; purpose: string; name: boolean; email: boolean;
-  state: SharingState; decidedAt: string; askAgainAt: string | null };
+  state: SharingState; decidedAt: string; askAgainAt: string | null;
+  privacyContact: string | null; deleteBy: string | null; deletedAt: string | null };
 export function parseSharingPermissions(value: unknown): { truncated: boolean; permissions: SharingPermission[] } | null {
   if (!record(value) || value.contract !== sharingContract || typeof value.truncated !== 'boolean' || !Array.isArray(value.permissions) || value.permissions.length > 200) return null;
   const permissions: SharingPermission[] = [];
   for (const item of value.permissions) {
     if (!record(item) || !sharingAppId(item.applicationId) || !text(item.app, 120) || !text(item.company, 200) || !sharingPurpose(item.purposeCode) || !text(item.purpose, 300) ||
-        typeof item.name !== 'boolean' || typeof item.email !== 'boolean' || !oneOf(item.state, states) || !when(item.decidedAt) || !(item.askAgainAt === null || when(item.askAgainAt))) return null;
+        typeof item.name !== 'boolean' || typeof item.email !== 'boolean' || !oneOf(item.state, states) || !when(item.decidedAt) || !(item.askAgainAt === null || when(item.askAgainAt)) ||
+        !(item.privacyContact === null || text(item.privacyContact, 254)) || !(item.deleteBy === null || when(item.deleteBy)) || !(item.deletedAt === null || when(item.deletedAt))) return null;
     permissions.push({ applicationId: item.applicationId, app: item.app, company: item.company, purposeCode: item.purposeCode, purpose: item.purpose, name: item.name,
-      email: item.email, state: item.state, decidedAt: item.decidedAt, askAgainAt: item.askAgainAt });
+      email: item.email, state: item.state, decidedAt: item.decidedAt, askAgainAt: item.askAgainAt,
+      privacyContact: item.privacyContact, deleteBy: item.deleteBy, deletedAt: item.deletedAt });
   }
   return { truncated: value.truncated, permissions };
 }

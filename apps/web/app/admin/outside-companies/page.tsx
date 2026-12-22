@@ -53,6 +53,8 @@ export default async function OutsideCompanies({ searchParams }: { searchParams:
             <DataRow label="Company check">{item.companyChecked ? 'Complete' : 'Not complete: people are not asked yet'}</DataRow></dl>
             {canReview && <Decide kind="request" id={item.id} name={`what ${item.application.name} asks for`} blocked={null} />}</SurfaceCard>)}
         </section>}
+    {!!data?.overdue.length && <SurfaceCard title="Late deletions"><p>These companies have not confirmed deleting details of people who stopped sharing. Contact them. If they do not answer, suspend their apps.</p>
+      <ul className="context-list">{data.overdue.map(item => <li key={item.organization.id}>{organization(item.organization)}<p>{item.waiting} late, the oldest since <AdminDate value={item.oldestDeleteBy} /></p></li>)}</ul></SurfaceCard>}
     {data?.truncated && <p>Showing the 50 oldest of each. Decide these to see more.</p>}
   </AdminFrame>;
 }

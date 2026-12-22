@@ -43,11 +43,13 @@ const sharingScreen = { contract: sharingContract, applicationId: sharingApp, pu
     'AccessLobby asks you again about these after 365 days, or after 180 days without use.', 'You can stop this at any time in your AccessLobby account.', 'This is not permission for marketing.'].join('\n'),
   privacyNoticeUrl: 'https://shop.example.test/privacy', wordingHash: 'a'.repeat(64), name: 'optional', email: 'needed', state: 'not_asked' };
 const sharingItem = { applicationId: sharingApp, app: 'Outside sample shop', company: 'Outside Shop Ltd', purposeCode: 'orders', purpose: 'Send you news about your own orders.',
-  name: false, email: true, state: 'allowed', decidedAt: '2026-12-01T10:00:00.000Z', askAgainAt: '2027-12-01T10:00:00.000Z' };
+  name: false, email: true, state: 'allowed', decidedAt: '2026-12-01T10:00:00.000Z', askAgainAt: '2027-12-01T10:00:00.000Z', privacyContact: 'privacy@shop.example.test', deleteBy: null, deletedAt: null };
 const companyUrl = `/organizations/${organizationId}/outside-apps`, companyContract = 'accesslobby.company-checks.v0.1';
 const companyCheck = { id: otherId, legalName: 'Outside Shop Ltd', website: 'shop.example.test', websiteProven: true, privacyNoticeUrl: 'https://shop.example.test/privacy', privacyContact: 'privacy@shop.example.test', submittedAt: '2026-12-01T10:00:00.000Z' };
 const appRequest = { id: otherId, purposeCode: 'orders', version: 1, purpose: 'Send you news about your own orders.', name: 'optional', email: 'needed' };
-const companyPage = started => ({ contract: companyContract, organization: { id: organizationId, name: 'Sample organization' }, state: started ? 'complete' : 'not_started', latest: started ? { ...companyCheck, status: 'approved', confirmBy: '2027-12-01T10:00:00.000Z' } : null,
+const stoppedUrl = `${companyUrl}/stopped`, stopsContract = 'accesslobby.sharing-stops.v0.1', stop = { applicationId: sharingApp, app: 'Outside sample shop', purposeCode: 'orders', version: 1, subject: `alx_${'a'.repeat(43)}`,
+  stoppedAt: '2026-11-01T10:00:00.000Z', deleteBy: '2026-12-01T10:00:00.000Z', overdue: true, everything: true, name: false, email: true };
+const companyPage = started => ({ contract: companyContract, stops: { open: started ? 2 : 0, overdue: started ? 1 : 0 }, organization: { id: organizationId, name: 'Sample organization' }, state: started ? 'complete' : 'not_started', latest: started ? { ...companyCheck, status: 'approved', confirmBy: '2027-12-01T10:00:00.000Z' } : null,
   approved: started ? { ...companyCheck, status: 'approved', confirmBy: '2027-12-01T10:00:00.000Z' } : null, terms: { version: 'draft-1', lines: ['We use what AccessLobby gives us only for the purpose each person allowed.', 'We report a data breach to AccessLobby within 24 hours.'] },
   applications: started ? [{ id: sharingApp, name: 'Outside sample shop', provenHost: 'shop.example.test', requests: [{ ...appRequest, status: 'requested' }] }] : [] });
 let agentStopped = false, operatorAgents = false;
@@ -196,13 +198,14 @@ const api = createServer(async (req, res) => {
       return json({ contract: 'accesslobby.machine-identities.v0.1', identity: currentAgent(), changed: true });
     }
     if (req.url === `/v1/organizations/${organizationId}/company-checks`) return json({ contract: companyContract, state: 'waiting' });
+    if (req.url === `/v1/organizations/${organizationId}/sharing-stops/confirmation`) return json({ contract: stopsContract, confirmed: mutations.at(-1).body.stops.length });
     if (req.url === `/v1/admin/company-checks/${otherId}/decision`) return json({ contract: companyContract, id: otherId, status: mutations.at(-1).body.decision, changed: true });
     if (req.url === '/v1/machine-identities') return json({ contract: 'accesslobby.machine-identities.v0.1', identity: agent({ state: 'requested', signIn: null }) });
     return json({ id: organizationId });
   }
   await new Promise(resolve => setTimeout(resolve, req.url === '/v1/me' ? identityDelay : sectionDelay));
   if (operatorAgents && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['application_reviewer'], capabilities: { read: true, reviewApplications: true } });
-  if (operatorAgents && req.url === '/v1/admin/company-checks') return json({ contract: companyContract, truncated: false,
+  if (operatorAgents && req.url === '/v1/admin/company-checks') return json({ contract: companyContract, truncated: false, overdue: [{ organization: { id: organizationId, name: 'Sample organization' }, waiting: 1, oldestDeleteBy: stop.deleteBy }],
     checks: [{ ...companyCheck, status: 'requested', confirmBy: null, organization: { id: organizationId, name: 'Sample organization' } }],
     requests: [{ ...appRequest, application: { id: sharingApp, name: 'Outside sample shop' }, organization: { id: organizationId, name: 'Sample organization' }, neededReason: 'We send the news by email.', companyChecked: false }] });
   if (operatorAgents && requestUrl.pathname === '/v1/admin/machine-identities') return json({ contract: 'accesslobby.admin-machine-identities.v0.1', status: 'requested', nextCursor: null,
@@ -385,6 +388,8 @@ const api = createServer(async (req, res) => {
   if (req.url === '/v1/machine-identities') return json({ contract: 'accesslobby.machine-identities.v0.1', truncated: false, identities: empty ? [] : [currentAgent()],
     owners: [{ organizationId: null, name: null, applications: [] }, { organizationId, name: 'Sample organization', applications: [{ id: appId, name: 'Owned sample app' }, { id: otherId, name: 'Second sample app' }] }] });
   if (req.url === `/v1/organizations/${organizationId}/company-checks`) return json(companyPage(!empty));
+  if (req.url === `/v1/organizations/${organizationId}/sharing-stops`) return json({ contract: stopsContract, organization: { id: organizationId, name: 'Sample organization' }, deletionDays: 30, truncated: false,
+    stops: empty ? [] : [stop, { ...stop, version: 3, subject: `alx_${'b'.repeat(43)}`, stoppedAt: '2026-12-20T10:00:00.000Z', deleteBy: '2027-01-19T10:00:00.000Z', overdue: false, everything: false }] });
   if (req.url === '/v1/sharing-permissions') return json({ contract: sharingContract, truncated: false, permissions: empty ? [] : [sharingItem, { ...sharingItem, purposeCode: 'invoices', state: 'confirm_again' }] });
   if (req.url === `/v1/sharing-permissions/${sharingApp}/orders`) return json(sharingScreen);
   if (req.url === `/v1/machine-identities/${agentId}`) return json({ contract: 'accesslobby.machine-identities.v0.1', identity: currentAgent(), history: [
@@ -567,7 +572,7 @@ try {
   });
   const token = await new EncryptJWT({ accessToken: 'ui-test-only' }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('1h').encrypt(key);
   // Its own line, so that two changes adding pages do not clash on the long lists below.
-  const appToolPaths = [`/apps/manage/${appId}/support`, `/help/app/${ownedApp.clientId}`, '/apps/manage/agents', '/apps/manage/groups', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl];
+  const appToolPaths = [`/apps/manage/${appId}/support`, `/help/app/${ownedApp.clientId}`, '/apps/manage/agents', '/apps/manage/groups', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl];
   const session = () => context.addCookies([{ name: 'al-session', value: token, url: origin, httpOnly: true, sameSite: 'Lax' }]);
   await session();
   await check('a directory closed to visitors still opens for signed-in people', async () => {
@@ -883,6 +888,16 @@ try {
       assert.deepEqual(mutations.at(-1), { ...mutations.at(-1), path: `/v1/admin/company-checks/${otherId}/decision`, body: { decision: 'approved', reference: 'ticket:123' } });
     } finally { empty = false; operatorAgents = false; mutations.length = 0; await page.setViewportSize({ width: 1366, height: 900 }); }
   });
+  await check('a company sees who stopped by private ID and states what it deleted', async () => {
+    try {
+      empty = true; await page.goto(origin + stoppedUrl); await page.getByRole('heading', { name: 'Nothing to delete' }).waitFor(); empty = false;
+      await page.goto(origin + companyUrl); await page.getByText('2 deletions to confirm. 1 late.').waitFor(); await page.getByRole('link', { name: 'See who stopped and what to delete' }).click(); await page.waitForURL(`**${stoppedUrl}`);
+      await page.getByRole('checkbox', { name: /^alx_a/ }).check();
+      await page.screenshot({ path: resolve(artifacts, 'stopped-desktop.png'), fullPage: true });
+      await page.getByRole('button', { name: 'We deleted the chosen ones' }).click(); await page.getByRole('button', { name: 'Confirm change' }).click(); await page.waitForURL(`**${stoppedUrl}?notice=confirmed`);
+      assert.deepEqual(mutations.at(-1).body, { stops: [{ applicationId: sharingApp, purposeCode: 'orders', version: 1, subject: stop.subject }] });
+    } finally { empty = false; mutations.length = 0; }
+  });
   await check('a service or AI agent is registered, read and stopped only on purpose', async () => {
     empty = true;
     try { await page.goto(`${origin}/apps/manage/agents`); await page.getByRole('heading', { name: 'No services or agents yet' }).waitFor(); } finally { empty = false; }
@@ -921,12 +936,12 @@ try {
     sectionsUnavailable = true;
     try {
       for (const path of ['/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/manage', `/apps/manage/${appId}`,
-        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/apps/manage/agents', '/apps/manage/groups', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/support`, `/apps/manage/${appId}/listing`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
+        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/apps/manage/agents', '/apps/manage/groups', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/support`, `/apps/manage/${appId}/listing`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
         await page.goto(`${origin}${path}`);
         await page.getByText(/could not be (checked|loaded|confirmed)|cannot be checked/).filter({ visible: true }).first().waitFor();
         await page.getByRole('button', { name: /^(Try|Check) again$/ }).filter({ visible: true }).first().waitFor();
         const text = (await page.locator('#main-content').filter({ visible: true }).allInnerTexts()).join(' ');
-        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|Nobody has signed in|No services or agents|You share nothing|in the past 30 days\./, path);
+        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|Nobody has signed in|No services or agents|You share nothing|Nothing to delete|in the past 30 days\./, path);
       }
     } finally { sectionsUnavailable = false; }
     await page.goto(`${origin}/organizations/${otherId}`);

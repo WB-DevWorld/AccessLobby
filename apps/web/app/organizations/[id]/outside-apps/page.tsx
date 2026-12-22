@@ -8,6 +8,7 @@ import { AccountAccessState, AvailabilityPanel, DataRow, StatusBadge, SurfaceCar
 import { companyNotices, companyPath, companyStatus, needLabel, parseCompany, requestLabel, type Company, type CompanyCheck } from '@/lib/company-checks';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { outsideAppsEnabled, sharingAppId } from '@/lib/sharing-permissions';
+import { stoppedPath } from '@/lib/sharing-stops';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Apps for people outside', robots: { index: false, follow: false } };
@@ -86,6 +87,10 @@ export default async function OutsideAppsPage({ params, searchParams }: { params
       {waiting && <><h3>Waiting for review</h3><Details check={waiting} /></>}
       {!waiting && (company.state === 'complete' ? <details className="information-details"><summary>Change or confirm these details</summary>
         <p>The approved details stay in use until a reviewer approves the new ones.</p><CheckForm company={company} action={action} /></details> : <CheckForm company={company} action={action} />)}
+    </SurfaceCard>
+    <SurfaceCard title="People who stopped sharing">
+      <p>{!company.stops.open ? 'Nothing to delete now.' : `${company.stops.open} ${company.stops.open === 1 ? 'deletion' : 'deletions'} to confirm.${company.stops.overdue ? ` ${company.stops.overdue} late.` : ''}`}</p>
+      <Link className="text-link" href={stoppedPath(id)}>See who stopped and what to delete</Link>
     </SurfaceCard>
     {!company.applications.length ? <AvailabilityPanel title="No app for people outside yet" description="An app of this organization appears here once AccessLobby accepts it for people outside." /> :
       company.applications.map(app => <SurfaceCard title={`What ${app.name} asks for`} key={app.id}>

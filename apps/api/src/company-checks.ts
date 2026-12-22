@@ -5,7 +5,9 @@ import { lockCurrentReviewer } from './application-reviews.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import { OperatorError, OperatorStore, validOperatorReference } from './operators.js';
+import { ExternalIdentityStore } from './external-identities.js';
 import { validId } from './organizations.js';
+import { endedPermissions } from './sharing-ended.js';
 
 /**
  * CNS-002, rule 10: a company is checked before its apps may ask people for
@@ -81,9 +83,9 @@ function stateOf(latest: CheckRow | undefined, approved: CheckRow | undefined): 
 }
 
 export class CompanyCheckStore extends AccountSessionsStore {
-  constructor(private readonly checkPool: Pool, private readonly operators: OperatorStore) { super(checkPool); }
+  constructor(private readonly checkPool: Pool, protected readonly operators: OperatorStore) { super(checkPool); }
 
-  private async transaction<T>(work: (db: PoolClient) => Promise<T>, expiresAt?: number): Promise<T> {
+  protected async transaction<T>(work: (db: PoolClient) => Promise<T>, expiresAt?: number): Promise<T> {
     const db = await this.checkPool.connect();
     try {
       await db.query('BEGIN');
@@ -97,7 +99,7 @@ export class CompanyCheckStore extends AccountSessionsStore {
   }
 
   /** Organization, then person: the shared lock order. Anyone else learns nothing about the organization. */
-  private async manager(db: PoolClient, personId: string, actor: AuthenticatedSubject, organizationId: unknown, lock: 'SHARE' | 'UPDATE') {
+  protected async manager(db: PoolClient, personId: string, actor: AuthenticatedSubject, organizationId: unknown, lock: 'SHARE' | 'UPDATE') {
     const missing = () => fail(404, 'organization_not_found');
     if (!validId(organizationId) || !validId(personId)) return missing();
     const organization = (await db.query<{ id: string; name: string; status: string }>(`SELECT id,name,status FROM organizations WHERE id=$1 FOR ${lock}`, [organizationId])).rows[0];
@@ -126,8 +128,10 @@ export class CompanyCheckStore extends AccountSessionsStore {
               AND NOT EXISTS(SELECT 1 FROM sharing_requests n WHERE n.application_id=q.application_id AND n.purpose_code=q.purpose_code AND n.version>q.version
                 AND (n.status='approved' OR q.status<>'approved')) ORDER BY q.purpose_code,q.version DESC LIMIT 100) r),'[]') AS requests
         FROM applications a WHERE a.owner_organization_id=$1 AND a.trust_class='external' AND a.status IN ('requested','active') ORDER BY a.name,a.id LIMIT 50`, [organization.id])).rows;
+      const stops = (await db.query<{ open: number; overdue: number }>(`SELECT count(*)::int AS open,(count(*) FILTER (WHERE t.delete_by<=clock_timestamp()))::int AS overdue
+        FROM (${endedPermissions('r.owner_organization_id=$1')}) t WHERE t.confirmed_at IS NULL`, [organization.id])).rows[0]!;
       await this.person(db, personId, actor, 'share');
-      return { contract: companyChecksContract, organization: { id: organization.id, name: organization.name }, ...check, terms: companyTerms,
+      return { contract: companyChecksContract, stops, organization: { id: organization.id, name: organization.name }, ...check, terms: companyTerms,
         applications: apps.map(app => ({ id: app.id, name: app.name, provenHost: app.host, requests: app.requests })) };
     }, actor.expiresAt);
   }
@@ -178,6 +182,8 @@ export class CompanyCheckStore extends AccountSessionsStore {
       if (!found) return fail(404, 'company_check_not_found');
       const organization = (await db.query<{ status: string }>('SELECT status FROM organizations WHERE id=$1 FOR UPDATE', [found.organization_id])).rows[0]!;
       const row = (await db.query<CheckRow>(`${selection} WHERE c.id=$1`, [id])).rows[0]!;
+      // PID-001's lock order: the company's outside apps before any person.
+      await db.query('SELECT 1 FROM external_space_applications WHERE organization_id=$1 ORDER BY application_id FOR UPDATE', [row.organization_id]);
       await lockCurrentReviewer(db, actor, [row.submitted_by]);
       const member = await db.query("SELECT 1 FROM organization_memberships WHERE organization_id=$1 AND person_id=$2 AND status='active'", [row.organization_id, actor]);
       if (row.submitted_by === actor.toLowerCase() || member.rowCount) return fail(403, 'independent_reviewer_required');
@@ -189,6 +195,8 @@ export class CompanyCheckStore extends AccountSessionsStore {
       if (decision === 'approved' && row.terms_version !== companyTerms.version) return fail(409, 'company_terms_changed');
       await db.query(`UPDATE company_checks SET status=$2,decided_by=$3,decided_at=t.now,decision_reference=$4,
         confirm_by=CASE WHEN $2='approved' THEN t.now+make_interval(days=>$5::int) END FROM (SELECT clock_timestamp() AS now) t WHERE id=$1`, [row.id, decision, actor, reference, companyCheckDays]);
+      // Rule 1: from its first approval, all outside apps of this company share one private ID for each person.
+      if (decision === 'approved') await new ExternalIdentityStore(this.checkPool).confirmCompanyIn(db, row.organization_id, row.legal_name, reference);
       await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference) VALUES($1,$2,'organization',$3,$4)`,
         [actor, `operator.company_check_${decision}`, row.organization_id, reference]);
       await currentOperatorAuthentication(db, actor, auth);

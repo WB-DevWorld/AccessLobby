@@ -83,25 +83,35 @@ export class ExternalIdentityStore {
     const name = typeof legalName === 'string' ? legalName.trim() : '';
     if (name.length < 2 || name.length > 200 || /[\x00-\x1f\x7f]/.test(name)) return fail(400, 'invalid_company_name');
     if (typeof reviewReference !== 'string' || !reference.test(reviewReference)) return fail(400, 'review_reference_required');
-    return this.transaction(async db => {
-      const organization = (await db.query<{ status: string }>('SELECT status FROM organizations WHERE id=$1 FOR UPDATE', [organizationId])).rows[0];
-      if (organization?.status !== 'active') return fail(404, 'organization_not_found');
-      if ((await db.query('SELECT 1 FROM external_companies WHERE organization_id=$1', [organizationId])).rowCount) return fail(409, 'company_already_confirmed');
-      const companyId = randomUUID();
-      await db.query('INSERT INTO external_companies(id,organization_id,legal_name,confirmation_reference) VALUES($1,$2,$3,$4)',
-        [companyId, organizationId, name, reviewReference]);
-      await db.query('SELECT 1 FROM external_space_applications WHERE organization_id=$1 ORDER BY application_id FOR UPDATE', [organizationId]);
-      const apps = (await db.query<ExternalApplicationRow>(`SELECT e.application_id,e.organization_id,e.space_id FROM external_space_applications e
-        LEFT JOIN external_subject_uses u ON u.application_id=e.application_id AND u.space_id=e.space_id
-        WHERE e.organization_id=$1 GROUP BY e.application_id ORDER BY count(u.person_id) DESC,e.created_at,e.application_id`, [organizationId])).rows;
-      const [keeps, ...others] = apps;
-      if (keeps) await db.query('UPDATE external_id_spaces SET company_id=$2 WHERE id=$1', [keeps.space_id, companyId]);
-      const space = keeps?.space_id ?? await this.createSpace(db, companyId);
-      for (const app of others) await this.move(db, app, organizationId, space, reviewReference);
-      await db.query(`INSERT INTO operator_audit_events(action,target_type,target_id,reference)
-        VALUES('external.company_confirmed','organization',$1,$2)`, [organizationId, reviewReference]);
-      return { companyId, movedApplicationIds: others.map(app => app.application_id) };
-    });
+    return this.transaction(db => this.confirmIn(db, organizationId, name, reviewReference));
+  }
+
+  /** The same inside the caller's transaction (CNS-002). A company confirmed
+   * before keeps its IDs; only a changed legal name is stored. */
+  async confirmCompanyIn(db: PoolClient, organizationId: string, legalName: string, reviewReference: string): Promise<void> {
+    const known = await db.query('UPDATE external_companies SET legal_name=$2 WHERE organization_id=$1', [organizationId, legalName]);
+    if (!known.rowCount) await this.confirmIn(db, organizationId, legalName, reviewReference);
+  }
+
+  private async confirmIn(db: PoolClient, organizationId: string, name: string, reviewReference: string):
+  Promise<{ companyId: string; movedApplicationIds: string[] }> {
+    const organization = (await db.query<{ status: string }>('SELECT status FROM organizations WHERE id=$1 FOR UPDATE', [organizationId])).rows[0];
+    if (organization?.status !== 'active') return fail(404, 'organization_not_found');
+    if ((await db.query('SELECT 1 FROM external_companies WHERE organization_id=$1', [organizationId])).rowCount) return fail(409, 'company_already_confirmed');
+    const companyId = randomUUID();
+    await db.query('INSERT INTO external_companies(id,organization_id,legal_name,confirmation_reference) VALUES($1,$2,$3,$4)',
+      [companyId, organizationId, name, reviewReference]);
+    await db.query('SELECT 1 FROM external_space_applications WHERE organization_id=$1 ORDER BY application_id FOR UPDATE', [organizationId]);
+    const apps = (await db.query<ExternalApplicationRow>(`SELECT e.application_id,e.organization_id,e.space_id FROM external_space_applications e
+      LEFT JOIN external_subject_uses u ON u.application_id=e.application_id AND u.space_id=e.space_id
+      WHERE e.organization_id=$1 GROUP BY e.application_id ORDER BY count(u.person_id) DESC,e.created_at,e.application_id`, [organizationId])).rows;
+    const [keeps, ...others] = apps;
+    if (keeps) await db.query('UPDATE external_id_spaces SET company_id=$2 WHERE id=$1', [keeps.space_id, companyId]);
+    const space = keeps?.space_id ?? await this.createSpace(db, companyId);
+    for (const app of others) await this.move(db, app, organizationId, space, reviewReference);
+    await db.query(`INSERT INTO operator_audit_events(action,target_type,target_id,reference)
+      VALUES('external.company_confirmed','organization',$1,$2)`, [organizationId, reviewReference]);
+    return { companyId, movedApplicationIds: others.map(app => app.application_id) };
   }
 
   /** Gives an organization's outside app its IDs, and new ones when the app
