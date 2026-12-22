@@ -156,6 +156,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `039_access_reviews` | Access reviews ([AREV-001](decisions/AREV-001.md)): a snapshot of every open reason in an installation, kept or ended once by reviewers other than the person, with a due date and a keep-or-end rule for what was missed. |
 | `044_account_recovery` | Account recovery without email (REC-001): `account_recovery_keys` (hash only), `account_recovery_requests` and `account_recovery_approvals` (one row per operator, so nobody approves twice). Gaps in the numbers are reserved for other open work. |
 | `045_long_descriptions` | DIR-002: `application_long_descriptions`, the append-only `application_description_history`, and `application_description_jobs` for the private writer. |
+| `051_job_onboarding_rules` | Onboarding rules by job ([JOB-001](decisions/JOB-001.md)): a job per membership period; rules give a group stay and group reasons to everyone with the job, recorded as effects that a job change or retired rule ends. |
 | `054_invitation_reports` | Invitation reports (INV-002): a nullable `inviter_name` on both invitation tables, and `organization_invitation_reports`. |
 | `055_organization_contacts` | Organization contacts (ORG-002): one billing, technical and security contact for each organization. |
 | `063_operator_role_end_dates` | Operator roles that end by themselves ([ROL-001](decisions/ROL-001.md)): a nullable `expires_at` on `platform_operator_roles`, never on the owner role. |
