@@ -188,14 +188,14 @@ class RuntimeSourceTests(unittest.TestCase):
                 audit.validate_node_dockerfile(document)
 
 
-    def test_iam_dockerfile_is_two_stages_of_one_digest_pinned_official_release(self):
+    def test_iam_dockerfile_is_one_pinned_official_release_and_a_pinned_removal_stage(self):
         root = Path(__file__).resolve().parents[2]
         document = (root / "infra/keycloak/Dockerfile").read_text()
         audit.validate_iam_dockerfile(document)
         audit.validate_iam_dockerfile(document.rstrip("\n"))
         stages = [line for line in document.splitlines() if line.startswith("FROM ")]
-        self.assertEqual(len(stages), 2)
-        builder, final = stages
+        self.assertEqual(len(stages), 3)
+        builder, packages, final = stages
         reference = final.split()[1]
         other = reference[:-64] + ("b" * 64 if reference[-64:] != "b" * 64 else "c" * 64)
         replacements = [
@@ -210,6 +210,11 @@ class RuntimeSourceTests(unittest.TestCase):
             (builder, "FROM --platform=linux/amd64 " + reference + " AS builder"),
             (builder, "FROM " + reference),
             (final, final + "\nFROM scratch"),
+            (packages, "# " + packages),
+            (packages, packages.replace("registry.access.redhat.com", "docker.io")),
+            (packages, packages.split("@")[0] + " AS packages"),
+            (packages, "FROM ubuntu:latest AS packages"),
+            (packages, packages.removesuffix(" AS packages")),
             (final, "# " + final),
         ]
         for old, new in replacements:
