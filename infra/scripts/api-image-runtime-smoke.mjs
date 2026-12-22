@@ -74,7 +74,7 @@ console.log(JSON.stringify({nodeVersion:process.version,applicationVersion:manif
 `;
 
 export function validateInventory(value, dependencies, applicationVersion) {
-  assert.equal(value.nodeVersion, 'v24.22.3');
+  assert.equal(value.nodeVersion, 'v24.24.0');
   assert.equal(value.applicationVersion, applicationVersion);
   assert(Array.isArray(value.names) && value.names.length > 0 && value.names.every(name => typeof name === 'string' && !forbidden.test(name)), 'development_packages_in_runtime');
   assert.deepEqual(value.direct, dependencies, 'production_dependency_versions_differ');

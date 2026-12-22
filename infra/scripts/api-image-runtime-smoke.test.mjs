@@ -8,7 +8,7 @@ import test from 'node:test';
 import { ciProfile, validateInventory, validateCliRefusal, closedExitCode } from './api-image-runtime-smoke.mjs';
 
 const dependencies = {jose:'6.2.12',pg:'8.16.3'};
-const inventory = () => ({nodeVersion:'v24.22.3',applicationVersion:'0.1.0',names:['jose','pg'],direct:dependencies,
+const inventory = () => ({nodeVersion:'v24.24.0',applicationVersion:'0.1.0',names:['jose','pg'],direct:dependencies,
   sourcePresent:false,testsPresent:false,compilerConfigPresent:false,migrationPresent:true,privateCliPresent:true});
 
 test('production inventory needs exact runtime/direct versions and complete compiled operator tools', () => {

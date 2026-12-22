@@ -20,7 +20,7 @@ RUN /opt/keycloak/bin/kc.sh build
 # uses NSS only when the host runs in FIPS mode, which AccessLobby does not, and
 # only NSS uses SQLite. The final image leaves out all seven packages (IAM-PATCH-002).
 # This stage updates the package list and refuses if anything but Java needs them.
-FROM registry.access.redhat.com/ubi9/ubi:9.9-1797496107@sha256:35c93b76060e80aa3c44d2581b35e8d8bc1273e49af5fcb26de3ddf0c8d2c61c AS packages
+FROM registry.access.redhat.com/ubi9/ubi:9.9-1797914121@sha256:a4b526ded4838f37fb5a3dc14ff242e61444b765ca261caf7ce8a40061f476d5 AS packages
 COPY --from=builder /var/lib/rpm/ /removal/rpm/
 RUN set -eu; \
     unused='nspr nss nss-softokn nss-softokn-freebl nss-sysinit nss-util sqlite-libs'; \

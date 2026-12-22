@@ -11,17 +11,6 @@
       "reviewer": "owner approved 2026-12-11",
       "recorded": "2026-12-11",
       "expires": "2027-01-10"
-    },
-    {
-      "id": "CVE-2026-102554",
-      "package": "com.google.guava:guava",
-      "installedVersion": "33.6.0-jre",
-      "role": "iam",
-      "severity": "HIGH",
-      "justification": "Observed by CI run 48857577738 (11 Dec 2026) in the official quay.io/keycloak/keycloak:26.8.2-4 base. Upstream Keycloak 26.8.2 bundles Guava 33.6.0; the fix (33.7.2) needs a source rebuild, which the owner chose not to maintain. Reachability review 11 Dec 2026: the advisory is a denial of service when untrusted Java-serialized data is deserialized into Guava CompactHashMap/CompactHashSet/MapMakerInternalMap. AccessLobby runs a single Keycloak node behind the gateway, exposes no Java-serialization endpoint, and its cluster cache transport is not reachable from outside the private network, so the attacker precondition is not met in this deployment. Re-check if clustering or new public endpoints are added, and drop this entry when an official rebuild ships Guava 33.7.2 or later.",
-      "reviewer": "owner approved 2026-12-11",
-      "recorded": "2026-12-11",
-      "expires": "2027-01-10"
     }
   ]
 }

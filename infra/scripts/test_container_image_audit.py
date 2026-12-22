@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import io
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -174,13 +175,17 @@ class RuntimeSourceTests(unittest.TestCase):
             with self.subTest(path=name):
                 audit.validate_node_dockerfile(document)
                 audit.validate_node_dockerfile(document.rstrip("\n"))
-        audit.validate_node_dockerfile("FROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "a" * 64 + " AS build\nRUN true\nFROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "b" * 64 + "\nENV NODE_ENV=production\n")
+                releases = re.findall(r"https://dl-cdn\.alpinelinux\.org/alpine/v([0-9.]+)/", document)
+                self.assertEqual(set(releases), {audit.NODE_ALPINE})
+        audit.validate_node_dockerfile("FROM node:" + audit.NODE_VERSION + "-alpine" + audit.NODE_ALPINE + "@sha256:" + "a" * 64 + " AS build\nRUN true\nFROM node:" + audit.NODE_VERSION + "-alpine" + audit.NODE_ALPINE + "@sha256:" + "b" * 64 + "\nENV NODE_ENV=production\n")
 
     def test_every_from_is_checked_and_version_or_options_cannot_hide(self):
-        valid = "FROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "a" * 64 + "\n"
+        valid = "FROM node:" + audit.NODE_VERSION + "-alpine" + audit.NODE_ALPINE + "@sha256:" + "a" * 64 + "\n"
         for document in ("", "# " + valid, "FROM node:" + audit.NODE_VERSION + "-alpine\n",
-                         "FROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "a" * 63 + "\n",
-                         "FROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "A" * 64 + "\n", "FROM node:24.22.2-alpine\n", valid + "FROM ubuntu:latest\n",
+                         "FROM node:" + audit.NODE_VERSION + "-alpine" + audit.NODE_ALPINE + "@sha256:" + "a" * 63 + "\n",
+                         "FROM node:" + audit.NODE_VERSION + "-alpine" + audit.NODE_ALPINE + "@sha256:" + "A" * 64 + "\n", "FROM node:24.22.2-alpine\n",
+                         "FROM node:" + audit.NODE_VERSION + "-alpine@sha256:" + "a" * 64 + "\n",
+                         "FROM node:" + audit.NODE_VERSION + "-alpine3.25@sha256:" + "a" * 64 + "\n", valid + "FROM ubuntu:latest\n",
                          "FROM --platform=linux/amd64 node:" + audit.NODE_VERSION + "-alpine\n",
                          valid + "FROM node:" + audit.NODE_VERSION + "-alpine-unreviewed\n",
                          valid + "FROM node:24.22.2-alpine AS final\n", valid + " FROM ubuntu:latest\n"):
@@ -541,10 +546,10 @@ class InvocationTests(unittest.TestCase):
         def docker(*args, **kwargs):
             calls.append((args, kwargs))
             if args[0] == "run":
-                return 0, b"v24.22.3\n", b""
+                return 0, b"v24.24.0\n", b""
             return 0, b"", b""
         instance.docker = docker
-        self.assertEqual(instance.runtime("api", IMAGE)["version"], "24.22.3")
+        self.assertEqual(instance.runtime("api", IMAGE)["version"], "24.24.0")
         run = calls[0][0]
         for option, value in (("--network", "none"), ("--pull", "never"), ("--cap-drop", "ALL"),
                               ("--security-opt", "no-new-privileges"), ("--entrypoint", "node")):
@@ -575,9 +580,9 @@ class InvocationTests(unittest.TestCase):
         calls = []
         def docker(*args, **kwargs):
             calls.append(args)
-            return (0, b"", b"nginx version: nginx/1.31.10\n") if args[0] == "run" else (0, b"", b"")
+            return (0, b"", b"nginx version: nginx/1.31.11\n") if args[0] == "run" else (0, b"", b"")
         instance.docker = docker
-        self.assertEqual(instance.runtime("iam-gateway", IMAGE)["version"], "1.31.10")
+        self.assertEqual(instance.runtime("iam-gateway", IMAGE)["version"], "1.31.11")
         self.assertEqual(calls[0][-2:], (IMAGE, "-v"))
         self.assertNotIn("-V", calls[0])
 

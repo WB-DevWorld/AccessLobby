@@ -11,7 +11,7 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-IMAGE = sys.argv[1] if len(sys.argv) > 1 else "nginx:1.31.10-alpine-slim"
+IMAGE = sys.argv[1] if len(sys.argv) > 1 else "nginx:1.31.11-alpine-slim"
 REALM = "/realms/accesslobby-first-party"
 IAM = ("server { listen 8080; location / { return 200 \"iam $request_method $request_uri\"; }"
        # Keycloak serves theme resources with a 30-day max-age.
