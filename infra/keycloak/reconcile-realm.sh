@@ -633,6 +633,57 @@ verify_sign_in_methods() {
   done
 }
 
+# A password reset changes the password only (RST-001). The person then signs in
+# again as usual, with the second step they already have, if any. The engine's
+# own flow is adjusted in place because the realm keeps using it: its extra
+# authenticator step is off and its email step ends in a new sign-in. This has no
+# off switch, and it runs before the realm update that can switch resets on.
+reset_flow='authentication/flows/reset%20credentials/executions'
+read_reset_flow() {
+  local rows id requirement provider level priority config parent="" parent_requirement="" parent_priority=""
+  reset_email_id="" reset_email_config="" reset_extra_id="" reset_extra_priority=""
+  rows=$(kcadm_run get "$reset_flow" -r "$realm" --format csv --noquotes \
+    --fields id,requirement,providerId,level,priority,authenticationConfig) ||
+    sign_in_failure 'the password reset flow is unavailable'
+  while IFS=, read -r id requirement provider level priority config; do
+    if [[ "$level" == 0 ]]; then parent="$id" parent_requirement="$requirement" parent_priority="$priority"; fi
+    if [[ "$provider" == reset-credential-email && "$level" == 0 && "$requirement" == REQUIRED ]]; then
+      reset_email_id="$id" reset_email_config="$config"
+    elif [[ "$provider" == reset-otp && "$parent_requirement" != DISABLED ]]; then
+      reset_extra_id="$parent" reset_extra_priority="$parent_priority"
+    fi
+  done <<<"$rows"
+  [[ -n "$reset_email_id" ]] || sign_in_failure 'the password reset flow has no required email step'
+}
+reset_signs_in_again() {
+  local details
+  [[ -n "$reset_email_config" ]] || return 1
+  details=$(kcadm_run get "authentication/config/$reset_email_config" -r "$realm") || return 1
+  grep -Eq '"force-login"[[:space:]]*:[[:space:]]*"true"' <<<"$details"
+}
+reconcile_password_reset() {
+  local binding
+  binding=$(kcadm_run get "realms/$realm" --fields resetCredentialsFlow) || sign_in_failure 'realm binding is unavailable'
+  grep -Eq '"resetCredentialsFlow"[[:space:]]*:[[:space:]]*"reset credentials"' <<<"$binding" ||
+    sign_in_failure 'the realm uses a different password reset flow; review it before changing it'
+  read_reset_flow
+  if [[ -n "$reset_extra_id" ]]; then
+    [[ "$reset_extra_priority" =~ ^[0-9]+$ ]] || sign_in_failure 'execution priority is unreadable'
+    kcadm_run update "$reset_flow" -r "$realm" \
+      -b "{\"id\":\"$reset_extra_id\",\"requirement\":\"DISABLED\",\"priority\":$reset_extra_priority}" >/dev/null
+  fi
+  if [[ -z "$reset_email_config" ]]; then
+    kcadm_run create "authentication/executions/$reset_email_id/config" -r "$realm" \
+      -b '{"alias":"accesslobby-reset-then-sign-in","config":{"force-login":"true"}}' >/dev/null
+  elif ! reset_signs_in_again; then
+    kcadm_run update "authentication/config/$reset_email_config" -r "$realm" -s 'config."force-login"=true' >/dev/null
+  fi
+  read_reset_flow
+  if [[ -n "$reset_extra_id" ]] || ! reset_signs_in_again; then
+    sign_in_failure 'a password reset must end in a new sign-in'
+  fi
+}
+
 ready=false
 for _ in $(seq 1 60); do
   if kcadm_run config credentials \
@@ -655,6 +706,7 @@ fi
 require_own_authentication
 if [[ "$verify_email" == true ]]; then require_mail_settings; fi
 require_supported_browser_binding >/dev/null
+reconcile_password_reset
 
 # Every refresh token works once, for every client in the realm (ADR 022 section
 # 3.5). Peers may renew sign-ins only while this holds, so it has no off switch.
@@ -1267,4 +1319,4 @@ reconcile_activation_worker() {
 
 reconcile_activation_worker
 
-echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes operator_mfa=$operator_mfa password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"
+echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes operator_mfa=$operator_mfa password_reset=sign_in_again password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"
