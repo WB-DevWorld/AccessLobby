@@ -6,12 +6,12 @@
 | | |
 | --- | --- |
 | Service | AccessLobby (shared sign-in and identity service) |
-| Provider ("we", "us") | DesignJenius |
-| Registered address | Festac Town, Lagos, Nigeria |
-| Contact | support@accesslobby.com (company: support@designjenius.com) |
+| Provider ("we", "us") | BPA CETECH GLOBAL LTD |
+| Registered address | No. 1 Adjei Adjetey Street, Ashaley Botwe, Accra, Ghana |
+| Contact | support@accesslobby.com |
 | Governing law and courts | **[OWNER TO CONFIRM: governing law and jurisdiction; markets include Ghana and Nigeria]** |
 | Effective date | **[OWNER TO CONFIRM: effective date]** |
-| Version | Draft 0.1 |
+| Version | Draft 0.2, 22 December 2026 |
 
 ## 1. About these terms
 
@@ -79,7 +79,7 @@ AccessLobby accounts are currently free. **[OWNER TO CONFIRM: any fees for organ
 
 ## 10. Intellectual property
 
-The AccessLobby name, logo and website content belong to DesignJenius or its licensors. Open-source code is licensed under its own licences. You keep ownership of what you provide; you allow us to use it only to run AccessLobby.
+The AccessLobby name, logo and website content belong to BPA CETECH GLOBAL LTD or its licensors. Open-source code is licensed under its own licences. You keep ownership of what you provide; you allow us to use it only to run AccessLobby.
 
 ## 11. Disclaimers and liability
 
@@ -91,4 +91,4 @@ These terms are governed by **[OWNER TO CONFIRM: governing law]**. Disputes will
 
 ## 13. Contact
 
-DesignJenius, Festac Town, Lagos, Nigeria, support@accesslobby.com (company: support@designjenius.com).
+BPA CETECH GLOBAL LTD, No. 1 Adjei Adjetey Street, Ashaley Botwe, Accra, Ghana, support@accesslobby.com.
