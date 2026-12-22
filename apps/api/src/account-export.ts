@@ -58,8 +58,8 @@ export class AccountExportStore extends AccountSessionsStore {
       const events = await db.query<{ action: string; client_id: string; receipt_count: number; occurred_at: Date }>(
         `SELECT action,client_id,receipt_count,occurred_at FROM account_security_events
           WHERE person_id=$1 ORDER BY occurred_at DESC,id DESC LIMIT $2`, [personId, limit]);
-      const roles = await db.query<{ role: string; granted_at: Date; revoked_at: Date | null }>(
-        'SELECT role,granted_at,revoked_at FROM platform_operator_roles WHERE person_id=$1 ORDER BY granted_at,role LIMIT $2', [personId, limit]);
+      const roles = await db.query<{ role: string; granted_at: Date; expires_at: Date | null; revoked_at: Date | null }>(
+        'SELECT role,granted_at,expires_at,revoked_at FROM platform_operator_roles WHERE person_id=$1 ORDER BY granted_at,role LIMIT $2', [personId, limit]);
       await this.person(db, personId, actor, 'share');
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
@@ -87,7 +87,7 @@ export class AccountExportStore extends AccountSessionsStore {
           callbackUrl: row.redirect_uri, logoutReturnUrl: row.logout_uri, createdAt: iso(row.created_at) })),
         currentAppSessions: list(sessions.rows, row => ({ clientId: row.client_id, startedAt: iso(row.created_at), expiresAt: iso(row.expires_at) })),
         securityHistory: list(events.rows, row => ({ action: row.action, clientId: row.client_id, sessionsEnded: row.receipt_count, occurredAt: iso(row.occurred_at) })),
-        operatorRoles: list(roles.rows, row => ({ role: row.role, grantedAt: iso(row.granted_at), revokedAt: iso(row.revoked_at) })),
+        operatorRoles: list(roles.rows, row => ({ role: row.role, grantedAt: iso(row.granted_at), expiresAt: iso(row.expires_at), revokedAt: iso(row.revoked_at) })),
       };
     } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
     finally { db.release(); }

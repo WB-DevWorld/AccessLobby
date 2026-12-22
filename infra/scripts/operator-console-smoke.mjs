@@ -13,6 +13,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { runOperatorWorkerSmoke } from './operator-console-worker-smoke.mjs';
+import { runOperatorRolesSmoke } from './operator-roles-smoke.mjs';
 import { runOperatorRound4Smoke } from './operator-round4-smoke.mjs';
 import { runOperatorRound5Smoke } from './operator-round5-smoke.mjs';
 import { runApplicationGrantsSmoke } from './application-grants-smoke.mjs';
@@ -368,6 +369,7 @@ try {
     check, noPrivateValues,
   });
 
+  await runOperatorRolesSmoke({ pool, issuer, origin, mint, contextFor, check, noPrivateValues, artifacts });
   roundFourSummary = await runOperatorRound4Smoke({ browser, pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues });
   roundFiveSummary = await runOperatorRound5Smoke({ browser, pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues });
   organizationJourneysSummary = await runOrganizationJourneysSmoke({ browser, pool, issuer, apiOrigin, origin, mint, contextFor, check, noPrivateValues });

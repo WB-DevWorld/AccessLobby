@@ -1,4 +1,5 @@
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
+import { currentOperatorRole } from './operator-role-status.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { createHash } from 'node:crypto';
 import type { Pool } from 'pg';
@@ -62,7 +63,7 @@ export class ApplicationLogoStore {
       if (!app) return fail(404, 'application_not_found');
       const logo = (await db.query<LogoRow>(`SELECT ${logoColumns} FROM application_logos WHERE application_id=$1`, [appId])).rows[0];
       const role = await db.query(`SELECT 1 FROM platform_operator_roles
-        WHERE person_id=$1 AND role='application_operator' AND revoked_at IS NULL`, [actor]);
+        WHERE person_id=$1 AND role='application_operator' AND ${currentOperatorRole()}`, [actor]);
       return envelope(app, logo, !!role.rowCount);
     }, auth);
   }
@@ -85,7 +86,7 @@ export class ApplicationLogoStore {
       const app = (await db.query<AppRow>(`SELECT ${appColumns} FROM applications WHERE id=$1 FOR UPDATE`, [appId])).rows[0];
       const person = await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR SHARE', [actor]);
       const role = await db.query(`SELECT person_id FROM platform_operator_roles
-        WHERE person_id=$1 AND role='application_operator' AND revoked_at IS NULL FOR SHARE`, [actor]);
+        WHERE person_id=$1 AND role='application_operator' AND ${currentOperatorRole()} FOR SHARE`, [actor]);
       if (person.rows[0]?.status !== 'active' || !role.rowCount) return fail(403, 'operator_access_denied');
       await currentOperatorAuthentication(db, actor, auth);
       if (!app) return fail(404, 'application_not_found');

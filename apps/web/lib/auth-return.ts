@@ -41,10 +41,10 @@ export function accountLoginHref(value?: unknown, switchPerson = false): string 
 export function operatorLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 160) return null;
   if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|legal|deletion-requests))?$/.test(value)) return value;
-  const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|readiness|launch|logo|signup|suspension))?$/i.exec(value);
+  const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|roles|readiness|launch|logo|signup|suspension))?$/i.exec(value);
   if (!match) return null;
   const [, section, id, child] = match.map(part => part?.toLowerCase());
-  if (child && !(section === 'people' && ['sessions', 'relationships'].includes(child)) &&
+  if (child && !(section === 'people' && ['sessions', 'relationships', 'roles'].includes(child)) &&
       !(section === 'applications' && ['readiness', 'launch', 'logo', 'signup', 'suspension'].includes(child))) return null;
   return `/admin/${section}/${id}${child ? `/${child}` : ''}`;
 }

@@ -122,6 +122,8 @@ All routes retain the same first-party bearer/person/session and current databas
 |---|---|
 | `GET /v1/admin/applications/:id/suspension` | `accesslobby.application-suspension.v0.1`; console read; stored status/administration version and actor-aware canSuspend |
 | `POST /v1/admin/applications/:id/suspension` | Current application_operator; expectedStatus=active, expectedVersion string, exact confirmationClientId and reference;200 with changed flag |
+| `GET /v1/admin/people/:id/roles?operation=&role=&lastDay=` | `accesslobby.person-roles.v0.1`; platform administrator or owner; current roles with `expiresAt`, and for a described change a `preview` (effect, refusal, other holders, `state`); writes nothing |
+| `POST /v1/admin/people/:id/roles` | `{operation:grant|revoke,role,reference,lastDay?,expectedState?}`; step-up required; a grant needs the preview's `state` as `expectedState` (400 `role_preview_required`, 409 `stale_role_change`); `lastDay` is a UTC date up to 366 days ahead, never on `platform_owner` (409 `owner_role_cannot_end`) |
 | `GET /v1/admin/people/:id/sessions` | `accesslobby.admin.v0.1`; console read; current unexpired receipt-backed app groups, opaque handle/snapshot, optional after cursor |
 | `POST /v1/admin/people/:id/sessions/:handle/end` | Current identity_operator; expectedState/reference;200 ended/changed/receiptCount; no self/protected-operator targets |
 | `GET /v1/admin/organizations/:id` | Console read; stored details and participation counts |

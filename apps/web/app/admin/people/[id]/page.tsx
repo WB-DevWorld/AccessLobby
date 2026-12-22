@@ -31,6 +31,7 @@ export default async function AdminPerson({ params, searchParams }: {
       <Link className="text-link" href="/admin/people">Back to people</Link>
       <Link className="text-link" href={`/admin/people/${id}/relationships`}>Inspect relationships</Link>
       <Link className="text-link" href={`/admin/people/${id}/sessions`}>Inspect participating app sessions</Link>
+      {context.access.capabilities.manageRoles && <Link className="text-link" href={`/admin/people/${id}/roles`}>Operator roles</Link>}
       <Link className="text-link" href={operatorTargetHistoryHref('person',id)!}>Changes to this person</Link>
       <Link className="text-link" href={operatorActorHistoryHref(id)!}>Operator actions by this person</Link>
     </div>

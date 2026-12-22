@@ -27,7 +27,7 @@ Use the approved web origin and existing record UUIDs. Find people by durable ID
 
 1. Open `/admin`. Current platform roles supply read access; `identity_operator` changes people/sessions, `application_reviewer` reviews, and `application_operator` queues/retries activation and manages launch/suspension.
 2. Confirm target/state and use a non-secret change reference. Reload stale pages. Re-enabling a person requires fresh authentication.
-3. Manage operator roles through [protected tooling](operator-console.md#deploy-and-bootstrap). Organization roles and app ownership apply to their own screens.
+3. Platform administrators and owners manage operator roles at `/admin/operators` ([rules](operator-console.md#platform-roles-and-sign-up-adr-031)); [protected tooling](operator-console.md#deploy-and-bootstrap) grants the first owner. Organization roles and app ownership apply to their own screens.
 
 Organization **Members → Filters** combines membership status, role and **Person ID starts with**. The operator view is read-only; names are self-asserted. Person relationships link to records and targeted history.
 

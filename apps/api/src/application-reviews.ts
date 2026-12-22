@@ -1,4 +1,5 @@
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
+import { currentOperatorRole } from './operator-role-status.js';
 import { createHash } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { OperatorError, OperatorStore, adminDirectoryStatus } from './operators.js';
@@ -70,7 +71,7 @@ export class ApplicationReviewStore {
     return this.operators.read(actor, async db => {
       const result = await db.query<ReviewApplicationRow & { review_decision: string | null; reviewed_hash: string | null; review_authority_current: boolean }>(`
         SELECT a.*, r.decision AS review_decision, r.configuration_hash AS reviewed_hash,
-          (rp.status='active' AND rr.revoked_at IS NULL AND rr.grant_version=r.reviewer_grant_version
+          (rp.status='active' AND ${currentOperatorRole('rr')} AND rr.grant_version=r.reviewer_grant_version
             AND rp.status_version=r.reviewer_person_version) AS review_authority_current FROM applications a
         LEFT JOIN LATERAL (SELECT * FROM application_reviews WHERE application_id=a.id ORDER BY id DESC LIMIT 1) r ON true
         LEFT JOIN persons rp ON rp.id=r.reviewer_person_id
@@ -99,7 +100,7 @@ export class ApplicationReviewStore {
       const authority = latest ? await db.query<{ valid: boolean }>(`SELECT
         (p.status='active' AND p.status_version=$2::bigint AND r.grant_version=$3::bigint) AS valid
         FROM persons p JOIN platform_operator_roles r ON r.person_id=p.id
-        WHERE p.id=$1 AND r.role='application_reviewer' AND r.revoked_at IS NULL`,
+        WHERE p.id=$1 AND r.role='application_reviewer' AND ${currentOperatorRole('r')}`,
         [latest.reviewer_person_id, latest.reviewer_person_version, latest.reviewer_grant_version]) : null;
       const authorizationCurrent = !!latest && latest.configuration_hash === applicationConfigurationHash(row) && authority?.rows[0]?.valid === true;
       return { contract, application: { ...summary(row), redirectUri: row.redirect_uri, logoutUri: row.logout_uri,
@@ -172,7 +173,7 @@ export async function lockCurrentReviewer(db: PoolClient, actor: string, otherPe
     'SELECT id,status,status_version FROM persons WHERE id=ANY($1::uuid[]) ORDER BY id FOR SHARE', [[...new Set([actor, ...otherPersonIds])].sort()]);
   const person = persons.rows.find(row => row.id === actor.toLowerCase());
   const role = await db.query<{ grant_version: string }>(`SELECT person_id,grant_version FROM platform_operator_roles
-    WHERE person_id=$1 AND role='application_reviewer' AND revoked_at IS NULL FOR SHARE`, [actor]);
+    WHERE person_id=$1 AND role='application_reviewer' AND ${currentOperatorRole()} FOR SHARE`, [actor]);
   if (person?.status !== 'active' || !role.rowCount) throw new OperatorError(403, 'operator_access_denied');
   return { grantVersion: String(role.rows[0]!.grant_version), personVersion: String(person.status_version) };
 }
