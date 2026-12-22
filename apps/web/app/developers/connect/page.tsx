@@ -66,7 +66,8 @@ x-accesslobby-client-id: your-client-id`}</Code>
         <li><strong>Not active, or <code>invalid_peer_session</code>:</strong> end that session in your app.</li>
         <li><strong>No answer, 429 or 5xx:</strong> carry on for less than 90 seconds since the last good check, then refuse until a check succeeds.</li>
       </ul>
-      <p>End your session no later than the receipt’s <code>expiresAt</code>, which is about 15 minutes after sign-in. Then send the person through sign-in again. While they are still signed in to AccessLobby they are normally not asked for a password.</p></section>
+      <p>End your session no later than the receipt’s <code>expiresAt</code>, which is about 15 minutes after sign-in. Then send the person through sign-in again. While they are still signed in to AccessLobby they are normally not asked for a password.</p>
+      <p>Need longer sessions? Send <code>2</code> instead of <code>1</code> when <code>/v1/consumer-capabilities</code> lists <code>accesslobby.peer-session.v0.2</code>. That receipt lasts up to 12 hours, or 2 hours without a visit. It is only safe with the 30-second check above. Store <code>idleExpiresAt</code> from each answer, and treat your session as ended when it passes.</p></section>
 
     <section id="sign-out"><h2>6. Sign out</h2>
       <p>Offer two choices:</p>

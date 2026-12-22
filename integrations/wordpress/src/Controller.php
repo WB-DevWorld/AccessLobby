@@ -164,7 +164,8 @@ final class Controller {
 			throw new Failure( 'invalid_authorization_response' );
 		}
 		if ( '' !== $this->input( 'error' ) ) {
-			throw new Failure( self::issuer_error( $this->input( 'error' ), $this->input( 'error_description' ) ) );
+			$reason = self::issuer_error( $this->input( 'error' ), $this->input( 'error_description' ) );
+			throw new Failure( $reason ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a fixed word from issuer_error().
 		}
 		$this->local_proof( $flow );
 		$identity = $this->oidc->callback( $c, $flow, $this->input( 'code' ) );
@@ -286,15 +287,16 @@ final class Controller {
 	private function fail( \Throwable $error ): void {
 		$code = $error instanceof Failure ? $error->getMessage() : 'authentication_failed';
 		$this->store->audit( $code, get_current_user_id() );
-		$body = '<p>' . esc_html( Messages::visitor( $code ) ) . '</p>';
+		$head = is_user_logged_in() ? __( 'That did not finish', 'accesslobby-sso' ) : __( 'You are not signed in', 'accesslobby-sso' );
+		$body = '<h1>' . esc_html( $head ) . '</h1><p>' . esc_html( Messages::visitor( $code ) ) . '</p>';
 		$next = array();
 		if ( is_user_logged_in() ) {
 			$next[ get_edit_profile_url() ] = __( 'Back to your profile', 'accesslobby-sso' );
 		} else {
-			$start                 = Config::route( 'start' );
-			$next[ $start ]        = __( 'Try again', 'accesslobby-sso' );
-			$fresh                 = add_query_arg( 'fresh', '1', $start );
-			$next[ $fresh ]        = 'session_ended' === $code || 'ended_issuer_session' === $code ?
+			$start                   = Config::route( 'start' );
+			$next[ $start ]          = __( 'Try again', 'accesslobby-sso' );
+			$fresh                   = add_query_arg( 'fresh', '1', $start );
+			$next[ $fresh ]          = 'session_ended' === $code || 'ended_issuer_session' === $code ?
 				__( 'Sign in with your password', 'accesslobby-sso' ) : __( 'Use another account', 'accesslobby-sso' );
 			$next[ home_url( '/' ) ] = __( 'Back to the site', 'accesslobby-sso' );
 			if ( ! Messages::offers_password( $code ) ) {

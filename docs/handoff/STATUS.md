@@ -28,6 +28,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Developer documentation and tools.** Public guide and API reference at `/developers` ([DEV-001](decisions/DEV-001.md)). Node.js and Next.js kit in `packages/node-kit`, not on npm ([DEV-005](decisions/DEV-005.md)). Next: a connection health page for app owners, then owner-managed keys.
 
+- **WordPress sites** ([WPP-001](decisions/WPP-001.md), [SES-008](decisions/SES-008.md), issue #59). Plugin 0.2.0-beta.1 with a guide and download at `/developers/wordpress`; tested on disposable WordPress and WooCommerce sites only. Next: the owner names the first live site and agrees, then a trial there. Updates reach sites only after a production install.
+
 - **Sign-in for outside companies** ([PRV-001](decisions/PRV-001.md)). The 12 privacy and consent rules are adopted; nothing is open. Next: build the parts PRV-001 lists.
 
 - **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002)). Report merged (PR 247); next feed in the sign-in journey check from PR 242, then timed no-change and rollback runs on staging.

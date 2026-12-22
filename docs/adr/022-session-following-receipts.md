@@ -2,6 +2,8 @@
 
 Status: **Accepted in part — 11 December 2026.** The owner approved option B (decision 1) and the standard profile of 2 hours idle and 12 hours maximum (decision 2), and separately approved a stop-gap that raises the realm access-token lifespan from 5 to 15 minutes while B is built. Decisions 3–11 remain open; their defaults are recommendations, not agreements. Design record written against main `a610a43`; this record itself changes no code, migration, realm or live setting. Builds on ADR 003, 005, 010, 017, 018 and 019. Relates to issues #11 and #25.
 
+**Built in part, 22 December 2026 ([SES-008](../handoff/decisions/SES-008.md)):** receipt v0.2 for identity-only peers, used first by the WordPress plugin. The limits live on each receipt; there is no separate sign-in session record, and the portal part (section 3.4) is not built.
+
 ## In plain English
 
 Today an app session lasts only as long as one short-lived sign-in ticket (the access token): about five minutes. WordPress shoppers are signed out every five minutes, so orders can become guest orders. AccessLobby's own sign-out page stops working when its cookie expires, and late form submissions are lost.

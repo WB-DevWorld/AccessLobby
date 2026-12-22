@@ -19,7 +19,10 @@ final class Http {
 		if ( 200 !== wp_remote_retrieve_response_code( $response ) ) {
 			$body = json_decode( wp_remote_retrieve_body( $response ), true, 8 );
 			$code = is_array( $body ) ? ( $body['error'] ?? '' ) : '';
-			throw new Failure( in_array( $code, self::EXPLAINED, true ) ? $code : 'upstream_unavailable_or_denied' );
+			if ( in_array( $code, self::EXPLAINED, true ) ) {
+				throw new Failure( $code ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- one of the fixed words above.
+			}
+			throw new Failure( 'upstream_unavailable_or_denied' );
 		}
 		return $this->decode( wp_remote_retrieve_body( $response ) );
 	}

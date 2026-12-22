@@ -2,7 +2,7 @@
 namespace AccessLobby\WordPress;
 
 final class Admin {
-	private const PAGE = 'accesslobby-sso';
+	private const PAGE     = 'accesslobby-sso';
 	private string $screen = '';
 
 	public function __construct( private readonly Store $store, private readonly SiteCheck $check, private readonly ?Links $links = null ) {}

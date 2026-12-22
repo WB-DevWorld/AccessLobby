@@ -33,7 +33,7 @@ msgstr ""
 #: accesslobby-sso.php:9
 #: src/Admin.php:195
 #: src/Admin.php:267
-#: src/Controller.php:313
+#: src/Controller.php:315
 #: src/Links.php:201
 #: src/Surfaces.php:123
 msgid "AccessLobby"
@@ -354,67 +354,75 @@ msgstr ""
 msgid "Check this site"
 msgstr ""
 
-#: src/Controller.php:258
+#: src/Controller.php:259
 msgid "Sign out"
 msgstr ""
 
-#: src/Controller.php:261
+#: src/Controller.php:262
 msgid "Sign out of this site"
 msgstr ""
 
-#: src/Controller.php:262
+#: src/Controller.php:263
 msgid "Other apps and AccessLobby stay signed in. Returning here can sign you in again without another credential prompt."
 msgstr ""
 
-#: src/Controller.php:263
+#: src/Controller.php:264
 msgid "Sign out of all connected apps"
 msgstr ""
 
-#: src/Controller.php:264
+#: src/Controller.php:265
 msgid "Ends the shared browser session and notifies participating apps. This does not sign out every device. Unavailable apps may remain signed in until their sessions expire."
 msgstr ""
 
-#: src/Controller.php:281
+#: src/Controller.php:282
 msgid "Signed out"
 msgstr ""
 
-#: src/Controller.php:282
+#: src/Controller.php:283
 msgid "You are signed out of this site."
 msgstr ""
 
-#: src/Controller.php:282
+#: src/Controller.php:283
 #: src/Surfaces.php:71
 #: src/Surfaces.php:290
 #: blocks/login/editor.js:8
 msgid "Continue with AccessLobby"
 msgstr ""
 
-#: src/Controller.php:282
-#: src/Controller.php:298
+#: src/Controller.php:283
+#: src/Controller.php:300
 msgid "Use another account"
 msgstr ""
 
-#: src/Controller.php:292
+#: src/Controller.php:290
+msgid "That did not finish"
+msgstr ""
+
+#: src/Controller.php:290
+msgid "You are not signed in"
+msgstr ""
+
+#: src/Controller.php:294
 msgid "Back to your profile"
 msgstr ""
 
-#: src/Controller.php:295
+#: src/Controller.php:297
 msgid "Try again"
 msgstr ""
 
-#: src/Controller.php:298
+#: src/Controller.php:300
 msgid "Sign in with your password"
 msgstr ""
 
-#: src/Controller.php:299
+#: src/Controller.php:301
 msgid "Back to the site"
 msgstr ""
 
-#: src/Controller.php:306
+#: src/Controller.php:308
 msgid "Open AccessLobby"
 msgstr ""
 
-#: src/Controller.php:312
+#: src/Controller.php:314
 msgid "Support code:"
 msgstr ""
 
@@ -542,28 +550,48 @@ msgstr ""
 msgid "No account links."
 msgstr ""
 
-#: src/Links.php:227
+#: src/Links.php:228
 msgid "User"
 msgstr ""
 
-#: src/Links.php:227
+#: src/Links.php:229
 #: src/Privacy.php:40
 msgid "State"
 msgstr ""
 
-#: src/Links.php:227
-msgid "Created by"
-msgstr ""
-
-#: src/Links.php:227
-msgid "Last changed (UTC)"
+#: src/Links.php:230
+msgid "How it was connected"
 msgstr ""
 
 #: src/Links.php:231
+msgid "Last changed (UTC)"
+msgstr ""
+
+#: src/Links.php:232
+msgid "Action"
+msgstr ""
+
+#: src/Links.php:243
 msgid "(deleted account)"
 msgstr ""
 
-#: src/Links.php:235
+#: src/Links.php:246
+msgid "Connected"
+msgstr ""
+
+#: src/Links.php:246
+msgid "Removed"
+msgstr ""
+
+#: src/Links.php:247
+msgid "By the account holder"
+msgstr ""
+
+#: src/Links.php:247
+msgid "New account at first sign-in"
+msgstr ""
+
+#: src/Links.php:257
 msgid "Remove link"
 msgstr ""
 

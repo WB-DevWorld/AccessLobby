@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
 import { resolve, dirname } from 'node:path';
@@ -186,7 +187,7 @@ try {
   await check('developer documentation: a visitor gets from the guide to one error and to the API file', async () => {
     for (const width of [390, 1366]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const [path, name] of [['', 'overview'], ['/connect', 'connect'], ['/api', 'api']]) {
+      for (const [path, name] of [['', 'overview'], ['/connect', 'connect'], ['/wordpress', 'wordpress'], ['/api', 'api']]) {
         await page.goto(`${origin}/developers${path}`);
         await page.screenshot({ path: resolve(artifacts, `developers-${name}-${width}.png`), fullPage: true });
       }
@@ -199,6 +200,13 @@ try {
     const file = await page.request.get(`${origin}/developers/openapi.json`);
     assert.equal(file.status(), 200);
     assert.equal((await file.json()).openapi, '3.1.0');
+  });
+  await check('WordPress guide: a site owner downloads the exact file its checksum describes', async () => {
+    await page.goto(`${origin}/developers/wordpress`);
+    const link = page.getByRole('link', { name: /^Download version / });
+    const file = await page.request.get(origin + await link.getAttribute('href'));
+    assert.equal(file.status(), 200);
+    await page.getByText(createHash('sha256').update(await file.body()).digest('hex'), { exact: true }).waitFor();
   });
   await check('protected routes do not assert identity without a session', async () => {
     for (const path of ['/account', '/apps', '/apps/manage', '/identity', '/contexts', `/organizations/${organizationId}`, '/sign-out']) {
@@ -223,7 +231,7 @@ try {
   await session();
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
-    const paths = ['/', '/products', '/developers', '/developers/connect', '/developers/kits', '/developers/api', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
+    const paths = ['/', '/products', '/developers', '/developers/connect', '/developers/kits', '/developers/wordpress', '/developers/api', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
       `/apps/manage/${appId}/grants`, '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/security/history'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -471,11 +479,27 @@ try {
     await openAppManagement(page);
     await checkManagementLabels(page);
   });
+  await check('the WordPress plugin’s link opens the request form filled in, at phone and desktop width', async () => {
+    const site = 'https://shop.example.test', values = { 'app-name': 'Sample Shop', 'app-client': 'shop-example-test', 'app-platform': 'wordpress',
+      'app-callback': `${site}/wp-login.php?action=al_callback`, 'app-logout': `${site}/wp-login.php?action=al_signed_out`,
+      'app-backchannel': `${site}/wp-json/accesslobby/v1/backchannel-logout` };
+    const query = new URLSearchParams({ platform: 'wordpress', name: values['app-name'], client: values['app-client'],
+      callback: values['app-callback'], logout: values['app-logout'], backchannel: values['app-backchannel'] });
+    for (const width of [320, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${origin}/apps/manage?${query}#connect`);
+      await page.getByRole('region', { name: 'Application access', exact: true }).getByText('Filled in from your WordPress plugin.').waitFor();
+      for (const [id, value] of Object.entries(values)) assert.equal(await page.locator(`#${id}`).inputValue(), value);
+      assert(await page.locator('#app-backchannel').isVisible());
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await page.screenshot({ path: resolve(artifacts, `wordpress-request-${width}.png`), fullPage: true });
+    }
+  });
   if (axeSource) await check('automated WCAG checks on light/dark public and account routes', async () => {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/privacy', '/developers', '/developers/connect', '/developers/api']) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/privacy', '/developers', '/developers/connect', '/developers/wordpress', '/developers/api']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);

@@ -1,0 +1,10 @@
+{
+  "contract": "accesslobby.wordpress-plugin.v1",
+  "version": "0.2.0-beta.1",
+  "package": "https://app.accesslobby.com/downloads/wordpress/accesslobby-sso-0.2.0-beta.1.zip",
+  "sha256": "051cd93229bf2c59efc5d03908a1b8844d845a73fdf01956515abd375707c619",
+  "requires": "6.9",
+  "requires_php": "8.3",
+  "tested": "7.1",
+  "notes": "Longer sign-ins (up to 12 hours), setup in four steps, a site check, plain error pages, privacy tools and updates from AccessLobby."
+}

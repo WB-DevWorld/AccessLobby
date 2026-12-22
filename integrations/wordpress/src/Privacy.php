@@ -35,9 +35,9 @@ final class Privacy {
 		$data = array();
 		if ( $link ) {
 			$rows = array(
-				__( 'AccessLobby person ID', 'accesslobby-sso' ) => (string) $link['identity_id'],
+				__( 'AccessLobby person ID', 'accesslobby-sso' ) => (string) $link['identity'],
 				__( 'AccessLobby service', 'accesslobby-sso' ) => (string) $link['issuer'],
-				__( 'State', 'accesslobby-sso' ) => (string) $link['link_state'],
+				__( 'State', 'accesslobby-sso' )           => (string) $link['link_state'],
 				__( 'Connected (UTC)', 'accesslobby-sso' ) => gmdate( 'Y-m-d H:i', (int) $link['created_at'] ),
 			);
 			$data = array(
