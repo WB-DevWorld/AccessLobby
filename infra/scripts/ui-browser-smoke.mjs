@@ -28,7 +28,7 @@ const appId = '55555555-5555-4555-8555-555555555555';
 const key = Buffer.alloc(32, 32);
 const mutations = [], pageWeights = [], failures = [], consoleErrors = [];
 let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = false, sectionsUnavailable = false, empty = false, membership = true, organizationRole = 'owner';
-let grantStatus = 'active', directoryOpen = true;
+let grantStatus = 'active', directoryOpen = true, emailDelivery = 'on';
 const recordedAt = '2026-12-01T00:00:00.000Z';
 const ownedApp = { id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', platform: 'web',
   status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: recordedAt, organization: null };
@@ -112,6 +112,16 @@ const api = createServer(async (req, res) => {
     return json({ contract: 'accesslobby.organization-invitations.v0.1', person: { id: personId }, organizationId,
       viewerRole: organizationRole, asOf: recordedAt, invitations: [], nextCursor: null });
   }
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/email-invitations`) {
+    if (organizationRole === 'member') { res.statusCode = 403; return json({ error: 'membership_permission_denied' }); }
+    const invitation = (n, email, status, delivery) => ({ id: `70000000-0000-4000-8000-00000000000${n}`, email, role: 'member', status,
+      createdAt: recordedAt, expiresAt: '2026-12-08T00:00:00.000Z', decidedAt: status === 'revoked' ? recordedAt : null, delivery,
+      memberPersonId: null, canRevoke: status === 'pending' });
+    return json({ contract: 'accesslobby.organization-email-invitations.v0.1', organizationId, viewerRole: organizationRole, emailDelivery,
+      invitations: empty ? [] : [invitation(1, 'ada.with.a.rather.long.address@invitations.example.test', 'pending', emailDelivery === 'on' ? 'sent' : 'not_sent'),
+        ...(requestUrl.searchParams.get('status') === 'pending' ? [] : [invitation(2, 'grace@example.test', 'expired', 'failed'), invitation(3, null, 'revoked', 'sent')])],
+      nextCursor: null });
+  }
   if (req.url === '/v1/account/connections') return json({ contract: 'accesslobby.account-connections.v0.1', truncated: false, connections: empty ? [] : [{ clientId: 'connected-sample-app', applicationName: 'Connected sample app with a longer name', firstConnectedAt: '2026-12-01T10:00:00.000Z', lastSignedInAt: '2026-12-13T10:00:00.000Z', currentSessions: 2, version: 1 }] });
   if (requestUrl.pathname === `/v1/applications/${appId}/listing`) return json(listingAnswer());
   if (req.url === '/v1/applications/visible') return json({ contract: 'accesslobby.applications.v0.1', applications: empty ? [] : apps });
@@ -133,6 +143,9 @@ const api = createServer(async (req, res) => {
       name: ownedApp.name, status: 'active', trustClass: 'first_party', admission: 'grant_required' }, nextCursor: null,
     grants: [{ personId: otherId, personStatus: 'active', status: grantStatus, grantedAt: recordedAt,
       grantedByPersonId: personId, expiresAt: null, revokedAt: grantStatus === 'revoked' ? recordedAt : null, expired: false }] });
+  if (req.url === `/v1/applications/${appId}/insights`) return json({ contract: 'accesslobby.application-insights.v0.1',
+    application: { id: appId, name: ownedApp.name }, countedAt: recordedAt, periodDays: 28, minimum: 5,
+    totals: { connected: { value: 1204 }, joined: { value: 37 }, joinedBefore: { value: 0 }, seen: { value: 512 }, returned: { value: null } } });
   res.statusCode = 404; json({ error: 'fixture_route_missing' });
 });
 api.listen(3213, '127.0.0.1'); await once(api, 'listening');
@@ -271,7 +284,7 @@ try {
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/products', '/directory', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/listing`, '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/security/history'];
+      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/listing`, '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/security/history'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       for (const path of paths) {
@@ -334,16 +347,25 @@ try {
     await page.getByRole('searchbox').fill('missing'); await page.getByText('No apps match your search.', { exact: true }).waitFor();
     empty = true; await page.reload(); await page.getByRole('heading', { name: 'No apps listed', exact: true }).waitFor(); empty = false;
   });
+  await check('app insights keep hidden, empty and counted totals apart', async () => {
+    await page.goto(`${origin}/apps/manage/${appId}/insights`);
+    const total = label => page.getByRole('region', { name: 'People using this app' }).locator('.data-row').filter({ hasText: label }).locator('dd').innerText();
+    assert.deepEqual([await total('Connected now'), await total('Came back'), await total('First time, 28 days before that')], ['1,204', 'Fewer than 5', 'None']);
+    await page.screenshot({ path: resolve(artifacts, 'app-insights-desktop.png'), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: resolve(artifacts, 'app-insights-phone.png'), fullPage: true });
+    await page.setViewportSize({ width: 1366, height: 900 });
+  });
   await check('an outage never reads as empty, and a refusal never reads as an outage', async () => {
     sectionsUnavailable = true;
     try {
       for (const path of ['/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/manage', `/apps/manage/${appId}`,
-        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/listing`, '/security', '/security/history', `/organizations/${organizationId}`]) {
+        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/listing`, '/security', '/security/history', `/organizations/${organizationId}`]) {
         await page.goto(`${origin}${path}`);
         await page.getByText(/could not be (checked|loaded|confirmed)|cannot be checked/).filter({ visible: true }).first().waitFor();
         await page.getByRole('button', { name: /^(Try|Check) again$/ }).filter({ visible: true }).first().waitFor();
         const text = (await page.locator('#main-content').filter({ visible: true }).allInnerTexts()).join(' ');
-        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|in the past 30 days\./, path);
+        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|Nobody has signed in|in the past 30 days\./, path);
       }
     } finally { sectionsUnavailable = false; }
     await page.goto(`${origin}/organizations/${otherId}`);
@@ -424,6 +446,34 @@ try {
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click(); assert.equal(mutations.length, 2);
     await remove.click(); await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click();
     await page.waitForURL('**/organizations/*?notice=remove'); assert.equal(mutations[2].method, 'DELETE'); assert.equal(mutations[2].path, `/v1/organizations/${organizationId}/members/${otherId}`);
+  });
+  await check('email invitations: one submission, a confirmed withdrawal and honest delivery states', async () => {
+    const list = `${origin}/organizations/${organizationId}?section=email-invitations`, count = mutations.length;
+    await page.goto(list);
+    await page.getByRole('heading', { name: 'Invite by email', exact: true }).waitFor();
+    for (const text of ['We sent the email. If it does not arrive, share the link.', 'Address removed', 'Withdrawn', 'Expired'])
+      await page.locator('.context-list').getByText(text).first().waitFor();
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.screenshot({ path: resolve(artifacts, `email-invitations-${width}.png`), fullPage: true });
+    }
+    await page.getByLabel('Email address', { exact: true }).fill('not-an-address');
+    await page.getByRole('button', { name: 'Send invitation', exact: true }).click(); assert.equal(mutations.length, count);
+    await page.getByLabel('Email address', { exact: true }).fill('grace@example.test');
+    await page.getByRole('button', { name: 'Send invitation', exact: true }).dblclick();
+    await page.waitForURL(url => url.searchParams.get('section') === 'email-invitations');
+    await page.getByRole('heading', { name: 'Invite by email', exact: true }).waitFor();
+    assert.equal(mutations.length, count + 1);
+    assert.deepEqual(mutations.at(-1), { path: `/v1/organizations/${organizationId}/email-invitations`, method: 'POST', body: { email: 'grace@example.test', role: 'member' } });
+    assert(!page.url().includes('grace'), 'the address reached the page link');
+    await page.goto(list);
+    const withdraw = page.getByRole('button', { name: /^Withdraw invitation for ada/ }); await withdraw.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click(); assert.equal(mutations.length, count + 1);
+    empty = true; await page.goto(list); await page.getByText('You have not invited anyone by email yet.', { exact: true }).waitFor(); empty = false;
+    emailDelivery = 'off'; await page.goto(list);
+    await page.getByText('AccessLobby can’t send email here yet.').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Send invitation', exact: true }).count(), 0);
+    await page.getByRole('button', { name: 'Create invitation link', exact: true }).waitFor(); emailDelivery = 'on';
   });
   await check('WordPress request transports its platform and exact fixed subdirectory routes', async () => {
     await openAppManagement(page);
@@ -540,7 +590,7 @@ try {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/directory', `/apps/manage/${appId}/listing`, '/privacy']) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/listing`, '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/directory', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);

@@ -1,6 +1,6 @@
 # External application contract: decision proposal
 
-Status: **PROPOSAL — owner decision required; no external activation** (2026-09-29).
+Status: **DECIDED 22 December 2026 by [PRV-001](handoff/decisions/PRV-001.md); no external activation yet.** The owner adopted 12 privacy and consent rules that answer the five questions below. Where this 29 September proposal differs, PRV-001 wins. Activation still needs the build, a legal check, a trial and the owner's approval.
 
 2026-11-23 implementation update: [ADR011](adr/011-external-identity-closed-preview.md) adds a closed minimal preparatory profile, app-scoped identity/consent storage and negative token-wide privacy tests. These reversible choices do not approve external activation or resolve the wider transfer, retention, consent UX, token/session issuance and pilot gates below. The first-party-only database/API activation boundary remains enforced. Preview management is disabled by default and is never an external relying-party API.
 
@@ -27,6 +27,8 @@ Source Pack DEC-001/010 expects AccessLobby to serve external applications, whil
 OpenID Connect defines pairwise subject identifiers by sector and requires values not reversible by a relying party. Keycloak documents a pairwise subject mapper, but its access-token `sub` mapping and the current AccessLobby `(issuer, sub)` lookup must be tested together before use. In particular, mapping a different token `sub` for an external client without changing AccessLobby resolution would create a second `persons` row for the same human. [OIDC Core §8](https://openid.net/specs/openid-connect-core-1_0.html#SubjectIDTypes), [Keycloak subject mapper](https://www.keycloak.org/docs/latest/server_admin/#pairwise-subject-identifier-mapper), [Keycloak token change notes](https://www.keycloak.org/docs/latest/upgrading/#_sub_claim_is_added_to_access_token_via_protocol_mapper).
 
 ## Decisions to record before implementation
+
+Answered by [PRV-001](handoff/decisions/PRV-001.md): 1 in rule 1; 2 in rules 2 and 3; 3 in rules 5 to 9; 4 and 5 under its consequences. The questions are kept for the record.
 
 1. Should the first external release use distinct pairwise sectors per publisher, or is there an approved reason to share a sector across related apps? How are publisher/domain changes handled without breaking an existing user's local link?
 2. Which claims may an external app receive by default? Is email optional, and do organization IDs/names require a separate approval?

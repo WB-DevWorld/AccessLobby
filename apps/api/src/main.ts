@@ -43,6 +43,7 @@ import { PersonRelationshipsStore } from './person-relationships.js';
 import { OperatorAccessDirectoryStore } from './operator-access-directory.js';
 import { AccountApplicationAccessStore } from './account-application-access.js';
 import { InvitationLinksStore } from './invitation-links.js';
+import { EmailInvitationStore } from './email-invitations.js';
 import { OwnedApplicationPageStore } from './owned-application-page.js';
 import { OwnerApplicationProgressStore } from './owner-application-progress.js';
 import { PlatformRoleStore } from './platform-roles.js';
@@ -50,6 +51,7 @@ import { PlatformDirectoryStore } from './platform-directory.js';
 import { PlatformRegistrationStore, registrationOpen } from './platform-registration.js';
 import { ApplicationSignupStore, validSignupClientId } from './application-signup.js';
 import { ApplicationDirectoryStore } from './application-directory.js';
+import { ApplicationInsightsStore } from './application-insights.js';
 import { LegalLinksStore } from './legal-links.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
@@ -78,6 +80,7 @@ const peerSessions = new PeerSessions(pool, settings.issuer, client => applicati
 });
 const organizations = new OrganizationStore(pool);
 const organizationWorkspace = new OrganizationWorkspaceStore(organizations);
+const emailInvitations = new EmailInvitationStore(organizations);
 const operators = new OperatorStore(pool);
 const applicationReviews = new ApplicationReviewStore(pool, operators);
 const personControls = new PersonControlStore(pool, operators);
@@ -107,6 +110,7 @@ const ownerApplicationProgress = new OwnerApplicationProgressStore(pool);
 const platformRoles = new PlatformRoleStore(pool);
 const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
+const applicationInsights = new ApplicationInsightsStore(pool);
 const legalLinks = new LegalLinksStore(pool, operators);
 const applicationDirectory = new ApplicationDirectoryStore(pool);
 const platformDirectory = new PlatformDirectoryStore(pool, operators);
@@ -449,6 +453,13 @@ class ApiController {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminDeletionRequests.decide(id, requestId, body, actor));
   }
 
+  /** DAT-002: confirm the private removal of each sign-in binding, or capture the current bindings. */
+  @Post('v1/admin/deletion-requests/:requestId/fulfilment')
+  @HttpCode(200)
+  operatorDeletionFulfilment(@Req() req: any, @Res() res: any, @Param('requestId') requestId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminDeletionRequests.fulfil(id, requestId, body, actor));
+  }
+
   @Post('v1/admin/people/:personId/status')
   @HttpCode(200)
   operatorPersonStatus(@Req() req: any, @Res() res: any, @Param('personId') personId: string, @Body() body: any) {
@@ -713,6 +724,15 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => ownerApplicationProgress.detail(id, appId, actor), true);
   }
 
+  /** INS-001: private totals for the app's own managers; never a person or an exact small number. */
+  @Get('v1/applications/:applicationId/insights')
+  myApplicationInsights(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new ApplicationError(400, 'invalid_insights_query');
+      return applicationInsights.detail(id, appId, actor);
+    }, true);
+  }
+
   @Post('v1/applications/:applicationId/verify-origin')
   verifyApplicationOrigin(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => applications.verifyOrigin(id, appId, actor), true);
@@ -915,6 +935,21 @@ class ApiController {
   @Delete('v1/organizations/:organizationId/invitations/:invitationId')
   revokeInvitation(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('invitationId') invitationId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizations.revoke(id, this.id(orgId), this.id(invitationId), actor), true);
+  }
+
+  @Get('v1/organizations/:organizationId/email-invitations')
+  organizationEmailInvitations(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => emailInvitations.list(id, this.id(orgId), req.query, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/email-invitations')
+  inviteByEmail(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => emailInvitations.create(id, this.id(orgId), body, actor), true);
+  }
+
+  @Delete('v1/organizations/:organizationId/email-invitations/:invitationId')
+  revokeEmailInvitation(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('invitationId') invitationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => emailInvitations.revoke(id, this.id(orgId), this.id(invitationId), actor), true);
   }
 
   @Patch('v1/organizations/:organizationId/members/:personId')

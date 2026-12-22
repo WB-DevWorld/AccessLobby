@@ -14,7 +14,35 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  # DEL-003: a push to main does not repeat the tests its exact commit just passed in the
+  # merge queue, and a documentation-only pull request skips the heavy jobs. Any doubt
+  # leaves the mode at "full", and so does a missing answer. The queue always runs everything.
+  ci-scope:
+    if: github.event_name != 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      mode: ${{ steps.scope.outputs.mode }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: infra/scripts/ci_scope.py
+          sparse-checkout-cone-mode: false
+      - name: Decide how much this run must test
+        id: scope
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 -I infra/scripts/ci_scope.py
   fast-checks:
+    needs: ci-scope
+    if: ${{ !cancelled() && needs.ci-scope.outputs.mode != 'reuse' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -66,6 +94,8 @@ jobs:
           STAGING_CD_ENABLED: ${{ vars.ACCESSLOBBY_STAGING_CD_ENABLED }}
         run: python3 -I infra/scripts/release_slot.py
   quality-gate:
+    needs: ci-scope
+    if: ${{ !cancelled() && needs.ci-scope.outputs.mode != 'reuse' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -83,6 +113,8 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python3 infra/scripts/pr_quality_gate.py
   native-postgres-inspection:
+    needs: ci-scope
+    if: ${{ !cancelled() && needs.ci-scope.outputs.mode != 'reuse' && needs.ci-scope.outputs.mode != 'light' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -115,6 +147,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   verify:
+    needs: ci-scope
+    if: ${{ !cancelled() && needs.ci-scope.outputs.mode != 'reuse' && needs.ci-scope.outputs.mode != 'light' }}
     name: Application and release tests
     timeout-minutes: 90
     runs-on: ubuntu-latest
@@ -379,7 +413,7 @@ jobs:
           import json, os, subprocess
           with open('/tmp/accesslobby-compose.json') as source:
               config = json.load(source)
-          assert set(config['networks']) == {'backend', 'iam-edge', 'iam-egress', 'registration-gate', 'activation-egress'}, 'No shared proxy network belongs in source Compose'
+          assert set(config['networks']) == {'backend', 'iam-edge', 'iam-egress', 'registration-gate', 'activation-egress', 'mail-egress'}, 'No shared proxy network belongs in source Compose'
           assert config['networks']['backend']['internal'] is True
           assert config['networks']['iam-edge']['internal'] is True
           assert config['networks']['registration-gate']['internal'] is True
@@ -388,6 +422,9 @@ jobs:
           # ADR 034: the activation worker's own outbound bridge, for DNS proof lookups.
           assert config['networks']['activation-egress'].get('internal', False) is False
           assert config['networks']['activation-egress']['driver'] == 'bridge'
+          # ADR 037: the mail worker's own outbound bridge, for the mail provider.
+          assert config['networks']['mail-egress'].get('internal', False) is False
+          assert config['networks']['mail-egress']['driver'] == 'bridge'
           assert not any(network.get('external') for network in config['networks'].values())
           expected = {
               'iam-db': {'backend'}, 'identity-db': {'backend'},
@@ -395,6 +432,7 @@ jobs:
               'iam-gateway': {'iam-edge', 'registration-gate'}, 'migrate': {'backend'},
               'api': {'backend', 'registration-gate'}, 'web': {'backend'},
               'activation-worker': {'backend', 'activation-egress'},
+              'mail-worker': {'backend', 'mail-egress'},
           }
           assert set(config['services']) == set(expected)
           for name, service in config['services'].items():
@@ -409,12 +447,19 @@ jobs:
           assert api_service['environment']['DATABASE_URL_FILE'].startswith(credential + '/')
           assert api_service['environment']['DATABASE_URL_FILE'] == config['services']['migrate']['environment']['RUNTIME_DATABASE_URL_FILE']
           mounts = {name: mount for name, service in config['services'].items() for mount in service.get('volumes', []) if mount['target'] == credential}
-          assert set(mounts) == {'migrate', 'api', 'activation-worker'} and mounts['api'].get('read_only') is True
+          assert set(mounts) == {'migrate', 'api', 'activation-worker', 'mail-worker'} and mounts['api'].get('read_only') is True
           # ADR 034: the activation worker uses the same least-privilege role, read-only.
           worker_service = config['services']['activation-worker']
           assert mounts['activation-worker'].get('read_only') is True
           assert worker_service['environment']['DATABASE_URL'] == '' and 'postgres://' not in json.dumps(worker_service)
           assert worker_service['environment']['DATABASE_URL_FILE'] == api_service['environment']['DATABASE_URL_FILE']
+          # ADR 037: so does the mail worker, and it alone receives the mail account.
+          mail_service = config['services']['mail-worker']
+          assert mounts['mail-worker'].get('read_only') is True
+          assert mail_service['command'] == ['node', 'dist/mail-worker.js'] and mail_service['image'] == api_service['image']
+          assert mail_service['environment']['DATABASE_URL'] == '' and 'postgres://' not in json.dumps(mail_service)
+          assert mail_service['environment']['DATABASE_URL_FILE'] == api_service['environment']['DATABASE_URL_FILE']
+          assert {name for name, service in config['services'].items() if 'MAIL_SMTP_PASSWORD' in (service.get('environment') or {})} == {'mail-worker'}
           assert config['services']['iam-config']['image'] == config['services']['iam']['image']
           iam_service = config['services']['iam']
           assert iam_service['command'] == ['start', '--optimized', '--import-realm'], 'IAM must start the prebuilt optimized image'
@@ -424,17 +469,18 @@ jobs:
           assert '-XX:MaxRAMPercentage=70' in heap and not any(o.startswith(('-Xmx', '-Xms')) for o in heap), 'IAM heap must stay a fraction of its limit'
           # Shared hosts: every service is capped (memory without swap, and CPU).
           limits = {'iam-db': 768, 'identity-db': 512, 'iam': 2048, 'iam-config': 512,
-                    'iam-gateway': 128, 'migrate': 256, 'api': 512, 'web': 512, 'activation-worker': 128}
+                    'iam-gateway': 128, 'migrate': 256, 'api': 512, 'web': 512, 'activation-worker': 128,
+                    'mail-worker': 128}
           for name, service in config['services'].items():
               memory = int(service.get('mem_limit') or 0)
               assert memory == limits[name] * 1024 ** 2, f'{name} needs its reviewed memory limit'
               assert int(service.get('memswap_limit') or 0) == memory, f'{name} must not use swap beyond its limit'
               assert 0 < float(service.get('cpus') or 0) <= 2, f'{name} needs a CPU limit'
-          running = sum(limits[name] for name in ('iam-db', 'identity-db', 'iam', 'iam-gateway', 'api', 'web', 'activation-worker'))
-          assert running <= 4608, 'Long-running AccessLobby services must fit the shared-host budget'
+          running = sum(limits[name] for name in ('iam-db', 'identity-db', 'iam', 'iam-gateway', 'api', 'web', 'activation-worker', 'mail-worker'))
+          assert running <= 4736, 'Long-running AccessLobby services must fit the shared-host budget'
           assert iam_service['environment']['KC_DB'] == 'postgres'
           # Long-running services report health, and start in order on it (Traefik routes only healthy ones).
-          for name in ('iam-db', 'identity-db', 'iam', 'iam-gateway', 'api', 'web', 'activation-worker'):
+          for name in ('iam-db', 'identity-db', 'iam', 'iam-gateway', 'api', 'web', 'activation-worker', 'mail-worker'):
               check = config['services'][name].get('healthcheck') or {}
               assert check.get('test') and not check.get('disable'), f'{name} needs a health check'
           assert '/health/ready' in ' '.join(iam_service['healthcheck']['test']) and '9000' in ' '.join(iam_service['healthcheck']['test'])
@@ -590,39 +636,17 @@ jobs:
                        'GOROOT': os.environ['GOROOT'], 'GOCACHE': cache, 'GOMODCACHE': cache + '/modules'})
               print(result.decode(), end='')
           PY
-      - name: Build the exact reviewed image scanner outside the candidate worktree
+      - name: Restore the pinned image scanner
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/accesslobby-image-scanner-cache
+          key: image-scanner-${{ hashFiles('infra/toolchains/image-scanner.sha256') }}
+      - name: Check or build the exact reviewed image scanner outside the candidate worktree
+        id: scanner
         timeout-minutes: 15
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          test "$GITHUB_ACTIONS" = true
-          test "$CI" = true
-          test "$RUNNER_ENVIRONMENT" = github-hosted
-          test "$RUNNER_OS" = Linux
-          tool="$RUNNER_TEMP/accesslobby-image-audit-tool"
-          test ! -e "$tool"
-          mkdir -m 700 "$tool"
-          export GOTOOLCHAIN=local GOWORK=off GOENV=off
-          cd "$tool"
-          go_bin="$ACCESSLOBBY_AUDIT_GO"
-          python3 "$GITHUB_WORKSPACE/infra/scripts/audit_go_toolchain.py" --verify
-          export GOCACHE="$tool/go-cache" GOMODCACHE="$tool/go-modules" GOPATH="$tool/go-path"
-          export GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
-          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_GLOBAL=/dev/null
-          git init --quiet "$tool/source"
-          git -C "$tool/source" remote add origin https://github.com/aquasecurity/trivy.git
-          git -C "$tool/source" -c credential.helper= fetch --quiet --depth 1 origin 3f6334d223b52188324af3b9923b4249cd206652
-          git -C "$tool/source" checkout --quiet --detach FETCH_HEAD
-          test "$(git -C "$tool/source" rev-parse HEAD)" = 3f6334d223b52188324af3b9923b4249cd206652
-          mkdir -m 700 "$tool/bin"
-          cd "$tool/source"
-          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod download
-          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" mod verify
-          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" build -mod=readonly -trimpath -buildvcs=true -ldflags '-X github.com/aquasecurity/trivy/pkg/version/app.ver=0.76.2' -o "$tool/bin/trivy" ./cmd/trivy
-          env -i PATH="$PATH" LANG=C.UTF-8 GOTOOLCHAIN=local GOWORK=off GOENV=off GOROOT="$GOROOT" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOPATH="$GOPATH" GOPROXY="$GOPROXY" GOSUMDB="$GOSUMDB" "$go_bin" version -m "$tool/bin/trivy" > "$tool/build-info.txt"
-          git diff --quiet HEAD --
-          test -z "$(git ls-files --others --exclude-standard)"
+        run: bash infra/scripts/image_scanner.sh
       - name: Audit immutable local images, coverage, DB freshness and actual runtimes
         timeout-minutes: 40
         run: python3 infra/scripts/container_image_audit.py
@@ -755,6 +779,8 @@ jobs:
           test "$(curl -sS -o /tmp/bad-consumer-callback -w '%{http_code}' 'http://127.0.0.1:14000/callback?state=invalid&code=invalid')" = 400
           grep -q 'We could not complete sign-in' /tmp/bad-consumer-callback
   iam-smoke:
+    needs: ci-scope
+    if: ${{ !cancelled() && needs.ci-scope.outputs.mode != 'reuse' && needs.ci-scope.outputs.mode != 'light' }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     permissions:
@@ -1057,7 +1083,10 @@ jobs:
               -e IAM_RESET_PASSWORD_ENABLED=true -e "OPERATOR_MFA_REQUIRED=$1" \
               --entrypoint /bin/bash accesslobby-iam:ci /opt/accesslobby/reconcile-realm.sh
           }
-          reconcile true | grep -F ' operator_mfa=true '
+          reconcile true | grep -F ' operator_mfa=true ' | grep -F ' password_reset=sign_in_again '
+          # The engine sends reset messages from its container to this script on the host.
+          IAM_STEP_UP_SMOKE_MAIL_HOST=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+          export IAM_STEP_UP_SMOKE_MAIL_HOST
           node infra/scripts/iam-operator-step-up-smoke.mjs
           reconcile false | grep -F ' operator_mfa=false '
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -1206,6 +1235,10 @@ jobs:
           done
       - name: Verify the operator registration switch at the gateway
         run: python3 infra/scripts/registration_gate_smoke.py accesslobby-iam-gateway:ci
+      - name: Holding page answers only while the real route is gone
+        env:
+          HOLDING_PAGE_IMAGE: accesslobby-iam-gateway:ci
+        run: timeout 180 python3 infra/scripts/holding_page_smoke.py
       - name: Verify excluded SAML, registration and broker surfaces and the supported OIDC paths
         run: |
           set -euo pipefail
@@ -1286,6 +1319,8 @@ jobs:
           retention-days: 14
 
   private-iam-console:
+    needs: ci-scope
+    if: ${{ !cancelled() && needs.ci-scope.outputs.mode != 'reuse' && needs.ci-scope.outputs.mode != 'light' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -1330,7 +1365,7 @@ jobs:
   # historical job ID because IAM build evidence uses github.job in artifact names.
   merge-gate:
     name: verify
-    needs: [fast-checks, quality-gate, verify, iam-smoke, native-postgres-inspection, private-iam-console, release-slot]
+    needs: [ci-scope, fast-checks, quality-gate, verify, iam-smoke, native-postgres-inspection, private-iam-console, release-slot]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -1339,8 +1374,20 @@ jobs:
       - name: Require every core CI job to succeed
         env:
           JOB_RESULTS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+          MODE: ${{ needs.ci-scope.outputs.mode }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$JOB_RESULTS"
-          # release-slot runs only in the merge queue; elsewhere it is skipped.
-          jq -e 'length > 0 and all(to_entries[]; .value.result == "success"
-            or (.key == "release-slot" and .value.result == "skipped"))' <<< "$JOB_RESULTS"
+          # A job may be skipped only where ci-scope said so (DEL-003), and release-slot
+          # outside the merge queue. ci-scope itself decides nothing when it fails:
+          # its mode is then empty, so every other job must have run and passed.
+          jq -e --arg event "$EVENT" --arg mode "$MODE" '
+            (if $event == "push" and $mode == "reuse" then
+               ["fast-checks", "quality-gate", "verify", "iam-smoke", "native-postgres-inspection", "private-iam-console"]
+             elif $event == "pull_request" and $mode == "light" then
+               ["verify", "iam-smoke", "native-postgres-inspection", "private-iam-console"]
+             else [] end
+             + if $event != "merge_group" then ["release-slot"] else [] end) as $skippable
+            | del(.["ci-scope"])
+            | length == 7 and all(to_entries[]; .value.result == "success"
+                or (.value.result == "skipped" and (.key as $key | $skippable | index($key) != null)))' <<< "$JOB_RESULTS"

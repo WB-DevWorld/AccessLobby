@@ -85,11 +85,13 @@ test('the setup link starts the engine\'s authenticator-app action and returns t
 const laterRequest = (body: string, origin = 'http://localhost:3000') => new Request('http://localhost:3000/two-step/later', {
   method: 'POST', body, headers: { origin, 'content-type': 'application/x-www-form-urlencoded' } });
 
-test('"Remind me later" hides the reminder for 7 days and returns only to an account page', async () => withEnv(async () => {
+test('"Remind me later" hides the reminder for 7 days and returns only to an account page or the open invitation', async () => withEnv(async () => {
   const response = await later(laterRequest('returnTo=%2Fapps'));
   assert.equal(response.status, 303);
   assert.equal(response.headers.get('location'), 'http://localhost:3000/apps');
   assert.match(response.headers.get('set-cookie') ?? '', /^al-two-step-later=yes; Path=\/; Max-Age=604800; HttpOnly; SameSite=Lax$/);
+  const invitation = '/invitations/11111111-1111-4111-8111-111111111111';
+  assert.equal((await later(laterRequest(new URLSearchParams({ returnTo: invitation }).toString()))).headers.get('location'), `http://localhost:3000${invitation}`);
   assert.equal((await later(laterRequest('returnTo=https%3A%2F%2Fevil.example'))).headers.get('location'), 'http://localhost:3000/account');
   assert.equal((await later(laterRequest('returnTo=%2Fapps', 'https://evil.example'))).status, 403);
 }));

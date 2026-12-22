@@ -107,21 +107,28 @@ test('original native reset binding uses the realm-path cookies and signed-cooki
     assert.equal(facts[0].authSessionCookieSecure, false);
     assert.equal(JSON.stringify(facts).includes(rootSessionHash), false);
     assert.equal(JSON.stringify(facts).includes(signedCookie), false);
-    // Native26.7.4's loopback HTTP fixture stores Secure cookies. Playwright's
-    // URL applicability query excludes them even though this context owns the
-    // exact engine-issued domain/path cookies. Preserve the binding, not a
-    // dependency on their transmission over this fixture's HTTP URL.
+    // Native26.7.4's loopback HTTP fixture stores Secure cookies. Playwright
+    // 1.66 counts 127.0.0.1 as a secure place for them, as Chromium does; older
+    // releases, and any other HTTP host, leave them out of the URL query. The
+    // binding must hold either way, because this context owns the exact
+    // engine-issued domain/path cookies.
     const original = await page.context().cookies();
     await page.context().clearCookies();
     await page.context().addCookies(original.map(cookie => ({ ...cookie, secure: true })));
-    assert.equal((await page.context().cookies(page.url())).length, 0);
-    const secureFacts = [];
-    assert.deepEqual(await nativeResetSessionBinding(page, response, issuer, clientId, value => secureFacts.push(value)), { rootSessionHash, tabId });
-    assert(required.every(key => secureFacts[0][key] === true));
-    assert.equal(secureFacts[0].authSessionCookieUrlApplicable, false);
-    assert.equal(secureFacts[0].authSessionHashCookieUrlApplicable, false);
-    assert.equal(secureFacts[0].authSessionCookieSecure, true);
-    assert.equal(secureFacts[0].authSessionHashCookieSecure, true);
+    assert.equal((await page.context().cookies(page.url())).length, 2);
+    const context = page.context(), readCookies = context.cookies.bind(context);
+    for (const applicable of [true, false]) {
+      if (!applicable) context.cookies = async urls => urls ? [] : readCookies();
+      const secureFacts = [];
+      try {
+        assert.deepEqual(await nativeResetSessionBinding(page, response, issuer, clientId, value => secureFacts.push(value)), { rootSessionHash, tabId });
+      } finally { delete context.cookies; }
+      assert(required.every(key => secureFacts[0][key] === true));
+      assert.equal(secureFacts[0].authSessionCookieUrlApplicable, applicable);
+      assert.equal(secureFacts[0].authSessionHashCookieUrlApplicable, applicable);
+      assert.equal(secureFacts[0].authSessionCookieSecure, true);
+      assert.equal(secureFacts[0].authSessionHashCookieSecure, true);
+    }
     const hashCookie = (await page.context().cookies()).find(cookie => cookie.name === 'KC_AUTH_SESSION_HASH');
     const quotedFacts = [];
     await page.context().addCookies([{ ...hashCookie, value: '"' + rootSessionHash + '"' }]);

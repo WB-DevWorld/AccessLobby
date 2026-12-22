@@ -7,5 +7,5 @@
     "start": "node server.mjs",
     "test": "node --test test/*.test.mjs"
   },
-  "dependencies": { "jose": "6.2.12" }
+  "dependencies": { "jose": "6.3.1" }
 }
