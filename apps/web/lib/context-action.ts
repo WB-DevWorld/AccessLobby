@@ -9,7 +9,7 @@ const record = (value: unknown): value is Record<string, unknown> => value !== n
 const headers = { 'cache-control': 'private, no-store, max-age=0', 'x-content-type-options': 'nosniff' };
 const error = (text: string, status: number) => actionFailurePage(text, status, headers);
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(path, origin).href } });
-const knownErrors = new Set(['invalid_organization_name', 'invalid_invitation', 'person_not_found', 'already_a_member',
+const knownErrors = new Set(['invalid_organization_name', 'invalid_inviter_name', 'invalid_invitation', 'person_not_found', 'already_a_member',
   'invitation_pending', 'invitation_not_found', 'membership_permission_denied', 'member_not_found', 'last_owner',
   'organization_not_found', 'invalid_role', 'stale_member_role', 'cannot_invite_self']);
 type Dependencies = { getIdentity: () => Promise<CurrentIdentityResult>;
@@ -52,7 +52,7 @@ export async function handleContextAction(request: Request, expectedOrigin: stri
     revoke: ['intent', 'organizationId', 'invitationId'], role: ['intent', 'organizationId', 'personId', 'role'],
     remove: ['intent', 'organizationId', 'personId'], leave: ['intent', 'organizationId', 'personId'] };
   // The role the page showed. Optional, so a page opened before this field existed still works.
-  if (!Object.hasOwn(fields, intent) || [...form.keys()].some(key => !fields[intent]!.includes(key) && !(intent === 'role' && key === 'expectedRole')) ||
+  if (!Object.hasOwn(fields, intent) || [...form.keys()].some(key => !fields[intent]!.includes(key) && !(intent === 'role' && key === 'expectedRole') && !(intent === 'invite' && key === 'inviterName')) ||
       fields[intent]!.some(key => (intent !== 'select' || key !== 'organizationId') && !form.has(key))) return error('Invalid account action', 400);
   const detail = uuid(orgId) ? `/organizations/${orgId}` : '/contexts';
   const failure = (code: string) => redirect(`${detail}?error=${encodeURIComponent(code)}`, expectedOrigin);
@@ -76,7 +76,7 @@ export async function handleContextAction(request: Request, expectedOrigin: stri
       path = '/v1/organizations'; body = { name }; break;
     case 'invite':
       if (!uuid(orgId) || !uuid(personId) || !['member', 'administrator'].includes(role)) return error('Invalid account action', 400);
-      path = `/v1/organizations/${orgId}/invitations`; body = { personId, role }; break;
+      path = `/v1/organizations/${orgId}/invitations`; body = { personId, role, ...(field('inviterName') ? { inviterName: field('inviterName') } : {}) }; break;
     case 'accept': case 'decline':
       if (!uuid(invitationId)) return error('Invalid account action', 400);
       path = `/v1/invitations/${invitationId}/respond`; body = { decision: intent }; break;

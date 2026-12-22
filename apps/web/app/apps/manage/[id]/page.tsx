@@ -8,6 +8,7 @@ import { isPublicRegistrationEnabled } from '@/lib/features';
 import { AccountAccessState, AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
 import { applicationSignupNotices, effectiveSignup, signupChangeEffect, parseApplicationSignupDetail, type ApplicationSignupDetail } from '@/lib/application-signup';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
+import { organizationChoiceLabel, sharedNames } from '@/lib/organization-facts';
 import { applicationLifecycleNotices, lifecycleUuid, ownerApplicationState, parseApplicationLifecycle } from '@/lib/application-lifecycle';
 import { ownerProgressCopy, parseOwnerApplicationProgress, type OwnerApplicationProgress } from '@/lib/owner-application-progress';
 import { applicationTransferNotices, parseApplicationTransferState, type ApplicationTransferState } from '@/lib/application-transfers';
@@ -85,7 +86,7 @@ function OwnerCard({ appId, appName, state, noticeKey }: { appId: string; appNam
           <label htmlFor="transfer-organization">Hand this app to</label>
           <select id="transfer-organization" name="organizationId" required defaultValue={state.eligibleOrganizations.length === 1 ? state.eligibleOrganizations[0]!.id : ''}>
             {state.eligibleOrganizations.length > 1 && <option value="" disabled>Choose an organization</option>}
-            {state.eligibleOrganizations.map(org => <option key={org.id} value={org.id}>{org.name}</option>)}
+            {state.eligibleOrganizations.map(org => <option key={org.id} value={org.id}>{organizationChoiceLabel(org, sharedNames(state.eligibleOrganizations))}</option>)}
           </select>
           <button className="button button-secondary" type="submit"
             data-confirm={`Ask this organization to take ${appName}? Once an owner or administrator accepts, they manage it and you keep access only through your role there.`}>Send request</button>

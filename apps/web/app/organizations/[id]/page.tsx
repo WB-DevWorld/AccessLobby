@@ -7,6 +7,7 @@ import { AppShell } from '@/components/app-shell';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { contextError, contextNotice } from '@/lib/context-errors';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
+import { InviterNameField } from '@/components/inviter-name-field';
 import { InvitationShareLink } from '@/components/invitation-share-link';
 import { EmailInvitationsCard } from '@/components/email-invitations';
 import { OrganizationProfileCard } from '@/components/organization-profile';
@@ -67,6 +68,7 @@ function CreateInvitation({ id, name, role, legacy }: { id: string; name: string
       <label htmlFor="invite-role">Organization role</label><select id="invite-role" name="role">
         <option value="member">Member</option>{role === 'owner' && <option value="administrator">Administrator</option>}
       </select>
+      <InviterNameField id="invite-name" />
       <button className="button button-primary" type="submit">Create invitation</button>
     </ActionForm>
   </>;

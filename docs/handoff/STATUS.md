@@ -28,7 +28,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Foundations for the unbuilt products.** Private app totals ([INS-001](decisions/INS-001.md)) come first, then the one organization a person lets an app see ([ORG-001](decisions/ORG-001.md)), then identities for AI agents and services. Permissions by purpose, and anything for outside companies, wait for the owner's privacy and consent rules.
 
-- **Invitations by email** ([INV-001](decisions/INV-001.md)). Built with migration 035 and a private mail worker. Next: staging installs it, then the owner adds the mail account (below) and one invitation is sent to a test address.
+- **Invitations by email** ([INV-001](decisions/INV-001.md)). Merged (PR 277, migration 035, a private mail worker) and part of the releases installed on staging since 22 December. Next: the owner adds the mail account (below) and one invitation is sent to a test address. Inviter names and invitation reports: [INV-002](decisions/INV-002.md), migration 054. Then organization contacts, a check page before membership changes and inviting a list.
 
 - **Branches, departments and teams** ([UNIT-001](decisions/UNIT-001.md), migration 066). Pages and API in review. Next: give an app to a whole unit (067), after the installed-app migrations it builds on.
 

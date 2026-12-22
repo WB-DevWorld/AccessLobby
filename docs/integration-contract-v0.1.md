@@ -58,6 +58,8 @@ This propagation is only effective for clients that register and run a working l
 
 The new `GET /v1/contexts`, `POST /v1/organizations`, `GET /v1/organizations/:id`, invitation response/management and membership change routes require a valid `accesslobby-api` bearer token whose allowlisted `azp` is **`accesslobby-web`**. They resolve the human via the token and check active organization membership server-side. They are not a consumer API for peers. `/v1/me` remains exactly v0.1; no organization, role or current-context claim is added to it or to OIDC tokens.
 
+The same first-party-only rule covers the organization tools of 22 December 2026: `POST /v1/invitations/:id/report` ([INV-002](handoff/decisions/INV-002.md)). It changes nothing that peers receive.
+
 The first-party web selector remembers a person-bound organization choice for one hour in a sealed HttpOnly cookie, then rechecks membership for display. Peers must not use that cookie or a user-supplied organization ID as proof of authority. A future versioned peer context/admission contract needs explicit owner decisions about app grants, revocation, claims and delegation. See [account actor workflows](account-types-and-workflows.md) and [ADR 006](adr/006-personal-and-organization-contexts.md).
 
 On a successful first-party OIDC callback, the web server resolves `/v1/me` and then `/v1/contexts` before creating its local session. A person with only personal context lands on `/account`; one with active organization memberships or pending invitations lands on `/contexts` and chooses deliberately. Failure to resolve the person or contexts creates no local web session. A different human may request fresh IAM authentication with `/auth/login?intent=switch`; this is distinct from selecting an organization. The resulting first-party account view displays live memberships but does not add organization claims to OIDC tokens or grant access to a peer.
@@ -148,6 +150,8 @@ All routes retain the same first-party bearer/person/session and current databas
 | `POST /v1/admin/people/:id/sessions/:handle/end` | Current identity_operator; expectedState/reference;200 ended/changed/receiptCount; no self/protected-operator targets |
 | `GET /v1/admin/organizations/:id` | Console read; stored details and participation counts |
 | `GET /v1/admin/organizations/:id/members`, `/invitations`, `/events` | Console read; organization-bound max25records/nextCursor, safe recorded fields only |
+| `GET /v1/admin/invitation-reports` | Console read; reported invitations, never the invited address ([INV-002](handoff/decisions/INV-002.md)) |
+| `POST /v1/admin/invitation-reports/:id/decision` | Current identity_operator; closes a report with a reference and changes nothing else |
 
 Application suspension changes active first-party registry state and invalidates its receipts atomically with audit. The app/version and current actor authority are locked/rechecked; an exact retry is unchanged, stale state is409. Core service clients are protected. Receipt issuance serializes app-first with suspension, so a preflight cannot issue a surviving receipt after suspension. Grants, local accounts and IAM configuration remain separate; this profile adds no browser reinstatement or universal local-cookie logout.
 
