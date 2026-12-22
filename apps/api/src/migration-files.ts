@@ -30,4 +30,6 @@ export const migrationFiles = [
   '030_organization_owned_applications.sql',
   '031_application_transfers.sql',
   '032_account_deletion_fulfilment.sql',
+  // 033-045 are assigned to other work in progress and join in number order when each merges.
+  '046_external_identities.sql',
 ] as const;
