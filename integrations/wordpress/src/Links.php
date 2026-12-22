@@ -85,6 +85,7 @@ final class Links {
 				'administrator'  => __( 'A site administrator removed it.', 'accesslobby-sso' ),
 				'host'           => __( 'The site host removed it.', 'accesslobby-sso' ),
 				'password_reset' => __( 'Your site password was reset, which removes the connection.', 'accesslobby-sso' ),
+				'privacy'        => __( 'A site administrator removed it to complete a personal data request.', 'accesslobby-sso' ),
 			);
 			/* translators: %s: site name. */
 			$subject = sprintf( __( '[%s] AccessLobby sign-in was removed from your account', 'accesslobby-sso' ), $site );
@@ -212,7 +213,7 @@ final class Links {
 		echo '<h2 id="accesslobby-links">' . esc_html__( 'Account links', 'accesslobby-sso' ) . '</h2>';
 		if ( in_array( $result, self::RESULTS, true ) ) {
 			$class = 'removed' === $result ? 'notice-success' : 'notice-error';
-			$text  = 'removed' === $result ? __( 'The link was removed. A notice was sent to the account holder if this site can send email.', 'accesslobby-sso' ) : __( 'The link was not removed: ', 'accesslobby-sso' ) . $result;
+			$text  = 'removed' === $result ? __( 'The link was removed. A notice was sent to the account holder if this site can send email.', 'accesslobby-sso' ) : __( 'The link was not removed. ', 'accesslobby-sso' ) . Messages::link_removal( $result );
 			echo '<div class="notice ' . esc_attr( $class ) . '"><p>' . esc_html( $text ) . '</p></div>';
 		}
 		echo '<p>' . esc_html__( 'Only site administrators and the host can remove links; account holders cannot. Removing a link ends the account\'s AccessLobby sessions on this site and emails the account holder. The WordPress account, its orders and roles are not changed. A new link still needs fresh proof of both accounts.', 'accesslobby-sso' ) . '</p>';

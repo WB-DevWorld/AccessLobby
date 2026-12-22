@@ -399,9 +399,54 @@ try {
     await replay.getByRole('button', { name: 'Recover administrator access', exact: true }).click();
     assert.equal(await identity(a, replay), 0);
   });
+  await test('site check passes a working site and explains an unknown client', async () => {
+    const settings = a.base + '/wp-admin/options-general.php?page=accesslobby-sso';
+    const check = async () => {
+      await admin.goto(settings);
+      await admin.getByRole('button', { name: 'Check this site', exact: true }).click();
+      await admin.waitForURL(url => url.searchParams.has('connection'));
+      return admin.locator('.accesslobby-results li').allInnerTexts();
+    };
+    phase = 'working_site';
+    const working = await check();
+    diagnostic = { unexpected: working.filter(row => !row.startsWith('Good:')).length };
+    assert.equal(diagnostic.unexpected, 0);
+    for (const text of ['AccessLobby recognizes this site', 'up to 12 hours', 'answers and is not cached', 'can tell this site when someone signs out'])
+      assert(working.some(row => row.includes(text)), text);
+    phase = 'unknown_client';
+    config(a, { client_id: 'wordpress-not-registered' });
+    try {
+      const unknown = await check();
+      assert(unknown.some(row => row.startsWith('Fix:') && row.includes('does not recognize this site yet')));
+      assert.equal(new URL(admin.url()).searchParams.get('connection'), 'failed');
+    } finally { config(a, { client_id: 'wordpress-a' }); }
+    phase = 'expired_dialog';
+    await admin.goto(a.base + '/wp-admin/index.php');
+    // AccessLobby refuses to be framed, so the dashboard must offer the new-tab dialog instead.
+    assert.equal(await admin.locator('#wp-auth-check-wrap.fallback').count(), 1);
+    assert.equal(await admin.locator('#wp-auth-check-form').count(), 0);
+  });
+  await test('a refused visitor reads a plain reason and can use another account', async () => {
+    const other = await browser.newContext({ ignoreHTTPSErrors: true }); browsers.push(other);
+    const tab = await other.newPage();
+    phase = 'shared_sign_in';
+    await tab.goto(b.base + '/wp-login.php?action=al_start&redirect_to=' + encodeURIComponent(b.account));
+    await iamLogin(tab, 'shopper');
+    phase = 'missing_state';
+    await tab.goto(a.base + '/wp-login.php?action=al_callback&code=untrusted');
+    await tab.getByText('This sign-in took too long or was opened in another browser.').waitFor();
+    assert.equal(await tab.getByRole('link', { name: 'Try again', exact: true }).count(), 1);
+    phase = 'another_account';
+    await tab.goto(a.base + '/wp-login.php?action=al_signed_out');
+    await tab.getByRole('link', { name: 'Use another account', exact: true }).click();
+    // The shared sign-in is still live; only prompt=login brings the password screen back.
+    await tab.locator('#password').waitFor();
+    assert.equal(new URL(tab.url()).port, '8083');
+  });
   await test('linked admin enables enforced mode only after readiness acknowledgements', async () => {
     await admin.goto(a.base + '/wp-admin/options-general.php?page=accesslobby-sso');
-    await admin.getByRole('button', { name: 'Test connection metadata', exact: true }).click();
+    await admin.getByRole('button', { name: 'Check this site', exact: true }).click();
+    await admin.waitForURL(url => url.searchParams.get('connection') === 'metadata_validated');
     await admin.locator('input[name="accesslobby_sso[migration_reference]"]').fill('fixture-backup-and-rollback');
     await admin.locator('input[name="accesslobby_sso[recovery_reference]"]').fill('fixture-browser-rehearsal');
     for (const key of ['ack_unlinked', 'ack_privileged', 'ack_invalidate']) {
@@ -649,7 +694,7 @@ try {
       assert(Number(wp(b, 'echo get_option("alwp_fixture_delivery_attempts");')) >= 1);
       assert.equal(await identity(a, outage), 0);
       const bound = JSON.parse(wp(b, '$sessions=WP_Session_Tokens::get_instance(' + bUser + ')->get_all();echo wp_json_encode(["now"=>time(),"max"=>max(array_column($sessions,"expiration"))]);'));
-      assert(bound.max > bound.now && bound.max <= bound.now + 3600);
+      assert(bound.max > bound.now && bound.max <= bound.now + 12 * 3600 + 60);
       phase = 'force_receipt_due'; receiptAge(b, bUser, 31);
       assert.equal(await identity(b, outage), 0);
       assert(Number(wp(b, 'global $wpdb;echo $wpdb->get_var("SELECT count(*) FROM {$wpdb->prefix}accesslobby_audit WHERE event=\'session_reconciled_ended\'");')) >= 1);
