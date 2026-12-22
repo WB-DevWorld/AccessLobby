@@ -22,6 +22,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Organization-owned apps** ([D6](#owner-decisions-22-december)). Membership terms merged (PR 234); next organization owners (migration 030), then transfers (031).
 
+- **Foundations for the unbuilt products.** Private app totals ([INS-001](decisions/INS-001.md)) come first, then identities for AI agents and services. Permissions by purpose, and anything for outside companies, wait for the owner's privacy and consent rules.
+
 - **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next conflicting organization changes (EA-017), and a signed-in load test (EA-009).
 
 - **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002)). Report merged (PR 247); next feed in the sign-in journey check from PR 242, then timed no-change and rollback runs on staging.
