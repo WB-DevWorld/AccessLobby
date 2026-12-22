@@ -1,5 +1,5 @@
 /**
- * AccessLobby's seven product families, as people see them (decision PRD-001).
+ * AccessLobby's seven product families, as people see them (decision PRD-002).
  * This is the one place their names, state and limits are written. Move an item
  * from `later` to `now` only in the change that makes it work in this release.
  */

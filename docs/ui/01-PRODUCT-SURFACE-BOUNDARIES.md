@@ -87,7 +87,7 @@ They may be used for:
 - data-contract discovery;
 - future issue decomposition.
 
-They must not be represented as currently available AccessLobby capabilities. The `/products` page names Intelligence as "Not yet available" ([PRD-001](../handoff/decisions/PRD-001.md)).
+They must not be represented as currently available AccessLobby capabilities. The `/products` page names Intelligence as "Not yet available" ([PRD-002](../handoff/decisions/PRD-002.md)).
 
 ## External peer ownership
 
