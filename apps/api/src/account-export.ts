@@ -119,11 +119,16 @@ export class AccountExportStore extends AccountSessionsStore {
         created: boolean; responsible: boolean; created_at: Date; expires_at: Date }>(
         `SELECT id,kind,name,purpose,status,owner_organization_id AS organization_id,created_by=$1 AS created,responsible_person_id=$1 AS responsible,created_at,expires_at
           FROM machine_identities WHERE created_by=$1 OR responsible_person_id=$1 ORDER BY created_at,id LIMIT $2`, [personId, limit]);
+      const sharing = await db.query<{ app: string; company: string; purpose: string; choice: string; share_name: boolean; share_email: boolean; wording: string;
+        language: string; decided_at: Date; ask_again_at: Date | null }>(
+        `SELECT a.name AS app,o.name AS company,r.purpose,d.choice,d.share_name,d.share_email,d.wording,d.language,d.decided_at,d.ask_again_at FROM sharing_decisions d
+          JOIN sharing_requests r ON r.id=d.request_id JOIN applications a ON a.id=d.application_id JOIN organizations o ON o.id=r.owner_organization_id
+          WHERE d.person_id=$1 ORDER BY d.decided_at,d.application_id,d.purpose_code,d.version LIMIT $2`, [personId, limit]);
       await this.person(db, personId, actor, 'share');
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       const list = <T, R>(rows: T[], map: (row: T) => R) => rows.slice(0, accountExportListLimit).map(map);
-      const truncated = [links, memberships, units, invitations, names, reports, contacts, connections, favourites, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, accessRequests, jobs, participation, delegations, machines]
+      const truncated = [links, memberships, units, invitations, names, reports, contacts, connections, favourites, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, accessRequests, jobs, participation, delegations, machines, sharing]
         .some(result => result.rows.length > accountExportListLimit);
       return {
         contract: accountExportContract,
@@ -172,6 +177,8 @@ export class AccountExportStore extends AccountSessionsStore {
         servicesAndAgents: list(machines.rows, row => ({ id: row.id, kind: row.kind, name: row.name, purpose: row.purpose, status: row.status,
           organizationId: row.organization_id, youRegisteredIt: row.created, youAreResponsible: row.responsible,
           createdAt: iso(row.created_at), expiresAt: iso(row.expires_at) })),
+        sharingDecisions: list(sharing.rows, row => ({ appName: row.app, companyName: row.company, purpose: row.purpose, choice: row.choice, sharedName: row.share_name,
+          sharedEmail: row.share_email, wordingShown: row.wording, language: row.language, decidedAt: iso(row.decided_at), askAgainAt: iso(row.ask_again_at) })),
       };
     } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
     finally { db.release(); }

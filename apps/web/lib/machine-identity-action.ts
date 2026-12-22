@@ -12,7 +12,7 @@ const error = (text: string, status: number) => actionFailurePage(text, status, 
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(path, origin).href } });
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-async function formBody(request: Request): Promise<URLSearchParams | null> {
+export async function formBody(request: Request): Promise<URLSearchParams | null> {
   if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded' || !request.body) return null;
   const reader = request.body.getReader(), chunks: Uint8Array[] = []; let length = 0;
   try {

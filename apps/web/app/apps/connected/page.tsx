@@ -7,6 +7,7 @@ import { RetryButton } from '@/components/retry-button';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { accountConnectionNotices, accountConnectionsApiPath, accountConnectionsViewPath, accountConnectionView, parseAccountConnections, type AppConnections } from '@/lib/account-connections';
 import { organizationChoicePage } from '@/lib/organization-choice';
+import { outsideAppsEnabled, sharingPath } from '@/lib/sharing-permissions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Connected apps', robots: { index: false, follow: false } };
@@ -77,6 +78,6 @@ export default async function ConnectedApps({ searchParams }: { searchParams: Pr
         {view.after && <Link className="text-link" href={accountConnectionsViewPath({ q: view.q })}>First page</Link>}
       </div>}
     </>}
-    <div className="context-actions"><Link className="text-link" href="/apps/access">My app access</Link><Link className="text-link" href="/security">Recorded app sessions</Link><Link className="text-link" href="/security/history">Session history</Link></div>
+    <div className="context-actions"><Link className="text-link" href="/apps/access">My app access</Link>{outsideAppsEnabled() && <Link className="text-link" href={sharingPath}>What you share</Link>}<Link className="text-link" href="/security">Recorded app sessions</Link><Link className="text-link" href="/security/history">Session history</Link></div>
   </AppShell>;
 }
