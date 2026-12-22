@@ -13,7 +13,7 @@ import { workspacePath, workspaceUuid } from '@/lib/organization-workspace';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Organization apps', robots: { index: false, follow: false } };
 const requestLabels = { requested: 'Waiting for a decision', approved: 'Approved', declined: 'Declined', cancelled: 'Withdrawn', expired: 'Expired' };
-const successNotices = ['confirmed', 'declined_offer', 'requested', 'request_cancelled'];
+const successNotices = ['confirmed', 'declined_offer', 'requested', 'request_cancelled', 'lent', 'lend_ended'];
 
 /** INST-001: an app's publisher offered it to this organization; owners and administrators confirm or decline. */
 function Offers({ path, offers }: { path: string; offers: CompanyInstallation[] }) {
@@ -99,6 +99,53 @@ function AskCard({ data, path }: { data: CompanyAppsPage; path: string }) {
   </SurfaceCard>;
 }
 
+/** DLG-001: lend something you have to a colleague for up to 30 days. Never what was lent to you. */
+function LendCard({ data, path }: { data: CompanyAppsPage; path: string }) {
+  const names = new Map(data.installations.map(item => [item.id, item.applicationName]));
+  const own = data.myAccess.filter(item => item.sourceKind !== 'delegated');
+  if (!own.length && !data.myDelegations.length) return null;
+  const apps = [...new Set(own.map(item => item.installationId))];
+  const given = data.myDelegations.filter(item => item.direction === 'given'), received = data.myDelegations.filter(item => item.direction === 'received');
+  return <SurfaceCard title="Lend to a colleague" id="lend">
+    <p>Covering for someone? Lend what you have, for up to 30 days. It ends early if you lose it yourself, and they can’t pass it on.</p>
+    {own.length > 0 && <ActionForm className="context-form" action={`${path}/apps/action`} method="post" pendingLabel="Lending…">
+      <input type="hidden" name="intent" value="lend" />
+      <label htmlFor="lend-app">App</label>
+      <select id="lend-app" name="installationId" required defaultValue={apps.length === 1 ? apps[0] : ''}>
+        {apps.length > 1 && <option value="" disabled>Choose an app</option>}
+        {apps.map(item => <option key={item} value={item}>{names.get(item) ?? 'App'}</option>)}
+      </select>
+      <label htmlFor="lend-capability">What to lend</label>
+      <select id="lend-capability" name="capability" required defaultValue="">
+        <option value="" disabled>Choose one</option>
+        {[...new Set(own.map(item => item.capability))].map(capability => <option key={capability} value={capability}>{capabilityLabels[capability]}</option>)}
+      </select>
+      <label htmlFor="lend-person">Colleague’s AccessLobby ID</label>
+      <input id="lend-person" name="personId" required pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" autoComplete="off" />
+      <label htmlFor="lend-start">Starting (optional)</label>
+      <input id="lend-start" name="startsOn" type="date" aria-describedby="lend-start-help" />
+      <small id="lend-start-help">Leave empty to start now. You can plan up to 90 days ahead, for example before your leave.</small>
+      <label htmlFor="lend-days">For how many days</label>
+      <input id="lend-days" name="days" type="number" inputMode="numeric" required min={1} max={30} defaultValue={7} />
+      <button className="button button-primary" type="submit">Lend</button>
+    </ActionForm>}
+    {given.length > 0 && <><h3>You are lending</h3>
+      <ul className="context-list">{given.map(item => <li key={item.id}>
+        <div><strong>{capabilityLabels[item.capability]}</strong> in {names.get(item.installationId) ?? 'an app'} to <code>{item.otherPersonId}</code><br />
+          <LocalTime value={item.startsAt} /> to <LocalTime value={item.endsAt} /></div>
+        <ActionForm action={`${path}/apps/action`} method="post" pendingLabel="Ending…">
+          <input type="hidden" name="intent" value="end-lend" /><input type="hidden" name="installationId" value={item.installationId} />
+          <input type="hidden" name="delegationId" value={item.id} />
+          <button className="button button-secondary" type="submit" data-confirm="End this now? They lose it straight away.">End now</button>
+        </ActionForm>
+      </li>)}</ul></>}
+    {received.length > 0 && <><h3>Lent to you</h3>
+      <ul className="plain-list">{received.map(item => <li key={item.id}>
+        <strong>{capabilityLabels[item.capability]}</strong> in {names.get(item.installationId) ?? 'an app'} from <code>{item.otherPersonId}</code> · <LocalTime value={item.startsAt} /> to <LocalTime value={item.endsAt} />
+      </li>)}</ul></>}
+  </SurfaceCard>;
+}
+
 export default async function OrganizationAppsPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
@@ -120,12 +167,14 @@ export default async function OrganizationAppsPage({ params, searchParams }: {
   const success = key !== null && successNotices.includes(key);
   return <AppShell active="contexts" title={`${data.organizationName} apps`}
     description={data.canManage ? 'Apps this organization uses: add them, and decide who can do what in each.' : 'Apps this organization uses, and what you can do in each.'}
-    personStatus={identity.person.status} actions={<Link className="button button-secondary button-compact" href={path}>Organization</Link>}>
+    personStatus={identity.person.status} actions={<>{data.canManage && <Link className="button button-secondary button-compact" href={`${path}/apps/people`}>Jobs, guests and suppliers</Link>}
+      <Link className="button button-secondary button-compact" href={path}>Organization</Link></>}>
     {key && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{companyAccessNotices[key]}</p>}
     {data.canManage && <Offers path={path} offers={data.installations.filter(item => item.state === 'offered')} />}
     <section className="context-grid">
       <MyAccessCard data={data} />
       <AskCard data={data} path={path} />
+      <LendCard data={data} path={path} />
     </section>
     <details className="information-details"><summary>How access to apps works</summary>
       <p>Belonging to {data.organizationName} does not by itself let you do anything in its apps. Owners and administrators give each person what they need, for a set time, directly or through a group.</p>

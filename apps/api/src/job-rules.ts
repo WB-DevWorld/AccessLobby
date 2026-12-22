@@ -174,4 +174,17 @@ export class JobRuleStore extends OrganizationAssignmentStore {
         capabilities: r.capabilities, days: r.days, createdAt: r.created_at.toISOString(), members: r.members })) };
     });
   }
+
+  /** Current jobs in an organization, for its owners and administrators. */
+  async listJobs(actor: string, organizationId: string, auth?: AuthenticatedSubject) {
+    if (!validId(organizationId)) return fail(404, 'organization_not_found');
+    return this.transaction(actor, auth, async db => {
+      if (!await lockApplicationManager(db, { owner_person_id: '', owner_organization_id: organizationId }, actor)) return fail(404, 'organization_not_found');
+      const rows = (await db.query<{ person_id: string; term_id: string; job: string; started_at: Date }>(`SELECT p.person_id,j.term_id,j.job,j.started_at
+        FROM organization_member_jobs j JOIN organization_membership_periods p ON p.id=j.term_id AND p.ended_at IS NULL
+        WHERE j.organization_id=$1 AND j.ended_at IS NULL ORDER BY lower(j.job),p.person_id LIMIT 500`, [organizationId])).rows;
+      return { contract: jobRulesContract, organizationId: organizationId.toLowerCase(),
+        jobs: rows.map(row => ({ personId: row.person_id, termId: row.term_id, job: row.job, since: row.started_at.toISOString() })) };
+    });
+  }
 }

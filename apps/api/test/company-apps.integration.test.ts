@@ -35,6 +35,7 @@ test('the Apps page read shows managers offers and references, members only thei
     assert.equal('workspaceBindingRef' in james.installations[0]!, false);
     assert.deepEqual(james.myAccess.map(a => [a.installationId, a.capability, a.sourceKind]), [[f.a.id, 'studio.read', 'direct']]);
     assert.deepEqual(james.myRequests.map(r => [r.capability, r.state]), [['studio.write', 'requested']]);
+    assert.deepEqual(james.myDelegations, []);
     assert.ok(!JSON.stringify(james).includes(f.aOwner), 'No other member appears');
 
     await assert.rejects(page.page(f.bOwner, f.companyA.id), (e: unknown) => e instanceof ApplicationError && e.status === 404);

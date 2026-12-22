@@ -1211,6 +1211,11 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => jobRules.setJob(id, organizationId, personId, body, actor), true);
   }
 
+  @Get('v1/organizations/:organizationId/member-jobs')
+  organizationMemberJobs(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => jobRules.listJobs(id, organizationId, actor), true);
+  }
+
   @Get('v1/organization-installations/:installationId/job-rules')
   installationJobRules(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => jobRules.listRules(id, installationId, actor), true);
