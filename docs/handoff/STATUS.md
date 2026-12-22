@@ -20,7 +20,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 | --- | --- | --- |
 | Staging checks of Keycloak 26.8.4, PostgreSQL 17.12, the limited database role, activation worker and operator two-step | New staging, `6489cf6` installed | Then one production list goes to the owner |
 | Organization-owned apps ([D6](#owner-decisions-22-december)) | PR 234 (membership terms, migration 029), then organization owners (030) and transfers (031) | PR 234 open |
-| Open experience gaps ([XQG-002](DECISIONS_LOG.md#xqg-002)) | [Experience audit](../ui/EXPERIENCE-AUDIT.md) | Next: EA-008 on the operator console and sign-in pages, then the EA-009 speed baseline |
+| Open experience gaps ([XQG-002](DECISIONS_LOG.md#xqg-002)) | [Experience audit](../ui/EXPERIENCE-AUDIT.md) | Next: EA-008 on the sign-in pages, and a signed-in load test (EA-009) |
 | Error, failed-release and sign-in journey alerts | PR 242 | Open |
 | Next.js 16.5.3 ([DEP-001](DECISIONS_LOG.md#dep-001)) and Dependabot | Next.js in PR 244; Dependabot and commit-pinned actions in the PR after it | Next.js needs a signed-in look on new staging, then the production list |
 | Operator two-step on for staging | PR 245 | Open |

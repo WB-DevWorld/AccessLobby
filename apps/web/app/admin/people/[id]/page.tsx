@@ -1,13 +1,12 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
-import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
-import { RetryButton } from '@/components/retry-button';
-import { getAdminContext, getAdminData } from '@/lib/admin';
+import { DataRow, SurfaceCard } from '@/components/ui';
+import { getAdminContext, getAdminRecord } from '@/lib/admin';
 import { adminUuid } from '@/lib/admin-model';
 import { parseAdminPersonDetail, personControlNotices } from '@/lib/person-controls-model';
 import { operatorActorHistoryHref, operatorTargetHistoryHref } from '@/lib/operator-investigation';
-import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../../_components';
+import { AdminAccessState, AdminDate, AdminFrame, AdminRecordUnavailable, adminMetadata } from '../../_components';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { ...adminMetadata, title: 'Person · Operator console' };
@@ -19,9 +18,9 @@ export default async function AdminPerson({ params, searchParams }: {
   if (context.state !== 'ready') return <AdminAccessState returnTo={`/admin/people/${(await params).id}`} context={context} />;
   const { id } = await params;
   if (!adminUuid(id)) notFound();
-  const person = await getAdminData(`/v1/admin/people/${id}`, parseAdminPersonDetail);
+  const { data: person, missing } = await getAdminRecord(`/v1/admin/people/${id}`, parseAdminPersonDetail);
   if (!person) return <AdminFrame active="people" title="Person" description="View this person’s AccessLobby record.">
-    <AvailabilityPanel title="This person cannot be viewed" description="The record or your access may have changed. Try again." action={<RetryButton />} />
+    <AdminRecordUnavailable name="person" missing={missing} />
   </AdminFrame>;
   const noticeKey = (await searchParams).notice;
   const notice = typeof noticeKey === 'string' && Object.hasOwn(personControlNotices, noticeKey) ? personControlNotices[noticeKey] : null;
