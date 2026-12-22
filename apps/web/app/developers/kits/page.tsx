@@ -61,6 +61,24 @@ POST /auth/sign-out  accessLobby.signOut(request)
   <button name="everywhere" value="1">Sign out of AccessLobby and connected apps</button>
 </form>`}</Code></section>
 
+    <section id="organization"><h2>6. If your app works for organizations</h2>
+      <p>People choose one organization to share with your app, or none. Add two settings to read it:</p>
+      <Code label="Organization settings">{`organization: true,
+website: 'https://accesslobby.com',`}</Code>
+      <Code label="Using the organization">{`const { organization } = session;
+if (organization.state === 'chosen' && organization.status === 'active') {
+  organization.id; organization.name; organization.role;
+}
+if (organization.state === 'not_chosen' || organization.state === 'ended') {
+  // Show a link to organization.chooseUrl
+}`}</Code>
+      <ul>
+        <li>Give <code>https://your-app.example/auth/sign-in</code> as your launch link. People return there after choosing, so your app sees the new choice at once.</li>
+        <li>If the state is <code>none</code>, the person chose to share nothing. Do not keep asking.</li>
+        <li>If it is <code>unavailable</code>, we could not check. Ask them to try again.</li>
+        <li>The role is their role in AccessLobby. Your app still decides what they may do.</li>
+      </ul></section>
+
     <section id="limits"><h2>Good to know</h2>
       <ul>
         <li>The browser gets one encrypted cookie that scripts cannot read. It never gets a token.</li>

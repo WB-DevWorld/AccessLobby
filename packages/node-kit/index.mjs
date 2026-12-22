@@ -11,6 +11,7 @@ const flowSeconds = 600, maximumCheckSeconds = 30, maximumGraceSeconds = 90, ret
 const base64url = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 const random = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
 const digest = async value => base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value))));
+const choiceStates = ['not_chosen', 'chosen', 'none', 'ended'], roles = ['owner', 'administrator', 'member'], typeStatuses = ['self_described', 'pending', 'verified', 'rejected'];
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 
 /** What to tell the person, by cause. `kind` separates "no access" from "try again". */
@@ -76,6 +77,7 @@ const readCookie = (header, name) => {
 export function createAccessLobby(options) {
   const { clientId, cookieSecret, privateKey, onSignIn, fetch: fetcher = (...input) => fetch(...input), now = Date.now } = options;
   const issuer = address(options.issuer, 'issuer'), api = address(options.api, 'api', true), origin = address(options.origin, 'origin', true);
+  const website = options.organization ? address(options.website, 'website', true) : null;
   const callbackPath = options.callbackPath ?? '/auth/callback', signedOutPath = localPath(options.signedOutPath ?? '/');
   if (!/^[a-z0-9_-]{1,80}$/.test(clientId ?? '')) throw new TypeError('AccessLobby: clientId is missing or malformed');
   if (typeof cookieSecret !== 'string' || cookieSecret.length < 32) throw new TypeError('AccessLobby: cookieSecret must be a random value of at least 32 characters');
@@ -153,6 +155,24 @@ export function createAccessLobby(options) {
     throw new SignInError(response.status >= 500 ? 'unavailable' : Object.hasOwn(refusals, code) ? refusals[code] : response.status === 429 ? 'busy' : 'setup', code, requestId);
   };
 
+  /** The one organization the person chose for this app (ORG-001). It never decides entry, so an outage here does not stop sign-in. */
+  const sharedOrganization = async (authorization, personId) => {
+    let reply;
+    try { reply = await ask('/v1/my-organizations', { headers: { authorization, 'x-accesslobby-memberships-contract': 'accesslobby.memberships.v0.3' } }); }
+    catch (error) {
+      if (['unavailable', 'busy'].includes(error.kind)) return { state: 'unavailable' };
+      throw error;
+    }
+    const { choice, organizations } = reply, [found] = Array.isArray(organizations) ? organizations : [];
+    if (reply.contract !== 'accesslobby.memberships.v0.3' || reply.person?.id !== personId || !choiceStates.includes(choice?.state) ||
+        choice.path !== `/apps/connected/${clientId}/organization` || !Array.isArray(organizations) || organizations.length !== (choice.state === 'chosen' ? 1 : 0) ||
+        (found && (!uuid.test(found.id ?? '') || typeof found.name !== 'string' || found.name.length < 2 || found.name.length > 120 || !roles.includes(found.role) ||
+          !['active', 'suspended'].includes(found.organizationStatus) || !(found.organizationType === null || /^[a-z_]{1,40}$/.test(found.organizationType ?? '')) ||
+          !typeStatuses.includes(found.typeStatus)))) throw new SignInError('unavailable', 'organization_malformed');
+    return { state: choice.state, chooseUrl: website + choice.path, ...(found ? { id: found.id.toLowerCase(), name: found.name, role: found.role,
+      status: found.organizationStatus, type: found.organizationType, typeStatus: found.typeStatus } : {}) };
+  };
+
   async function exchange(request) {
     const url = new URL(request.url), one = name => url.searchParams.getAll(name).length === 1 ? url.searchParams.get(name) : null;
     const flow = await open('flow', readCookie(request.headers.get('cookie'), flowCookie));
@@ -199,9 +219,10 @@ export function createAccessLobby(options) {
         peer.expiresAt * 1000 <= now() || peer.expiresAt > access.exp || !(peer.checkAfterSeconds > 0) || !(peer.offlineGraceSeconds > 0)) throw new SignInError('unavailable', 'identity_malformed');
     const person = { id: me.person.id.toLowerCase(), issuer, subject: id.sub, email: typeof id.email === 'string' ? id.email : null, emailVerified: id.email_verified === true,
       name: typeof id.name === 'string' ? id.name : null };
+    const organization = website ? await sharedOrganization(authorization, me.person.id) : undefined;
     // Whatever the app returns here comes back with every session: its own user ID, for example.
-    const data = onSignIn ? await onSignIn(person) ?? null : null;
-    const sealed = await seal('session', { person, data, receipt: peer.receipt, checkedAt: askedAt, check: Math.min(peer.checkAfterSeconds, maximumCheckSeconds),
+    const data = onSignIn ? await onSignIn(person, organization) ?? null : null;
+    const sealed = await seal('session', { person, data, ...(organization ? { organization } : {}), receipt: peer.receipt, checkedAt: askedAt, check: Math.min(peer.checkAfterSeconds, maximumCheckSeconds),
       grace: Math.min(peer.offlineGraceSeconds, maximumGraceSeconds) }, peer.expiresAt);
     if (sealed.length > cookieLimit) throw new SignInError('setup', 'session_data_too_large');
     return redirect(new URL(localPath(flow.returnTo), origin).href,
@@ -223,7 +244,7 @@ export function createAccessLobby(options) {
     const active = () => {
       if (known.ended || now() >= claims.exp * 1000) return { state: 'signed-out' };
       const age = now() - known.checkedAt;
-      return age >= 0 && age < claims.grace * 1000 ? { state: 'active', person: claims.person, data: claims.data, expiresAt: new Date(claims.exp * 1000) } : { state: 'unavailable' };
+      return age >= 0 && age < claims.grace * 1000 ? { state: 'active', person: claims.person, data: claims.data, ...(website ? { organization: claims.organization ?? { state: 'unavailable' } } : {}), expiresAt: new Date(claims.exp * 1000) } : { state: 'unavailable' };
     };
     const started = now();
     if (known.ended || (started - known.checkedAt >= 0 && started - known.checkedAt < claims.check * 1000)) return active();
