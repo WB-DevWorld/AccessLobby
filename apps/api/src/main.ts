@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { Body, Controller, Delete, Get, HttpCode, Inject, Module, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
+import { All, Body, Controller, Delete, Get, HttpCode, Inject, Module, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createDatabasePool } from './database.js';
@@ -44,6 +44,8 @@ import { OperatorAccessDirectoryStore } from './operator-access-directory.js';
 import { AccountApplicationAccessStore } from './account-application-access.js';
 import { InvitationLinksStore } from './invitation-links.js';
 import { EmailInvitationStore } from './email-invitations.js';
+import { AdminStaffImportStore, StaffImportStore, staffImportSettings } from './staff-import.js';
+import { StaffDirectory, staffImportHandler } from './staff-import-scim.js';
 import { OwnedApplicationPageStore } from './owned-application-page.js';
 import { OwnerApplicationProgressStore } from './owner-application-progress.js';
 import { PlatformRoleStore } from './platform-roles.js';
@@ -75,7 +77,11 @@ const peerSessions = new PeerSessions(pool, settings.issuer, client => applicati
 const organizations = new OrganizationStore(pool);
 const organizationWorkspace = new OrganizationWorkspaceStore(organizations);
 const emailInvitations = new EmailInvitationStore(organizations);
+const staffImportOn = staffImportSettings();
+const staffImport = new StaffImportStore(organizations, staffImportOn);
 const operators = new OperatorStore(pool);
+const adminStaffImport = new AdminStaffImportStore(pool, operators, staffImportOn);
+const staffScim = staffImportHandler(staffImportOn && new StaffDirectory(pool, organizations, staffImportOn), staffImportOn, requestBudgets);
 const applicationReviews = new ApplicationReviewStore(pool, operators);
 const personControls = new PersonControlStore(pool, operators);
 const adminDeletionRequests = new AdminDeletionRequestsStore(pool, operators);
@@ -501,6 +507,18 @@ class ApiController {
     });
   }
 
+  /** SCIM-001: the staff import switch for one organization. */
+  @Get('v1/admin/organizations/:organizationId/staff-import')
+  operatorStaffImport(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminStaffImport.detail(id, orgId, actor));
+  }
+
+  @Post('v1/admin/organizations/:organizationId/staff-import')
+  @HttpCode(200)
+  operatorStaffImportChange(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminStaffImport.change(id, orgId, body, actor));
+  }
+
   @Get('v1/admin/organizations/:organizationId')
   operatorOrganizationDetail(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => organizationInspection.detail(id, organizationId, actor));
@@ -876,6 +894,32 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => organizations.revoke(id, this.id(orgId), this.id(invitationId), actor), true);
   }
 
+  /** SCIM-001: a company's own staff directory. Owners only; 404 while switched off. */
+  @Get('v1/organizations/:organizationId/staff-import')
+  staffImportOverview(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => staffImport.overview(id, orgId, req.query, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/staff-import/keys')
+  createStaffKey(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => staffImport.createKey(id, orgId, body, actor), true);
+  }
+
+  @Delete('v1/organizations/:organizationId/staff-import/keys/:keyId')
+  endStaffKey(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('keyId') keyId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => staffImport.endKey(id, orgId, keyId, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/staff-import/people/:staffId/invite')
+  @HttpCode(200)
+  inviteStaffAgain(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('staffId') staffId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => staffImport.inviteAgain(id, orgId, staffId, actor), true);
+  }
+
+  /** The address a company's directory calls, with its own key instead of a person's sign-in. */
+  @All('scim/v2/*path')
+  staffDirectory(@Req() req: any, @Res() res: any) { return staffScim(req, res); }
+
   @Get('v1/organizations/:organizationId/email-invitations')
   organizationEmailInvitations(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => emailInvitations.list(id, this.id(orgId), req.query, actor), true);
@@ -962,6 +1006,7 @@ app.use('/v1/preview', (_req: any, res: any) => {
   return res.status(404).json({ error: 'not_found' });
 });
 // An app logo of up to 256 KB arrives as base64 inside JSON.
-app.useBodyParser('json', { limit: '400kb' });
+// Staff directories send SCIM's own JSON type (SCIM-001).
+app.useBodyParser('json', { limit: '400kb', type: ['application/json', 'application/scim+json'] });
 app.enableShutdownHooks();
 await app.listen(settings.port, '0.0.0.0');

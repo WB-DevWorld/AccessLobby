@@ -333,6 +333,25 @@ export class OrganizationStore {
     if (!people.some(person => owners.includes(person.id) && person.status === 'active')) return fail(409, 'last_owner');
   }
 
+  /** SCIM-001: the company's own staff directory stopped this person. The caller
+   * holds the organization row FOR UPDATE and has checked the import key.
+   * An owner is never removed this way, so a key cannot take over or empty an organization. */
+  async removeByDirectory(db: PoolClient, orgId: string, keyOwner: string, target: string): Promise<'removed' | 'not_a_member' | 'owner'> {
+    await this.people(db, target, undefined, [keyOwner]).catch(error => {
+      // A suspended person can still be removed; only the locks matter here.
+      if (!(error instanceof OrganizationError) || error.code !== 'identity_suspended') throw error;
+    });
+    const role = (await db.query<{ role: OrganizationRole }>(
+      "SELECT role FROM organization_memberships WHERE organization_id = $1 AND person_id = $2 AND status = 'active'", [orgId, target])).rows[0]?.role;
+    if (!role) return 'not_a_member';
+    if (role === 'owner') return 'owner';
+    await db.query("UPDATE organization_memberships SET status = 'removed', ended_at = now() WHERE organization_id = $1 AND person_id = $2", [orgId, target]);
+    await this.event(db, orgId, keyOwner, 'membership.removed', target);
+    await this.event(db, orgId, keyOwner, 'staff_import.removed', target);
+    await this.revokeIssuedInvitations(db, orgId, keyOwner, target, ['administrator', 'member']);
+    return 'removed';
+  }
+
   async leaveOrRemove(actor: string, orgId: string, target: string, auth?: AuthenticatedSubject) {
     if (!validId(target)) return fail(400, 'invalid_member');
     return this.transaction(auth, async db => {

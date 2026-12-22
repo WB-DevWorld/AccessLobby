@@ -18,6 +18,8 @@ export const emailInvitationLimits = {
   createdPerInviterPerDay: 50,
 } as const;
 const pageSize = 25;
+/** SCIM-001: invitations a staff import caused have their own limit and do not use up this one. */
+const byHand = 'NOT EXISTS (SELECT 1 FROM staff_import_people f WHERE f.invitation_id=organization_email_invitations.id)';
 const fail = (status: number, code: string): never => { throw new OrganizationError(status, code); };
 type Role = 'administrator' | 'member';
 type State = 'pending' | 'expired' | 'accepted' | 'declined' | 'revoked';
@@ -67,9 +69,9 @@ export class EmailInvitationStore {
       await db.query(`UPDATE organization_email_invitations SET status='revoked',decided_at=clock_timestamp()
         WHERE organization_id=$1 AND email=$2 AND status='pending' AND expires_at<=clock_timestamp()`, [orgId, email]);
       const counts = (await db.query<{ pending: number; organization_day: number; inviter_day: number }>(`SELECT
-        (SELECT count(*)::int FROM organization_email_invitations WHERE organization_id=$1 AND status='pending' AND expires_at>clock_timestamp()) AS pending,
-        (SELECT count(*)::int FROM organization_email_invitations WHERE organization_id=$1 AND created_at>clock_timestamp()-interval '1 day') AS organization_day,
-        (SELECT count(*)::int FROM organization_email_invitations WHERE invited_by=$2 AND created_at>clock_timestamp()-interval '1 day') AS inviter_day`,
+        (SELECT count(*)::int FROM organization_email_invitations WHERE organization_id=$1 AND status='pending' AND expires_at>clock_timestamp() AND ${byHand}) AS pending,
+        (SELECT count(*)::int FROM organization_email_invitations WHERE organization_id=$1 AND created_at>clock_timestamp()-interval '1 day' AND ${byHand}) AS organization_day,
+        (SELECT count(*)::int FROM organization_email_invitations WHERE invited_by=$2 AND created_at>clock_timestamp()-interval '1 day' AND ${byHand}) AS inviter_day`,
       [orgId, actor])).rows[0]!;
       if ((await db.query("SELECT 1 FROM organization_email_invitations WHERE organization_id=$1 AND email=$2 AND status='pending'",
         [orgId, email])).rowCount) return fail(409, 'email_invitation_pending');

@@ -80,14 +80,21 @@ export class InvitationLinksStore {
     return inviterMayIssue(row.role, inviter);
   }
 
+  /** The company's staff directory asked for this invitation, so it can also end the membership. */
+  private async fromStaffImport(db: PoolClient, invitationId: string) {
+    return (await db.query('SELECT 1 FROM staff_import_people WHERE invitation_id=$1 AND active LIMIT 1', [invitationId])).rowCount === 1;
+  }
+
   async get(personId: string, actor: AuthenticatedSubject, id: string) {
     return this.transaction(actor, async db => {
       const row = await this.invitation(db, personId, actor, id, false);
       let alreadyMember = false, authorized = true;
+      const staffImport = await this.fromStaffImport(db, row.id);
       if (row.organization_status === 'active' && row.status === 'pending') {
         const membership = await db.query(`SELECT 1 FROM organization_memberships
           WHERE organization_id=$1 AND person_id=$2 AND status='active'`, [row.organization_id, personId]);
-        alreadyMember = !!membership.rowCount;
+        // SCIM-001: someone who joined earlier can still accept, which only links the membership to the company's directory.
+        alreadyMember = !!membership.rowCount && !staffImport;
         authorized = await this.inviterAuthorized(db, row);
       }
       await lockSelfServicePerson(db, personId, actor);
@@ -98,10 +105,12 @@ export class InvitationLinksStore {
         !expired && !authorized ? 'inviter_authority' as const : null;
       const status = unavailableReason ? 'unavailable' as const : expired ? 'expired' as const : row.status;
       const canRespond = status === 'pending' && !alreadyMember;
-      // The optional reason is additive: earlier web parsers ignore it.
+      // Optional fields are additive: earlier web parsers ignore it.
       return { contract: invitationLinkContract, invitation: { id: row.id, organizationId: row.organization_id,
         organizationName: row.organization_name, role: row.role, status, expiresAt: row.expires_at.toISOString(),
-        decidedAt: row.decided_at?.toISOString() ?? null, ...(unavailableReason ? { unavailableReason } : {}) }, canRespond };
+        decidedAt: row.decided_at?.toISOString() ?? null, ...(unavailableReason ? { unavailableReason } : {}),
+        // SCIM-001: the person must know before accepting that the company's directory can end the membership.
+        ...(staffImport ? { staffImport: true as const } : {}) }, canRespond };
     });
   }
 
@@ -115,16 +124,18 @@ export class InvitationLinksStore {
       const row = await this.invitation(db, personId, actor, id, true);
       if (row.organization_status !== 'active' || row.status !== 'pending' || row.expires_at.getTime() <= Date.now()) return fail(404, 'invitation_not_found');
       const accept = body.decision === 'accept';
+      let alreadyMember = false;
       if (accept) {
         const membership = await db.query(`SELECT 1 FROM organization_memberships
           WHERE organization_id=$1 AND person_id=$2 AND status='active'`, [row.organization_id, personId]);
-        if (membership.rowCount) return fail(409, 'already_a_member');
+        if (membership.rowCount && !await this.fromStaffImport(db, row.id)) return fail(409, 'already_a_member');
+        alreadyMember = !!membership.rowCount;
         // Declining remains possible; joining requires the inviter's current authority.
         if (!await this.inviterAuthorized(db, row)) return fail(404, 'invitation_not_found');
       }
       await lockSelfServicePerson(db, personId, actor);
       if (row.expires_at.getTime() <= Date.now()) return fail(404, 'invitation_not_found');
-      if (accept) {
+      if (accept && !alreadyMember) {
         await db.query(`INSERT INTO organization_memberships(organization_id,person_id,role,status) VALUES($1,$2,$3,'active')
           ON CONFLICT(organization_id,person_id) DO UPDATE SET role=EXCLUDED.role,status='active',joined_at=clock_timestamp(),ended_at=NULL`,
         [row.organization_id, personId, row.role]);
