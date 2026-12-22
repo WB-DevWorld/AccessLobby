@@ -496,7 +496,7 @@ final class Store {
 				$this->db->users
 			)
 		);
-		$linked              = array_fill_keys( $linked_ids, true );
+		$linked              = array_fill_keys( array_map( 'intval', $linked_ids ), true );
 		$unlinked_privileged = 0;
 		$page                = 1;
 		do {
