@@ -636,6 +636,24 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** A secret per deployment in Dokploy (off until someone acts; readable by every Dokploy user).
 - **Risks and reversal.** A failed migration now also stops the sign-in settings from being reconciled, so the previous containers keep running. `ACTIVATION_WORKER_ENABLED=false` and a redeploy remove the secret and switch the account off; switching back on makes a new one.
 
+## GOV-001
+
+**22 December 2026 UTC · Accepted · Owner (answer D1 to the 21 December ownership review) · Who decides what: threads build, merge and install on staging alone; production and owner matters wait for the owner**
+
+- **Problem.** Work stalled between owner visits, and the rules for what an agent may do alone were spread across chats and project notes.
+- **Decision.** Agents may build, merge green pull requests and let staging install them for code, tests, docs, UI copy within approved designs, dependency and security patches, add-only migrations (after the CI migration rehearsal) and realm or sign-in flow changes. The owner decides, before merge, migrations that drop, rename or rewrite data. The owner approves every production install (one approval may cover several merges; the agent prepares the release note and rollback plan), and alone handles secrets, accounts, admin roles, DNS, Cloudflare, servers and costs; legal text, privacy choices and deleting a person's data; product direction, pricing and onboarding a peer app to production. Changes to `AGENTS.md`, the memory protocol or Chameleon rules are proposed, then the owner decides.
+- **Alternatives.** The owner approves each merge (work stops while the owner is away); agents install production too (rejected: production stays behind the owner's approval).
+- **Risks and reversal.** A bad merge reaches staging without a person looking; CI, the staging install checks and the merge queue ([DEL-001](#del-001)) are the guard. The owner can narrow any row at any time.
+
+## DEL-001
+
+**22 December 2026 UTC · Accepted · Owner (answer D4 to the 21 December ownership review) · A merge queue and a strict ruleset protect main**
+
+- **Problem.** Several agents merge in parallel. A pull request was tested against an older main, so two green changes could combine into a red main, and merges were spaced by hand.
+- **Decision.** The `Protect main` ruleset requires the merge queue (squash; up to three queued changes tested together, merged one by one) and branches that are up to date with main. CI also runs on `merge_group`, so the required checks `verify` and `iam-smoke` report on the exact result that will land. Publishing still runs only for pushes to main, so queue runs never publish. Agents join the queue by turning on auto-merge for a green pull request.
+- **Alternatives.** Keep merging by hand with coordinator spacing (slow, still untested combinations); strict ruleset alone (every agent must update and rerun about 20 minutes of CI after each merge).
+- **Risks and reversal.** A stuck or failing queue run holds later changes; the failing change is removed from the queue and the rest continue. Remove the merge-queue rule from the ruleset to return to direct merges; the `merge_group` trigger is harmless without it.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
