@@ -52,6 +52,8 @@ async function test(name, operation) {
     // Assertion/Playwright errors can contain cookie values, callback or verification URLs.
     const timeoutMethod = error.name === 'TimeoutError' ? (error.message.match(/^[A-Za-z]+\.[A-Za-z]+/) || [])[0] : undefined;
     cases.push({ name, status: 'FAIL', phase, errorClass: error.name, timeoutMethod, diagnostic });
+    // Only the acknowledgement evidence is categorical by design, so only it goes to the public log.
+    if (phase.startsWith('ack_')) console.log('BROWSER_DIAGNOSTIC ' + JSON.stringify({ phase, errorClass: error.name, timeoutMethod, diagnostic }));
     throw new Error('Browser acceptance failed: ' + name + ' at ' + phase);
   }
 }
