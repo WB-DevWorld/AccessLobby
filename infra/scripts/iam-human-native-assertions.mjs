@@ -82,7 +82,7 @@ export async function assertNativeResetAcknowledgement(tab, response, issuer) {
  * these cookies at the issuer URL without its trailing slash.26.7.4 also signs
  * and base64-encodes AUTH_SESSION_ID; it is not a raw root-session identifier.
  * Native loopback HTTP may store Secure cookies that URL-scoped Playwright
- * queries exclude. Inspect this owned context's stored cookies, then require
+ * queries before 1.66 exclude. Inspect this owned context's stored cookies, then require
  * the exact issuer host and realm path; never treat URL applicability as proof.
  * Keep only the engine-issued SHA384 root hash and the exact form's tab ID.
  * The later native HS512 acceptance authenticates the action before its root
