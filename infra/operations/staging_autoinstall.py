@@ -29,6 +29,8 @@ from ops_core import OpsError, run_tool, timestamp
 need = release.need
 DATABASES = ("iam-db", "identity-db")
 PINS = tuple(release.KEYS.values())
+# Staging runs with these on (MFA-001). To turn one off there, change it here.
+SWITCHES = {"OPERATOR_MFA_REQUIRED": "true"}
 BACKUP_TIMEOUT = 300
 
 
@@ -101,7 +103,7 @@ def install(call, compose_id, source, images, *, refs=release.git_refs, ancestor
         if exc.code == "stale_main_or_tag":
             return "superseded"
         raise
-    wanted = {"GIT_SHA": source, **{key: images[role]["reference"] for role, key in release.KEYS.items()}}
+    wanted = {"GIT_SHA": source, **{key: images[role]["reference"] for role, key in release.KEYS.items()}, **SWITCHES}
     current = {key: values[key] for key in wanted}
     tag = release.TAG_PREFIX + source
     if current == wanted and row.get("composeStatus") == "done":
