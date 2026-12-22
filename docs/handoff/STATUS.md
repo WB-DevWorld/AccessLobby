@@ -24,6 +24,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Company access with time periods** (audit EX07-EX10, restarted by the owner 22 December 15:12 UTC). Authority events ([EVT-001](decisions/EVT-001.md), migration 034) in review; next customer installations and membership periods (EX08), then direct and group assignments (EX09) and the access check for apps (EX10), then access requests, reviews, job rules, guests and suppliers, and lending (038, 039, 051-053), each with its screens.
 
+- **Foundations for the unbuilt products.** Private app totals ([INS-001](decisions/INS-001.md)) come first, then identities for AI agents and services. Permissions by purpose, and anything for outside companies, wait for the owner's privacy and consent rules.
+
 - **Invitations by email** ([INV-001](decisions/INV-001.md)). Built with migration 035 and a private mail worker. Next: staging installs it, then the owner adds the mail account (below) and one invitation is sent to a test address.
 
 - **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next a readable page while a release installs (EA-018), a signed-in load test (EA-009), and a staging recheck of the signed-in pages (EA-013 to EA-017).

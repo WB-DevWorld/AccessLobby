@@ -70,10 +70,12 @@ export const productFamilies: readonly ProductFamily[] = [
     action: { href: '/apps', label: 'See apps' },
   },
   {
-    slug: 'intelligence', name: 'Intelligence', state: 'planned',
+    slug: 'intelligence', name: 'Intelligence', state: 'partial',
     summary: 'Reports on how people find and use apps.',
     audience: 'For app owners and organizations',
-    now: [], later: ['Search and visibility reports', 'Usage and market insights'],
+    now: ['See how many people join and come back to an app you manage'],
+    later: ['Search and visibility reports', 'Market insights'],
+    action: { href: '/apps/manage', label: 'Open developer tools' },
   },
   {
     slug: 'machine-identity', name: 'Machine Identity', state: 'planned',
