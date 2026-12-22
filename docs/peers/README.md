@@ -12,7 +12,8 @@ The short public version of this guide is at `/developers` on the AccessLobby we
 | --- | --- |
 | Sign-in, `/v1/me`, application entry, memberships (v0.1 and opt-in v0.2), session receipts, shared sign-out marker | **On main.** Provisional contract v0.1. |
 | Access tokens last 15 minutes | **On main** (PR #150). |
-| Sessions that follow the AccessLobby sign-in, and per-app session length | **Not built.** [ADR 022](../adr/022-session-following-receipts.md) is accepted in part; [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md) is proposed. |
+| Sessions that follow the AccessLobby sign-in for up to 12 hours (receipt v0.2) | **Opt-in with header value `2`** ([SES-008](../handoff/decisions/SES-008.md)). Section 10 says how. |
+| Per-app session length | **Not built.** [ADR 022](../adr/022-session-following-receipts.md) is accepted in part; [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md) is proposed. |
 | External (third-party) publishers | **Not open.** See [Register your app](#1-register-your-app). |
 | More than one account in a browser | **Not built.** [ADR 027](../adr/027-more-than-one-account-in-a-browser.md). The rules in [section 13](#13-when-a-different-person-signs-in) apply today. |
 | [Versioning policy](#versioning-policy-proposed) | **Proposed.** Not yet agreed by the owner. |
@@ -104,7 +105,7 @@ x-request-id: optional-safe-id-1   (letters, digits, _ or -, up to 80)
 
 Check `contract`, `person.id` and `status` before you trust the response. The first valid sign-in by a subject creates the person. Later calls return the same ID.
 
-**With a session receipt (recommended).** Add `x-accesslobby-session-receipt: 1`. Any other value is ignored. The response then also contains:
+**With a session receipt (recommended).** Add `x-accesslobby-session-receipt: 1`. (`2` asks for the longer receipt in [section 10](#10-session-length); any other value is ignored.) The response then also contains:
 
 ```json
 "peerSession": { "contract": "accesslobby.peer-session.v0.1",
@@ -217,17 +218,33 @@ Delivery to an offline peer is not guaranteed. Receipts and short sessions cover
 
 Show the `x-request-id` as a reference. Never show tokens, upstream text or URLs. **Never treat an unknown code as a permission decision.**
 
-## 10. Session length today and what to do now
+## 10. Session length
 
-**Today (main).** Your session must end no later than all of the following:
+**With receipt v0.1 (header value `1`).** Your session must end no later than all of the following:
 
 - the access token's `exp`
 - the ID token's `exp`
-- the receipt's `expiresAt`, which is at most `min(now + 1 hour, access token exp)` (`peer-sessions.ts:30`)
+- the receipt's `expiresAt`, which is at most `min(now + 1 hour, access token exp)`
 
 The realm issues 15-minute access tokens, so a receipt-backed session lasts about 15 minutes.
 
-**Later.** This is accepted in part in [ADR 022](../adr/022-session-following-receipts.md) (on main, not built). With option B, receipts follow the AccessLobby sign-in instead of the token: 2 hours idle and 12 hours maximum. A new receipt version `accesslobby.peer-session.v0.2` would be requested with `x-accesslobby-session-receipt: 2`. Version 1 stays unchanged. Peers that only need identity would need no new secret. Peers that call AccessLobby APIs later would refresh tokens on their server only. Status checks would continue as now. [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md) (proposed) would raise the default to weeks, let each app choose a shorter length enforced with `max_age` and `auth_time`, and add `authTime` and `appSessionMaxSeconds` to v0.2.
+**With receipt v0.2 (header value `2`).** The receipt follows the person's AccessLobby sign-in instead of the token ([SES-008](../handoff/decisions/SES-008.md)). First check that `GET /v1/consumer-capabilities` lists `accesslobby.peer-session.v0.2` in `peerSessionVersions`. An older API ignores the value and answers without a receipt.
+
+```json
+"peerSession": { "contract": "accesslobby.peer-session.v0.2",
+  "receipt": "<43 characters>", "expiresAt": 1765490000, "idleExpiresAt": 1765457200,
+  "idleTimeoutSeconds": 7200, "checkAfterSeconds": 30, "offlineGraceSeconds": 90 }
+```
+
+- `expiresAt` is the latest end: 12 hours after the person signed in. For someone who chose to stay signed in on the device, it is 12 hours after you got the receipt. It never moves later. Your session may last this long; ignore the ID and access token `exp` after sign-in.
+- `idleExpiresAt` is when the session ends without a visit: 2 hours. Store it. Each status answer returns the new value.
+- Check the status every 30 seconds as in section 6. That check is what makes the longer session safe: sign-out, suspension and lost entry still end it within about two minutes. **Do not use v0.2 without it.**
+- For requests the page makes by itself (a polling timer, an autosave), send `x-accesslobby-session-activity: background`. The check works the same but does not count as a visit, so an abandoned tab still ends.
+- Refuse a receipt whose `expiresAt` is more than 12 hours away, or whose `idleExpiresAt` is missing, later than `expiresAt` or more than 2 hours away. Allow a minute for clocks.
+
+The WordPress plugin uses v0.2. AccessLobby's own website, the reference consumer and the Node.js kit still use v0.1.
+
+**Later.** [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md) (proposed) would let each app choose a shorter length.
 
 **What to do now:**
 

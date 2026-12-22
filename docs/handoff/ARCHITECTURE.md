@@ -122,6 +122,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `003_organizations` | `organizations`, `organization_memberships`, `organization_invitations`, `organization_events`. |
 | `004_applications` | `applications`, `application_grants`, `application_events`. |
 | `005_peer_session_receipts` | `peer_session_receipts`. |
+| `071_session_following_receipts` | Longer app sessions (SES-008): nullable `peer_session_receipts.absolute_expires_at`. Set only for v0.2 receipts, where `expires_at` is the moving idle limit and never passes it. |
 | `006_wordpress_platform` | `applications.platform` of `web` or `wordpress`. |
 | `009_platform_operators` | `platform_operator_roles`, `operator_audit_events`. Initial roles cover reading and review. |
 | `010_application_reviews` | `application_reviews`. |

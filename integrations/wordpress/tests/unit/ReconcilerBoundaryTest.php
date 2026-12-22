@@ -11,6 +11,8 @@ final class ReconcilerBoundaryTest extends TestCase {
 			'clock_rewinds_during_status',
 			'status_missing_expiry', 'status_string_expiry', 'status_extends_expiry', 'status_expired',
 			'status_missing_interval', 'status_invalid_interval', 'status_boolean_interval',
+			'following_renews', 'following_heartbeat', 'following_idle_passed', 'following_idle_missing',
+			'following_idle_too_long', 'following_other_contract',
 			'status_invalid_within_grace', 'status_shortens_expiry', 'status_shortens_interval',
 		) );
 	}

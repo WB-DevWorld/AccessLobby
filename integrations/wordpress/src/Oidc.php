@@ -47,6 +47,9 @@ final class Oidc {
 		);
 		if ( 'join' === $flow['intent'] ) {
 			$args['prompt'] = 'create';
+		} elseif ( ! empty( $flow['fresh'] ) ) {
+			// Type the password again, or choose another account: the way out of an ended sign-in.
+			$args['prompt'] = 'login';
 		} elseif ( in_array( $flow['intent'], array( 'link', 'unlink' ), true ) ) {
 			$args['prompt']  = 'login';
 			$args['max_age'] = '0';
@@ -114,7 +117,7 @@ final class Oidc {
 			'Authorization'                 => 'Bearer ' . $t['access_token'],
 			'Accept'                        => 'application/json',
 			'x-request-id'                  => wp_generate_uuid4(),
-			'x-accesslobby-session-receipt' => '1',
+			'x-accesslobby-session-receipt' => $this->receipt_version( $c ),
 		);
 		$me      = $this->http->json( rtrim( $c['api'], '/' ) . '/v1/me', array( 'headers' => $headers ) );
 		if ( 'accesslobby.identity.v0.1' !== ( $me['contract'] ?? null ) || 'active' !== ( $me['person']['status'] ?? null ) ||
@@ -122,12 +125,8 @@ final class Oidc {
 			throw new Failure( 'invalid_identity_response' );
 		}
 		$peer_session = $me['peerSession'] ?? null;
-		if ( array_key_exists( 'peerSession', $me ) && ( ! is_array( $peer_session ) ||
-			'accesslobby.peer-session.v0.1' !== ( $peer_session['contract'] ?? null ) ||
-			! is_string( $peer_session['receipt'] ?? null ) || ! preg_match( '/^[A-Za-z0-9_-]{43}$/D', $peer_session['receipt'] ) ||
-			! is_int( $peer_session['expiresAt'] ?? null ) || $peer_session['expiresAt'] <= time() ||
-			$peer_session['expiresAt'] > $access['exp'] || $peer_session['expiresAt'] > time() + 3600 ) ) {
-			throw new Failure( 'invalid_session_receipt' );
+		if ( array_key_exists( 'peerSession', $me ) ) {
+			PeerSession::issued( $peer_session, $access['exp'] );
 		}
 		$entry = $this->http->json( rtrim( $c['api'], '/' ) . '/v1/application-entry', array( 'headers' => $headers ) );
 		if ( 'accesslobby.app-entry.v0.1' !== ( $entry['contract'] ?? null ) || true !== ( $entry['admitted'] ?? null ) ||
@@ -138,7 +137,7 @@ final class Oidc {
 		// Refuse before the controller can resolve, link or provision a local account.
 		$completed = time();
 		if ( $completed < $started || $id['exp'] <= $completed || $access['exp'] <= $completed ||
-			( is_array( $peer_session ) && $peer_session['expiresAt'] <= $completed ) ) {
+			( is_array( $peer_session ) && ! PeerSession::current( $peer_session, $completed ) ) ) {
 			throw new Failure( 'authentication_expired' );
 		}
 		return array(
@@ -148,9 +147,66 @@ final class Oidc {
 			'sid'            => $id['sid'],
 			'email'          => is_string( $id['email'] ?? null ) ? $id['email'] : '',
 			'email_verified' => true === ( $id['email_verified'] ?? false ),
-			'expires'        => min( time() + 3600, $id['exp'], $access['exp'] ),
+			// A following receipt is checked every 30 seconds, so the site session may last as long as it does.
+			'expires'        => is_array( $peer_session ) && PeerSession::follows( $peer_session ) ?
+				$peer_session['expiresAt'] : min( time() + 3600, $id['exp'], $access['exp'] ),
 			'peer_session'   => $peer_session,
 		);
+	}
+
+	/**
+	 * Ask for the longer receipt only from an API that says it has it: an older API ignores an
+	 * unknown version and would answer without any receipt.
+	 */
+	private function receipt_version( array $c ): string {
+		$key      = 'alwp_receipts_' . Config::fingerprint( $c );
+		$versions = get_transient( $key );
+		if ( ! is_array( $versions ) ) {
+			try {
+				$versions = $this->http->json( rtrim( $c['api'], '/' ) . '/v1/consumer-capabilities' )['peerSessionVersions'] ?? array();
+			} catch ( Failure $error ) {
+				return '1';
+			}
+			$versions = is_array( $versions ) ? $versions : array();
+			set_transient( $key, $versions, 600 );
+		}
+		return in_array( PeerSession::V2, $versions, true ) ? '2' : '1';
+	}
+
+	/** Forget cached answers, so that a check looks at the services as they are now. */
+	public function forget( array $c ): void {
+		delete_transient( 'alwp_discovery_' . Config::fingerprint( $c ) );
+		delete_transient( 'alwp_receipts_' . Config::fingerprint( $c ) );
+	}
+
+	/** Whether this service offers sign-ins that follow AccessLobby for up to 12 hours. */
+	public function following_receipts( array $c ): bool {
+		return '2' === $this->receipt_version( $c );
+	}
+
+	/**
+	 * Whether the sign-in service knows this client ID with this exact return address. A silent
+	 * request (prompt=none) with no browser session is sent back to a registered address and is
+	 * refused on the spot for any other. It signs nobody in and stores nothing.
+	 */
+	public function recognizes_client( array $c ): bool {
+		$url    = $this->authorize(
+			$c,
+			array(
+				'state'    => Security::random(),
+				'nonce'    => Security::random(),
+				'verifier' => Security::random(),
+				'intent'   => 'check',
+			)
+		);
+		$answer = $this->http->redirect( $url . '&prompt=none' );
+		if ( in_array( $answer['status'], array( 302, 303 ), true ) ) {
+			return str_starts_with( $answer['location'], Config::route( 'callback' ) );
+		}
+		if ( in_array( $answer['status'], array( 400, 401, 403, 404 ), true ) ) {
+			return false;
+		}
+		throw new Failure( 'upstream_unavailable_or_denied' );
 	}
 
 	public function logout_token( string $token, array $c ): array {

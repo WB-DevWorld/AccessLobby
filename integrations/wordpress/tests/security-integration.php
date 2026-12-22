@@ -7,6 +7,7 @@ use AccessLobby\WordPress\Failure;
 use AccessLobby\WordPress\Http;
 use AccessLobby\WordPress\Oidc;
 use AccessLobby\WordPress\Security;
+use AccessLobby\WordPress\SiteCheck;
 use AccessLobby\WordPress\Store;
 use AccessLobby\WordPress\TokenValidator;
 
@@ -136,10 +137,14 @@ $check( hash( 'sha256', 'fixture-recovery-reference' ) === $audit['reference_has
 $check( ! str_contains( wp_json_encode( $audit ), $ticket ), 'emergency ticket excluded from audit values' );
 
 wp_set_current_user( 1 );
-$admin = new Admin( $store, new Oidc( new Http(), new TokenValidator() ) );
+$admin = new Admin( $store, new SiteCheck( new Oidc( new Http(), new TokenValidator() ), new Http() ) );
 $attempt = Config::get(); $attempt['mode'] = 'enforced';
 $result = $admin->sanitize( $attempt );
 $check( 'hybrid' === $result['mode'], 'enforcement fails closed before migration readiness' );
+
+$production = Config::service( 'accesslobby' );
+$check( array( 'https://accounts.accesslobby.com/realms/accesslobby-first-party', 'https://api.accesslobby.com' ) === array( $production['issuer'], $production['api'] ) &&
+	null === Config::service( 'custom' ) && 'custom' === Config::service_name( Config::get() ), 'named services carry fixed addresses' );
 
 $attempt = Config::get();
 $page = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Dedicated login fixture' ) );
@@ -192,6 +197,17 @@ try {
 	try { do_action( 'password_reset', get_userdata( $holder_user ), 'fixture-new-password' ); }
 	finally { update_option( 'accesslobby_sso', $saved ); }
 	$check( ! $store->link_for_user( $holder_user ), 'lost-password reset removes the link in WordPress + AccessLobby mode' );
+	// WordPress personal-data tools: the exporter lists the connection, the eraser removes it.
+	$private = $identity();
+	$private_user = $store->resolve( $private, $config );
+	$privacy = new AccessLobby\WordPress\Privacy( $store, $links );
+	$private_email = get_userdata( $private_user )->user_email;
+	$exported = $privacy->export( $private_email );
+	$check( true === $exported['done'] && in_array( $private['identity'], array_column( $exported['data'][0]['data'], 'value' ), true ), 'personal data export lists the AccessLobby person ID' );
+	$check( ! str_contains( wp_json_encode( $exported ), $private['subject'] ), 'personal data export omits the provider subject' );
+	$erased = $privacy->erase( $private_email );
+	$check( true === $erased['items_removed'] && ! $store->link_for_user( $private_user ) && false !== get_userdata( $private_user ), 'personal data erasure removes the link and keeps the account' );
+	$check( array() === $privacy->export( $private_email )['data'] && false === $privacy->erase( $private_email )['items_removed'], 'nothing is left to export or erase' );
 	$doomed = $identity();
 	$doomed_user = $store->resolve( $doomed, $config );
 	require_once ABSPATH . 'wp-admin/includes/user.php';
