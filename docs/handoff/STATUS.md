@@ -28,6 +28,10 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Sign-in for outside companies** ([PRV-001](decisions/PRV-001.md)). The 12 privacy and consent rules are adopted; nothing is open. Next: build the parts PRV-001 lists.
 
+- **Invitations by email** ([INV-001](decisions/INV-001.md)). Built with migration 035 and a private mail worker. Next: staging installs it, then the owner adds the mail account (below) and one invitation is sent to a test address.
+
+- **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next conflicting organization changes (EA-017), and a signed-in load test (EA-009).
+
 - **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002)). Report merged (PR 247); next feed in the sign-in journey check from PR 242, then timed no-change and rollback runs on staging.
 
 - **Keycloak image without NSS and SQLite** ([IAM-PATCH-002](DECISIONS_LOG.md#iam-patch-002)). Clears CVE-2026-149235, which blocked every merge. Next: new staging installs it; check one sign-in, then it joins the production list.
@@ -49,6 +53,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 - The [second app study](../runbooks/second-app-study.md) with real people (EA-002), and a screen reader and phone pass (EA-003).
 
 - A lawyer's check of the outside-company rules ([PRV-001](decisions/PRV-001.md)) before any outside company joins.
+
+- The mail account for invitation emails: four `MAIL_*` values in Dokploy, for staging and later production ([steps](../runbooks/go-live-accesslobby-com.md#8-mail-forward-email-then-enable-sign-up-verification-and-reset), step 6). Until then invitations are shared as links.
 
 - Old staging retirement, after its remaining sites move.
 
