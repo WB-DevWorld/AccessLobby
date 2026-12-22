@@ -410,7 +410,11 @@ jobs:
           assert str(web_environment.get('WEB_SEARCH_INDEXING') or '') == '', 'Search indexing is opt-in per deployment'
           worker = config['services']['activation-worker']
           assert worker['command'] == ['node', 'dist/activation-service.js'] and worker['image'] == config['services']['api']['image']
-          assert 'ACTIVATION_WORKER_CLIENT_SECRET' not in config['services']['api']['environment'], 'The public API never holds an IAM credential'
+          def mounts(service): return {item['source']: bool(item.get('read_only')) for item in config['services'][service].get('volumes', []) if item['type'] == 'volume'}
+          holders = {name: mounts(name)['activation_worker_secret'] for name in config['services'] if 'activation_worker_secret' in mounts(name)}
+          assert holders == {'migrate': False, 'iam-config': True, 'activation-worker': True}, 'Only these jobs hold the worker secret, and only migrate writes it'
+          assert mounts('activation-worker')['api_database_url'] is True and 'IDENTITY_DB_PASSWORD' not in str(worker['environment'])
+          assert config['services']['iam-config']['depends_on']['migrate']['condition'] == 'service_completed_successfully'
           assert 'IAM_ADMIN_PASSWORD' not in worker['environment'], 'The worker never holds the IAM admin password'
           iam_config = config['services']['iam-config']['environment']
           assert iam_config['IAM_LOGIN_THEME'] == 'accesslobby'
@@ -429,6 +433,8 @@ jobs:
                       env=environment, check=True, capture_output=True, text=True, timeout=30)
                   api_environment = json.loads(rendered.stdout)['services']['api']['environment']
                   assert api_environment['OPERATOR_MFA_REQUIRED'] == expected_mfa, 'Operator MFA policy must reach the API unchanged'
+                  iam_environment = json.loads(rendered.stdout)['services']['iam-config']['environment']
+                  assert iam_environment['OPERATOR_MFA_REQUIRED'] == expected_mfa, 'The sign-in steps must follow the same operator MFA policy'
           print('Branded IAM reconciles privately with dedicated outbound routing; source Compose has no shared proxy network or host ports')
           PY
           export CONSUMER_IMAGE=ghcr.io/example/reference-consumer@sha256:0000000000000000000000000000000000000000000000000000000000000000
@@ -515,14 +521,14 @@ jobs:
         run: |
           set -euo pipefail
           pinned=$(sed -n 's/^FROM quay\.io\/keycloak\/keycloak:[^@ ]*@\(sha256:[0-9a-f]\{64\}\) AS builder$/\1/p' infra/keycloak/Dockerfile)
-          docker buildx imagetools inspect quay.io/keycloak/keycloak:26.8.2 | tee /tmp/keycloak-tag.txt
+          docker buildx imagetools inspect quay.io/keycloak/keycloak:26.8.4 | tee /tmp/keycloak-tag.txt
           curl --fail --silent --show-error --max-time 30 \
-            'https://quay.io/api/v1/repository/keycloak/keycloak/tag/?onlyActiveTags=true&filter_tag_name=like:26.8.2&limit=20' \
+            'https://quay.io/api/v1/repository/keycloak/keycloak/tag/?onlyActiveTags=true&filter_tag_name=like:26.8.4&limit=20' \
             | python3 -c 'import json,sys; [print(t["name"], t["manifest_digest"], t.get("last_modified", "")) for t in json.load(sys.stdin)["tags"]]' || true
           current=$(sed -n 's/^Digest:[[:space:]]*\(sha256:[0-9a-f]\{64\}\)$/\1/p' /tmp/keycloak-tag.txt | head -n 1)
-          echo "Pinned official base: $pinned. quay.io/keycloak/keycloak:26.8.2 currently resolves to: ${current:-unresolved}." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Pinned official base: $pinned. quay.io/keycloak/keycloak:26.8.4 currently resolves to: ${current:-unresolved}." | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$pinned" != "$current" ]; then
-            echo "::warning::The official 26.8.2 tag has moved from the pinned digest. Review the rebuild before re-pinning."
+            echo "::warning::The official 26.8.4 tag has moved from the pinned digest. Review the rebuild before re-pinning."
           fi
       - name: Install the exact checksum-verified audit Go compiler
         timeout-minutes: 5
@@ -984,6 +990,36 @@ jobs:
           path: artifacts/iam-sign-in-methods/
           if-no-files-found: error
           retention-days: 7
+      # The website's operator step-up on the same engine, then its rollback (MFA-001).
+      - name: Verify operator step-up with the engine's own pages and tokens
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        env:
+          CI: 'true'
+          IAM_SIGN_IN_SMOKE_BASE: http://localhost:8080
+          IAM_SIGN_IN_SMOKE_ADMIN_USERNAME: ci-admin
+          IAM_SIGN_IN_SMOKE_ADMIN_PASSWORD: ci-admin-password
+          IAM_STEP_UP_SMOKE_OUTPUT: artifacts/iam-operator-step-up
+        run: |
+          reconcile() {
+            docker run --rm --network host \
+              -v "$PWD/infra/keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro" \
+              -e IAM_INTERNAL_URL=http://127.0.0.1:8080 -e IAM_REALM=accesslobby-first-party \
+              -e IAM_ADMIN_USERNAME=ci-admin -e IAM_ADMIN_PASSWORD=ci-admin-password \
+              -e PUBLIC_REGISTRATION_ENABLED=true -e IAM_ALLOW_UNVERIFIED_REGISTRATION=true \
+              -e IAM_RESET_PASSWORD_ENABLED=true -e "OPERATOR_MFA_REQUIRED=$1" \
+              --entrypoint /bin/bash accesslobby-iam:ci /opt/accesslobby/reconcile-realm.sh
+          }
+          reconcile true | grep -F ' operator_mfa=true '
+          node infra/scripts/iam-operator-step-up-smoke.mjs
+          reconcile false | grep -F ' operator_mfa=false '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-operator-step-up
+          path: artifacts/iam-operator-step-up/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Verify genuine registration, reset and protected recovery in an owned IAM
         if: ${{ !cancelled() }}
         env:
@@ -1135,6 +1171,11 @@ jobs:
           test "$(status "$direct$realm/protocol/saml/descriptor")" = 200
           dcr_direct=$(status -X POST -H 'Content-Type: application/json' -d '{}' "$direct$realm/clients-registrations/openid-connect")
           test "$dcr_direct" != 404
+          # PAR is switched off in the image (KC_FEATURES_DISABLED=par), so the
+          # engine no longer advertises it; the gateway refuses it as well.
+          if curl -sS "$direct$realm/.well-known/openid-configuration" | grep -q pushed_authorization_request; then
+            echo "The engine still advertises pushed authorization requests"; exit 1
+          fi
           for path in \
             "$realm/protocol/saml" "$realm/protocol/saml/descriptor" "$realm/protocol/SAML/descriptor" \
             "$realm/protocol/%73aml/descriptor" "$realm//protocol//saml/descriptor" "$realm/protocol/./saml/descriptor" \
@@ -1142,7 +1183,9 @@ jobs:
             "$realm/protocol/saml;x=1/descriptor" "$realm/protocol%3Bx=1/saml/descriptor" \
             "$realm/clients-registrations/openid-connect" "$realm/clients-registrations/default" \
             "$realm/Clients-Registrations/openid-connect" \
-            "$realm/broker/after-first-broker-login" "$realm/broker/example/endpoint" "$realm/BROKER/example/login"; do
+            "$realm/broker/after-first-broker-login" "$realm/broker/example/endpoint" "$realm/BROKER/example/login" \
+            "$realm/protocol/openid-connect/ext/par/request" "$realm/protocol/OpenID-Connect/ext/PAR/request" \
+            "$realm/protocol//openid-connect/ext//par/request" "$realm/protocol/openid-connect/ext/%70ar/request"; do
             observed=$(status "$gateway$path" -H 'Host: iam.example.test')
             if [ "$observed" != 404 ]; then echo "Excluded IAM path $path returned $observed"; exit 1; fi
           done
@@ -1150,6 +1193,8 @@ jobs:
             observed=$(status -X POST -H 'Content-Type: application/json' -d '{}' "$gateway$path" -H 'Host: iam.example.test')
             if [ "$observed" != 404 ]; then echo "Excluded registration POST $path returned $observed"; exit 1; fi
           done
+          observed=$(status -X POST -d 'client_id=reference-consumer' "$gateway$realm/protocol/openid-connect/ext/par/request" -H 'Host: iam.example.test')
+          if [ "$observed" != 404 ]; then echo "Excluded PAR POST returned $observed"; exit 1; fi
           # Supported OIDC, login and resource paths keep the engine's own status.
           auth="$realm/protocol/openid-connect/auth?client_id=reference-consumer&redirect_uri=http%3A%2F%2Flocalhost%3A4000%2Fcallback&response_type=code&scope=openid&code_challenge_method=S256&code_challenge=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
           for path in "$realm/.well-known/openid-configuration" "$realm/protocol/openid-connect/certs" "$auth"; do

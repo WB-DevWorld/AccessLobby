@@ -27,7 +27,7 @@ def db_metadata():
 
 
 def report(*, role="api", severity=None, fixed=""):
-    package = {"Name": "org.keycloak:keycloak-core", "Version": "26.8.2"} if role == "iam" else {
+    package = {"Name": "org.keycloak:keycloak-core", "Version": "26.8.4"} if role == "iam" else {
         "Name": "jose", "Version": "6.2.12"}
     package.update({"Path": PRIVATE, "Layer": {"DiffID": PRIVATE}})
     result = {"SchemaVersion": 2, "Trivy": {"Version": audit.SCANNER_VERSION},
@@ -126,7 +126,7 @@ class RuntimeSourceTests(unittest.TestCase):
             self.assertEqual({name for name, _ in packages}, names)
             for name, version in packages:
                 self.assertRegex(version, r"\A[0-9]+\.[0-9]+\.[0-9]+\Z", name)
-        self.assertEqual(instance.expected_packages("iam"), {("org.keycloak:keycloak-core", "26.8.2")})
+        self.assertEqual(instance.expected_packages("iam"), {("org.keycloak:keycloak-core", "26.8.4")})
         self.assertEqual(instance.expected_packages("iam-gateway"), set())
 
     def test_complete_runtime_source_path_rejects_unpinned_changed_or_hidden_gateway_bases(self):
@@ -199,11 +199,11 @@ class RuntimeSourceTests(unittest.TestCase):
         reference = final.split()[1]
         other = reference[:-64] + ("b" * 64 if reference[-64:] != "b" * 64 else "c" * 64)
         replacements = [
-            (builder, "FROM quay.io/keycloak/keycloak:26.8.2 AS builder"),
-            (final, "FROM quay.io/keycloak/keycloak:26.8.2"),
+            (builder, "FROM quay.io/keycloak/keycloak:26.8.4 AS builder"),
+            (final, "FROM quay.io/keycloak/keycloak:26.8.4"),
             (final, "FROM quay.io/keycloak/keycloak:latest@sha256:" + "a" * 64),
             (final, "FROM quay.io/keycloak/keycloak:26.7.4@sha256:" + "a" * 64),
-            (final, "FROM docker.io/keycloak/keycloak:26.8.2@sha256:" + "a" * 64),
+            (final, "FROM docker.io/keycloak/keycloak:26.8.4@sha256:" + "a" * 64),
             (final, "FROM " + reference[:-1] + "A"),
             (final, "FROM " + other),
             (final, "FROM " + reference + " AS final"),
@@ -395,12 +395,12 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(safe["results"][1]["vulnerabilities"][0]["fixedVersion"], "")
 
     def test_maven_coordinate_and_version_required_for_iam(self):
-        self.clean(report(role="iam"), "iam", {("org.keycloak:keycloak-core", "26.8.2")})
+        self.clean(report(role="iam"), "iam", {("org.keycloak:keycloak-core", "26.8.4")})
         for field, value in (("Type", "node-pkg"), ("Packages", [{"Name": "unrelated", "Version": "1"}])):
             raw = report(role="iam")
             raw["Results"][1][field] = value
             with self.subTest(field=field), self.assertRaisesRegex(audit.Refusal, "language_coverage_missing"):
-                self.clean(raw, "iam", {("org.keycloak:keycloak-core", "26.8.2")})
+                self.clean(raw, "iam", {("org.keycloak:keycloak-core", "26.8.4")})
 
     def test_missing_os_packages_or_eosl_refuse(self):
         for change in (lambda x: x["Results"][0].update(Packages=[]),
@@ -739,7 +739,7 @@ class FakeFlow(audit.Audit):
     def expected_packages(self, role):
         if role == "iam-gateway":
             return set()
-        return {("org.keycloak:keycloak-core", "26.8.2")} if role == "iam" else {("jose", "6.2.12")}
+        return {("org.keycloak:keycloak-core", "26.8.4")} if role == "iam" else {("jose", "6.2.12")}
     def image_id(self, role):
         self.identities[role] = self.identities.get(role, 0) + 1
         return "sha256:" + "b" * 64 if role == self.change_tag and self.identities[role] == 2 else IMAGE
@@ -908,7 +908,7 @@ class ExceptionTests(unittest.TestCase):
         def images():
             return [audit.sanitize_report(report(severity="CRITICAL"), "api", IMAGE, {("jose", "6.2.12")}, NOW, NOW),
                     audit.sanitize_report(report(role="iam", severity="HIGH"), "iam", IMAGE,
-                                          {("org.keycloak:keycloak-core", "26.8.2")}, NOW, NOW)]
+                                          {("org.keycloak:keycloak-core", "26.8.4")}, NOW, NOW)]
         exact = self.load([exception()])
         observed = images()
         unwaived, summary = audit.apply_exceptions(observed, exact)

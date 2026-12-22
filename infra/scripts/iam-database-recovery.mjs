@@ -39,7 +39,7 @@ export function imageIdentity(value) {
   assert.match(value, /^sha256:[a-f0-9]{64}$/); return value;
 }
 export function recoveryEngines(candidateImage, baselineImage) {
-  const candidate = { image: imageIdentity(candidateImage), version: '26.8.2' };
+  const candidate = { image: imageIdentity(candidateImage), version: '26.8.4' };
   if (baselineImage === undefined) return { before: candidate, after: candidate, upgrade: false };
   const before = { image: imageIdentity(baselineImage), version: '26.7.4' };
   assert.notEqual(before.image, candidate.image, 'Upgrade requires two distinct immutable images');

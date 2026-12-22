@@ -46,7 +46,7 @@ class AppBrandingThemeTests(unittest.TestCase):
     def test_login_layout_is_the_upstream_layout_plus_only_the_app_name(self):
         notice, body = (THEME / "login/template.ftl").read_text(encoding="utf-8").split("-->\n", 1)
         self.assertIn("SPDX-License-Identifier: Apache-2.0", notice)
-        self.assertIn("https://github.com/keycloak/keycloak/blob/26.8.2/", notice)
+        self.assertIn("https://github.com/keycloak/keycloak/blob/26.8.4/", notice)
         start, end = "<#-- accesslobby-app:start -->\n", "<#-- accesslobby-app:end -->\n"
         self.assertEqual(body.count(start), 3)
         body = re.sub(re.escape(start) + ".*?" + re.escape(end), "", body, flags=re.S)

@@ -61,7 +61,7 @@ Each environment gets its own values. **S** marks a secret: generate it fresh, k
 | `WEB_SEARCH_INDEXING` | | unset (staging stays out of search) | `allow` once the owner wants the public pages in search results ([SEO-001](../handoff/DECISIONS_LOG.md#seo-001)) |
 | `OPERATOR_MFA_REQUIRED` | | explicit `true` or `false` | explicit `true` or `false` |
 | `IAM_ACCESS_TOKEN_LIFESPAN` | | `900` (optional, default) | `900` |
-| `ACTIVATION_WORKER_CLIENT_SECRET` | S | `openssl rand -hex 32`. Lets the activation worker run jobs queued in the console ([ADR 034](../adr/034-activation-from-the-operator-console.md)). Unset leaves it off and the console says "Not set up". | own value |
+| `ACTIVATION_WORKER_ENABLED` | | leave unset (on). The deploy makes the activation worker's own credential ([ADR 034](../adr/034-activation-from-the-operator-console.md)); nothing to copy. `false` removes it and the console says "Not set up". | leave unset |
 | `ACTIVATION_WORKER_MAX_JOBS_PER_HOUR` | | `6` (optional, default; 1 to 60) | `6` |
 
 Write each value unquoted on its own line. The promotion adapter refuses duplicate, multi-line or missing pin values, and needs all four policy switches set explicitly. SMTP details are **not** environment values. They are set only in Keycloak (section 8).
