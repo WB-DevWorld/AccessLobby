@@ -263,6 +263,11 @@
         <p id="al-email-note">${msg("accesslobbyEmailNoteRegisterDirect")}</p>
 </#if>
 <#-- accesslobby-app:end -->
+<#-- accesslobby-try-note:start: the same words after every refused password, so a pause is explained without revealing it. -->
+<#if pageId == "login" && messagesPerField?? && messagesPerField.existsError("username", "password")>
+        <p id="al-try-note">${msg("accesslobbyTryNote")}</p>
+</#if>
+<#-- accesslobby-try-note:end -->
         <#nested "form">
 <#-- accesslobby-app:start -->
 <#-- Only people who have not verified their email need this note, so it follows the buttons. -->

@@ -127,6 +127,12 @@ def main():
         values, _ = cache_control("/resources/abc12/login/keycloak.v2/css/styles.css")
         if values != ["max-age=2592000"]:
             failures.append(f"engine resource caching changed: saw {values}")
+        # EA-015: while Keycloak restarts, people get a page that says so, with a
+        # 5xx status for apps and monitoring, not the web server's bare error.
+        docker("rm", "--force", names["iam"], check=False)
+        for path, method in ((REALM + "/protocol/openid-connect/auth?client_id=x", "GET"), (gated[2][0], "POST"),
+                             (REALM + "/login-actions/authenticate?session_code=x", "POST")):
+            expect("sign-in service down", path, "503", method)
         if failures:
             print(docker("logs", "--tail", "30", names["gateway"], check=False).stderr)
     finally:

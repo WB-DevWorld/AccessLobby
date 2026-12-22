@@ -207,7 +207,7 @@ export async function assertNativeOtpRefusal(page, response, issuer, { enrollmen
   const error = page.locator(enrollment ? '#input-error-otp-code' : '#input-error-otp');
   assert(await error.count() === 1 && await error.isVisible(), 'Expected a visible native OTP refusal');
   const text = (await error.innerText()).trim();
-  assert(['Invalid authenticator code.', 'Please specify authenticator code.'].includes(text), 'Expected the native OTP refusal reason');
+  assert(['That code did not work. Enter the newest 6-digit code from your authenticator app.', 'Enter the 6-digit code from your authenticator app.'].includes(text), 'Expected the native OTP refusal reason');
 }
 
 /** Fixed boolean/status diagnostics for an owned fixture only. Do not return

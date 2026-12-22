@@ -16,9 +16,13 @@
             <#if traceId??>
                 <p class="instruction" id="traceId">${msg("traceIdSupportMessage", traceId)}</p>
             </#if>
+            <#assign alWeb = (properties.appLogoOrigin!"")?remove_ending("/")>
+            <#-- skipLink means the engine knows no app to return to, for example after sign-out: the website still is a way on. -->
             <#if skipLink??>
+                <#if alWeb?has_content>
+                    <p class="al-next-step"><a id="al-error-home" class="${properties.kcButtonClass} ${properties.kcButtonPrimaryClass}" href="${alWeb}/">${msg("accesslobbyErrorHomeLink")}</a></p>
+                </#if>
             <#else>
-                <#assign alWeb = (properties.appLogoOrigin!"")?remove_ending("/")>
                 <#if client?? && client.baseUrl?has_content>
                     <p class="al-next-step"><a id="backToApplication" class="${properties.kcButtonClass} ${properties.kcButtonPrimaryClass}" href="${client.baseUrl}">${msg("backToApplication")}</a></p>
                 <#elseif alWeb?has_content>
