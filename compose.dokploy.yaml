@@ -6,8 +6,8 @@
 # This one file serves staging and production (docs/runbooks/go-live-accesslobby-com.md);
 # only the Dokploy environment values differ.
 # Every service has a memory cap with swap disabled and a CPU cap so AccessLobby
-# cannot starve a shared host. Worst case for the seven long-running services is
-# 4608 MiB (about 4.5 GiB); see the sizing table in the go-live runbook before changing a value.
+# cannot starve a shared host. Worst case for the eight long-running services is
+# 4736 MiB (about 4.6 GiB); see the sizing table in the go-live runbook before changing a value.
 services:
   iam-db:
     image: postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
@@ -256,6 +256,40 @@ services:
       migrate: { condition: service_completed_successfully }
       iam-config: { condition: service_completed_successfully }
 
+  # ADR 037: sends AccessLobby's own emails (organization invitations). Same API
+  # image, its own process, no port and no domain. It alone receives the mail
+  # account, and its outbound bridge is shared with nothing. Without the
+  # MAIL_* values it runs, sends nothing, and invitations are shared as links.
+  mail-worker:
+    image: ${API_IMAGE:?pin qualified image digest}
+    restart: unless-stopped
+    command: ["node", "dist/mail-worker.js"]
+    environment:
+      # The same least-privilege database role as the API (SEC-004).
+      DATABASE_URL: ${API_DATABASE_URL:-}
+      DATABASE_URL_FILE: /var/lib/accesslobby/database/api-url
+      WEB_BASE_URL: ${WEB_BASE_URL:?}
+      MAIL_SMTP_HOST: ${MAIL_SMTP_HOST:-}
+      MAIL_SMTP_PORT: ${MAIL_SMTP_PORT:-587}
+      MAIL_SMTP_USERNAME: ${MAIL_SMTP_USERNAME:-}
+      MAIL_SMTP_PASSWORD: ${MAIL_SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_MAX_PER_HOUR: ${MAIL_MAX_PER_HOUR:-60}
+    volumes: ["api_database_url:/var/lib/accesslobby/database:ro"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.25
+    networks: [backend, mail-egress]
+    # Healthy while its loop keeps running (every 10 seconds, or every minute while the mail account fails).
+    healthcheck:
+      test: ["CMD", "node", "-e", "const t=Number(require('fs').readFileSync(require('path').join(require('os').homedir(),'.accesslobby-mail-worker.alive'),'utf8'));process.exit(Date.now()-t<180000?0:1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
   web:
     image: ${WEB_IMAGE:?pin qualified image digest}
     restart: unless-stopped
@@ -299,6 +333,10 @@ networks:
     internal: false
   # The activation worker's outbound DNS lookups for domain proof. Not the shared proxy network.
   activation-egress:
+    driver: bridge
+    internal: false
+  # The mail worker's outbound connection to the mail provider. Not the shared proxy network.
+  mail-egress:
     driver: bridge
     internal: false
 volumes:

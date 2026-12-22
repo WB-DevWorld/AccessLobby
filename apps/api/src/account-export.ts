@@ -37,9 +37,13 @@ export class AccountExportStore extends AccountSessionsStore {
             SELECT organization_id,role,status,joined_at,ended_at FROM organization_memberships WHERE person_id=$1
             UNION ALL SELECT organization_id,role,status,joined_at,ended_at FROM organization_membership_terms WHERE person_id=$1) m
           JOIN organizations o ON o.id=m.organization_id ORDER BY m.joined_at,m.organization_id LIMIT $2`, [personId, limit]);
-      const invitations = await db.query<{ id: string; organization_id: string; name: string; role: string; status: string; created_at: Date; expires_at: Date; decided_at: Date | null }>(
-        `SELECT i.id,i.organization_id,o.name,i.role,i.status,i.created_at,i.expires_at,i.decided_at FROM organization_invitations i
-          JOIN organizations o ON o.id=i.organization_id WHERE i.invited_person_id=$1 ORDER BY i.created_at,i.id LIMIT $2`, [personId, limit]);
+      const invitations = await db.query<{ id: string; organization_id: string; name: string; role: string; status: string; created_at: Date; expires_at: Date; decided_at: Date | null; email: string | null }>(
+        // INV-001: also invitations sent to the verified address of this sign-in, or answered by this person.
+        `SELECT i.id,i.organization_id,o.name,i.role,i.status,i.created_at,i.expires_at,i.decided_at,i.email FROM (
+            SELECT id,organization_id,role,status,created_at,expires_at,decided_at,NULL::text AS email FROM organization_invitations WHERE invited_person_id=$1
+            UNION ALL SELECT id,organization_id,role,status,created_at,expires_at,decided_at,email FROM organization_email_invitations
+              WHERE answered_by=$1 OR (answered_by IS NULL AND email=$3::text)) i
+          JOIN organizations o ON o.id=i.organization_id ORDER BY i.created_at,i.id LIMIT $2`, [personId, limit, actor.verifiedEmail ?? null]);
       const connections = await db.query<{ client_id: string; name: string | null; first_connected_at: Date; last_signed_in_at: Date; disconnected_at: Date | null }>(
         `SELECT c.client_id,a.name,c.first_connected_at,c.last_signed_in_at,c.disconnected_at FROM person_application_connections c
           LEFT JOIN applications a ON a.client_id=c.client_id WHERE c.person_id=$1 ORDER BY c.first_connected_at,c.client_id LIMIT $2`, [personId, limit]);
@@ -77,7 +81,7 @@ export class AccountExportStore extends AccountSessionsStore {
           status: row.status, joinedAt: iso(row.joined_at), endedAt: iso(row.ended_at) })),
         invitationsReceived: list(invitations.rows, row => ({ invitationId: row.id, organizationId: row.organization_id,
           organizationName: row.name, role: row.role, status: row.status, createdAt: iso(row.created_at),
-          expiresAt: iso(row.expires_at), decidedAt: iso(row.decided_at) })),
+          expiresAt: iso(row.expires_at), decidedAt: iso(row.decided_at), ...(row.email ? { sentToEmail: row.email } : {}) })),
         connectedApps: list(connections.rows, row => ({ clientId: row.client_id, name: row.name,
           firstConnectedAt: iso(row.first_connected_at), lastSignedInAt: iso(row.last_signed_in_at), disconnectedAt: iso(row.disconnected_at) })),
         appEntryGrants: list(grants.rows, row => ({ applicationId: row.application_id, applicationName: row.name, status: row.status,

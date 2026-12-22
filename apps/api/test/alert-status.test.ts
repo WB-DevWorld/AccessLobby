@@ -58,3 +58,11 @@ test('thresholds have defaults and refuse nonsense', () => {
     { serverErrors: 5, signInFailures: 30, metricsUrl: undefined, realm: 'first-party' });
   assert.throws(() => alertSettings({ ALERT_SIGN_IN_FAILURES: '0' }, issuer), /ALERT_SIGN_IN_FAILURES/);
 });
+
+test('the page keeps the exact text the monitoring stack searches for (ALR-002)', () => {
+  const alerts = new AlertStatus({ ...settings, serverErrors: 1, signInFailures: 1 });
+  alerts.recordServerError();
+  const page = JSON.stringify(alerts.status());
+  assert.match(page, /"serverErrors"\s*:\s*"attention"/);
+  assert.match(page, /"signInFailures"\s*:\s*"ok"/);
+});

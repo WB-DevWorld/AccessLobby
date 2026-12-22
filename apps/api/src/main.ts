@@ -43,6 +43,7 @@ import { PersonRelationshipsStore } from './person-relationships.js';
 import { OperatorAccessDirectoryStore } from './operator-access-directory.js';
 import { AccountApplicationAccessStore } from './account-application-access.js';
 import { InvitationLinksStore } from './invitation-links.js';
+import { EmailInvitationStore } from './email-invitations.js';
 import { OwnedApplicationPageStore } from './owned-application-page.js';
 import { OwnerApplicationProgressStore } from './owner-application-progress.js';
 import { PlatformRoleStore } from './platform-roles.js';
@@ -73,6 +74,7 @@ const peerSessions = new PeerSessions(pool, settings.issuer, client => applicati
 });
 const organizations = new OrganizationStore(pool);
 const organizationWorkspace = new OrganizationWorkspaceStore(organizations);
+const emailInvitations = new EmailInvitationStore(organizations);
 const operators = new OperatorStore(pool);
 const applicationReviews = new ApplicationReviewStore(pool, operators);
 const personControls = new PersonControlStore(pool, operators);
@@ -872,6 +874,21 @@ class ApiController {
   @Delete('v1/organizations/:organizationId/invitations/:invitationId')
   revokeInvitation(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('invitationId') invitationId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizations.revoke(id, this.id(orgId), this.id(invitationId), actor), true);
+  }
+
+  @Get('v1/organizations/:organizationId/email-invitations')
+  organizationEmailInvitations(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => emailInvitations.list(id, this.id(orgId), req.query, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/email-invitations')
+  inviteByEmail(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => emailInvitations.create(id, this.id(orgId), body, actor), true);
+  }
+
+  @Delete('v1/organizations/:organizationId/email-invitations/:invitationId')
+  revokeEmailInvitation(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('invitationId') invitationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => emailInvitations.revoke(id, this.id(orgId), this.id(invitationId), actor), true);
   }
 
   @Patch('v1/organizations/:organizationId/members/:personId')

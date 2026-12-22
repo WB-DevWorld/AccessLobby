@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Generate AccessLobby's design-token files from design/tokens.json.
 
-One source feeds three surfaces so they cannot drift:
+One source feeds every surface so they cannot drift:
   apps/web/app/tokens.css                                         web app and PWA
   infra/keycloak/themes/accesslobby/login/resources/css/tokens.css  sign-in pages
-  infra/keycloak/themes/accesslobby/email/html/accesslobby-tokens.ftl  emails (inline styles)
+  infra/keycloak/themes/accesslobby/email/html/accesslobby-tokens.ftl  sign-in service emails (inline styles)
+  apps/api/src/mail-tokens.ts                                     AccessLobby's own emails (inline styles)
 
 A colour may carry a "signin" pair of values. Sign-in pages and emails use it instead of the
 shared value (the owner kept the sign-in blue #1558d6 apart from the web app's #0d5ae5).
@@ -23,6 +24,7 @@ SOURCE = ROOT / "design/tokens.json"
 WEB = ROOT / "apps/web/app/tokens.css"
 LOGIN = ROOT / "infra/keycloak/themes/accesslobby/login/resources/css/tokens.css"
 EMAIL = ROOT / "infra/keycloak/themes/accesslobby/email/html/accesslobby-tokens.ftl"
+MAIL = ROOT / "apps/api/src/mail-tokens.ts"
 HEADER = "Generated from design/tokens.json by infra/scripts/design_tokens.py. Do not edit by hand."
 HEX = re.compile(r"^#[0-9a-f]{6}$")
 NAME = re.compile(r"^[a-z][a-z0-9-]*$")
@@ -117,8 +119,25 @@ def email_ftl(tokens: dict) -> str:
     )
 
 
+def mail_ts(tokens: dict) -> str:
+    # Only what the email layout uses, so an unrelated colour change does not touch the API.
+    names = ("canvas", "surface", "text", "text-muted", "border-strong", "action-primary", "on-action-primary")
+    colors = palette(tokens, "signin")
+
+    def mapping(mode: str) -> str:
+        return ", ".join(f"'{name}': '{colors[name][mode]}'" for name in names)
+    font = tokens["font"]["family-email"].replace('"', "'")
+    return (
+        f"// {HEADER}\n"
+        f"export const light = {{ {mapping('light')} }} as const;\n"
+        f"export const dark = {{ {mapping('dark')} }} as const;\n"
+        f"export const font = \"{font}\";\n"
+    )
+
+
 def outputs(tokens: dict) -> dict[Path, str]:
-    return {WEB: web_css(tokens), LOGIN: login_css(tokens), EMAIL: email_ftl(tokens)}
+    return {WEB: web_css(tokens), LOGIN: login_css(tokens), EMAIL: email_ftl(tokens),
+            MAIL: mail_ts(tokens)}
 
 
 def main(argv: list[str]) -> int:

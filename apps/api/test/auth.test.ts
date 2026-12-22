@@ -50,3 +50,12 @@ test('a signed sign-in time is carried only when it is a current safe integer no
   }
   assert.throws(() => validateClaims({ ...base, iat: undefined, auth_time: now + 60 } as any, settings));
 });
+
+test('only an address the signed token calls verified is carried, in lower case', () => {
+  const base = { iss: settings.issuer, sub: 'subject', azp: 'poii', exp: Math.floor(Date.now() / 1000) + 300 };
+  assert.equal(validateClaims({ ...base, email: 'Ada@Example.test', email_verified: true }, settings).verifiedEmail, 'ada@example.test');
+  for (const claims of [{ email: 'ada@example.test' }, { email: 'ada@example.test', email_verified: false },
+    { email: 'ada@example.test', email_verified: 'true' }, { email_verified: true }, { email: 7, email_verified: true }]) {
+    assert(!('verifiedEmail' in validateClaims({ ...base, ...claims } as any, settings)));
+  }
+});

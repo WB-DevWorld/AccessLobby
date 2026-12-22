@@ -1,0 +1,92 @@
+# The page people see while a release is installed (EA-018).
+#
+# During an install the website, the API and the sign-in gateway are stopped
+# until the parts behind them are ready. The server's Traefik proxy then has no
+# route left and answers a bare "404 page not found". This service holds the
+# same addresses at the lowest priority, so Traefik uses it only while the real
+# route is gone, and answers 503 with a readable page.
+#
+# It is its own Dokploy Compose service, NOT part of compose.dokploy.yaml:
+# releases never restart it, and the application's source Compose keeps the
+# shared proxy network out (docs/security.md). It holds no secret, joins no
+# application network and publishes no port. Setup, check and removal:
+# docs/runbooks/holding-page.md
+services:
+  holding-page:
+    # The release's own gateway image (NGINX with the current OS fixes), pinned by digest.
+    image: ${HOLDING_PAGE_IMAGE:?pin the published iam-gateway image digest}
+    restart: unless-stopped
+    # Not read_only: Compose cannot write an inline config into a read-only container.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 32m
+    memswap_limit: 32m
+    cpus: 0.25
+    expose: ["8080"]
+    networks: [dokploy-network]
+    configs:
+      - source: holding
+        target: /etc/nginx/conf.d/default.conf
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "4", "-O", "/dev/null", "http://127.0.0.1:8081/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 1s
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      # Example: Host(`staging.accesslobby.com`) || Host(`stagingapi.accesslobby.com`)
+      traefik.http.routers.accesslobby-holding.rule: ${HOLDING_PAGE_RULE:?name the public addresses}
+      # Traefik's default priority is the length of the rule, so 1 always loses to a real route.
+      traefik.http.routers.accesslobby-holding.priority: "1"
+      traefik.http.routers.accesslobby-holding.entrypoints: websecure
+      # Uses the certificates the real routes already have; requests none of its own.
+      traefik.http.routers.accesslobby-holding.tls: "true"
+      traefik.http.routers.accesslobby-holding.service: accesslobby-holding
+      traefik.http.services.accesslobby-holding.loadbalancer.server.port: "8080"
+
+networks:
+  dokploy-network:
+    external: true
+
+configs:
+  holding:
+    # `$$` is Compose's way to write one `$`.
+    content: |
+      map $$http_accept $$holding_page {
+          default    /holding.json;
+          "~text/html" /holding.html;
+      }
+      server {
+          listen 8080 default_server;
+          server_tokens off;
+          access_log off;
+          # Every address and method gets the same answer; nothing is read, stored or forwarded.
+          location / { return 503; }
+          error_page 404 503 =503 $$holding_page;
+          location = /holding.html {
+              internal;
+              default_type "text/html; charset=utf-8";
+              add_header Retry-After 60 always;
+              add_header Cache-Control "no-store" always;
+              add_header X-Content-Type-Options nosniff always;
+              add_header X-Robots-Tag noindex always;
+              add_header Vary Accept always;
+              add_header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" always;
+              return 503 '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>AccessLobby is unavailable right now</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f7fb;color:#101c35;font:1rem/1.5 system-ui,sans-serif}main{box-sizing:border-box;width:min(100%,28rem);padding:2rem 1.5rem}h1{font-size:1.5rem;line-height:1.25}a{display:inline-block;padding:.7rem 1.25rem;border-radius:.6rem;background:#1558d6;color:#fff;font-weight:600;text-decoration:none}a:focus-visible{outline:3px solid #1558d6;outline-offset:3px}@media(prefers-color-scheme:dark){body{background:#08111f;color:#eef4ff}a{background:#6f9dff;color:#061526}a:focus-visible{outline-color:#6f9dff}}</style></head><body><main><h1>AccessLobby is unavailable right now</h1><p>It may be installing an update, which usually takes about a minute. If you were saving a change, it may not have been saved. Check it when AccessLobby is back.</p><p><a href="">Try again</a></p></main></body></html>';
+          }
+          location = /holding.json {
+              internal;
+              default_type application/json;
+              add_header Retry-After 60 always;
+              add_header Cache-Control "no-store" always;
+              add_header X-Content-Type-Options nosniff always;
+              add_header Vary Accept always;
+              return 503 '{"error":"temporarily_unavailable"}';
+          }
+      }
+      # Health check only; not reachable through the proxy.
+      server { listen 127.0.0.1:8081; access_log off; location / { return 204; } }
