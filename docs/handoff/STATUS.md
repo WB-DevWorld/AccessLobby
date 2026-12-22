@@ -9,7 +9,7 @@ Current state only, kept short. Read this after [AGENTS.md](../../AGENTS.md) and
 | Environment | Running | How it gets there | Evidence |
 | --- | --- | --- | --- |
 | Production (`accesslobby.com`, OVH d2-8) | `94baac1` (14 December), Keycloak 26.8.2, PostgreSQL 17.11 | Manual `Promote production` run, only after the owner says yes for that release | `/health/ready` read 21 December 19:05 UTC |
-| New staging (`staging.accesslobby.com`) | `6d5046e` (Keycloak 26.8.4, PostgreSQL 17.12, operator two-step on: `OPERATOR_MFA_REQUIRED=true`), installed automatically 22 December 03:56 UTC | `Promote audited staging application` installs main's newest published commit ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)); switch `ACCESSLOBBY_STAGING_CD_ENABLED` | Promote run 50966708034 passed (reported by the staging-install thread) |
+| New staging (`staging.accesslobby.com`) | `ddae1b9` (Keycloak 26.8.4, PostgreSQL 17.12, operator two-step on: `OPERATOR_MFA_REQUIRED=true`), installed automatically 22 December 14:50 UTC; later merges install by themselves | `Promote audited staging application` installs main's newest published commit ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)); switch `ACCESSLOBBY_STAGING_CD_ENABLED` | Promote run 51086809504: the four running images match the release |
 | Old staging (`realjanelove.com`) | `8401005` | Manual; being retired | Still serves Enben, the reference consumer and WordPress test sites |
 
 Production is behind main by every change since 14 December, including Keycloak 26.8.4 (security fixes, PAR off), PostgreSQL 17.12, Next.js 16.5.3 (security fixes), passkeys and security keys, operator two-step sign-in and the activation worker. The owner asked on 22 December to be asked again once all of it has passed on staging.
@@ -24,7 +24,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next conflicting organization changes (EA-017), and a signed-in load test (EA-009).
 
-- **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002)). Report merged (PR 247); next feed in the sign-in journey check from PR 242, then timed no-change and rollback runs on staging.
+- **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002)). Report, sign-in check and timing runs done (PRs 247 and 253; [REL-003](decisions/REL-003.md)). On 22 December three no-change runs showed no interruption. The 11 deployments that changed the release since PR 257 took sign-in down for at most 67 to 82 seconds, except one step forward after a rollback at 93 (budget 90, cause unknown). Next: a full sign-in, which waits on the staging test account below.
 
 - **Keycloak image without NSS and SQLite** ([IAM-PATCH-002](DECISIONS_LOG.md#iam-patch-002)). Clears CVE-2026-149235, which blocked every merge. Next: new staging installs it; check one sign-in, then it joins the production list.
 
