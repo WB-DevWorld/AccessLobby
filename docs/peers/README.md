@@ -143,7 +143,7 @@ The API works out the app from the token's `azp`. You cannot ask about another a
 
 - 403 `application_entry_denied`: the person has no current grant.
 - 403 `application_unavailable`: your client has no active first-party registry row.
-- 403 `application_signup_closed`: your app's sign-up is closed and this person has never entered it. Existing members still get `admitted: true` (ADR 033). Your owner opens and closes sign-up on `/apps/manage/<id>`.
+- 403 `application_signup_closed`: your app's sign-up is closed and this person has never entered it. Existing members still get `admitted: true` (ADR 033). An app that requires entry grants answers `application_entry_denied` instead, and a current grant still admits. Your owner opens and closes sign-up on `/apps/manage/<id>`.
 
 A 200 means broad entry only. Still run your own permission checks. Revoking a grant does not end a local session you never recheck, so recheck it.
 

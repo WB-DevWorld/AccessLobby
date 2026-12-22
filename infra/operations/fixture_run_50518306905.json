@@ -1,0 +1,82 @@
+{
+ "run": {
+  "id": 50518306905,
+  "path": ".github/workflows/promote-staging.yml",
+  "event": "workflow_run",
+  "status": "completed",
+  "conclusion": "success",
+  "head_sha": "e73830206e7382403588bf1435b04a6465ac4b63",
+  "head_branch": "main",
+  "run_attempt": 1
+ },
+ "jobs": [
+  {
+   "name": "candidate",
+   "status": "completed",
+   "conclusion": "success",
+   "head_sha": "e73830206e7382403588bf1435b04a6465ac4b63",
+   "steps": [
+    {
+     "conclusion": "success",
+     "name": "Set up job"
+    },
+    {
+     "conclusion": "skipped",
+     "name": "Reject conflicting staging requests"
+    },
+    {
+     "conclusion": "success",
+     "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262"
+    },
+    {
+     "conclusion": "success",
+     "name": "Check run selectors and main freshness"
+    },
+    {
+     "conclusion": "success",
+     "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093"
+    },
+    {
+     "conclusion": "success",
+     "name": "Verify publisher identity, exact Git tree and all five immutable images"
+    },
+    {
+     "conclusion": "success",
+     "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262"
+    },
+    {
+     "conclusion": "success",
+     "name": "Complete job"
+    }
+   ]
+  },
+  {
+   "name": "pin",
+   "status": "completed",
+   "conclusion": "skipped",
+   "head_sha": "e73830206e7382403588bf1435b04a6465ac4b63",
+   "steps": []
+  },
+  {
+   "name": "qualify-private",
+   "status": "completed",
+   "conclusion": "skipped",
+   "head_sha": "e73830206e7382403588bf1435b04a6465ac4b63",
+   "steps": []
+  },
+  {
+   "name": "install",
+   "status": "completed",
+   "conclusion": "skipped",
+   "head_sha": "e73830206e7382403588bf1435b04a6465ac4b63",
+   "steps": []
+  },
+  {
+   "name": "public-readback",
+   "status": "completed",
+   "conclusion": "skipped",
+   "head_sha": "e73830206e7382403588bf1435b04a6465ac4b63",
+   "steps": []
+  }
+ ]
+}

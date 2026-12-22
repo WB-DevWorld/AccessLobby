@@ -48,7 +48,8 @@ for (const visibility of ['hidden', 'discoverable'] as const) {
       else {
         assert.equal(rows.length, 1); assert.equal(rows[0]!.admitted, false);
         assert.equal('launchUrl' in rows[0]!, false);
-        assert.deepEqual(Object.keys(rows[0]!).sort(), ['admission', 'admitted', 'clientId', 'id', 'name', 'platform', 'visibility']);
+        assert.deepEqual(Object.keys(rows[0]!).sort(), ['admission', 'admitted', 'clientId', 'grantEnded', 'id', 'name', 'platform', 'visibility']);
+        assert.equal((rows[0] as { grantEnded?: string }).grantEnded, 'expired');
       }
       assert.equal((await f.pool.query('SELECT count(*)::int AS count FROM application_grants WHERE application_id=$1', [app.id])).rows[0].count, 1);
     } finally {

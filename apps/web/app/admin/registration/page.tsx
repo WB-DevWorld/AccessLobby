@@ -59,12 +59,12 @@ export default async function Registration({ searchParams }: { searchParams: Pro
     </>}
     <section aria-labelledby="app-signups-heading">
       <h2 id="app-signups-heading">App sign-ups</h2>
-      <p>Each app’s owner can open or close sign-up for their own app, and so can you. A closed app takes no new members; existing members still sign in. When AccessLobby sign-up is closed, open apps only take people who already have an AccessLobby account.</p>
+      <p>Each app’s owner can open or close sign-up for their own app, and so can you. A closed app admits only people who have entered it before. An app that needs an entry grant admits only people with a current grant, whether sign-up is open or closed. When AccessLobby sign-up is closed, only people who already have an AccessLobby account can join any app.</p>
       {!apps ? <p className="context-alert" role="alert">App sign-ups could not be checked. <a className="text-link" href="/admin/registration">Try again</a></p> :
         apps.applications.length === 0 ? <p role="status">No apps are registered yet.</p> : <>
           <AdminTable label="App sign-ups"><thead><tr><th scope="col">App</th><th scope="col">Sign-up</th><th scope="col">Members</th><th scope="col">Last changed</th></tr></thead>
             <tbody>{apps.applications.map(app => {
-              const state = effectiveSignup(app.signup.open, deployDefault && apps.accessLobbySignupOpen);
+              const state = effectiveSignup(app, deployDefault && apps.accessLobbySignupOpen);
               return <tr key={app.id}>
                 <td><Link className="text-link" href={`/admin/applications/${app.id}/signup`}>{app.name}</Link><br /><code>{app.clientId}</code>{app.status !== 'active' && <> · {app.status}</>}</td>
                 <td><StatusBadge tone={state.tone}>{state.label}</StatusBadge></td>

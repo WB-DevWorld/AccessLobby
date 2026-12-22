@@ -11,6 +11,7 @@ FROM quay.io/keycloak/keycloak:26.8.4-0@sha256:787cf57bff6f1b363a17e15bb87e08b98
 ENV KC_DB=postgres \
     KC_HEALTH_ENABLED=true \
     KC_METRICS_ENABLED=true \
+    KC_EVENT_METRICS_USER_ENABLED=true \
     KC_FEATURES_DISABLED=par
 COPY --chown=1000:0 infra/keycloak/themes/accesslobby /opt/keycloak/themes/accesslobby
 RUN /opt/keycloak/bin/kc.sh build
@@ -28,6 +29,7 @@ LABEL org.opencontainers.image.source="https://github.com/WB-DevWorld/AccessLobb
 # development fixtures re-augment) also keeps PAR off.
 ENV KC_HEALTH_ENABLED=true \
     KC_METRICS_ENABLED=true \
+    KC_EVENT_METRICS_USER_ENABLED=true \
     KC_FEATURES_DISABLED=par \
     KC_RUN_IN_CONTAINER=true
 USER 1000
