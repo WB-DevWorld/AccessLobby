@@ -145,6 +145,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `030_organization_owned_applications` | Organization-owned apps (OWN-001): `applications.owner_organization_id`; the organization's owners and administrators manage the app. |
 | `031_application_transfers` | App transfers to an organization (OWN-002): one pending request per app, 7 days, the organization's owners or administrators accept. |
 | `032_account_deletion_fulfilment` | Account deletion removal record (DAT-002): one fulfilment per completed request and one binding per captured sign-in link; verified only when every binding is confirmed. Evidence is never rewritten. |
+| `034_authority_events` | Authority events ([EVT-001](decisions/EVT-001.md)): every membership, role, organization status, entry grant, app status or owner, and person status change appends an ordered event in the same transaction; deliveries to enrolled apps are tracked separately. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 
