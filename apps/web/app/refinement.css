@@ -322,3 +322,31 @@ p { text-wrap: pretty; }
 .sign-in-method-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; padding: .55rem .7rem; border: 1px solid var(--border); border-radius: .6rem; min-width: 0; }
 .sign-in-method-list strong { overflow-wrap: anywhere; }
 .sign-in-method-meta { color: var(--text-soft); font-size: .85rem; }
+
+/* Developer documentation (DEV-001) */
+.reading-page.developer-page { max-width: 52rem; }
+.developer-nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-top: 1.5rem; border-bottom: 1px solid var(--border); }
+.developer-nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; text-decoration: none; border-bottom: 2px solid transparent; }
+.developer-nav a[aria-current] { border-bottom-color: var(--primary); color: var(--text); }
+.developer-contents ol { columns: 2; column-gap: 2rem; margin: 1rem 0 0; padding-left: 1.2rem; }
+.developer-page .developer-contents li { margin-block: 0; }
+.developer-contents a { display: inline-block; padding-block: .3rem; }
+.developer-page li { color: var(--text-soft); margin-block: .45rem; }
+.developer-page h3 { font-size: 1rem; margin: 1.5rem 0 .35rem; }
+.reading-page.developer-page code { font-size: .92em; }
+.reading-page.developer-page .developer-nav + section { border-top: 0; }
+.developer-code { margin: 1rem 0; padding: 1rem 1.15rem; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-soft); color: var(--code-text); font-size: .86rem; line-height: 1.6; }
+.reading-page.developer-page .developer-code code { font-size: inherit; overflow-wrap: normal; }
+.developer-page dl { margin: .75rem 0 0; }
+.developer-page dl > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: .25rem 1rem; padding-block: .3rem; }
+.developer-page dt { color: var(--text-faint); font-size: .88rem; }
+.developer-page dd { display: flex; flex-wrap: wrap; gap: .1rem .9rem; margin: 0; color: var(--text); }
+.developer-page dd a { min-height: 24px; }
+.reading-page .developer-endpoint { margin-top: 1.25rem; padding-top: 1rem; }
+.developer-errors > div { scroll-margin-top: 1rem; border-top: 1px solid var(--border); }
+.developer-page .developer-errors > div { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); padding-block: .85rem; }
+.developer-errors dd p { flex-basis: 100%; margin: 0; }
+@media (max-width: 640px) {
+  .developer-contents ol { columns: 1; }
+  .developer-page .developer-errors > div { grid-template-columns: 1fr; }
+}
