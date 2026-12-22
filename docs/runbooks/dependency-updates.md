@@ -10,7 +10,7 @@ Merge a pull request without asking only when **all** of these hold:
 2. Its branch is `dependabot/npm_and_yarn/patch-…` or `dependabot/github_actions/patch-…`. Those groups hold patch releases only.
 3. It changes only `package.json` files, `pnpm-lock.yaml` or files in `.github/workflows/`.
 4. Every check on its latest commit passed, including `verify` and `iam-smoke`.
-5. For the newest commit on main, the `Promote audited staging application` run has finished successfully.
+5. The last finished `Promote audited staging application` run on main passed. The merge queue itself waits for the newest one ([DEL-002](../handoff/DECISIONS_LOG.md#del-002)).
 
 A scheduled Claude task checks this once a day and adds every eligible pull request to the merge queue ([DEL-001](../handoff/DECISIONS_LOG.md#del-001)) together, so a day's updates land as one batch. Staging then backs up and installs main's newest commit once. If a person or another agent has asked to hold merges, the task waits until the next day. **It never installs production.**
 

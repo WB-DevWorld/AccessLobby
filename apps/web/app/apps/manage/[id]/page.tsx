@@ -6,7 +6,7 @@ import { RetryButton } from '@/components/retry-button';
 import { LocalTime } from '@/components/local-time';
 import { isPublicRegistrationEnabled } from '@/lib/features';
 import { AccountAccessState, AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
-import { applicationSignupNotices, effectiveSignup, parseApplicationSignupDetail, type ApplicationSignupDetail } from '@/lib/application-signup';
+import { applicationSignupNotices, effectiveSignup, signupChangeEffect, parseApplicationSignupDetail, type ApplicationSignupDetail } from '@/lib/application-signup';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { applicationLifecycleNotices, lifecycleUuid, ownerApplicationState, parseApplicationLifecycle } from '@/lib/application-lifecycle';
 import { ownerProgressCopy, parseOwnerApplicationProgress, type OwnerApplicationProgress } from '@/lib/owner-application-progress';
@@ -23,7 +23,8 @@ function SignupCard({ appId, detail, noticeKey }: { appId: string; detail: Appli
     {notice && <p className="context-alert" role="alert">{notice}</p>}
     <p className="context-alert" role="alert">The sign-up setting could not be checked. <a className="text-link" href={`/apps/manage/${appId}#signup`}>Try again</a></p>
   </SurfaceCard></section>;
-  const { application: app } = detail, open = app.signup.open, state = effectiveSignup(open, isPublicRegistrationEnabled() && detail.accessLobbySignupOpen);
+  const { application: app } = detail, open = app.signup.open;
+  const accessLobbyOpen = isPublicRegistrationEnabled() && detail.accessLobbySignupOpen, state = effectiveSignup(app, accessLobbyOpen);
   return <section id="signup"><SurfaceCard title="Sign-up">
     {notice && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{notice}</p>}
     <p><StatusBadge tone={state.tone}>{state.label}</StatusBadge></p>
@@ -37,12 +38,15 @@ function SignupCard({ appId, detail, noticeKey }: { appId: string; detail: Appli
       <input type="hidden" name="intent" value="change-signup" /><input type="hidden" name="expectedVersion" value={app.signup.version} />
       <input type="hidden" name="open" value={open ? 'false' : 'true'} />
       <button className={`button ${open ? 'button-danger' : 'button-primary'}`} type="submit"
-        data-confirm={open ? `Close sign-up for ${app.name}? Nobody new can join. Existing members can still sign in.` : `Open sign-up for ${app.name}? Anyone can join.`}>
+        data-confirm={`${open ? 'Close' : 'Open'} sign-up for ${app.name}? ${signupChangeEffect(app, accessLobbyOpen)}`}>
         {open ? 'Close sign-up' : 'Open sign-up'}</button>
     </ActionForm> : <p>{app.status === 'cancelled' ? 'Resubmit this request to manage sign-up.' : 'Sign-up for AccessLobby itself is managed by AccessLobby administrators.'}</p>}
     <details className="information-details"><summary>What sign-up controls</summary>
-      <p>Sign-up decides whether new people can join this app. It is separate from the entry policy (who may enter) and visibility (who sees the app listed).</p>
-      <p>When it is closed, AccessLobby will not create a new account started from this app, and people who have never entered it are refused. People who already entered keep entering. People you give an entry grant can still enter.</p>
+      <p>Sign-up decides whether new accounts can be started from this app and, when any signed-in person may enter, whether people who have never entered can join. It is separate from the entry policy (who may enter) and visibility (who sees the app listed).</p>
+      {app.admission === 'grant_required'
+        ? <p>This app needs an entry grant for each person. Opening sign-up does not let anyone in without one, and closing it does not end a grant. If a grant expires or is revoked, that person cannot enter, even if they entered before.</p>
+        : <p>When it is closed, AccessLobby will not create a new account started from this app, and people who have never entered it are refused. People who already entered keep entering.</p>}
+      <p>AccessLobby can refuse entry only when the app asks it at sign-in. An app that does not ask must check people itself.</p>
       <p>AccessLobby administrators can also open or close it. AccessLobby can close new accounts for everyone, which no app setting overrides.</p>
     </details>
   </SurfaceCard></section>;
@@ -112,7 +116,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
           {progress.phase === 'active' && <>
             <li>Who can enter: {app.admission === 'grant_required'
               ? 'Each person needs a current entry grant.'
-              : 'The app accepts signed-in people under its current entry policy.'}</li>
+              : 'The app accepts signed-in people, within its sign-up setting below.'}</li>
             <li>Sign-in at the app: this registry does not check the callback or the app’s session.</li>
           </>}
         </ol>

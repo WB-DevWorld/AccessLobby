@@ -21,6 +21,11 @@ class DokployComposeIsolationTests(unittest.TestCase):
         self.assertIn("    networks:\n      backend:\n        aliases: [accesslobby-api]\n", stack["api"])
         self.assertIn("    networks: [backend]\n", stack["web"])
 
+    def test_api_reads_only_this_projects_sign_in_metrics(self):
+        stack = services("compose.dokploy.yaml")
+        self.assertIn("IAM_METRICS_URL: http://accesslobby-iam:9000/metrics\n", stack["api"])
+        self.assertIn("aliases: [accesslobby-iam]\n", stack["iam"])
+
     def test_consumers_have_a_fixed_memory_limit(self):
         for name, expected in (("compose.consumer.dokploy.yaml", 1), ("compose.enben-staging.dokploy.yaml", 1)):
             stack = services(name)

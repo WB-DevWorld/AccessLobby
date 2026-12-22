@@ -267,14 +267,73 @@ jobs:
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
           DOKPLOY_STAGING_COMPOSE_ID: ${{ secrets.DOKPLOY_STAGING_COMPOSE_ID }}
         run: |
+          # Runs beside the install, without its credentials, and cannot change its outcome.
+          env -u GITHUB_TOKEN -u DOKPLOY_API_KEY -u DOKPLOY_ORIGIN -u DOKPLOY_STAGING_COMPOSE_ID \
+            python3 infra/operations/probe_downtime.py --source "$SOURCE_SHA" --tree "$SOURCE_TREE" \
+            --receipt "$REPORT_DIR/downtime.json" &
+          probe=$!
+          trap 'kill -TERM "$probe" 2>/dev/null || true; wait "$probe" || true' EXIT
           python3 infra/operations/staging_autoinstall.py \
             --identity "$RUNNER_TEMP/accesslobby-install-identity-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/release-identity.json" \
             --source "$SOURCE_SHA" --tree "$SOURCE_TREE" --receipt "$REPORT_DIR/installation.json"
           echo "Staging: $(jq -r .status "$REPORT_DIR/installation.json") \`$SOURCE_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+      - name: Read which images staging is running
+        shell: bash
+        env:
+          DOKPLOY_ORIGIN: ${{ secrets.DOKPLOY_ORIGIN }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_STAGING_COMPOSE_ID: ${{ secrets.DOKPLOY_STAGING_COMPOSE_ID }}
+        run: |
+          python3 infra/operations/observe_running_images.py \
+            --identity "$RUNNER_TEMP/accesslobby-install-identity-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/release-identity.json" \
+            --source "$SOURCE_SHA" --tree "$SOURCE_TREE" --receipt "$REPORT_DIR/running.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-staging-receipt-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/accesslobby-staging-reports-${{ github.run_id }}-${{ github.run_attempt }}/installation.json
+          path: ${{ runner.temp }}/accesslobby-staging-reports-${{ github.run_id }}-${{ github.run_attempt }}/*.json
           if-no-files-found: warn
           retention-days: 30
+
+  # Always the last word on the run: a green run with a skipped install says so.
+  report:
+    needs: [candidate, qualify-private, pin, install]
+    if: ${{ !cancelled() && needs.candidate.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Named by run and attempt. A re-run job can leave an earlier attempt's receipt.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        continue-on-error: true
+        with:
+          pattern: accesslobby-*-${{ github.run_id }}-*
+          path: ${{ runner.temp }}/release-receipts
+      - name: Report what this run proves
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run="$RUNNER_TEMP/run.json" jobs="$RUNNER_TEMP/jobs.json" receipts="$RUNNER_TEMP/release-receipts"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > "$run"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" > "$jobs"
+          latest() { { ls -d "$receipts/$1-$GITHUB_RUN_ID-"* 2>/dev/null || true; } | sort -V | tail -n 1; }
+          staging="$(latest accesslobby-staging-receipt)"
+          private="$(latest accesslobby-private-qualification)"
+          python3 infra/operations/release_report.py --run "$run" --jobs "$jobs" \
+            --tree "$(git rev-parse 'HEAD^{tree}')" \
+            --installation "$staging/installation.json" --running "$staging/running.json" \
+            --downtime "$staging/downtime.json" \
+            --qualification "$private/qualification.json" \
+            --output "$RUNNER_TEMP/release-report.json" --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: accesslobby-release-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-report.json
+          retention-days: 90

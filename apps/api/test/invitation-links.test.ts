@@ -176,3 +176,30 @@ test('invitation reads and responses reject a SID ended during native membership
     } finally { await blocker.query('ROLLBACK'); blocker.release(); await f.close(); }
   }
 });
+
+test('rejoining keeps the earlier membership term on record (MEM-001)', async () => {
+  const f = await fixture();
+  try {
+    await f.links.respond(f.person, f.actor, f.invite.id, { decision: 'accept' });
+    await f.organizations.leaveOrRemove(f.owner, f.org.id, f.person);
+    const ended = (await f.pool.query('SELECT role,status,joined_at,ended_at FROM organization_memberships WHERE organization_id=$1 AND person_id=$2',
+      [f.org.id, f.person])).rows[0];
+    assert.equal(ended.status, 'removed');
+    assert.equal((await f.pool.query('SELECT count(*)::int AS n FROM organization_membership_terms')).rows[0].n, 0, 'ending a term archives nothing yet');
+    const again = await f.organizations.invite(f.owner, f.org.id, f.person, 'administrator');
+    await f.links.respond(f.person, f.actor, again.id, { decision: 'accept' });
+    const current = (await f.pool.query('SELECT role,status,joined_at,ended_at FROM organization_memberships WHERE organization_id=$1 AND person_id=$2',
+      [f.org.id, f.person])).rows[0];
+    assert.equal(current.status, 'active');
+    assert.equal(current.role, 'administrator');
+    const terms = (await f.pool.query(`SELECT organization_id,person_id,role,status,joined_at,ended_at FROM organization_membership_terms
+      WHERE organization_id=$1 AND person_id=$2`, [f.org.id, f.person])).rows;
+    assert.deepEqual(terms, [{ organization_id: f.org.id, person_id: f.person, ...ended }], 'the earlier term keeps its own role, start and end');
+    // Past terms cannot be changed or removed.
+    await assert.rejects(f.pool.query("UPDATE organization_membership_terms SET role='owner'"), /append-only/);
+    await assert.rejects(f.pool.query('DELETE FROM organization_membership_terms'));
+    // Role changes within the current term archive nothing.
+    await f.organizations.changeRole(f.owner, f.org.id, f.person, 'member');
+    assert.equal((await f.pool.query('SELECT count(*)::int AS n FROM organization_membership_terms')).rows[0].n, 1);
+  } finally { await f.close(); }
+});

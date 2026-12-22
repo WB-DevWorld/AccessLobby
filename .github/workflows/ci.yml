@@ -43,6 +43,28 @@ jobs:
       # so a pull request that adds one stays red until the owner approves it.
       - name: Require owner approval for every image exception
         run: python3 infra/scripts/published_container_image_audit.py --check-exceptions
+  # DEL-002: in the merge queue, hold each entry until main's newest commit has been
+  # published and promoted to staging, so a busy queue never supersedes every release.
+  # Read-only token; runs only the reviewed wait script, none of the application code.
+  release-slot:
+    if: github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: infra/scripts/release_slot.py
+          sparse-checkout-cone-mode: false
+      - name: Wait until main's newest commit is released
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          STAGING_CD_ENABLED: ${{ vars.ACCESSLOBBY_STAGING_CD_ENABLED }}
+        run: python3 -I infra/scripts/release_slot.py
   quality-gate:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -876,6 +898,11 @@ jobs:
           assert data['otpPolicyType'] == 'totp' and data['otpPolicyCodeReusable'] is False
           print('Existing realm branding, registration, recovery, 900-second token and optional sign-in settings reconciled')
           PY
+      - name: Verify the sign-in event counts behind the failed sign-in alert
+        run: |
+          docker exec accesslobby-ci-iam bash -c \
+            'exec 3<>/dev/tcp/127.0.0.1/9000 && printf "GET /metrics HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && cat <&3' > /tmp/iam-metrics.txt
+          grep -E '^keycloak_user_events_total\{error="",event="login",realm="master"\} [1-9]' /tmp/iam-metrics.txt
       - name: Verify used refresh tokens are refused by the reconciled realm
         env:
           CI: 'true'
@@ -1303,7 +1330,7 @@ jobs:
   # historical job ID because IAM build evidence uses github.job in artifact names.
   merge-gate:
     name: verify
-    needs: [fast-checks, quality-gate, verify, iam-smoke, native-postgres-inspection, private-iam-console]
+    needs: [fast-checks, quality-gate, verify, iam-smoke, native-postgres-inspection, private-iam-console, release-slot]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -1314,4 +1341,6 @@ jobs:
           JOB_RESULTS: ${{ toJSON(needs) }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$JOB_RESULTS"
-          jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$JOB_RESULTS"
+          # release-slot runs only in the merge queue; elsewhere it is skipped.
+          jq -e 'length > 0 and all(to_entries[]; .value.result == "success"
+            or (.key == "release-slot" and .value.result == "skipped"))' <<< "$JOB_RESULTS"
