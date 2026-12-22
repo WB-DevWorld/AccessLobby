@@ -22,8 +22,9 @@ def run(sha, event, status="completed", conclusion="success", updated=0, run_id=
 
 
 class FakeApi:
-    def __init__(self, main=BASE, runs=None, fail=0):
+    def __init__(self, main=BASE, runs=None, fail=0, compare=None):
         self.main, self.runs, self.fail = main, runs or {}, fail
+        self.compare = compare or {"status": "behind", "behind_by": 1}
         self.calls = []
 
     def get(self, path, query=None):
@@ -33,6 +34,8 @@ class FakeApi:
             raise OSError("network")
         if path == "/git/ref/heads/main":
             return {"object": {"sha": self.main}}
+        if path.startswith("/compare/"):
+            return self.compare
         workflow = path.split("/")[3]
         return {"workflow_runs": [r for r in self.runs.get(workflow, []) if r["head_sha"] == query["head_sha"]]}
 
@@ -51,6 +54,25 @@ class ReleaseSlotTests(unittest.TestCase):
         done, reason = self.check(FakeApi(main=OTHER, runs=full_cycle()))
         self.assertFalse(done)
         self.assertIn("reach this entry's base", reason)
+
+    def test_an_entry_built_on_top_of_queued_entries_waits_on_the_same_main(self):
+        api = FakeApi(main=OTHER, runs={k: [dict(r, head_sha=OTHER) for r in v] for k, v in full_cycle().items()},
+                      compare={"status": "ahead", "behind_by": 0})
+        self.assertTrue(release_slot.check(api, BASE, T0 + 1300, True)[0])
+        api.runs["promote-staging.yml"][0].update(status="in_progress", conclusion=None)
+        self.assertFalse(release_slot.check(api, BASE, T0 + 1300, True)[0])
+
+    def test_a_diverged_base_waits_for_the_queue_to_rebuild(self):
+        self.assertFalse(self.check(FakeApi(main=OTHER, runs=full_cycle(), compare={"status": "diverged", "behind_by": 2}))[0])
+
+    def test_a_failing_main_never_locks_the_queue(self):
+        # The fix for a broken main must still get in: any finished result ends the wait.
+        for workflow, conclusion in (("ci.yml", "failure"), ("ci.yml", "cancelled"), ("publish.yml", "failure"),
+                                     ("promote-staging.yml", "failure"), ("promote-staging.yml", "timed_out")):
+            runs = full_cycle()
+            runs[workflow][0]["conclusion"] = conclusion
+            with self.subTest(workflow=workflow, conclusion=conclusion):
+                self.assertTrue(self.check(FakeApi(runs=runs), now=T0 + 99999)[0])
 
     def test_passes_once_the_whole_cycle_finished(self):
         self.assertTrue(self.check(FakeApi(runs=full_cycle()))[0])
@@ -127,7 +149,7 @@ class MainLoopTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("::warning::", out)
         self.assertGreaterEqual(waited, release_slot.DEADLINE_SECONDS)
-        self.assertLess(release_slot.DEADLINE_SECONDS, 120 * 60)
+        self.assertLessEqual(release_slot.DEADLINE_SECONDS + 60 * 60, 180 * 60)
 
     def test_repeated_status_is_printed_once(self):
         runs = full_cycle()

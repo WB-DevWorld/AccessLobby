@@ -23,7 +23,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 | Experience audit and PR quality gate ([XQG-001](DECISIONS_LOG.md)) | PR 239 | Open; merge as soon as green |
 | Error, failed-release and sign-in journey alerts | PR 242 | Open |
 | Next.js 16.5.3 and package updates | PR 244 | Open |
-| Merges wait for the previous staging install ([DEL-002](DECISIONS_LOG.md#del-002)) | `release-slot` CI job, then the queue set to one build and 120 minutes | Until it merges, the coordinator spaces queue merges by hand |
+| Merges wait for the previous staging install ([DEL-002](DECISIONS_LOG.md#del-002)) | `release-slot` CI job, then the queue set to merge up to three together with a 180-minute limit | Until it merges, the coordinator spaces queue merges by hand |
 | Split the API's 900-line controller | After the organization-app PRs | Waiting |
 
 ## Waiting on the owner

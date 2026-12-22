@@ -4,8 +4,11 @@
 Publishing and staging promotion only take main's tip. If a merge lands while the
 previous commit is still in CI, publish or install, that release is superseded, and
 a busy queue could keep staging from ever updating. This check runs on
-``merge_group`` only. It waits until main is this entry's base commit, then until
-that commit's push CI, publish and staging promotion have finished. A failed or
+``merge_group`` only. It waits until this entry is built on main's current tip
+(the base contains main), then until that commit's push CI, publish and staging
+promotion have finished with any result. Entries waiting on the same tip can merge
+together or in quick succession; the newest of them is released next, and entries
+built after it wait for that release. A failed or
 skipped step ends the wait as well, and so does the wait's own limit (with a
 warning): the queue never stalls on a bad or stuck release, which the release
 alerts report separately. With automatic staging installs off, the wait ends once
@@ -31,7 +34,8 @@ WORKFLOWS = (
 # follow-up is taken as not triggered (for example a publish skipped as superseded).
 START_GRACE_SECONDS = 300
 POLL_SECONDS = 30
-# Below the ruleset's 120-minute check limit, so a stuck run never drops the entry.
+# Well below the ruleset's 180-minute check limit (which also counts time spent
+# waiting for runners), so a stuck run never drops the entry.
 DEADLINE_SECONDS = 100 * 60
 
 
@@ -81,7 +85,9 @@ def check(api, base, now, staging_cd=True):
     """Return (done, reason) for one poll."""
     main = api.get("/git/ref/heads/main")["object"]["sha"]
     if main != base:
-        return False, f"waiting for main ({main[:7]}) to reach this entry's base {base[:7]}"
+        compare = api.get("/compare/" + main + "..." + base)
+        if compare.get("status") != "ahead" or compare.get("behind_by") != 0:
+            return False, f"waiting for main ({main[:7]}) to reach this entry's base {base[:7]}"
     return release_state(api, main, now, staging_cd)
 
 
