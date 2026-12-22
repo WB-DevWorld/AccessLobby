@@ -20,7 +20,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Staging checks before the production list.** Seen on `ddae1b9`, 22 December: both databases on the PostgreSQL 17.12 image, Keycloak 26.8.4, the activation worker healthy and "On" in the console, and an operator sign-in with an authenticator app. Left: the longer time for a setup step ([MFA-002](decisions/MFA-002.md)) and the reset that returns to sign-in ([RST-001](decisions/RST-001.md)) on staging, then one password reset there. Then one production list goes to the owner.
 
-- **Organization-owned apps** ([D6](#owner-decisions-22-december)). Membership terms (PR 234, migration 029) and organization owners ([OWN-001](decisions/OWN-001.md), 030) merged; transfers of a personal app to an organization ([OWN-002](decisions/OWN-002.md), 031) in review; then the account removal record (audit EX04, 032).
+- **Organization-owned apps** ([D6](#owner-decisions-22-december)). Membership terms (PR 234, migration 029) and organization owners ([OWN-001](decisions/OWN-001.md), 030) merged; transfers of a personal app to an organization ([OWN-002](decisions/OWN-002.md), 031) and the account removal record ([DAT-002](decisions/DAT-002.md), audit EX04, 032) in review.
 
 - **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next a readable page while a release installs (EA-018), a signed-in load test (EA-009), and a staging recheck of the signed-in pages (EA-013 to EA-017).
 
