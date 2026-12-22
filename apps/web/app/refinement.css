@@ -151,6 +151,7 @@ p { text-wrap: pretty; }
 .context-list code, .context-list strong { overflow-wrap: anywhere; }
 .context-form label { font-size: .8rem; font-weight: 700; }
 .context-form input, .context-form select, .context-actions select, .app-search input { min-height: 46px; width: 100%; border: 1px solid var(--border-control); border-radius: .6rem; background: var(--surface); color: var(--text); padding: .65rem .8rem; }
+.context-form input[type="checkbox"] { width: 1.5rem; height: 1.5rem; min-height: 1.5rem; padding: 0; vertical-align: middle; margin-inline-end: .4rem; }
 .context-form > small { color: var(--text-soft); font-size: .75rem; }
 .context-actions label { min-width: 0; }
 .context-actions select { min-width: 0; }

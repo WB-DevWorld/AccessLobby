@@ -8,7 +8,9 @@ import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components
 import { contextError, contextNotice } from '@/lib/context-errors';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { InvitationShareLink } from '@/components/invitation-share-link';
+import { EmailInvitationsCard } from '@/components/email-invitations';
 import { OrganizationProfileCard } from '@/components/organization-profile';
+import { emailInvitationsHref, loadEmailInvitations } from '@/lib/email-invitations';
 import { invitationUrl } from '@/lib/invitation-links';
 import { origin } from '@/lib/oidc';
 import { applicationTransferNotices, parseIncomingTransfers, type ApplicationTransfer } from '@/lib/application-transfers';
@@ -135,9 +137,13 @@ export default async function OrganizationPage({ params, searchParams }: {
   const role = overview.data.viewerRole, manager = role !== 'member';
   const memberQuery = query?.section === 'members' ? query.members : {},
     invitationQuery: InvitationFilters = query?.section === 'invitations' ? query.invitations : { status: 'pending' };
-  const [memberResult, invitationResult, transferResult] = await Promise.all([
-    query && query.section !== 'invitations' ? loadOrganizationMembers(id, identity.person.id, memberQuery, identityApi) : null,
-    query && manager && query.section !== 'members' ? loadOrganizationInvitations(id, identity.person.id, invitationQuery, identityApi) : null,
+  const listsMembers = query?.section === 'overview' || query?.section === 'members',
+    listsInvitations = manager && (query?.section === 'overview' || query?.section === 'invitations'),
+    listsEmail = manager && (query?.section === 'overview' || query?.section === 'email-invitations');
+  const [memberResult, invitationResult, emailResult, transferResult] = await Promise.all([
+    listsMembers ? loadOrganizationMembers(id, identity.person.id, memberQuery, identityApi) : null,
+    listsInvitations ? loadOrganizationInvitations(id, identity.person.id, invitationQuery, identityApi) : null,
+    listsEmail ? loadEmailInvitations(id, query?.emailInvitations ?? { status: 'pending' }, identityApi) : null,
     // Only owners and administrators decide; the read is skipped for members.
     manager ? identityApi(`/v1/organizations/${id}/application-transfers`).catch((error: unknown) => error) : null,
   ]);
@@ -147,7 +153,7 @@ export default async function OrganizationPage({ params, searchParams }: {
   if (transferResult instanceof Response && transferResult.ok) {
     try { transfers = parseIncomingTransfers(await transferResult.json(), id); } catch { /* Show the retry state. */ }
   }
-  if (memberResult?.state === 'signed-out' || invitationResult?.state === 'signed-out') {
+  if (memberResult?.state === 'signed-out' || invitationResult?.state === 'signed-out' || emailResult?.state === 'signed-out') {
     return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
   }
   const members = memberResult?.state === 'ready' && memberResult.data.viewerRole === role ? memberResult.data : null,
@@ -157,7 +163,7 @@ export default async function OrganizationPage({ params, searchParams }: {
   const transferKey = query?.transfer;
   const transferNotice = typeof transferKey === 'string' && Object.hasOwn(applicationTransferNotices, transferKey) ? applicationTransferNotices[transferKey] : null;
   const transferSuccess = ['accepted', 'declined'].includes(transferKey ?? '');
-  return <AppShell active="contexts" title={overview.data.organization.name} description={manager ? 'Manage this organization’s members and invitations.' : 'View the people in this organization.'}
+  return <AppShell active="contexts" returnTo={path} title={overview.data.organization.name} description={manager ? 'Manage this organization’s members and invitations.' : 'View the people in this organization.'}
     personStatus={identity.person.status} actions={<Link className="button button-secondary button-compact" href="/contexts">Personal & organizations</Link>}>
     {error && <p className="context-alert" role="alert">{error}</p>}
     {notice && <p className="context-alert context-success" role="status">{notice}</p>}
@@ -168,11 +174,12 @@ export default async function OrganizationPage({ params, searchParams }: {
       <Link className="text-link" href={path}>Overview</Link>
       <Link className="text-link" href={workspaceHref(id, 'members')!}>Find members</Link>
       <Link className="text-link" href={`${path}/structure`}>Branches, departments and teams</Link>
+      {manager && <Link className="text-link" href={emailInvitationsHref(id)}>Email invitations</Link>}
       {manager && <Link className="text-link" href={workspaceHref(id, 'invitations')!}>Invitation history</Link>}
     </nav>
     {!query ? <AvailabilityPanel title="These filters are not valid" description="Reset the view and choose supported filters." action={<Link className="text-link" href={path}>Reset organization view</Link>} /> :
       <section className="context-grid">
-        {query.section !== 'invitations' && <SurfaceCard title="Members">
+        {listsMembers && <SurfaceCard title="Members">
           <MemberFiltersForm id={id} value={memberQuery} />
           {!members ? <AvailabilityPanel title="Members could not be checked" description="Refresh before managing membership." action={<RetryButton />} /> : <>
             {members.members.length === 0 ? <p>No members match these filters.</p> : <ul className="context-list">{members.members.map(member => <li key={member.personId}>
@@ -195,8 +202,11 @@ export default async function OrganizationPage({ params, searchParams }: {
             {members.nextCursor && <Link className="text-link" href={workspaceHref(id, 'members', { ...memberQuery, after: members.nextCursor })!}>Next members</Link>}
           </>}
         </SurfaceCard>}
-        {query.section === 'invitations' && !manager && <AvailabilityPanel title="Invitation management is unavailable" description="Only organization owners and administrators can manage invitations." />}
-        {manager && query.section !== 'members' && <SurfaceCard title="Invite an existing person">
+        {(query.section === 'invitations' || query.section === 'email-invitations') && !manager && <AvailabilityPanel title="Invitation management is unavailable" description="Only organization owners and administrators can manage invitations." />}
+        {listsEmail && <EmailInvitationsCard organizationId={id} organizationName={overview.data.organization.name} owner={role === 'owner'}
+          data={emailResult?.state === 'ready' && emailResult.data.viewerRole === role ? emailResult.data : null}
+          query={query.emailInvitations ?? null} origin={origin()} />}
+        {listsInvitations && <SurfaceCard title="Invite with an AccessLobby ID">
           {!invitations ? <AvailabilityPanel title="Invitations could not be checked" description="Refresh before creating or changing an invitation." action={<RetryButton />} /> : <>
             <CreateInvitation id={id} name={overview.data.organization.name} role={role} legacy={legacy} />
             <h3>{legacy ? 'Pending invitations' : 'Invitation history'}</h3>

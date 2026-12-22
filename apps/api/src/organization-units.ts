@@ -106,7 +106,7 @@ export class OrganizationUnitStore {
 
   async create(actor: string, organizationId: string, value: unknown, auth?: AuthenticatedSubject) {
     const input = createInput(value);
-    return this.organizations.changeWorkspace(actor, organizationId, auth, async db => {
+    return this.organizations.manageWorkspace(actor, organizationId, auth, async db => {
       const units = await this.open(db, organizationId);
       if (units.size >= unitLimit) return fail(409, 'too_many_units');
       this.place(units, input.kind, input.parentId);
@@ -121,7 +121,7 @@ export class OrganizationUnitStore {
   /** Renames and moves together. A repeated submission that already holds changes nothing. */
   async update(actor: string, organizationId: string, unitId: string, value: unknown, auth?: AuthenticatedSubject) {
     const input = updateInput(value);
-    return this.organizations.changeWorkspace(actor, organizationId, auth, async db => {
+    return this.organizations.manageWorkspace(actor, organizationId, auth, async db => {
       const unit = await this.unit(db, organizationId, unitId);
       const renamed = unit.name !== input.name, moved = unit.parent_id !== input.parentId;
       if (!renamed && !moved) return this.result(organizationId, unit.id, unit.revision, false);
@@ -140,7 +140,7 @@ export class OrganizationUnitStore {
   async close(actor: string, organizationId: string, unitId: string, value: unknown, auth?: AuthenticatedSubject) {
     const body = object(value);
     if (!exactly(body, ['expectedRevision']) || !isRevision(body.expectedRevision)) return fail(400, 'invalid_unit');
-    return this.organizations.changeWorkspace(actor, organizationId, auth, async db => {
+    return this.organizations.manageWorkspace(actor, organizationId, auth, async db => {
       const unit = await this.unit(db, organizationId, unitId);
       if (unit.revision !== body.expectedRevision) return fail(409, 'stale_unit');
       if ((await db.query('SELECT 1 FROM organization_units WHERE parent_id=$1 AND closed_at IS NULL LIMIT 1', [unit.id])).rowCount) {
@@ -158,7 +158,7 @@ export class OrganizationUnitStore {
   /** All of the people change, or none do. Someone already in the asked state counts as unchanged. */
   async changeMembers(actor: string, organizationId: string, unitId: string, value: unknown, auth?: AuthenticatedSubject) {
     const { change, personIds } = memberInput(value);
-    return this.organizations.changeWorkspace(actor, organizationId, auth, async db => {
+    return this.organizations.manageWorkspace(actor, organizationId, auth, async db => {
       const unit = await this.unit(db, organizationId, unitId);
       let changed: string[];
       if (change === 'add') {
