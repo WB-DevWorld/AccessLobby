@@ -27,6 +27,7 @@ Navigation items whose products are not implemented must be hidden, disabled wit
 | Route | Product page | Initial state | Data authority |
 |---|---|---|---|
 | `/` | Public AccessLobby landing/sign-in | Existing; restyle without breaking auth | Existing OIDC handoff |
+| `/products` | The seven product families and what works today | Public ([PRD-001](../handoff/decisions/PRD-001.md)) | `apps/web/lib/products.ts` |
 | `/account` | Personal Account Overview | Wave 1, production route | Session + `/v1/me` |
 | `/identity` | Identity Profile | Wave 1 | `/v1/me`; future typed profile adapter |
 | `/recovery` | Recovery & Trusted Contacts | Wave 1 shell; feature-flagged/unavailable until API exists | Future recovery contract |
