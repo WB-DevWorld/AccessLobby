@@ -6,6 +6,7 @@ import { OperatorError, OperatorStore, signupRoles, validOperatorReference } fro
 import { readRegistrationSetting } from './platform-registration.js';
 import { requirePrivilegedStepUp } from './platform-roles.js';
 import { validId } from './organizations.js';
+import { lockApplicationManager } from './application-managers.js';
 
 /** ADR 033: whether new people can join one app. Separate from admission
  * (who may enter) and visibility (who sees it listed). */
@@ -24,11 +25,11 @@ export const validSignupClientId = (value: unknown): value is string => typeof v
 
 interface SignupRow {
   id: string; client_id: string; name: string; status: 'requested' | 'active' | 'suspended' | 'cancelled';
-  trust_class: string; admission: 'authenticated_open' | 'grant_required'; owner_person_id: string;
+  trust_class: string; admission: 'authenticated_open' | 'grant_required'; owner_person_id: string; owner_organization_id: string | null;
   signup_open: boolean; signup_version: string; signup_changed_at: Date | null; signup_changed_by: string | null;
   signup_changed_as: 'owner' | 'operator' | null; signup_reference: string | null;
 }
-const columns = `id,client_id,name,status,trust_class,admission,owner_person_id,signup_open,signup_version::text AS signup_version,
+const columns = `id,client_id,name,status,trust_class,admission,owner_person_id,owner_organization_id,signup_open,signup_version::text AS signup_version,
   signup_changed_at,signup_changed_by,signup_changed_as,signup_reference`;
 
 export function signupView(row: SignupRow) {
@@ -90,7 +91,7 @@ export class ApplicationSignupStore {
       await lockApplicationOwnerClientAuthentication(db, auth);
       const row = (await db.query<SignupRow>(`SELECT ${columns} FROM applications WHERE id=$1 ${lock ? 'FOR UPDATE' : 'FOR SHARE'}`,
         [appId])).rows[0];
-      if (!row || row.owner_person_id !== actor.toLowerCase()) return ownerFail(404, 'application_not_found');
+      if (!row || !await lockApplicationManager(db, row, actor)) return ownerFail(404, 'application_not_found');
       const owner = (await db.query<{ status: string; session_not_before: string }>(
         'SELECT status,session_not_before FROM persons WHERE id=$1 FOR SHARE', [actor])).rows[0];
       if (!owner) return ownerFail(403, 'application_owner_unavailable');

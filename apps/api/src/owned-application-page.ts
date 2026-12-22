@@ -3,6 +3,7 @@ import type { AuthenticatedSubject } from './auth.js';
 import { ApplicationError } from './applications.js';
 import { validId } from './organizations.js';
 import { authenticateApplicationOwnerRead, lockApplicationOwnerReadClient } from './application-owner-read.js';
+import { managedApplicationPredicate } from './application-managers.js';
 
 export const ownedApplicationPageContract = 'accesslobby.owned-applications-page.v0.1' as const;
 export const ownedApplicationPageSize = 25;
@@ -44,13 +45,13 @@ export class OwnedApplicationPageStore {
       await authenticateApplicationOwnerRead(db, owner, actor);
       if (query.after) {
         const anchor = (await db.query<{ id: string }>(`SELECT id FROM applications
-          WHERE owner_person_id=$1 AND id=$2 AND ($3::text IS NULL OR status=$3)
+          WHERE ${managedApplicationPredicate('applications', '$1')} AND id=$2 AND ($3::text IS NULL OR status=$3)
             AND ($4::text='' OR name ILIKE '%' || $4 || '%' ESCAPE '\\' OR client_id ILIKE '%' || $4 || '%' ESCAPE '\\')`,
         [owner, query.after, query.status, search])).rows[0];
         if (!anchor) throw new ApplicationError(400, 'invalid_owned_application_cursor');
       }
       const result = await db.query<ApplicationRow>(`SELECT id,client_id,name,platform,status,visibility,admission,created_at
-        FROM applications WHERE owner_person_id=$1 AND ($2::text IS NULL OR status=$2)
+        FROM applications WHERE ${managedApplicationPredicate('applications', '$1')} AND ($2::text IS NULL OR status=$2)
           AND ($3::text='' OR name ILIKE '%' || $3 || '%' ESCAPE '\\' OR client_id ILIKE '%' || $3 || '%' ESCAPE '\\')
           AND ($4::uuid IS NULL OR id>$4::uuid)
         ORDER BY id ASC LIMIT $5`,

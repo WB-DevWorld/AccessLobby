@@ -19,7 +19,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 | Work | Where | State |
 | --- | --- | --- |
 | Staging checks of Keycloak 26.8.4, PostgreSQL 17.12, the limited database role, activation worker and operator two-step | New staging, `6489cf6` installed | Then one production list goes to the owner |
-| Organization-owned apps ([D6](#owner-decisions-22-december)) | PR 234 (membership terms, migration 029), then organization owners (030) and transfers (031) | PR 234 open |
+| Organization-owned apps ([D6](#owner-decisions-22-december)) and the account deletion removal record (audit EX04) | Membership terms merged (PR 234, migration 029); organization owners (030) in review; then transfers with the "me or my organization" registration form (031) and the removal record ([DAT-002](DECISIONS_LOG.md#dat-002), 032) | Built and tested; one pull request at a time |
 | Open experience gaps ([XQG-002](DECISIONS_LOG.md#xqg-002)) | [Experience audit](../ui/EXPERIENCE-AUDIT.md) | Next: EA-008 on the operator console and sign-in pages, then the EA-009 speed baseline |
 | Error, failed-release and sign-in journey alerts | PR 242 | Open |
 | Release proof report and deploy timing ([REL-002](DECISIONS_LOG.md#rel-002)) | PR 247 | Open. Next: feed in the PR 242 sign-in check, then timed no-change and rollback runs on staging |

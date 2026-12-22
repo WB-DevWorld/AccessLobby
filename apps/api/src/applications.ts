@@ -6,6 +6,7 @@ import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
 import { lockRequestAuthentication, lockRequestClientAuthentication, RequestAuthenticationError } from './request-authentication.js';
 import { applicationLaunchUrl } from './application-launch.js';
+import { lockApplicationManager, managedApplicationPredicate } from './application-managers.js';
 
 export class ApplicationError extends Error {
   constructor(public readonly status: number, public readonly code: string) { super(code); }
@@ -43,7 +44,7 @@ export function exactApplicationUrl(value: unknown, platform: ApplicationPlatfor
 interface OriginBinding { redirect_uri: string; origin_challenge: string; lifecycle_revision: string }
 
 interface RequestInput { clientId?: unknown; name?: unknown; redirectUri?: unknown; logoutUri?: unknown; backchannelLogoutUri?: unknown;
-  visibility?: unknown; admission?: unknown; platform?: unknown }
+  visibility?: unknown; admission?: unknown; platform?: unknown; organizationId?: unknown }
 
 /** UTC calendar round-trip prevents Date.parse from normalizing impossible dates. */
 export function applicationGrantExpiry(value: unknown, now = Date.now()): string | undefined {
@@ -138,6 +139,9 @@ export class ApplicationStore {
     if (backchannelLogoutUri && new URL(redirectUri).origin !== new URL(backchannelLogoutUri).origin) return fail(400, 'application_origin_mismatch');
     if (input.visibility !== 'discoverable' && input.visibility !== 'hidden') return fail(400, 'invalid_visibility');
     if (input.admission !== 'authenticated_open' && input.admission !== 'grant_required') return fail(400, 'invalid_admission');
+    // ORG-APP-001: absent or null registers a personal app, as before.
+    const organizationId = input.organizationId === undefined || input.organizationId === null ? null : input.organizationId;
+    if (organizationId !== null && !validId(organizationId)) return fail(400, 'invalid_organization');
     return this.transaction(auth, async db => {
       // Existing client IDs stay reserved through cancellation. Refuse known
       // duplicates before the person lock, avoiding an app/person lock cycle
@@ -147,14 +151,24 @@ export class ApplicationStore {
       // Serialize a person's requests and bound pending review work.
       await db.query('SELECT id FROM persons WHERE id = $1 FOR UPDATE', [personId]);
       await this.ownerAuthentication(db, personId, auth);
+      // Only an organization's current owners and administrators register an app for it.
+      if (organizationId !== null && !await lockApplicationManager(db,
+        { owner_person_id: personId, owner_organization_id: (organizationId as string).toLowerCase() }, personId)) {
+        return fail(403, 'organization_permission_denied');
+      }
       const pending = await db.query<{ count: string }>(
         "SELECT count(*) FROM applications WHERE owner_person_id = $1 AND status = 'requested'", [personId]);
       if (Number(pending.rows[0]?.count ?? 0) >= 10) return fail(429, 'too_many_application_requests');
       const id = randomUUID();
       const challenge = randomBytes(32).toString('base64url');
       try {
-        await db.query('INSERT INTO applications (id, client_id, name, owner_person_id, redirect_uri, logout_uri, backchannel_logout_uri, visibility, admission, origin_challenge, platform) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
-          [id, clientId, name, personId, redirectUri, logoutUri, backchannelLogoutUri, input.visibility, input.admission, challenge, platform]);
+        // Historical upgrade fixtures call this before migration 029, so a
+        // personal app leaves the organization column to its default.
+        const values = [id, clientId, name, personId, redirectUri, logoutUri, backchannelLogoutUri, input.visibility, input.admission, challenge, platform];
+        await db.query(organizationId === null
+          ? 'INSERT INTO applications (id, client_id, name, owner_person_id, redirect_uri, logout_uri, backchannel_logout_uri, visibility, admission, origin_challenge, platform) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)'
+          : 'INSERT INTO applications (id, client_id, name, owner_person_id, redirect_uri, logout_uri, backchannel_logout_uri, visibility, admission, origin_challenge, platform, owner_organization_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)',
+        organizationId === null ? values : [...values, (organizationId as string).toLowerCase()]);
       } catch (error) {
         if ((error as { code?: string }).code === '23505') return fail(409, 'client_id_taken');
         throw error;
@@ -162,6 +176,7 @@ export class ApplicationStore {
       await this.event(db, id, personId, 'application.requested');
       await this.ownerAuthentication(db, personId, auth);
       return { id, clientId, name, platform, visibility: input.visibility, admission: input.admission, status: 'requested', backchannelLogoutUri,
+        organizationId: organizationId === null ? null : (organizationId as string).toLowerCase(),
         originVerificationHost: proofHost(redirectUri), originVerificationValue: proofValue(challenge) };
     });
   }
@@ -170,10 +185,12 @@ export class ApplicationStore {
     return this.transaction(auth, async db => {
       await this.ownerAuthentication(db, personId, auth);
       const result = await db.query(
-        `SELECT id, client_id AS "clientId", name, platform, visibility, admission, status, created_at AS "createdAt",
-          redirect_uri AS "redirectUri", backchannel_logout_uri AS "backchannelLogoutUri",
-          origin_challenge AS "originChallenge", origin_verified_at AS "originVerifiedAt"
-          FROM applications WHERE owner_person_id = $1 ORDER BY created_at DESC, id`, [personId]);
+        `SELECT a.id, a.client_id AS "clientId", a.name, a.platform, a.visibility, a.admission, a.status, a.created_at AS "createdAt",
+          a.redirect_uri AS "redirectUri", a.backchannel_logout_uri AS "backchannelLogoutUri",
+          a.origin_challenge AS "originChallenge", a.origin_verified_at AS "originVerifiedAt",
+          a.owner_organization_id AS "organizationId", o.name AS "organizationName"
+          FROM applications a LEFT JOIN organizations o ON o.id = a.owner_organization_id
+          WHERE ${managedApplicationPredicate('a', '$1')} ORDER BY a.created_at DESC, a.id`, [personId]);
       await this.ownerAuthentication(db, personId, auth);
       return result.rows.map(({ redirectUri, originChallenge, ...row }) => ({ ...row,
         originVerificationHost: proofHost(redirectUri), originVerificationValue: proofValue(originChallenge) }));
@@ -183,12 +200,12 @@ export class ApplicationStore {
   private async verifiableApplication(db: PoolClient, actor: string, appId: string, lock: 'none' | 'update') {
     // Protected pre-012 upgrade fixtures still verify through this path, so read
     // the lifecycle revision without requiring that later column to exist.
-    const result = await db.query<OriginBinding & { owner_person_id: string; status: string }>(
-      `SELECT owner_person_id, status, redirect_uri, origin_challenge,
+    const result = await db.query<OriginBinding & { owner_person_id: string; owner_organization_id: string | null; status: string }>(
+      `SELECT owner_person_id, to_jsonb(applications)->>'owner_organization_id' AS owner_organization_id, status, redirect_uri, origin_challenge,
           COALESCE(to_jsonb(applications)->>'lifecycle_revision', '') AS lifecycle_revision
         FROM applications WHERE id = $1${lock === 'update' ? ' FOR UPDATE' : ''}`, [appId]);
     const app = result.rows[0];
-    if (!app || app.owner_person_id !== actor) return fail(404, 'application_not_found');
+    if (!app || !await lockApplicationManager(db, app, actor)) return fail(404, 'application_not_found');
     if (app.status !== 'requested') return fail(409, 'application_verification_unavailable');
     return app;
   }
@@ -303,10 +320,10 @@ export class ApplicationStore {
   }
 
   private async ownedGrantApp(db: PoolClient, appId: string, actor: string) {
-    const result = await db.query<{ owner_person_id: string; status: string; trust_class: string; admission: string }>(
-      'SELECT owner_person_id, status, trust_class, admission FROM applications WHERE id = $1 FOR UPDATE', [appId]);
+    const result = await db.query<{ owner_person_id: string; owner_organization_id: string | null; status: string; trust_class: string; admission: string }>(
+      'SELECT owner_person_id, owner_organization_id, status, trust_class, admission FROM applications WHERE id = $1 FOR UPDATE', [appId]);
     const app = result.rows[0];
-    if (!app || app.owner_person_id !== actor) return fail(404, 'application_not_found');
+    if (!app || !await lockApplicationManager(db, app, actor)) return fail(404, 'application_not_found');
     if (app.status !== 'active' || app.trust_class !== 'first_party' || app.admission !== 'grant_required') return fail(409, 'application_grants_unavailable');
   }
 

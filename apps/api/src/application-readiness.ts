@@ -48,7 +48,7 @@ export class ApplicationReadinessStore {
     // One statement gives app, review and latest job the same database snapshot.
     // Explicit projections exclude credentials, provider subjects and job leases.
     return this.operators.read(actor, async db => {
-      const result = await db.query<ReadinessRow>(`SELECT a.id,a.client_id,a.name,a.owner_person_id,
+      const result = await db.query<ReadinessRow>(`SELECT a.id,a.client_id,a.name,a.owner_person_id,a.owner_organization_id,
         a.status,a.trust_class,a.platform,a.redirect_uri,a.logout_uri,a.backchannel_logout_uri,a.visibility,a.admission,
         a.origin_challenge,a.origin_verified_at,a.origin_verified_host,a.review_revision,a.activated_at,
         (owner.status='active') AS owner_active,
