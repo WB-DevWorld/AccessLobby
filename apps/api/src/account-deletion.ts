@@ -238,9 +238,10 @@ export class AdminDeletionRequestsStore {
     await this.operators.require(actor, 'people');
     if (!validId(requestId)) return fail(404, 'deletion_request_not_found');
     const keys = record(input) ? Object.keys(input).sort().join(',') : '';
-    const confirm = keys === 'confirmation,issuer,subject' && linkPart((input as any).issuer) && linkPart((input as any).subject) &&
-      validOperatorReference((input as any).confirmation);
-    const capture = keys === 'capture,reference' && (input as any).capture === true && validOperatorReference((input as any).reference);
+    const fields = (record(input) ? input : {}) as Record<string, unknown>;
+    const confirm = keys === 'confirmation,issuer,subject' && linkPart(fields.issuer) && linkPart(fields.subject) &&
+      validOperatorReference(fields.confirmation);
+    const capture = keys === 'capture,reference' && fields.capture === true && validOperatorReference(fields.reference);
     if (!confirm && !capture) return fail(400, 'invalid_deletion_fulfilment');
     const body = input as Record<string, string>;
     const db = await this.pool.connect();
