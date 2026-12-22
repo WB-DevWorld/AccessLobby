@@ -27,6 +27,7 @@ export function PublicShell({ children, action, legal }: { children: ReactNode; 
     <header className="public-header">
       <Link href="/" aria-label="AccessLobby home"><BrandMark /></Link>
       <nav className="public-header-actions" aria-label="Website navigation">
+        <Link className="public-help-link" href="/products">Products</Link>
         <Link className="public-help-link" href="/#how-it-works">How it works</Link>
         <Link className="public-help-link" href="/help">Help</Link>
         <ThemeToggle />{action ?? <a className="button button-primary button-compact" href="/auth/login">Sign in</a>}
@@ -34,7 +35,7 @@ export function PublicShell({ children, action, legal }: { children: ReactNode; 
     </header>
     <main className="public-main" id="main-content">{children}</main>
     <footer className="public-footer"><BrandMark /><span>One identity. Clear choices.</span>
-      <nav aria-label="Footer"><LegalLink document="privacy" legal={legal} /><LegalLink document="terms" legal={legal} /><Link href="/privacy">Privacy information</Link><Link href="/help#display">Display and data use</Link><Link href="/help#access">Getting access</Link><Link href="/help#support">Support</Link></nav>
+      <nav aria-label="Footer"><Link href="/products">Products</Link><LegalLink document="privacy" legal={legal} /><LegalLink document="terms" legal={legal} /><Link href="/privacy">Privacy information</Link><Link href="/help#display">Display and data use</Link><Link href="/help#access">Getting access</Link><Link href="/help#support">Support</Link></nav>
     </footer>
   </div>;
 }
