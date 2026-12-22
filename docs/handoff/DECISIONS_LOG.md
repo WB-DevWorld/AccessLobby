@@ -562,6 +562,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Override `login.ftl` and `field.ftl` to put the reset link beside the Password label (more upstream files to track); shortening the remember-me label (changes an owner-approved text).
 - **Risks and reversal.** Template and stylesheet only; revert the PR. `#kc-attempted-username` keeps its ID (now the name in the line) for tests that read it.
 
+## MEM-001
+
+**21 December 2026 UTC · Implemented in source · Owner request ("lets work on these", 21 December 18:59 UTC, on the audit finding that memberships are reused on rejoin) · Keep the earlier membership term when a person rejoins**
+
+- **Problem.** `organization_memberships` had one row per organization and person. Accepting a later invitation reopened that row and overwrote its role, start and end, so the earlier term disappeared from the record (only `organization_events` kept a trace). Audit EX05.
+- **Decision.** Migration `029_membership_terms`, expand-only: `organization_memberships` keeps one current row per organization and person (unchanged, so the previous release keeps working). A trigger copies a left or removed row into the new append-only `organization_membership_terms` table at the moment it is made active again, so the earlier term keeps its own role, start and end whichever release wrote the change. The person's own data export lists the current row and every archived term. The runtime role cannot delete terms.
+- **Alternatives.** One row per term with a new primary key (first attempt): it changed the previous release's primary key and broke the production migration rehearsal's expand-only check and rollback; relying on `organization_events` alone (the audit's finding stands).
+- **Risks and reversal.** Additive only; the previous API image runs on the new schema (rehearsal passes). Remove the trigger to stop archiving; archived rows stay.
+
 ## IAM-PATCH-001
 
 **21 December 2026 UTC · Implemented in source · Owner request ("work on this" on the unpatched production sign-in engine) · Keycloak 26.8.4 and PAR switched off**
@@ -570,6 +579,7 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Decision.** Move the official image to 26.8.4-0 (newest patch, includes 26.8.3) rather than stopping at 26.8.3 as first planned. Disable the `par` feature at build time and refuse its path at the gateway, since no AccessLobby client uses PAR (none in the realm template, reconciler or apps). Live operator tools accept 26.8.2 and 26.8.4 during the move.
 - **Alternatives.** 26.8.3 only (leaves the 26.8.4 CVEs, including a required-action bypass); gateway block alone (the engine would still advertise PAR in discovery); the owned source build (retained, not the default path).
 - **Risks and reversal.** Keycloak migrates its database on first start, so reversal is the previous IAM image plus restore of the pre-install IAM database backup. A client that wants PAR would need the feature back on and the gateway rule removed.
+
 
 ## PG-001
 

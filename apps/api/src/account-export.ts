@@ -32,8 +32,11 @@ export class AccountExportStore extends AccountSessionsStore {
       const links = await db.query<{ issuer: string; subject: string; created_at: Date }>(
         'SELECT issuer,subject,created_at FROM iam_subject_links WHERE person_id=$1 ORDER BY created_at,issuer LIMIT $2', [personId, limit]);
       const memberships = await db.query<{ organization_id: string; name: string; role: string; status: string; joined_at: Date; ended_at: Date | null }>(
-        `SELECT m.organization_id,o.name,m.role,m.status,m.joined_at,m.ended_at FROM organization_memberships m
-          JOIN organizations o ON o.id=m.organization_id WHERE m.person_id=$1 ORDER BY m.joined_at,m.organization_id LIMIT $2`, [personId, limit]);
+        // MEM-001: the current row and every earlier term the person rejoined after.
+        `SELECT m.organization_id,o.name,m.role,m.status,m.joined_at,m.ended_at FROM (
+            SELECT organization_id,role,status,joined_at,ended_at FROM organization_memberships WHERE person_id=$1
+            UNION ALL SELECT organization_id,role,status,joined_at,ended_at FROM organization_membership_terms WHERE person_id=$1) m
+          JOIN organizations o ON o.id=m.organization_id ORDER BY m.joined_at,m.organization_id LIMIT $2`, [personId, limit]);
       const invitations = await db.query<{ id: string; organization_id: string; name: string; role: string; status: string; created_at: Date; expires_at: Date; decided_at: Date | null }>(
         `SELECT i.id,i.organization_id,o.name,i.role,i.status,i.created_at,i.expires_at,i.decided_at FROM organization_invitations i
           JOIN organizations o ON o.id=i.organization_id WHERE i.invited_person_id=$1 ORDER BY i.created_at,i.id LIMIT $2`, [personId, limit]);
