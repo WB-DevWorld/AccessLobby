@@ -7,6 +7,7 @@ import { peerSessionContract, protectedWebSession, webSessionPayload, type Sessi
 import { proxy } from '../proxy';
 
 const pages = ['/account', '/identity', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/manage', '/security', '/security/history',
+  '/apps/manage/ab79d26a-a981-436f-ac24-27efc10f7af5/grants',
   '/organizations/ab79d26a-a981-436f-ac24-27efc10f7af5', '/apps/manage/ab79d26a-a981-436f-ac24-27efc10f7af5'];
 const sessionKey = Buffer.alloc(32, 31);
 
@@ -74,7 +75,7 @@ test('expired account cookies retain proxy denial for mutations, queries, nested
     }
     for (const path of ['/security?q=Inventory', '/security?after=ab79d26a-a981-436f-ac24-27efc10f7af5', '/security?q=',
       '/security/action', '/security/history/export', '/account/action', '/apps/action', '/apps/manage/action',
-      pages.at(-1)! + '/grants', pages.at(-1)! + '/grants/export', pages.at(-2)! + '/invitations/action',
+      pages.at(-1)! + '/grants/export', pages.at(-2)! + '/invitations/action',
       '/organizations/not-a-uuid', '/admin?x=1', '/admin/audit/export', '/invitations/ab79d26a-a981-436f-ac24-27efc10f7af5',
       '/security/', '/security/history/extra']) denied(await proxy(request(path, cookie)));
     // Public and unrelated paths now pass through the proxy for security headers

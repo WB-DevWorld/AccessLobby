@@ -1,3 +1,13 @@
+# Experience Standard adopted, and first gaps closed (22 December)
+
+**22 December 2026 UTC · Relates to [issue 27](https://github.com/WB-DevWorld/AccessLobby/issues/27) · Branch `claude/project-thread-fus5yf` · [XQG-002](docs/handoff/DECISIONS_LOG.md#xqg-002) · Website change; staging installs it after merge**
+
+- **Records.** Design reference 1.0, completion review (20 pillars, 34 requirements, seven handoffs, six journeys), exception rules, findings EA-007 to EA-012, and the Q01 to Q10 plus Handoff table in the PR template and its CI check.
+- **Website.** Restricted app cards say who decides and link to what to do (EA-001, now S3). The data download states its 1,000 entry limit (EA-004). Signing in again returns to entry grants, app sign-up, app logo and deletion requests (EA-007).
+- **Checked locally.** Web typecheck and tests, production build, `ui-browser-smoke.mjs` with axe, `round14-account-browser-smoke.mjs`, the quality gate and project memory tests. All use test data.
+- **Not verified.** Staging, screen readers, real phones and real people.
+- **Next action.** Hosted CI and merge, read the pages on staging, then EA-008 and EA-009. The owner runs the [second app study](docs/runbooks/second-app-study.md).
+
 # Experience audit and pull request quality gate (21 December)
 
 **21 December 2026 UTC · Relates to [issue 27](https://github.com/WB-DevWorld/AccessLobby/issues/27) · Branch `claude/project-thread-fus5yf` from main `57c7c28` · [XQG-001](docs/handoff/DECISIONS_LOG.md#xqg-001) · No product change, nothing to deploy**

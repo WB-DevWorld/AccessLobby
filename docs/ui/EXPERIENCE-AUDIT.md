@@ -5,6 +5,8 @@ The living list of known experience and accessibility gaps in AccessLobby: the w
 ## How it works
 
 - **Add a finding** in the same pull request that discovers it. Use the next free number. Never reuse or renumber an ID, and never delete a row: change its state.
+- **Keep to the reference.** The [design reference](DESIGN-REFERENCE.md) says how things should behave. A finding is where they do not. The [completion review](COMPLETION-REVIEW.md) covers the product as a whole.
+- **Who acts.** Engineering takes the next step, unless the row says it needs real people or a decision. Those are the product owner's.
 - **Close a finding** by setting its state to `Fixed` and naming the PR and what was checked. A merged change that nobody has checked stays `Open`.
 - **Pull requests** answer the [quality gate](#the-pull-request-quality-gate). A result of `Failed` or `Unknown` must cite an `Open` or `Accepted` finding here.
 - Record what was observed. Something nobody has tested is `Unknown`, not a pass.
@@ -12,11 +14,15 @@ The living list of known experience and accessibility gaps in AccessLobby: the w
 | Severity | Meaning |
 | --- | --- |
 | S1 | Blocks a person, misleads them about something that matters, or is a critical accessibility barrier. Fix before merging. |
-| S2 | A real obstacle or a missing proof for a main journey. Fix before the journey is called accepted, unless the owner records an exception. |
+| S2 | A real obstacle or a missing proof for a main journey. Fix before the journey is called accepted, unless the owner records an [exception](#exceptions). |
 | S3 | Minor: the person succeeds, with avoidable effort or doubt. |
 | S4 | Polish. |
 
 States: `Open`, `Accepted` (the owner decided to keep it; name the decision), `Fixed`.
+
+### Exceptions
+
+Only the owner can accept an S2, and only when no security, privacy, data or critical accessibility protection is given up. The decisions log entry names who is affected, the owner, what reduces the harm, the expiry date and the retest. The finding becomes `Accepted` and returns to `Open` when the date passes. An exception is not a pass. An S1 has no exception.
 
 ## Findings
 
@@ -24,19 +30,39 @@ One line per finding. CI checks the ID, severity and state columns.
 
 | ID | Severity | State | Where | Finding | Next step | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| EA-001 | S2 | Open | Apps list, restricted app card | The card says "Ask the app’s administrator for an entry grant." but does not say who that is or how to reach them. The empty list ("Ask your app’s administrator for its sign-in link.") has the same dead end. | Show a contact the app owner has supplied and AccessLobby has reviewed, or the operator support contact. Do not invent a route. | Source read 21 December 2026: `apps/web/components/app-cards.tsx`, `apps/web/components/available-apps.tsx`. |
-| EA-002 | S2 | Open | Main journeys: sign up, sign in, recover, open an app, manage an organization | No study with real participants. Whether people understand the restricted card and the difference between AccessLobby and an app is unproven. | Run a small moderated study, starting with a person refused entry to an app. | None recorded in this repository. |
+| EA-001 | S3 | Open | Apps list, restricted app card | The card and the empty list said to ask "the app’s administrator" and gave no way to do it. They now say who decides, what to send and, when one is set, the support contact. They still cannot name the team that runs the app. Lowered from S2 on 22 December 2026. | Show a contact the app owner has supplied and AccessLobby has reviewed, once organizations own apps. Do not invent a route. Recheck with the second app study. | Local production build with test data, 22 December 2026: `round14-account-browser-smoke.mjs` and screenshots at 390 and 1280 px. |
+| EA-002 | S2 | Open | Main journeys, listed as UXJ-01 to UXJ-06 in the [completion review](COMPLETION-REVIEW.md#journeys-that-need-real-people) | No study with real participants. Whether people understand the restricted card and the difference between AccessLobby and an app is unproven. | Run the [second app study](../runbooks/second-app-study.md) (UXJ-03) first. It needs real people. | None recorded in this repository. |
 | EA-003 | S2 | Open | Website, sign-in pages, operator console | No screen reader or real phone pass is recorded. Automated axe checks and emulated widths do not replace one. | One pass with NVDA on Windows and one with VoiceOver or TalkBack on a phone, for sign-up, sign-in, recovery and opening an app. | `CURRENT-WORK.md`: the 13 December sweep lists both under "Not checked"; [issue 52](https://github.com/WB-DevWorld/AccessLobby/issues/52) covers the installed app. |
-| EA-004 | S3 | Open | Identity page, "Download my data" | The page promises "everything AccessLobby holds about you", but each list stops at 1,000 rows. Only a `truncated` field inside the file says so. | Say on the page that very long histories are cut and how to ask for the rest, or remove the limit. | Source read 21 December 2026: `apps/api/src/account-export.ts`, `apps/web/app/identity/page.tsx`. |
+| EA-004 | S3 | Fixed | Identity page, "Download my data" | The page promised "everything AccessLobby holds about you", but each list stops at 1,000 rows and only a `truncated` field inside the file said so. The page now states the limit, how to notice it and where to ask for the rest. | Reopen if someone reaches the limit and cannot get the rest. | Local production build with test data, 22 December 2026: read on the page at 390 px, automated checks passed. |
 | EA-005 | S3 | Accepted | Identity page, account deletion | A person can request deletion but cannot complete it. An operator does. | None unless deletion volume makes it impractical. Keep the waiting state clear. | Owner decision [DAT-001](../handoff/DECISIONS_LOG.md#dat-001). |
 | EA-006 | S3 | Open | Website and sign-in pages | Speed for real visitors is not measured (largest paint, interaction delay, layout shift). | Decide whether to measure it, and how, without tracking people. | No measurement found in the source on 21 December 2026. |
+| EA-007 | S3 | Fixed | Signing in again | People were not brought back to the entry grants page, and operators not to an app's sign-up or logo page or to deletion requests. | None. A test now fails when a signed-in page cannot be returned to. | 22 December 2026: `getting-in.test.ts` covers every page; `account-proxy-continuation.test.ts` covers expiry. |
+| EA-008 | S3 | Open | All screens | The twelve states, and the reset of preferences, have not been walked page by page. Automated checks cover the main pages only. | Walk each route against the [state table](DESIGN-REFERENCE.md#states) and log what differs. | Test sources read 22 December 2026. |
+| EA-009 | S3 | Open | Website and API | No speed or size budget per page, no signed-in load test, and no cost per completed task. | Record a baseline from the production build in CI, then set budgets from it. | Only an anonymous staging load test exists: `docs/qa/follow-ups-2026-12-13/load-test.md`. |
+| EA-010 | S3 | Open | Website, sign-in pages, emails | English only. Longer translated text and right-to-left layout are untested. | Decide which languages people need before testing them. | One message file per theme, read 22 December 2026. |
+| EA-011 | S2 | Open | Handoffs between AccessLobby and apps | No current record shows both sides of each handoff on one release: sign-in and entry, invitation, activation, email and sign-out everywhere. | Run the staging checks in [issue 237](https://github.com/WB-DevWorld/AccessLobby/issues/237) and record what the receiving side shows. | [Completion review](COMPLETION-REVIEW.md#service-handoffs), 22 December 2026. |
+| EA-012 | S2 | Open | Production service | This review found no current proof that people can count on recovery and a completed deletion in production. | Close the recovery and operations checks in [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10). | Not checked live in this review. |
 
 ## The pull request quality gate
 
 Every pull request carries the section "Experience and accessibility quality gate" from the [template](../../.github/pull_request_template.md). The `quality-gate` CI job reads it from the live PR description, and the required `verify` check waits for it.
 
 - **`Person-facing change: no`** needs a reason. CI refuses it when the PR changes website pages, components, styles or public files, design tokens, the sign-in or email theme, or the WordPress connector's screens.
-- **`Person-facing change: yes`** needs all ten rows, each with a result and evidence.
+- **`Person-facing change: yes`** needs all eleven rows (Q01 to Q10 and Handoff), each with a result and evidence.
+
+| ID | Look at |
+| --- | --- |
+| Q01 Need | One person, one task, the problem seen, and whether removing something would do |
+| Q02 Fit | Words, look and components against the design reference |
+| Q03 Journey | Start, finish, leave and return; the exact page after signing in again; focus after a dialog |
+| Q04 States | The states that can occur; an outage never reads as "none"; a refusal names a next step |
+| Q05 Correctness | Double submission, changed permission, a competing edit; read the saved result back |
+| Q06 Inclusion | Keyboard, screen reader names, contrast, 320 px, 200% text, 24 px targets, plain words |
+| Q07 Adaptation | Phone, dark, reduced motion, slow network, changed role; what must not change |
+| Q08 Performance | Extra requests and bytes; a slow or failed dependency |
+| Q09 Trust | Whose account, who can act or undo, what is disclosed |
+| Q10 Evidence | What was checked, by whom, on which build, and what would reopen it |
+| Handoff | Whether the result depends on another person, app or service. If so: the success event, and both sides |
 
 | Result | Use it when | Evidence column |
 | --- | --- | --- |

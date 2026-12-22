@@ -16,7 +16,7 @@ def body(answer="yes", reason="", **rows):
         result, evidence = rows.get(check, ("Verified", GOOD))
         if result is not None:
             lines.append(f"| {check} | text | {result} | {evidence} |")
-    return "\n".join(lines + ["", "## Shared project memory", "| Q1 | outside | | |"])
+    return "\n".join(lines + ["", "## Shared project memory", "| Q01 | outside | | |"])
 
 
 class GateTests(unittest.TestCase):
@@ -26,9 +26,9 @@ class GateTests(unittest.TestCase):
     def test_complete_answers_pass(self):
         self.assertEqual(self.check(body()), [])
         self.assertEqual(self.check(body().replace("\n", "\r\n")), [])
-        self.assertEqual(self.check(body(Q4=("Unknown", "EA-001 nobody has checked the route"),
-                                         Q5=("Failed", "EA-004 kept by owner decision"),
-                                         Q6=("N/A", "No form or message on this page"))), [])
+        self.assertEqual(self.check(body(Q04=("Unknown", "EA-001 nobody has checked the route"),
+                                         Q05=("Failed", "EA-004 kept by owner decision"),
+                                         Q06=("N/A", "No form or message on this page"))), [])
         self.assertEqual(self.check(body("no", "Only the database migration runner changes"), {"apps/api/src/a.ts"}), [])
 
     def test_missing_section_fails(self):
@@ -50,10 +50,10 @@ class GateTests(unittest.TestCase):
                     ("Unknown", "EA-001"), ("Failed", "EA-003 was fixed long ago"),
                     ("Unknown", "EA-999 is not in the log"), ("Failed", "EA-002 blocks the person completely")):
             with self.subTest(row=row):
-                self.assertTrue(self.check(body(Q7=row)))
+                self.assertTrue(self.check(body(Q07=row)))
 
     def test_duplicate_and_extra_rows_fail(self):
-        extra = f"| Q1 | text | Verified | {GOOD} |\n| Q11 | text | Verified | {GOOD} |\n\n## Shared"
+        extra = f"| Q01 | text | Verified | {GOOD} |\n| Q11 | text | Verified | {GOOD} |\n\n## Shared"
         found = self.check(body().replace("## Shared", extra, 1))
         self.assertEqual(len(found), 2)
 
@@ -83,6 +83,25 @@ class AuditLogTests(unittest.TestCase):
                     good.replace("| d |", "| |"), good.replace("EA-001", "EA-1")):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 gate.findings(bad)
+
+    def test_completion_review_covers_everything(self):
+        text = (gate.ROOT / "docs/ui/COMPLETION-REVIEW.md").read_text(encoding="utf-8")
+        questions = [gate.cells(line) for line in text.splitlines() if re.match(r"\| Q\d\d \|", line)]
+        self.assertEqual([row[0] for row in questions], list(gate.CHECKS[:-1]))
+        self.assertEqual({p for row in questions for p in row[2].split(", ")}, {f"P{n:02}" for n in range(1, 21)})
+        wanted = [f"{group}-{n:02}" for group, count in (("CX", 11), ("CA", 8), ("CE", 11), ("CT", 4))
+                  for n in range(1, count + 1)]
+        self.assertEqual({r for row in questions for r in row[3].split(", ")}, set(wanted))
+        rows = [gate.cells(line) for line in text.splitlines() if re.match(r"\| C[XAET]-\d\d \|", line)]
+        self.assertEqual([row[0] for row in rows], wanted)
+        log = gate.findings(gate.AUDIT.read_text(encoding="utf-8"))
+        for name, _, status, evidence in rows:
+            with self.subTest(name=name):
+                self.assertIn(status, gate.RESULTS)
+                self.assertFalse(gate.thin(evidence))
+                if status in ("Failed", "Unknown"):
+                    cited = gate.FINDING.findall(evidence)
+                    self.assertTrue(cited and all(log[item][1] in ("Open", "Accepted") for item in cited))
 
     def test_required_check_waits_for_the_gate(self):
         workflow = (gate.ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")

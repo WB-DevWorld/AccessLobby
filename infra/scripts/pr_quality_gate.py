@@ -16,7 +16,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[2]
 AUDIT = ROOT / "docs/ui/EXPERIENCE-AUDIT.md"
 HEADING = "Experience and accessibility quality gate"
-CHECKS = tuple(f"Q{number}" for number in range(1, 11))
+CHECKS = (*(f"Q{number:02}" for number in range(1, 11)), "Handoff")
 RESULTS = ("Verified", "Failed", "Unknown", "N/A")
 SEVERITIES = ("S1", "S2", "S3", "S4")
 STATES = ("Open", "Accepted", "Fixed")
@@ -88,7 +88,7 @@ def problems(body, files, log):
 
     rows, out = {}, []
     for line in text.splitlines():
-        if not re.match(r"\s*\|\s*Q\d+\b", line):
+        if not re.match(r"\s*\|\s*(Q\d+|Handoff)\s*\|", line):
             continue
         row = cells(line)
         if row[0] in rows:
@@ -116,7 +116,7 @@ def problems(body, files, log):
             out.append(f"{check} is {result}, so it must cite an Open or Accepted finding (EA-...).")
         if any(log[name] == ("S1", "Open") for name in live):
             out.append(f"{check} cites an open S1 finding. Fix it before merging.")
-    out.extend(f"{extra} is not one of the ten checks." for extra in rows)
+    out.extend(f"{extra} is not a current check. Copy the table from the PR template." for extra in rows)
     return out
 
 

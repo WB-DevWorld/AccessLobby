@@ -19,7 +19,7 @@ Exact SHA, typecheck/tests/build, negative auth checks and staging smoke where a
 
 ## Experience and accessibility quality gate
 
-<!-- CI checks this section. Rules: docs/ui/EXPERIENCE-AUDIT.md
+<!-- CI checks this section. Rules and hints for each row: docs/ui/EXPERIENCE-AUDIT.md
 Answer yes or no. If no, give the reason and delete the table. If yes, fill in every row.
 Result: Verified, Failed, Unknown or N/A. Failed and Unknown must cite a finding (EA-...) from the audit log. -->
 
@@ -28,16 +28,17 @@ Reason:
 
 | ID | Check | Result | Evidence or reason |
 | --- | --- | --- | --- |
-| Q1 | The person knows what they are doing, for which account, and what comes next |  |  |
-| Q2 | Empty, no match, loading, unavailable, restricted and expired each look different |  |  |
-| Q3 | Nothing claims success before it is confirmed, and an outage never reads as "none" |  |  |
-| Q4 | A refusal or locked setting names a real next step or who can change it |  |  |
-| Q5 | Everything works by keyboard, with visible focus that returns to a sensible place |  |  |
-| Q6 | Names, headings, errors and status messages reach a screen reader |  |  |
-| Q7 | Contrast, light and dark, and reduced motion hold; colour is never the only signal |  |  |
-| Q8 | Works at 320 px, on a phone, and with 200% text; targets are at least 24 px |  |  |
-| Q9 | Words are plain, current and match the rest of AccessLobby, emails included |  |  |
-| Q10 | Mistakes, expiry and signing in again can be recovered without losing work or repeating an action |  |  |
+| Q01 | Need: one person's real task gets easier, and nothing simpler would do |  |  |
+| Q02 | Fit: words, look and components follow the design reference |  |  |
+| Q03 | Journey: people can start, finish, leave and return to the same place |  |  |
+| Q04 | States: each state is true and distinct; an outage never reads as "none"; a refusal names a next step |  |  |
+| Q05 | Correctness: the effect happens once, within the person's authority |  |  |
+| Q06 | Inclusion: keyboard, screen reader, contrast, 320 px, 200% text and 24 px targets hold |  |  |
+| Q07 | Adaptation: device, theme, motion, network or role can change without losing work or protection |  |  |
+| Q08 | Performance: no wasteful requests or bytes, and a slow dependency is survivable |  |  |
+| Q09 | Trust: it is clear whose account this is and who can act, see or undo |  |  |
+| Q10 | Evidence: what was checked, on which build, and what would reopen it |  |  |
+| Handoff | If another person, app or service must act: the success event is named and both sides were tested |  |  |
 
 ## Usable increment and resumption
 

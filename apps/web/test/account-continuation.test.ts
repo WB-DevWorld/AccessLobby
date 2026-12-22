@@ -13,7 +13,7 @@ import { unseal } from '../lib/oidc';
 const id = 'A81B1DB0-98B3-4E61-9922-E1BEDFEFBA11';
 const staticPages = ['/account', '/identity', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/manage', '/security', '/security/history'];
 
-test('account continuation accepts only its finite GET pages and two exact UUID detail routes', () => {
+test('account continuation accepts only its finite GET pages and exact UUID detail routes', () => {
   for (const path of staticPages) {
     assert.equal(accountLoginReturn(path), path); assert.equal(sealedLoginReturn(path), path);
     assert.equal(new URL(accountLoginHref(path), 'https://account.example.test').searchParams.get('returnTo'), path);
@@ -22,10 +22,12 @@ test('account continuation accepts only its finite GET pages and two exact UUID 
     const path = `/${section}/${id}`;
     assert.equal(accountLoginReturn(path), `/${section}/${id.toLowerCase()}`);
   }
+  assert.equal(accountLoginReturn(`/apps/manage/${id}/grants`), `/apps/manage/${id.toLowerCase()}/grants`);
+  assert.equal(accountLoginDestination(`/apps/manage/${id}/grants`), 'the app’s entry grants');
   for (const path of [undefined, null, [], {}, '', '/', '/admin', '/admin/audit/export', '/auth/logout', '/security/action',
     '/security/', '/security?after=private', '/security#ending', '/SECURITY', '//attacker.example/security',
     'https://attacker.example/security', '/%73ecurity', '/account/../security', '/security\\history', '/security\r\nLocation: /admin',
-    `/organizations/${id}/members`, `/organizations/${id}/action`, `/organizations/${id}\n`, `/apps/manage/${id}/grants`,
+    `/organizations/${id}/members`, `/organizations/${id}/action`, `/organizations/${id}\n`, `/apps/manage/${id}/grants/`, `/organizations/${id}/grants`,
     `/apps/manage/${id}/grants/export`, '/organizations/not-a-uuid', '/apps/manage/%2e%2e']) {
     assert.equal(accountLoginReturn(path), null);
     assert.equal(accountLoginHref(path), '/auth/login');

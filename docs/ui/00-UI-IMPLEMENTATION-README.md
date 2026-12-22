@@ -4,6 +4,8 @@ Status: **active implementation authority for the UI stream**
 
 Current tracking: #27 browser/reference acceptance, #6 live auth, #25 lifecycle and #29 IAM branding. Historical #16/#19 assignments are superseded/closed. See the [current-state audit](../ACCESSLOBBY-CURRENT-STATE-AUDIT.md).
 
+**Start with the [design reference](DESIGN-REFERENCE.md)**: how AccessLobby should look, sound and behave. The [completion review](COMPLETION-REVIEW.md) says what has been proven.
+
 Known gaps and the check every pull request must pass: [experience audit](EXPERIENCE-AUDIT.md).
 
 ## Purpose
