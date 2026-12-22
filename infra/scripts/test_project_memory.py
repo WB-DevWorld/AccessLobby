@@ -17,7 +17,7 @@ STATUS_MAX_LINES = 200
 # MEM-003 (22 December 2026): new decisions are files in this folder; the log takes no
 # new entries. LOG_LAST_ENTRY is the log's final entry when it was closed.
 DECISION_DIR = HANDOFF / "decisions"
-LOG_LAST_ENTRY = "DEL-002"
+LOG_LAST_ENTRY = "DEP-002"
 
 
 def headings(path):

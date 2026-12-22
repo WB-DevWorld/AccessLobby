@@ -26,7 +26,11 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002)). Report merged (PR 247); next feed in the sign-in journey check from PR 242, then timed no-change and rollback runs on staging.
 
-- **Dependencies** ([DEP-001](DECISIONS_LOG.md#dep-001)). Next.js 16.5.3 merged (PR 244) and needs a signed-in look on new staging before the production list; Dependabot and commit-pinned actions follow.
+- **Keycloak image without NSS and SQLite** ([IAM-PATCH-002](DECISIONS_LOG.md#iam-patch-002)). Clears CVE-2026-149235, which blocked every merge. Next: new staging installs it; check one sign-in, then it joins the production list.
+
+- **Next.js 16.5.3** ([DEP-001](DECISIONS_LOG.md#dep-001)). On main since `4006ac9`; needs a signed-in look on new staging, then the production list.
+
+- **Automatic dependency updates** ([DEP-002](DECISIONS_LOG.md#dep-002)). [Runbook](../runbooks/dependency-updates.md). Next: watch Dependabot's first pull request through CI, then start the daily merge task.
 
 - **Split the API's 900-line controller.** After the organization-app pull requests.
 
