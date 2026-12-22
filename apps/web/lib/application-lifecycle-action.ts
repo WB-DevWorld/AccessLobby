@@ -1,8 +1,9 @@
+import { actionFailurePage } from './action-failure';
 import { actionNotSavedRedirect } from './auth-return';
 import { applicationLifecycleContract, applicationLifecycleNotices, lifecycleHash, lifecycleUuid } from './application-lifecycle';
 
 type Dependencies = { hasSession: () => Promise<boolean>; api: (path: string, init: { method: string; body?: object }) => Promise<Response> };
-const error = (message: string, status: number) => new Response(message, { status, headers: { 'cache-control': 'private, no-store, max-age=0' } });
+const error = (text: string, status: number) => actionFailurePage(text, status, { 'cache-control': 'private, no-store, max-age=0' });
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { location: new URL(path, origin).href, 'cache-control': 'private, no-store, max-age=0' } });
 const originalErrors = new Set(['invalid_application_url', 'application_origin_mismatch', 'application_path_mismatch', 'invalid_application_platform',
   'invalid_client_id', 'client_id_taken', 'too_many_application_requests', 'invalid_application_name', 'invalid_visibility', 'invalid_admission',

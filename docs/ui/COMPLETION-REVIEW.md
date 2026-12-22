@@ -33,7 +33,7 @@ Pillars: P01 human-centeredness, P02 simplicity, P03 capability, P04 adaptabilit
 | CX-02 | Core tasks need no training; expert tools can be found | Unknown | EA-002: nobody has been observed |
 | CX-03 | Stable controls, terms, focus and task state | Unknown | EA-008: automated smokes cover the main pages, not every page and state |
 | CX-04 | Intentional, fitting visual craft | Unknown | EA-002: no feedback from users on how it looks |
-| CX-05 | Every state is designed; nothing unconfirmed looks done | Unknown | EA-008: outage, refusal and expiry were walked, also on the sign-in pages; partial, conflict and reversed were not |
+| CX-05 | Every state is designed; nothing unconfirmed looks done | Unknown | EA-008: outage, refusal, expiry and conflict were walked, also on the sign-in pages; partly finished and undone changes were not. EA-017: two conflicts are silent |
 | CX-06 | More than one sensible way to do a task | Unknown | EA-003: search and keyboard are automated; touch and assistive paths are not |
 | CX-07 | Clear words, consequences and help | Unknown | EA-002: no comprehension test |
 | CX-08 | Own brand; shared tokens have meaning and versions | Verified | Automated: `test_design_tokens.py` checks generated files and contrast |

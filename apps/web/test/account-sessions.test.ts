@@ -129,7 +129,7 @@ test('uncertain or unauthorized API replies never become a successful ending or 
   const expired = await handleAccountSessionEnd(request(), origin, { getIdentity: async () => identity, api: async () => new Response(null, { status: 401 }) });
   assert.equal(expired.headers.get('location'), `${origin}/auth/login?returnTo=%2Fsecurity`);
   const denied = await handleAccountSessionEnd(request(), origin, { getIdentity: async () => identity, api: async () => new Response(null, { status: 403 }) });
-  assert.equal(denied.status, 403); assert.equal(await denied.text(), 'Account unavailable');
+  assert.equal(denied.status, 403); assert.match(await denied.text(), /<h1>You cannot make this change<\/h1>/);
 });
 
 test('personal history models reject widened scope, invalid rows and non-opaque cursors', () => {

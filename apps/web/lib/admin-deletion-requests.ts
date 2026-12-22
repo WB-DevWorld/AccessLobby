@@ -1,3 +1,4 @@
+import { actionFailurePage } from './action-failure';
 import type { AdminAccess } from './admin-model';
 import { actionNotSavedRedirect } from './auth-return';
 import { deletionRequestId, parseDeletionRequest, type DeletionRequest } from './account-deletion';
@@ -48,7 +49,7 @@ type Access = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
 type Dependencies = { getAccess: () => Promise<Access>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 const page = '/admin/deletion-requests';
 const headers = { 'cache-control': 'private, no-store, max-age=0' };
-const error = (text: string, status: number) => new Response(text, { status, headers });
+const error = (text: string, status: number) => actionFailurePage(text, status, headers);
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(path, origin).href } });
 
 async function formBody(request: Request): Promise<URLSearchParams | null> {
