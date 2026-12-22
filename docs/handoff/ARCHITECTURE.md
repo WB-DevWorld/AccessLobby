@@ -1,6 +1,6 @@
 # Architecture
 
-[Shared memory](README.md) · [Current evidence](IMPLEMENTATION_STATUS.md) · [Decisions](DECISIONS_LOG.md)
+[Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](DECISIONS_LOG.md)
 
 This map covers [source 850c95a](https://github.com/WB-DevWorld/AccessLobby/tree/850c95a1921ee88c6fe3f2d987130033a4fb1626). Inspect the current revision before editing. Use the [development guide](DEVELOPMENT_GUIDE.md) for local startup and the [project overview](PROJECT_OVERVIEW.md) for actor permissions.
 

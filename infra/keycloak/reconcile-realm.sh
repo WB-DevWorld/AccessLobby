@@ -385,9 +385,11 @@ ensure_sign_in_methods() {
 # Operator step-up (MFA-001). The website asks for level 2 when an operator opens
 # the console; only this flow can grant it. It is bound to the website's client
 # alone, so other apps keep the realm flow. Level 1 is the same sign-in as
-# above. Level 2 is a second step done now (authenticator code, security key or
-# recovery code): it is never carried over from an earlier sign-in, and an
-# operator who has none sets up an authenticator app there. A second step already
+# above. Level 2 is a second step done now (authenticator code, security key,
+# passkey or recovery code): it is never carried over from an earlier sign-in. An
+# operator who has none chooses one on the website first; the engine itself only
+# offers an authenticator app. A passkey counts because the realm requires it to
+# check the person (fingerprint, face or PIN) as well as the device. A step already
 # done in the same sign-in counts, because the engine accepts each code once and
 # would otherwise make the person wait for the next one. The engine also uses
 # these levels to protect the second steps themselves: removing one, or adding
@@ -414,11 +416,12 @@ REQUIRED,conditional-credential,3,1
 ALTERNATIVE,auth-otp-form,3,2
 ALTERNATIVE,webauthn-authenticator,3,3
 ALTERNATIVE,auth-recovery-authn-code-form,3,4
+ALTERNATIVE,webauthn-authenticator-passwordless,3,5
 CONDITIONAL,flow:accesslobby-step-up-first-setup,2,2
 REQUIRED,conditional-credential,3,0
 REQUIRED,auth-otp-form,3,1
 REQUIRED,allow-access-authenticator,2,3'
-step_up_factors='otp##webauthn##recovery-authn-codes'
+step_up_factors='otp##webauthn##recovery-authn-codes##webauthn-passwordless'
 
 # Run one of the flow helpers above against the step-up flow instead.
 for_step_up() {
@@ -478,6 +481,7 @@ create_step_up_flow() {
   add_execution "$code" auth-otp-form 30 >/dev/null
   add_execution "$code" webauthn-authenticator 40 >/dev/null
   add_execution "$code" auth-recovery-authn-code-form 50 >/dev/null
+  add_execution "$code" webauthn-authenticator-passwordless 60 >/dev/null
   add_subflow "$level2" "$setup" 30 'Set up an authenticator app when there is no second step yet'
   add_condition "$setup" conditional-credential 10 accesslobby-step-up-setup-not-needed \
     "{\"credentials\":\"$step_up_factors\",\"included\":\"false\"}"
@@ -515,7 +519,7 @@ step_up_references() {
     case "$provider" in
       auth-username-password-form) value=pwd ;;
       auth-otp-form|auth-recovery-authn-code-form) value=otp ;;
-      webauthn-authenticator) value=hwk ;;
+      webauthn-authenticator|webauthn-authenticator-passwordless) value=hwk ;;
       *) continue ;;
     esac
     if [[ "$mode" == set ]]; then

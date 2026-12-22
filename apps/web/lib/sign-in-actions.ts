@@ -9,6 +9,8 @@
  * This module is pure. The finite action list is the only way a kc_action
  * value reaches an authorization request: never a caller-supplied string.
  */
+import { operatorLoginReturn } from './auth-return';
+
 export const signInMethodsReturn = '/security';
 
 export const signInActions = {
@@ -34,25 +36,37 @@ export function signInActionHref(action: SignInAction, credential?: string): str
   return `/auth/login?${new URLSearchParams({ action, ...(credential ? { credential } : {}) })}`;
 }
 
-export type SignInActionRequest = { action: SignInAction; kcAction: string; credential: string | null };
+/** An operator without a second step sets one up from the console and comes back to the same console page. */
+export const operatorSetupActions = ['add-security-key', 'add-passkey'] as const;
+export type OperatorSetupAction = (typeof operatorSetupActions)[number];
+export function operatorSetupHref(action: OperatorSetupAction, returnTo: unknown): string {
+  if (!operatorSetupActions.includes(action)) throw new Error('Unknown operator set-up action');
+  return `/auth/login?${new URLSearchParams({ action, returnTo: operatorLoginReturn(returnTo) ?? '/admin' })}`;
+}
+
+export type SignInActionRequest = { action: SignInAction; kcAction: string; credential: string | null; consoleReturn: string | null };
 
 /**
  * Parse /auth/login?action=...: exactly one known action, a lowercase UUID
  * credential only for removal, and no other sign-in parameter. The return
- * page is fixed; an intent, returnTo or extra value is refused rather than
- * ignored.
+ * page is fixed, except that adding a security key or passkey may name one
+ * operator console page. An intent, another returnTo or an extra value is
+ * refused rather than ignored.
  */
 export function parseSignInAction(query: URLSearchParams): SignInActionRequest | null {
   const names = [...query.keys()];
   const action = query.get('action');
   if (query.getAll('action').length !== 1 || !action || !Object.hasOwn(signInActions, action)) return null;
-  const allowed = action === 'remove' ? ['action', 'credential'] : ['action'];
-  if (names.some(name => !allowed.includes(name)) || names.length !== allowed.length) return null;
   const typed = action as SignInAction;
-  if (typed !== 'remove') return { action: typed, kcAction: signInActions[typed], credential: null };
+  const fromConsole = query.has('returnTo') && operatorSetupActions.includes(typed as OperatorSetupAction);
+  const allowed = typed === 'remove' ? ['action', 'credential'] : fromConsole ? ['action', 'returnTo'] : ['action'];
+  if (names.some(name => !allowed.includes(name)) || names.length !== allowed.length) return null;
+  const consoleReturn = fromConsole ? operatorLoginReturn(query.get('returnTo')) : null;
+  if (fromConsole && !consoleReturn) return null;
+  if (typed !== 'remove') return { action: typed, kcAction: signInActions[typed], credential: null, consoleReturn };
   const credential = query.get('credential');
   if (query.getAll('credential').length !== 1 || !credentialIdentifier(credential)) return null;
-  return { action: typed, kcAction: `${signInActions.remove}:${credential}`, credential };
+  return { action: typed, kcAction: `${signInActions.remove}:${credential}`, credential, consoleReturn: null };
 }
 
 /** The engine reports the processed action; only a matching, known result is shown as done. */

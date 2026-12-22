@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The merge queue on main (DEL-001) runs CI on the queued merge result; the
+  # required checks verify and iam-smoke must report for it or nothing merges.
+  merge_group:
 # A newer commit on a pull request replaces its older runs. Pushes to main each get
 # their own group, so nothing on main waits for or cancels another run.
 concurrency:

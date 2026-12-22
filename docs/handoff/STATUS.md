@@ -1,0 +1,50 @@
+# AccessLobby status
+
+Current state only, kept short. Read this after [AGENTS.md](../../AGENTS.md) and before any task. History lives in Git, pull requests and the [decisions log](DECISIONS_LOG.md); the old [tracker](IMPLEMENTATION_STATUS.md) and [execution ledger](../../CURRENT-WORK.md) are archives frozen on 22 December 2026.
+
+**Last reviewed:** 22 December 2026 02:20 UTC, main `1f4241b`.
+
+## Live versions
+
+| Environment | Running | How it gets there | Evidence |
+| --- | --- | --- | --- |
+| Production (`accesslobby.com`, OVH d2-8) | `94baac1` (14 December), Keycloak 26.8.2, PostgreSQL 17.11 | Manual `Promote production` run, only after the owner says yes for that release | `/health/ready` read 21 December 19:05 UTC |
+| New staging (`staging.accesslobby.com`) | `6489cf6` (Keycloak 26.8.4, PostgreSQL 17.12), installed automatically 22 December 02:15 UTC | `Promote audited staging application` installs main's newest published commit ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)); switch `ACCESSLOBBY_STAGING_CD_ENABLED` | Run 50948414591: candidate, pin and install passed |
+| Old staging (`realjanelove.com`) | `8401005` | Manual; being retired | Still serves Enben, the reference consumer and WordPress test sites |
+
+Production is behind main by every change since 14 December, including Keycloak 26.8.4 (security fixes, PAR off), PostgreSQL 17.12, passkeys and security keys, operator two-step sign-in and the activation worker. The owner asked on 22 December to be asked again once all of it has passed on staging.
+
+## In progress
+
+| Work | Where | State |
+| --- | --- | --- |
+| Staging checks of Keycloak 26.8.4, PostgreSQL 17.12, the limited database role, activation worker and operator two-step | New staging, `6489cf6` installed | Then one production list goes to the owner |
+| Organization-owned apps ([D6](#owner-decisions-22-december)) | PR 234 (membership terms, migration 029), then organization owners (030) and transfers (031) | PR 234 open |
+| Experience audit and PR quality gate ([XQG-001](DECISIONS_LOG.md)) | PR 239 | Open; merge as soon as green |
+| Error, failed sign-in and sign-in journey alerts ([ALR-001](DECISIONS_LOG.md#alr-001)) | PR 242 | Next after the merge: on new staging, make one controlled failed sign-in and see it counted. Production alerts start with the next production install |
+| Next.js 16.5.3 and package updates | PR 244 | Open |
+| Operator two-step on for staging | PR 245 | Open |
+| Merge queue on main ([DEL-001](DECISIONS_LOG.md#del-001)) | CI side merged (PR 246); the `Protect main` ruleset change is next | Until it is on, merge directly after main's newest staging install finishes |
+| Split the API's 900-line controller | After the organization-app PRs | Waiting |
+
+## Waiting on the owner
+
+- Production install of the release above, after staging passes ([GOV-001](DECISIONS_LOG.md#gov-001)).
+- Production host for growth beyond the Matlao pilot (decision D8, options assessed 13 December). Needed before Matlao opens further.
+- Legal text for the terms box, the support address at `/admin/legal`, an authenticator for the owner's operator account, and a yes to search indexing on production.
+- Old staging retirement, after its remaining sites move.
+- For the alerts: one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)), and a choice of outside monitoring service, because GitHub runs its scheduled checks only a few times a day.
+
+## Owner decisions 22 December
+
+D1 [GOV-001](DECISIONS_LOG.md#gov-001) autonomy model; D2 Keycloak and PostgreSQL patches on production once staging passes; D3 operator two-step in production once each operator has an authenticator, with several kinds of second step allowed; D4 [DEL-001](DECISIONS_LOG.md#del-001) merge queue, strict ruleset and automatic staging install; D5 [MEM-002](DECISIONS_LOG.md#mem-002) this file; D6 organization-owned apps next, audit items EX07 to EX16 parked; D7 Chameleon experience audit and PR quality gate. D8 (host) is open.
+
+## Next action
+
+Turn on the merge queue in the ruleset, then merge open green pull requests through it; when the staging checks above pass on `6489cf6` or later, prepare the production list (release note, image digests, rollback) for the owner.
+
+## How to keep this file
+
+- Change it in the pull request that changes what it says: a new live version, work that starts or stops, a new blocker, the next action.
+- Replace rows; never append history. Finished work leaves the table; its evidence stays in its pull request.
+- Keep it under 200 lines. Mark anything you did not observe yourself with its source and date.

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { clearCookie, exchange, flowCookie, issuer, origin, secureCookie, sealUntil, sessionCookie, sessionCookieSeconds, unseal } from '@/lib/oidc';
 import { contextCookie } from '@/lib/contexts';
 import { AccountResolutionError, resolveAccountSession } from '@/lib/account-landing';
-import { accountLoginReturn, sealedLoginReturn } from '@/lib/auth-return';
+import { accountLoginReturn, operatorLoginReturn, sealedLoginReturn } from '@/lib/auth-return';
 import { webSessionPayload } from '@/lib/session-receipt';
 import { checkTwoStepSignIn, rememberTwoStep } from '@/lib/two-step';
 import { signInActionNotice, signInMethodsReturn } from '@/lib/sign-in-actions';
@@ -69,8 +69,11 @@ export async function GET(request: NextRequest) {
     const twoStep = checkTwoStepSignIn(issuer(), tokens.access_token);
     const account = await resolveAccountSession(tokens.access_token, tokenCutoff);
     const expiresAt = Math.min(tokenCutoff, account.peerSession?.expiresAt ?? tokenCutoff);
-    const destination = changingSignInMethod ? `${signInMethodsReturn}?${new URLSearchParams({
-      notice: signInActionNotice(pending.kcAction, query.get('kc_action'), query.get('kc_action_status')) })}` : returnTo ?? account.destination;
+    const notice = changingSignInMethod ? signInActionNotice(pending.kcAction, query.get('kc_action'), query.get('kc_action_status')) : null;
+    // An operator who set up a key or passkey from the console goes back to
+    // it, and is asked to use it there. Anything else is explained on Security.
+    const consoleReturn = notice === 'security_key_added' || notice === 'passkey_added' ? operatorLoginReturn(pending.consoleReturn) : null;
+    const destination = consoleReturn ?? (notice ? `${signInMethodsReturn}?${new URLSearchParams({ notice })}` : returnTo ?? account.destination);
     const response = NextResponse.redirect(new URL(destination, origin()));
     clearCookie(response, flowCookie());
     clearCookie(response, contextCookie());

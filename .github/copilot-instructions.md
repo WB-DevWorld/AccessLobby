@@ -1,1 +1,1 @@
-Follow the repository's [AGENTS.md](../AGENTS.md) for every task. Read the three shared memory files it names before working. Update them as required during work and before handoff. In review, flag missing or unsupported memory updates.
+Follow the repository's [AGENTS.md](../AGENTS.md) for every task. Read `docs/handoff/STATUS.md` before working. Put evidence in the pull request, keep `STATUS.md` current and log decisions, as it describes. In review, flag missing evidence, a stale `STATUS.md` or an unlogged decision.
