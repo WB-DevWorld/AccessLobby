@@ -147,6 +147,8 @@ p { text-wrap: pretty; }
 .account-sign-out { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; border-top: 1px solid var(--border); margin-top: 2rem; padding-top: 1rem; color: var(--text-soft); font-size: .8rem; }
 .account-sign-out .text-link { display: inline-flex; align-items: center; min-height: 44px; }
 .context-grid { gap: 1.25rem; margin-top: 1.25rem; }
+.company-sections { display: grid; gap: 1.25rem; }
+.company-sections > * { min-width: 0; }
 .context-list { max-height: none; }
 .context-list code, .context-list strong { overflow-wrap: anywhere; }
 .context-form label { font-size: .8rem; font-weight: 700; }

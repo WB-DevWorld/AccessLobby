@@ -79,6 +79,7 @@ import { ApplicationKeyStore } from './application-keys.js';
 import { ApplicationGroupStore } from './application-groups.js';
 import { ApplicationSupportStore } from './application-support.js';
 import { AdminMachineIdentityStore } from './machine-identities.js';
+import { CompanyCheckStore } from './company-checks.js';
 import { outsideAppsEnabled, SharingPermissionStore } from './sharing-permissions.js';
 import { MachineSignInStore, machineClientId, machineEntry, machineTokenVerifier } from './machine-sign-in.js';
 import { LegalLinksStore } from './legal-links.js';
@@ -171,6 +172,7 @@ const applicationConnection = new ApplicationConnectionStore(pool);
 const connectionSignals = new ConnectionSignals(pool);
 const machineIdentities = new MachineSignInStore(pool);
 const sharingPermissions = new SharingPermissionStore(pool, operators);
+const companyChecks = new CompanyCheckStore(pool, operators);
 const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
 const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
@@ -1093,6 +1095,47 @@ class ApiController {
   @HttpCode(200)
   sharingWithdrawal(@Req() req: any, @Res() res: any, @Param('applicationId') applicationId: string, @Param('purposeCode') code: string) {
     return this.withSharing(req, res, (id, actor) => sharingPermissions.withdraw(id, actor, applicationId, code));
+  }
+
+  // CNS-002: the company behind an outside app is checked, and so is what each of its apps asks for.
+  private withCompanyReview(req: any, res: any, work: (actor: string, auth: AuthenticatedSubject) => Promise<unknown>) {
+    return this.withOperatorPerson(req, res, (actor, _requestId, auth) => {
+      if (!outsideAppsEnabled()) throw new OperatorError(404, 'not_found');
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_company_query');
+      return work(actor, auth);
+    });
+  }
+
+  @Get('v1/organizations/:organizationId/company-checks')
+  companyCheck(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withSharing(req, res, (id, actor) => companyChecks.company(id, actor, organizationId));
+  }
+
+  @Post('v1/organizations/:organizationId/company-checks')
+  submitCompanyCheck(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string, @Body() body: any) {
+    return this.withSharing(req, res, (id, actor) => companyChecks.submit(id, actor, organizationId, body));
+  }
+
+  @Post('v1/applications/:applicationId/sharing-requests')
+  proposeSharingRequest(@Req() req: any, @Res() res: any, @Param('applicationId') applicationId: string, @Body() body: any) {
+    return this.withSharing(req, res, (id, actor) => sharingPermissions.propose(id, actor, applicationId, body));
+  }
+
+  @Get('v1/admin/company-checks')
+  companyReviewQueue(@Req() req: any, @Res() res: any) {
+    return this.withCompanyReview(req, res, (actor, auth) => companyChecks.queue(actor, auth));
+  }
+
+  @Post('v1/admin/company-checks/:checkId/decision')
+  @HttpCode(200)
+  reviewCompanyCheck(@Req() req: any, @Res() res: any, @Param('checkId') checkId: string, @Body() body: any) {
+    return this.withCompanyReview(req, res, (actor, auth) => companyChecks.review(actor, checkId, body, auth));
+  }
+
+  @Post('v1/admin/sharing-requests/:requestId/decision')
+  @HttpCode(200)
+  reviewSharingRequest(@Req() req: any, @Res() res: any, @Param('requestId') requestId: string, @Body() body: any) {
+    return this.withCompanyReview(req, res, (actor, auth) => sharingPermissions.review(actor, requestId, body, auth));
   }
 
   // MID-001: services and AI agents, for the person or organization that owns them.

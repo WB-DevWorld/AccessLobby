@@ -1,0 +1,58 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ActionForm } from '@/components/action-form';
+import { RetryButton } from '@/components/retry-button';
+import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
+import { getAdminContext, getAdminData } from '@/lib/admin';
+import { companyReviewNotices, companyReviewPath, needLabel, parseCompanyQueue } from '@/lib/company-checks';
+import { outsideAppsEnabled } from '@/lib/sharing-permissions';
+import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../_components';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { ...adminMetadata, title: 'Outside companies · Operator console' };
+
+function Decide({ kind, id, name, blocked }: { kind: 'company' | 'request'; id: string; name: string; blocked: string | null }) {
+  return <details className="information-details"><summary>Decide</summary>
+    <ActionForm className="context-form" method="post" action={`${companyReviewPath}/action`} pendingLabel="Saving…">
+      <input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={id} />
+      <label htmlFor={`reference-${id}`}>Change reference</label>
+      <input id={`reference-${id}`} name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:\/\-]{4,120}" autoCapitalize="none" spellCheck={false} placeholder="ticket:123" />
+      <div className="context-actions">
+        <button className="button button-primary" type="submit" name="decision" value="approved" disabled={blocked !== null} data-confirm={`Approve ${name}?`}>Approve</button>
+        <button className="button button-secondary" type="submit" name="decision" value="rejected" data-confirm={`Refuse ${name}? The company can send a new version.`}>Do not approve</button>
+      </div>
+      {blocked && <small>{blocked}</small>}
+    </ActionForm>
+  </details>;
+}
+
+export default async function OutsideCompanies({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
+  if (!outsideAppsEnabled()) notFound();
+  const context = await getAdminContext();
+  if (context.state !== 'ready') return <AdminAccessState returnTo={companyReviewPath} context={context} />;
+  const query = await searchParams, data = await getAdminData('/v1/admin/company-checks', parseCompanyQueue), canReview = context.access.capabilities.reviewApplications;
+  const notice = typeof query.notice === 'string' && Object.hasOwn(companyReviewNotices, query.notice) ? companyReviewNotices[query.notice]! : null;
+  const organization = (item: { id: string; name: string }) => <Link className="text-link" href={`/admin/organizations/${item.id}`}>{item.name}</Link>;
+  return <AdminFrame active="outside" title="Outside companies" description="Companies waiting for a check, and what their apps want to ask people.">
+    {notice && <p className="context-alert" role={notice.good ? 'status' : 'alert'}>{notice.text}</p>}
+    {!canReview && <p>Deciding needs an application reviewer grant.</p>}
+    {!data ? <AvailabilityPanel title="The waiting list could not be checked" description="Try loading this page again." action={<RetryButton />} /> :
+      !data.checks.length && !data.requests.length ? <AvailabilityPanel title="Nothing waiting" description="Details and requests from outside companies appear here." /> :
+        <section className="context-grid" aria-label="Waiting for a decision">
+          {data.checks.map(item => <SurfaceCard key={item.id} title={item.legalName} eyebrow="Company"><dl className="admin-detail">
+            <DataRow label="Organization">{organization(item.organization)}</DataRow>
+            <DataRow label="Website">{item.website} · {item.websiteProven ? 'proven' : 'not proven'}</DataRow>
+            <DataRow label="Privacy notice"><a className="text-link" href={item.privacyNoticeUrl} rel="noreferrer">{item.privacyNoticeUrl}</a></DataRow>
+            <DataRow label="Privacy contact">{item.privacyContact}</DataRow><DataRow label="Sent"><AdminDate value={item.submittedAt} /></DataRow></dl>
+            <p>Check that the legal name is real, and that the privacy notice names this company.</p>
+            {canReview && <Decide kind="company" id={item.id} name={item.legalName} blocked={item.websiteProven ? null : 'It cannot be approved until one of its apps proves the website.'} />}</SurfaceCard>)}
+          {data.requests.map(item => <SurfaceCard key={item.id} title={item.application.name} eyebrow="What an app asks for"><p>{item.purpose}</p><dl className="admin-detail">
+            <DataRow label="Organization">{organization(item.organization)}</DataRow><DataRow label="Purpose code" mono>{item.purposeCode}</DataRow><DataRow label="Version">{item.version}</DataRow>
+            <DataRow label="Name">{needLabel[item.name]}</DataRow><DataRow label="Email address">{needLabel[item.email]}</DataRow>
+            {item.neededReason && <DataRow label="Why it is needed">{item.neededReason}</DataRow>}
+            <DataRow label="Company check">{item.companyChecked ? 'Complete' : 'Not complete: people are not asked yet'}</DataRow></dl>
+            {canReview && <Decide kind="request" id={item.id} name={`what ${item.application.name} asks for`} blocked={null} />}</SurfaceCard>)}
+        </section>}
+    {data?.truncated && <p>Showing the 50 oldest of each. Decide these to see more.</p>}
+  </AdminFrame>;
+}

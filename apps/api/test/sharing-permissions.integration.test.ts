@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { AccountExportStore } from '../src/account-export.js';
+import { CompanyCheckStore, companyTerms } from '../src/company-checks.js';
 import { ApplicationStore } from '../src/applications.js';
 import { PostgresIdentityStore } from '../src/identity.js';
 import { OperatorError, OperatorStore } from '../src/operators.js';
@@ -31,12 +32,20 @@ async function fixture(open = true) {
   const app = async (clientId: string) => {
     const { id } = await new ApplicationStore(pool, ['accesslobby-web']).request(owner.id, { clientId, name: `App ${clientId}`, redirectUri: `https://${clientId}.example.test/callback`,
       logoutUri: `https://${clientId}.example.test/`, visibility: 'discoverable', admission: 'authenticated_open', organizationId: company.id });
-    await pool.query("UPDATE applications SET trust_class='external' WHERE id=$1", [id]);
+    await pool.query("UPDATE applications SET trust_class='external',origin_verified_at=now(),origin_verified_host=$2 WHERE id=$1", [id, `${clientId}.example.test`]);
     if (open) await pool.query("UPDATE applications SET status='active',activated_at=now() WHERE id=$1", [id]);
     return id;
   };
   const store = new SharingPermissionStore(pool, new OperatorStore(pool));
+  const checks = new CompanyCheckStore(pool, new OperatorStore(pool));
+  const check = async (who = owner, organizationId = company.id) => {
+    await checks.submit(who.id, who.actor, organizationId, { legalName: 'Outside Shop Limited', website: 'example.test', privacyNoticeUrl: 'https://example.test/privacy',
+      privacyContact: 'privacy@example.test', acceptedTerms: companyTerms.version });
+    const { checks: waiting } = await checks.queue(reviewer.id, reviewer.actor);
+    await checks.review(reviewer.id, waiting[0]!.id, { decision: 'approved', reference: 'ticket:0' }, reviewer.actor);
+  };
   const approve = async (applicationId: string, over = {}) => {
+    if (!(await pool.query('SELECT 1 FROM company_checks')).rowCount) await check();
     const proposed = await store.propose(owner.id, owner.actor, applicationId, request(over));
     await store.review(reviewer.id, proposed.id, { decision: 'approved', reference: 'ticket:1' }, reviewer.actor);
     return proposed.id;
@@ -45,7 +54,7 @@ async function fixture(open = true) {
     const screen = await store.screen(who.id, who.actor, applicationId, 'orders');
     return store.decide(who.id, who.actor, applicationId, 'orders', { requestId: screen.requestId, wordingHash: screen.wordingHash, choice, name, email });
   };
-  return { pool, close, owner, person, other, reviewer, company, app, store, approve, answer };
+  return { check, checks, pool, close, owner, person, other, reviewer, company, app, store, approve, answer };
 }
 
 test('a request states one purpose, and anything needed has a reason', () => {
@@ -89,6 +98,7 @@ test('only the company asks, only an outside reviewer approves, and an approved 
   try {
     const app = await f.app('review-app');
     await assert.rejects(f.store.propose(f.other.id, f.other.actor, app, request()), fails(404, 'application_not_found'));
+    await f.check();
     const { id } = await f.store.propose(f.owner.id, f.owner.actor, app, request());
     await assert.rejects(f.store.propose(f.owner.id, f.owner.actor, app, request()), fails(409, 'sharing_request_open'));
     await assert.rejects(f.store.screen(f.person.id, f.person.actor, app, 'orders'), fails(404, 'sharing_request_not_found'));
@@ -111,6 +121,8 @@ test('a person decides on the exact words shown, for their own account only', as
     await f.approve(app);
     const screen = await f.store.screen(f.person.id, f.person.actor, app, 'orders');
     assert.equal(screen.state, 'not_asked');
+    assert(screen.wording.startsWith('Outside Shop Limited asks'), 'The checked legal name is shown');
+    assert.equal(screen.privacyNoticeUrl, 'https://example.test/privacy');
     const body = { requestId: screen.requestId, wordingHash: screen.wordingHash, choice: 'allowed', name: false, email: true };
     await assert.rejects(f.store.decide(f.person.id, f.person.actor, app, 'orders', { ...body, email: false }), fails(400, 'needed_item_missing'));
     await assert.rejects(f.store.decide(f.person.id, f.person.actor, app, 'orders', { ...body, choice: 'refused' }), fails(400, 'invalid_sharing_decision'));
@@ -187,8 +199,17 @@ test('a new version, a new owner, 12 months or 180 unused days each need a new a
     await f.answer(f.person, app, 'allowed', true);
     assert.equal(await state(), 'allowed');
 
+    // The company's check runs out: nothing is shared until it is done again.
+    await f.pool.query('ALTER TABLE company_checks DISABLE TRIGGER company_checks_guard');
+    await f.pool.query("UPDATE company_checks SET decided_at=now()-interval '366 days',confirm_by=now()-interval '1 day'");
+    assert.equal(await state(), 'app_unavailable');
+    await f.check();
+    assert.equal(await state(), 'allowed');
+
     const buyer = await new OrganizationStore(f.pool).create(f.other.id, 'New Owner Ltd');
     await f.pool.query('UPDATE applications SET owner_organization_id=$2 WHERE id=$1', [app, buyer.id]);
+    assert.equal(await state(), 'app_unavailable');
+    await f.check(f.other, buyer.id);
     assert.equal(await state(), 'request_changed');
     await assert.rejects(f.store.screen(f.person.id, f.person.actor, app, 'orders'), fails(404, 'sharing_request_not_found'));
   } finally { await f.close(); }

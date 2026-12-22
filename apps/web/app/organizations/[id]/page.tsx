@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AppShell } from '@/components/app-shell';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
+import { companyPath } from '@/lib/company-checks';
 import { contextError, contextNotice } from '@/lib/context-errors';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { InviterNameField } from '@/components/inviter-name-field';
@@ -16,6 +17,7 @@ import { emailInvitationsHref, loadEmailInvitations } from '@/lib/email-invitati
 import { invitationUrl } from '@/lib/invitation-links';
 import { memberChangeHref, memberChangeLabels } from '@/lib/member-changes';
 import { origin } from '@/lib/oidc';
+import { outsideAppsEnabled } from '@/lib/sharing-permissions';
 import { applicationTransferNotices, parseIncomingTransfers, type ApplicationTransfer } from '@/lib/application-transfers';
 import { invitationState, loadOrganizationOverview, loadOrganizationMembers, loadOrganizationInvitations,
   parseWorkspaceQuery, workspaceHref, workspacePath, workspaceUuid, type InvitationFilters, type MemberFilters,
@@ -182,6 +184,7 @@ export default async function OrganizationPage({ params, searchParams }: {
       {manager && <Link className="text-link" href={workspaceHref(id, 'invitations')!}>Invitation history</Link>}
       {overview.data.staffImport && <Link className="text-link" href={`${path}/staff-import`}>Staff import</Link>}
       <Link className="text-link" href={`${path}/apps`}>Apps</Link>
+      {manager && outsideAppsEnabled() && <Link className="text-link" href={companyPath(id)}>Apps for people outside</Link>}
     </nav>
     {!query ? <AvailabilityPanel title="These filters are not valid" description="Reset the view and choose supported filters." action={<Link className="text-link" href={path}>Reset organization view</Link>} /> :
       <section className="context-grid">

@@ -5,18 +5,19 @@ import { AppShell } from '@/components/app-shell';
 import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, StatusBadge, SurfaceCard } from '@/components/ui';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
-import { outsideAppsEnabled, parseSharingScreen, sharingAppId, sharingNotices, sharingPath, sharingPurpose, sharingStatus, type SharingScreen } from '@/lib/sharing-permissions';
+import { outsideAppsEnabled, parseSharingScreen, sharingAppId, sharingContinue, sharingNotices, sharingPath, sharingPurpose, sharingStatus, type SharingScreen } from '@/lib/sharing-permissions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Permission request', robots: { index: false, follow: false } };
 
 /** The words come from AccessLobby's API and are shown exactly: they are what the record keeps. */
 export default async function PermissionPage({ params, searchParams }: {
-  params: Promise<{ applicationId: string; purposeCode: string }>; searchParams: Promise<{ notice?: string | string[] }> }) {
+  params: Promise<{ applicationId: string; purposeCode: string }>; searchParams: Promise<{ notice?: string | string[]; continue?: string | string[] }> }) {
   if (!outsideAppsEnabled()) notFound();
   const [{ applicationId, purposeCode }, query, identity] = await Promise.all([params, searchParams, getCurrentIdentity()]);
   if (!sharingAppId(applicationId) || !sharingPurpose(purposeCode)) notFound();
-  const returnTo = `${sharingPath}/${applicationId}/${purposeCode}`;
+  const resume = sharingContinue(query.continue) ? query.continue : null;
+  const returnTo = `${sharingPath}/${applicationId}/${purposeCode}${resume ? `?continue=${resume}` : ''}`;
   if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo={returnTo} />;
   let screen: SharingScreen | null = null, status: number | undefined;
   try {
@@ -38,9 +39,11 @@ export default async function PermissionPage({ params, searchParams }: {
     <SurfaceCard title="The request">
       {now && <><StatusBadge tone={now.tone}>{now.label}</StatusBadge><p>{now.detail}</p></>}
       <div className="permission-wording" lang={screen.language}>{screen.wording.split('\n').map(line => <p key={line}>{line}</p>)}</div>
+      <p><a className="text-link" href={screen.privacyNoticeUrl} target="_blank" rel="noopener noreferrer">Read {screen.company}’s privacy notice (opens a new tab)</a></p>
       <ActionForm action={`${sharingPath}/action`} method="post" className="context-form">
         <input type="hidden" name="applicationId" value={applicationId} /><input type="hidden" name="purposeCode" value={purposeCode} />
         <input type="hidden" name="requestId" value={screen.requestId} /><input type="hidden" name="wordingHash" value={screen.wordingHash} />
+        {resume && <input type="hidden" name="continue" value={resume} />}
         {items.map(item => item.need === 'needed' ? <div key={item.key}><input type="hidden" name={item.key} value="yes" /><p>“Allow” includes {item.label}, because the app needs it.</p></div> :
           item.need === 'optional' ? <label key={item.key} htmlFor={`share-${item.key}`} className="recorded-session-confirm">
             <input id={`share-${item.key}`} type="checkbox" name={item.key} value="yes" /> Also share {item.label} (optional)</label> : null)}
