@@ -15,6 +15,8 @@ const messages: Record<string, string> = {
   last_owner: 'Assign another owner before this owner leaves or changes role.',
   organization_not_found: 'This organization is unavailable to your account.',
   invalid_role: 'Choose a supported organization role.',
+  stale_member_role: 'This person’s role was changed after you opened the page, so your change was not saved. Check their current role below, then try again.',
+  stale_organization_profile: 'The organization type or category was changed after you opened the page, so your change was not saved. Check the current values below, then try again.',
   identity_unavailable: 'Account information is temporarily unavailable. Please try again.',
   cannot_invite_self: 'You already belong to this organization.',
   action_unconfirmed: 'The change could not be confirmed. Check the current page before trying again.',

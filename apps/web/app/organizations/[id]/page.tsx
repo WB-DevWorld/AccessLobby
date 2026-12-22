@@ -185,6 +185,7 @@ export default async function OrganizationPage({ params, searchParams }: {
               <div><code>{member.personId}</code><br /><strong>{member.role}</strong>{member.personId === identity.person.id ? ' · You' : ''}</div>
               {role === 'owner' && <ActionForm className="context-actions" action="/contexts/action" method="post">
                 <input type="hidden" name="intent" value="role" /><input type="hidden" name="organizationId" value={id} /><input type="hidden" name="personId" value={member.personId} />
+                <input type="hidden" name="expectedRole" value={member.role} />
                 <label>Change organization role <select name="role" defaultValue={member.role} aria-label={`Role for ${member.personId}`}>
                   <option value="owner">Owner</option><option value="administrator">Administrator</option><option value="member">Member</option>
                 </select></label>

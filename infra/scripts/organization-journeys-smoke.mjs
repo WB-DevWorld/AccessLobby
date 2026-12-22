@@ -165,6 +165,30 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       assert.equal(await pages.member.getByRole('button', { name: 'Select organization', exact: true }).count(), 0);
       assert.equal(await pages.member.getByRole('button', { name: 'Selected here', exact: true }).count(), 1);
     });
+    await check('organization journey refuses a role or type change made from a page that is out of date', async () => {
+      const path = `/organizations/${organizationId}`, target = `/v1/organizations/${organizationId}/members/${actors.admin.id}`;
+      let page = await document('owner', path, tag), row = memberRow(page, actors.admin.id);
+      await api(target, 'owner', 200, 'PATCH', { role: 'member' });
+      await row.getByRole('combobox').selectOption('owner');
+      await submit(page, row.getByRole('button', { name: 'Save role', exact: true }), path, 'error', 'stale_member_role');
+      await page.getByRole('alert').filter({ hasText: 'your change was not saved' }).waitFor();
+      assert.equal(await memberRow(page, actors.admin.id).getByRole('combobox').inputValue(), 'member');
+      await role('admin', 'administrator');
+      // The page scrolls smoothly, which the click below would take for a moving button.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      page = await document('owner', path, tag);
+      await api(`/v1/organizations/${organizationId}/profile`, 'owner', 200, 'PATCH', { organizationType: 'cooperative', businessCategory: null });
+      await page.getByText('Change type or category', { exact: true }).click();
+      await page.locator('#organization-profile-category').fill('Salon');
+      await submit(page, page.getByRole('button', { name: 'Save organization type', exact: true }), path, 'error', 'stale_organization_profile');
+      const current = await api(`/v1/organizations/${organizationId}`);
+      assert.equal(current.organizationType, 'cooperative'); assert.equal(current.businessCategory, null);
+      await page.getByText('Change type or category', { exact: true }).click();
+      await page.locator('#organization-profile-category').fill('Salon');
+      await submit(page, page.getByRole('button', { name: 'Save organization type', exact: true }), path, 'notice', 'profile');
+      const saved = await api(`/v1/organizations/${organizationId}`);
+      assert.equal(saved.organizationType, 'cooperative'); assert.equal(saved.businessCategory, 'Salon');
+    });
     await check('organization journey native role transfer and departure leave one current owner protected', async () => {
       await role('admin', 'owner'); const page = await document('owner', `/organizations/${organizationId}`, tag);
       await submit(page, page.getByRole('button', { name: 'Leave organization', exact: true }), '/contexts', 'notice', 'leave');

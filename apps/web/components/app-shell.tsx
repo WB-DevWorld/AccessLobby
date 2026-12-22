@@ -57,7 +57,7 @@ export function AppShell({ active, title, description, children, actions, contex
       <nav className="primary-nav" aria-label="Account navigation"><p className="nav-label">Your account</p>
         <AccountLinks active={active} itemClassName="nav-item" />
       </nav>
-      <div className="sidebar-foot"><Link prefetch={false} href="/help">Help & support</Link><Link prefetch={false} href="/apps/manage">Developer tools <span aria-hidden="true">↗</span></Link>
+      <div className="sidebar-foot"><Link prefetch={false} href="/products">Products</Link><Link prefetch={false} href="/help">Help & support</Link><Link prefetch={false} href="/apps/manage">Developer tools <span aria-hidden="true">↗</span></Link>
         {operatorLink}
         <LegalLink document="privacy" /><LegalLink document="terms" />
       </div>
