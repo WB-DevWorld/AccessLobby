@@ -1,3 +1,4 @@
+import { actionFailurePage } from './action-failure';
 import { adminContract, adminUuid, type AdminAccess } from './admin-model';
 import { actionNotSavedRedirect } from './auth-return';
 import { validPersonReference } from './person-controls-model';
@@ -7,7 +8,7 @@ import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect
 type Access = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
 type Dependencies = { getAccess: () => Promise<Access>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 const noStore = { 'cache-control': 'private, no-store, max-age=0' };
-const error = (value: string, status: number) => new Response(value, { status, headers: noStore });
+const error = (text: string, status: number) => actionFailurePage(text, status, noStore);
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { ...noStore, location: new URL(path, origin).href } });
 async function form(request: Request) {
   if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded' || !request.body) return null;

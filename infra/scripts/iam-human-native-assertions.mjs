@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 
 const heading = 'We could not complete that request';
 const expired = [
-  'This link has expired. Start sign-in again to request a new email.',
+  'This step has expired or was already used. Start sign-in again.',
   'This link has expired or was already used. Start sign-in again to request a new email.',
 ];
 const invalid = [

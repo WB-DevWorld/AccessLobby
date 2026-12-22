@@ -1,3 +1,4 @@
+import { actionFailurePage } from './action-failure';
 import { adminHash, adminUuid, type AdminAccess } from './admin-model';
 import { actionNotSavedRedirect } from './auth-return';
 import { activationNotices, parseActivationJob } from './activation-model';
@@ -5,7 +6,7 @@ import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect
 
 type Access = {state:'ready';access:AdminAccess}|OperatorDeniedState;
 type Dependencies={getAccess:()=>Promise<Access>;api:(path:string,init:{method:string;body:object})=>Promise<Response>};
-const response=(message:string,status:number)=>new Response(message,{status,headers:{'cache-control':'private, no-store, max-age=0'}});
+const response=(message:string,status:number)=>actionFailurePage(message,status,{'cache-control':'private, no-store, max-age=0'});
 const redirect=(path:string,origin:string)=>new Response(null,{status:303,headers:{location:new URL(path,origin).href,'cache-control':'private, no-store, max-age=0'}});
 async function form(request:Request){
   if(request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()!=='application/x-www-form-urlencoded' || !request.body)return null;

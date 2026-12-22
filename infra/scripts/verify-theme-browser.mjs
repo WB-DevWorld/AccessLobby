@@ -260,6 +260,46 @@ async function main() {
         await page.close();
       }
 
+      // EA-015: rarer refusals say what happened in plain words. No account is used:
+      // the username does not exist, so nothing can be locked or signed in.
+      const refusals = {
+        'unknown-app': async tab => {
+          const url = new URL(authorization); url.searchParams.set('client_id', 'not-registered');
+          await tab.goto(url.href);
+          return ['belongs to an app that AccessLobby does not know'];
+        },
+        'lost-cookie': async tab => {
+          await tab.goto(authorization.href);
+          await tab.context().clearCookies();
+          await tab.locator('#kc-login').click();
+          return ['We lost track of this sign-in'];
+        },
+        'refused-password': async tab => {
+          await tab.goto(authorization.href);
+          await tab.locator('#username').fill('nobody-theme-check');
+          await tab.locator('#password').fill('not-a-real-password');
+          await tab.locator('#kc-login').click();
+          await tab.locator('#al-try-note').waitFor();
+          return ['The username, email or password is incorrect.', 'sign-in pauses for up to 15 minutes'];
+        },
+      };
+      for (const [kind, open] of Object.entries(refusals)) {
+        const own = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
+        const refusal = { kind, passed: false };
+        report.checks.push(refusal);
+        try {
+          const tab = await own.newPage();
+          const wanted = await open(tab);
+          for (const text of wanted) await tab.getByText(text).first().waitFor({ timeout: 10_000 });
+          await capture(tab, { path: join(output, `${kind}-390x844-light.png`), fullPage: true });
+          refusal.passed = true;
+        } catch (error) {
+          refusal.reason = error instanceof Error ? error.message : 'refusal check failed';
+        } finally {
+          await own.close();
+        }
+      }
+
       // Without a session Keycloak may redirect or show an info page. Record the outcome;
       // never imply a completed RP-initiated logout or a backchannel notification.
       const logout = await context.newPage();
