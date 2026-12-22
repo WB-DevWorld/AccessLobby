@@ -142,7 +142,7 @@ class OptionalSignInMethodsTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("sign_in_flow=accesslobby-browser optional_sign_in_methods=true", result.stdout)
         self.assert_converged(fixture)
-        config = next(item for item in fixture.state["configs"].values())
+        config = next(item for item in fixture.state["configs"].values() if item["alias"].startswith("accesslobby-passkey"))
         self.assertEqual(config, {"alias": "accesslobby-passkey-skips-second-step",
                                   "config": {"credentials": "webauthn-passwordless", "included": "false"}})
         # The built-in flow is never edited, whatever its age.
