@@ -26,9 +26,11 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Invitations by email** ([INV-001](decisions/INV-001.md)). Built with migration 035 and a private mail worker. Next: staging installs it, then the owner adds the mail account (below) and one invitation is sent to a test address.
 
-- **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next a readable page while a release installs (EA-018), a signed-in load test (EA-009), and a staging recheck of the signed-in pages (EA-013 to EA-017).
+- **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next a signed-in load test (EA-009), and a staging recheck of the signed-in pages (EA-013 to EA-017).
 
 - **Seven product families** ([PRD-002](decisions/PRD-002.md)). Named on the home page, the signed-in home page and `/products`, each with its real state. Next: a public app directory, and app descriptions.
+
+- **Developer documentation and tools.** Public guide and API reference at `/developers` ([DEV-001](decisions/DEV-001.md)). Node.js and Next.js kit in `packages/node-kit`, not on npm ([DEV-005](decisions/DEV-005.md)). Next: a connection health page for app owners, then owner-managed keys.
 
 - **Sign-in for outside companies** ([PRV-001](decisions/PRV-001.md)). The 12 privacy and consent rules are adopted; nothing is open. Next: build the parts PRV-001 lists.
 

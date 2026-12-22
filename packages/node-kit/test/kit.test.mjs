@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, randomUUID } from 'node:crypto';
+import { beforeEach, test } from 'node:test';
+import { SignJWT, exportJWK, jwtVerify } from 'jose';
+import { createAccessLobby, localPath } from '../index.mjs';
+
+const issuer = 'https://id.test/realms/one', api = 'https://api.test', origin = 'https://app.test', clientId = 'example';
+const signing = generateKeyPairSync('rsa', { modulusLength: 2048 }), appKey = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+const jwks = { keys: [{ ...await exportJWK(signing.publicKey), kid: 'k', alg: 'RS256', use: 'sig' }] };
+const personId = randomUUID();
+let clock, world;
+
+/** A small issuer and API. `world` changes what they answer. */
+const service = async (input, init = {}) => {
+  const url = new URL(input), at = Math.floor(clock / 1000), refuse = (status, error) => Response.json({ error, requestId: 'req-1' }, { status });
+  world.calls.push(url.pathname);
+  if (world.down?.includes(url.pathname)) throw new TypeError('fetch failed');
+  if (url.pathname.endsWith('openid-configuration')) return Response.json({ issuer, authorization_endpoint: `${issuer}/auth`, token_endpoint: `${issuer}/token`, jwks_uri: `${issuer}/certs`, end_session_endpoint: `${issuer}/logout`, ...world.discovery });
+  if (url.pathname.endsWith('/certs')) return Response.json(jwks);
+  if (url.pathname.endsWith('/token')) {
+    world.tokenRequest = init.body;
+    const sign = claims => new SignJWT({ sub: 'subject', sid: 'sid-1', azp: clientId, iss: issuer, iat: at, exp: at + 900, ...claims }).setProtectedHeader({ alg: 'RS256', kid: 'k' }).sign(signing.privateKey);
+    return Response.json({ id_token: await sign({ aud: clientId, nonce: world.nonce, email: 'a@b.test', email_verified: true, ...world.id }), access_token: await sign({ aud: ['accesslobby-api'], ...world.access }) });
+  }
+  if (url.pathname === '/v1/application-entry') return world.entry ? refuse(...world.entry) : Response.json({ contract: 'accesslobby.app-entry.v0.1', clientId, admitted: true, applicationId: randomUUID() });
+  if (url.pathname === '/v1/me') return Response.json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' },
+    peerSession: { contract: 'accesslobby.peer-session.v0.1', receipt: 'r'.repeat(43), expiresAt: at + 900, checkAfterSeconds: 30, offlineGraceSeconds: 90 }, ...world.me });
+  if (url.pathname === '/v1/peer-sessions/status') return world.status ? refuse(...world.status) : Response.json({ contract: 'accesslobby.peer-session.v0.1', active: world.active, expiresAt: at + 900, checkAfterSeconds: 30 });
+  if (url.pathname === '/v1/peer-sessions/end') return Response.json({ ended: true });
+  throw new Error(`Unexpected ${url}`);
+};
+const kit = (options = {}) => createAccessLobby({ issuer, api, origin, clientId, cookieSecret: 's'.repeat(32), fetch: service, now: () => clock, onError: error => world.errors.push(error.code), ...options });
+const cookieOf = (response, name) => response.headers.getSetCookie().map(item => item.split(';')[0]).find(item => item.startsWith(name)) ?? '';
+const request = (path, cookie = '', init = {}) => new Request(origin + path, { ...init, headers: { cookie, ...init.headers } });
+const start = async (app, path = '/auth/sign-in?returnTo=/reports?x=1') => {
+  const response = await app.signIn(request(path)), query = new URL(response.headers.get('location')).searchParams;
+  world.nonce = query.get('nonce');
+  return { query, cookie: cookieOf(response, '__Host-al-flow'), headers: response.headers };
+};
+const signIn = async app => {
+  const { query, cookie } = await start(app);
+  return app.callback(request(`/auth/callback?code=c&state=${query.get('state')}`, cookie));
+};
+const session = (app, response) => app.session(request('/', cookieOf(response, '__Host-al-session')));
+
+beforeEach(() => { clock = Date.now(); world = { calls: [], errors: [], active: true }; });
+
+test('sign-in uses PKCE, state and nonce, and comes back to the page the person wanted', async () => {
+  const app = kit({ onSignIn: person => ({ user: `local-${person.subject}` }) }), { query, headers } = await start(app);
+  assert.deepEqual([query.get('code_challenge_method'), query.get('redirect_uri'), query.get('scope')], ['S256', `${origin}/auth/callback`, 'openid profile email']);
+  assert.match(headers.getSetCookie()[0], /^__Host-al-flow=.*; Path=\/; HttpOnly; SameSite=Lax; Max-Age=600; Secure$/);
+  const response = await signIn(app);
+  assert.equal(response.headers.get('location'), `${origin}/reports?x=1`);
+  const current = await session(app, response);
+  assert.deepEqual([current.state, current.person.id, current.person.emailVerified, current.data], ['active', personId, true, { user: 'local-subject' }]);
+  const cookie = cookieOf(response, '__Host-al-session');
+  assert(!cookie.includes('r'.repeat(43)) && !Buffer.from(cookie, 'base64url').includes('r'.repeat(43)), 'the receipt is encrypted');
+  assert(world.calls.indexOf('/v1/application-entry') < world.calls.indexOf('/v1/me'), 'entry is asked first');
+});
+
+test('a person who may not enter gets no session and no local account', async () => {
+  let created = 0;
+  for (const [entry, kind, status] of [[[403, 'application_entry_denied'], 'do not have access', 403], [[403, 'application_signup_closed'], 'not taking new members', 403],
+    [[403, 'identity_suspended'], 'suspended', 403], [[401, 'session_ended'], 'sign-in ended', 401], [[503, 'identity_unavailable'], 'not available', 503], [[429, 'request_budget_exceeded'], 'Too many', 429]]) {
+    world.entry = entry;
+    const response = await signIn(kit({ onSignIn: () => { created++; } }));
+    assert.equal(response.status, status);
+    assert.match(await response.text(), new RegExp(kind));
+    assert.equal(cookieOf(response, '__Host-al-session'), '');
+  }
+  assert.equal(created, 0);
+});
+
+test('a changed state, nonce, audience, client, subject or issuer is refused', async () => {
+  const app = kit(), { cookie } = await start(app);
+  assert.equal((await app.callback(request('/auth/callback?code=c&state=other', cookie))).status, 400);
+  assert.equal((await app.callback(request('/auth/callback?code=c&state=x'))).status, 400);
+  for (const change of [{ id: { nonce: 'other' } }, { id: { azp: 'other' } }, { access: { azp: 'other' } }, { access: { sub: 'other' } },
+    { access: { sid: 'other' } }, { id: { exp: 1 } }, { id: { iss: 'https://other.test' } }]) {
+    world = { calls: [], errors: [], active: true, ...change };
+    assert.equal((await signIn(app)).status, 400, JSON.stringify(change));
+    assert(!world.calls.includes('/v1/me'));
+  }
+  for (const change of [{ id: { aud: 'other' } }, { access: { aud: 'other' } }]) {
+    world = { calls: [], errors: [], active: true, ...change };
+    assert.deepEqual([(await signIn(app)).status, world.errors], [500, ['token_aud_invalid']], 'a setup mistake is not called a slow sign-in');
+  }
+  world = { calls: [], errors: [], discovery: { issuer: 'https://other.test' } };
+  assert.equal((await kit().signIn(request('/auth/sign-in'))).status, 500);
+});
+
+test('a cookie from another app, another secret or the sign-in step is not a session', async () => {
+  const app = kit(), response = await signIn(app), value = cookieOf(response, '__Host-al-session').split('=')[1], { cookie } = await start(app);
+  for (const other of [kit({ cookieSecret: 'z'.repeat(32) }), kit({ clientId: 'other' })]) assert.equal((await other.sessionFrom(value)).state, 'signed-out');
+  assert.equal((await app.sessionFrom(cookie.split('=')[1])).state, 'signed-out');
+  assert.equal((await app.sessionFrom(`${value}x`)).state, 'signed-out');
+});
+
+test('the session is checked every 30 seconds, once, and ends when AccessLobby says so', async () => {
+  const app = kit(), response = await signIn(app), checks = () => world.calls.filter(path => path.endsWith('/status')).length;
+  clock += 29_000; await session(app, response); assert.equal(checks(), 0);
+  clock += 2_000;
+  const many = await Promise.all(Array.from({ length: 5 }, () => session(app, response)));
+  assert.deepEqual([checks(), many.every(item => item.state === 'active')], [1, true]);
+  clock += 31_000; world.active = false;
+  assert.equal((await session(app, response)).state, 'signed-out');
+  world.active = true; clock += 31_000;
+  assert.equal((await session(app, response)).state, 'signed-out', 'an ended session does not return');
+  const second = await signIn(kit()); clock += 901_000;
+  assert.equal((await session(kit(), second)).state, 'signed-out', 'and never outlives the receipt');
+});
+
+test('an outage keeps a checked session for under 90 seconds, then says unavailable, then recovers', async () => {
+  const app = kit(), response = await signIn(app);
+  world.down = ['/v1/peer-sessions/status'];
+  clock += 40_000; assert.equal((await session(app, response)).state, 'active');
+  clock += 50_000; assert.equal((await session(app, response)).state, 'unavailable');
+  assert.equal((await session(kit(), response)).state, 'unavailable', 'a new process has the same limit');
+  world.down = []; clock += 16_000; assert.equal((await session(app, response)).state, 'active');
+  world.status = [401, 'invalid_peer_session']; clock += 31_000; assert.equal((await session(app, response)).state, 'signed-out');
+});
+
+test('signing out needs a form on this app, and ends this app or the shared sign-in', async () => {
+  const app = kit(), response = await signIn(app), cookie = cookieOf(response, '__Host-al-session');
+  const post = (body, from = origin) => app.signOut(request('/auth/sign-out', cookie, { method: 'POST', body, headers: { origin: from } }));
+  assert.equal((await app.signOut(request('/auth/sign-out', cookie))).status, 405);
+  assert.equal((await post('', 'https://evil.test')).status, 403);
+  assert.equal((await session(app, response)).state, 'active');
+  const here = await post('');
+  assert.deepEqual([here.headers.get('location'), world.calls.includes('/v1/peer-sessions/end')], [`${origin}/`, false]);
+  assert.equal((await session(app, response)).state, 'signed-out', 'a copied cookie no longer works here');
+  const all = new URL((await post('everywhere=1')).headers.get('location'));
+  assert.deepEqual([all.pathname.endsWith('/logout'), all.searchParams.get('client_id'), world.calls.includes('/v1/peer-sessions/end')], [true, clientId, true]);
+  world.down = ['/v1/peer-sessions/end'];
+  const partial = await post('everywhere=1');
+  assert.deepEqual([partial.status, /signed out of this app only/.test(await partial.text()), /Max-Age=0/.test(partial.headers.getSetCookie()[0])], [503, true, true]);
+});
+
+test('with a private key, every token request proves the app', async () => {
+  await signIn(kit({ privateKey: appKey.privateKey.export({ type: 'pkcs8', format: 'pem' }) }));
+  const { payload, protectedHeader } = await jwtVerify(world.tokenRequest.get('client_assertion'), appKey.publicKey, { issuer: clientId, subject: clientId, audience: issuer });
+  assert.equal(payload.exp - payload.iat, 60);
+  assert.match(protectedHeader.kid, /^[A-Za-z0-9_-]{43}$/);
+  const bad = await signIn(kit({ privateKey: 'not a key' }));
+  assert.deepEqual([bad.status, world.errors.at(-1)], [500, 'private_key_unusable']);
+});
+
+test('a failure in the app is reported without its text, and unsafe settings are refused at the start', async () => {
+  const response = await signIn(kit({ onSignIn: () => { throw new Error('database password'); } }));
+  assert.equal(response.status, 500);
+  assert.doesNotMatch(await response.text(), /database/);
+  for (const bad of [{ cookieSecret: 'short' }, { issuer: 'http://id.test/realms/one' }, { origin: 'https://app.test/path' }, { clientId: 'A B' }, { callbackPath: '//evil.test' }]) assert.throws(() => kit(bad), TypeError);
+  for (const path of ['//evil.test', '/\\evil.test', 'https://evil.test', '/a\nb', null, '/..//evil.test']) assert.equal(new URL(localPath(path), origin).origin, origin);
+  assert.equal(localPath('/a?b=1#c'), '/a?b=1#c');
+});
