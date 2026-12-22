@@ -20,7 +20,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Staging checks before the production list.** New staging runs `6d5046e` or later. Left: an operator sign-in with a second step, the activation worker's status, and the database versions read from the running services. Then one production list goes to the owner.
 
-- **Organization-owned apps** ([D6](#owner-decisions-22-december)). Membership terms merged (PR 234); next organization owners (migration 030), then transfers (031).
+- **Organization-owned apps** ([D6](#owner-decisions-22-december)). Membership terms (PR 234, migration 029) and organization owners ([OWN-001](decisions/OWN-001.md), 030) merged; transfers of a personal app to an organization ([OWN-002](decisions/OWN-002.md), 031) in review; then the account removal record (audit EX04, 032).
 
 - **Account recovery without email** ([REC-001](decisions/REC-001.md)). Source complete: a saved recovery key, a 7-day wait and two operators. Next: a walk through on staging with test accounts, which needs a second identity operator there and the support address below.
 
