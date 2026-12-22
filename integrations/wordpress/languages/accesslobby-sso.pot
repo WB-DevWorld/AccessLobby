@@ -774,7 +774,7 @@ msgid "New accounts are refused"
 msgstr ""
 
 #: src/SiteCheck.php:36
-msgid "A plugin gave the role for new accounts extra permissions. Remove them or choose the other role. People who are already connected can still sign in."
+msgid "The role for new accounts is missing on this site, or a plugin gave it extra permissions. Choose the other role in step 3, or remove those permissions. People who are already connected can still sign in."
 msgstr ""
 
 #: src/SiteCheck.php:39

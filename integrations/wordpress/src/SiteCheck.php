@@ -33,7 +33,7 @@ final class SiteCheck {
 		$rows[] = $this->sign_in_page();
 		$rows[] = $this->sign_out_notice();
 		if ( ! empty( $c['jit'] ) && Config::jit_role_unsafe( $c ) ) {
-			$rows[] = self::row( 'role', 'fail', __( 'New accounts are refused', 'accesslobby-sso' ), __( 'A plugin gave the role for new accounts extra permissions. Remove them or choose the other role. People who are already connected can still sign in.', 'accesslobby-sso' ) );
+			$rows[] = self::row( 'role', 'fail', __( 'New accounts are refused', 'accesslobby-sso' ), __( 'The role for new accounts is missing on this site, or a plugin gave it extra permissions. Choose the other role in step 3, or remove those permissions. People who are already connected can still sign in.', 'accesslobby-sso' ) );
 		}
 		if ( ! wp_next_scheduled( 'accesslobby_cleanup' ) ) {
 			$rows[] = self::row( 'cleanup', 'warn', __( 'The hourly clean-up is not scheduled', 'accesslobby-sso' ), __( 'Deactivate and activate the plugin once to schedule it again.', 'accesslobby-sso' ) );

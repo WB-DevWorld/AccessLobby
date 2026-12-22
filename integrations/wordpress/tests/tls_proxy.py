@@ -2,11 +2,16 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from http.client import HTTPConnection
 import ssl
+import sys
 from threading import Thread
 
 
 def start_proxy(port, backend_port, certificate, key, marker):
     class Handler(BaseHTTPRequestHandler):
+        # Keep connections open: closing after every file made the browser lose some of them on a busy page.
+        protocol_version = 'HTTP/1.1'
+        timeout = 60
+
         def proxy(self):
             length = int(self.headers.get('Content-Length', '0'))
             if length > 1000000:
@@ -43,9 +48,18 @@ def start_proxy(port, backend_port, certificate, key, marker):
             # Do not log authorization codes, state, cookies or POST bodies.
             pass
 
-    server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
+    class Server(ThreadingHTTPServer):
+        request_queue_size = 128
+
+        def handle_error(self, request, client_address):
+            # A browser that leaves a page drops its connections; other faults still show their traceback.
+            if not isinstance(sys.exception(), (ConnectionError, TimeoutError, ssl.SSLError)):
+                super().handle_error(request, client_address)
+
+    server = Server(('127.0.0.1', port), Handler)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(certificate, key)
-    server.socket = context.wrap_socket(server.socket, server_side=True)
+    # The handshake runs in each connection's own thread. In the accept loop, one silent connection blocks all others.
+    server.socket = context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
     Thread(target=server.serve_forever, daemon=True).start()
     return server
