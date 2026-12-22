@@ -4,6 +4,7 @@ import { AppShell } from '@/components/app-shell';
 import { CopyIdentifier } from '@/components/copy-identifier';
 import { AccountAccessState, ArrowLink, AvailabilityPanel, StatusBadge, SurfaceCard } from '@/components/ui';
 import { SectionSkeleton } from '@/components/skeleton';
+import { RecoveryAlert } from '@/components/recovery-alert';
 import { RetryButton } from '@/components/retry-button';
 import { EmailVerificationNotice } from '@/components/email-verification-notice';
 import { AvailableApps } from '@/components/available-apps';
@@ -32,6 +33,7 @@ export default async function Account() {
   const identity = await getCurrentIdentity();
   if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo="/account" />;
   return <AppShell active="overview" title="Your account" description="Your identity, organizations and apps." personStatus={identity.person.status}>
+    <RecoveryAlert person={identity.person} />
     <Suspense fallback={null}><EmailVerificationNotice /></Suspense>
     <section className="identity-hero compact-identity">
       <div className="identity-avatar" aria-hidden="true">AL</div>

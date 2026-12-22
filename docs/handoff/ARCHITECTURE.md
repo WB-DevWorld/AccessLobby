@@ -78,7 +78,8 @@ VERIFIED by the decorators in `apps/api/src/main.ts`. Authority details are in [
 | Health | `GET health/live`, `GET health/ready`, `GET health/alerts` |
 | Identity | `GET v1/me`, `GET v1/consumer-capabilities`, `POST v1/session/end`, `POST v1/backchannel-logout` |
 | Peer receipts | `POST v1/peer-sessions/status`, `POST v1/peer-sessions/end` |
-| Account | `GET v1/account/sessions`, `POST v1/account/sessions/:handle/end`, `POST v1/account/devices/end-others`, `GET v1/account/security-events`, `GET v1/account/export`, `GET`/`POST v1/account/deletion-request`, `POST v1/account/deletion-request/cancel`, `GET v1/account/application-access` |
+| Account | `GET v1/account/sessions`, `POST v1/account/sessions/:handle/end`, `POST v1/account/devices/end-others`, `GET v1/account/security-events`, `GET v1/account/export`, `GET`/`POST v1/account/deletion-request`, `POST v1/account/deletion-request/cancel`, `GET v1/account/recovery`, `POST v1/account/recovery/key`, `POST .../key/remove`, `POST .../cancel`, `GET v1/account/application-access` |
+| Account recovery, signed out | `POST v1/public/account-recovery`, `POST v1/public/account-recovery/status` |
 | Contexts | `GET v1/contexts`, `GET v1/my-organizations` |
 | Organizations | `POST v1/organizations`, `GET v1/organizations/:organizationId`, `GET .../overview`, `GET .../members`, `GET .../invitations`, `POST .../invitations`, `DELETE .../invitations/:invitationId`, `PATCH .../members/:personId`, `DELETE .../members/:personId` |
 | Invitations | `GET v1/invitations/:invitationId`, `POST v1/invitations/:invitationId/respond` |
@@ -143,6 +144,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `027_account_deletion_requests` | Account deletion requests (DAT-001): one open request per person, closing fields checked; completed or declined by an identity operator. |
 | `029_membership_terms` | Membership terms (MEM-001): append-only `organization_membership_terms`; a trigger archives a left or removed membership when it is reopened. |
 | `030_organization_owned_applications` | Organization-owned apps (OWN-001): `applications.owner_organization_id`; the organization's owners and administrators manage the app. |
+| `044_account_recovery` | Account recovery without email (REC-001): `account_recovery_keys` (hash only), `account_recovery_requests` and `account_recovery_approvals` (one row per operator, so nobody approves twice). `031`–`043` are reserved for other open work. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

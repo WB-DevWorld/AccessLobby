@@ -12,6 +12,7 @@ const accountPages = new Map<string, string>([
   ['/apps/access', 'your app access'], ['/apps/connected', 'your connected apps'], ['/apps/manage', 'developer tools'],
   ['/verify-email', 'email verification'], ['/two-step', 'two-step sign-in'],
   ['/security', 'your sign-in methods and app sessions'], ['/security/history', 'your session history'],
+  ['/security/recovery-key', 'your recovery key'],
 ]);
 export function accountLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -40,7 +41,7 @@ export function accountLoginHref(value?: unknown, switchPerson = false): string 
 /** Queryless console pages only: never an action, export, or arbitrary URL. */
 export function operatorLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 160) return null;
-  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|legal|deletion-requests))?$/.test(value)) return value;
+  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|legal|deletion-requests|recovery-requests))?$/.test(value)) return value;
   const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|readiness|launch|logo|signup|suspension))?$/i.exec(value);
   if (!match) return null;
   const [, section, id, child] = match.map(part => part?.toLowerCase());

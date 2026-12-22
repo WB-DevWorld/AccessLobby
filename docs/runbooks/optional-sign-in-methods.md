@@ -54,7 +54,7 @@ These pages are served by the engine with the AccessLobby theme, so the web cont
 
 ## Lost second step: operator recovery
 
-There is no self-service reset without a passkey or recovery code yet. A person who lost their authenticator app can:
+This is about a lost second step. For a lost email address, use [account recovery](account-recovery.md). There is no self-service reset without a passkey or recovery code yet. A person who lost their authenticator app can:
 
 1. sign in with a passkey (it skips the second step) or a recovery code, then remove the lost app on `/security`; or
 2. ask the administrator who invited them.

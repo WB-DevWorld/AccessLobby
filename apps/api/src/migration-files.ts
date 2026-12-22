@@ -28,4 +28,6 @@ export const migrationFiles = [
   '028_activation_automation.sql',
   '029_membership_terms.sql',
   '030_organization_owned_applications.sql',
+  // 031-043 are reserved for other open work; gaps are allowed.
+  '044_account_recovery.sql',
 ] as const;

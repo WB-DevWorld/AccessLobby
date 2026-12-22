@@ -26,9 +26,12 @@ export default async function RecoveryPage() {
         <p>Sign in with a passkey or one of your recovery codes instead, then remove the lost app on your Security page.</p>
         <p>Without either, contact the administrator who invited you. An operator checks it is you before resetting your two-step sign-in. Do not send codes or passwords.</p>
       </SurfaceCard>
-      <SurfaceCard title="Cannot use your email?">
-        <p><SupportContact legal={legal} fallback="Contact the administrator of the app or organization that gave you access" /> and say which email address your account uses. Do not send passwords or sign-in links.</p>
-        <p>Account access needs a protected recovery check. An app administrator cannot change your AccessLobby password.</p>
+      <SurfaceCard title="Cannot open your email?">
+        <p><strong>If you can still sign in</strong> with your password or a passkey, do that now and change your email address. You do not need the old inbox.</p>
+        <a className="text-link" href="/auth/login?returnTo=%2Fidentity">Sign in and change your email →</a>
+        <p><strong>If you cannot sign in,</strong> use the recovery key you saved. Without a key, that page explains what you can still do.</p>
+        <Link className="text-link" href="/recovery/request">Recover your account →</Link>
+        <p>For other sign-in problems: <SupportContact legal={legal} fallback="Contact the administrator of the app or organization that gave you access" />. An app administrator cannot change your AccessLobby email or password. Do not send passwords or sign-in links, and never send your recovery key.</p>
       </SurfaceCard>
     </section>
     <Link className="text-link" href="/help#support">More account help →</Link>
