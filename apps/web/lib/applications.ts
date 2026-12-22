@@ -1,7 +1,7 @@
 import { identityApi } from '@/lib/current-identity';
 import { safeApplicationLaunchUrl } from '@/lib/application-launch';
 export type AvailableApplication = { id: string; name: string; admission: 'authenticated_open' | 'grant_required';
-  admitted?: boolean; signupClosed?: true; launchUrl?: string };
+  admitted?: boolean; signupClosed?: true; membersOnly?: true; grantEnded?: 'expired' | 'revoked'; launchUrl?: string };
 
 export function parseAvailableApplications(value: unknown): AvailableApplication[] | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -14,14 +14,18 @@ export function parseAvailableApplications(value: unknown): AvailableApplication
     if (typeof app.id !== 'string' || typeof app.name !== 'string' ||
         (app.admission !== 'authenticated_open' && app.admission !== 'grant_required') ||
         (app.admitted !== undefined && typeof app.admitted !== 'boolean') ||
-        (app.signupClosed !== undefined && (app.signupClosed !== true || app.admitted !== false))) return null;
+        (app.signupClosed !== undefined && (app.signupClosed !== true || app.admitted !== false)) ||
+        (app.membersOnly !== undefined && (app.membersOnly !== true || app.admitted !== true)) ||
+        (app.grantEnded !== undefined && ((app.grantEnded !== 'expired' && app.grantEnded !== 'revoked') || app.admitted !== false))) return null;
     // Old responses carry no admission result. Only open apps can infer entry;
     // an explicit denial always takes precedence over a navigation destination.
     const admitted = app.admitted === undefined ? app.admission === 'authenticated_open' : app.admitted;
     const launchUrl = admitted ? safeApplicationLaunchUrl(app.launchUrl) : null;
     // ADR 033: the app is not taking new members, and this person is not one yet.
     result.push({ id: app.id, name: app.name, admission: app.admission, admitted,
-      ...(app.signupClosed === true ? { signupClosed: true as const } : {}), ...(launchUrl ? { launchUrl } : {}) });
+      ...(app.signupClosed === true ? { signupClosed: true as const } : {}),
+      ...(app.membersOnly === true ? { membersOnly: true as const } : {}),
+      ...(app.grantEnded ? { grantEnded: app.grantEnded as 'expired' | 'revoked' } : {}), ...(launchUrl ? { launchUrl } : {}) });
   }
   return result;
 }

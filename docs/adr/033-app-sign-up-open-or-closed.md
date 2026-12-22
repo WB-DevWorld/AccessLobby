@@ -14,7 +14,7 @@ Asked which operators, the owner chose (decision card, 19:00 UTC): **platform ow
 
 - Every app has its own sign-up switch, **open by default**.
 - **Open:** anyone can create an AccessLobby account from the app's sign-in and join the app (subject to its entry policy).
-- **Closed:** nobody new joins that app. AccessLobby will not create a new account started from it, and people who have never entered it are refused. **Existing members keep signing in.** People the app owner gives an entry grant can still enter.
+- **Closed:** nobody new joins that app. AccessLobby will not create a new account started from it, and people who have never entered it are refused. **Existing members keep signing in.** On a grant-required app the grant decides instead: people with a current grant can still enter, even for the first time, and a member whose grant ended cannot.
 - The **app owner** switches it on `/apps/manage/<id>`. **Platform owners, admins and application operators** switch it for any app in the operator console, with a fresh second sign-in step and a change reference.
 - AccessLobby's own sign-up stays the platform switch from ADR 031 (`/admin/registration`), which the same three roles now change. Closing it stops every new AccessLobby account, which no app setting overrides.
 
@@ -26,7 +26,7 @@ Asked which operators, the owner chose (decision card, 19:00 UTC): **platform ow
 | Admission (ADR 008) | Who may enter? | `authenticated_open`, `grant_required` |
 | **Sign-up (this record)** | **Can new people join?** | **open, closed** |
 
-They combine. A `grant_required` app with closed sign-up still admits a person with a current grant (the owner's own invitation) but refuses new accounts started from its sign-in. An `authenticated_open` app with closed sign-up admits members only.
+They combine, and every screen must describe the combination, not the switch alone (22 December 2026: `effectiveSignup` takes the app's status, entry policy, sign-up switch and the AccessLobby switch; the confirmation shows the same words as the result). A `grant_required` app with closed sign-up still admits a person with a current grant (the owner's own invitation) but refuses new accounts started from its sign-in. An `authenticated_open` app with closed sign-up admits members only.
 
 ## Design
 
@@ -34,7 +34,7 @@ They combine. A `grant_required` app with closed sign-up still admits a person w
 2. **Members.** `application_members(application_id, person_id, first_entered_at)`: written on the first admitted `GET /v1/application-entry` or peer-session receipt check. The migration backfills everyone with a recorded app session or an entry grant, and the connected-apps record (migration 023) when present. Membership grants nothing while sign-up is open.
 3. **Enforcement at entry.** `ApplicationStore.entry` reads `signup_open` with the app row `FOR SHARE`. A person who is not a member is refused with `403 application_signup_closed` when sign-up is closed, unless the app is `grant_required` and the grant check passed. A change takes the app row `FOR UPDATE`, so no member is added after a close commits.
 4. **Enforcement at account creation.** The sign-in gateway already asks `GET /v1/public/registration` before Keycloak's two account-creation paths (ADR 031). It now adds the `client_id` from the original request line (only `[a-z0-9_-]{1,80}`; anything else is not passed). The API refuses when the AccessLobby switch is closed or that app's sign-up is closed. An unknown client leaves the AccessLobby switch to decide. The API also gets the deployment's `PUBLIC_REGISTRATION_ENABLED` (the same value `iam-config` writes to the realm's `registrationAllowed`); when it is `false` the answer is 403 before any switch is read (amended 14 December 2026: production answered 204 while the realm was closed). Answers are cached for two seconds and the cache entry is dropped after each change commits.
-5. **App list.** `GET /v1/applications/visible` marks an app `signupClosed: true` with `admitted: false` for a person who is neither a member nor a grant holder, so the card says it is not taking new members instead of offering a launch link.
+5. **App list.** `GET /v1/applications/visible` marks an app `signupClosed: true` with `admitted: false` for a person who is neither a member nor a grant holder, so the card says it is not taking new members instead of offering a launch link. It also returns `membersOnly: true` when a person can enter a closed open-to-signed-in app because they entered before, and `grantEnded: 'expired' | 'revoked'` when a grant-required app refuses a person who once had a grant (added 22 December 2026). For a grant-required app the card always talks about the grant, because a current grant admits even when sign-up is closed.
 6. **Audit.** Every change writes `application.signup_opened` or `application.signup_closed` to `application_events` (the app's own history, which the owner sees). Operator changes also write `operator_audit_events` with the reference, target type `application`.
 7. **AccessLobby itself.** `accesslobby-web` and `accesslobby-api` refuse the per-app switch (`protected_application`); their sign-up is the platform switch.
 
