@@ -24,6 +24,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Account recovery without email** ([REC-001](decisions/REC-001.md)). Source complete: a saved recovery key, a 7-day wait and two operators. Next: a walk through on staging with test accounts, which needs a second identity operator there and the support address below.
 
+- **Foundations for the unbuilt products.** Private app totals ([INS-001](decisions/INS-001.md)) come first, then identities for AI agents and services. Permissions by purpose, and anything for outside companies, wait for the owner's privacy and consent rules.
+
 - **Invitations by email** ([INV-001](decisions/INV-001.md)). Built with migration 035 and a private mail worker. Next: staging installs it, then the owner adds the mail account (below) and one invitation is sent to a test address.
 
 - **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next a readable page while a release installs (EA-018), a signed-in load test (EA-009), and a staging recheck of the signed-in pages (EA-013 to EA-017).
@@ -62,7 +64,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - Old staging retirement, after its remaining sites move.
 
-- For the alerts ([ADR 036](../adr/036-error-and-sign-in-alerts.md); watching staging since 22 December, production from its next install): one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)), and a choice of outside monitoring service, because GitHub runs its scheduled checks only a few times a day.
+- For the alerts ([ADR 036](../adr/036-error-and-sign-in-alerts.md); watching staging since 22 December, production from its next install): one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)). Also the password for the monitoring stack's collector on the production server: it is set up in Dokploy, not yet deployed. The stack has checked the six public addresses and read `/health/alerts` since 22 December ([ALR-002](decisions/ALR-002.md)).
 
 ## Owner decisions 22 December
 
