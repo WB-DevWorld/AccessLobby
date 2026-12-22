@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Pool } from 'pg';
 import { errors, type Adapter, type AdapterPayload } from 'oidc-provider';
 
-const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+export const stateHash = (value: string) => createHash('sha256').update(value).digest('hex');
 interface StateRow { payload: AdapterPayload; consumed: string | null }
 const columns = 'payload,extract(epoch FROM consumed_at)::bigint AS consumed';
 /** Expired rows removed per write, so cleanup never makes one sign-in slow. */
@@ -24,7 +24,7 @@ export class ExternalSignInState implements Adapter {
       VALUES($1,$2,$3,$4,$5,clock_timestamp()+make_interval(secs=>$6))
       ON CONFLICT (model,id_hash) DO UPDATE SET payload=EXCLUDED.payload,grant_hash=EXCLUDED.grant_hash,
         uid_hash=EXCLUDED.uid_hash,expires_at=EXCLUDED.expires_at`,
-    [this.model, hash(id), JSON.stringify(stored), payload.grantId ? hash(payload.grantId) : null, payload.uid ? hash(payload.uid) : null, expiresIn]);
+    [this.model, stateHash(id), JSON.stringify(stored), payload.grantId ? stateHash(payload.grantId) : null, payload.uid ? stateHash(payload.uid) : null, expiresIn]);
     await this.pool.query(`DELETE FROM external_sign_in_state WHERE (model,id_hash) IN (SELECT model,id_hash FROM external_sign_in_state
       WHERE expires_at<=clock_timestamp() ORDER BY expires_at LIMIT $1 FOR UPDATE SKIP LOCKED)`, [cleanupBatch]);
   }
@@ -36,12 +36,12 @@ export class ExternalSignInState implements Adapter {
 
   async find(id: string): Promise<AdapterPayload | undefined> {
     return this.present((await this.pool.query<StateRow>(`SELECT ${columns} FROM external_sign_in_state
-      WHERE model=$1 AND id_hash=$2 AND expires_at>clock_timestamp()`, [this.model, hash(id)])).rows[0], id);
+      WHERE model=$1 AND id_hash=$2 AND expires_at>clock_timestamp()`, [this.model, stateHash(id)])).rows[0], id);
   }
 
   async findByUid(uid: string): Promise<AdapterPayload | undefined> {
     return this.present((await this.pool.query<StateRow>(`SELECT ${columns} FROM external_sign_in_state
-      WHERE model=$1 AND uid_hash=$2 AND expires_at>clock_timestamp()`, [this.model, hash(uid)])).rows[0]);
+      WHERE model=$1 AND uid_hash=$2 AND expires_at>clock_timestamp()`, [this.model, stateHash(uid)])).rows[0]);
   }
 
   /** Device sign-in is not offered. */
@@ -50,21 +50,21 @@ export class ExternalSignInState implements Adapter {
   async consume(id: string): Promise<void> {
     // Two exchanges of one code at the same time: only the first may continue.
     const changed = await this.pool.query(`UPDATE external_sign_in_state SET consumed_at=clock_timestamp()
-      WHERE model=$1 AND id_hash=$2 AND consumed_at IS NULL`, [this.model, hash(id)]);
+      WHERE model=$1 AND id_hash=$2 AND consumed_at IS NULL`, [this.model, stateHash(id)]);
     if (!changed.rowCount) throw new errors.InvalidGrant('already used');
   }
 
   /** Reads and removes a row in one step, so it works exactly once. */
   async take(id: string): Promise<AdapterPayload | undefined> {
     return this.present((await this.pool.query<StateRow>(`DELETE FROM external_sign_in_state
-      WHERE model=$1 AND id_hash=$2 AND expires_at>clock_timestamp() RETURNING ${columns}`, [this.model, hash(id)])).rows[0], id);
+      WHERE model=$1 AND id_hash=$2 AND expires_at>clock_timestamp() RETURNING ${columns}`, [this.model, stateHash(id)])).rows[0], id);
   }
 
   async destroy(id: string): Promise<void> {
-    await this.pool.query('DELETE FROM external_sign_in_state WHERE model=$1 AND id_hash=$2', [this.model, hash(id)]);
+    await this.pool.query('DELETE FROM external_sign_in_state WHERE model=$1 AND id_hash=$2', [this.model, stateHash(id)]);
   }
 
   async revokeByGrantId(grantId: string): Promise<void> {
-    await this.pool.query('DELETE FROM external_sign_in_state WHERE grant_hash=$1', [hash(grantId)]);
+    await this.pool.query('DELETE FROM external_sign_in_state WHERE grant_hash=$1', [stateHash(grantId)]);
   }
 }

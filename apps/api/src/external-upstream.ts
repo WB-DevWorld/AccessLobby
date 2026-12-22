@@ -15,6 +15,8 @@ export interface UpstreamOptions { issuer: string; clientId: string; redirectUri
 interface Discovery { issuer: string; authorization_endpoint: string; token_endpoint: string; jwks_uri: string }
 const secret = () => randomBytes(32).toString('base64url');
 
+const logoutEvent = 'http://schemas.openid.net/event/backchannel-logout';
+
 /** People always sign in at AccessLobby's own sign-in pages (EXT-001). The
  * outside service is one client of it and never sees a password. */
 export class AccessLobbySignIn {
@@ -64,5 +66,15 @@ export class AccessLobbySignIn {
     return { signedInAt: signedInAt as number, ...(name ? { name } : {}), ...(email ? { email } : {}),
       actor: { issuer: this.options.issuer, subject: payload.sub, client: this.options.clientId, expiresAt: payload.exp!, issuedAt: payload.iat!,
         authTime: signedInAt as number, ...(typeof payload.sid === 'string' && payload.sid ? { sid: payload.sid } : {}) } };
+  }
+
+  /** The session number in AccessLobby's own signed sign-out message. */
+  async endedSession(token: string): Promise<string> {
+    this.keys ??= createRemoteJWKSet(new URL((await this.discover()).jwks_uri));
+    const { payload } = await jwtVerify(token, this.keys, { issuer: this.options.issuer, audience: this.options.clientId, algorithms: ['RS256'],
+      clockTolerance: 5, maxTokenAge: '5 minutes' });
+    const event = (payload.events as Record<string, unknown> | undefined)?.[logoutEvent];
+    if (!event || typeof event !== 'object' || typeof payload.sid !== 'string' || !payload.sid || 'nonce' in payload) throw new Error('invalid_sign_out');
+    return payload.sid;
   }
 }

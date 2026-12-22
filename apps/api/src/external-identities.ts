@@ -153,6 +153,15 @@ export class ExternalIdentityStore {
     });
   }
 
+  /** The ID an app already holds, for telling it that a sign-in ended. Works
+   * for a suspended person too, and never creates an ID. */
+  async existingSubject(personId: string, appId: string): Promise<string | undefined> {
+    if (!validId(personId) || !validId(appId)) return undefined;
+    return (await this.pool.query<{ subject: string }>(`SELECT s.subject FROM external_subject_uses u
+      JOIN external_subjects s ON s.space_id=u.space_id AND s.person_id=u.person_id
+      WHERE u.application_id=$1 AND u.person_id=$2 ORDER BY u.first_used_at DESC LIMIT 1`, [appId, personId])).rows[0]?.subject;
+  }
+
   /** Other apps that get the same ID, so the permission screen can tell the person. */
   async sharingApplications(appId: string): Promise<{ applicationId: string; name: string }[]> {
     if (!validId(appId)) return fail(400, 'invalid_id');

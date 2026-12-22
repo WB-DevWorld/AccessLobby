@@ -4,7 +4,8 @@ import type { Pool } from 'pg';
 import Provider, { errors, interactionPolicy, type AdapterFactory, type ClientMetadata, type Configuration, type JWKS, type KoaContextWithOIDC } from 'oidc-provider';
 import { ExternalAdmission } from './external-admission.js';
 import { ExternalIdentityStore } from './external-identities.js';
-import { ExternalSignInState } from './external-sign-in-state.js';
+import { ExternalSessionEndings } from './external-session-endings.js';
+import { ExternalSignInState, stateHash } from './external-sign-in-state.js';
 import { AccessLobbySignIn, type UpstreamFlow, type UpstreamOptions } from './external-upstream.js';
 import { PostgresIdentityStore } from './identity.js';
 import { lockRequestAuthentication, RequestAuthenticationError } from './request-authentication.js';
@@ -43,9 +44,9 @@ const interactionSeconds = 900;
 const uidPattern = /^[A-Za-z0-9_-]{10,64}$/;
 
 interface Profile { name?: string; email?: string }
-interface LoginResult { accountId: string; ts: number }
+interface LoginResult { accountId: string; ts: number; accesslobbySession?: string }
 
-export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { provider: Provider; handler: RequestListener } {
+export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { provider: Provider; handler: RequestListener; endings: ExternalSessionEndings } {
   const issuer = new URL(options.issuer);
   if ((issuer.protocol !== 'https:' && issuer.hostname !== '127.0.0.1') || issuer.pathname !== '/' || options.issuer.endsWith('/')) throw new Error('invalid_external_issuer');
   if (options.issuer === new URL(options.upstream.issuer).origin) throw new Error('external_issuer_must_be_separate');
@@ -94,7 +95,13 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
     },
     ttl: { AccessToken: accessTokenSeconds, AuthorizationCode: 60, IdToken: 300, Interaction: interactionSeconds,
       Session: 12 * 60 * 60, Grant: accessTokenSeconds + 60 },
-    pairwiseIdentifier: (_ctx, personId, client) => subject(personId, applicationOf(client)),
+    async pairwiseIdentifier(ctx, personId, client) {
+      // Without a request this is a sign-out message, which may only repeat an ID the app holds.
+      if (ctx) return subject(personId, applicationOf(client));
+      const known = await identities.existingSubject(personId, applicationOf(client));
+      if (!known) throw new Error('external_subject_unknown');
+      return known;
+    },
     interactions: { policy, url: (_ctx, interaction) => `/interaction/${interaction.uid}` },
     renderError(ctx, out) {
       // The app's developer sees the code; the person sees what to do.
@@ -112,6 +119,8 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
       grant.addOIDCScope(granted.join(' '));
       if (refused.length) grant.rejectOIDCScope(refused.join(' '));
       const grantId = await grant.save();
+      await endings.signedInAgain(login.accountId, applicationId);
+      if (login.accesslobbySession && session.uid) await endings.link(login.accesslobbySession, session.uid);
       const pending = ctx.oidc.entities.Interaction?.cid ? await pendingProfiles.take(ctx.oidc.entities.Interaction.cid) as Profile | undefined : undefined;
       const profile: Profile = { ...(allowed.name && pending?.name ? { name: pending.name } : {}), ...(allowed.email && pending?.email ? { email: pending.email } : {}) };
       if (Object.keys(profile).length) await releasedProfiles.upsert(grantId, { ...profile }, accessTokenSeconds + 60);
@@ -139,6 +148,7 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
     },
   };
   const provider = new Provider(options.issuer, configuration);
+  const endings = new ExternalSessionEndings(pool, provider);
   provider.proxy = options.trustProxy === true;
 
   async function release(personId: string, applicationId: string) {
@@ -190,7 +200,8 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
     if (details.cid && (result.name || result.email)) {
       await pendingProfiles.upsert(details.cid, { ...(result.name ? { name: result.name } : {}), ...(result.email ? { email: result.email } : {}) }, interactionSeconds);
     }
-    return provider.interactionFinished(request, response, { login: { accountId: person.id, ts: result.signedInAt } });
+    return provider.interactionFinished(request, response, { login: { accountId: person.id, ts: result.signedInAt,
+      ...(result.actor.sid ? { accesslobbySession: stateHash(result.actor.sid) } : {}) } });
   }
 
   async function permission(request: IncomingMessage, response: ServerResponse, uid: string) {
@@ -212,6 +223,14 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
         // The browser's proof of this sign-in is a cookie for that path only.
         return redirect(response, `/interaction/${uid}/signed-in${url.search}`);
       }
+      if (url.pathname === '/accesslobby-signed-out' && request.method === 'POST') {
+        let ended: string;
+        try { ended = await upstream.endedSession(new URLSearchParams(await body(request)).get('logout_token') ?? ''); }
+        catch { return plain(response, 400); }
+        await endings.accessLobbySignedOut(stateHash(ended));
+        response.writeHead(200, headers).end();
+        return;
+      }
       const match = /^\/interaction\/([A-Za-z0-9_-]{10,64})(\/signed-in|\/permission)?$/.exec(url.pathname);
       if (!match) return inner(request, response);
       if (request.method !== 'GET') return plain(response, 405);
@@ -224,10 +243,18 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
       else response.end();
     });
   };
-  return { provider, handler };
+  return { provider, handler, endings };
 }
 
 const headers = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY' };
+async function body(request: IncomingMessage): Promise<string> {
+  let text = '';
+  for await (const chunk of request) {
+    text += String(chunk);
+    if (text.length > 16384) throw new Error('body_too_large');
+  }
+  return text;
+}
 function redirect(response: ServerResponse, location: string) { response.writeHead(303, { ...headers, location }).end(); }
 function plain(response: ServerResponse, status: number) {
   response.writeHead(status, { ...headers, 'content-type': 'text/plain; charset=utf-8' })
