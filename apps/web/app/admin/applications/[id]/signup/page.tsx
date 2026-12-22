@@ -7,7 +7,7 @@ import { RetryButton } from '@/components/retry-button';
 import { getAdminContext, getAdminData } from '@/lib/admin';
 import { isPublicRegistrationEnabled } from '@/lib/features';
 import { adminUuid } from '@/lib/admin-model';
-import { applicationSignupNotices, effectiveSignup, parseApplicationSignupDetail } from '@/lib/application-signup';
+import { applicationSignupNotices, effectiveSignup, signupChangeEffect, parseApplicationSignupDetail } from '@/lib/application-signup';
 import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../../../_components';
 
 export const dynamic = 'force-dynamic';
@@ -30,7 +30,7 @@ export default async function ApplicationSignup({ params, searchParams }: {
   const success = ['opened', 'closed', 'unchanged'].includes(noticeKey ?? '');
   // The deployment's upper limit (ADR 031) also closes AccessLobby sign-up.
   const accessLobbyOpen = isPublicRegistrationEnabled() && detail.accessLobbySignupOpen;
-  const state = effectiveSignup(open, accessLobbyOpen);
+  const state = effectiveSignup(app, accessLobbyOpen);
   const core = ['accesslobby-web', 'accesslobby-api'].includes(app.clientId);
   return <AdminFrame active="applications" title="App sign-up" description="Whether new people can join this app.">
     <Link className="text-link" href={`/admin/applications/${app.id}`}>Back to application</Link>
@@ -53,8 +53,7 @@ export default async function ApplicationSignup({ params, searchParams }: {
         </dl>
       </SurfaceCard>
       <SurfaceCard title={open ? 'Close sign-up' : 'Open sign-up'}>
-        <p>{open ? 'Closing stops new people joining this app. Existing members keep signing in, and the app owner’s entry grants still work.' :
-          'Opening lets anyone join this app, within the AccessLobby-wide sign-up setting.'}</p>
+        {detail.canChange && <p>{open ? 'After closing: ' : 'After opening: '}{signupChangeEffect(app, accessLobbyOpen)}</p>}
         {core ? <p>AccessLobby’s own sign-up is on the <Link className="text-link" href="/admin/registration">Sign-up page</Link>.</p> :
           !detail.canChange ? <p>{app.status === 'cancelled' ? 'A cancelled request has no sign-up setting.' :
             'Only a platform owner, platform administrator or application operator can change sign-up. The app owner can change it on their app page.'}</p> :
@@ -65,7 +64,7 @@ export default async function ApplicationSignup({ params, searchParams }: {
             <input id="signup-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:\/\-]{4,120}" autoCapitalize="none" spellCheck={false} aria-describedby="signup-reference-help" />
             <small id="signup-reference-help">Use an issue or change reference. Needs a fresh second sign-in step. The app owner sees that an administrator changed it.</small>
             <button className={`button ${open ? 'button-danger' : 'button-primary'}`} type="submit"
-              data-confirm={open ? `Close sign-up for ${app.clientId}? Nobody new can join. Existing members can still sign in.` : `Open sign-up for ${app.clientId}?`}>
+              data-confirm={`${open ? 'Close' : 'Open'} sign-up for ${app.clientId}? ${signupChangeEffect(app, accessLobbyOpen)}`}>
               {open ? 'Close sign-up' : 'Open sign-up'}</button>
           </ActionForm>}
       </SurfaceCard>

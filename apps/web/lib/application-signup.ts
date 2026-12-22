@@ -63,18 +63,50 @@ export function parseApplicationSignupPage(value: unknown): ApplicationSignupPag
   return { accessLobbySignupOpen: value.accessLobbySignupOpen, applications, nextCursor: value.nextCursor as string | null };
 }
 
-/** What a person trying to join actually meets, with both switches applied. */
-export function effectiveSignup(appOpen: boolean, accessLobbyOpen: boolean) {
-  if (!appOpen) return { tone: 'warning' as const, label: 'Closed to new members',
-    detail: 'Nobody new can join. Existing members, and people with an entry grant, can still sign in.' };
+type SignupRules = { status: ApplicationSignup['status']; admission: ApplicationSignup['admission']; signup: { open: boolean } };
+
+const notActive: Record<ApplicationSignup['status'], string> = {
+  active: '',
+  requested: 'This app is not active yet, so nobody can enter it. Once it is active, these rules apply. ',
+  suspended: 'This app is suspended, so nobody can enter it. If it is made active again, these rules apply. ',
+  cancelled: 'This request is cancelled, so nobody can enter the app. If it is resubmitted and activated, these rules apply. ',
+};
+
+/** Who can actually get in, from the same facts app entry checks: the app's
+ * status, its entry policy, its sign-up switch and the AccessLobby switch. */
+export function effectiveSignup(app: SignupRules, accessLobbyOpen: boolean) {
+  const state = joinRules(app.signup.open, app.admission === 'grant_required', accessLobbyOpen);
+  return { ...state, detail: notActive[app.status] + state.detail };
+}
+
+function joinRules(open: boolean, grantRequired: boolean, accessLobbyOpen: boolean) {
+  const platform = accessLobbyOpen ? '' : ' New AccessLobby accounts are also closed for everyone right now.';
+  if (grantRequired) {
+    if (!open) return { tone: 'warning' as const, label: 'Closed, entry by grant',
+      detail: `New accounts cannot be started from this app. People with a current entry grant can still enter, even for the first time. Returning members need one too.${platform}` };
+    if (!accessLobbyOpen) return { tone: 'neutral' as const, label: 'Existing accounts, entry by grant',
+      detail: 'New AccessLobby accounts are closed for everyone right now. People who already have an account need a current entry grant to enter this app.' };
+    return { tone: 'success' as const, label: 'Open, entry by grant',
+      detail: 'People can create an AccessLobby account from this app, but each person needs a current entry grant to enter it.' };
+  }
+  if (!open) return { tone: 'warning' as const, label: 'Closed to new members',
+    detail: `Only people who have entered this app before can enter it. Anyone else is refused, even with an AccessLobby account.${platform}` };
   if (!accessLobbyOpen) return { tone: 'neutral' as const, label: 'Open to existing AccessLobby accounts',
     detail: 'New AccessLobby accounts are closed for everyone right now, so only people who already have an AccessLobby account can join.' };
-  return { tone: 'success' as const, label: 'Open', detail: 'Anyone can create an account and join.' };
+  return { tone: 'success' as const, label: 'Open', detail: 'Anyone can create an AccessLobby account and join.' };
+}
+
+/** What flipping the switch would do, in the words the page shows afterwards.
+ * The page already says when the app is not active, so this does not repeat it. */
+export function signupChangeEffect(app: SignupRules, accessLobbyOpen: boolean) {
+  const open = !app.signup.open, grantRequired = app.admission === 'grant_required';
+  const { detail } = joinRules(open, grantRequired, accessLobbyOpen);
+  return open ? detail : `${detail} ${grantRequired ? 'Existing grants and sessions are kept.' : 'Existing members and sessions are kept.'}`;
 }
 
 export const applicationSignupNotices: Record<string, string> = {
-  opened: 'Sign-up is open. New people can join within a few seconds.',
-  closed: 'Sign-up is closed. Existing members can still sign in.',
+  opened: 'Saved: sign-up is open. It takes effect within a few seconds. The status here says who can enter now.',
+  closed: 'Saved: sign-up is closed. It takes effect within a few seconds. The status here says who can still enter.',
   unchanged: 'Nothing changed: sign-up was already set that way.',
   operator_step_up_required: 'Changing sign-up needs a fresh second sign-in step. Verify access, then try again.',
   stale_signup_change: 'Someone changed this setting after the page loaded. Review the current setting and try again.',

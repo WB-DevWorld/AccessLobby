@@ -664,6 +664,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** A secret per deployment in Dokploy (off until someone acts; readable by every Dokploy user).
 - **Risks and reversal.** A failed migration now also stops the sign-in settings from being reconciled, so the previous containers keep running. `ACTIVATION_WORKER_ENABLED=false` and a redeploy remove the secret and switch the account off; switching back on makes a new one.
 
+## SIGNUP-001
+
+**22 December 2026 UTC · Accepted · From the owner's request to address the 17 December sign-up audit · Sign-up wording is worked out from every rule that decides entry; clarifies [ADR 033](../adr/033-app-sign-up-open-or-closed.md)**
+
+- **Problem.** Screens described the sign-up switch alone. On an app that needs entry grants they promised entry to people who would be refused, and said "nobody new" about people a grant admits.
+- **Decision.** One function describes who can enter from the app's status, entry policy, sign-up switch and the AccessLobby switch. The confirmation shows the result of the change in the same words. For a grant-required app the grant is always named first. The app list tells a person their own reason (`membersOnly`, `grantEnded`).
+- **Alternatives.** Change the behaviour so the old words became true (would break the owner's own invitations); keep the detail only in the expandable explanation (people decide from the status and the confirmation).
+- **Risks and reversal.** The two API fields are optional and additive, so an older website ignores them. Who to ask for a grant is a separate change. Revert the PR to go back.
+
 ## XQG-001
 
 **22 December 2026 UTC · Implemented in source · Owner decision D7 on the ownership review (22 December 01:27 UTC: "Yes, as soon as possible") · AccessLobby keeps its own experience audit and a quality gate on every pull request**
@@ -731,6 +740,17 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Decision.** A manual workflow (`staging-deploy-timing.yml`) deploys the installed release again, or goes back one release and then forward. It shares the installer's backup, pinning, checks and lock, and starts only when nothing is on its way to staging. A pair may be used only if both releases contain PR 245 and have identical sign-in settings, gateway, Compose files and migrations, so no database restore is needed. The automatic path still refuses older releases. Production has no such path.
 - **Alternatives.** Roll back by hand in Dokploy (no gate, no record); allow any older release (an engine or schema change could need a restore).
 - **Risks and reversal.** Each run takes staging's sign-in down for about a minute, twice for a rollback. If the step forward fails, staging stays on the earlier release and the run is red. Delete the workflow and `staging_timing.py` to go back.
+
+## DEL-002
+
+**22 December 2026 UTC · Accepted · Coordinator request, agreed with the staging-install owner; follows [DEL-001](#del-001) under [GOV-001](#gov-001) · Queued merges wait until main's newest commit is released to staging**
+
+- **Problem.** Publishing and staging promotion take only main's tip ([REL-001](#rel-001), [STG-CD-001](#stg-cd-001)). With the merge queue, merges can land less than one CI, publish and install cycle apart, so each release is superseded before it installs, and staging only updates when merging pauses. Until now the coordinator spaced merges by hand.
+- **Decision.** CI job `release-slot` runs only on `merge_group` and is required through `verify`. It waits until the entry is built on main's current tip (its base contains main), then until that commit's push CI, `Publish immutable images` and `Promote audited staging application` have finished with any result. A failed or cancelled run ends the wait, so the pull request that fixes a broken main still gets in. A skipped run counts as not started: when two commits' CI finish close together, GitHub files both triggered runs under main's tip and skips the first as superseded (seen for `6d5046e` on 22 December). A run that has not started five minutes after the previous step finished is treated as not triggered. The job's own 100-minute limit passes with a warning. With automatic staging installs off, the wait ends after publishing. The job has a read-only token (`actions: read`, `contents: read`), checks out only `infra/scripts/release_slot.py` and retries GitHub API errors. The `Protect main` queue builds up to three entries, merges up to three together and allows 180 minutes for checks, since that limit also counts time spent waiting for runners.
+- **Grouping.** Entries that waited on the same tip merge as one push or close together. Only the newest of them publishes and installs; entries built after it wait for that install. What is lost: the earlier pull requests of a wave are never installed on their own, so a staging failure after a wave is traced by reading its two or three changes, not by install history.
+- **Pace.** One wave per full cycle, which took 45 to 70 minutes on 22 December (CI, publish and promotion, including the wait for runners), with up to three pull requests per wave.
+- **Alternatives.** Publish every commit on push and let promotion install older-than-tip commits (keeps installing during a busy queue, but changes the publisher identity binding, promotion checks and the installer's main-tip rule); one pull request per wave (every merge installed alone, about a third of the pace); spacing merges by hand.
+- **Risks and reversal.** The waiting job holds one runner per building entry. To undo it, remove the `release-slot` job and its `needs` entry, then set the queue back to merging one entry and a 60-minute limit.
 
 ## How to append
 
