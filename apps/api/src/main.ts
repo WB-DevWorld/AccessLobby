@@ -75,6 +75,7 @@ import { ApplicationDirectoryStore } from './application-directory.js';
 import { ApplicationInsightsStore } from './application-insights.js';
 import { ApplicationConnectionStore, ConnectionSignals, type ConnectionSignal } from './application-connection.js';
 import { ApplicationKeyStore } from './application-keys.js';
+import { ApplicationSupportStore } from './application-support.js';
 import { LegalLinksStore } from './legal-links.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
@@ -158,6 +159,7 @@ const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
 const applicationInsights = new ApplicationInsightsStore(pool);
 const applicationKeys = new ApplicationKeyStore(pool);
+const applicationSupport = new ApplicationSupportStore(pool);
 const applicationConnection = new ApplicationConnectionStore(pool);
 const connectionSignals = new ConnectionSignals(pool);
 const legalLinks = new LegalLinksStore(pool, operators);
@@ -841,6 +843,16 @@ class ApiController {
     } catch { res.setHeader('cache-control', 'no-store'); return res.status(503).end(); }
   }
 
+  /** DEV-004. Public: where people get help with one app. Says nothing about why an app is not listed. */
+  @Get('v1/app-support/:clientId')
+  async publishedSupport(@Res() res: any, @Param('clientId') clientId: string) {
+    try {
+      const support = await applicationSupport.published(clientId);
+      res.setHeader('cache-control', 'public, max-age=60');
+      return support ? res.json(support) : res.status(404).json({ error: 'application_not_found' });
+    } catch { res.setHeader('cache-control', 'no-store'); return res.status(503).json({ error: 'application_support_unavailable' }); }
+  }
+
   @Get('v1/admin/applications')
   operatorApplications(@Req() req: any, @Res() res: any) {
     return this.withOperatorPerson(req, res, async (id, _requestId, actor) => {
@@ -977,6 +989,17 @@ class ApiController {
       if (Object.keys(req.query).length) throw new ApplicationError(400, 'invalid_connection_query');
       return applicationConnection.detail(id, appId, actor);
     }, true);
+  }
+
+  @Get('v1/applications/:applicationId/support')
+  myApplicationSupport(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationSupport.detail(id, appId, actor), true);
+  }
+
+  @Post('v1/applications/:applicationId/support')
+  @HttpCode(200)
+  setApplicationSupport(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationSupport.set(id, appId, actor, body), true);
   }
 
   // DEV-003: the app's managers add, replace and remove its public keys.

@@ -139,7 +139,10 @@ class KeycloakThemeTests(unittest.TestCase):
         for key in ("accountDisabledMessage", "emailSendErrorMessage"):
             self.assertNotIn("dministrator", values[key], key)
             self.assertIn("open Help below", values[key], key)
-        self.assertIn('href="${alWeb}/help"', (THEME / "footer.ftl").read_text())
+        footer = (THEME / "footer.ftl").read_text()
+        self.assertIn('href="${alWeb}${alHelp}"', footer)
+        self.assertIn('<#assign alHelp = "/help">', footer)
+        self.assertIn('client.clientId?matches("[a-z0-9_-]{1,80}")', footer)
 
     def test_expired_page_offers_two_named_buttons(self) -> None:
         notice, body = (THEME / "login-page-expired.ftl").read_text().split("-->\n", 1)
