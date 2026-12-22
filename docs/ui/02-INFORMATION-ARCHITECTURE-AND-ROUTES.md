@@ -31,6 +31,7 @@ Navigation items whose products are not implemented must be hidden, disabled wit
 | `/directory` | Public app directory, search by name | Public ([DIR-001](../handoff/decisions/DIR-001.md)) | `GET /v1/public/applications`; `GET /v1/applications/directory` when it is closed to visitors |
 | `/admin/directory` | Show or hide the app directory for people who are not signed in | Operators; three roles may change it | `/v1/admin/directory` |
 | `/apps/manage/[id]/listing` | An app's short description and public listing | App owner | `/v1/applications/:id/listing` |
+| `/developers`, `/developers/connect`, `/developers/kits`, `/developers/api`, `/developers/openapi.json` | Public guide, endpoint and error reference, and the OpenAPI file | Public ([DEV-001](../handoff/decisions/DEV-001.md)) | `apps/web/lib/peer-openapi.json` |
 | `/account` | Personal Account Overview | Wave 1, production route | Session + `/v1/me` |
 | `/identity` | Identity Profile | Wave 1 | `/v1/me`; future typed profile adapter |
 | `/recovery` | Recovery & Trusted Contacts | Wave 1 shell; feature-flagged/unavailable until API exists | Future recovery contract |

@@ -9,6 +9,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = ROOT / "docs/peers/openapi.json"
+PUBLISHED = ROOT / "apps/web/lib/peer-openapi.json"
 CATALOGUE = ROOT / "docs/peers/errors.md"
 QUICK_START = ROOT / "docs/peers/README.md"
 API_SRC = ROOT / "apps/api/src"
@@ -55,6 +56,11 @@ class PeerOpenApiTests(unittest.TestCase):
         self.assertRegex(spec["openapi"], r"^3\.1\.\d+$")
         for key in ("info", "paths", "components"):
             self.assertIn(key, spec)
+
+    def test_the_website_publishes_this_exact_file(self):
+        # The website image is built from apps/web alone, so it carries a copy (DEV-001).
+        self.assertEqual(SPEC.read_text(encoding="utf-8"), PUBLISHED.read_text(encoding="utf-8"),
+                         "copy docs/peers/openapi.json over apps/web/lib/peer-openapi.json")
 
     def test_every_path_exists_in_the_api_controller(self):
         routes = api_routes()
