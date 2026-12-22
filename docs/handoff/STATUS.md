@@ -21,7 +21,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 | Staging checks of Keycloak 26.8.4, PostgreSQL 17.12, the limited database role, activation worker and operator two-step | New staging, `6489cf6` installed | Then one production list goes to the owner |
 | Organization-owned apps ([D6](#owner-decisions-22-december)) | PR 234 (membership terms, migration 029), then organization owners (030) and transfers (031) | PR 234 open |
 | Experience audit and PR quality gate ([XQG-001](DECISIONS_LOG.md)) | PR 239 | Open; merge as soon as green |
-| Error, failed sign-in and sign-in journey alerts ([ALR-001](DECISIONS_LOG.md#alr-001)) | PR 242 | Next after the merge: on new staging, make one controlled failed sign-in and see it counted. Production alerts start with the next production install |
+| Error, failed-release and sign-in journey alerts | PR 242 | Open |
 | Next.js 16.5.3 and package updates | PR 244 | Open |
 | Operator two-step on for staging | PR 245 | Open |
 | Merge queue on main ([DEL-001](DECISIONS_LOG.md#del-001)) | CI side merged (PR 246); the `Protect main` ruleset change is next | Until it is on, merge directly after main's newest staging install finishes |
