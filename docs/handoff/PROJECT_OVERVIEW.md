@@ -68,7 +68,7 @@ Versions refer to the source at `850c95a` unless a row names other evidence.
 | Layer | Choice | Where |
 | --- | --- | --- |
 | Language and packages | Node 24 (Dockerfiles pin `node:24.22.3-alpine`), pnpm `11.19.0`, TypeScript `5.9.3` | Root [package.json](../../package.json), [apps/api/package.json](../../apps/api/package.json), [apps/web/package.json](../../apps/web/package.json), Dockerfiles |
-| Web | Next.js `16.4.6`, React `19.2.0`, JOSE `6.2.12` | `apps/web/package.json`. Consult the installed version’s documentation before changing routing or caching. |
+| Web | Next.js `16.5.3`, React `19.2.0`, JOSE `6.2.12` | `apps/web/package.json`. Consult the installed version’s documentation before changing routing or caching. |
 | API | NestJS `12.6.0` (`@nestjs/common`, `core`, `platform-express`), `pg` `8.16.3`, JOSE `6.2.12`, `tsx` `4.20.5` | `apps/api/package.json`. The API has one controller in `apps/api/src/main.ts`. |
 | Reference consumer | Node, JOSE `6.2.12`, no TypeScript dependency on the API | `examples/reference-consumer/package.json` |
 | Database | PostgreSQL `17.12` for local IAM and identity databases | `infra/compose.local.yaml` |

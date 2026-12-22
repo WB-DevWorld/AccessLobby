@@ -8,10 +8,11 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dependencyManifests, installPreviousDependencies } from './previous-release-dependencies.mjs';
 import { POSTGRES_VERSION, POSTGRES_VERSION_NUM } from './postgres-image.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), api = join(root, 'apps/api');
@@ -134,18 +135,17 @@ try {
   assert.equal(version, String(POSTGRES_VERSION_NUM), 'This qualification requires the pinned PostgreSQL release'); report.postgresVersionNum = Number(version);
   work = mkdtempSync(join(tmpdir(), 'accesslobby-production-migration-'));
   const old = join(work, 'previous'); mkdirSync(old);
-  const archive = execFileSync('git', ['archive', previousSource, 'apps/api', 'pnpm-lock.yaml'], { cwd: root, maxBuffer: 20 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+  const archive = execFileSync('git', ['archive', previousSource, 'apps/api', ...dependencyManifests], { cwd: root, maxBuffer: 20 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
   execFileSync('tar', ['-x', '--no-same-owner', '--no-same-permissions', '-C', old], { input: archive, stdio: ['pipe', 'ignore', 'pipe'] });
   const oldApi = join(old, 'apps/api');
-  assert.equal(hash(readFileSync(join(oldApi, 'package.json'))), hash(readFileSync(join(api, 'package.json'))), 'Previous dependency package differs; install its reviewed dependencies separately');
-  assert.equal(hash(readFileSync(join(old, 'pnpm-lock.yaml'))), hash(readFileSync(join(root, 'pnpm-lock.yaml'))), 'Previous dependency lock differs; install its reviewed dependencies separately');
-  symlinkSync(realpathSync(join(api, 'node_modules')), join(oldApi, 'node_modules'), 'dir');
+  await check('install the previous release\'s own locked dependency graph', () => installPreviousDependencies(old, '@accesslobby/api'));
   const compiler = requireApi.resolve('typescript/bin/tsc');
-  await check('compile exact previous and candidate API sources with their identical pinned dependency graph', async () => {
-    assert.equal((await command([compiler, '-p', join(oldApi, 'tsconfig.json')], oldApi)).code, 0);
+  const previousCompiler = createRequire(join(oldApi, 'package.json')).resolve('typescript/bin/tsc');
+  await check('compile exact previous and candidate API sources each with its own pinned dependency graph', async () => {
+    assert.equal((await command([previousCompiler, '-p', join(oldApi, 'tsconfig.json')], oldApi)).code, 0);
     assert.equal((await command([compiler, '-p', join(api, 'tsconfig.json')], api)).code, 0);
     report.binaries = { previous: { source: previousSource, sourceSha256: treeDigest(join(oldApi, 'src')), compiledSha256: treeDigest(join(oldApi, 'dist')) },
-      candidate: { sourceSha256: treeDigest(join(api, 'src')), compiledSha256: treeDigest(join(api, 'dist')) }, dependenciesIdentical: true };
+      candidate: { sourceSha256: treeDigest(join(api, 'src')), compiledSha256: treeDigest(join(api, 'dist')) }, previousLockSha256: hash(readFileSync(join(old, 'pnpm-lock.yaml'))), candidateLockSha256: hash(readFileSync(join(root, 'pnpm-lock.yaml'))) };
   });
   const runner = await import(pathToFileURL(join(api, 'dist/migration-runner.js')).href);
   // The previous file list comes from the previous binary; it cannot name appended files.
