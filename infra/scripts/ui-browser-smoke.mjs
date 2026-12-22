@@ -275,7 +275,7 @@ try {
   });
   await check('app insights keep hidden, empty and counted totals apart', async () => {
     await page.goto(`${origin}/apps/manage/${appId}/insights`);
-    const total = label => page.locator('.data-row').filter({ hasText: label }).locator('dd').innerText();
+    const total = label => page.getByRole('region', { name: 'People using this app' }).locator('.data-row').filter({ hasText: label }).locator('dd').innerText();
     assert.deepEqual([await total('Connected now'), await total('Came back'), await total('First time, 28 days before that')], ['1,204', 'Fewer than 5', 'None']);
     await page.screenshot({ path: resolve(artifacts, 'app-insights-desktop.png'), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
