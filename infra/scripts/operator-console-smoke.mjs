@@ -304,9 +304,16 @@ try {
     await ownerPage.getByRole('heading', { name: 'Sign-up', exact: true }).waitFor();
     await axe(ownerPage, 'owner sign-up');
     await ownerPage.getByRole('button', { name: 'Close sign-up', exact: true }).click();
+    // The question itself names the exception: a current grant still admits.
+    await ownerPage.getByRole('dialog').getByText(/current entry grant can still enter, even for the first time/).waitFor();
+    await ownerPage.setViewportSize({ width: 320, height: 720 });
+    assert(await ownerPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Sign-up confirmation overflows at 320');
+    await axe(ownerPage, 'owner sign-up confirmation');
+    await ownerPage.screenshot({ path: resolve(artifacts, 'app-signup-owner-confirm.png') });
+    await ownerPage.setViewportSize({ width: 1280, height: 720 });
     await confirm(ownerPage);
     await ownerPage.waitForURL('**signup=closed**');
-    await ownerPage.getByRole('main').getByText('Closed to new members', { exact: true }).waitFor();
+    await ownerPage.getByRole('main').getByText('Closed, entry by grant', { exact: true }).waitFor();
     assert.equal(await signupOpen(), false);
     await ownerPage.getByRole('main').locator('#signup').screenshot({ path: resolve(artifacts, 'app-signup-owner.png') });
     const forged = await ownerContext.request.post(`${origin}/apps/manage/${app.id}/signup/action`, { maxRedirects: 0,
@@ -319,7 +326,7 @@ try {
     for (const width of [360, 1440]) {
       await operatorPage.setViewportSize({ width, height: 900 });
       await operatorPage.goto(`${origin}/admin/applications/${app.id}/signup`);
-      await operatorPage.getByText('Closed to new members', { exact: true }).first().waitFor();
+      await operatorPage.getByText('Closed, entry by grant', { exact: true }).first().waitFor();
       assert(await operatorPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Sign-up page overflow at ${width}`);
     }
     await axe(operatorPage, 'operator sign-up');

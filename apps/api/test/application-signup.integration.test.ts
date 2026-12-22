@@ -74,7 +74,9 @@ test('a closed app sign-up keeps new people out while members and grant holders 
     const listed = (await apps.visible(newcomer)).find(app => app.id === open.id);
     assert.equal(listed?.admitted, false);
     assert.equal(listed && 'signupClosed' in listed && listed.signupClosed, true);
-    assert.equal((await apps.visible(member)).find(app => app.id === open.id)?.admitted, true);
+    const returning = (await apps.visible(member)).find(app => app.id === open.id);
+    assert.equal(returning?.admitted, true);
+    assert.equal(returning && 'membersOnly' in returning && returning.membersOnly, true);
 
     // A grant-required app: a current grant still admits a new person when closed.
     const restricted = await activeApp(apps, pool, owner, 'grant_required');
@@ -82,6 +84,20 @@ test('a closed app sign-up keeps new people out while members and grant holders 
     await assert.rejects(apps.entry(invited, restricted.clientId), appFails(403, 'application_entry_denied'));
     await apps.grant(owner, restricted.id, invited, undefined);
     assert.equal((await apps.entry(invited, restricted.clientId)).admitted, true);
+
+    // A member whose grant ended is refused, and the app list says which way it ended.
+    const ended = async () => {
+      const listed = (await apps.visible(invited)).find(app => app.id === restricted.id)!;
+      return { admitted: listed.admitted, grantEnded: 'grantEnded' in listed ? listed.grantEnded : undefined };
+    };
+    assert.deepEqual(await ended(), { admitted: true, grantEnded: undefined });
+    await pool.query("UPDATE application_grants SET expires_at=clock_timestamp()-interval '1 minute' WHERE application_id=$1 AND person_id=$2", [restricted.id, invited]);
+    assert.deepEqual(await ended(), { admitted: false, grantEnded: 'expired' });
+    await assert.rejects(apps.entry(invited, restricted.clientId), appFails(403, 'application_entry_denied'));
+    await apps.revoke(owner, restricted.id, invited);
+    assert.deepEqual(await ended(), { admitted: false, grantEnded: 'revoked' });
+    const never = (await apps.visible(newcomer)).find(app => app.id === restricted.id)!;
+    assert.equal('grantEnded' in never, false);
 
     // Reopening lets the newcomer join.
     await signup.ownerChange(owner, open.id, { open: true, expectedVersion: '2' });
