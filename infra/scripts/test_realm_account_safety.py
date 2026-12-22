@@ -60,13 +60,22 @@ class RealmAccountSafetyTests(unittest.TestCase):
                 self.assertNotIn("Realm reconciled:", result.stdout)
 
     def test_a_changed_email_must_be_confirmed_before_it_counts(self):
+        on = {"enabled": True, "defaultAction": False, "config": {"verifyEmail": "true"}}
+        # Already on (every deploy after the first): read, not rewritten.
         result, calls = run_reconciliation(self)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([call for call in calls if call["command"] == "email-action"], [])
+        self.assertIn("confirmed_email_changes=true", result.stdout)
+        # Off: switched on, then read back from the engine.
+        result, calls = run_reconciliation(self, emailAction=dict(on, enabled=False), emailActionAfter=on)
         self.assertEqual(result.returncode, 0, result.stderr)
         written = [call["sets"] for call in calls if call["command"] == "email-action"]
         self.assertEqual(written, [["enabled=true", "defaultAction=false", "config.verifyEmail=true"]])
+        after = [call["command"] for call in calls]
+        self.assertIn("get", after[after.index("email-action"):])
         self.assertIn("confirmed_email_changes=true", result.stdout)
-        on = {"enabled": True, "defaultAction": False, "config": {"verifyEmail": "true"}}
-        for state in ({"emailActionExit": 1}, {"emailAction": dict(on, enabled=False)},
+        for state in ({"emailAction": dict(on, enabled=False), "emailActionExit": 1},
+                      {"emailAction": dict(on, enabled=False)},
                       {"emailAction": dict(on, defaultAction=True)}, {"emailAction": dict(on, config={})}):
             with self.subTest(state=state):
                 result, _ = run_reconciliation(self, **state)
