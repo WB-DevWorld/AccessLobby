@@ -16,6 +16,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 
 ## In progress
 
+<<<<<<< HEAD
 Workstreams that span several pull requests, one bullet each, with a blank line between bullets. Open pull requests are not listed: GitHub's list is the record.
 
 - **Staging checks before the production list.** New staging runs `6d5046e` or later. Left: an operator sign-in with a second step, the activation worker's status, and the database versions read from the running services. Then one production list goes to the owner.
@@ -33,6 +34,20 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 - **Automatic dependency updates** ([DEP-002](DECISIONS_LOG.md#dep-002)). [Runbook](../runbooks/dependency-updates.md). Next: watch Dependabot's first pull request through CI, then start the daily merge task.
 
 - **Split the API's 900-line controller.** After the organization-app pull requests.
+=======
+| Work | Where | State |
+| --- | --- | --- |
+| Staging checks before the production list | New staging, `6d5046e` | Left: an operator sign-in with a second step, the activation worker's status, and the database versions read from the running services. Then one production list goes to the owner |
+| Organization-owned apps ([D6](#owner-decisions-22-december)) | PR 234 (membership terms, migration 029), then organization owners (030) and transfers (031) | PR 234 open |
+| Open experience gaps ([XQG-002](DECISIONS_LOG.md#xqg-002)) | [Experience audit](../ui/EXPERIENCE-AUDIT.md) | Next: EA-008 on the sign-in pages, and a signed-in load test (EA-009) |
+| Error, failed-release and sign-in journey alerts | PR 242 | Open |
+| Release proof report and deploy timing ([REL-002](DECISIONS_LOG.md#rel-002)) | PR 247 | Open. Next: feed in the PR 242 sign-in check, then timed no-change and rollback runs on staging |
+| Keycloak image without NSS and SQLite ([IAM-PATCH-002](DECISIONS_LOG.md#iam-patch-002)) | Clears CVE-2026-149235, which blocks every merge | Next: new staging installs it; check one sign-in, then it joins the production list |
+| Next.js 16.5.3 ([DEP-001](DECISIONS_LOG.md#dep-001)) | On main `4006ac9` | Needs a signed-in look on new staging, then the production list |
+| Automatic dependency updates ([DEP-002](DECISIONS_LOG.md#dep-002)) | [Runbook](../runbooks/dependency-updates.md) | Next: watch Dependabot's first pull request through CI, then start the daily merge task |
+| Merges wait for the previous staging install ([DEL-002](DECISIONS_LOG.md#del-002)) | `release-slot` CI job, then the queue set to merge up to three together with a 180-minute limit | Until it merges, the coordinator spaces queue merges by hand |
+| Split the API's 900-line controller | After the organization-app PRs | Waiting |
+>>>>>>> origin/main
 
 ## Waiting on the owner
 

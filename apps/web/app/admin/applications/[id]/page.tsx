@@ -1,14 +1,13 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
-import { RetryButton } from '@/components/retry-button';
-import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
-import { getAdminContext, getAdminData } from '@/lib/admin';
+import { DataRow, SurfaceCard } from '@/components/ui';
+import { getAdminContext, getAdminRecord } from '@/lib/admin';
 import { adminNotices, adminUuid, applicationState, parseAdminApplication } from '@/lib/admin-model';
 import { activationNotices } from '@/lib/activation-model';
 import { activationQueueHref } from '@/lib/activation-queue';
 import { operatorTargetHistoryHref } from '@/lib/operator-investigation';
-import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../../_components';
+import { AdminAccessState, AdminDate, AdminFrame, AdminRecordUnavailable, adminMetadata } from '../../_components';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { ...adminMetadata, title: 'Application request · Operator console' };
@@ -20,9 +19,9 @@ export default async function AdminApplication({ params, searchParams }: {
   if (context.state !== 'ready') return <AdminAccessState returnTo={`/admin/applications/${(await params).id}`} context={context} />;
   const { id } = await params;
   if (!adminUuid(id)) notFound();
-  const app = await getAdminData(`/v1/admin/applications/${id}`, parseAdminApplication);
+  const { data: app, missing } = await getAdminRecord(`/v1/admin/applications/${id}`, parseAdminApplication);
   if (!app) return <AdminFrame active="applications" title="Application request" description="Review the app request.">
-    <AvailabilityPanel title="This application cannot be viewed" description="The request or your access may have changed. Try again." action={<RetryButton />} />
+    <AdminRecordUnavailable name="application" missing={missing} />
   </AdminFrame>;
   const noticeKey = (await searchParams).notice;
   const notices={...adminNotices,...activationNotices};

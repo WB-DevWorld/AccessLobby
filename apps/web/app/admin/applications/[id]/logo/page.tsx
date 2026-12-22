@@ -1,12 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
-import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
-import { RetryButton } from '@/components/retry-button';
-import { getAdminContext, getAdminData } from '@/lib/admin';
+import { DataRow, SurfaceCard } from '@/components/ui';
+import { getAdminContext, getAdminRecord } from '@/lib/admin';
 import { adminUuid } from '@/lib/admin-model';
 import { applicationLogoNotices, parseApplicationLogo } from '@/lib/application-logo';
-import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../../../_components';
+import { AdminAccessState, AdminDate, AdminFrame, AdminRecordUnavailable, adminMetadata } from '../../../_components';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { ...adminMetadata, title: 'App logo · Operator console' };
@@ -16,9 +15,9 @@ export default async function ApplicationLogo({ params, searchParams }: {
   const context = await getAdminContext();
   if (context.state !== 'ready') return <AdminAccessState returnTo={`/admin/applications/${(await params).id}/logo`} context={context} />;
   const { id } = await params; if (!adminUuid(id)) notFound();
-  const detail = await getAdminData(`/v1/admin/applications/${id}/logo`, parseApplicationLogo);
+  const { data: detail, missing } = await getAdminRecord(`/v1/admin/applications/${id}/logo`, parseApplicationLogo);
   if (!detail || detail.application.id !== id.toLowerCase()) return <AdminFrame active="applications" title="App logo" description="Manage the logo people see when they sign in.">
-    <AvailabilityPanel title="Logo details unavailable" description="Try loading this application again." action={<RetryButton />} />
+    <AdminRecordUnavailable name="application" missing={missing} />
   </AdminFrame>;
   const { application: app, logo } = detail, key = (await searchParams).notice;
   const notice = typeof key === 'string' && Object.hasOwn(applicationLogoNotices, key) ? applicationLogoNotices[key] : null;

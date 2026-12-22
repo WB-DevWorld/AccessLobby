@@ -4,7 +4,8 @@ import { getAdminContext, getAdminData } from '@/lib/admin';
 import { isPublicRegistrationEnabled } from '@/lib/features';
 import { parseRegistration, registrationNotices } from '@/lib/platform-governance-action';
 import Link from 'next/link';
-import { StatusBadge } from '@/components/ui';
+import { RetryButton } from '@/components/retry-button';
+import { AvailabilityPanel, StatusBadge } from '@/components/ui';
 import { adminUuid } from '@/lib/admin-model';
 import { effectiveSignup, parseApplicationSignupPage } from '@/lib/application-signup';
 import { AdminAccessState, AdminDate, AdminFrame, AdminTable, adminMetadata } from '../_components';
@@ -31,7 +32,7 @@ export default async function Registration({ searchParams }: { searchParams: Pro
   return <AdminFrame active="registration" title="Sign-up" description="Whether anyone can create an AccessLobby account, and whether each app takes new members.">
     {notice && <div className="context-alert" role={['saved', 'unchanged'].includes(notice) ? 'status' : 'alert'}>
       <p>{registrationNotices[notice]}</p>{notice === 'operator_step_up_required' && <OperatorVerificationAction />}</div>}
-    {!data ? <p role="alert">The sign-up setting could not be checked. Try again.</p> : <>
+    {!data ? <AvailabilityPanel title="The sign-up setting could not be checked" description="Nothing has changed. Please try again." action={<RetryButton />} /> : <>
       <dl className="admin-detail">
         <div><dt>Sign-up now</dt><dd>{open ? 'Open to everyone' : 'Closed'}</dd></div>
         <div><dt>Saved setting</dt><dd>{data.recorded ? data.enabled ? 'Open to everyone' : 'Closed' : 'None saved; this deployment decides'}</dd></div>

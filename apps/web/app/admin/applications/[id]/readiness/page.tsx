@@ -1,12 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { RetryButton } from '@/components/retry-button';
-import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
-import { getAdminContext, getAdminData } from '@/lib/admin';
+import { DataRow, SurfaceCard } from '@/components/ui';
+import { getAdminContext, getAdminRecord } from '@/lib/admin';
 import { adminUuid } from '@/lib/admin-model';
 import { activationErrors, activationStatus } from '@/lib/activation-model';
 import { parseApplicationReadiness, readinessReviewLabel } from '@/lib/application-readiness-model';
-import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../../../_components';
+import { AdminAccessState, AdminDate, AdminFrame, AdminRecordUnavailable, adminMetadata } from '../../../_components';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { ...adminMetadata, title: 'Application readiness · Operator console' };
@@ -16,9 +15,9 @@ export default async function AdminApplicationReadiness({ params }: { params: Pr
   if (context.state !== 'ready') return <AdminAccessState returnTo={`/admin/applications/${(await params).id}/readiness`} context={context} />;
   const { id } = await params;
   if (!adminUuid(id)) notFound();
-  const readiness = await getAdminData(`/v1/admin/applications/${id}/readiness`, parseApplicationReadiness);
+  const { data: readiness, missing } = await getAdminRecord(`/v1/admin/applications/${id}/readiness`, parseApplicationReadiness);
   if (!readiness || readiness.application.id.toLowerCase() !== id.toLowerCase()) return <AdminFrame active="applications" title="Application readiness" description="Recorded prerequisites and activation progress.">
-    <AvailabilityPanel title="Readiness could not be loaded" description="The application or your access may have changed. Try again." action={<RetryButton />} />
+    <AdminRecordUnavailable name="application" missing={missing} />
   </AdminFrame>;
   const { application: app, prerequisites, latestJob: job } = readiness;
   const states = { requested: 'Requested · inactive', active: 'Active in registry', suspended: 'Suspended', cancelled: 'Cancelled' };
