@@ -31,7 +31,7 @@ function SignupCard({ appId, detail, noticeKey }: { appId: string; detail: Appli
     <p><StatusBadge tone={state.tone}>{state.label}</StatusBadge></p>
     <p>{state.detail}</p>
     <dl>
-      <DataRow label="Members">{detail.members === 1 ? '1 person has joined' : `${detail.members} people have joined`}</DataRow>
+      <DataRow label="People on record">{detail.members === 1 ? '1 person' : `${detail.members} people`} so far. Counts everyone who has entered or been given access, also if they no longer use the app.</DataRow>
       {app.signup.changedAt && <DataRow label="Last changed"><LocalTime value={app.signup.changedAt} /> by {app.signup.changedAs === 'operator' ? 'an AccessLobby administrator' : 'the app owner'}</DataRow>}
     </dl>
     {detail.canChange ? <ActionForm className="context-form" action={`/apps/manage/${app.id}/signup/action`} method="post"
@@ -176,6 +176,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
         </ol>
         {progress.phase === 'domain_required' && <a className="text-link" href="#domain-verification">Go to domain verification</a>}
         {progress.canManageEntry && <p><Link className="button button-secondary" href={`/apps/manage/${app.id}/grants`}>Manage entry grants</Link></p>}
+        {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/insights`}>See how many people use this app</Link></p>}
       </> : <p className="context-alert" role="alert">Current progress could not be confirmed, or the request changed. Refresh before relying on a previous approval.</p>}
       <p><a className="text-link" href={`/apps/manage/${app.id}`}>Refresh progress</a></p>
       {progress?.phase === 'active' && <details className="information-details">

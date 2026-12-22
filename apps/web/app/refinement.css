@@ -151,6 +151,7 @@ p { text-wrap: pretty; }
 .context-list code, .context-list strong { overflow-wrap: anywhere; }
 .context-form label { font-size: .8rem; font-weight: 700; }
 .context-form input, .context-form select, .context-actions select, .app-search input { min-height: 46px; width: 100%; border: 1px solid var(--border-control); border-radius: .6rem; background: var(--surface); color: var(--text); padding: .65rem .8rem; }
+.context-form input[type="checkbox"] { width: 1.5rem; height: 1.5rem; min-height: 1.5rem; padding: 0; vertical-align: middle; margin-inline-end: .4rem; }
 .context-form > small { color: var(--text-soft); font-size: .75rem; }
 .context-actions label { min-width: 0; }
 .context-actions select { min-width: 0; }
@@ -173,6 +174,10 @@ p { text-wrap: pretty; }
 .app-card-list strong { font-size: .9rem; color: var(--text); }
 .app-card-list small { font-size: .75rem; color: var(--text-soft); margin-top: .25rem; }
 .app-monogram { width: 2.4rem; height: 2.4rem; display: grid; place-items: center; flex: 0 0 2.4rem; border-radius: .65rem; color: var(--primary); background: var(--primary-soft); font-weight: 800; }
+.switch-panel { align-self: start; padding: clamp(1.25rem, 5vw, 2.5rem); }
+.switch-list { list-style: none; margin: 1.5rem 0; padding: 0; display: grid; gap: .6rem; text-align: left; }
+.switch-list a { min-height: 56px; display: flex; align-items: center; gap: .85rem; padding: .5rem .8rem; border: 1px solid var(--border); border-radius: .8rem; color: var(--text); font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+.switch-list a:hover { border-color: var(--primary); background: var(--primary-soft); }
 .app-card-list-compact { grid-template-columns: 1fr; }
 .app-search { margin-bottom: 1.5rem; max-width: 28rem; }
 .app-search label { display: block; font-size: .8rem; margin-bottom: .4rem; }
@@ -322,3 +327,43 @@ p { text-wrap: pretty; }
 .sign-in-method-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; padding: .55rem .7rem; border: 1px solid var(--border); border-radius: .6rem; min-width: 0; }
 .sign-in-method-list strong { overflow-wrap: anywhere; }
 .sign-in-method-meta { color: var(--text-soft); font-size: .85rem; }
+
+/* Developer documentation (DEV-001) */
+.reading-page.developer-page { max-width: 52rem; }
+.developer-nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-top: 1.5rem; border-bottom: 1px solid var(--border); }
+.developer-nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; text-decoration: none; border-bottom: 2px solid transparent; }
+.developer-nav a[aria-current] { border-bottom-color: var(--primary); color: var(--text); }
+.developer-contents ol { columns: 2; column-gap: 2rem; margin: 1rem 0 0; padding-left: 1.2rem; }
+.developer-page .developer-contents li { margin-block: 0; }
+.developer-contents a { display: inline-block; padding-block: .3rem; }
+.developer-page li { color: var(--text-soft); margin-block: .45rem; }
+.developer-page h3 { font-size: 1rem; margin: 1.5rem 0 .35rem; }
+.reading-page.developer-page code { font-size: .92em; }
+.reading-page.developer-page .developer-nav + section { border-top: 0; }
+.developer-code { margin: 1rem 0; padding: 1rem 1.15rem; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-soft); color: var(--code-text); font-size: .86rem; line-height: 1.6; }
+.reading-page.developer-page .developer-code code { font-size: inherit; overflow-wrap: normal; }
+.developer-page dl { margin: .75rem 0 0; }
+.developer-page dl > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: .25rem 1rem; padding-block: .3rem; }
+.developer-page dt { color: var(--text-faint); font-size: .88rem; }
+.developer-page dd { display: flex; flex-wrap: wrap; gap: .1rem .9rem; margin: 0; color: var(--text); }
+.developer-page dd a { min-height: 24px; }
+.reading-page .developer-endpoint { margin-top: 1.25rem; padding-top: 1rem; }
+.developer-errors > div { scroll-margin-top: 1rem; border-top: 1px solid var(--border); }
+.developer-page .developer-errors > div { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); padding-block: .85rem; }
+.developer-errors dd p { flex-basis: 100%; margin: 0; }
+@media (max-width: 640px) {
+  .developer-contents ol { columns: 1; }
+  .developer-page .developer-errors > div { grid-template-columns: 1fr; }
+}
+
+/* DAT-002: sign-in removal evidence on a deletion request. */
+.admin-removal { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--border); }
+.admin-removal h3 { margin: 0 0 .35rem; font-size: .9rem; }
+.admin-removal p, .admin-removal small { font-size: .82rem; color: var(--text-soft); overflow-wrap: anywhere; }
+.admin-binding-list { list-style: none; margin: .5rem 0; padding: 0; display: grid; gap: .75rem; }
+.admin-binding-list > li { padding: .5rem .75rem; border: 1px solid var(--border); border-radius: .75rem; }
+.admin-binding-list code, .admin-removal code { overflow-wrap: anywhere; }
+/* Bindings sit in narrow cards: label above value, long identifiers break cleanly. */
+.admin-binding-list .data-row { display: block; padding: .4rem 0; }
+.admin-binding-list .data-row dt { margin-bottom: .15rem; }
+.admin-binding-list .data-row dd { margin: 0; overflow-wrap: anywhere; word-break: normal; }

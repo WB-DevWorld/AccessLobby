@@ -29,5 +29,12 @@ export const migrationFiles = [
   '029_membership_terms.sql',
   '030_organization_owned_applications.sql',
   '031_application_transfers.sql',
+  '032_account_deletion_fulfilment.sql',
+  // 033, 037 to 039 and 041 to 043 are reserved for pull requests that may merge later.
+  '034_authority_events.sql',
+  '035_organization_email_invitations.sql',
+  '036_organization_installations.sql',
+  '040_application_insights.sql',
+  '044_account_recovery.sql',
   '063_operator_role_end_dates.sql',
 ] as const;

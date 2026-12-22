@@ -28,23 +28,41 @@ const appId = '55555555-5555-4555-8555-555555555555';
 const key = Buffer.alloc(32, 32);
 const mutations = [], pageWeights = [], failures = [], consoleErrors = [];
 let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = false, sectionsUnavailable = false, empty = false, membership = true, organizationRole = 'owner';
-let grantStatus = 'active';
+let grantStatus = 'active', emailDelivery = 'on';
+// REC-001 fixtures: synthetic values only.
+const recoveryKey = Array(8).fill('0000').join('-'), recoveryId = '77777777-7777-4777-8777-777777777777';
+let savedKey = false, recoveryOpen = false, recoveryReview = false;
+const recoveryPolicy = { approvals: 2, waitDays: 7 };
+const recoveryView = (status = 'requested') => ({ id: recoveryId, status, requestedAt: '2026-12-01T00:00:00.000Z', expiresAt: '2030-01-01T00:00:00.000Z',
+  waitEndsAt: null, closedAt: status === 'cancelled' ? '2026-12-02T00:00:00.000Z' : null });
+const recoveryState = (status) => ({ contract: 'accesslobby.account-recovery.v0.1', policy: recoveryPolicy, recentSignIn: true,
+  key: savedKey ? { createdAt: '2026-12-01T00:00:00.000Z' } : null, request: recoveryOpen ? recoveryView() : status ? recoveryView(status) : null });
 const recordedAt = '2026-12-01T00:00:00.000Z';
 const ownedApp = { id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', platform: 'web',
   status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: recordedAt, organization: null };
-const apps = Array.from({ length: 8 }, (_, i) => ({ id: `60000000-0000-4000-8000-00000000000${i}`, name: `Sample app ${i + 1}`, admission: i % 2 ? 'grant_required' : 'authenticated_open' }));
+const apps = Array.from({ length: 8 }, (_, i) => ({ id: `60000000-0000-4000-8000-00000000000${i}`, name: `Sample app ${i + 1}`, admission: i % 2 ? 'grant_required' : 'authenticated_open',
+  ...(i === 0 || i === 2 ? { launchUrl: `https://app${i}.shop.com/` } : {}) }));
+const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/api'];
 const api = createServer(async (req, res) => {
   const requestUrl = new URL(req.url, apiOrigin);
   const json = value => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(value)); };
   if (req.url === '/iam/.well-known/openid-configuration') return json({ issuer: `${apiOrigin}/iam`, authorization_endpoint: `${apiOrigin}/iam/auth`, token_endpoint: `${apiOrigin}/iam/token`, jwks_uri: `${apiOrigin}/iam/certs`, end_session_endpoint: `${apiOrigin}/iam/logout` });
   if (req.url?.startsWith('/iam/logout')) { res.end('Synthetic issuer sign-out endpoint'); return; }
   if (!req.url?.startsWith('/v1/')) { res.statusCode = 404; return json({ error: 'fixture_route_missing' }); }
+  if (req.method === 'POST' && req.url.startsWith('/v1/public/account-recovery')) {
+    let data = ''; for await (const chunk of req) data += chunk;
+    const body = JSON.parse(data); mutations.push({ path: req.url, method: req.method, body });
+    if (body.recoveryKey !== recoveryKey) { res.statusCode = 401; return json({ error: 'recovery_key_not_accepted' }); }
+    return json({ contract: 'accesslobby.public-account-recovery.v0.1', policy: recoveryPolicy, request: recoveryView(), changed: true, requestId: 'fixture' });
+  }
   if (req.headers.authorization !== 'Bearer ui-test-only') { res.statusCode = 401; return json({ error: 'fixture_token_required' }); }
   if (req.method !== 'GET') {
     let data = ''; for await (const chunk of req) data += chunk;
     mutations.push({ path: req.url, method: req.method, body: data ? JSON.parse(data) : null });
     await new Promise(resolve => setTimeout(resolve, 350));
     if (req.url === '/v1/session/end' && req.method === 'POST') return json({ contract: 'accesslobby.browser-session.v0.1', ended: true });
+    if (req.url === '/v1/account/recovery/key') { savedKey = true; return json({ ...recoveryState(), recoveryKey }); }
+    if (req.url === '/v1/account/recovery/cancel') { savedKey = false; recoveryOpen = false; return json({ ...recoveryState('cancelled'), changed: true }); }
     if (req.url === '/v1/applications' && req.method === 'POST') {
       const body = mutations.at(-1).body;
       return json({ id: appId, clientId: body.clientId, name: body.name, platform: body.platform,
@@ -69,10 +87,17 @@ const api = createServer(async (req, res) => {
     return json({ id: organizationId });
   }
   await new Promise(resolve => setTimeout(resolve, req.url === '/v1/me' ? identityDelay : sectionDelay));
+  if (recoveryReview && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['identity_operator'], capabilities: { read: true, reviewApplications: false, managePeople: true } });
+  if (recoveryReview && requestUrl.pathname === '/v1/admin/recovery-requests') return json({ contract: 'accesslobby.admin-recovery-requests.v0.1', status: 'open', canManage: true,
+    policy: recoveryPolicy, nextCursor: null, requests: ['requested', 'waiting', 'approved'].map((status, index) => ({ ...recoveryView(status), id: recoveryId.replace(/7$/, String(index)),
+      waitEndsAt: index ? '2026-12-08T00:00:00.000Z' : null, personId: otherId, personStatus: 'active', protectedOperator: false, signInIds: ['99999999-9999-4999-8999-999999999999'], keySavedAt: '2026-11-01T00:00:00.000Z',
+      notifiedAt: index ? '2026-12-01T00:00:00.000Z' : null, approvals: index === 2 ? [{ by: personId, at: '2026-12-09T00:00:00.000Z', reference: 'ticket:sample-1' }] : [],
+      approvedByYou: index === 2, closedBy: null, reference: null })) });
   if (operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['support_reader'], capabilities: { read: true, reviewApplications: false } });
   if (operatorRecords && req.url.startsWith('/v1/admin/')) { res.statusCode = operatorRecords; return json({ error: 'fixture_record' }); }
   if (unavailable || (sectionsUnavailable && req.url !== '/v1/me')) { res.statusCode = 503; return json({ error: 'unavailable' }); }
-  if (req.url === '/v1/me') return json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' } });
+  if (req.url === '/v1/me') return json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' }, ...(recoveryOpen ? { accountRecoveryOpen: true } : {}) });
+  if (req.url === '/v1/account/recovery') return json(recoveryState());
   if (req.url === '/v1/contexts') return json({ person: { id: personId }, contexts: [{ type: 'personal' }, ...(membership ? [{ type: 'organization', id: organizationId, name: 'Sample organization', role: 'owner' }] : [])], invitations: [] });
   if (req.url === `/v1/organizations/${organizationId}`) return json({ id: organizationId, name: 'Sample organization', role: organizationRole, members: [{ personId, role: 'owner' }, { personId: otherId, role: 'member' }], invitations: [] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/overview`) return json({
@@ -85,6 +110,16 @@ const api = createServer(async (req, res) => {
     if (organizationRole === 'member') { res.statusCode = 403; return json({ error: 'membership_permission_denied' }); }
     return json({ contract: 'accesslobby.organization-invitations.v0.1', person: { id: personId }, organizationId,
       viewerRole: organizationRole, asOf: recordedAt, invitations: [], nextCursor: null });
+  }
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/email-invitations`) {
+    if (organizationRole === 'member') { res.statusCode = 403; return json({ error: 'membership_permission_denied' }); }
+    const invitation = (n, email, status, delivery) => ({ id: `70000000-0000-4000-8000-00000000000${n}`, email, role: 'member', status,
+      createdAt: recordedAt, expiresAt: '2026-12-08T00:00:00.000Z', decidedAt: status === 'revoked' ? recordedAt : null, delivery,
+      memberPersonId: null, canRevoke: status === 'pending' });
+    return json({ contract: 'accesslobby.organization-email-invitations.v0.1', organizationId, viewerRole: organizationRole, emailDelivery,
+      invitations: empty ? [] : [invitation(1, 'ada.with.a.rather.long.address@invitations.example.test', 'pending', emailDelivery === 'on' ? 'sent' : 'not_sent'),
+        ...(requestUrl.searchParams.get('status') === 'pending' ? [] : [invitation(2, 'grace@example.test', 'expired', 'failed'), invitation(3, null, 'revoked', 'sent')])],
+      nextCursor: null });
   }
   if (req.url === '/v1/account/connections') return json({ contract: 'accesslobby.account-connections.v0.1', truncated: false, connections: empty ? [] : [{ clientId: 'connected-sample-app', applicationName: 'Connected sample app with a longer name', firstConnectedAt: '2026-12-01T10:00:00.000Z', lastSignedInAt: '2026-12-13T10:00:00.000Z', currentSessions: 2, version: 1 }] });
   if (req.url === '/v1/applications/visible') return json({ contract: 'accesslobby.applications.v0.1', applications: empty ? [] : apps });
@@ -106,6 +141,9 @@ const api = createServer(async (req, res) => {
       name: ownedApp.name, status: 'active', trustClass: 'first_party', admission: 'grant_required' }, nextCursor: null,
     grants: [{ personId: otherId, personStatus: 'active', status: grantStatus, grantedAt: recordedAt,
       grantedByPersonId: personId, expiresAt: null, revokedAt: grantStatus === 'revoked' ? recordedAt : null, expired: false }] });
+  if (req.url === `/v1/applications/${appId}/insights`) return json({ contract: 'accesslobby.application-insights.v0.1',
+    application: { id: appId, name: ownedApp.name }, countedAt: recordedAt, periodDays: 28, minimum: 5,
+    totals: { connected: { value: 1204 }, joined: { value: 37 }, joinedBefore: { value: 0 }, seen: { value: 512 }, returned: { value: null } } });
   res.statusCode = 404; json({ error: 'fixture_route_missing' });
 });
 api.listen(3213, '127.0.0.1'); await once(api, 'listening');
@@ -183,6 +221,23 @@ try {
       await page.screenshot({ path: resolve(artifacts, `products-${width}.png`), fullPage: true });
     }
   });
+  await check('developer documentation: a visitor gets from the guide to one error and to the API file', async () => {
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const [path, name] of [['', 'overview'], ['/connect', 'connect'], ['/api', 'api']]) {
+        await page.goto(`${origin}/developers${path}`);
+        await page.screenshot({ path: resolve(artifacts, `developers-${name}-${width}.png`), fullPage: true });
+      }
+    }
+    await page.goto(`${origin}/developers/connect`);
+    await page.getByRole('navigation', { name: 'Developer documentation', exact: true }).getByRole('link', { name: 'API and errors', exact: true }).click();
+    await page.waitForURL(`${origin}/developers/api`);
+    await page.locator('#v1-application-entry').getByRole('link', { name: 'application_entry_denied', exact: true }).click();
+    await page.waitForURL(`${origin}/developers/api#error-application_entry_denied`);
+    const file = await page.request.get(`${origin}/developers/openapi.json`);
+    assert.equal(file.status(), 200);
+    assert.equal((await file.json()).openapi, '3.1.0');
+  });
   await check('protected routes do not assert identity without a session', async () => {
     for (const path of ['/account', '/apps', '/apps/manage', '/identity', '/contexts', `/organizations/${organizationId}`, '/sign-out']) {
       // Signed-out /sign-out deliberately keeps shared sign-out reachable instead of a sign-in gate.
@@ -207,10 +262,11 @@ try {
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/products', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/security/history'];
+      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/switch', '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/security/history',
+      '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of paths) {
+      for (const path of [...developerPaths, ...paths]) {
         await page.goto(origin + path);
         await page.waitForFunction(() => !document.querySelector('.skeleton') && document.querySelectorAll('main').length === 1);
         const found = await page.evaluate(() => {
@@ -270,16 +326,31 @@ try {
     await page.getByRole('searchbox').fill('missing'); await page.getByText('No apps match your search.', { exact: true }).waitFor();
     empty = true; await page.reload(); await page.getByRole('heading', { name: 'No apps listed', exact: true }).waitFor(); empty = false;
   });
+  await check('app insights keep hidden, empty and counted totals apart', async () => {
+    await page.goto(`${origin}/apps/manage/${appId}/insights`);
+    const total = label => page.getByRole('region', { name: 'People using this app' }).locator('.data-row').filter({ hasText: label }).locator('dd').innerText();
+    assert.deepEqual([await total('Connected now'), await total('Came back'), await total('First time, 28 days before that')], ['1,204', 'Fewer than 5', 'None']);
+    await page.screenshot({ path: resolve(artifacts, 'app-insights-desktop.png'), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: resolve(artifacts, 'app-insights-phone.png'), fullPage: true });
+    await page.setViewportSize({ width: 1366, height: 900 });
+  });
+  await check('quick switch: only apps this person can open now, one tap each', async () => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(`${origin}/switch`);
+    await page.screenshot({ path: resolve(artifacts, 'switch-390.png'), fullPage: true });
+    assert.deepEqual(await page.locator('.switch-list a').evaluateAll(links => links.map(link => link.href)), ['https://app0.shop.com/', 'https://app2.shop.com/']);
+  });
   await check('an outage never reads as empty, and a refusal never reads as an outage', async () => {
     sectionsUnavailable = true;
     try {
       for (const path of ['/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/manage', `/apps/manage/${appId}`,
-        `/apps/manage/${appId}/grants`, '/security', '/security/history', `/organizations/${organizationId}`]) {
+        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`]) {
         await page.goto(`${origin}${path}`);
         await page.getByText(/could not be (checked|loaded|confirmed)|cannot be checked/).filter({ visible: true }).first().waitFor();
         await page.getByRole('button', { name: /^(Try|Check) again$/ }).filter({ visible: true }).first().waitFor();
         const text = (await page.locator('#main-content').filter({ visible: true }).allInnerTexts()).join(' ');
-        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|in the past 30 days\./, path);
+        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|Nobody has signed in|in the past 30 days\./, path);
       }
     } finally { sectionsUnavailable = false; }
     await page.goto(`${origin}/organizations/${otherId}`);
@@ -299,11 +370,63 @@ try {
       }
     } finally { operatorRecords = 0; }
   });
+  await check('a recovery key is shown once, works signed out, warns the person and can be stopped', async () => {
+    await page.goto(`${origin}/security/recovery-key`);
+    await page.getByRole('button', { name: 'Create recovery key', exact: true }).click();
+    await page.getByRole('heading', { name: 'Save your recovery key', exact: true }).waitFor();
+    assert.equal(await page.getByText(recoveryKey, { exact: true }).count(), 1);
+    assert.doesNotMatch(page.url(), /0000/);
+    await page.setViewportSize({ width: 320, height: 800 });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'The key fits a 320 px screen');
+    await page.screenshot({ path: resolve(artifacts, 'recovery-key-320.png'), fullPage: true });
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.getByRole('button', { name: 'I have saved it', exact: true }).click();
+    await page.waitForURL('**/security/recovery-key?notice=key_saved');
+    assert.equal(await page.getByText(recoveryKey, { exact: true }).count(), 0);
+    const visitor = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
+    try {
+      const lost = await visitor.newPage(); lost.setDefaultTimeout(8000);
+      const ask = async value => {
+        await lost.goto(`${origin}/recovery/request`);
+        await lost.locator('#recovery-key').fill(value); await lost.locator('#recovery-email').fill('new@example.test');
+        await lost.getByRole('button', { name: 'Send recovery request', exact: true }).click();
+      };
+      await ask('not-a-key');
+      await lost.getByText('That recovery key was not accepted.').waitFor();
+      await ask(recoveryKey);
+      await lost.getByRole('heading', { name: 'We have your request', exact: true }).waitFor();
+      assert.equal(await lost.getByText(recoveryId, { exact: true }).count(), 1);
+      assert.equal(lost.url(), `${origin}/recovery/request`);
+      assert.doesNotMatch(await lost.content(), /0000-0000/);
+      await lost.screenshot({ path: resolve(artifacts, 'recovery-request-390.png'), fullPage: true });
+    } finally { await visitor.close(); }
+    recoveryOpen = true;
+    await page.goto(`${origin}/account`);
+    await page.getByRole('link', { name: 'Review the request', exact: true }).filter({ visible: true }).click();
+    await page.getByRole('heading', { name: 'Someone asked to recover this account', exact: true }).waitFor();
+    await page.screenshot({ path: resolve(artifacts, 'recovery-open.png'), fullPage: true });
+    await page.getByRole('button', { name: 'Stop this recovery', exact: true }).click();
+    await page.getByRole('button', { name: 'Confirm change', exact: true }).click();
+    await page.waitForURL('**/security/recovery-key?notice=request_cancelled');
+    assert.deepEqual(mutations.at(-1), { path: '/v1/account/recovery/cancel', method: 'POST', body: { requestId: recoveryId } });
+    mutations.length = 0;
+  });
+  await check('operators see one next step for each recovery request', async () => {
+    recoveryReview = true;
+    try {
+      await page.goto(`${origin}/admin/recovery-requests`);
+      for (const name of ['Notice sent, start the wait', 'Approve recovery', 'Email changed, complete']) await page.getByRole('button', { name, exact: true }).waitFor();
+      await page.screenshot({ path: resolve(artifacts, 'recovery-operator.png'), fullPage: true });
+      await page.setViewportSize({ width: 320, height: 800 });
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await page.setViewportSize({ width: 1366, height: 900 });
+    } finally { recoveryReview = false; }
+  });
   await check('first visits stay within the page weight budget', async () => {
     // Compressed bytes on a cold cache. Raise a budget only with a reason in the pull request.
     // Baseline 22 December 2026: 166 to 178 KB, of which 147 to 152 KB is script.
     const budget = 200_000;
-    for (const path of ['/', '/products', '/account', '/apps', '/security']) {
+    for (const path of ['/', '/products', '/account', '/apps', '/security', '/security/recovery-key', '/recovery/request']) {
       const cold = await browser.newContext({ serviceWorkers: 'block' });
       if (path !== '/') await cold.addCookies(await context.cookies());
       const visit = await cold.newPage(), requests = [];
@@ -359,6 +482,34 @@ try {
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click(); assert.equal(mutations.length, 2);
     await remove.click(); await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click();
     await page.waitForURL('**/organizations/*?notice=remove'); assert.equal(mutations[2].method, 'DELETE'); assert.equal(mutations[2].path, `/v1/organizations/${organizationId}/members/${otherId}`);
+  });
+  await check('email invitations: one submission, a confirmed withdrawal and honest delivery states', async () => {
+    const list = `${origin}/organizations/${organizationId}?section=email-invitations`, count = mutations.length;
+    await page.goto(list);
+    await page.getByRole('heading', { name: 'Invite by email', exact: true }).waitFor();
+    for (const text of ['We sent the email. If it does not arrive, share the link.', 'Address removed', 'Withdrawn', 'Expired'])
+      await page.locator('.context-list').getByText(text).first().waitFor();
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.screenshot({ path: resolve(artifacts, `email-invitations-${width}.png`), fullPage: true });
+    }
+    await page.getByLabel('Email address', { exact: true }).fill('not-an-address');
+    await page.getByRole('button', { name: 'Send invitation', exact: true }).click(); assert.equal(mutations.length, count);
+    await page.getByLabel('Email address', { exact: true }).fill('grace@example.test');
+    await page.getByRole('button', { name: 'Send invitation', exact: true }).dblclick();
+    await page.waitForURL(url => url.searchParams.get('section') === 'email-invitations');
+    await page.getByRole('heading', { name: 'Invite by email', exact: true }).waitFor();
+    assert.equal(mutations.length, count + 1);
+    assert.deepEqual(mutations.at(-1), { path: `/v1/organizations/${organizationId}/email-invitations`, method: 'POST', body: { email: 'grace@example.test', role: 'member' } });
+    assert(!page.url().includes('grace'), 'the address reached the page link');
+    await page.goto(list);
+    const withdraw = page.getByRole('button', { name: /^Withdraw invitation for ada/ }); await withdraw.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click(); assert.equal(mutations.length, count + 1);
+    empty = true; await page.goto(list); await page.getByText('You have not invited anyone by email yet.', { exact: true }).waitFor(); empty = false;
+    emailDelivery = 'off'; await page.goto(list);
+    await page.getByText('AccessLobby can’t send email here yet.').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Send invitation', exact: true }).count(), 0);
+    await page.getByRole('button', { name: 'Create invitation link', exact: true }).waitFor(); emailDelivery = 'on';
   });
   await check('WordPress request transports its platform and exact fixed subdirectory routes', async () => {
     await openAppManagement(page);
@@ -454,19 +605,28 @@ try {
     await openAppManagement(page);
     await checkManagementLabels(page);
   });
+  const scanAccessibility = async () => {
+    await page.addScriptTag({ path: axeSource });
+    return await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.map(node => ({ selector: node.target, summary: node.failureSummary })) })));
+  };
   if (axeSource) await check('automated WCAG checks on light/dark public and account routes', async () => {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/privacy']) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, '/switch', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);
           await page.waitForFunction(() => !document.querySelector('.skeleton'));
         }
-        await page.addScriptTag({ path: axeSource });
-        const report = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.map(node => ({ selector: node.target, summary: node.failureSummary })) })));
-        results.push({ scheme, path, violations: report });
+        results.push({ scheme, path, violations: await scanAccessibility() });
+      }
+    }
+    for (const scheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const path of developerPaths) {
+        await page.goto(origin + path);
+        results.push({ scheme, path, violations: await scanAccessibility() });
       }
     }
     writeFileSync(resolve(artifacts, 'accessibility.json'), JSON.stringify(results, null, 2));

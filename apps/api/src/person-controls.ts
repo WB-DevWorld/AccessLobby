@@ -81,6 +81,10 @@ export class PersonControlStore {
         await db.query('COMMIT');
         return { contract: operatorContract, person: { id: row.id, status: row.status, statusVersion: row.status_version }, changed: false };
       }
+      // DAT-002: a completed account deletion is not undone by an ordinary
+      // re-enable; remediation is a separately reviewed exception.
+      if (body.status === 'active' && (await db.query(`SELECT 1 FROM account_deletion_requests
+        WHERE person_id=$1 AND status='completed' LIMIT 1`, [target])).rowCount) return fail(409, 'deletion_completed_person');
       const changed = await db.query<PersonRow>(`UPDATE persons SET status=$2,status_version=status_version+1,
         session_not_before=GREATEST(session_not_before, floor(extract(epoch FROM clock_timestamp()))::bigint+1),
         status_change_reference=$3,status_changed_by=$4,updated_at=now() WHERE id=$1

@@ -2,9 +2,17 @@
 
 `.github/workflows/public-uptime.yml` checks AccessLobby from outside, from GitHub's runners. It is scheduled every 15 minutes. GitHub starts these scheduled runs late and drops many: 18 to 21 December 2026 had about five a day, with gaps up to nine and a half hours. It runs `infra/scripts/staging_preflight.py` against the web home page, the API's health route and the Keycloak discovery and keys. It sends GET requests only, so it never posts a form or uses up a rate limit. It doesn't expect a particular release, so deploys don't make it fail.
 
+## The monitoring stack
+
+The owner's Grafana and Prometheus ([Monitoring-Stack](https://github.com/WB-DevWorld/Monitoring-Stack)) run on their own server. Since 22 December 2026 they check the website, the API's `/health/ready` and the sign-in discovery page of staging and production every 30 seconds, and email when one fails for 2 minutes. The addresses are in `PROBE_URLS` in that service's Dokploy settings. The GitHub checks on this page stay as a second, slower pair of eyes.
+
+They also read `/health/alerts` on the API and website every minute ([ALR-002](../handoff/decisions/ALR-002.md)), from the addresses in `ALARM_URLS`. A release without that page answers 404, which raises nothing: production is covered from its first release that has it.
+
 ## What a failure means
 
 A run fails only if the checks fail twice, 60 seconds apart. The run's summary names the target (`staging` or `production`), and the `uptime-<target>` artifact holds the JSON report for each attempt, showing which check failed and the HTTP status.
+
+The step "Check that plain http leads to https" asks each address over http, up to three times a minute apart. A 503 there means the [holding page](holding-page.md) is answering while AccessLobby is up: delete that Dokploy service.
 
 GitHub emails a failed scheduled run to the person who last changed the workflow's schedule. To send the alerts somewhere else, that person changes it, or the owner adds a notification rule in their GitHub settings. GitHub turns off scheduled workflows after 60 days without repository activity. A pushed commit turns them back on.
 
@@ -42,6 +50,6 @@ If the account is ever suspected to be exposed, change its password and the secr
 
 ## What it doesn't cover
 
-- Disk, memory, database and backup health on the hosts. Those need `infra/operations/monitor.py` installed on the host ([production-operations.md](production-operations.md)).
+- Disk, memory, database and backup health on the hosts. Disk and memory alerts need the monitoring stack's collector on that host, which the AccessLobby servers don't have yet. Database and backup checks need `infra/operations/monitor.py` ([production-operations.md](production-operations.md)).
 - Sign-up and email. Those are journey tests, run after each release.
-- Alerts within a few minutes. A short outage between two runs goes unseen. Prompt alerts need a monitoring service outside GitHub that reads the same addresses.
+- Alerts within a few minutes. Those come from the monitoring stack above.

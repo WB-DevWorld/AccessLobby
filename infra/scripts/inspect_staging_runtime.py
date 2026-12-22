@@ -19,11 +19,11 @@ PROJECT = re.compile(r"[a-z0-9][a-z0-9_-]*\Z")
 MAIN_SERVICES = {
     "iam-db": None, "identity-db": None, "iam": "iam", "iam-config": "iam",
     "iam-gateway": "iam-gateway", "migrate": "api", "api": "api", "web": "web",
-    "activation-worker": "api",
+    "activation-worker": "api", "mail-worker": "api",
 }
 CONSUMER_SERVICES = {"consumer": "consumer"}
 JOBS = {"iam-config", "migrate"}
-PRIVATE = {"iam-db", "identity-db", "iam", "iam-config", "migrate", "activation-worker"}
+PRIVATE = {"iam-db", "identity-db", "iam", "iam-config", "migrate", "activation-worker", "mail-worker"}
 # Ask Docker for only these fields. A full container inspect includes secrets in Config.Env.
 INSPECT_FORMAT = (
     '{"project":{{json (index .Config.Labels "com.docker.compose.project")}},'
@@ -78,7 +78,7 @@ def inventory(project: str) -> list[dict]:
 
 
 def network_inventory(project: str) -> list[dict]:
-    names = [project + "_" + name for name in ("backend", "iam-edge", "iam-egress", "registration-gate", "activation-egress")]
+    names = [project + "_" + name for name in ("backend", "iam-edge", "iam-egress", "registration-gate", "activation-egress", "mail-egress")]
     return [json.loads(line) for line in docker("network", "inspect", "--format", NETWORK_INSPECT_FORMAT,
                                                *names).splitlines() if line.strip()]
 
@@ -98,7 +98,7 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
 
     expected_networks = {projects["main"] + "_" + name: internal for name, internal in
                          (("backend", True), ("iam-edge", True), ("iam-egress", False),
-                          ("registration-gate", True), ("activation-egress", False))}
+                          ("registration-gate", True), ("activation-egress", False), ("mail-egress", False))}
     found_networks = {}
     for network in network_metadata:
         name = network.get("name")
@@ -114,6 +114,8 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
             fail("iam_egress_not_exclusive", "main", "iam", network=True)
         if name.endswith("_activation-egress") and network.get("peerCount") != 1:
             fail("activation_egress_not_exclusive", "main", "activation-worker", network=True)
+        if name.endswith("_mail-egress") and network.get("peerCount") != 1:
+            fail("mail_egress_not_exclusive", "main", "mail-worker", network=True)
     if set(found_networks) != set(expected_networks):
         fail("missing_network", "main", "network-policy", network=True)
 
@@ -172,6 +174,9 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
                 # ADR 034: the worker's own outbound bridge, for DNS proof lookups only.
                 if service == "activation-worker":
                     allowed.add(projects["main"] + "_activation-egress")
+                # ADR 037: the mail worker's own outbound bridge, for the mail provider only.
+                if service == "mail-worker":
+                    allowed.add(projects["main"] + "_mail-egress")
                 # Stopped one-shot containers may no longer retain a network attachment.
                 if (service in JOBS and set(networks) - allowed) or (service not in JOBS and set(networks) != allowed):
                     fail("private_network_mismatch", role, service, network=True)
@@ -184,6 +189,8 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
                 fail("iam_egress_not_exclusive", role, service, network=True)
             if service != "activation-worker" and projects["main"] + "_activation-egress" in networks:
                 fail("activation_egress_not_exclusive", role, service, network=True)
+            if service != "mail-worker" and projects["main"] + "_mail-egress" in networks:
+                fail("mail_egress_not_exclusive", role, service, network=True)
 
     report["networkPolicyPassed"] = not network_failed
     report["passed"] = not report["failures"]
