@@ -523,14 +523,14 @@ jobs:
         run: |
           set -euo pipefail
           pinned=$(sed -n 's/^FROM quay\.io\/keycloak\/keycloak:[^@ ]*@\(sha256:[0-9a-f]\{64\}\) AS builder$/\1/p' infra/keycloak/Dockerfile)
-          docker buildx imagetools inspect quay.io/keycloak/keycloak:26.8.2 | tee /tmp/keycloak-tag.txt
+          docker buildx imagetools inspect quay.io/keycloak/keycloak:26.8.4 | tee /tmp/keycloak-tag.txt
           curl --fail --silent --show-error --max-time 30 \
-            'https://quay.io/api/v1/repository/keycloak/keycloak/tag/?onlyActiveTags=true&filter_tag_name=like:26.8.2&limit=20' \
+            'https://quay.io/api/v1/repository/keycloak/keycloak/tag/?onlyActiveTags=true&filter_tag_name=like:26.8.4&limit=20' \
             | python3 -c 'import json,sys; [print(t["name"], t["manifest_digest"], t.get("last_modified", "")) for t in json.load(sys.stdin)["tags"]]' || true
           current=$(sed -n 's/^Digest:[[:space:]]*\(sha256:[0-9a-f]\{64\}\)$/\1/p' /tmp/keycloak-tag.txt | head -n 1)
-          echo "Pinned official base: $pinned. quay.io/keycloak/keycloak:26.8.2 currently resolves to: ${current:-unresolved}." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Pinned official base: $pinned. quay.io/keycloak/keycloak:26.8.4 currently resolves to: ${current:-unresolved}." | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$pinned" != "$current" ]; then
-            echo "::warning::The official 26.8.2 tag has moved from the pinned digest. Review the rebuild before re-pinning."
+            echo "::warning::The official 26.8.4 tag has moved from the pinned digest. Review the rebuild before re-pinning."
           fi
       - name: Install the exact checksum-verified audit Go compiler
         timeout-minutes: 5
@@ -1173,6 +1173,11 @@ jobs:
           test "$(status "$direct$realm/protocol/saml/descriptor")" = 200
           dcr_direct=$(status -X POST -H 'Content-Type: application/json' -d '{}' "$direct$realm/clients-registrations/openid-connect")
           test "$dcr_direct" != 404
+          # PAR is switched off in the image (KC_FEATURES_DISABLED=par), so the
+          # engine no longer advertises it; the gateway refuses it as well.
+          if curl -sS "$direct$realm/.well-known/openid-configuration" | grep -q pushed_authorization_request; then
+            echo "The engine still advertises pushed authorization requests"; exit 1
+          fi
           for path in \
             "$realm/protocol/saml" "$realm/protocol/saml/descriptor" "$realm/protocol/SAML/descriptor" \
             "$realm/protocol/%73aml/descriptor" "$realm//protocol//saml/descriptor" "$realm/protocol/./saml/descriptor" \
@@ -1180,7 +1185,9 @@ jobs:
             "$realm/protocol/saml;x=1/descriptor" "$realm/protocol%3Bx=1/saml/descriptor" \
             "$realm/clients-registrations/openid-connect" "$realm/clients-registrations/default" \
             "$realm/Clients-Registrations/openid-connect" \
-            "$realm/broker/after-first-broker-login" "$realm/broker/example/endpoint" "$realm/BROKER/example/login"; do
+            "$realm/broker/after-first-broker-login" "$realm/broker/example/endpoint" "$realm/BROKER/example/login" \
+            "$realm/protocol/openid-connect/ext/par/request" "$realm/protocol/OpenID-Connect/ext/PAR/request" \
+            "$realm/protocol//openid-connect/ext//par/request" "$realm/protocol/openid-connect/ext/%70ar/request"; do
             observed=$(status "$gateway$path" -H 'Host: iam.example.test')
             if [ "$observed" != 404 ]; then echo "Excluded IAM path $path returned $observed"; exit 1; fi
           done
@@ -1188,6 +1195,8 @@ jobs:
             observed=$(status -X POST -H 'Content-Type: application/json' -d '{}' "$gateway$path" -H 'Host: iam.example.test')
             if [ "$observed" != 404 ]; then echo "Excluded registration POST $path returned $observed"; exit 1; fi
           done
+          observed=$(status -X POST -d 'client_id=reference-consumer' "$gateway$realm/protocol/openid-connect/ext/par/request" -H 'Host: iam.example.test')
+          if [ "$observed" != 404 ]; then echo "Excluded PAR POST returned $observed"; exit 1; fi
           # Supported OIDC, login and resource paths keep the engine's own status.
           auth="$realm/protocol/openid-connect/auth?client_id=reference-consumer&redirect_uri=http%3A%2F%2Flocalhost%3A4000%2Fcallback&response_type=code&scope=openid&code_challenge_method=S256&code_challenge=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
           for path in "$realm/.well-known/openid-configuration" "$realm/protocol/openid-connect/certs" "$auth"; do

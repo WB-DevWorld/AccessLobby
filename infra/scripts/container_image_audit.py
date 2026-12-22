@@ -28,7 +28,7 @@ SCANNER_VERSION = "0.76.2"
 SCANNER_GO_MOD_SHA256 = "fd931d9b670a0173e962fef43268ac8ff8b6bbf22bd600d9617e61abae8f1897"
 NODE_VERSION = "24.22.3"
 NGINX_VERSION = "1.31.10"
-KEYCLOAK_VERSION = "26.8.2"
+KEYCLOAK_VERSION = "26.8.4"
 ROLES = ("api", "web", "iam", "iam-gateway", "reference-consumer")
 DOCKER = "/usr/bin/docker"
 GIT = "/usr/bin/git"
@@ -638,7 +638,7 @@ class Audit:
             return set()
         if role == "iam":
             # Trivy's Maven coordinate, not an arbitrary jar's presence.
-            return {("org.keycloak:keycloak-core", "26.8.2")}
+            return {("org.keycloak:keycloak-core", "26.8.4")}
         folder = {"api": "apps/api", "web": "apps/web", "reference-consumer": "examples/reference-consumer"}[role]
         dependencies = read_json(self.root / folder / "package.json")["dependencies"]
         names = {"api": ("@nestjs/core", "pg", "jose"), "web": ("next", "react"),

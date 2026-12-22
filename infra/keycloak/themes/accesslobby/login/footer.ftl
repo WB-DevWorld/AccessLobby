@@ -1,5 +1,5 @@
 <#--
-  Overrides Keycloak 26.8.2 theme/base/login/footer.ftl, whose macro is empty.
+  Overrides Keycloak 26.8.4 theme/base/login/footer.ftl, whose macro is empty.
   SPDX-License-Identifier: Apache-2.0
   Links to the AccessLobby website's stable legal addresses. The website sends
   /legal/terms and /legal/privacy on to the pages an operator saved at

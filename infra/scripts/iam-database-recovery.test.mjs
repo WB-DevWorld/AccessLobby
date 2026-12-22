@@ -32,10 +32,10 @@ test('cleanup accepts only exact immutable image/container identities and this u
 
 test('upgrade takes two immutable image identities and fixed old/new versions without a mutable tag or same-image pass', () => {
   const candidate = 'sha256:' + 'a'.repeat(64), baseline = 'sha256:' + 'b'.repeat(64);
-  assert.deepEqual(recoveryEngines(candidate), { before: { image: candidate, version: '26.8.2' },
-    after: { image: candidate, version: '26.8.2' }, upgrade: false });
+  assert.deepEqual(recoveryEngines(candidate), { before: { image: candidate, version: '26.8.4' },
+    after: { image: candidate, version: '26.8.4' }, upgrade: false });
   assert.deepEqual(recoveryEngines(candidate, baseline), { before: { image: baseline, version: '26.7.4' },
-    after: { image: candidate, version: '26.8.2' }, upgrade: true });
+    after: { image: candidate, version: '26.8.4' }, upgrade: true });
   for (const bad of ['', candidate, 'accesslobby-iam:previous', 'quay.io/keycloak/keycloak:26.7.4', 'sha256:short']) {
     assert.throws(() => recoveryEngines(candidate, bad));
   }

@@ -1,7 +1,7 @@
 <#--
-  Derived from Keycloak 26.8.2 theme/base/login/info.ftl.
+  Derived from Keycloak 26.8.4 theme/base/login/info.ftl.
   SPDX-License-Identifier: Apache-2.0
-  Upstream: https://github.com/keycloak/keycloak/blob/26.8.2/themes/src/main/resources/theme/base/login/info.ftl
+  Upstream: https://github.com/keycloak/keycloak/blob/26.8.4/themes/src/main/resources/theme/base/login/info.ftl
   The page an action email opens first ("Perform the following action(s)") and the
   confirmations after a step. Steps are a plain list and the way on is one primary
   button. Keycloak's own account console is not a destination: without an app to

@@ -1,7 +1,7 @@
 <#--
-  Derived from Keycloak 26.8.2 theme/keycloak.v2/login/register-commons.ftl.
+  Derived from Keycloak 26.8.4 theme/keycloak.v2/login/register-commons.ftl.
   SPDX-License-Identifier: Apache-2.0
-  Upstream: https://github.com/keycloak/keycloak/blob/26.8.2/themes/src/main/resources/theme/keycloak.v2/login/register-commons.ftl
+  Upstream: https://github.com/keycloak/keycloak/blob/26.8.4/themes/src/main/resources/theme/keycloak.v2/login/register-commons.ftl
   Shown only when the registration flow's "Terms and conditions" step is REQUIRED
   (reconcile-realm.sh, IAM_TERMS_ACCEPTANCE_REQUIRED). The engine refuses a
   registration without termsAccepted. The text links to the website's stable

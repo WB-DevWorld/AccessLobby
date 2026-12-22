@@ -562,6 +562,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Override `login.ftl` and `field.ftl` to put the reset link beside the Password label (more upstream files to track); shortening the remember-me label (changes an owner-approved text).
 - **Risks and reversal.** Template and stylesheet only; revert the PR. `#kc-attempted-username` keeps its ID (now the name in the line) for tests that read it.
 
+## IAM-PATCH-001
+
+**21 December 2026 UTC · Implemented in source · Owner request ("work on this" on the unpatched production sign-in engine) · Keycloak 26.8.4 and PAR switched off**
+
+- **Problem.** Production and staging run Keycloak 26.8.2-4. 26.8.3 and 26.8.4 fix 55 CVEs between them; the PAR endpoint (CVE-2026-112206) was reachable through the gateway without sign-in.
+- **Decision.** Move the official image to 26.8.4-0 (newest patch, includes 26.8.3) rather than stopping at 26.8.3 as first planned. Disable the `par` feature at build time and refuse its path at the gateway, since no AccessLobby client uses PAR (none in the realm template, reconciler or apps). Live operator tools accept 26.8.2 and 26.8.4 during the move.
+- **Alternatives.** 26.8.3 only (leaves the 26.8.4 CVEs, including a required-action bypass); gateway block alone (the engine would still advertise PAR in discovery); the owned source build (retained, not the default path).
+- **Risks and reversal.** Keycloak migrates its database on first start, so reversal is the previous IAM image plus restore of the pre-install IAM database backup. A client that wants PAR would need the feature back on and the gateway rule removed.
+
 ## PG-001
 
 **21 December 2026 UTC · Implemented in source · PostgreSQL is pinned by digest and named in one place**

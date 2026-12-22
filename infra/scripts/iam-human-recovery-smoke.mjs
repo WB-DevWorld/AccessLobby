@@ -233,7 +233,13 @@ async function login(tab, secret, succeeds = true) {
   await assertNativeCredentialRefusal(tab, response, issuer);
   assert.equal(results.has(state), false); phase = prefix; return null;
 }
+// Keycloak 26.8.3+ sends at most one reset email per user every 30 seconds
+// (SEND_RESET_PASSWORD_ERROR slow_down). Wait out that cooldown before the
+// same person asks again, so each request really sends mail.
+const resetCooldownMs = 31000, lastResetAt = new Map();
 async function reset(tab, name = username) {
+  const waitMs = (lastResetAt.get(name) ?? 0) + resetCooldownMs - Date.now();
+  if (waitMs > 0) await new Promise(resolveWait => setTimeout(resolveWait, waitMs));
   const prefix = phase; phase = prefix + '_login_open'; await start(tab);
   phase = prefix + '_reset_form_open'; await clickNavigation(tab, tab.getByRole('link', { name: 'Forgot your password?', exact: true }));
   await diagnose(phase, tab);
@@ -245,7 +251,7 @@ async function reset(tab, name = username) {
       facts => boundedNote(report.browserDiagnostics, { stage: phase, ...facts }));
   }
   const after = mailbox.count();
-  phase = prefix + '_reset_submit'; const response = await clickNavigation(tab, resetSubmit);
+  phase = prefix + '_reset_submit'; lastResetAt.set(name, Date.now()); const response = await clickNavigation(tab, resetSubmit);
   // Preserve the three-second signed-expiry probe's existing timing budget.
   if (prefix === 'expired_reset') boundedNote(report.browserDiagnostics, { stage: phase, lastResponseStatus: response?.status() ?? null, resetSubmitted: true });
   else await diagnose(phase, tab);
@@ -330,7 +336,7 @@ try {
     headers: { authorization: `Bearer ${await getAdminToken()}` }, signal: AbortSignal.timeout(8000) });
   assert.equal(versionResponse.status, 200, 'Disposable engine version readback failed');
   const engineVersion = (await versionResponse.json()).systemInfo?.version;
-  assert.equal(engineVersion, '26.8.2', 'Unexpected native recovery engine version');
+  assert.equal(engineVersion, '26.8.4', 'Unexpected native recovery engine version');
   report.engineVersion = engineVersion;
   phase = 'owned_realm';
   await admin('', { method: 'POST', body: JSON.stringify({ realm, enabled: true, sslRequired: 'none', loginTheme: 'accesslobby',
@@ -485,7 +491,7 @@ try {
   phase = 'protected_pilot_ordinary_callback';
   await clickNavigation(ordinary, '#kc-login'); await diagnose(phase, ordinary); assert.equal(await signedIn(ordinary, ordinaryState), subject);
   const beforeDenied = mailbox.count();
-  // Keycloak26.8.2 requires its native kc-admin-api scope AND Admin API
+  // Keycloak26.8.4 requires its native kc-admin-api scope AND Admin API
   // audience. This ordinary application token has neither; its first refusal
   // is therefore401 before the separate administrative-role permission check.
   const ordinaryClaims = (await jwtVerify(results.get(ordinaryState).accessToken,
