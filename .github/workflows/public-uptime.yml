@@ -1,5 +1,6 @@
 name: Public uptime
-# Outside-in availability check, every 15 minutes, from GitHub's runners (a
+# Outside-in availability check, from GitHub's runners (scheduled every 15
+# minutes; GitHub often starts it hours late; a
 # different failure domain from the AccessLobby hosts). It runs the same public
 # preflight as staging releases, without an expected SHA, so a release never
 # makes it fail. GET requests only: no sign-up, sign-in or reset form is posted,
@@ -65,6 +66,18 @@ jobs:
           done
           echo "::error title=$TARGET is down::Public checks failed twice, 60 seconds apart. See the report artifact."
           exit 1
+      # Too many server errors or failed sign-ins, now or in the last 12 hours (ADR 036).
+      - name: Check the alarm state
+        if: steps.live.outputs.run == 'true'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [ "$TARGET" = production ]; then
+            web=https://app.accesslobby.com api=https://api.accesslobby.com
+          else
+            web=https://staging.accesslobby.com api=https://stagingapi.accesslobby.com
+          fi
+          python3 infra/scripts/alert_status.py --target "$TARGET" --web-origin "$web" --api-origin "$api"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

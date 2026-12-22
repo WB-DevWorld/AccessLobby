@@ -562,6 +562,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Override `login.ftl` and `field.ftl` to put the reset link beside the Password label (more upstream files to track); shortening the remember-me label (changes an owner-approved text).
 - **Risks and reversal.** Template and stylesheet only; revert the PR. `#kc-attempted-username` keeps its ID (now the name in the line) for tests that read it.
 
+## MEM-001
+
+**21 December 2026 UTC · Implemented in source · Owner request ("lets work on these", 21 December 18:59 UTC, on the audit finding that memberships are reused on rejoin) · Keep the earlier membership term when a person rejoins**
+
+- **Problem.** `organization_memberships` had one row per organization and person. Accepting a later invitation reopened that row and overwrote its role, start and end, so the earlier term disappeared from the record (only `organization_events` kept a trace). Audit EX05.
+- **Decision.** Migration `029_membership_terms`, expand-only: `organization_memberships` keeps one current row per organization and person (unchanged, so the previous release keeps working). A trigger copies a left or removed row into the new append-only `organization_membership_terms` table at the moment it is made active again, so the earlier term keeps its own role, start and end whichever release wrote the change. The person's own data export lists the current row and every archived term. The runtime role cannot delete terms.
+- **Alternatives.** One row per term with a new primary key (first attempt): it changed the previous release's primary key and broke the production migration rehearsal's expand-only check and rollback; relying on `organization_events` alone (the audit's finding stands).
+- **Risks and reversal.** Additive only; the previous API image runs on the new schema (rehearsal passes). Remove the trigger to stop archiving; archived rows stay.
+
 ## IAM-PATCH-001
 
 **21 December 2026 UTC · Implemented in source · Owner request ("work on this" on the unpatched production sign-in engine) · Keycloak 26.8.4 and PAR switched off**
@@ -570,6 +579,7 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Decision.** Move the official image to 26.8.4-0 (newest patch, includes 26.8.3) rather than stopping at 26.8.3 as first planned. Disable the `par` feature at build time and refuse its path at the gateway, since no AccessLobby client uses PAR (none in the realm template, reconciler or apps). Live operator tools accept 26.8.2 and 26.8.4 during the move.
 - **Alternatives.** 26.8.3 only (leaves the 26.8.4 CVEs, including a required-action bypass); gateway block alone (the engine would still advertise PAR in discovery); the owned source build (retained, not the default path).
 - **Risks and reversal.** Keycloak migrates its database on first start, so reversal is the previous IAM image plus restore of the pre-install IAM database backup. A client that wants PAR would need the feature back on and the gateway rule removed.
+
 
 ## PG-001
 
@@ -618,6 +628,14 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Any kind of second step (22 December 2026, owner: admins "should be able and allowed to use multiple options and types").** A passkey now also gives level 2, because it checks the person's fingerprint, face or screen lock (user verification is required). The console offers the authenticator app, security key and passkey on the first visit instead of the app only, and people may keep several. This was added before any deployment turned the switch on, because a bound flow with a different shape is refused.
 - **Alternatives.** Run the private helper by hand per deployment (stays off); authenticator codes only at level 2 (people who lost a phone could not remove it, found by the sign-in smoke); a separate operator client (the swap stays possible through the website client).
 - **Risks and reversal.** Set the variable to `false` and redeploy: the website returns to the realm flow and nobody's credentials change. A bound flow that differs from the reviewed shape stops the deploy instead of being rewritten.
+
+## ALR-001
+
+**21 December 2026 UTC · Implemented in source · Owner request ("do everything that do not need me") · Alerts for errors, failed sign-ins and a broken sign-in journey · [ADR 036](../adr/036-error-and-sign-in-alerts.md)**
+
+- **Decision.** The API and website publish a coarse alarm state; the existing uptime workflow fails on it and GitHub sends the email. A second workflow signs in to staging and production. GitHub runs both only about five times a day in practice, so an ended alarm stays visible for 12 hours.
+- **Alternatives.** Installing `monitor.py` on each host (needs host access and mail secrets); a hosted error tracker (new data processor).
+- **Risks and reversal.** Counts are in memory and restart with a container. Revert the change; older releases are reported as "no alarm state", not as failures.
 
 ## REL-001
 
@@ -695,6 +713,16 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Keep the three-file read (slow starts and constant conflicts); split `CURRENT-WORK.md` by month (still a shared file every pull request edits).
 - **Risks and reversal.** Evidence now spreads across pull requests; `STATUS.md` links the ones that matter for current state. `infra/scripts/test_project_memory.py` enforces the size limit and the archive banners. To reverse, restore the previous `AGENTS.md` and test and resume the archives.
 
+## REL-002
+
+**22 December 2026 UTC · Implemented in source · Owner request (audit item EX01) · Every staging run ends with a report of what it proves**
+
+- **Problem.** A green `Promote audited staging application` run could mean only that a build was ready: run 50518306905 passed with the install skipped.
+- **Decision.** A last job runs `infra/operations/release_report.py`. It keeps built, pinned, installed, running, signed in and connected-app action apart and gives one verdict. `verified` needs matching evidence for all of them; a missing, older or different-release receipt never counts. After each install a read-only step compares the running containers' image digests with the release. The report observes only: it neither fails the run nor authorizes anything.
+- **Qualification.** The private comparison is shown but not required, because [STG-CD-001](#stg-cd-001) replaced it for staging. One about another release, or a failed one, blocks `verified`.
+- **Alternatives.** Fail the run until a sign-in is proven (every release would be red until test accounts exist, and real failures would be missed); trust the pins saved in Dokploy (they say what should run, not what does).
+- **Risks and reversal.** Reading containers uses Dokploy's `docker.getConfig`; if the key may not read it, the report says `running_unconfirmed` and the install is unaffected. Remove the `report` job and the read step to go back.
+
 ## DEL-002
 
 **22 December 2026 UTC · Accepted · Coordinator request, agreed with the staging-install owner; follows [DEL-001](#del-001) under [GOV-001](#gov-001) · Queued merges wait until main's newest commit is released to staging**
@@ -705,6 +733,7 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Pace.** One wave per full cycle, which took 45 to 70 minutes on 22 December (CI, publish and promotion, including the wait for runners), with up to three pull requests per wave.
 - **Alternatives.** Publish every commit on push and let promotion install older-than-tip commits (keeps installing during a busy queue, but changes the publisher identity binding, promotion checks and the installer's main-tip rule); one pull request per wave (every merge installed alone, about a third of the pace); spacing merges by hand.
 - **Risks and reversal.** The waiting job holds one runner per building entry. To undo it, remove the `release-slot` job and its `needs` entry, then set the queue back to merging one entry and a 60-minute limit.
+
 
 ## How to append
 
