@@ -22,6 +22,7 @@ const sections = [
   { key: 'registration', href: '/admin/registration', label: 'Sign-up' },
   { key: 'legal', href: '/admin/legal', label: 'Legal links' },
   { key: 'deletions', href: '/admin/deletion-requests', label: 'Deletion requests' },
+  { key: 'recovery', href: '/admin/recovery-requests', label: 'Recovery requests' },
 ] as const;
 
 // Pages await identity, current grants and records before returning this frame.
