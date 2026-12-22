@@ -33,7 +33,7 @@ AccessLobby lets you sign in once and use several independent apps (we call them
 
 ### 2.2 Organisations
 
-If you create or join an organisation in AccessLobby we keep the organisation's name, its self-described type (for example business, nonprofit or cooperative) and optional business category, who declared that type and when, its members and their roles (owner, administrator or member), invitations, and a history of changes. An organisation type is described by the organisation itself; AccessLobby does not verify it (see section 6).
+If you create or join an organisation in AccessLobby we keep the organisation's name, its self-described type (for example business, nonprofit or cooperative) and optional business category, who declared that type and when, its members and their roles (owner, administrator or member), invitations, and a history of changes. If an owner or administrator invites someone by email address, we keep that address to send the invitation and match it to the account that accepts it. We remove it 30 days after the invitation is answered, withdrawn or expires. We never tell the inviter whether an address has an account. An organisation type is described by the organisation itself; AccessLobby does not verify it (see section 6).
 
 ### 2.3 Apps and access
 

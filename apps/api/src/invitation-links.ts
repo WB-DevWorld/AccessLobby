@@ -10,6 +10,14 @@ interface InvitationRow {
   role: 'administrator' | 'member'; status: 'pending' | 'accepted' | 'declined' | 'revoked'; expires_at: Date; decided_at: Date | null;
   invited_by: string;
 }
+/** Where the invitation is stored: addressed to a person's ID, or to an email address (INV-001). */
+type InvitationTable = 'organization_invitations' | 'organization_email_invitations';
+/** Who an invitation is for. An email invitation belongs to whoever answered it, and
+ * before that only to a sign-in that carries the invited address as verified. */
+const recipient: Record<InvitationTable, string> = {
+  organization_invitations: 'i.invited_person_id=$2',
+  organization_email_invitations: '(i.answered_by=$2 OR (i.answered_by IS NULL AND i.email=$3::text))',
+};
 
 /** The inviter's authority is checked at use, not only at creation: an owner may
  * issue either role and an administrator only member invitations. Removal,
@@ -40,8 +48,12 @@ export class InvitationLinksStore {
 
   private async invitation(db: PoolClient, personId: string, actor: AuthenticatedSubject, id: string, write: boolean) {
     if (!validId(id)) return fail(404, 'invitation_not_found');
-    const lookup = (await db.query<{ organization_id: string }>(
-      'SELECT organization_id FROM organization_invitations WHERE id=$1 AND invited_person_id=$2', [id, personId])).rows[0];
+    const who = () => table === 'organization_invitations' ? [id, personId] : [id, personId, actor.verifiedEmail ?? null];
+    let table: InvitationTable = 'organization_invitations';
+    const find = async () => (await db.query<{ organization_id: string }>(
+      `SELECT i.organization_id FROM ${table} i WHERE i.id=$1 AND ${recipient[table]}`, who())).rows[0];
+    let lookup = await find();
+    if (!lookup) { table = 'organization_email_invitations'; lookup = await find(); }
     if (!lookup) {
       await lockSelfServicePerson(db, personId, actor);
       return fail(404, 'invitation_not_found');
@@ -49,14 +61,14 @@ export class InvitationLinksStore {
     // Match every existing organization writer: organization, invitation, person.
     await db.query(`SELECT id FROM organizations WHERE id=$1 FOR ${write ? 'UPDATE' : 'SHARE'}`, [lookup.organization_id]);
     const row = (await db.query<InvitationRow>(`SELECT i.id,i.organization_id,o.name AS organization_name,o.status AS organization_status,
-        i.role,i.status,i.expires_at,i.decided_at,i.invited_by FROM organization_invitations i JOIN organizations o ON o.id=i.organization_id
-      WHERE i.id=$1 AND i.invited_person_id=$2 FOR ${write ? 'UPDATE' : 'SHARE'} OF i`, [id, personId])).rows[0];
+        i.role,i.status,i.expires_at,i.decided_at,i.invited_by FROM ${table} i JOIN organizations o ON o.id=i.organization_id
+      WHERE i.id=$1 AND ${recipient[table]} FOR ${write ? 'UPDATE' : 'SHARE'} OF i`, who())).rows[0];
     // Person rows are locked together in UUID order, matching organization
     // writers and status transitions, so the inviter's status stays current.
     if (row) await db.query('SELECT id FROM persons WHERE id=ANY($1::uuid[]) ORDER BY id FOR SHARE', [[personId, row.invited_by]]);
     await lockSelfServicePerson(db, personId, actor);
     if (!row) return fail(404, 'invitation_not_found');
-    return row;
+    return { ...row, table };
   }
 
   /** Membership writers hold the organization row FOR UPDATE, which this
@@ -117,7 +129,12 @@ export class InvitationLinksStore {
           ON CONFLICT(organization_id,person_id) DO UPDATE SET role=EXCLUDED.role,status='active',joined_at=clock_timestamp(),ended_at=NULL`,
         [row.organization_id, personId, row.role]);
       }
-      await db.query('UPDATE organization_invitations SET status=$2,decided_at=clock_timestamp() WHERE id=$1', [id, accept ? 'accepted' : 'declined']);
+      if (row.table === 'organization_invitations') {
+        await db.query('UPDATE organization_invitations SET status=$2,decided_at=clock_timestamp() WHERE id=$1', [id, accept ? 'accepted' : 'declined']);
+      } else {
+        await db.query('UPDATE organization_email_invitations SET status=$2,decided_at=clock_timestamp(),answered_by=$3 WHERE id=$1',
+          [id, accept ? 'accepted' : 'declined', personId]);
+      }
       await db.query('INSERT INTO organization_events(organization_id,actor_person_id,target_person_id,action) VALUES($1,$2,$2,$3)',
         [row.organization_id, personId, accept ? 'invitation.accepted' : 'invitation.declined']);
       // In particular, an event-table wait must not commit a response made with
