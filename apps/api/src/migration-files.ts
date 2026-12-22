@@ -28,6 +28,7 @@ export const migrationFiles = [
   '028_activation_automation.sql',
   '029_membership_terms.sql',
   '030_organization_owned_applications.sql',
-  // 031 to 039 are reserved for work in progress on organizations, invitations and the app directory.
+  '031_application_transfers.sql',
+  // 032 to 039 are reserved for work in progress on organizations, invitations and the app directory.
   '040_application_insights.sql',
 ] as const;
