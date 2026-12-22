@@ -45,7 +45,7 @@ const peer = `al-step-up-peer-${tag}`;
 const report = { contract: 'accesslobby.iam-operator-step-up.v1', realm, passed: false, checks: [] };
 const people = [];
 let browser, callbackServer, peerId;
-const awaiting = new Map();
+const awaiting = [];
 
 const b64url = bytes => Buffer.from(bytes).toString('base64url');
 const check = name => { report.checks.push({ name, passed: true }); console.info(`ok - ${name}`); };
@@ -100,7 +100,7 @@ async function start(page, { client = 'accesslobby-web', level, prompt, action }
   if (level) url.searchParams.set('acr_values', level);
   if (prompt) url.searchParams.set('prompt', prompt);
   if (action) url.searchParams.set('kc_action', action);
-  const callback = new Promise(resolve => awaiting.set(state, resolve));
+  const callback = new Promise(resolve => awaiting.push({ state, resolve }));
   await page.goto(url.href);
   return { callback, verifier, state, nonce, client };
 }
@@ -164,7 +164,7 @@ async function prepare() {
   callbackServer = createServer((request, response) => {
     const url = new URL(request.url, redirectUri);
     response.end('ok');
-    if (url.pathname === '/auth/callback') awaiting.get(url.searchParams.get('state'))?.(url);
+    if (url.pathname === '/auth/callback') awaiting.find(item => item.state === url.searchParams.get('state'))?.resolve(url);
   });
   await new Promise((resolve, reject) => callbackServer.once('error', reject).listen(3000, 'localhost', resolve));
   await admin('/clients', { method: 'POST', body: JSON.stringify({ clientId: peer, enabled: true, protocol: 'openid-connect', publicClient: true,
