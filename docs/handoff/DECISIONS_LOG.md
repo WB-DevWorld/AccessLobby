@@ -628,6 +628,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Accept a publisher run filed under a different commit (weakens the identity binding the audit exists for); keep one merge per publish run by hand (people forget, and it slows merging).
 - **Risks and reversal.** If the newer commit's CI fails, the older one has no audited images until main is fixed; staging never installed such commits anyway, because promotion takes only main's tip. Revert the two conditions to go back.
 
+## DEP-001
+
+**21 December 2026 UTC · Implemented in source · Packages may move independently of the rehearsal's previous release**
+
+- **Problem.** Two release rehearsals required `pnpm-lock.yaml` to equal release `8f63578`, so no package, including security fixes, could be updated. ESLint and axe-core were kept outside the workspace for the same reason ([LNT-001](#lnt-001)).
+- **Decision.** The rehearsals install the previous release's own locked packages, without install scripts, inside their owned temporary directory.
+- **Alternatives.** Move the previous release forward on every update (changes what the rehearsal proves); drop the check (loses rollback evidence).
+- **Risks and reversal.** The rehearsals need the npm registry and take about 30 seconds longer. ESLint stays in `infra/lint`; moving it back is optional.
+
 ## ACT-002
 
 **21 December 2026 UTC · Accepted · Owner ("Everything that is already switched off should be turned on now") · The activation worker is on by default, with a secret nobody handles; amends [ACT-001](#act-001)**
@@ -636,6 +645,27 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Decision.** The migration job makes the secret once on a volume that only it (write), `iam-config` and the worker (read-only) mount, so `iam-config` now waits for `migrate`. The worker uses the API's least-privilege database role ([SEC-004](#sec-004)). The console switch, hourly limit, role check and audit trail are unchanged.
 - **Alternatives.** A secret per deployment in Dokploy (off until someone acts; readable by every Dokploy user).
 - **Risks and reversal.** A failed migration now also stops the sign-in settings from being reconciled, so the previous containers keep running. `ACTIVATION_WORKER_ENABLED=false` and a redeploy remove the secret and switch the account off; switching back on makes a new one.
+
+## XQG-001
+
+**22 December 2026 UTC · Implemented in source · Owner decision D7 on the ownership review (22 December 01:27 UTC: "Yes, as soon as possible") · AccessLobby keeps its own experience audit and a quality gate on every pull request**
+
+- **Problem.** Known experience gaps, such as a restricted app card that names no route to access, lived in reports outside the repository. The PR template asked about security and evidence but never about people or accessibility.
+- **Decision.** [One audit log](../ui/EXPERIENCE-AUDIT.md) with stable `EA-` IDs, severities S1 to S4 and states. Every PR says whether people will notice it; if so it answers ten checks as Verified, Failed, Unknown or N/A. Failed and Unknown must cite a live finding, and an open S1 blocks. The `quality-gate` CI job enforces this, and the existing required `verify` check waits for it, so no ruleset change is needed.
+- **Scope.** The owner adopted the experience audit and quality gate for AccessLobby. Other products adopt through their own record. [XQG-002](#xqg-002) adopts the rest of the standard.
+- **Alternatives.** A separate workflow on description edits (not a required check without a ruleset change); checkboxes (can be ticked without saying anything).
+- **Risks and reversal.** CI proves the answers are complete, not true, and does not re-check a description edited after it passed. Remove `quality-gate` from `merge-gate` to switch it off.
+
+## XQG-002
+
+**22 December 2026 UTC · Implemented in source · Owner decision (22 December 01:36 UTC, "Yes accept all of it", and 01:37 UTC, "accept them all") · AccessLobby adopts the whole Chameleon Experience Standard and its screen rules**
+
+- **Problem.** XQG-001 covered the audit log and a pull request check. The look, words and behaviour rules were spread over the UI pack, and nothing said which parts of the standard had been proven.
+- **Decision.** Three maintained records: one versioned [design reference](../ui/DESIGN-REFERENCE.md) that also holds the screen rules, the [experience audit](../ui/EXPERIENCE-AUDIT.md), and one [completion review](../ui/COMPLETION-REVIEW.md) with questions Q01 to Q10 covering all 20 pillars and 34 requirements. An untested check is `Unknown`. Each handoff names its success event and is tested on both sides.
+- **Changes to XQG-001.** The pull request table now uses Q01 to Q10 of the standard and a `Handoff` row. The earlier ten checks became hints for those rows. A table with the old IDs no longer passes; copy the new one.
+- **Scope.** AccessLobby only. Adoption is not acceptance: the baseline is not complete, and only the owner can accept an S2.
+- **Alternatives.** Keeping two sets of ten questions (confusing); testing all 34 requirements in every pull request (the standard advises against it).
+- **Risks and reversal.** The baseline goes stale if pull requests do not update it. Restore the earlier table and test to return to XQG-001.
 
 ## GOV-001
 

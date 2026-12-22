@@ -27,7 +27,7 @@ const organizationId = '22222222-2222-4222-8222-222222222222';
 const appId = '55555555-5555-4555-8555-555555555555';
 const key = Buffer.alloc(32, 32);
 const mutations = [], failures = [], consoleErrors = [];
-let identityDelay = 0, sectionDelay = 0, unavailable = false, empty = false, membership = true, organizationRole = 'owner';
+let identityDelay = 0, sectionDelay = 0, unavailable = false, sectionsUnavailable = false, empty = false, membership = true, organizationRole = 'owner';
 let grantStatus = 'active';
 const recordedAt = '2026-12-01T00:00:00.000Z';
 const ownedApp = { id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', platform: 'web',
@@ -69,7 +69,7 @@ const api = createServer(async (req, res) => {
     return json({ id: organizationId });
   }
   await new Promise(resolve => setTimeout(resolve, req.url === '/v1/me' ? identityDelay : sectionDelay));
-  if (unavailable) { res.statusCode = 503; return json({ error: 'unavailable' }); }
+  if (unavailable || (sectionsUnavailable && req.url !== '/v1/me')) { res.statusCode = 503; return json({ error: 'unavailable' }); }
   if (req.url === '/v1/me') return json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' } });
   if (req.url === '/v1/contexts') return json({ person: { id: personId }, contexts: [{ type: 'personal' }, ...(membership ? [{ type: 'organization', id: organizationId, name: 'Sample organization', role: 'owner' }] : [])], invitations: [] });
   if (req.url === `/v1/organizations/${organizationId}`) return json({ id: organizationId, name: 'Sample organization', role: organizationRole, members: [{ personId, role: 'owner' }, { personId: otherId, role: 'member' }], invitations: [] });
@@ -247,6 +247,22 @@ try {
     await page.getByRole('searchbox').fill('app 8'); assert.equal(await page.locator('.app-card-list li').count(), 1);
     await page.getByRole('searchbox').fill('missing'); await page.getByText('No apps match your search.', { exact: true }).waitFor();
     empty = true; await page.reload(); await page.getByRole('heading', { name: 'No apps listed', exact: true }).waitFor(); empty = false;
+  });
+  await check('an outage never reads as empty, and a refusal never reads as an outage', async () => {
+    sectionsUnavailable = true;
+    try {
+      for (const path of ['/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/manage', `/apps/manage/${appId}`,
+        `/apps/manage/${appId}/grants`, '/security', '/security/history', `/organizations/${organizationId}`]) {
+        await page.goto(`${origin}${path}`);
+        await page.getByText(/could not be (checked|loaded|confirmed)|cannot be checked/).filter({ visible: true }).first().waitFor();
+        await page.getByRole('button', { name: /^(Try|Check) again$/ }).filter({ visible: true }).first().waitFor();
+        const text = (await page.locator('#main-content').filter({ visible: true }).allInnerTexts()).join(' ');
+        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|in the past 30 days\./, path);
+      }
+    } finally { sectionsUnavailable = false; }
+    await page.goto(`${origin}/organizations/${otherId}`);
+    await page.getByRole('heading', { name: 'You cannot open this organization', exact: true }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Try again', exact: true }).count(), 0);
   });
   await check('native validation, unsaved guard and request submitter transport', async () => {
     await openAppManagement(page);

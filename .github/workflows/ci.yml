@@ -43,6 +43,23 @@ jobs:
       # so a pull request that adds one stays red until the owner approves it.
       - name: Require owner approval for every image exception
         run: python3 infra/scripts/published_container_image_audit.py --check-exceptions
+  quality-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Reads the live PR description, so an edit plus "Re-run failed jobs" is enough.
+      - name: Require a complete experience and accessibility quality gate
+        if: github.event_name == 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 infra/scripts/pr_quality_gate.py
   native-postgres-inspection:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -127,8 +144,7 @@ jobs:
       - run: pnpm --filter @accesslobby/api migrate
       - run: pnpm typecheck
       - name: Lint API and web with ESLint
-        # infra/lint keeps its own exact npm lock, outside the pnpm workspace, so
-        # pnpm-lock.yaml stays identical for the production migration rehearsal.
+        # infra/lint keeps its own exact npm lock, outside the pnpm workspace.
         run: |
           npm ci --prefix infra/lint --ignore-scripts --no-audit --no-fund
           npm run --prefix infra/lint lint
@@ -243,8 +259,7 @@ jobs:
       - run: node --test infra/scripts/iam-human-native-assertions.test.mjs
       - run: node --test infra/scripts/iam-privileged-mfa-assertions.test.mjs
       - name: Install pinned axe-core outside the workspace
-        # Kept out of pnpm-lock.yaml: the production migration rehearsal requires the
-        # lockfile to match the previous release. Exact version, no install scripts.
+        # Kept out of pnpm-lock.yaml. Exact version, no install scripts.
         run: npm install --prefix "$RUNNER_TEMP/axe" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund axe-core@4.11.0
       - name: Verify refined production UI and native account actions
         env:
@@ -1288,7 +1303,7 @@ jobs:
   # historical job ID because IAM build evidence uses github.job in artifact names.
   merge-gate:
     name: verify
-    needs: [fast-checks, verify, iam-smoke, native-postgres-inspection, private-iam-console]
+    needs: [fast-checks, quality-gate, verify, iam-smoke, native-postgres-inspection, private-iam-console]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2

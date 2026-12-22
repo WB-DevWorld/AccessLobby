@@ -16,8 +16,9 @@ export default async function ApplicationGrantPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string; after?: string | string[]; personId?: string | string[] }>;
 }) {
   const identity = await getCurrentIdentity();
-  if (identity.state !== 'ready') return <AccountAccessState result={identity} />;
-  const { id } = await params; if (!lifecycleUuid(id)) notFound();
+  const { id } = await params, returnTo = `/apps/manage/${id}/grants`;
+  if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo={returnTo} />;
+  if (!lifecycleUuid(id)) notFound();
   const query = await searchParams;
   if (!applicationGrantsHref(id, query.after, query.personId)) return <AppShell active="apps" title="App entry grants" description="Manage access to your app.">
     <p className="context-alert" role="alert">Use a valid grants page link.</p><Link className="text-link" href={`/apps/manage/${id}/grants`}>First page</Link>
@@ -25,8 +26,8 @@ export default async function ApplicationGrantPage({ params, searchParams }: {
   let data: ApplicationGrantsPage | null = null, response: Response | undefined;
   try { response = await identityApi(`/v1/applications/${id}/grants${typeof query.after === 'string' ? `?${new URLSearchParams({ after: query.after })}` : ''}`); } catch { /* Retry below. */ }
   if (response?.status === 404) notFound();
-  if (response?.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} />;
-  if (response?.status === 403) return <AccountAccessState result={{ state: 'restricted' }} />;
+  if (response?.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} returnTo={returnTo} />;
+  if (response?.status === 403) return <AccountAccessState result={{ state: 'restricted' }} returnTo={returnTo} />;
   if (response?.ok) { try { data = parseApplicationGrants(await response.json(), id); } catch { /* Do not display unconfirmed grants. */ } }
   if (!data) return <AppShell active="apps" title="App entry grants" description="Manage access to your app.">
     <AvailabilityPanel title="Entry grants unavailable" description={response?.status === 409 ? 'Use an active, restricted first-party app.' : 'Your grants could not be confirmed. Try again.'} action={<RetryButton />} />
