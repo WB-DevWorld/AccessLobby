@@ -34,7 +34,7 @@ const recordedAt = '2026-12-01T00:00:00.000Z';
 const ownedApp = { id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', platform: 'web',
   status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: recordedAt, organization: null };
 const apps = Array.from({ length: 8 }, (_, i) => ({ id: `60000000-0000-4000-8000-00000000000${i}`, name: `Sample app ${i + 1}`, admission: i % 2 ? 'grant_required' : 'authenticated_open' }));
-const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/wordpress', '/developers/api'];
+const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/api'];
 const api = createServer(async (req, res) => {
   const requestUrl = new URL(req.url, apiOrigin);
   const json = value => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(value)); };
@@ -215,6 +215,7 @@ try {
     assert.equal(file.status(), 200);
     assert.equal((await file.json()).openapi, '3.1.0');
   });
+  developerPaths.push('/developers/wordpress');
   await check('WordPress guide: a site owner downloads the exact file its checksum describes', async () => {
     await page.goto(`${origin}/developers/wordpress`);
     const link = page.getByRole('link', { name: /^Download version / });
