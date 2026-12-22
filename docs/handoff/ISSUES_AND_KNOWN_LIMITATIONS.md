@@ -1,8 +1,8 @@
 # Issues and known limitations
 
-[Shared memory](README.md) · [Current evidence](IMPLEMENTATION_STATUS.md) · [Decisions](DECISIONS_LOG.md)
+[Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](DECISIONS_LOG.md)
 
-The [tracker](IMPLEMENTATION_STATUS.md#next-action) owns priority. This guide explains what the observations prove and how to check the outstanding risks.
+[Current status](STATUS.md#next-action) owns priority. This guide explains what the observations prove and how to check the outstanding risks.
 
 ## Private qualification review
 

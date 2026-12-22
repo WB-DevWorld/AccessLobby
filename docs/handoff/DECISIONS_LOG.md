@@ -1,6 +1,6 @@
 # AccessLobby decisions log
 
-File 3 of 3 · [Master memory](README.md) · [Current status](IMPLEMENTATION_STATUS.md) · [Full architectural decisions](../adr/)
+[Project map](README.md) · [Current status](STATUS.md) · [Full architectural decisions](../adr/)
 
 **Append significant decisions when made.** Preserve every earlier decision, including superseded or rejected approaches. Update an earlier entry only to add a forward link or an explicit correction with evidence. A new entry must identify the old decision, what changed, who decided, when and why. Do not turn a proposal, source choice or approval into a claim of production adoption.
 
@@ -615,6 +615,7 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Problem.** `OPERATOR_MFA_REQUIRED` only made the API refuse operators without level 2. Nothing in the deployed realm could grant level 2, so switching it on would have locked every operator out, and governance actions (ADR 031), which always need level 2, could not be used at all. The separate helper (`privileged_mfa.py`) needs a private host session per deployment.
 - **Decision.** With the switch on, `reconcile-realm.sh` builds the owned `accesslobby-step-up` flow and binds it to the `accesslobby-web` client only; with it off, it removes the binding. Compose gives the API and `iam-config` the same variable. Level 1 is the ordinary sign-in. Level 2 is a second step done in that request (authenticator code, security key or recovery code), never remembered; an operator with none sets up an authenticator app. One done moments earlier in the same sign-in counts.
 - **Consequence for everyone.** The engine now protects second steps with the same levels: removing one, or adding another, on the website asks for an existing one first. Without this, an open operator session could swap the authenticator and pass. A recovery code satisfies it, so a lost phone does not block recovery; someone with neither needs an operator.
+- **Any kind of second step (22 December 2026, owner: admins "should be able and allowed to use multiple options and types").** A passkey now also gives level 2, because it checks the person's fingerprint, face or screen lock (user verification is required). The console offers the authenticator app, security key and passkey on the first visit instead of the app only, and people may keep several. This was added before any deployment turned the switch on, because a bound flow with a different shape is refused.
 - **Alternatives.** Run the private helper by hand per deployment (stays off); authenticator codes only at level 2 (people who lost a phone could not remove it, found by the sign-in smoke); a separate operator client (the swap stays possible through the website client).
 - **Risks and reversal.** Set the variable to `false` and redeploy: the website returns to the realm flow and nobody's credentials change. A bound flow that differs from the reviewed shape stops the deploy instead of being rewritten.
 
@@ -674,6 +675,16 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Decision.** The `Protect main` ruleset requires the merge queue (squash; up to three queued changes tested together, merged one by one) and branches that are up to date with main. CI also runs on `merge_group`, so the required checks `verify` and `iam-smoke` report on the exact result that will land. Publishing still runs only for pushes to main, so queue runs never publish. Agents join the queue by turning on auto-merge for a green pull request.
 - **Alternatives.** Keep merging by hand with coordinator spacing (slow, still untested combinations); strict ruleset alone (every agent must update and rerun about 20 minutes of CI after each merge).
 - **Risks and reversal.** A stuck or failing queue run holds later changes; the failing change is removed from the queue and the rest continue. Remove the merge-queue rule from the ruleset to return to direct merges; the `merge_group` trigger is harmless without it.
+
+## MEM-002
+
+**22 December 2026 UTC · Accepted · Owner (answer D5 to the 21 December ownership review) · Current state in one short STATUS.md, evidence in pull requests; supersedes the reading and update rules of [M-001](#m-001) and [H-003](#h-003)**
+
+- **Problem.** Every session had to read about 380 KB (tracker 68 KB, this log 92 KB, `CURRENT-WORK.md` 220 KB) before starting, and every pull request added to the same top entries of `CURRENT-WORK.md` and the tracker, so parallel pull requests conflicted on nearly every merge. The tracker's state table had fallen days behind (it still named `94baac1` on new staging on 22 December).
+- **Decision.** `docs/handoff/STATUS.md` holds current state only (what runs where, work in progress, what waits on the owner, the next action), under 200 lines, rows replaced rather than appended. Each pull request description carries its own evidence. This log stays append-only. `CURRENT-WORK.md` and `IMPLEMENTATION_STATUS.md` are frozen as archives with a banner; their content is unchanged. Agents read `AGENTS.md` and `STATUS.md` before work and search this log by area.
+- **What survives.** One shared memory for every tool, no tool-specific records, evidence levels kept distinct, owner decisions logged before they are acted on, and a handoff is incomplete until the repository reflects it.
+- **Alternatives.** Keep the three-file read (slow starts and constant conflicts); split `CURRENT-WORK.md` by month (still a shared file every pull request edits).
+- **Risks and reversal.** Evidence now spreads across pull requests; `STATUS.md` links the ones that matter for current state. `infra/scripts/test_project_memory.py` enforces the size limit and the archive banners. To reverse, restore the previous `AGENTS.md` and test and resume the archives.
 
 ## How to append
 

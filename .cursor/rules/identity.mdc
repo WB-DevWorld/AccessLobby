@@ -2,6 +2,6 @@
 description: AccessLobby shared project memory and identity boundaries
 alwaysApply: true
 ---
-Follow the root AGENTS.md for every task. Read its three docs/handoff/ files in order before work and update the same repository memory during work and before handoff. Apply scoped rules after the shared protocol.
+Follow the root AGENTS.md for every task. Read docs/handoff/STATUS.md before work; put evidence in the pull request, keep STATUS.md current and log decisions in docs/handoff/DECISIONS_LOG.md. Apply scoped rules after the shared protocol.
 
 @AGENTS.md

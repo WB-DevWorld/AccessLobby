@@ -1,29 +1,4 @@
-# Refusals and outages read differently (22 December)
-
-**22 December 2026 UTC · Relates to [issue 27](https://github.com/WB-DevWorld/AccessLobby/issues/27) · Branch `claude/project-thread-fus5yf` · Website wording and checks; staging installs it after merge**
-
-- **Changed.** A restricted account links to help instead of naming an unknown administrator. The organization page separates "you cannot open this" from "could not be checked" (EA-013).
-- **Checked locally.** Web typecheck and tests, production build, `ui-browser-smoke.mjs` with axe, including a new check that an outage never reads as empty on 11 account pages. Test data only.
-- **Next action.** Hosted CI and merge. Then EA-008 for the operator console and sign-in pages, and EA-009.
-
-# Experience Standard adopted, and first gaps closed (22 December)
-
-**22 December 2026 UTC · Relates to [issue 27](https://github.com/WB-DevWorld/AccessLobby/issues/27) · Branch `claude/project-thread-fus5yf` · [XQG-002](docs/handoff/DECISIONS_LOG.md#xqg-002) · Website change; staging installs it after merge**
-
-- **Records.** Design reference 1.0, completion review (20 pillars, 34 requirements, seven handoffs, six journeys), exception rules, findings EA-007 to EA-012, and the Q01 to Q10 plus Handoff table in the PR template and its CI check.
-- **Website.** Restricted app cards say who decides and link to what to do (EA-001, now S3). The data download states its 1,000 entry limit (EA-004). Signing in again returns to entry grants, app sign-up, app logo and deletion requests (EA-007).
-- **Checked locally.** Web typecheck and tests, production build, `ui-browser-smoke.mjs` with axe, `round14-account-browser-smoke.mjs`, the quality gate and project memory tests. All use test data.
-- **Not verified.** Staging, screen readers, real phones and real people.
-- **Next action.** Hosted CI and merge, read the pages on staging, then EA-008 and EA-009. The owner runs the [second app study](docs/runbooks/second-app-study.md).
-
-# Experience audit and pull request quality gate (21 December)
-
-**21 December 2026 UTC · Relates to [issue 27](https://github.com/WB-DevWorld/AccessLobby/issues/27) · Branch `claude/project-thread-fus5yf` from main `57c7c28` · [XQG-001](docs/handoff/DECISIONS_LOG.md#xqg-001) · No product change, nothing to deploy**
-
-- **Added.** `docs/ui/EXPERIENCE-AUDIT.md` with six findings (EA-001 to EA-006) read from source and earlier records; a ten-row quality gate in the PR template; `infra/scripts/pr_quality_gate.py` with tests; the `quality-gate` CI job, which the required `verify` check waits for.
-- **Tracker.** The open acceptance checks of issues 72, 74, 76, 85 and 90 moved to [issue 237](https://github.com/WB-DevWorld/AccessLobby/issues/237); draft PR 60 closed unmerged, branch kept.
-- **Not verified.** None of the six findings is fixed. The acceptance checks in issue 237 were collected, not run.
-- **Next action.** Hosted CI, merge, then fix EA-001.
+> **Archived on 22 December 2026 ([MEM-002](docs/handoff/DECISIONS_LOG.md#mem-002)).** Current state is in [docs/handoff/STATUS.md](docs/handoff/STATUS.md); execution evidence now goes in each pull request description. Kept unchanged for history; do not add to it.
 
 # Keycloak security patch: 26.8.4 and PAR switched off (21 December)
 
@@ -44,8 +19,10 @@
 - **Operator step-up.** `infra/keycloak/reconcile-realm.sh` builds, checks and binds the `accesslobby-step-up` flow on `accesslobby-web` when `OPERATOR_MFA_REQUIRED=true`, and unbinds it when `false`. Both Compose files pass the switch to `iam-config`. New `test_operator_step_up.py` and `iam-operator-step-up-smoke.mjs` (CI `iam-smoke`).
 - **Checks (local).** Real Keycloak 26.8.2 and 26.8.4 with the repository realm: switch on, rerun, off, on again; a changed bound flow is refused; the step-up smoke passes, including first setup, one code per fresh sign-in, no carry-over, no silent step-up, and removing a lost authenticator with a recovery code. Reconciler suites pass. Hosted CI passed.
 - **Worker credential.** `migrate` makes the activation worker's secret on its own volume (`apps/api/src/worker-secret.ts`); `iam-config` and the worker read it read-only, and the worker uses the API's limited database role. `ACTIVATION_WORKER_CLIENT_SECRET` is no longer used; `ACTIVATION_WORKER_ENABLED=false` switches the worker off. Checked locally: the secret is created once, kept, and removed when switched off; the worker signed in to a real Keycloak and reported `idle`.
-- **Not verified.** Any deployment; an operator's real enrolment.
-- **Next action.** Merge, install on staging, check that `iam-config` prints `Activation worker account: on` and `/admin/activations` reads **On**. Then set `OPERATOR_MFA_REQUIRED` to `true` on staging, owner sets up an authenticator on the next console visit there.
+- **Staging.** The first automatic install put `be7463a` on staging (22 December, 00:43 to 00:47 UTC, [run 50937732298](https://github.com/WB-DevWorld/AccessLobby/actions/runs/50937732298)): both backups done, deploy done, public checks passed, and `/health/ready` reports `be7463a`. Its public log showed the service's Dokploy address and identifier, so both are now environment secrets. The installer also sets `OPERATOR_MFA_REQUIRED=true` from the next release on.
+- **Any kind of second step (22 December, owner's D3 answer).** Before staging turns it on: level 2 also accepts a passkey (`reconcile-realm.sh`), and the first console visit offers an authenticator app, a security key or a passkey (`apps/web/app/admin/_step-up.tsx`), returning a new key or passkey to the same console page. Checked locally on real Keycloak 26.8.4 (security key alone, passkey alone, passkey sign-in straight to the console), in the browser smoke at 320 and 1280 pixels, light and dark, and in the web suite.
+- **Not verified.** The worker's status on staging; an operator's real enrolment.
+- **Next action.** Check that `iam-config` prints `Activation worker account: on` and `/admin/activations` reads **On** on staging. The owner chooses a second step on the next console visit there.
 
 # PostgreSQL 17.12 security update, pinned by digest (21 December)
 

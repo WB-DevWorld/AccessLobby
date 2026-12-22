@@ -16,7 +16,7 @@ import test_optional_sign_in_methods as shared
 
 ON = {"OPERATOR_MFA_REQUIRED": "true"}
 FLOW = "accesslobby-step-up"
-FACTORS = "otp##webauthn##recovery-authn-codes"
+FACTORS = "otp##webauthn##recovery-authn-codes##webauthn-passwordless"
 
 
 def website(**values):
@@ -70,6 +70,7 @@ class OperatorStepUpTests(unittest.TestCase):
             "REQUIRED,conditional-user-configured,1,0", "REQUIRED,conditional-credential,1,1",
             "ALTERNATIVE,auth-otp-form,1,2", "ALTERNATIVE,webauthn-authenticator,1,3",
             "ALTERNATIVE,auth-recovery-authn-code-form,1,4",
+            "ALTERNATIVE,webauthn-authenticator-passwordless,1,5",
             "CONDITIONAL,flow:accesslobby-step-up-first-setup,0,2",
             "REQUIRED,conditional-credential,1,0", "REQUIRED,auth-otp-form,1,1",
             "REQUIRED,allow-access-authenticator,0,3"])
