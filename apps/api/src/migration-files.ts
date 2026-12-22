@@ -28,4 +28,5 @@ export const migrationFiles = [
   '028_activation_automation.sql',
   '029_membership_terms.sql',
   '030_organization_owned_applications.sql',
+  '031_application_transfers.sql',
 ] as const;

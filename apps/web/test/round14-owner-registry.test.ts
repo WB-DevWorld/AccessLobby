@@ -28,14 +28,20 @@ test('portfolio parser accepts only bounded ordered results for the requested fi
   const pageFilters = { q: 'Owned app', status: 'active' as const, after: id(0) };
   const applications = Array.from({ length: 25 }, (_, n) => ({ id: id(n + 1), clientId: `owned-${n + 1}`, name: `Owned app ${n + 1}`,
     platform: 'web', status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: '2026-12-01T19:00:00.123Z',
-    providerSubject: 'private-provider', token: 'private-token' }));
-  const value = { contract: ownedApplicationPageContract, applications, nextCursor: id(25), query: { q: pageFilters.q, status: pageFilters.status } };
+    organization: n === 0 ? { id: id(99), name: 'Owning company' } : null, providerSubject: 'private-provider', token: 'private-token' }));
+  const value = { contract: ownedApplicationPageContract, applications, nextCursor: id(25), query: { q: pageFilters.q, status: pageFilters.status },
+    registrationOrganizations: [{ id: id(99), name: 'Owning company' }] };
   const parsed = parseOwnedApplicationPage(value, pageFilters); assert.equal(parsed?.applications.length, 25);
+  assert.deepEqual(parsed?.applications[0]?.organization, { id: id(99), name: 'Owning company' });
+  assert.equal(parsed?.applications[1]?.organization, null);
+  assert.deepEqual(parsed?.registrationOrganizations, [{ id: id(99), name: 'Owning company' }]);
   assert.equal(JSON.stringify(parsed).includes('private-provider'), false); assert.equal(JSON.stringify(parsed).includes('private-token'), false);
   for (const invalid of [{ ...value, contract: 'legacy' }, { ...value, applications: [...applications, applications[0]] },
     { ...value, applications: [applications[0], applications[0]], nextCursor: null }, { ...value, applications: [...applications].reverse() },
     { ...value, nextCursor: id(24) }, { ...value, query: { q: 'another search', status: 'active' } },
-    { ...value, applications: [{ ...applications[0], status: 'approved' }], nextCursor: null }]) {
+    { ...value, applications: [{ ...applications[0], status: 'approved' }], nextCursor: null },
+    { ...value, applications: [{ ...applications[0], organization: { id: 'x', name: 'Bad' } }], nextCursor: null },
+    { ...value, registrationOrganizations: undefined }, { ...value, registrationOrganizations: [{ id: id(1), name: '' }] }]) {
     assert.equal(parseOwnedApplicationPage(invalid, pageFilters), null);
   }
 });
@@ -43,9 +49,9 @@ test('portfolio parser accepts only bounded ordered results for the requested fi
 test('portfolio refuses rows outside the requested status and continuation even with a matching filter echo', () => {
   const pageFilters = { q: '', status: 'active' as const, after: id(10) };
   const row = { id: id(11), clientId: 'owned-next', name: 'Next owned app', platform: 'web',
-    status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: '2026-12-01T19:00:00.123Z' };
+    status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: '2026-12-01T19:00:00.123Z', organization: null };
   const response = (item: object) => ({ contract: ownedApplicationPageContract, applications: [item],
-    nextCursor: null, query: { q: '', status: 'active' } });
+    nextCursor: null, query: { q: '', status: 'active' }, registrationOrganizations: [] });
   assert.equal(parseOwnedApplicationPage(response(row), pageFilters)?.applications[0]?.id, row.id);
   for (const item of [{ ...row, status: 'requested' }, { ...row, status: 'suspended' }, { ...row, status: 'cancelled' },
     { ...row, id: id(10) }, { ...row, id: id(9) }, { ...row, platform: ['web'] }, { ...row, platform: ['wordpress'] },

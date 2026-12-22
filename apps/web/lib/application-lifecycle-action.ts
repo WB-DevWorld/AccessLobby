@@ -43,16 +43,19 @@ export async function handleApplicationAction(request: Request, expectedOrigin: 
   const value = (key: string) => data.get(key)?.trim() ?? '';
   const intent = value('intent'), appId = value('applicationId').toLowerCase(), personId = value('personId').toLowerCase();
   const lifecycle = ['edit', 'cancel', 'resubmit'].includes(intent);
-  const keys = intent === 'request' ? ['intent', 'name', 'clientId', 'platform', 'redirectUri', 'logoutUri', 'backchannelLogoutUri', 'visibility', 'admission'] :
+  const keys = intent === 'request' ? ['intent', 'owner', 'name', 'clientId', 'platform', 'redirectUri', 'logoutUri', 'backchannelLogoutUri', 'visibility', 'admission'] :
     intent === 'verify' ? ['intent', 'applicationId'] : ['grant', 'revoke'].includes(intent) ? ['intent', 'applicationId', 'personId'] :
     lifecycle ? ['intent', 'applicationId', 'expectedConfigurationHash', 'reference', ...(intent === 'edit' ? ['name', 'platform', 'redirectUri', 'logoutUri', 'backchannelLogoutUri', 'visibility', 'admission'] : [])] : [];
   if (!keys.length || [...data.keys()].some(key => !keys.includes(key))) return error('Invalid app action', 400);
   let path: string, method = 'POST', body: object | undefined;
+  // OWN-001: "owner" is "me" (or absent, for older pages) or an organization ID.
+  const owner = value('owner').toLowerCase(), organizationId = owner && owner !== 'me' ? owner : null;
+  if (intent === 'request' && organizationId !== null && !lifecycleUuid(organizationId)) return error('Invalid app action', 400);
   if (intent === 'request') {
     path = '/v1/applications';
     body = { name: value('name'), clientId: value('clientId'), platform: value('platform') || 'web',
       redirectUri: value('redirectUri'), logoutUri: value('logoutUri'), backchannelLogoutUri: value('backchannelLogoutUri'),
-      visibility: value('visibility'), admission: value('admission') };
+      visibility: value('visibility'), admission: value('admission'), ...(organizationId ? { organizationId } : {}) };
   } else if (intent === 'verify' && lifecycleUuid(appId)) path = `/v1/applications/${appId}/verify-origin`;
   else if (['grant', 'revoke'].includes(intent) && lifecycleUuid(appId) && lifecycleUuid(personId)) {
     path = `/v1/applications/${appId}/grants${intent === 'revoke' ? `/${personId}` : ''}`;
@@ -79,6 +82,7 @@ export async function handleApplicationAction(request: Request, expectedOrigin: 
       if (!lifecycleUuid(result.id) || result.clientId !== value('clientId') || result.name !== value('name') ||
           result.platform !== (value('platform') || 'web') || result.visibility !== value('visibility') ||
           result.admission !== value('admission') || result.status !== 'requested' ||
+          (result.organizationId ?? null) !== organizationId ||
           result.backchannelLogoutUri !== (value('backchannelLogoutUri') || null) ||
           result.originVerificationHost !== `_accesslobby-verify.${new URL(value('redirectUri')).hostname}` ||
           typeof result.originVerificationValue !== 'string' || !/^accesslobby-verify=[A-Za-z0-9_-]{43}$/.test(result.originVerificationValue)) notice = 'identity_unavailable';
