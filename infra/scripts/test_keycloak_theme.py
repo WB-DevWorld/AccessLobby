@@ -45,7 +45,7 @@ class KeycloakThemeTests(unittest.TestCase):
     def test_error_page_always_offers_a_next_step(self) -> None:
         notice, body = (THEME / "error.ftl").read_text().split("-->\n", 1)
         self.assertIn("SPDX-License-Identifier: Apache-2.0", notice)
-        self.assertIn("https://github.com/keycloak/keycloak/blob/26.8.2/", notice)
+        self.assertIn("https://github.com/keycloak/keycloak/blob/26.8.4/", notice)
         self.assertIn('id="backToApplication"', body)
         self.assertIn('id="al-error-home"', body)
         self.assertIn('href="${alWeb}/"', body)
@@ -78,7 +78,7 @@ class KeycloakThemeTests(unittest.TestCase):
         stages = [line.split()[1] for line in dockerfile.splitlines() if line.startswith("FROM ")]
         self.assertEqual(len(stages), 2)
         self.assertEqual(stages[0], stages[1])
-        self.assertRegex(stages[0], r"^quay\.io/keycloak/keycloak:26\.8\.2(-[0-9]+)?@sha256:[0-9a-f]{64}$")
+        self.assertRegex(stages[0], r"^quay\.io/keycloak/keycloak:26\.8\.4(-[0-9]+)?@sha256:[0-9a-f]{64}$")
         self.assertIn(" AS builder\n", dockerfile)
         self.assertIn("COPY --chown=1000:0 infra/keycloak/themes/accesslobby /opt/keycloak/themes/accesslobby", dockerfile)
         self.assertIn("RUN /opt/keycloak/bin/kc.sh build", dockerfile)
@@ -151,9 +151,9 @@ class KeycloakThemeTests(unittest.TestCase):
         # no JS error and the required native password action still completes.
         template = (THEME / "register.ftl").read_text()
         notice, body = template.split("-->\n", 1)
-        self.assertIn("Keycloak26.8.2", notice)
+        self.assertIn("Keycloak26.8.4", notice)
         self.assertIn("SPDX-License-Identifier: Apache-2.0", notice)
-        self.assertIn("https://github.com/keycloak/keycloak/blob/26.8.2/", notice)
+        self.assertIn("https://github.com/keycloak/keycloak/blob/26.8.4/", notice)
         guarded = ('        <#if passwordRequired??>\n'
                    '            <@validator.templates/>\n'
                    '            <@validator.script field="password"/>\n'
@@ -204,7 +204,7 @@ class KeycloakThemeTests(unittest.TestCase):
     def test_action_email_landing_page_is_branded_with_one_next_step(self) -> None:
         notice, body = (THEME / "info.ftl").read_text().split("-->\n", 1)
         self.assertIn("SPDX-License-Identifier: Apache-2.0", notice)
-        self.assertIn("https://github.com/keycloak/keycloak/blob/26.8.2/", notice)
+        self.assertIn("https://github.com/keycloak/keycloak/blob/26.8.4/", notice)
         self.assertIn('<#import "template.ftl" as layout>', body)
         self.assertIn('id="al-required-actions"', body)
         self.assertIn('id="al-proceed"', body)

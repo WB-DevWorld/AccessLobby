@@ -1,7 +1,7 @@
 <#--
-  Derived from Keycloak26.8.2 theme/keycloak.v2/login/template.ftl.
+  Derived from Keycloak26.8.4 theme/keycloak.v2/login/template.ftl.
   SPDX-License-Identifier: Apache-2.0
-  Upstream: https://github.com/keycloak/keycloak/blob/26.8.2/themes/src/main/resources/theme/keycloak.v2/login/template.ftl
+  Upstream: https://github.com/keycloak/keycloak/blob/26.8.4/themes/src/main/resources/theme/keycloak.v2/login/template.ftl
   Only shows the app the person came from: name and logo, and who sends the verification email (ADR 029 and 030),
   and names who is signing in on later steps instead of a second username box (SIGNIN-001).
 -->

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Actual26.8.2 private provisioning against a new owned engine, never a live realm. */
+/** Actual26.8.4 private provisioning against a new owned engine, never a live realm. */
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -76,7 +76,7 @@ export async function main() {
     }
     assert(adminToken, 'Owned engine did not start');
     const info = await request(base + '/admin/serverinfo', { headers: { authorization: 'Bearer ' + adminToken } });
-    assert.equal(info.status, 200); assert.equal((await info.json()).systemInfo?.version, '26.8.2'); report.engineVersion = '26.8.2';
+    assert.equal(info.status, 200); assert.equal((await info.json()).systemInfo?.version, '26.8.4'); report.engineVersion = '26.8.4';
     phase = 'owned_realm';
     await admin('', { method: 'POST', body: JSON.stringify({ realm, enabled: true, sslRequired: 'none',
       registrationAllowed: false, resetPasswordAllowed: false, accessTokenLifespan: 300,

@@ -1,7 +1,7 @@
 <#--
-  Derived from Keycloak 26.8.2 theme/keycloak.v2/login/webauthn-register.ftl.
+  Derived from Keycloak 26.8.4 theme/keycloak.v2/login/webauthn-register.ftl.
   SPDX-License-Identifier: Apache-2.0
-  Upstream: https://github.com/keycloak/keycloak/blob/26.8.2/themes/src/main/resources/theme/keycloak.v2/login/webauthn-register.ftl
+  Upstream: https://github.com/keycloak/keycloak/blob/26.8.4/themes/src/main/resources/theme/keycloak.v2/login/webauthn-register.ftl
   AccessLobby change: the engine uses one page for passkeys and security keys. A
   passkey policy requires a discoverable credential, so that value names the page,
   its explanation, its button and the suggested label (ADR 035, SIM-001).
