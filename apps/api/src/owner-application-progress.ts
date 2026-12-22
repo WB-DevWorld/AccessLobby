@@ -5,6 +5,7 @@ import { applicationConfigurationHash, type ReviewApplicationRow } from './appli
 import { authenticateApplicationOwnerRead, lockApplicationOwnerReadClient } from './application-owner-read.js';
 import { validId } from './organizations.js';
 import { proofHost, verifiableOrigin } from './origin-proof.js';
+import { lockApplicationManager, managedApplicationPredicate } from './application-managers.js';
 
 export const ownerApplicationProgressContract = 'accesslobby.owner-application-progress.v0.1' as const;
 interface Review { decision: 'approved' | 'rejected'; configuration_hash: string; independent: boolean; authorization_current: boolean }
@@ -45,8 +46,8 @@ export class OwnerApplicationProgressStore {
           FROM application_activation_jobs WHERE application_id=a.id ORDER BY created_at DESC,id DESC LIMIT 1) j ON true
         LEFT JOIN persons requester ON requester.id=j.requested_by
         LEFT JOIN platform_operator_roles ar ON ar.person_id=requester.id AND ar.role='application_operator'
-        WHERE a.id=$1 AND a.owner_person_id=$2 FOR SHARE OF a`, [appId, owner])).rows[0];
-      if (!row) throw new ApplicationError(404, 'application_not_found');
+        WHERE a.id=$1 AND ${managedApplicationPredicate('a', '$2')} FOR SHARE OF a`, [appId, owner])).rows[0];
+      if (!row || !await lockApplicationManager(db, row, owner)) throw new ApplicationError(404, 'application_not_found');
       await authenticateApplicationOwnerRead(db, owner, actor);
       const hash = applicationConfigurationHash(row);
       let proofMatches = false, configurationValid = false;

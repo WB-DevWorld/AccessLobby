@@ -5,6 +5,7 @@ import { ApplicationError, currentGrantOwnerAuthentication, lockApplicationOwner
 import { applicationConfigurationHash, type ReviewApplicationRow } from './application-reviews.js';
 import { validId } from './organizations.js';
 import { proofHost, proofValue } from './origin-proof.js';
+import { lockApplicationManager, managedApplicationPredicate } from './application-managers.js';
 
 export const applicationLifecycleContract = 'accesslobby.application-lifecycle.v0.1' as const;
 const referencePattern = /^[A-Za-z0-9._:/-]{4,120}$/;
@@ -61,10 +62,10 @@ export class ApplicationLifecycleStore {
       await db.query("SET LOCAL statement_timeout='5000ms'");
       await lockApplicationOwnerClientAuthentication(db, auth);
       const found = await db.query<ReviewApplicationRow>(`SELECT a.* FROM applications a
-        JOIN persons p ON p.id = a.owner_person_id
-        WHERE a.id = $1 AND a.owner_person_id = $2 AND p.status = 'active' FOR SHARE OF a`, [appId, owner]);
+        JOIN persons p ON p.id = $2
+        WHERE a.id = $1 AND ${managedApplicationPredicate('a', '$2')} AND p.status = 'active' FOR SHARE OF a`, [appId, owner]);
       const app = found.rows[0];
-      if (!app) return fail(404, 'application_not_found');
+      if (!app || !await lockApplicationManager(db, app, owner)) return fail(404, 'application_not_found');
       await this.authenticate(db, owner, auth);
       const hash = applicationConfigurationHash(app);
       const review = await db.query<{ decision: 'approved' | 'rejected' }>(`SELECT decision FROM application_reviews
@@ -102,10 +103,13 @@ export class ApplicationLifecycleStore {
       // Review and private activation also lock the application before its owner.
       const found = await db.query<ReviewApplicationRow>('SELECT * FROM applications WHERE id = $1 FOR UPDATE', [appId]);
       let app = found.rows[0];
-      if (!app || app.owner_person_id !== owner) return fail(404, 'application_not_found');
-      // Same owner lock as request() keeps the ten-pending quota serialized.
-      const person = await db.query<{ status: string }>('SELECT status FROM persons WHERE id = $1 FOR UPDATE', [owner]);
-      if (person.rows[0]?.status !== 'active') return fail(403, 'identity_suspended');
+      if (!app || !await lockApplicationManager(db, app, owner)) return fail(404, 'application_not_found');
+      // Same person lock as request() keeps the ten-pending quota serialized.
+      // The quota belongs to the registering person, who may be another
+      // manager of an organization's app; lock both people in id order.
+      const people = await db.query<{ id: string; status: string }>('SELECT id,status FROM persons WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE',
+        [[...new Set([owner.toLowerCase(), app.owner_person_id])]]);
+      if (people.rows.find(row => row.id === owner.toLowerCase())?.status !== 'active') return fail(403, 'identity_suspended');
       await this.authenticate(db, owner, auth);
       const previous = await db.query<{ mutation_hash: string }>(`SELECT mutation_hash FROM application_lifecycle_commands
         WHERE application_id = $1 AND actor_person_id = $2 AND action = $3 AND expected_configuration_hash = $4`,
@@ -122,7 +126,7 @@ export class ApplicationLifecycleStore {
         return fail(409, 'application_lifecycle_unavailable');
       }
       if (action === 'resubmit') {
-        const pending = await db.query<{ count: string }>("SELECT count(*) FROM applications WHERE owner_person_id = $1 AND status = 'requested'", [owner]);
+        const pending = await db.query<{ count: string }>("SELECT count(*) FROM applications WHERE owner_person_id = $1 AND status = 'requested'", [app.owner_person_id]);
         if (Number(pending.rows[0]?.count ?? 0) >= 10) return fail(429, 'too_many_application_requests');
       }
       let updated;
