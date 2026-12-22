@@ -65,6 +65,23 @@ jobs:
           MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
           STAGING_CD_ENABLED: ${{ vars.ACCESSLOBBY_STAGING_CD_ENABLED }}
         run: python3 -I infra/scripts/release_slot.py
+  quality-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Reads the live PR description, so an edit plus "Re-run failed jobs" is enough.
+      - name: Require a complete experience and accessibility quality gate
+        if: github.event_name == 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 infra/scripts/pr_quality_gate.py
   native-postgres-inspection:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -1310,7 +1327,7 @@ jobs:
   # historical job ID because IAM build evidence uses github.job in artifact names.
   merge-gate:
     name: verify
-    needs: [fast-checks, verify, iam-smoke, native-postgres-inspection, private-iam-console, release-slot]
+    needs: [fast-checks, quality-gate, verify, iam-smoke, native-postgres-inspection, private-iam-console, release-slot]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2

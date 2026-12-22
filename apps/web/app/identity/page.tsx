@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { AppShell } from '@/components/app-shell';
 import { CopyIdentifier } from '@/components/copy-identifier';
+import { SupportContact } from '@/components/public-shell';
+import { getLegalLinks } from '@/lib/legal-links';
 import { AccountAccessState, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
 import { signInServiceAccountUrl } from '@/lib/sign-in-settings';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
@@ -44,10 +46,10 @@ function DeletionControl({ deletion }: { deletion: AccountDeletion | null }) {
 
 export default async function IdentityProfile({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   // Independent reads start together (api-style rule 3).
-  const deletionRead = readDeletion();
+  const deletionRead = readDeletion(), legalRead = getLegalLinks();
   const identity = await getCurrentIdentity();
   if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo="/identity" />;
-  const [deletion, query] = await Promise.all([deletionRead, searchParams]);
+  const [deletion, query, legal] = await Promise.all([deletionRead, searchParams, legalRead]);
   const notice = typeof query.notice === 'string' && Object.hasOwn(accountDeletionNotices, query.notice) ? query.notice : null;
   const accountUrl = signInServiceAccountUrl();
   const manage = accountUrl
@@ -83,6 +85,7 @@ export default async function IdentityProfile({ searchParams }: { searchParams: 
       <SurfaceCard id="your-data" title="Your data">
         {notice && <p className="context-alert" role={['deletion_requested', 'deletion_unchanged', 'deletion_cancelled'].includes(notice) ? 'status' : 'alert'}>{accountDeletionNotices[notice]}</p>}
         <p>Download everything AccessLobby holds about you as one file: your ID, organizations, invitations, connected apps, app access and security history. Your name and email address are kept in your sign-in settings.</p>
+        <p>Each list in the file holds up to 1,000 entries. If a list was cut short, the file says <code>&quot;truncated&quot;: true</code> near the top. To get the rest, <SupportContact legal={legal} lowercase fallback={<Link className="text-link inline-text-link" href="/help#support">see account help</Link>} />.</p>
         <dl className="data-list">
           <DataRow label="Download my data"><a className="text-link" href="/identity/export" download>Download (JSON file)</a></DataRow>
         </dl>

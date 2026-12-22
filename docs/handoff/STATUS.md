@@ -20,7 +20,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 | --- | --- | --- |
 | Staging checks before the production list | New staging, `6d5046e` | Left: an operator sign-in with a second step, the activation worker's status, and the database versions read from the running services. Then one production list goes to the owner |
 | Organization-owned apps ([D6](#owner-decisions-22-december)) | PR 234 (membership terms, migration 029), then organization owners (030) and transfers (031) | PR 234 open |
-| Experience audit and PR quality gate ([XQG-001](DECISIONS_LOG.md)) | PR 239 | Open; merge as soon as green |
+| Open experience gaps ([XQG-002](DECISIONS_LOG.md#xqg-002)) | [Experience audit](../ui/EXPERIENCE-AUDIT.md) | Next: EA-008 on the operator console and sign-in pages, then the EA-009 speed baseline |
 | Error, failed-release and sign-in journey alerts | PR 242 | Open |
 | Next.js 16.5.3 and package updates | PR 244 | Open |
 | Merges wait for the previous staging install ([DEL-002](DECISIONS_LOG.md#del-002)) | `release-slot` CI job, then the queue set to merge up to three together with a 180-minute limit | Until it merges, the coordinator spaces queue merges by hand |
@@ -31,6 +31,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 - Production install of the release above, after staging passes ([GOV-001](DECISIONS_LOG.md#gov-001)).
 - Production host for growth beyond the Matlao pilot (decision D8, options assessed 13 December). Needed before Matlao opens further.
 - Legal text for the terms box, the support address at `/admin/legal`, an authenticator for the owner's operator account, and a yes to search indexing on production.
+- The [second app study](../runbooks/second-app-study.md) with real people (EA-002), and a screen reader and phone pass (EA-003).
 - Old staging retirement, after its remaining sites move.
 
 ## Owner decisions 22 December

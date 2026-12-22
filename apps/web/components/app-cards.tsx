@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import type { AvailableApplication } from '@/lib/applications';
-import { applicationLaunchLink } from '@/lib/application-launch';
+import { applicationLaunchLink, needsEntryGrant } from '@/lib/application-launch';
 
 function entryDescription(app: AvailableApplication) {
-  if (app.signupClosed) return 'Not taking new members right now. Existing members can still sign in.';
+  // A grant admits even when sign-up is closed, so the entry policy comes first.
   if (app.admission === 'grant_required') {
-    return app.admitted ? 'Entry granted to you' : 'Ask the app’s administrator for an entry grant.';
+    return app.admitted ? 'Entry granted to you' : 'You can’t enter yet. The team that runs this app decides who can.';
   }
+  if (app.signupClosed) return 'Not taking new members right now. Existing members can still sign in.';
   return app.admitted === false ? 'Entry unavailable' : 'Open to signed-in people';
 }
 
@@ -33,6 +34,7 @@ export function AppCards({ applications, compact = false, initialQuery = '' }: {
         <span className="app-monogram" aria-hidden="true">{app.name.slice(0, 1).toUpperCase()}</span>
         <div><strong>{app.name}</strong><small>{entryDescription(app)}</small>
           {launchUrl ? <a className="text-link" href={launchUrl} rel="noreferrer">Open {app.name}</a> :
+            needsEntryGrant(app) ? <a className="text-link" href={compact ? '/apps#getting-in' : '#getting-in'}>How to get into {app.name}</a> :
             app.admitted === true && <small>Use the app’s usual sign-in page.</small>}
         </div>
       </li>;
