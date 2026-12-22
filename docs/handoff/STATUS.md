@@ -9,7 +9,7 @@ Current state only, kept short. Read this after [AGENTS.md](../../AGENTS.md) and
 | Environment | Running | How it gets there | Evidence |
 | --- | --- | --- | --- |
 | Production (`accesslobby.com`, OVH d2-8) | `94baac1` (14 December), Keycloak 26.8.2, PostgreSQL 17.11 | Manual `Promote production` run, only after the owner says yes for that release | `/health/ready` read 21 December 19:05 UTC |
-| New staging (`staging.accesslobby.com`) | `6489cf6` (Keycloak 26.8.4, PostgreSQL 17.12), installed automatically 22 December 02:15 UTC | `Promote audited staging application` installs main's newest published commit ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)); switch `ACCESSLOBBY_STAGING_CD_ENABLED` | Run 50948414591: candidate, pin and install passed |
+| New staging (`staging.accesslobby.com`) | `6d5046e` (Keycloak 26.8.4, PostgreSQL 17.12, operator two-step on: `OPERATOR_MFA_REQUIRED=true`), installed automatically 22 December 03:56 UTC | `Promote audited staging application` installs main's newest published commit ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)); switch `ACCESSLOBBY_STAGING_CD_ENABLED` | Promote run 50966708034 passed (reported by the staging-install thread) |
 | Old staging (`realjanelove.com`) | `8401005` | Manual; being retired | Still serves Enben, the reference consumer and WordPress test sites |
 
 Production is behind main by every change since 14 December, including Keycloak 26.8.4 (security fixes, PAR off), PostgreSQL 17.12, passkeys and security keys, operator two-step sign-in and the activation worker. The owner asked on 22 December to be asked again once all of it has passed on staging.
@@ -18,7 +18,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 
 | Work | Where | State |
 | --- | --- | --- |
-| Staging checks of Keycloak 26.8.4, PostgreSQL 17.12, the limited database role, activation worker and operator two-step | New staging, `6489cf6` installed | Then one production list goes to the owner |
+| Staging checks before the production list | New staging, `6d5046e` | Left: an operator sign-in with a second step, the activation worker's status, and the database versions read from the running services. Then one production list goes to the owner |
 | Organization-owned apps ([D6](#owner-decisions-22-december)) | PR 234 (membership terms, migration 029), then organization owners (030) and transfers (031) | PR 234 open |
 | Experience audit and PR quality gate ([XQG-001](DECISIONS_LOG.md)) | PR 239 | Open; merge as soon as green |
 | Error, failed-release and sign-in journey alerts | PR 242 | Open |

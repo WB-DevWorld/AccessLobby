@@ -9,7 +9,7 @@ a busy queue could keep staging from ever updating. This check runs on
 promotion have finished with any result. Entries waiting on the same tip can merge
 together or in quick succession; the newest of them is released next, and entries
 built after it wait for that release. A failed or
-skipped step ends the wait as well, and so does the wait's own limit (with a
+cancelled step ends the wait as well, and so does the wait's own limit (with a
 warning): the queue never stalls on a bad or stuck release, which the release
 alerts report separately. With automatic staging installs off, the wait ends once
 publishing has finished.
@@ -58,7 +58,11 @@ def parse_time(value):
 def latest_run(api, workflow, sha, event):
     runs = api.get("/actions/workflows/" + workflow + "/runs",
                    {"head_sha": sha, "event": event, "branch": "main", "per_page": 20}).get("workflow_runs", [])
-    runs = [run for run in runs if run.get("head_sha") == sha and run.get("event") == event]
+    # A skipped run counts as not started: when two commits' CI finish close together,
+    # GitHub files both triggered runs under main's tip, and the first is skipped as
+    # superseded while the real one starts a minute later. The grace period decides.
+    runs = [run for run in runs if run.get("head_sha") == sha and run.get("event") == event
+            and run.get("conclusion") != "skipped"]
     return max(runs, key=lambda run: (run.get("created_at") or "", run.get("id") or 0), default=None)
 
 

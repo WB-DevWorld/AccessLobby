@@ -96,12 +96,27 @@ class ReleaseSlotTests(unittest.TestCase):
         self.assertFalse(self.check(FakeApi(runs={}), now=T0 + 99999)[0])
 
     def test_a_failed_or_skipped_step_ends_the_wait(self):
-        for conclusion in ("failure", "skipped", "cancelled"):
+        for conclusion in ("failure", "cancelled"):
             runs = full_cycle()
             runs["publish.yml"][0]["conclusion"] = conclusion
             del runs["promote-staging.yml"]
             with self.subTest(conclusion=conclusion):
                 self.assertTrue(self.check(FakeApi(runs=runs), now=T0 + 601)[0])
+
+    def test_a_skipped_run_counts_as_not_started(self):
+        # 6d5046e on 22 December: a superseded publish run was skipped, and the real
+        # one for the same commit appeared a minute later.
+        runs = full_cycle()
+        runs["publish.yml"] = [run(BASE, "workflow_run", conclusion="skipped", updated=60, run_id=1)]
+        del runs["promote-staging.yml"]
+        self.assertFalse(self.check(FakeApi(runs=runs), now=T0 + 90)[0])
+        runs["publish.yml"].append(run(BASE, "workflow_run", status="in_progress", updated=120, run_id=2))
+        self.assertFalse(self.check(FakeApi(runs=runs), now=T0 + 400)[0])
+        only_skipped = full_cycle()
+        only_skipped["publish.yml"][0]["conclusion"] = "skipped"
+        del only_skipped["promote-staging.yml"]
+        self.assertFalse(self.check(FakeApi(runs=only_skipped), now=T0 + 120)[0])
+        self.assertTrue(self.check(FakeApi(runs=only_skipped), now=T0 + release_slot.START_GRACE_SECONDS)[0])
 
     def test_staging_installs_off_ends_after_publish(self):
         runs = full_cycle()
