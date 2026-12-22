@@ -1,6 +1,6 @@
 # Development guide
 
-[Shared memory](README.md) · [Current evidence](IMPLEMENTATION_STATUS.md) · [Decisions](DECISIONS_LOG.md)
+[Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](DECISIONS_LOG.md)
 
 Use only a disposable local environment for these commands. The [work record](../../CURRENT-WORK.md#handoff-reconciliation) distinguishes executed tests from instructions. No local server, deployment or account change is implied.
 

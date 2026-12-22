@@ -1,8 +1,8 @@
 # Task dependencies and acceptance
 
-[Shared memory](README.md) · [Current evidence](IMPLEMENTATION_STATUS.md) · [Decisions](DECISIONS_LOG.md)
+[Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](DECISIONS_LOG.md)
 
-Use [the current next action](IMPLEMENTATION_STATUS.md#next-action) to set priority. These identifiers preserve the work breakdown from [PR 141](https://github.com/WB-DevWorld/AccessLobby/pull/141). They are separate from mission ledger IDs. A dependency describes needed evidence and confers no operational permission.
+Use [the current next action](STATUS.md#next-action) to set priority. These identifiers preserve the work breakdown from [PR 141](https://github.com/WB-DevWorld/AccessLobby/pull/141). They are separate from mission ledger IDs. A dependency describes needed evidence and confers no operational permission.
 
 | ID | Work and dependency | Evidence to collect and when to stop |
 | --- | --- | --- |

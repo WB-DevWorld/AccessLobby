@@ -23,9 +23,7 @@ Which person or operator can use this change, and what task can they finish? Rec
 
 ## Shared project memory
 
-- [ ] Read `AGENTS.md` and the three files under `docs/handoff/`. Compared the current base, implementation and outstanding work.
-- [ ] Updated `IMPLEMENTATION_STATUS.md` and `CURRENT-WORK.md` with scoped evidence, checks, remaining gates and the next action.
-- [ ] Appended significant decisions to `DECISIONS_LOG.md` and updated `docs/handoff/README.md` where applicable. Explain any unchanged areas.
-- [ ] Reconciled concurrent edits and checked links. A new agent can start from the repository alone.
-
-Memory changes, decision references, verification and first unresolved step
+- [ ] Read `AGENTS.md` and `STATUS.md`, searched `DECISIONS_LOG.md` for this area, and checked open PRs for overlapping work.
+- [ ] This description holds the evidence: exact commands and results, what was not verified, the remaining gate and the next step.
+- [ ] Updated `STATUS.md` in this PR if what runs where, work in progress, owner blockers or the next action changed (or: no change).
+- [ ] Appended significant decisions to `DECISIONS_LOG.md` and updated `docs/handoff/README.md` if the map or procedures changed.
