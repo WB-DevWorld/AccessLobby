@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { adminContract, parseAdminAccess, type AdminAccess } from '../lib/admin-model';
-import { applicationSignupContract, effectiveSignup, handleOperatorSignupChange, handleOwnerSignupChange,
+import { applicationSignupContract, effectiveSignup, signupChangeEffect, handleOperatorSignupChange, handleOwnerSignupChange,
   parseApplicationSignupDetail, parseApplicationSignupPage } from '../lib/application-signup';
 import { parseAvailableApplications } from '../lib/applications';
+import { entryDescription } from '../components/app-cards';
 
 const id = '7c0d3b1e-5f43-4d0a-9a49-3a57f1b0c111', origin = 'https://accesslobby.example.test';
 const app = { id, clientId: 'signup-fixture', name: 'Fixture app', status: 'active', admission: 'authenticated_open',
@@ -31,11 +32,46 @@ test('sign-up detail and list parsers keep only bounded fields and never offer a
     applications: [{ ...closedApp }], nextCursor: null }), null);
 });
 
-test('the effective state names which switch decides', () => {
-  assert.equal(effectiveSignup(false, true).label, 'Closed to new members');
-  assert.equal(effectiveSignup(false, false).label, 'Closed to new members');
-  assert.equal(effectiveSignup(true, false).label, 'Open to existing AccessLobby accounts');
-  assert.equal(effectiveSignup(true, true).label, 'Open');
+type Rules = Parameters<typeof effectiveSignup>[0];
+const rules = (admission: Rules['admission'], open: boolean, status: Rules['status'] = 'active'): Rules => ({ status, admission, signup: { open } });
+
+test('the effective state names every rule that decides, for both entry policies and both switches', () => {
+  const label = (admission: Rules['admission'], open: boolean, platform: boolean) => effectiveSignup(rules(admission, open), platform).label;
+  assert.equal(label('authenticated_open', false, true), 'Closed to new members');
+  assert.equal(label('authenticated_open', false, false), 'Closed to new members');
+  assert.equal(label('authenticated_open', true, false), 'Open to existing AccessLobby accounts');
+  assert.equal(label('authenticated_open', true, true), 'Open');
+  assert.equal(label('grant_required', false, true), 'Closed, entry by grant');
+  assert.equal(label('grant_required', true, false), 'Existing accounts, entry by grant');
+  assert.equal(label('grant_required', true, true), 'Open, entry by grant');
+  for (const open of [true, false]) for (const platform of [true, false]) {
+    const restricted = effectiveSignup(rules('grant_required', open), platform).detail;
+    // Entry always needs a current grant, so the page may never promise otherwise.
+    assert.match(restricted, /current entry grant/);
+    assert.doesNotMatch(restricted, /anyone can|nobody new|existing members can/i);
+    assert.doesNotMatch(effectiveSignup(rules('authenticated_open', open), platform).detail, /grant/);
+    // A platform-wide close is always said out loud.
+    for (const admission of ['authenticated_open', 'grant_required'] as const) {
+      assert.equal(/closed for everyone right now/.test(effectiveSignup(rules(admission, open), platform).detail), !platform);
+    }
+  }
+  assert.match(effectiveSignup(rules('grant_required', false), true).detail, /even for the first time/);
+});
+
+test('an app that is not active never reads as one people can enter', () => {
+  for (const status of ['requested', 'suspended', 'cancelled'] as const) {
+    assert.match(effectiveSignup(rules('authenticated_open', true, status), true).detail, /nobody can enter/);
+  }
+});
+
+test('the confirmation describes the state the change would produce', () => {
+  for (const admission of ['authenticated_open', 'grant_required'] as const) for (const platform of [true, false]) {
+    for (const open of [true, false]) {
+      assert.ok(signupChangeEffect(rules(admission, open), platform).startsWith(effectiveSignup(rules(admission, !open), platform).detail));
+    }
+  }
+  assert.match(signupChangeEffect(rules('grant_required', true), true), /Existing grants and sessions are kept/);
+  assert.doesNotMatch(signupChangeEffect(rules('authenticated_open', true), true), /grant/);
 });
 
 test('app owners change their own app sign-up; success is bound to the asked-for state', async () => {
@@ -102,4 +138,27 @@ test('app cards say when an app is not taking new members', () => {
   assert.equal(card?.signupClosed, true);
   assert.equal(parseAvailableApplications({ contract: 'accesslobby.applications.v0.1', applications: [
     { id, name: 'Fixture app', admission: 'authenticated_open', admitted: true, signupClosed: true }] }), null);
+});
+
+test('app cards give the reason that applies to this person', () => {
+  const card = (fields: object) => {
+    const apps = parseAvailableApplications({ contract: 'accesslobby.applications.v0.1',
+      applications: [{ id, name: 'Fixture app', admission: 'grant_required', admitted: false, ...fields }] });
+    return apps && entryDescription(apps[0]!);
+  };
+  // A current grant admits even when sign-up is closed, so the grant is the next step.
+  for (const closed of [{}, { signupClosed: true }]) {
+    assert.equal(card(closed), 'Ask the app’s administrator for an entry grant.');
+    assert.match(card({ ...closed, grantEnded: 'expired' })!, /has expired.*renew/);
+    assert.match(card({ ...closed, grantEnded: 'revoked' })!, /was removed/);
+  }
+  assert.equal(card({ admitted: true }), 'Entry granted to you');
+  const open = { admission: 'authenticated_open' };
+  assert.match(card({ ...open, signupClosed: true })!, /^Not taking new members/);
+  assert.equal(card({ ...open, admitted: true, membersOnly: true }), 'You can enter because you joined earlier. New sign-up is closed.');
+  assert.equal(card({ ...open, admitted: true }), 'Open to signed-in people');
+  // Contradictory answers are refused rather than shown.
+  for (const bad of [{ admitted: true, grantEnded: 'expired' }, { grantEnded: 'other' }, { membersOnly: true }, { membersOnly: false }]) {
+    assert.equal(card(bad), null);
+  }
 });

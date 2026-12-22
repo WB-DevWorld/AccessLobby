@@ -4,11 +4,16 @@ import { useState } from 'react';
 import type { AvailableApplication } from '@/lib/applications';
 import { applicationLaunchLink } from '@/lib/application-launch';
 
-function entryDescription(app: AvailableApplication) {
-  if (app.signupClosed) return 'Not taking new members right now. Existing members can still sign in.';
+export function entryDescription(app: AvailableApplication) {
+  // The entry policy decides first: a current grant admits even when sign-up is closed.
   if (app.admission === 'grant_required') {
-    return app.admitted ? 'Entry granted to you' : 'Ask the app’s administrator for an entry grant.';
+    if (app.admitted) return 'Entry granted to you';
+    if (app.grantEnded === 'expired') return 'Your entry grant has expired. Ask the app’s administrator to renew it.';
+    if (app.grantEnded === 'revoked') return 'Your entry grant was removed. Ask the app’s administrator if you still need access.';
+    return 'Ask the app’s administrator for an entry grant.';
   }
+  if (app.signupClosed) return 'Not taking new members right now. Only people who have entered before can enter.';
+  if (app.membersOnly) return 'You can enter because you joined earlier. New sign-up is closed.';
   return app.admitted === false ? 'Entry unavailable' : 'Open to signed-in people';
 }
 

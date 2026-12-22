@@ -1,3 +1,13 @@
+# Sign-up wording follows the real entry rules (22 December)
+
+**22 December 2026 UTC · No issue (owner in the project thread: "have everything addressed and explained and pointed out in these document been done?") · Branch `claude/project-thread-0s3h23` · [SIGNUP-001](docs/handoff/DECISIONS_LOG.md#signup-001)**
+
+- **Found.** The audit's 17 December check: the directory and app entry agreed in all 40 cases, but the owner's screen described the sign-up switch without the entry policy. On a grant-required app "Anyone can create an account and join", "Nobody new can join" and "Existing members can still sign in" were all untrue. The same lines were on the operator page.
+- **Changed.** `effectiveSignup` takes the app's status, entry policy and sign-up switch plus the AccessLobby switch. The confirmation (`signupChangeEffect`) uses the same words as the result. Saved notices no longer promise who can enter. An app that is not active says nobody can enter it. App cards put the grant first, tell a returning member why they can enter a closed app, and say when a grant expired or was removed. `GET /v1/applications/visible` adds optional `membersOnly` and `grantEnded` ([ADR 033](docs/adr/033-app-sign-up-open-or-closed.md) section 5). Entry rules, database and gateway are unchanged.
+- **Checks (local).** Web 393/393 tests, typecheck and production build. API application, sign-up and discovery tests 53/53 on PostgreSQL 16. Browser smokes: UI, owner registry and account pass. The operator console smoke passes its sign-up check with axe, 320 px for the confirmation and 360/1440 px for the operator page; its later capacity step needs PostgreSQL 17.12, so only hosted CI can run that part.
+- **Not verified.** Hosted CI, staging, and whether app owners predict the outcome correctly (the audit's acceptance check 2 needs real people).
+- **Next action.** Merge once CI is green and check `/apps/manage/<id>#signup` on staging.
+
 # Keycloak security patch: 26.8.4 and PAR switched off (21 December)
 
 **21 December 2026 UTC · No issue (owner request in the project thread: production's sign-in engine is unpatched, "work on this") · Branch `claude/project-thread-sj950q` · [IAM-PATCH-001](docs/handoff/DECISIONS_LOG.md#iam-patch-001)**

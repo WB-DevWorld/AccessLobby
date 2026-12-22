@@ -636,6 +636,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** A secret per deployment in Dokploy (off until someone acts; readable by every Dokploy user).
 - **Risks and reversal.** A failed migration now also stops the sign-in settings from being reconciled, so the previous containers keep running. `ACTIVATION_WORKER_ENABLED=false` and a redeploy remove the secret and switch the account off; switching back on makes a new one.
 
+## SIGNUP-001
+
+**22 December 2026 UTC · Accepted · From the owner's request to address the 17 December sign-up audit · Sign-up wording is worked out from every rule that decides entry; clarifies [ADR 033](../adr/033-app-sign-up-open-or-closed.md)**
+
+- **Problem.** Screens described the sign-up switch alone. On an app that needs entry grants they promised entry to people who would be refused, and said "nobody new" about people a grant admits.
+- **Decision.** One function describes who can enter from the app's status, entry policy, sign-up switch and the AccessLobby switch. The confirmation shows the result of the change in the same words. For a grant-required app the grant is always named first. The app list tells a person their own reason (`membersOnly`, `grantEnded`).
+- **Alternatives.** Change the behaviour so the old words became true (would break the owner's own invitations); keep the detail only in the expandable explanation (people decide from the status and the confirmation).
+- **Risks and reversal.** The two API fields are optional and additive, so an older website ignores them. Who to ask for a grant is a separate change. Revert the PR to go back.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
