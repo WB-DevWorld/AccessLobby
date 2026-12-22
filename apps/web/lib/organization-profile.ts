@@ -51,8 +51,9 @@ function exact(form: URLSearchParams | null, fields: string[]): form is URLSearc
   return !!form && [...form.keys()].every(key => fields.includes(key)) && fields.every(key => form.getAll(key).length === 1);
 }
 /** '' means "not set"; anything else must be one of the ten codes. */
-function profileFields(form: URLSearchParams): { organizationType: OrganizationType | null; businessCategory: string | null } | null {
-  const type = form.get('organizationType')!, category = businessCategoryInput(form.get('businessCategory')!);
+function profileFields(form: URLSearchParams, typeField = 'organizationType', categoryField = 'businessCategory'):
+  { organizationType: OrganizationType | null; businessCategory: string | null } | null {
+  const type = form.get(typeField)!, category = businessCategoryInput(form.get(categoryField)!);
   if (type !== '' && !isOrganizationType(type) || category === undefined) return null;
   return { organizationType: type === '' ? null : type as OrganizationType, businessCategory: category };
 }
@@ -60,7 +61,7 @@ async function signedIn(dependencies: Dependencies): Promise<CurrentIdentityResu
   try { return await dependencies.getIdentity(); } catch { return error('Account unavailable', 503); }
 }
 const knownErrors = new Set(['invalid_organization_name', 'invalid_organization_type', 'invalid_business_category',
-  'membership_permission_denied', 'organization_not_found']);
+  'membership_permission_denied', 'organization_not_found', 'stale_organization_profile']);
 
 /** Native create form: a name plus optional type and category. Success always
  * reads back the stored record on the organization page. */
@@ -119,12 +120,16 @@ export async function handleOrganizationProfileAction(request: Request, expected
   if (identity.state === 'restricted') return error('Current organization access required', 403);
   if (identity.state !== 'ready' || identity.person.status !== 'active' || !workspaceUuid(identity.person.id)) return error('Account unavailable', 503);
   const form = await readForm(request);
-  if (!exact(form, ['organizationType', 'businessCategory'])) return error('Invalid organization type form', 400);
+  // The values the page showed. Optional, so a page opened before these fields existed still works.
+  const expects = !!form && (form.has('expectedType') || form.has('expectedCategory'));
+  if (!exact(form, ['organizationType', 'businessCategory', ...(expects ? ['expectedType', 'expectedCategory'] : [])])) return error('Invalid organization type form', 400);
+  const expected = expects ? profileFields(form, 'expectedType', 'expectedCategory') : undefined;
+  if (expected === null) return error('Invalid organization type form', 400);
   const profile = profileFields(form), failure = (code: string) => redirect(`${path}?error=${encodeURIComponent(code)}`);
   if (!profile) return failure(isOrganizationType(form.get('organizationType')) || form.get('organizationType') === ''
     ? 'invalid_business_category' : 'invalid_organization_type');
   try {
-    const response = await dependencies.api(`/v1/organizations/${id}/profile`, { method: 'PATCH', body: profile });
+    const response = await dependencies.api(`/v1/organizations/${id}/profile`, { method: 'PATCH', body: { ...profile, ...(expected ? { expected } : {}) } });
     if (response.status === 401) return login();
     const value: unknown = await response.json().catch(() => null);
     if (!response.ok) {

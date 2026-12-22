@@ -899,7 +899,7 @@ class ApiController {
 
   @Patch('v1/organizations/:organizationId/members/:personId')
   updateMember(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('personId') personId: string, @Body() body: any) {
-    return this.withPerson(req, res, (id, _requestId, actor) => organizations.changeRole(id, this.id(orgId), this.id(personId), body?.role, actor), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => organizations.changeRole(id, this.id(orgId), this.id(personId), body?.role, actor, body?.expectedRole), true);
   }
 
   @Delete('v1/organizations/:organizationId/members/:personId')
