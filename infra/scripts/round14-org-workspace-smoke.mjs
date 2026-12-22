@@ -156,7 +156,7 @@ export async function runRound14OrganizationWorkspaceSmoke({ pool, issuer, apiOr
       try {
         await cleanup.query('BEGIN');
         await cleanup.query('ALTER TABLE organization_events DISABLE TRIGGER organization_events_append_only');
-        for (const table of ['organization_events', 'organization_invitations', 'organization_memberships']) await cleanup.query(`DELETE FROM ${table} WHERE organization_id=$1`, [organizationId]);
+        for (const table of ['organization_events', 'organization_invitations', 'organization_email_invitations', 'organization_memberships']) await cleanup.query(`DELETE FROM ${table} WHERE organization_id=$1`, [organizationId]);
         await cleanup.query('ALTER TABLE organization_events ENABLE TRIGGER organization_events_append_only');
         await cleanup.query('DELETE FROM organizations WHERE id=$1', [organizationId]);
         await cleanup.query('COMMIT');

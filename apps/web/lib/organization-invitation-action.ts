@@ -10,7 +10,7 @@ const knownErrors = new Set(['invalid_invitation', 'person_not_found', 'already_
 type Dependencies = { getIdentity: () => Promise<CurrentIdentityResult>;
   api: (path: string, init?: { method?: string; body?: object }) => Promise<Response> };
 
-async function readForm(request: Request): Promise<URLSearchParams | null> {
+export async function readInvitationForm(request: Request): Promise<URLSearchParams | null> {
   if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded' || !request.body) return null;
   const reader = request.body.getReader(), parts: Uint8Array[] = []; let size = 0;
   try {
@@ -39,7 +39,7 @@ export async function handleOrganizationInvitationAction(request: Request, expec
   if (identity.state === 'signed-out') return login();
   if (identity.state === 'restricted') return error('Current organization access required', 403);
   if (identity.state !== 'ready' || identity.person.status !== 'active' || !workspaceUuid(identity.person.id)) return error('Account unavailable', 503);
-  const form = await readForm(request), intent = form?.get('intent');
+  const form = await readInvitationForm(request), intent = form?.get('intent');
   const fields: Record<string, string[]> = { create: ['intent', 'personId', 'role'],
     replace: ['intent', 'invitationId', 'personId', 'role', 'confirmReplacement'], revoke: ['intent', 'invitationId'] };
   if (!form || !intent || !Object.hasOwn(fields, intent) || [...form.keys()].some(key => !fields[intent]!.includes(key)) ||

@@ -1,4 +1,4 @@
-import { accountLoginReturn } from '@/lib/auth-return';
+import { accountLoginReturn, invitationLoginReturn } from '@/lib/auth-return';
 import { origin, secureCookie } from '@/lib/oidc';
 import { twoStepLaterCookie, twoStepLaterSeconds } from '@/lib/two-step';
 
@@ -13,7 +13,8 @@ export async function POST(request: Request) {
   if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded' ||
       Number(request.headers.get('content-length') ?? 0) > 512) return new Response('Invalid request', { status: 400, headers: noStore });
   const form = new URLSearchParams(await request.text().catch(() => ''));
-  const returnTo = accountLoginReturn(form.get('returnTo')) ?? '/account';
+  const page = form.get('returnTo');
+  const returnTo = invitationLoginReturn(page) ?? accountLoginReturn(page) ?? '/account';
   const headers = new Headers({ ...noStore, location: new URL(returnTo, expected).href });
   const cookie = [`${twoStepLaterCookie()}=yes`, 'Path=/', `Max-Age=${twoStepLaterSeconds}`, 'HttpOnly', 'SameSite=Lax', ...(secureCookie() ? ['Secure'] : [])];
   headers.append('set-cookie', cookie.join('; '));
