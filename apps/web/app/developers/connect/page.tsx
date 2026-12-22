@@ -11,7 +11,8 @@ export default function ConnectYourApp() {
       <li><a href="#send">Send the person to sign in</a></li><li><a href="#callback">Check what comes back</a></li>
       <li><a href="#person">Find out who they are</a></li><li><a href="#entry">Check they may enter</a></li>
       <li><a href="#session">Keep the session honest</a></li><li><a href="#sign-out">Sign out</a></li>
-      <li><a href="#existing">Link existing accounts</a></li><li><a href="#before-live">Before you go live</a></li></ol></nav>
+      <li><a href="#existing">Link existing accounts</a></li><li><a href="#switch">Let people switch apps</a></li>
+      <li><a href="#before-live">Before you go live</a></li></ol></nav>
 
     <section id="send"><h2>1. Send the person to sign in</h2>
       <p>Read the addresses from <code>{'{issuer}/.well-known/openid-configuration'}</code>. Refuse the file if its <code>issuer</code> is not exactly the one you expect. Then redirect with the authorization code flow and PKCE:</p>
@@ -79,7 +80,10 @@ x-accesslobby-client-id: your-client-id`}</Code>
     <section id="existing"><h2>7. Link existing accounts</h2>
       <p>If people already have accounts with you, let them sign in the old way first and then choose “Connect AccessLobby”. Ask for a fresh sign-in with <code>prompt=login</code>. Never link two accounts because their email addresses match.</p></section>
 
-    <section id="before-live"><h2>8. Before you go live</h2>
+    <section id="switch"><h2>8. Let people switch apps</h2>
+      <p>Link to <code>/switch</code> on the AccessLobby website, for example as “Your apps” in your account menu. It shows the apps that person can open. Your app never learns which ones.</p></section>
+
+    <section id="before-live"><h2>9. Before you go live</h2>
       <p>Try each of these on staging:</p>
       <ul className="check-list">
         <li>The same person gets the same account on a second sign-in</li>
