@@ -1,0 +1,73 @@
+import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
+import { Code, DeveloperPage } from '@/components/developer-docs';
+
+export const metadata = { title: 'Code kit for Node.js', description: 'Ready-made AccessLobby sign-in for Next.js apps and Node.js servers.' };
+
+export default function CodeKit() {
+  return <DeveloperPage current="/developers/kits" title="Code kit for Node.js"
+    lede="Sign-in, session checks and sign-out for Next.js apps and Node.js servers, with every check in the guide already done.">
+    <section id="install"><h2>1. Install it</h2>
+      <p>You need Node.js 20 or newer. The kit is not on npm yet, so build the package from our source and add it to your project:</p>
+      <Code label="Install commands">{`git clone --depth 1 https://github.com/wb-devworld/accesslobby
+npm pack ./accesslobby/packages/node-kit
+npm install ./accesslobby-node-kit-0.1.0.tgz`}</Code></section>
+
+    <section id="settings"><h2>2. Add your settings</h2>
+      <Code label="Environment settings">{`ACCESSLOBBY_ISSUER={issuer}
+ACCESSLOBBY_API={api}
+ACCESSLOBBY_CLIENT_ID=your-client-id
+APP_ORIGIN=https://your-app.example
+COOKIE_SECRET={random, at least 32 characters}`}</Code>
+      <p>The issuer and API are on the <Link href="/developers">overview page</Link>. Register <code>https://your-app.example/auth/callback</code> as your callback address and <code>https://your-app.example/</code> as your sign-out return address.</p>
+      <p>Make the cookie secret with <code>openssl rand -base64 32</code>. Changing it signs everyone out.</p></section>
+
+    <section id="next"><h2>3. Next.js</h2>
+      <p>Put your settings in <code>lib/accesslobby.ts</code>:</p>
+      <Code label="lib/accesslobby.ts">{`import { createNextAccessLobby } from '@accesslobby/node-kit/next';
+
+export const accessLobby = createNextAccessLobby({
+  issuer: process.env.ACCESSLOBBY_ISSUER!,
+  api: process.env.ACCESSLOBBY_API!,
+  clientId: process.env.ACCESSLOBBY_CLIENT_ID!,
+  origin: process.env.APP_ORIGIN!,
+  cookieSecret: process.env.COOKIE_SECRET!,
+  async onSignIn(person) {
+    // Find or create your own user by person.id, never by email.
+    return { userId: await findOrCreateUser(person) };
+  },
+});`}</Code>
+      <p>Add the sign-in routes in <code>app/auth/[step]/route.ts</code>:</p>
+      <Code label="app/auth/[step]/route.ts">{`import { accessLobby } from '@/lib/accesslobby';
+export const { GET, POST } = accessLobby.handlers;`}</Code>
+      <p>Then in each page that needs a person:</p>
+      <Code label="A page that needs a person">{`const session = await accessLobby.getSession();
+if (session.state === 'signed-out') redirect('/auth/sign-in?returnTo=/reports');
+if (session.state === 'unavailable') return <p>Please try again soon.</p>;
+session.person.id;    // lasting AccessLobby ID
+session.data?.userId; // what onSignIn returned`}</Code>
+      <p>Call <code>getSession()</code> in every page, action and route that needs a person. A check in the layout alone does not protect them.</p></section>
+
+    <section id="node"><h2>4. Any other Node.js server</h2>
+      <p>Import <code>createAccessLobby</code> from <code>@accesslobby/node-kit</code>, with the same settings. It takes a standard <code>Request</code> and gives back a <code>Response</code>:</p>
+      <Code label="Routes on a Node.js server">{`GET  /auth/sign-in   accessLobby.signIn(request)
+GET  /auth/callback  accessLobby.callback(request)
+POST /auth/sign-out  accessLobby.signOut(request)
+     any page        await accessLobby.session(request)`}</Code>
+      <p>There is a complete small server in the kit’s <code>examples</code> folder.</p></section>
+
+    <section id="sign-out"><h2>5. Add the sign-out buttons</h2>
+      <Code label="Sign-out form">{`<form method="post" action="/auth/sign-out">
+  <button>Sign out of this app</button>
+  <button name="everywhere" value="1">Sign out of AccessLobby and connected apps</button>
+</form>`}</Code></section>
+
+    <section id="limits"><h2>Good to know</h2>
+      <ul>
+        <li>The browser gets one encrypted cookie that scripts cannot read. It never gets a token.</li>
+        <li>A session lasts about 15 minutes. After that, <code>/auth/sign-in</code> normally renews it without a password.</li>
+        <li>Keep what <code>onSignIn</code> returns small, such as an ID. It is stored in the cookie, which holds about 4,000 characters.</li>
+        <li>“Sign out of this app” removes the cookie from that browser. If you run several server processes, a stolen copy of the cookie could work on another one until the session runs out. Signing out of AccessLobby ends every copy within 30 seconds.</li>
+      </ul>
+      <p>The kit does not link accounts your app already has. Follow <Link href="/developers/connect#existing">Link existing accounts</Link> for that, and run the <Link href="/developers/connect#before-live">checks before you go live</Link>.</p></section>
+  </DeveloperPage>;
+}
