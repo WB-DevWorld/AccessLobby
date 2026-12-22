@@ -16,8 +16,8 @@ const accountPages = new Map<string, string>([
 export function accountLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   if (accountPages.has(value)) return value;
-  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/grants|\/staff-import)?$/.exec(value);
-  if (!detail || detail[0] !== value || (detail[3] && detail[1] !== (detail[3] === '/grants' ? 'apps/manage' : 'organizations'))) return null;
+  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|staff-import))?$/.exec(value);
+  if (!detail || detail[0] !== value || (detail[3] && detail[1] !== (detail[3] === '/staff-import' ? 'organizations' : 'apps/manage'))) return null;
   return `/${detail[1]}/${detail[2]!.toLowerCase()}${detail[3] ?? ''}`;
 }
 
@@ -27,6 +27,7 @@ export function accountLoginDestination(value: unknown): string {
   if (path?.endsWith('/staff-import')) return 'the organization’s staff import';
   if (path?.startsWith('/organizations/')) return 'the organization page';
   if (path?.endsWith('/grants')) return 'the app’s entry grants';
+  if (path?.endsWith('/insights')) return 'the app’s insights';
   if (path?.startsWith('/apps/manage/')) return 'the application request';
   return accountPages.get(path ?? '') ?? 'your account';
 }

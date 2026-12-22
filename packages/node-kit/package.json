@@ -1,0 +1,17 @@
+{
+  "name": "@accesslobby/node-kit",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AccessLobby sign-in for Node.js servers and Next.js apps",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "files": ["index.mjs", "index.d.ts", "next.mjs", "next.d.ts", "README.md"],
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./index.mjs" },
+    "./next": { "types": "./next.d.ts", "default": "./next.mjs" }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": { "jose": "6.3.1" }
+}

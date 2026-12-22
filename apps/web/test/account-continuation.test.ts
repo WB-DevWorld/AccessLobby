@@ -24,10 +24,12 @@ test('account continuation accepts only its finite GET pages and exact UUID deta
   }
   assert.equal(accountLoginReturn(`/apps/manage/${id}/grants`), `/apps/manage/${id.toLowerCase()}/grants`);
   assert.equal(accountLoginDestination(`/apps/manage/${id}/grants`), 'the app’s entry grants');
+  assert.equal(accountLoginReturn(`/apps/manage/${id}/insights`), `/apps/manage/${id.toLowerCase()}/insights`);
+  assert.equal(accountLoginDestination(`/apps/manage/${id}/insights`), 'the app’s insights');
   for (const path of [undefined, null, [], {}, '', '/', '/admin', '/admin/audit/export', '/auth/logout', '/security/action',
     '/security/', '/security?after=private', '/security#ending', '/SECURITY', '//attacker.example/security',
     'https://attacker.example/security', '/%73ecurity', '/account/../security', '/security\\history', '/security\r\nLocation: /admin',
-    `/organizations/${id}/members`, `/organizations/${id}/action`, `/organizations/${id}\n`, `/apps/manage/${id}/grants/`, `/organizations/${id}/grants`,
+    `/organizations/${id}/members`, `/organizations/${id}/action`, `/organizations/${id}\n`, `/apps/manage/${id}/grants/`, `/organizations/${id}/grants`, `/organizations/${id}/insights`,
     `/apps/manage/${id}/grants/export`, '/organizations/not-a-uuid', '/apps/manage/%2e%2e']) {
     assert.equal(accountLoginReturn(path), null);
     assert.equal(accountLoginHref(path), '/auth/login');
