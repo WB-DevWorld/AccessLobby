@@ -103,13 +103,14 @@ export function AccountAccessState({ result, returnTo }: {
           {signedOut
             ? `Sign in with AccessLobby to continue to ${accountLoginDestination(returnTo)}.`
             : restricted
-              ? 'Contact your account administrator or use a different account.'
+              ? 'AccessLobby has restricted this account, so it cannot be used right now. Get help if you think this is a mistake.'
             : 'Your account could not be checked. Please try again.'}
         </p>
         <div className="state-actions">
           {signedOut || restricted ? <a className="button button-primary" href={accountLoginHref(returnTo, restricted)}>
             {restricted ? 'Sign in as a different person' : 'Sign in'}
           </a> : <RetryButton />}
+          {restricted && <Link className="button button-secondary" href="/help#support">Get help</Link>}
           <Link className="button button-secondary" href="/">Return home</Link>
           {!signedOut && <Link className="text-link" href="/sign-out">Sign out</Link>}
         </div>

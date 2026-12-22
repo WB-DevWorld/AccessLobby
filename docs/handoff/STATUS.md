@@ -20,7 +20,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 | --- | --- | --- |
 | Staging checks of Keycloak 26.8.4, PostgreSQL 17.12, the limited database role, activation worker and operator two-step | New staging, `6489cf6` installed | Then one production list goes to the owner |
 | Organization-owned apps ([D6](#owner-decisions-22-december)) | PR 234 (membership terms, migration 029), then organization owners (030) and transfers (031) | PR 234 open |
-| Experience audit and PR quality gate ([XQG-001](DECISIONS_LOG.md)) | PR 239 | Open; merge as soon as green |
+| Open experience gaps ([XQG-002](DECISIONS_LOG.md#xqg-002)) | [Experience audit](../ui/EXPERIENCE-AUDIT.md) | Next: EA-008 on the operator console and sign-in pages, then the EA-009 speed baseline |
 | Error, failed-release and sign-in journey alerts | PR 242 | Open |
 | Next.js 16.5.3 and package updates | PR 244 | Open |
 | Operator two-step on for staging | PR 245 | Open |
@@ -32,6 +32,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 - Production install of the release above, after staging passes ([GOV-001](DECISIONS_LOG.md#gov-001)).
 - Production host for growth beyond the Matlao pilot (decision D8, options assessed 13 December). Needed before Matlao opens further.
 - Legal text for the terms box, the support address at `/admin/legal`, an authenticator for the owner's operator account, and a yes to search indexing on production.
+- The [second app study](../runbooks/second-app-study.md) with real people (EA-002), and a screen reader and phone pass (EA-003).
 - Old staging retirement, after its remaining sites move.
 
 ## Owner decisions 22 December

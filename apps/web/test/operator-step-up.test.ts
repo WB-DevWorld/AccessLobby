@@ -12,10 +12,10 @@ const person = 'b81b1db0-98b3-4e61-9922-e1bedfefba11';
 const invitation = `/invitations/${person}`;
 
 test('operator returns allow only supported queryless console pages and keep invitation returns separate', () => {
-  const accepted = ['/admin', ...['people', 'operators', 'organizations', 'applications', 'activations', 'audit'].map(section => `/admin/${section}`),
+  const accepted = ['/admin', ...['people', 'operators', 'organizations', 'applications', 'activations', 'audit', 'legal', 'registration', 'deletion-requests'].map(section => `/admin/${section}`),
     ...['people', 'organizations', 'applications', 'activations'].map(section => `/admin/${section}/${person}`),
     ...['sessions', 'relationships'].map(child => `/admin/people/${person}/${child}`),
-    ...['readiness', 'launch', 'suspension'].map(child => `/admin/applications/${person}/${child}`)];
+    ...['readiness', 'launch', 'logo', 'signup', 'suspension'].map(child => `/admin/applications/${person}/${child}`)];
   for (const path of accepted) {
     assert.equal(operatorLoginReturn(path), path);
     assert.equal(sealedLoginReturn(path), path);
@@ -26,7 +26,7 @@ test('operator returns allow only supported queryless console pages and keep inv
   assert.equal(operatorLoginReturn(`/admin/people/${person.toUpperCase()}/sessions`), `/admin/people/${person}/sessions`);
   for (const value of [null, undefined, [], {}, '', '/account', invitation, '/admin/', '/admin/audit/export', '/admin/action',
     `/admin/people/${person}/action`, `/admin/organizations/${person}/launch`, `/admin/activations/${person}/sessions`,
-    `/admin/people/${person}/launch`, '/admin/people/not-a-uuid', '/admin/../account', '/admin/%2e%2e/account', '/admin%2fpeople',
+    `/admin/people/${person}/launch`, `/admin/people/${person}/signup`, `/admin/deletion-requests/${person}`, '/admin/people/not-a-uuid', '/admin/../account', '/admin/%2e%2e/account', '/admin%2fpeople',
     '//attacker.example/admin', 'https://attacker.example/admin', '\\attacker.example\\admin', '/admin\\people',
     '/admin?returnTo=https://attacker.example', '/admin#section', '/admin\r\nlocation: https://attacker.example',
     '/admin/people/' + 'a'.repeat(200)]) {

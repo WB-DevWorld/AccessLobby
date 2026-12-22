@@ -212,7 +212,11 @@ try {
   });
   await check('listed apps can be searched without JavaScript and describe the actual entry options', async () => {
     await page.goto(origin + '/apps');
-    await page.getByText('Ask the app’s administrator for an entry grant.', { exact: true }).waitFor();
+    await page.getByText('You can’t enter yet. The team that runs this app decides who can.', { exact: true }).waitFor();
+    await page.getByRole('link', { name: 'How to get into Listed app 0', exact: true }).click();
+    assert.equal(new URL(page.url()).hash, '#getting-in');
+    await page.getByRole('heading', { name: 'Getting into an app that needs approval', exact: true }).waitFor();
+    await page.goto(origin + '/apps');
     await page.getByText('Use the app’s usual sign-in page.', { exact: true }).waitFor();
     assert.equal(await page.getByRole('link', { name: 'Open Listed app 0', exact: true }).count(), 0);
     assert.equal(await page.getByRole('link', { name: 'Open Listed app 1', exact: true }).count(), 0);
