@@ -32,6 +32,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Automatic dependency updates** ([DEP-002](DECISIONS_LOG.md#dep-002)). [Runbook](../runbooks/dependency-updates.md). The daily merge task runs from 23 December. Next: Node 24.24.0 and nginx 1.31.11 (security fixes), then the first minor package, lint and WordPress updates.
 
+- **Faster merges** ([DEL-003](decisions/DEL-003.md)). Main no longer repeats the queue's tests on the same commit, documentation-only pull requests run light checks, and the image scanner is reused. Next: compare a few cycles with the 30 to 67 minutes measured on 22 December, then decide on groups larger than three.
+
 - **Split the API's 900-line controller.** After the organization-app pull requests.
 
 ## Waiting on the owner
