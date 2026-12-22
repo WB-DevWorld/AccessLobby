@@ -127,6 +127,17 @@ class ReleaseReportTests(unittest.TestCase):
         self.job("install")["head_sha"] = OTHER
         self.assertEqual(self.verdict(), "evidence_mismatch")
 
+    def test_downtime_is_reported_beside_the_verdict(self):
+        row = {"result": "over_budget", "outages": [{"atMostSeconds": 4}, {"atMostSeconds": 93.5}]}
+        downtime = receipt("downtime", 2, surfaces={"api": row, "website": {"result": "secret", "outages": []}})
+        result = self.classify(downtime=downtime)
+        self.assertEqual(result["verdict"], "verified")
+        self.assertEqual(result["downtime"]["api"], {"result": "over_budget", "atMostSeconds": 93.5})
+        self.assertEqual(result["downtime"]["website"]["result"], "inconclusive")
+        self.assertIn("| API | 93.5 s | over budget |", report.markdown(result))
+        stale = self.classify(downtime={**downtime, "source": OTHER})
+        self.assertEqual(stale["downtime"]["api"]["result"], "inconclusive")
+
     def test_nothing_private_from_an_input_reaches_the_report(self):
         secret = "https://dokploy.private.example/key"
         self.evidence["installation"].update(status="failed", reason=secret, composeId=secret)

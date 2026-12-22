@@ -2,10 +2,10 @@
 
 **22 December 2026 UTC · Relates to [issue 7](https://github.com/WB-DevWorld/AccessLobby/issues/7) and [issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) · Branch `claude/project-thread-wim0bp`, on top of PR 245 · [REL-002](docs/handoff/DECISIONS_LOG.md#rel-002)**
 
-- **Changed.** `promote-staging.yml` ends with a `report` job (`infra/operations/release_report.py`), and the install job reads the running image digests (`infra/operations/observe_running_images.py`). How to read a verdict: [staging delivery](docs/runbooks/staging-delivery-workflow.md#read-the-release-report).
-- **Checks (local).** `infra/operations` 332 pass. Replaying the real jobs of run 50518306905 gives `candidate_only`. A complete synthetic record gives `verified`; an install without a connected-app action gives `journey_pending`.
+- **Changed.** `promote-staging.yml` ends with a `report` job (`infra/operations/release_report.py`). The install job reads the running image digests (`infra/operations/observe_running_images.py`) and records how long sign-in, the API and the website were down (`infra/operations/probe_downtime.py`, 90-second budget). How to read a verdict: [staging delivery](docs/runbooks/staging-delivery-workflow.md#read-the-release-report).
+- **Checks (local).** `infra/operations` 337 pass. Replaying the real jobs of run 50518306905 gives `candidate_only`. A complete synthetic record gives `verified`; an install without a connected-app action gives `journey_pending`.
 - **Not verified.** The job on GitHub; whether the Dokploy key may read containers. No sign-in check feeds the report yet, so the best verdict today is `journey_pending`.
-- **Next action.** Merge after PR 245 and read the first report. Then: feed it the sign-in journey of PR 242 and record sign-in downtime during each install; a manual no-change and rollback run for the audit's timing set (EX02).
+- **Next action.** Merge after PR 245 and read the first report. Then: feed it the sign-in journey of PR 242; a manual no-change and rollback run for the audit's timing set (EX02).
 
 # Keycloak security patch: 26.8.4 and PAR switched off (21 December)
 

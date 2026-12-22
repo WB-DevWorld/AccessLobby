@@ -267,6 +267,12 @@ jobs:
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
           DOKPLOY_STAGING_COMPOSE_ID: ${{ secrets.DOKPLOY_STAGING_COMPOSE_ID }}
         run: |
+          # Runs beside the install, without its credentials, and cannot change its outcome.
+          env -u GITHUB_TOKEN -u DOKPLOY_API_KEY -u DOKPLOY_ORIGIN -u DOKPLOY_STAGING_COMPOSE_ID \
+            python3 infra/operations/probe_downtime.py --source "$SOURCE_SHA" --tree "$SOURCE_TREE" \
+            --receipt "$REPORT_DIR/downtime.json" &
+          probe=$!
+          trap 'kill -TERM "$probe" 2>/dev/null || true; wait "$probe" || true' EXIT
           python3 infra/operations/staging_autoinstall.py \
             --identity "$RUNNER_TEMP/accesslobby-install-identity-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/release-identity.json" \
             --source "$SOURCE_SHA" --tree "$SOURCE_TREE" --receipt "$REPORT_DIR/installation.json"
@@ -323,6 +329,7 @@ jobs:
           python3 infra/operations/release_report.py --run "$run" --jobs "$jobs" \
             --tree "$(git rev-parse 'HEAD^{tree}')" \
             --installation "$staging/installation.json" --running "$staging/running.json" \
+            --downtime "$staging/downtime.json" \
             --qualification "$private/qualification.json" \
             --output "$RUNNER_TEMP/release-report.json" --summary "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

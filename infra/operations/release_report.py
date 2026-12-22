@@ -26,9 +26,12 @@ RECEIPTS = {
     "running": "accesslobby.staging-running-images.v1",
     "journey": "accesslobby.staging-release-journey.v1",
     "qualification": "accesslobby.staging-private-qualification.v1",
+    "downtime": "accesslobby.staging-downtime.v1",
 }
 # A person signing in with no session, back through the callback, then using a peer app.
 JOURNEY = {"callback": "sign_in", "peerAction": "peer_app"}
+SURFACES = {"sign_in_service": "Sign-in service", "api": "API", "website": "Website"}
+DOWNTIME = ("within_budget", "over_budget", "no_failure_observed", "inconclusive")
 HEADLINES = {
     "no_candidate": "No release was selected by this run.",
     "candidate_only": "Built, not installed. Staging was not changed by this run.",
@@ -96,7 +99,8 @@ def bound(kind, receipt, source, tree):
     return None if moment(receipt.get("observedAt")) else "receipt_invalid"
 
 
-def classify(run, jobs, *, tree=None, installation=None, running=None, journey=None, qualification=None):
+def classify(run, jobs, *, tree=None, installation=None, running=None, journey=None, qualification=None,
+             downtime=None):
     source = run.get("head_sha")
     stages = {name: ("not_run", "no_evidence") for name in LABELS}
     known = (run.get("path") == WORKFLOW and run.get("head_branch") == "main"
@@ -146,7 +150,27 @@ def classify(run, jobs, *, tree=None, installation=None, running=None, journey=N
         verdict = "journey_pending"
     else:
         verdict = "verified"
-    return finish(stages, verdict, source, tree, run)
+    report = finish(stages, verdict, source, tree, run)
+    if states["installation"] in ("passed", "failed") and downtime is not None:
+        report["downtime"] = outages(downtime, source, tree)
+    return report
+
+
+def outages(receipt, source, tree):
+    """Longest outage per surface, at most. Timing never changes the verdict."""
+    rows = {}
+    for name in SURFACES:
+        rows[name] = {"result": "inconclusive", "atMostSeconds": None}
+        if bound("downtime", receipt, source, tree):
+            continue
+        try:
+            row = receipt["surfaces"][name]
+            longest = max((outage["atMostSeconds"] for outage in row["outages"]), default=None)
+        except (KeyError, TypeError):
+            continue
+        if row.get("result") in DOWNTIME and (longest is None or type(longest) in (int, float)):
+            rows[name] = {"result": row["result"], "atMostSeconds": longest}
+    return rows
 
 
 def installed(receipt, source, tree):
@@ -214,6 +238,10 @@ def markdown(report):
     lines += ["| Step | Proven | Detail |", "| --- | --- | --- |"]
     lines += [f"| {LABELS[name]} | {words[row['state']]} | {row.get('reason', '').replace('_', ' ')} |"
               for name, row in report["stages"].items()]
+    if "downtime" in report:
+        lines += ["", "| Down during this install | At most | Result |", "| --- | --- | --- |"]
+        lines += [f"| {SURFACES[name]} | {'' if row['atMostSeconds'] is None else str(row['atMostSeconds']) + ' s'} | "
+                  f"{row['result'].replace('_', ' ')} |" for name, row in report["downtime"].items()]
     return "\n".join(lines) + "\n"
 
 
