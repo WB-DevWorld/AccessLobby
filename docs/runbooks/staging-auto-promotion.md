@@ -6,13 +6,13 @@ Every merge to main that CI and the publisher accept installs itself on staging 
 
 1. Checks the service is the staging one: origins, repository, Compose path, auto-deploy off, explicit policy switches, no Dokploy patches, nothing else deploying, and an installed release that is an ancestor of the new one.
 2. Runs Dokploy's own off-host backup of `iam-db` and `identity-db` and confirms both finished. A failed backup stops the install before any change.
-3. Sets `GIT_SHA` and all four image digests from the audited release identity, points the service at the tag `accesslobby-staging-<sha>`, and deploys once.
+3. Sets `GIT_SHA` and all four image digests from the audited release identity, sets the switches in `SWITCHES` (`OPERATOR_MFA_REQUIRED=true`, [MFA-001](../handoff/DECISIONS_LOG.md#mfa-001)), points the service at the tag `accesslobby-staging-<sha>`, and deploys once.
 4. Waits for Dokploy to report that exact commit, then runs the public API, issuer, web and PWA checks.
 
 A newer merge that lands meanwhile ends the run as `superseded`; its own run installs it. A failed run emails whoever merged. Nothing rolls back by itself: fix forward, or restore from the backup taken in step 2.
 
 - **Switch.** Repository variable `ACCESSLOBBY_STAGING_CD_ENABLED`. Set it to `false` to pause; publishing continues.
-- **Settings.** GitHub environment `accesslobby-staging` (main only): variables `DOKPLOY_ORIGIN` and `DOKPLOY_STAGING_COMPOSE_ID`, secret `DOKPLOY_API_KEY`. The key expires; renew it in Dokploy under the owner's profile before then.
+- **Settings.** GitHub environment `accesslobby-staging` (main only): secrets `DOKPLOY_ORIGIN`, `DOKPLOY_STAGING_COMPOSE_ID` and `DOKPLOY_API_KEY`. The first two are not passwords, but GitHub prints variables in the public job log and hides secrets. The key expires; renew it in Dokploy under the owner's profile before then.
 - **Deploying by hand.** Pause the switch first. Set the service's branch as well as the digests and `GIT_SHA`, because the installer leaves the branch on the last release's tag.
 - **Install a missed release.** Run the workflow on main with the successful `Publish immutable images` run ID, its attempt, and **promote** selected.
 

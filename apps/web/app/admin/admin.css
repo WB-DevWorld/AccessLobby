@@ -32,3 +32,11 @@
 /* Legal links form: one group per document. */
 .context-form fieldset { border: 1px solid var(--border, currentColor); border-radius: 12px; padding: 1rem; margin: 0 0 1rem; display: grid; gap: .5rem; min-width: 0; }
 .context-form legend { font-weight: 600; padding: 0 .25rem; }
+
+/* First console visit without a second step: one large target per method. */
+.operator-setup-choices { list-style: none; margin: 1.5rem 0 1rem; padding: 0; display: grid; gap: .75rem; text-align: left; }
+.operator-setup-choices a { display: grid; gap: .2rem; padding: 1rem 1.15rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); color: var(--text); text-decoration: none; }
+.operator-setup-choices a:hover { border-color: var(--primary); background: var(--primary-soft); }
+.operator-setup-choices a:hover strong { text-decoration: underline; }
+.operator-setup-choices span { color: var(--text-soft); font-size: .92rem; }
+.state-panel > .operator-step-up-note { margin: 1rem 0 0; font-size: .9rem; }

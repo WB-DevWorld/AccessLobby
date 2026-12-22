@@ -155,9 +155,9 @@ jobs:
       - name: Read the enrolled staging service without changing it
         shell: bash
         env:
-          DOKPLOY_ORIGIN: ${{ vars.DOKPLOY_ORIGIN }}
+          DOKPLOY_ORIGIN: ${{ secrets.DOKPLOY_ORIGIN }}
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
-          DOKPLOY_STAGING_COMPOSE_ID: ${{ vars.DOKPLOY_STAGING_COMPOSE_ID }}
+          DOKPLOY_STAGING_COMPOSE_ID: ${{ secrets.DOKPLOY_STAGING_COMPOSE_ID }}
           ACCESSLOBBY_STAGING_POLICY: ${{ vars.ACCESSLOBBY_STAGING_POLICY }}
         run: |
           set -euo pipefail
@@ -260,11 +260,12 @@ jobs:
           echo "REPORT_DIR=$report_dir" >> "$GITHUB_ENV"
       - name: Back up, install and check the published release
         shell: bash
+        # The log is public, so the service's address and identifier are secrets too.
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          DOKPLOY_ORIGIN: ${{ vars.DOKPLOY_ORIGIN }}
+          DOKPLOY_ORIGIN: ${{ secrets.DOKPLOY_ORIGIN }}
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
-          DOKPLOY_STAGING_COMPOSE_ID: ${{ vars.DOKPLOY_STAGING_COMPOSE_ID }}
+          DOKPLOY_STAGING_COMPOSE_ID: ${{ secrets.DOKPLOY_STAGING_COMPOSE_ID }}
         run: |
           python3 infra/operations/staging_autoinstall.py \
             --identity "$RUNNER_TEMP/accesslobby-install-identity-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/release-identity.json" \

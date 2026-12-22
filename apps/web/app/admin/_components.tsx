@@ -4,7 +4,7 @@ import { AppShell } from '@/components/app-shell';
 import { RetryButton } from '@/components/retry-button';
 import { BrandMark, SkipLink } from '@/components/ui';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { OperatorVerificationAction } from '@/components/operator-verification-action';
+import { OperatorStepUp } from './_step-up';
 import type { AdminContext } from '@/lib/admin';
 import { adminNextHref, type AdminListKind } from '@/lib/admin-model';
 import { consoleLoginHref } from '@/lib/auth-return';
@@ -44,17 +44,17 @@ export function AdminFrame({ active, title, description, children }: {
 export function AdminAccessState({ context, returnTo }: { context: Exclude<AdminContext, { state: 'ready' }>; returnTo?: string }) {
   const signedOut = context.state === 'signed-out';
   const unavailable = context.state === 'unavailable';
-  const stepUp = context.state === 'forbidden' && context.reason === 'operator-step-up-required';
+  if (context.state === 'forbidden' && context.reason === 'operator-step-up-required') return <OperatorStepUp returnTo={returnTo} />;
   return <div className="state-page"><SkipLink />
     <header className="state-page-header"><BrandMark /><ThemeToggle /></header>
     <main className="state-panel" id="main-content">
       <p className="eyebrow">AccessLobby operator console</p>
-      <h1>{signedOut ? 'Sign in to continue' : unavailable ? 'Operator access could not be checked' : stepUp ? 'Verify operator access' : 'Operator access required'}</h1>
+      <h1>{signedOut ? 'Sign in to continue' : unavailable ? 'Operator access could not be checked' : 'Operator access required'}</h1>
       <p>{signedOut ? 'Sign in with an authorized operator account.' : unavailable ?
-        'Operator access is unavailable. Please try again.' : stepUp ? 'Additional sign-in verification is required for the operator console.' :
+        'Operator access is unavailable. Please try again.' :
         'This account needs a platform operator grant.'}</p>
       <div className="state-actions">
-        {stepUp ? <OperatorVerificationAction /> : unavailable ? <RetryButton /> : <a className="button button-primary" href={consoleLoginHref(returnTo, !signedOut)}>{signedOut ? 'Sign in' : 'Use a different account'}</a>}
+        {unavailable ? <RetryButton /> : <a className="button button-primary" href={consoleLoginHref(returnTo, !signedOut)}>{signedOut ? 'Sign in' : 'Use a different account'}</a>}
         <Link className="button button-secondary" href="/account">Your account</Link>
       </div>
     </main>
