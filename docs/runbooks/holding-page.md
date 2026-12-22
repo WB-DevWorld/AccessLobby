@@ -15,13 +15,13 @@ Production needs the owner's yes, like every production change.
 
 ## Check
 
-Watch the next install from a browser. The addresses must answer 503 with the page. A few seconds of 502 can come first, while the proxy still points at a container that has just stopped.
+Watch the next install from a browser. The addresses must answer 503 with the page. Up to about ten seconds of 502 or 504 can come first, while the proxy still points at a container that has just stopped.
 
 `python3 infra/scripts/holding_page_smoke.py` runs the same handover locally and in CI, with a real Traefik.
 
 ## Keep current
 
-Update `HOLDING_PAGE_IMAGE` when the gateway image gets a security fix. Update the rule when a public address changes.
+Autodeploy is off, so redeploy by hand after `compose.yaml` changes. Update `HOLDING_PAGE_IMAGE` when the gateway image gets a security fix. Update the rule when a public address changes.
 
 ## Remove
 
