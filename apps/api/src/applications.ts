@@ -139,7 +139,7 @@ export class ApplicationStore {
     if (backchannelLogoutUri && new URL(redirectUri).origin !== new URL(backchannelLogoutUri).origin) return fail(400, 'application_origin_mismatch');
     if (input.visibility !== 'discoverable' && input.visibility !== 'hidden') return fail(400, 'invalid_visibility');
     if (input.admission !== 'authenticated_open' && input.admission !== 'grant_required') return fail(400, 'invalid_admission');
-    // ORG-APP-001: absent or null registers a personal app, as before.
+    // OWN-001: absent or null registers a personal app, as before.
     const organizationId = input.organizationId === undefined || input.organizationId === null ? null : input.organizationId;
     if (organizationId !== null && !validId(organizationId)) return fail(400, 'invalid_organization');
     return this.transaction(auth, async db => {

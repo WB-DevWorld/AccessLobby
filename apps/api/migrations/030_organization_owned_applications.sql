@@ -1,4 +1,4 @@
--- ORG-APP-001 (audit EX03): an application can belong to an organization.
+-- OWN-001 (audit EX03): an application can belong to an organization.
 -- When owner_organization_id is set, the organization's active owners and
 -- administrators manage the app, and the person who registered it
 -- (owner_person_id, still the accountable requester for review and

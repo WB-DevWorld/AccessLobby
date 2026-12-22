@@ -142,7 +142,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `026_platform_support_contact` | Allows a `support` row in `platform_legal_links` (https page or `mailto:` address) for the operator-set support contact. Expand only. |
 | `027_account_deletion_requests` | Account deletion requests (DAT-001): one open request per person, closing fields checked; completed or declined by an identity operator. |
 | `029_membership_terms` | Membership terms (MEM-001): append-only `organization_membership_terms`; a trigger archives a left or removed membership when it is reopened. |
-| `030_organization_owned_applications` | Organization-owned apps (ORG-APP-001): `applications.owner_organization_id`; the organization's owners and administrators manage the app. |
+| `030_organization_owned_applications` | Organization-owned apps (OWN-001): `applications.owner_organization_id`; the organization's owners and administrators manage the app. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

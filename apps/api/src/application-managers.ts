@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg';
 
-/** ORG-APP-001. Who may manage an application as its owner:
+/** OWN-001. Who may manage an application as its owner:
  * - a personal app (no organization): the person who registered it;
  * - an organization's app: that organization's active owners and administrators,
  *   while the organization is active. The registering person has no standing of

@@ -33,7 +33,7 @@ export function applicationConfigurationHash(row: ReviewApplicationRow): string 
     row.visibility, row.admission, row.origin_challenge,
     row.origin_verified_host, row.origin_verified_at?.toISOString() ?? null,
     String(row.review_revision),
-    // ORG-APP-001: appended only for an organization's app, so the hash of
+    // OWN-001: appended only for an organization's app, so the hash of
     // every personal app (and of existing reviews) is unchanged.
     ...(row.owner_organization_id ? [row.owner_organization_id] : []),
   ])).digest('hex');

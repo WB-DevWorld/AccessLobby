@@ -12,7 +12,7 @@ const live = { skip: !process.env.TEST_DATABASE_URL };
 const appFails = (status: number, code: string) => (error: unknown) =>
   error instanceof ApplicationError && error.status === status && error.code === code;
 
-test('an organization owns its app: owners and administrators manage it, and a person who leaves loses it (ORG-APP-001)', live, async () => {
+test('an organization owns its app: owners and administrators manage it, and a person who leaves loses it (OWN-001)', live, async () => {
   const { pool, close } = await openIsolatedDatabase();
   const apps = new ApplicationStore(pool, ['accesslobby-web']);
   const signup = new ApplicationSignupStore(pool, new OperatorStore(pool));
