@@ -83,7 +83,7 @@ Every run ends with a **report** job. Its verdict is on the run's summary page a
 
 While a release installs, `probe_downtime.py` samples the sign-in service, API and website every two seconds. The report shows each one's longest outage as an upper limit against the 90-second budget the owner accepted. "Inconclusive" means the start or the recovery was not seen. This times the services, not a person's sign-in, and does not change the verdict.
 
-The report holds revisions, run numbers and fixed codes only. It never authorizes a deployment. A release installed by hand has no report; record it in `CURRENT-WORK.md`. To classify an older run, save its run and jobs JSON with `gh api` and pass them as `--run` and `--jobs`.
+The report holds revisions, run numbers and fixed codes only. It never authorizes a deployment. A release installed by hand has no report; record it in `docs/handoff/STATUS.md`. To classify an older run, save its run and jobs JSON with `gh api` and pass them as `--run` and `--jobs`.
 
 ## Pause and resume
 

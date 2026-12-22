@@ -1,5 +1,7 @@
 # AccessLobby implementation status
 
+> **Archived on 22 December 2026 ([MEM-002](DECISIONS_LOG.md#mem-002)).** Current state is in [STATUS.md](STATUS.md); evidence is in each pull request. Kept unchanged for history; do not add to it.
+
 File 2 of 3 · [Master memory](README.md) · **Read [the decisions log](DECISIONS_LOG.md) next.** Updated 19 December 2026 UTC (15:40). Every session must compare this checkpoint to Git, CI and applicable operator evidence.
 
 | Scope | Disposition at this checkpoint | Evidence boundary |
@@ -144,8 +146,6 @@ Older “current” entries in [CURRENT-WORK.md](../../CURRENT-WORK.md) span dif
 ## Session checkpoint
 
 **17 December 2026 · Activation from the operator console · `claude/project-thread-x20b7f`.** Based on main `8b94bf3`. Owner request recorded in [ACT-001](DECISIONS_LOG.md#act-001); design in [ADR 034](../adr/034-activation-from-the-operator-console.md); evidence in the [work record](../../CURRENT-WORK.md#activation-from-the-operator-console). Adds the always-on private `activation-worker` service, its `accesslobby-activation-worker` service account (created by `iam-config` from `ACTIVATION_WORKER_CLIENT_SECRET`), migration `028`, and the switch and worker status on `/admin/activations`. The compiled worker and provisioner pins are unchanged. Next: hosted CI and merge, then on new staging set the secret in Dokploy, deploy the release, and confirm the console reads **On**. The DonLoft staging job is handled by its own thread.
-
-**22 December 2026 · Release proof report · `claude/project-thread-wim0bp`.** Audit item EX01 ([REL-002](DECISIONS_LOG.md#rel-002)): each staging run ends with a verdict that keeps built, installed, running and signed in apart. Tested locally; not yet run on GitHub. Evidence and next action in the [work record](../../CURRENT-WORK.md#release-proof-report-22-december).
 
 **21 December 2026 · Deploy downtime · `claude/project-thread-97n50u`.** PR 233 merged as `57c7c28` and installed on new staging at 19:59 UTC: `iam-config` 63.8 s (was 3m03s), sign-in down 78 s, API 84 s, website 80 s; all checks passed. PR 219 merged as `8644e7a`. PR 218 merged with main and its migration renumbered; it needs another renumber after PR 234's 028–030. Evidence in the [work record](../../CURRENT-WORK.md#faster-realm-reconciliation-on-every-deploy-19-december). Next: cut `iam-config` and the health-check chain further.
 
