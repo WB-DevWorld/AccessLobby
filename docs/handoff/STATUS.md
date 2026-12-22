@@ -16,24 +16,32 @@ Production is behind main by every change since 14 December, including Keycloak 
 
 ## In progress
 
-| Work | Where | State |
-| --- | --- | --- |
-| Staging checks before the production list | New staging, `6d5046e` | Left: an operator sign-in with a second step, the activation worker's status, and the database versions read from the running services. Then one production list goes to the owner |
-| Organization-owned apps ([D6](#owner-decisions-22-december)) | PR 234 (membership terms, migration 029), then organization owners (030) and transfers (031) | PR 234 open |
-| Open experience gaps ([XQG-002](DECISIONS_LOG.md#xqg-002)) | [Experience audit](../ui/EXPERIENCE-AUDIT.md) | Next: EA-008 on the operator console and sign-in pages, then the EA-009 speed baseline |
-| Error, failed-release and sign-in journey alerts | PR 242 | Open |
-| Release proof report and deploy timing ([REL-002](DECISIONS_LOG.md#rel-002)) | PR 247 | Open. Next: feed in the PR 242 sign-in check, then timed no-change and rollback runs on staging |
-| Next.js 16.5.3 ([DEP-001](DECISIONS_LOG.md#dep-001)) and Dependabot | Next.js in PR 244; Dependabot and commit-pinned actions in the PR after it | Next.js needs a signed-in look on new staging, then the production list |
-| Merges wait for the previous staging install ([DEL-002](DECISIONS_LOG.md#del-002)) | `release-slot` CI job, then the queue set to merge up to three together with a 180-minute limit | Until it merges, the coordinator spaces queue merges by hand |
-| Split the API's 900-line controller | After the organization-app PRs | Waiting |
+Workstreams that span several pull requests, one bullet each, with a blank line between bullets. Open pull requests are not listed: GitHub's list is the record.
+
+- **Staging checks before the production list.** New staging runs `6d5046e` or later. Left: an operator sign-in with a second step, the activation worker's status, and the database versions read from the running services. Then one production list goes to the owner.
+
+- **Organization-owned apps** ([D6](#owner-decisions-22-december)). Membership terms merged (PR 234); next organization owners (migration 030), then transfers (031).
+
+- **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next EA-008 on the operator console and sign-in pages, then the EA-009 speed baseline.
+
+- **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002)). Report merged (PR 247); next feed in the sign-in journey check from PR 242, then timed no-change and rollback runs on staging.
+
+- **Dependencies** ([DEP-001](DECISIONS_LOG.md#dep-001)). Next.js 16.5.3 merged (PR 244) and needs a signed-in look on new staging before the production list; Dependabot and commit-pinned actions follow.
+
+- **Split the API's 900-line controller.** After the organization-app pull requests.
 
 ## Waiting on the owner
 
 - Production install of the release above, after staging passes ([GOV-001](DECISIONS_LOG.md#gov-001)).
+
 - Production host for growth beyond the Matlao pilot (decision D8, options assessed 13 December). Needed before Matlao opens further.
+
 - Legal text for the terms box, the support address at `/admin/legal`, an authenticator for the owner's operator account, and a yes to search indexing on production.
+
 - The [second app study](../runbooks/second-app-study.md) with real people (EA-002), and a screen reader and phone pass (EA-003).
+
 - Old staging retirement, after its remaining sites move.
+
 - For the alerts: one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)), and a choice of outside monitoring service, because GitHub runs its scheduled checks only a few times a day.
 
 ## Owner decisions 22 December
@@ -46,6 +54,7 @@ Merge open green pull requests through the merge queue; when the staging checks 
 
 ## How to keep this file
 
-- Change it in the pull request that changes what it says: a new live version, work that starts or stops, a new blocker, the next action.
-- Replace rows; never append history. Finished work leaves the table; its evidence stays in its pull request.
+- Change it only when what it says changes: a new live version, a workstream that starts, moves on or ends, a new owner blocker, the next action. A single pull request's progress belongs in that pull request, not here.
+- Edit only the row or bullet your change is about, and keep a blank line between bullets, so that pull requests touching different bullets merge without conflicts. A new bullet goes directly after the bullet it relates to, not at the end.
+- Replace text; never append history. Finished work leaves the list; its evidence stays in its pull request.
 - Keep it under 200 lines. Mark anything you did not observe yourself with its source and date.
