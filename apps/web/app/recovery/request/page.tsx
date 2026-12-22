@@ -23,8 +23,8 @@ function Answer({ answer, legal }: { answer: RecoveryAnswer; legal: LegalLinks }
   const { request, policy } = answer;
   const text = { requested: ['We have your request', 'Next, you write to us. Nothing has changed on the account yet.'],
     waiting: ['The waiting time has started', 'We have written to the old email address, in case someone else sent this request. Nothing has changed on the account yet.'],
-    approved: ['Your request is approved', 'An operator is changing the email address. Watch the inbox of your new address for a message to choose a new password.'],
-    completed: ['Your account is yours again', 'The email address was changed and every device was signed out. Sign in with your new address.'],
+    approved: ['Your request is approved', 'An operator is changing the email address. We write to your new address when it is done.'],
+    completed: ['Your account is yours again', 'The email address was changed and every device was signed out. On the sign-in page, choose “Forgot your password?” and enter your new address. If you use two-step sign-in, you still need it.'],
     cancelled: ['This request was stopped', 'Someone signed in to the account stopped it, and this key no longer works. If you still have a way to sign in, use it and change your password.'],
     declined: ['This request was declined', 'The account is unchanged. If you wrote to us, the answer there says why.'],
     expired: ['This request ran out of time', 'The account is unchanged. You can send a new request with the same key.'] }[request.status];
@@ -63,7 +63,7 @@ export default async function RecoveryRequestPage({ searchParams }: { searchPara
           <small id="recovery-email-hint">One you can open now, and that no other AccessLobby account uses.</small>
           <button className="button button-primary" type="submit">Send recovery request</button>
         </ActionForm>
-        <p>It takes at least a week. We first warn the old email address, then wait, and then two operators check the request. This keeps other people from taking your account.</p>
+        <p>It takes at least a week. We first warn the old email address, then wait, and then two operators check the request. This keeps other people from taking your account. If you use two-step sign-in, you still need it afterwards.</p>
       </SurfaceCard>
       <SurfaceCard title="Check a request">
         <ActionForm action={action} method="post" className="context-form" pendingLabel="Checking…">

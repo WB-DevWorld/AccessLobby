@@ -34,10 +34,13 @@ This is a route attackers will try. Follow every step in order. The console refu
 6. **Change the email address**, within 14 days after the wait. In the sign-in console, open the account by its ID again:
    - **Details**: set the new address, turn **Email verified** off, and save.
    - **Sessions**: sign out all sessions.
-   - **Credentials**: send **Update password** to the person. Do not set a password yourself.
-   - If the person also lost their second step, follow [lost second step](optional-sign-in-methods.md#lost-second-step-operator-recovery).
+   - **Credentials**: delete the **Password** only, so the old one stops working. Do not set another. Do not delete an authenticator app, security key, passkey or recovery codes, and do not send an action email from here.
 7. **Record it.** Choose **Email changed, complete**. In one transaction this ends every earlier sign-in, marks the key as used and closes the request. Do this right after step 6.
-8. **Tell the person** at the new address that the account is theirs again, to review their passkeys and two-step sign-in on **Security**, and to save a new recovery key.
+8. **Tell the person** at the new address to open sign-in, choose "Forgot your password?" and enter the new address. They may get two messages: one to confirm the address and one to choose the password. The reset ends at the ordinary sign-in page ([RST-001](../handoff/decisions/RST-001.md)), which still asks for the second step they set up. Ask them to review their passkeys and two-step sign-in on **Security**, and to save a new recovery key.
+
+## If they also lost their second step
+
+A recovery key replaces a lost email address and nothing else. **Never remove a second step as part of this case**, even if the person says it is lost too. They can sign in with a recovery code or a passkey. Without one, [lost second step](optional-sign-in-methods.md#lost-second-step-operator-recovery) is a separate case that needs its own proof. The recovery key, the new address and the messages in this case do not count as that proof. If there is no other proof, the answer is no until ZeroTrust Verify is ready.
 
 ## If something looks wrong
 

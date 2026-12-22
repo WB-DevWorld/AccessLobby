@@ -61,7 +61,7 @@ This is about a lost second step. For a lost email address, use [account recover
 
 For case 2 an operator with private IAM console access ([private IAM console](private-iam-console.md)):
 
-1. **Verify the person through an existing independent channel** before any change, as for any account recovery. Never accept codes, passwords or sign-in links over chat or email, and never search or link accounts by email alone.
+1. **Verify the person through an existing independent channel** before any change, as for any account recovery. A recovery key, or an email address changed through [account recovery](account-recovery.md), is not proof for this step. Never accept codes, passwords or sign-in links over chat or email, and never search or link accounts by email alone.
 2. Find the person by their existing durable mapping. In the IAM console open *Users* → the person → *Credentials*.
 3. Delete only the lost **OTP** credential (*Authenticator app*). Also delete *Recovery codes* if the person no longer has them, because recovery codes alone still trigger the second step. Leave the password and passkeys unless the person asks.
 4. If theft is suspected, end the person's IAM sessions (*Sessions* → *Sign out*) and coordinate the AccessLobby person cutoff as in [privileged MFA](privileged-mfa.md#enrollment-and-lost-factor-recovery).

@@ -41,7 +41,7 @@ function NextStep({ request, policy, now }: { request: AdminRecoveryRequest; pol
             <label htmlFor={`email-${request.id}`}>New email address</label>
             <input id={`email-${request.id}`} name="newEmail" type="email" required maxLength={254} autoComplete="off" />
           </Step></>)
-          : <><p>In the private sign-in console, open the account with the ID above, change its email address and send the password message, as the runbook says. Then record it here. This ends every earlier sign-in.</p>
+          : <><p>In the private sign-in console, open the account with the ID above, change its email address and delete only its old password, as the runbook says. Never remove its second step. Then record it here. This ends every earlier sign-in.</p>
             <Step request={request} action="complete" label="Email changed, complete" confirm="Is the email address already changed in the sign-in console? Every device of this person is signed out now." /></>}
     <details className="information-details"><summary>Decline</summary>
       <Step request={request} action="decline" label="Decline request" danger confirm="Decline this request? The account stays as it is." />

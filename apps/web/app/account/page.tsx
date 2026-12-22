@@ -7,6 +7,7 @@ import { SectionSkeleton } from '@/components/skeleton';
 import { RecoveryAlert } from '@/components/recovery-alert';
 import { RetryButton } from '@/components/retry-button';
 import { EmailVerificationNotice } from '@/components/email-verification-notice';
+import { ProductFamilyList } from '@/components/product-families';
 import { AvailableApps } from '@/components/available-apps';
 import { getCurrentIdentity } from '@/lib/current-identity';
 import { formatIdentityStatus } from '@/lib/current-identity-model';
@@ -45,6 +46,9 @@ export default async function Account() {
       <Suspense fallback={<SectionSkeleton label="Loading available apps" />}><AvailableApps compact /></Suspense>
       <SurfaceCard title="Useful next steps"><div className="action-list"><ArrowLink href="/identity">View identity</ArrowLink><ArrowLink href="/security">Review app sessions</ArrowLink><ArrowLink href="/recovery">Recovery & help</ArrowLink><ArrowLink href="/help">Get help</ArrowLink></div></SurfaceCard>
     </section>
+    <SurfaceCard className="account-products" title="What AccessLobby offers" id="products">
+      <ProductFamilyList />
+    </SurfaceCard>
     <div id="sign-out" className="account-sign-out"><span>Finished here?</span><Link className="text-link" href="/sign-out">Choose how to sign out →</Link></div>
   </AppShell>;
 }

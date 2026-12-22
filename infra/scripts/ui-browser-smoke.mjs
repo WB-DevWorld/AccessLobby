@@ -191,6 +191,21 @@ try {
     await page.getByRole('link', { name: 'Privacy information', exact: true }).click();
     await page.getByRole('heading', { name: 'Understand what belongs where.', exact: true }).waitFor();
   });
+  await check('product families: visitors reach all seven, each with its real state', async () => {
+    await page.setViewportSize({ width: 1366, height: 900 }); await page.goto(origin);
+    const families = page.getByRole('region', { name: 'What AccessLobby offers.', exact: true });
+    assert.equal(await families.getByRole('listitem').count(), 7);
+    await families.getByRole('link', { name: 'Machine Identity', exact: true }).click();
+    await page.waitForURL(`${origin}/products#machine-identity`);
+    const machine = page.getByRole('region', { name: 'Machine Identity', exact: true });
+    await machine.getByText('Not yet available', { exact: true }).waitFor();
+    assert.equal(await machine.getByRole('heading', { name: 'What you can do now', exact: true }).count(), 0);
+    assert.equal(await machine.getByRole('link').count(), 0);
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 900 }); await page.goto(`${origin}/products`);
+      await page.screenshot({ path: resolve(artifacts, `products-${width}.png`), fullPage: true });
+    }
+  });
   await check('protected routes do not assert identity without a session', async () => {
     for (const path of ['/account', '/apps', '/apps/manage', '/identity', '/contexts', `/organizations/${organizationId}`, '/sign-out']) {
       // Signed-out /sign-out deliberately keeps shared sign-out reachable instead of a sign-in gate.
@@ -214,7 +229,7 @@ try {
   await session();
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
-    const paths = ['/', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
+    const paths = ['/', '/products', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
       `/apps/manage/${appId}/grants`, '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/security/history',
       '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
@@ -364,7 +379,7 @@ try {
     // Compressed bytes on a cold cache. Raise a budget only with a reason in the pull request.
     // Baseline 22 December 2026: 166 to 178 KB, of which 147 to 152 KB is script.
     const budget = 200_000;
-    for (const path of ['/', '/account', '/apps', '/security', '/security/recovery-key', '/recovery/request']) {
+    for (const path of ['/', '/products', '/account', '/apps', '/security', '/security/recovery-key', '/recovery/request']) {
       const cold = await browser.newContext({ serviceWorkers: 'block' });
       if (path !== '/') await cold.addCookies(await context.cookies());
       const visit = await cold.newPage(), requests = [];
@@ -519,7 +534,7 @@ try {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/privacy']) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);

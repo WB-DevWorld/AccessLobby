@@ -88,7 +88,7 @@ export default async function RecoveryKeyPage({ searchParams }: { searchParams: 
             <li>You use the key and a new email address on the <Link className="text-link inline-text-link" href="/recovery/request">recovery page</Link>, without signing in.</li>
             <li>We write to your current email address and warn you wherever you are signed in.</li>
             <li>After {recovery.policy.waitDays} days, {recovery.policy.approvals} different operators must each approve.</li>
-            <li>Your email address is changed, every device is signed out, and you choose a new password.</li>
+            <li>Your email address is changed, every device is signed out, and you choose a new password. Two-step sign-in stays on, so keep your recovery codes too.</li>
           </ol>
           <p>This key is not one of your two-step recovery codes. Those codes replace your phone at sign-in; this key replaces a lost email address.</p>
         </SurfaceCard>

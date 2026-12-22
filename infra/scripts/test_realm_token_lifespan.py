@@ -67,6 +67,30 @@ class ReconcileLifespanTests(unittest.TestCase):
         self.assertIn("accessTokenLifespan", fields)
 
 
+class SetupStepLifespanTests(unittest.TestCase):
+    """MFA-002: 30 minutes for one setup step, or its QR code changes under the person."""
+
+    def test_every_run_sets_thirty_minutes_and_the_template_agrees(self):
+        result, calls = run_reconciliation(self)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        writes = [item for call in calls if call["command"] == "update"
+                  for item in call["sets"] if item.startswith("accessCodeLifespanUserAction=")]
+        self.assertEqual(writes, ["accessCodeLifespanUserAction=1800"])
+        realm = json.loads((ROOT / "infra/keycloak/realm.template.json").read_text())
+        self.assertEqual(realm["accessCodeLifespanUserAction"], 1800)
+
+    def test_the_engine_default_after_the_write_fails_reconciliation(self):
+        result, _ = run_reconciliation(self, readbackOverride={"accessCodeLifespanUserAction": 300})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Realm reconciliation mismatch for accessCodeLifespanUserAction", result.stderr)
+
+    def test_the_setup_page_says_an_earlier_code_stops_working(self):
+        messages = (ROOT / "infra/keycloak/themes/accesslobby/login/messages/messages_en.properties").read_text()
+        for key in ("loginTotpStep2", "loginTotpManualStep2"):
+            line = re.search(rf"^{key}=(.*)$", messages, re.M).group(1)
+            self.assertIn("no longer works", line)
+
+
 class LifespanConsistencyTests(unittest.TestCase):
     def test_template_reconcile_and_operator_tool_share_one_default(self):
         realm = json.loads((ROOT / "infra/keycloak/realm.template.json").read_text())
