@@ -665,6 +665,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Keep the three-file read (slow starts and constant conflicts); split `CURRENT-WORK.md` by month (still a shared file every pull request edits).
 - **Risks and reversal.** Evidence now spreads across pull requests; `STATUS.md` links the ones that matter for current state. `infra/scripts/test_project_memory.py` enforces the size limit and the archive banners. To reverse, restore the previous `AGENTS.md` and test and resume the archives.
 
+## DEL-002
+
+**22 December 2026 UTC · Accepted · Coordinator request, agreed with the staging-install owner; follows [DEL-001](#del-001) under [GOV-001](#gov-001) · Each queued merge waits until the previous one is released to staging**
+
+- **Problem.** Publishing and staging promotion take only main's tip ([REL-001](#rel-001), [STG-CD-001](#stg-cd-001)). With the merge queue, merges can land less than one CI, publish and install cycle apart, so each release is superseded before it installs, and staging only updates when merging pauses. Until now the coordinator spaced merges by hand.
+- **Decision.** CI job `release-slot` runs only on `merge_group` and is required through `verify`. It waits until main is the queue entry's base commit, then until that commit's push CI, `Publish immutable images` and `Promote audited staging application` have finished. A later run that has not started after five minutes is treated as not triggered. A failed, cancelled or skipped step ends the wait. So does the job's own 100-minute limit, with a warning. With automatic staging installs off, the wait ends after publishing. The job has a read-only token (`actions: read`, `contents: read`), checks out only `infra/scripts/release_slot.py`, and retries GitHub API errors. The `Protect main` merge queue builds one entry at a time and allows 120 minutes for checks.
+- **Alternatives.** Publish every commit on push and let promotion install older-than-tip commits (keeps installing during a busy queue, but changes the publisher identity binding, the promotion checks and the installer's main-tip rule); keep spacing merges by hand.
+- **Risks and reversal.** About one merge every 45 minutes; if that is too slow, merge several entries as one group next. The waiting job holds one runner. To undo it, remove the `release-slot` job and its `needs` entry, then set the queue back to three builds and 60 minutes.
+
 ## How to append
 
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.

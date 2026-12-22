@@ -23,8 +23,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 | Experience audit and PR quality gate ([XQG-001](DECISIONS_LOG.md)) | PR 239 | Open; merge as soon as green |
 | Error, failed-release and sign-in journey alerts | PR 242 | Open |
 | Next.js 16.5.3 and package updates | PR 244 | Open |
-| Operator two-step on for staging | PR 245 | Open |
-| Merge queue on main ([DEL-001](DECISIONS_LOG.md#del-001)) | CI side merged (PR 246); the `Protect main` ruleset change is next | Until it is on, merge directly after main's newest staging install finishes |
+| Merges wait for the previous staging install ([DEL-002](DECISIONS_LOG.md#del-002)) | `release-slot` CI job, then the queue set to one build and 120 minutes | Until it merges, the coordinator spaces queue merges by hand |
 | Split the API's 900-line controller | After the organization-app PRs | Waiting |
 
 ## Waiting on the owner
@@ -40,7 +39,7 @@ D1 [GOV-001](DECISIONS_LOG.md#gov-001) autonomy model; D2 Keycloak and PostgreSQ
 
 ## Next action
 
-Turn on the merge queue in the ruleset, then merge open green pull requests through it; when the staging checks above pass on `6489cf6` or later, prepare the production list (release note, image digests, rollback) for the owner.
+Merge open green pull requests through the merge queue; when the staging checks above pass on `6489cf6` or later, prepare the production list (release note, image digests, rollback) for the owner.
 
 ## How to keep this file
 
