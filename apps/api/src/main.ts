@@ -16,7 +16,7 @@ import { OrganizationWorkspaceStore } from './organization-workspace.js';
 import { membershipsContract, membershipsContractHeader, parseOrganizationCreateBody,
   parseOrganizationProfileBody } from './organization-profile.js';
 import { ApplicationError, ApplicationStore, ClientRegistryUnavailable } from './applications.js';
-import { PeerSessions, PeerSessionError } from './peer-sessions.js';
+import { peerSessionContract, peerSessionContracts, PeerSessions, PeerSessionError } from './peer-sessions.js';
 import { OperatorError, OperatorStore } from './operators.js';
 import { assertOperatorAssurance, operatorAssuranceCapability } from './operator-assurance.js';
 import { ApplicationReviewStore } from './application-reviews.js';
@@ -131,7 +131,8 @@ class ApiController {
   capabilities(@Req() req: any, @Res() res: any) {
     res.setHeader('cache-control', 'no-store');
     if (!this.acceptBudget(res, requestBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
-    return res.json({ contract: 'accesslobby.consumer-capabilities.v0.1', peerSessions: 'accesslobby.peer-session.v0.1' });
+    return res.json({ contract: 'accesslobby.consumer-capabilities.v0.1', peerSessions: peerSessionContract,
+      peerSessionVersions: peerSessionContracts });
   }
 
   /** The sign-in gateway asks this before any request that creates an account,
@@ -176,7 +177,8 @@ class ApiController {
       catch { console.warn(JSON.stringify({ event: 'account.connection_record_failed', requestId })); }
       return {
       contract: 'accesslobby.identity.v0.1', person: { id, status: 'active' }, requestId,
-      ...(req.headers['x-accesslobby-session-receipt'] === '1' ? { peerSession: await peerSessions.issue(actor, id) } : {}),
+      ...(['1', '2'].includes(req.headers['x-accesslobby-session-receipt']) ?
+        { peerSession: await peerSessions.issue(actor, id, req.headers['x-accesslobby-session-receipt'] === '2') } : {}),
       };
     });
   }
@@ -225,7 +227,8 @@ class ApiController {
     // An invalid receipt is charged to the socket; a matching receipt only to its
     // durable person and verified client, before any further policy work.
     const outcome = await attemptCapability(requestBudgets, req.socket?.remoteAddress,
-      async (admit): Promise<object> => end ? peerSessions.end(match[1]!, client, admit) : peerSessions.status(match[1]!, client, admit),
+      async (admit): Promise<object> => end ? peerSessions.end(match[1]!, client, admit) : peerSessions.status(match[1]!, client, admit,
+        req.headers['x-accesslobby-session-activity'] === 'background'),
       error => error instanceof PeerSessionError && error.status === 401);
     if (outcome.ok) return res.status(200).json({ ...outcome.value, requestId });
     if ('rejection' in outcome) return sendRejection(res, outcome.rejection, requestId);

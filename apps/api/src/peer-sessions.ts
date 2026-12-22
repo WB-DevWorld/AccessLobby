@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
-import { recordSessionRevocation } from './logout.js';
+import { maximumSessionLifetimeSeconds, recordSessionRevocation } from './logout.js';
 import { lockRequestAuthentication, RequestAuthenticationError } from './request-authentication.js';
 import type { VerifiedBudgetSubject } from './request-budget.js';
 
@@ -11,9 +11,28 @@ export type ReceiptAdmission = (subject: VerifiedBudgetSubject) => void;
 export class PeerSessionError extends Error {
   constructor(public readonly status: number, public readonly code: string) { super(code); }
 }
-interface ReceiptRow { issuer: string; sid: string; client_id: string; person_id: string; expires_at: Date; auth_time: string | null; person_status: string }
+interface ReceiptRow { issuer: string; sid: string; client_id: string; person_id: string; expires_at: Date;
+  absolute_expires_at: Date | null; auth_time: string | null; person_status: string }
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 export const peerSessionContract = 'accesslobby.peer-session.v0.1';
+/** SES-008: receipts that follow the sign-in instead of the access token. */
+export const followingPeerSessionContract = 'accesslobby.peer-session.v0.2';
+export const peerSessionContracts = [peerSessionContract, followingPeerSessionContract] as const;
+/** The owner's standard profile (ADR 022 decision 2): 2 hours idle, 12 hours at most. */
+export const receiptIdleSeconds = 2 * 60 * 60;
+export const receiptMaximumSeconds = 12 * 60 * 60;
+/** Activity moves the idle limit at most this often, so checks stay cheap. */
+const idleWriteIntervalSeconds = 60;
+
+/** When a v0.2 receipt must end. Normally 12 hours after the password was typed.
+ * The realm ends an ordinary sign-in after 10 hours, so one that is older can
+ * only be a person who chose to stay signed in on this device (SES-004): their
+ * receipt lasts 12 hours at a time, within that sign-in's 30 days. */
+export function receiptAbsoluteExpiry(now: number, authTime: number | undefined, bearerExpiresAt: number): number {
+  if (authTime === undefined || authTime > now + 60) return bearerExpiresAt;
+  const ordinary = authTime + receiptMaximumSeconds;
+  return ordinary - now >= 60 * 60 ? ordinary : Math.min(now + receiptMaximumSeconds, authTime + maximumSessionLifetimeSeconds);
+}
 
 /** First-party, per-session capabilities; no refresh/access token is retained or exposed by status. */
 export class PeerSessions {
@@ -21,7 +40,7 @@ export class PeerSessions {
     private readonly allowedClient: (client: string) => Promise<boolean>,
     private readonly admitted: (person: string, client: string) => Promise<boolean> = async () => true) {}
 
-  async issue(actor: AuthenticatedSubject, personId: string) {
+  async issue(actor: AuthenticatedSubject, personId: string, following = false) {
     const now = Math.floor(Date.now() / 1000);
     if (actor.issuer !== this.issuer || !actor.sid || !Number.isSafeInteger(actor.expiresAt) || actor.expiresAt! <= now) {
       throw new PeerSessionError(400, 'session_receipt_unavailable');
@@ -31,7 +50,8 @@ export class PeerSessions {
     if (!await this.allowedClient(actor.client) || !await this.admitted(personId, actor.client)) {
       throw new PeerSessionError(401, 'invalid_peer_session');
     }
-    const expiresAt = Math.min(now + 3600, actor.expiresAt!);
+    const absolute = following ? receiptAbsoluteExpiry(now, actor.authTime, actor.expiresAt!) : null;
+    const expiresAt = absolute === null ? Math.min(now + 3600, actor.expiresAt!) : Math.min(now + receiptIdleSeconds, absolute);
     const receipt = randomBytes(32).toString('base64url');
     const db = await this.pool.connect();
     try {
@@ -44,12 +64,15 @@ export class PeerSessions {
       const count = await db.query<{ count: string }>(`SELECT count(*) FROM peer_session_receipts
         WHERE issuer=$1 AND sid=$2 AND client_id=$3 AND expires_at>now()`, [actor.issuer, actor.sid, actor.client]);
       if (Number(count.rows[0]!.count) >= 64) throw new PeerSessionError(429, 'session_receipt_limit');
-      await db.query(`INSERT INTO peer_session_receipts(receipt_hash,issuer,sid,client_id,person_id,expires_at,auth_time)
-        VALUES($1,$2,$3,$4,$5,to_timestamp($6),$7)`, [hash(receipt), actor.issuer, actor.sid, actor.client, personId, expiresAt, actor.authTime ?? null]);
+      await db.query(`INSERT INTO peer_session_receipts(receipt_hash,issuer,sid,client_id,person_id,expires_at,auth_time,absolute_expires_at)
+        VALUES($1,$2,$3,$4,$5,to_timestamp($6),$7,to_timestamp($8))`,
+      [hash(receipt), actor.issuer, actor.sid, actor.client, personId, expiresAt, actor.authTime ?? null, absolute]);
       const admittedUntil = await this.requireAdmission(db, personId, actor.client);
       await lockRequestAuthentication(db, personId, actor);
       if (expiresAt <= Math.floor(Date.now() / 1000) || admittedUntil <= Date.now()) throw new PeerSessionError(401, 'invalid_peer_session');
       await db.query('COMMIT');
+      if (absolute !== null) return { contract: followingPeerSessionContract, receipt, expiresAt: absolute, idleExpiresAt: expiresAt,
+        idleTimeoutSeconds: receiptIdleSeconds, checkAfterSeconds: 30, offlineGraceSeconds: 90 };
       return { contract: peerSessionContract, receipt, expiresAt, checkAfterSeconds: 30, offlineGraceSeconds: 90 };
     } catch (error) {
       await db.query('ROLLBACK');
@@ -85,7 +108,7 @@ export class PeerSessions {
     // Same application → person order as issuance, suspension and lifecycle.
     await db.query('SELECT id FROM applications WHERE client_id=$1 FOR SHARE', [client]);
     const person = (await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR SHARE', [previous.person_id])).rows[0];
-    const row = (await db.query<Omit<ReceiptRow, 'person_status'>>(`SELECT issuer,sid,client_id,person_id,expires_at,auth_time
+    const row = (await db.query<Omit<ReceiptRow, 'person_status'>>(`SELECT issuer,sid,client_id,person_id,expires_at,absolute_expires_at,auth_time
       FROM peer_session_receipts WHERE receipt_hash=$1 FOR ${write ? 'UPDATE' : 'SHARE'}`, [hash(receipt)])).rows[0];
     if (!person || !row || row.issuer !== this.issuer || row.client_id !== client || row.person_id !== previous.person_id ||
         row.sid !== previous.sid) throw new PeerSessionError(401, 'invalid_peer_session');
@@ -116,19 +139,37 @@ export class PeerSessions {
     return row;
   }
 
-  async status(receipt: string, client: string, admit?: ReceiptAdmission) {
+  /** A v0.2 check also counts as activity, unless the peer says the request
+   * was made by the page on its own (`background`). */
+  async status(receipt: string, client: string, admit?: ReceiptAdmission, background = false) {
     const previous = await this.find(receipt, client);
     admit?.({ personId: previous.person_id, clientId: client });
     const policy = await this.allowedClient(client) && await this.admitted(previous.person_id, client);
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN'); await db.query("SET LOCAL statement_timeout='5000ms'");
-      const row = await this.lockReceipt(db, previous, receipt, client, false);
+      const following = previous.absolute_expires_at !== null;
+      const row = await this.lockReceipt(db, previous, receipt, client, following);
       const active = policy && await this.active(db, row);
+      if (following && active && !background) await this.recordActivity(db, row, receipt);
       await db.query('COMMIT');
+      if (row.absolute_expires_at) return { contract: followingPeerSessionContract, active,
+        expiresAt: Math.floor(row.absolute_expires_at.getTime() / 1000), idleExpiresAt: Math.floor(row.expires_at.getTime() / 1000),
+        checkAfterSeconds: 30 };
       return { contract: peerSessionContract, active, expiresAt: Math.floor(row.expires_at.getTime() / 1000), checkAfterSeconds: 30 };
     } catch (error) { await db.query('ROLLBACK'); throw error; }
     finally { db.release(); }
+  }
+
+  /** The row is locked and was active a moment ago. The database clock decides,
+   * and an idle limit that has just passed is never revived. */
+  private async recordActivity(db: PoolClient, row: ReceiptRow, receipt: string) {
+    const moved = await db.query<{ expires_at: Date }>(`UPDATE peer_session_receipts
+      SET expires_at=LEAST(absolute_expires_at, date_trunc('second', clock_timestamp()) + make_interval(secs => $2))
+      WHERE receipt_hash=$1 AND expires_at>clock_timestamp()
+        AND expires_at < LEAST(absolute_expires_at, clock_timestamp() + make_interval(secs => $3))
+      RETURNING expires_at`, [hash(receipt), receiptIdleSeconds, receiptIdleSeconds - idleWriteIntervalSeconds]);
+    if (moved.rows[0]) row.expires_at = moved.rows[0].expires_at;
   }
 
   async end(receipt: string, client: string, admit?: ReceiptAdmission) {
@@ -153,7 +194,7 @@ export class PeerSessions {
       await recordSessionRevocation(db, row.issuer, row.sid, event, { requireCurrentSession: !prior.rowCount, authTime: row.auth_time });
       if (!await this.active(db, row, true)) throw new PeerSessionError(401, 'invalid_peer_session');
       await db.query('COMMIT');
-      return { contract: peerSessionContract, active: false, ended: true };
+      return { contract: row.absolute_expires_at ? followingPeerSessionContract : peerSessionContract, active: false, ended: true };
     } catch (error) {
       await db.query('ROLLBACK');
       if (error instanceof RequestAuthenticationError) throw new PeerSessionError(401, 'invalid_peer_session');
