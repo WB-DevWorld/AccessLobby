@@ -11,6 +11,7 @@ import { createServer, type IncomingMessage, type RequestListener, type Server }
 import type { Pool } from 'pg';
 import { createDatabasePool } from './database.js';
 import { databaseUrl } from './database-url.js';
+import { pageHeaders, tooManyPage } from './external-pages.js';
 import { externalSignIn, signInPurpose, type Release } from './external-sign-in.js';
 import { signInKeys } from './external-sign-in-keys.js';
 import { OperatorError, OperatorStore } from './operators.js';
@@ -79,7 +80,7 @@ export function limited(inner: RequestListener, pool: Pool, budgets = new Reques
     }
     const name = limitClass(path), decision = name && budgets.decideAnonymous(name, caller(request));
     if (decision && !decision.allowed) {
-      response.writeHead(429, { ...headers, 'retry-after': String(decision.retryAfterSeconds) }).end('Too many attempts. Wait a minute, then go back to the app and try again.');
+      response.writeHead(429, { ...pageHeaders, 'retry-after': String(decision.retryAfterSeconds) }).end(tooManyPage);
       return;
     }
     return inner(request, response);

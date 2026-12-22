@@ -4,6 +4,7 @@ import type { Pool } from 'pg';
 import Provider, { errors, interactionPolicy, type AdapterFactory, type ClientMetadata, type Configuration, type JWKS, type KoaContextWithOIDC } from 'oidc-provider';
 import { ExternalAdmission } from './external-admission.js';
 import { ExternalIdentityStore } from './external-identities.js';
+import { pageHeaders, signedOutPage, signOutPage, unavailablePage, unfinishedPage } from './external-pages.js';
 import { ExternalSessionEndings } from './external-session-endings.js';
 import { ExternalSignInState, stateHash } from './external-sign-in-state.js';
 import { AccessLobbySignIn, type UpstreamFlow, type UpstreamOptions } from './external-upstream.js';
@@ -91,7 +92,8 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
     features: {
       devInteractions: { enabled: false }, resourceIndicators: { enabled: false }, dPoP: { enabled: false },
       pushedAuthorizationRequests: { enabled: false }, revocation: { enabled: true }, backchannelLogout: { enabled: true },
-      rpInitiatedLogout: { enabled: true, logoutSource, postLogoutSuccessSource: ctx => page(ctx, 'You are signed out of this app’s AccessLobby sign-in.') },
+      rpInitiatedLogout: { enabled: true, logoutSource: (ctx, form) => page(ctx, signOutPage(form, !!ctx.oidc.client)),
+        postLogoutSuccessSource: ctx => page(ctx, signedOutPage(!!ctx.oidc.client)) },
     },
     ttl: { AccessToken: accessTokenSeconds, AuthorizationCode: 60, IdToken: 300, Interaction: interactionSeconds,
       Session: 12 * 60 * 60, Grant: accessTokenSeconds + 60 },
@@ -105,7 +107,7 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
     interactions: { policy, url: (_ctx, interaction) => `/interaction/${interaction.uid}` },
     renderError(ctx, out) {
       // The app's developer sees the code; the person sees what to do.
-      page(ctx, `Sign-in could not be completed. Go back to the app and try again. (${out.error})`);
+      page(ctx, ctx.status >= 500 ? unavailablePage : unfinishedPage(out.error));
     },
     async loadExistingGrant(ctx) {
       const login = ctx.oidc.result?.login as LoginResult | undefined, client = ctx.oidc.client, session = ctx.oidc.session;
@@ -238,8 +240,9 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
       if (match[2] === '/permission') return permission(request, response, match[1]!);
       return begin(request, response, match[1]!);
     })().catch(error => {
-      if (!(error instanceof errors.OIDCProviderError)) console.error(JSON.stringify({ event: 'external.sign_in_failed', category: (error as Error)?.name }));
-      if (!response.headersSent) plain(response, 400);
+      const refused = error instanceof errors.OIDCProviderError;
+      if (!refused) console.error(JSON.stringify({ event: 'external.sign_in_failed', category: (error as Error)?.name }));
+      if (!response.headersSent) plain(response, refused ? 400 : 503);
       else response.end();
     });
   };
@@ -257,18 +260,9 @@ async function body(request: IncomingMessage): Promise<string> {
 }
 function redirect(response: ServerResponse, location: string) { response.writeHead(303, { ...headers, location }).end(); }
 function plain(response: ServerResponse, status: number) {
-  response.writeHead(status, { ...headers, 'content-type': 'text/plain; charset=utf-8' })
-    .end('Sign-in could not be completed. Go back to the app and try again.');
+  response.writeHead(status, pageHeaders).end(status >= 500 ? unavailablePage : unfinishedPage());
 }
-/** Plain words until the designed pages exist. Never echoes a request value. */
-function page(ctx: KoaContextWithOIDC, text: string) {
-  ctx.set(headers);
-  ctx.type = 'text/plain; charset=utf-8';
-  ctx.body = text;
-}
-function logoutSource(ctx: KoaContextWithOIDC, form: string) {
-  ctx.set({ ...headers, 'content-security-policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'" });
-  ctx.type = 'html';
-  ctx.body = `<!doctype html><html lang="en"><title>Sign out</title><h1>Sign out of this app’s AccessLobby sign-in?</h1>${form}` +
-    '<button type="submit" form="op.logoutForm" name="logout" value="yes">Sign out</button></html>';
+function page(ctx: KoaContextWithOIDC, html: string) {
+  ctx.set(pageHeaders);
+  ctx.body = html;
 }
