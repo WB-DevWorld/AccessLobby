@@ -183,6 +183,23 @@ try {
       await page.screenshot({ path: resolve(artifacts, `products-${width}.png`), fullPage: true });
     }
   });
+  await check('developer documentation: a visitor gets from the guide to one error and to the API file', async () => {
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const [path, name] of [['', 'overview'], ['/connect', 'connect'], ['/api', 'api']]) {
+        await page.goto(`${origin}/developers${path}`);
+        await page.screenshot({ path: resolve(artifacts, `developers-${name}-${width}.png`), fullPage: true });
+      }
+    }
+    await page.goto(`${origin}/developers/connect`);
+    await page.getByRole('navigation', { name: 'Developer documentation', exact: true }).getByRole('link', { name: 'API and errors', exact: true }).click();
+    await page.waitForURL(`${origin}/developers/api`);
+    await page.locator('#v1-application-entry').getByRole('link', { name: 'application_entry_denied', exact: true }).click();
+    await page.waitForURL(`${origin}/developers/api#error-application_entry_denied`);
+    const file = await page.request.get(`${origin}/developers/openapi.json`);
+    assert.equal(file.status(), 200);
+    assert.equal((await file.json()).openapi, '3.1.0');
+  });
   await check('protected routes do not assert identity without a session', async () => {
     for (const path of ['/account', '/apps', '/apps/manage', '/identity', '/contexts', `/organizations/${organizationId}`, '/sign-out']) {
       // Signed-out /sign-out deliberately keeps shared sign-out reachable instead of a sign-in gate.
@@ -206,7 +223,7 @@ try {
   await session();
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
-    const paths = ['/', '/products', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
+    const paths = ['/', '/products', '/developers', '/developers/connect', '/developers/kits', '/developers/api', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
       `/apps/manage/${appId}/grants`, '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/security/history'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -458,7 +475,7 @@ try {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/privacy']) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/privacy', '/developers', '/developers/connect', '/developers/api']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);

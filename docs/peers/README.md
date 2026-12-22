@@ -4,23 +4,19 @@ This is the quick start for developers of peer apps: separate applications that 
 
 The authoritative contract is still [integration contract v0.1](../integration-contract-v0.1.md). This kit reorganises its peer-facing parts and checks them against the API source. If the two disagree, the source code and the contract win. Please report the difference.
 
-## What is on main and what is not
+## What works today and what does not
 
-This kit describes main at `a610a43` (11 December 2026), with the status rows below rechecked against main `4576008` on 12 December 2026. Several related changes are still open. Each one is labelled where it matters.
+The short public version of this guide is at `/developers` on the AccessLobby website ([DEV-001](../handoff/decisions/DEV-001.md)). This longer one is for people who work on the contract. Rechecked against main `8ce2eb8` on 22 December 2026.
 
 | Item | State |
 | --- | --- |
-| Sign-in, `/v1/me`, application entry, memberships, session receipts, shared sign-out marker | **On main.** Provisional (MVP) contract, see the status of each section below. |
-| Reference consumer refusal pages (`sign-in-failures.mjs`) | **On main** (PR #148, merged). |
-| Access tokens last 15 minutes instead of 5 | **Pending.** PR #150, not merged. The owner has approved it. |
-| Sessions that follow the AccessLobby sign-in (2 hours idle, 12 hours maximum) | **Accepted in part.** [ADR 022](../adr/022-session-following-receipts.md) is on main (PR #145). The owner approved the approach and the times. Its prerequisites (longer revocation markers, `auth_time` cutoff) are on main (PR #154). The sessions themselves are not built yet. |
-| Weeks-long sign-in, per-app session length, step-up for sensitive actions | **Proposed.** [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md), 12 December 2026. Amends ADR 022's times. Nothing is built. |
-| Ecosystem and external apps: consent screen and "remove access" | **Proposed.** [ADR 026](../adr/026-ecosystem-and-external-apps.md). External publishers stay closed. Nothing is built. |
-| More than one account in a browser | **Proposed.** [ADR 027](../adr/027-more-than-one-account-in-a-browser.md). The rules in [section 13](#13-when-a-different-person-signs-in) apply today. |
-| Request-budget accounting by verified person | **Pending.** PR #147. The status codes and `error` values do not change. |
-| [Versioning policy](#versioning-policy-proposed) | **Proposed** in this kit. Not yet agreed by the owner. |
+| Sign-in, `/v1/me`, application entry, memberships (v0.1 and opt-in v0.2), session receipts, shared sign-out marker | **On main.** Provisional contract v0.1. |
+| Access tokens last 15 minutes | **On main** (PR #150). |
+| Sessions that follow the AccessLobby sign-in, and per-app session length | **Not built.** [ADR 022](../adr/022-session-following-receipts.md) is accepted in part; [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md) is proposed. |
 | External (third-party) publishers | **Not open.** See [Register your app](#1-register-your-app). |
-| [Moderation](moderation.md): hide a suspended person's content, build your own moderation, refer, send verification to ZeroTrust Verify | **Owner decisions of 12 December 2026 apply to every app.** The referral, standing and verification-result contracts are **proposed** in [ADR 024](../adr/024-moderation-boundary.md) and not built. |
+| More than one account in a browser | **Not built.** [ADR 027](../adr/027-more-than-one-account-in-a-browser.md). The rules in [section 13](#13-when-a-different-person-signs-in) apply today. |
+| [Versioning policy](#versioning-policy-proposed) | **Proposed.** Not yet agreed by the owner. |
+| [Moderation](moderation.md) | **Owner decisions of 12 December 2026 apply to every app.** The referral, standing and verification-result contracts in [ADR 024](../adr/024-moderation-boundary.md) are proposed and not built. |
 
 ## What AccessLobby gives you and what stays with you
 
@@ -57,7 +53,7 @@ The first-party path, from [consumer onboarding](../consumer-onboarding.md):
    Each person can have at most ten pending requests.
 2. **Prove the domain.** Publish the exact DNS TXT record shown, at `_accesslobby-verify.<callback hostname>` with value `accesslobby-verify=<challenge>`. Then select **Verify DNS record**. The callback must be a public HTTPS hostname. A missing record gives 409 `origin_proof_missing`. A DNS outage gives 503.
 3. **Review.** An independent reviewer classifies the publisher as first party. DNS control alone proves the hostname, not who the publisher is.
-4. **Activation.** A private operator runner rechecks DNS and creates or verifies the OIDC client. It then reads back the exact URLs, PKCE and API audience before it activates the app. No public route can activate an app.
+4. **Activation.** An operator starts activation in the console. A private worker rechecks DNS, creates or verifies the OIDC client, and reads back the exact URLs, PKCE and API audience before it activates the app ([ADR 034](../adr/034-activation-from-the-operator-console.md)).
 
 **URL rules.** These are enforced in `exactApplicationUrl`, `apps/api/src/applications.ts`. Use HTTPS. Plain HTTP is accepted only for `localhost` and `127.0.0.1` during development. Do not use a fragment, credentials, `*` or a query string. WordPress uses its own fixed query profile, see [ADR 010](../adr/010-wordpress-registration-and-session-receipts.md). Write each URL in canonical form, so a bare origin needs its trailing `/`. Send exactly the registered callback URL at sign-in.
 
@@ -223,17 +219,15 @@ Show the `x-request-id` as a reference. Never show tokens, upstream text or URLs
 
 ## 10. Session length today and what to do now
 
-**Today (main).** There are no refresh tokens. Your session must end no later than all of the following:
+**Today (main).** Your session must end no later than all of the following:
 
 - the access token's `exp`
 - the ID token's `exp`
 - the receipt's `expiresAt`, which is at most `min(now + 1 hour, access token exp)` (`peer-sessions.ts:30`)
 
-The realm issues 5-minute access tokens, so a receipt-backed session lasts about 5 minutes.
+The realm issues 15-minute access tokens, so a receipt-backed session lasts about 15 minutes.
 
-**Stop-gap.** This is pending in PR #150 and approved by the owner. It raises access tokens to 15 minutes for every client, so sessions will last about 15 minutes. You do not need to change code.
-
-**Coming.** This is accepted in part in [ADR 022](../adr/022-session-following-receipts.md) (on main, not built). With option B, receipts follow the AccessLobby sign-in instead of the token: 2 hours idle and 12 hours maximum. A new receipt version `accesslobby.peer-session.v0.2` would be requested with `x-accesslobby-session-receipt: 2`. Version 1 stays unchanged. Peers that only need identity would need no new secret. Peers that call AccessLobby APIs later would refresh tokens on their server only. Status checks would continue as now. [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md) (proposed) would raise the default to weeks, let each app choose a shorter length enforced with `max_age` and `auth_time`, and add `authTime` and `appSessionMaxSeconds` to v0.2.
+**Later.** This is accepted in part in [ADR 022](../adr/022-session-following-receipts.md) (on main, not built). With option B, receipts follow the AccessLobby sign-in instead of the token: 2 hours idle and 12 hours maximum. A new receipt version `accesslobby.peer-session.v0.2` would be requested with `x-accesslobby-session-receipt: 2`. Version 1 stays unchanged. Peers that only need identity would need no new secret. Peers that call AccessLobby APIs later would refresh tokens on their server only. Status checks would continue as now. [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md) (proposed) would raise the default to weeks, let each app choose a shorter length enforced with `max_age` and `auth_time`, and add `authTime` and `appSessionMaxSeconds` to v0.2.
 
 **What to do now:**
 
@@ -257,7 +251,7 @@ A person who registers from your Join button may need several minutes to open th
 
 ## 11. Optional: organization memberships
 
-`GET /v1/my-organizations` (same bearer) returns `accesslobby.memberships.v0.1` with the person's active memberships: `id`, a self-asserted `name` and a `role` of `owner`, `administrator` or `member`. Use it only to display a context or let the person choose one inside your app. It grants no entry or permission. Recheck the membership before a context-sensitive action, and fail closed if the check is unavailable. Other organization routes (`/v1/contexts`, `/v1/organizations/…`) are for the AccessLobby portal only and return 403 `first_party_only` to peers. If a person is suspended, or an organisation is suspended (`organizationStatus` in v0.2, pending in PR #158), follow the [moderation guide](moderation.md#2-react-to-accesslobby-signals).
+`GET /v1/my-organizations` (same bearer) returns `accesslobby.memberships.v0.1` with the person's active memberships: `id`, a self-asserted `name` and a `role` of `owner`, `administrator` or `member`. Use it only to display a context or let the person choose one inside your app. It grants no entry or permission. Recheck the membership before a context-sensitive action, and fail closed if the check is unavailable. Other organization routes (`/v1/contexts`, `/v1/organizations/…`) are for the AccessLobby portal only and return 403 `first_party_only` to peers. If a person is suspended, or an organisation is suspended (`organizationStatus` in v0.2), follow the [moderation guide](moderation.md#2-react-to-accesslobby-signals).
 
 **Organisation type (opt-in v0.2, [ADR 023](../adr/023-organisation-types.md)).** Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to receive `accesslobby.memberships.v0.2`. Each organization then also carries:
 
@@ -317,7 +311,7 @@ A person's AccessLobby account belongs to them, not to any one app. They can sig
 | --- | --- | --- |
 | **Disconnect** your app | AccessLobby, at `/apps/connected` | AccessLobby removes every recorded session for your app and this person. Your receipt checks return `401 invalid_peer_session`. Your data stays. |
 | **Delete my account** | Your app | Your app removes its own data for this person. AccessLobby and other apps are not changed. |
-| Delete the AccessLobby account | AccessLobby (not built yet) | Will end every app's sessions. Each app will be told. |
+| Delete the AccessLobby account | AccessLobby, at `/identity#your-data`; an operator completes it | Sessions end and later sign-ins are refused. Your app is not sent a separate deletion notice today. Your data stays until you remove it. |
 
 Rules for your app:
 
