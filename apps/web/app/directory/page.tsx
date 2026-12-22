@@ -17,8 +17,10 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
 }
 
 function DirectoryEntry({ app }: { app: DirectoryApplication }) {
+  /* eslint-disable-next-line @next/next/no-img-element -- /app-logo serves a small, already sized PNG */
+  const logo = <img className="directory-logo" src={`/app-logo/${app.clientId}`} alt="" width={48} height={48} loading="lazy" />;
   return <li>
-    {app.logo ? <img className="directory-logo" src={`/app-logo/${app.clientId}`} alt="" width={48} height={48} loading="lazy" />
+    {app.logo ? logo
       : <span className="app-monogram directory-logo" aria-hidden="true">{[...app.name][0]!.toUpperCase()}</span>}
     <div><h2>{app.name}</h2><p>{app.description}</p>
       <p className="directory-entry-note">{app.signupOpen ? 'Open to people with an AccessLobby account.' : 'Not taking new members right now. Only people who joined earlier can enter.'}</p>
