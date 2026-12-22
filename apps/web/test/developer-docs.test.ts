@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { developerEnvironments, developerPages, endpoints, errorHelp, publishedContract } from '../lib/developer-docs';
+
+test('every error the API description lists is explained, and nothing else is', () => {
+  const listed = new Set(endpoints.flatMap(endpoint => endpoint.errors.flatMap(error => error.codes)));
+  assert.deepEqual(Object.keys(errorHelp).sort(), [...listed].sort());
+});
+
+test('each endpoint has its own address and the credential it needs', () => {
+  assert.equal(new Set(endpoints.map(endpoint => endpoint.id)).size, endpoints.length);
+  const needs = Object.fromEntries(endpoints.map(endpoint => [endpoint.path, endpoint.credential]));
+  assert.equal(needs['/v1/me'], 'Access token');
+  assert.equal(needs['/v1/peer-sessions/status'], 'Session receipt');
+  assert.equal(needs['/v1/consumer-capabilities'], 'None');
+});
+
+test('the published file names both real servers and no internal note', () => {
+  assert.deepEqual(publishedContract.servers.map(server => server.url), developerEnvironments.map(environment => environment.api));
+  assert.doesNotMatch(JSON.stringify(publishedContract), /\bADR\b|PROPOSED|PENDING|docs\/|main\.ts/);
+});
+
+test('developer pages exist and the guide calls only described endpoints', () => {
+  for (const page of developerPages) assert(existsSync(new URL(`../app${page.href}/page.tsx`, import.meta.url)), page.href);
+  const guide = readFileSync(new URL('../app/developers/connect/page.tsx', import.meta.url), 'utf8');
+  const called = [...guide.matchAll(/\/v1\/[a-z/-]+/g)].map(match => match[0]);
+  assert(called.length >= 4);
+  for (const path of called) assert(endpoints.some(endpoint => endpoint.path === path), path);
+});

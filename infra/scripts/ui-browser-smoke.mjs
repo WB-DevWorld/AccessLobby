@@ -41,6 +41,7 @@ const recordedAt = '2026-12-01T00:00:00.000Z';
 const ownedApp = { id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', platform: 'web',
   status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: recordedAt, organization: null };
 const apps = Array.from({ length: 8 }, (_, i) => ({ id: `60000000-0000-4000-8000-00000000000${i}`, name: `Sample app ${i + 1}`, admission: i % 2 ? 'grant_required' : 'authenticated_open' }));
+const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/api'];
 const api = createServer(async (req, res) => {
   const requestUrl = new URL(req.url, apiOrigin);
   const json = value => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(value)); };
@@ -219,6 +220,23 @@ try {
       await page.screenshot({ path: resolve(artifacts, `products-${width}.png`), fullPage: true });
     }
   });
+  await check('developer documentation: a visitor gets from the guide to one error and to the API file', async () => {
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const [path, name] of [['', 'overview'], ['/connect', 'connect'], ['/api', 'api']]) {
+        await page.goto(`${origin}/developers${path}`);
+        await page.screenshot({ path: resolve(artifacts, `developers-${name}-${width}.png`), fullPage: true });
+      }
+    }
+    await page.goto(`${origin}/developers/connect`);
+    await page.getByRole('navigation', { name: 'Developer documentation', exact: true }).getByRole('link', { name: 'API and errors', exact: true }).click();
+    await page.waitForURL(`${origin}/developers/api`);
+    await page.locator('#v1-application-entry').getByRole('link', { name: 'application_entry_denied', exact: true }).click();
+    await page.waitForURL(`${origin}/developers/api#error-application_entry_denied`);
+    const file = await page.request.get(`${origin}/developers/openapi.json`);
+    assert.equal(file.status(), 200);
+    assert.equal((await file.json()).openapi, '3.1.0');
+  });
   await check('protected routes do not assert identity without a session', async () => {
     for (const path of ['/account', '/apps', '/apps/manage', '/identity', '/contexts', `/organizations/${organizationId}`, '/sign-out']) {
       // Signed-out /sign-out deliberately keeps shared sign-out reachable instead of a sign-in gate.
@@ -247,7 +265,7 @@ try {
       '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of paths) {
+      for (const path of [...developerPaths, ...paths]) {
         await page.goto(origin + path);
         await page.waitForFunction(() => !document.querySelector('.skeleton') && document.querySelectorAll('main').length === 1);
         const found = await page.evaluate(() => {
@@ -580,6 +598,10 @@ try {
     await openAppManagement(page);
     await checkManagementLabels(page);
   });
+  const scanAccessibility = async () => {
+    await page.addScriptTag({ path: axeSource });
+    return await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.map(node => ({ selector: node.target, summary: node.failureSummary })) })));
+  };
   if (axeSource) await check('automated WCAG checks on light/dark public and account routes', async () => {
     const results = [];
     for (const scheme of ['light', 'dark']) {
@@ -590,9 +612,14 @@ try {
           await page.goto(origin + path);
           await page.waitForFunction(() => !document.querySelector('.skeleton'));
         }
-        await page.addScriptTag({ path: axeSource });
-        const report = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.map(node => ({ selector: node.target, summary: node.failureSummary })) })));
-        results.push({ scheme, path, violations: report });
+        results.push({ scheme, path, violations: await scanAccessibility() });
+      }
+    }
+    for (const scheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const path of developerPaths) {
+        await page.goto(origin + path);
+        results.push({ scheme, path, violations: await scanAccessibility() });
       }
     }
     writeFileSync(resolve(artifacts, 'accessibility.json'), JSON.stringify(results, null, 2));
