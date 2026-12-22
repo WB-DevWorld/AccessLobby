@@ -7,13 +7,13 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { ciProfile, validateInventory, validateCliRefusal, closedExitCode } from './api-image-runtime-smoke.mjs';
 
-const dependencies = {jose:'6.2.12',pg:'8.16.3'};
+const dependencies = {jose:'6.3.1',pg:'8.23.1'};
 const inventory = () => ({nodeVersion:'v24.24.0',applicationVersion:'0.1.0',names:['jose','pg'],direct:dependencies,
   sourcePresent:false,testsPresent:false,compilerConfigPresent:false,migrationPresent:true,privateCliPresent:true});
 
 test('production inventory needs exact runtime/direct versions and complete compiled operator tools', () => {
   validateInventory(inventory(),dependencies,'0.1.0');
-  for (const change of [x=>x.nodeVersion='v24.22.2',x=>x.direct={jose:'0',pg:'8.16.3'},
+  for (const change of [x=>x.nodeVersion='v24.22.2',x=>x.direct={jose:'0',pg:'8.23.1'},
     x=>x.sourcePresent=true,x=>x.testsPresent=true,x=>x.compilerConfigPresent=true,
     x=>x.migrationPresent=false,x=>x.privateCliPresent=false]) {
     const value=inventory();change(value);assert.throws(()=>validateInventory(value,dependencies,'0.1.0'));
