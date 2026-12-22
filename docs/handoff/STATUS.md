@@ -9,7 +9,7 @@ Current state only, kept short. Read this after [AGENTS.md](../../AGENTS.md) and
 | Environment | Running | How it gets there | Evidence |
 | --- | --- | --- | --- |
 | Production (`accesslobby.com`, OVH d2-8) | `94baac1` (14 December), Keycloak 26.8.2, PostgreSQL 17.11 | Manual `Promote production` run, only after the owner says yes for that release | `/health/ready` read 21 December 19:05 UTC |
-| New staging (`staging.accesslobby.com`) | `6489cf6` (Keycloak 26.8.4, PostgreSQL 17.12), installed automatically 22 December 02:15 UTC | `Promote audited staging application` installs main's newest published commit ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)); switch `ACCESSLOBBY_STAGING_CD_ENABLED` | Run 50948414591: candidate, pin and install passed |
+| New staging (`staging.accesslobby.com`) | `6d5046e` (Keycloak 26.8.4, PostgreSQL 17.12, operator two-step on: `OPERATOR_MFA_REQUIRED=true`), installed automatically 22 December 03:56 UTC | `Promote audited staging application` installs main's newest published commit ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)); switch `ACCESSLOBBY_STAGING_CD_ENABLED` | Promote run 50966708034 passed (reported by the staging-install thread) |
 | Old staging (`realjanelove.com`) | `8401005` | Manual; being retired | Still serves Enben, the reference consumer and WordPress test sites |
 
 Production is behind main by every change since 14 December, including Keycloak 26.8.4 (security fixes, PAR off), PostgreSQL 17.12, Next.js 16.5.3 (security fixes), passkeys and security keys, operator two-step sign-in and the activation worker. The owner asked on 22 December to be asked again once all of it has passed on staging.
@@ -18,14 +18,13 @@ Production is behind main by every change since 14 December, including Keycloak 
 
 | Work | Where | State |
 | --- | --- | --- |
-| Staging checks of Keycloak 26.8.4, PostgreSQL 17.12, the limited database role, activation worker and operator two-step | New staging, `6489cf6` installed | Then one production list goes to the owner |
+| Staging checks before the production list | New staging, `6d5046e` | Left: an operator sign-in with a second step, the activation worker's status, and the database versions read from the running services. Then one production list goes to the owner |
 | Organization-owned apps ([D6](#owner-decisions-22-december)) and the account deletion removal record (audit EX04) | Membership terms merged (PR 234, migration 029); organization owners (030) in review; then transfers with the "me or my organization" registration form (031) and the removal record ([DAT-002](DECISIONS_LOG.md#dat-002), 032) | Built and tested; one pull request at a time |
 | Open experience gaps ([XQG-002](DECISIONS_LOG.md#xqg-002)) | [Experience audit](../ui/EXPERIENCE-AUDIT.md) | Next: EA-008 on the operator console and sign-in pages, then the EA-009 speed baseline |
 | Error, failed-release and sign-in journey alerts | PR 242 | Open |
 | Release proof report and deploy timing ([REL-002](DECISIONS_LOG.md#rel-002)) | PR 247 | Open. Next: feed in the PR 242 sign-in check, then timed no-change and rollback runs on staging |
 | Next.js 16.5.3 ([DEP-001](DECISIONS_LOG.md#dep-001)) and Dependabot | Next.js in PR 244; Dependabot and commit-pinned actions in the PR after it | Next.js needs a signed-in look on new staging, then the production list |
-| Operator two-step on for staging | PR 245 | Open |
-| Merge queue on main ([DEL-001](DECISIONS_LOG.md#del-001)) | CI side merged (PR 246); the `Protect main` ruleset change is next | Until it is on, merge directly after main's newest staging install finishes |
+| Merges wait for the previous staging install ([DEL-002](DECISIONS_LOG.md#del-002)) | `release-slot` CI job, then the queue set to merge up to three together with a 180-minute limit | Until it merges, the coordinator spaces queue merges by hand |
 | Split the API's 900-line controller | After the organization-app PRs | Waiting |
 
 ## Waiting on the owner
@@ -43,7 +42,7 @@ D1 [GOV-001](DECISIONS_LOG.md#gov-001) autonomy model; D2 Keycloak and PostgreSQ
 
 ## Next action
 
-Turn on the merge queue in the ruleset, then merge open green pull requests through it; when the staging checks above pass on `6489cf6` or later, prepare the production list (release note, image digests, rollback) for the owner.
+Merge open green pull requests through the merge queue; when the staging checks above pass on `6489cf6` or later, prepare the production list (release note, image digests, rollback) for the owner.
 
 ## How to keep this file
 

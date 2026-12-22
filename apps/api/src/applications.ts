@@ -274,6 +274,10 @@ export class ApplicationStore {
         // ADR 033: a closed sign-up admits members and current grants only.
         const joinable = row.signup_open || row.member;
         const admitted = (row.admission === 'authenticated_open' && joinable) || granted;
+        // Why this person can or cannot enter, for the app list only.
+        const membersOnly = row.admission === 'authenticated_open' && !row.signup_open && row.member;
+        const grantEnded = row.admission === 'grant_required' && !granted && row.grant_status !== null
+          ? row.grant_status === 'active' ? 'expired' : 'revoked' : undefined;
         let launchUrl: string | undefined;
         const stored = launches.find(link => link.application_id === row.id)?.launch_url;
         if (admitted && stored && !['accesslobby-web', 'accesslobby-api'].includes(row.clientId)) {
@@ -281,6 +285,7 @@ export class ApplicationStore {
         }
         return [{ id: row.id, clientId: row.clientId, name: row.name, platform: row.platform,
           visibility: row.visibility, admission: row.admission, admitted, ...(!joinable && !granted ? { signupClosed: true } : {}),
+          ...(membersOnly ? { membersOnly } : {}), ...(grantEnded ? { grantEnded } : {}),
           ...(launchUrl ? { launchUrl } : {}) }];
       });
     });
