@@ -31,7 +31,7 @@ test('every worker state tells the operator what happens next', () => {
     const summary = automationSummary({ ...view, worker: { ...view.worker, state } });
     assert(summary.label.length > 1 && summary.detail.length > 20, state);
   }
-  assert.match(automationSummary({ ...view, worker: { ...view.worker, state: 'not_set_up' } }).detail, /ACTIVATION_WORKER_CLIENT_SECRET/);
+  assert.match(automationSummary({ ...view, worker: { ...view.worker, state: 'not_set_up' } }).detail, /ACTIVATION_WORKER_ENABLED/);
   assert.equal(automationSummary({ ...view, worker: { ...view.worker, state: 'not_running' } }).label, 'Worker not running');
 });
 

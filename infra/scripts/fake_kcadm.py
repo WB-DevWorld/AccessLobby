@@ -213,8 +213,31 @@ if path == "authentication/flows/registration/executions":
 if path == "clients" and command == "get":
     if state.get("clientsExit"):
         sys.exit(1)
+    if option("--format") == "csv":
+        wanted = (option("-q") or "").removeprefix("clientId=")
+        emit_rows([row for row in state.get("clients", []) if row.get("clientId") == wanted])
+        sys.exit(0)
     emit_json([dict(row, fullScopeAllowed=False) if (fixture / ("clients-" + str(row.get("id")))).exists() else row
                for row in state.get("clients", [])])
+    sys.exit(0)
+
+# The website's own client: its sign-in flow binding and level map (MFA-001).
+website = next((row for row in state.get("clients", []) if path == f"clients/{row.get('id')}"
+                and row.get("clientId") == "accesslobby-web"), None)
+if website is not None and command == "get":
+    # Like the engine, --fields prints nested maps as empty.
+    emit_json({"id": website["id"], "attributes": {}, "authenticationFlowBindingOverrides": {}} if option("--fields") else website)
+    sys.exit(0)
+if website is not None and command == "update":
+    if not state.get("bindingIgnored"):
+        for key, value in setters().items():
+            if key == "authenticationFlowBindingOverrides.browser":
+                website["authenticationFlowBindingOverrides"] = {"browser": value} if value else {}
+            elif key == 'attributes."acr.loa.map"':
+                website.setdefault("attributes", {})["acr.loa.map"] = json.loads(value)
+            else:
+                sys.exit(3)
+        save()
     sys.exit(0)
 
 if command == "update" and path.startswith("clients/") and not is_amr:
@@ -402,7 +425,8 @@ if command == "delete":
         alias = next((name for name, flow in flows.items() if flow["id"] == identifier), None)
         if not alias:
             fail()
-        if realm.get("browserFlow") == alias:
+        if realm.get("browserFlow") == alias or any(
+                row.get("authenticationFlowBindingOverrides", {}).get("browser") == identifier for row in state.get("clients", [])):
             fail("Cannot delete flow, it's used", 1)
         delete_flow(alias)
         save()

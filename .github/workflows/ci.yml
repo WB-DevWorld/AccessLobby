@@ -412,7 +412,11 @@ jobs:
           assert str(web_environment.get('WEB_SEARCH_INDEXING') or '') == '', 'Search indexing is opt-in per deployment'
           worker = config['services']['activation-worker']
           assert worker['command'] == ['node', 'dist/activation-service.js'] and worker['image'] == config['services']['api']['image']
-          assert 'ACTIVATION_WORKER_CLIENT_SECRET' not in config['services']['api']['environment'], 'The public API never holds an IAM credential'
+          def mounts(service): return {item['source']: bool(item.get('read_only')) for item in config['services'][service].get('volumes', []) if item['type'] == 'volume'}
+          holders = {name: mounts(name)['activation_worker_secret'] for name in config['services'] if 'activation_worker_secret' in mounts(name)}
+          assert holders == {'migrate': False, 'iam-config': True, 'activation-worker': True}, 'Only these jobs hold the worker secret, and only migrate writes it'
+          assert mounts('activation-worker')['api_database_url'] is True and 'IDENTITY_DB_PASSWORD' not in str(worker['environment'])
+          assert config['services']['iam-config']['depends_on']['migrate']['condition'] == 'service_completed_successfully'
           assert 'IAM_ADMIN_PASSWORD' not in worker['environment'], 'The worker never holds the IAM admin password'
           iam_config = config['services']['iam-config']['environment']
           assert iam_config['IAM_LOGIN_THEME'] == 'accesslobby'
@@ -431,6 +435,8 @@ jobs:
                       env=environment, check=True, capture_output=True, text=True, timeout=30)
                   api_environment = json.loads(rendered.stdout)['services']['api']['environment']
                   assert api_environment['OPERATOR_MFA_REQUIRED'] == expected_mfa, 'Operator MFA policy must reach the API unchanged'
+                  iam_environment = json.loads(rendered.stdout)['services']['iam-config']['environment']
+                  assert iam_environment['OPERATOR_MFA_REQUIRED'] == expected_mfa, 'The sign-in steps must follow the same operator MFA policy'
           print('Branded IAM reconciles privately with dedicated outbound routing; source Compose has no shared proxy network or host ports')
           PY
           export CONSUMER_IMAGE=ghcr.io/example/reference-consumer@sha256:0000000000000000000000000000000000000000000000000000000000000000
@@ -985,6 +991,36 @@ jobs:
           name: accesslobby-iam-sign-in-methods
           path: artifacts/iam-sign-in-methods/
           if-no-files-found: error
+          retention-days: 7
+      # The website's operator step-up on the same engine, then its rollback (MFA-001).
+      - name: Verify operator step-up with the engine's own pages and tokens
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        env:
+          CI: 'true'
+          IAM_SIGN_IN_SMOKE_BASE: http://localhost:8080
+          IAM_SIGN_IN_SMOKE_ADMIN_USERNAME: ci-admin
+          IAM_SIGN_IN_SMOKE_ADMIN_PASSWORD: ci-admin-password
+          IAM_STEP_UP_SMOKE_OUTPUT: artifacts/iam-operator-step-up
+        run: |
+          reconcile() {
+            docker run --rm --network host \
+              -v "$PWD/infra/keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro" \
+              -e IAM_INTERNAL_URL=http://127.0.0.1:8080 -e IAM_REALM=accesslobby-first-party \
+              -e IAM_ADMIN_USERNAME=ci-admin -e IAM_ADMIN_PASSWORD=ci-admin-password \
+              -e PUBLIC_REGISTRATION_ENABLED=true -e IAM_ALLOW_UNVERIFIED_REGISTRATION=true \
+              -e IAM_RESET_PASSWORD_ENABLED=true -e "OPERATOR_MFA_REQUIRED=$1" \
+              --entrypoint /bin/bash accesslobby-iam:ci /opt/accesslobby/reconcile-realm.sh
+          }
+          reconcile true | grep -F ' operator_mfa=true '
+          node infra/scripts/iam-operator-step-up-smoke.mjs
+          reconcile false | grep -F ' operator_mfa=false '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accesslobby-iam-operator-step-up
+          path: artifacts/iam-operator-step-up/
+          if-no-files-found: warn
           retention-days: 7
       - name: Verify genuine registration, reset and protected recovery in an owned IAM
         if: ${{ !cancelled() }}
