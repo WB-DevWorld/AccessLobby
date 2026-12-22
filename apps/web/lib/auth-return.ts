@@ -11,6 +11,7 @@ const accountPages = new Map<string, string>([
   ['/contexts', 'your personal and organization choices'], ['/apps', 'your apps'], ['/directory', 'the app directory'],
   ['/apps/access', 'your app access'], ['/apps/connected', 'your connected apps'], ['/apps/manage', 'developer tools'],
   ['/apps/manage/agents', 'your services and AI agents'],
+  ['/apps/manage/groups', 'your app groups'],
   ['/verify-email', 'email verification'], ['/two-step', 'two-step sign-in'], ['/switch', 'your apps'],
   ['/security', 'your sign-in methods and app sessions'], ['/security/history', 'your session history'],
   ['/security/recovery-key', 'your recovery key'],
