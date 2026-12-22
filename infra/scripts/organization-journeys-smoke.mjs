@@ -114,6 +114,40 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       await page.getByRole('checkbox').check(); await submit(page, page.getByRole('button', { name: 'Decline invitation', exact: true }), `/invitations/${declined.id}`, 'notice', 'declined');
       assert.equal((await api('/v1/contexts', 'outside')).contexts.length, 1);
     });
+    await check('organization journey invites an email address with no account, and only that confirmed address can accept', async () => {
+      const address = `${tag}@example.test`, list = `/organizations/${organizationId}?section=email-invitations`;
+      const newcomers = { newcomer: { email: address, email_verified: true }, unconfirmed: { email: address, email_verified: false },
+        stranger: { email: 'someone-else@example.test', email_verified: true } };
+      let page = await document('owner', list, 'Invite by email');
+      await page.getByText('AccessLobby can’t send email here yet.').waitFor();
+      await page.getByLabel('Email address', { exact: true }).fill(address.toUpperCase());
+      const saved = page.waitForResponse(response => response.request().method() === 'POST');
+      await page.getByRole('button', { name: 'Create invitation link', exact: true }).click(); await saved;
+      await page.getByText(address, { exact: true }).waitFor(); assert(!page.url().includes('%40') && !page.url().includes('@'));
+      const { invitations } = await api(`/v1/organizations/${organizationId}/email-invitations`);
+      assert.equal(invitations.length, 1); assert.equal(invitations[0].delivery, 'not_sent');
+      const path = `/invitations/${invitations[0].id}`;
+      // No person rows: each of these is somebody's first arrival after signing up.
+      for (const [name, claims] of Object.entries(newcomers)) {
+        const actor = { subject: randomUUID(), sid: randomUUID() }; secrets.add(actor.subject); secrets.add(actor.sid);
+        tokens[name] = await mint(actor, 'accesslobby-web', claims); secrets.add(tokens[name]);
+        const context = await contextFor(tokens[name], { javaScriptEnabled: false, serviceWorkers: 'block' }); contexts.push(context);
+        pages[name] = await context.newPage(); pages[name].setDefaultTimeout(15000); pages[name].on('pageerror', () => runtimeErrors++);
+      }
+      for (const name of ['stranger', 'unconfirmed', 'outside']) {
+        page = await document(name, path, 'Organization invitation');
+        await page.getByText('This invitation is not available to this account.', { exact: true }).waitFor();
+        assert(!(await page.content()).includes(address), 'the invited address was shown to another account');
+        await api(path.replace('/invitations/', '/v1/invitations/'), name, 404);
+      }
+      page = await document('newcomer', path, 'Organization invitation');
+      await page.getByRole('checkbox').check(); await submit(page, page.getByRole('button', { name: 'Accept invitation', exact: true }), path, 'notice', 'accepted');
+      assert.equal((await api(`/v1/organizations/${organizationId}`, 'newcomer')).role, 'member');
+      page = await document('owner', list, 'Invite by email'); await page.locator('.context-list').getByText('Accepted').waitFor();
+      const newcomerId = (await api('/v1/me', 'newcomer')).person.id;
+      page = await document('admin', `/organizations/${organizationId}`, tag);
+      await submit(page, memberRow(page, newcomerId).getByRole('button', { name: 'Remove member', exact: true }), `/organizations/${organizationId}`, 'notice', 'remove');
+    });
     const appId = randomUUID(), client = tag + '-restricted';
     await pool.query(`INSERT INTO applications(id,client_id,name,owner_person_id,redirect_uri,logout_uri,visibility,admission,status,trust_class,activated_at,origin_challenge,origin_verified_at)
       VALUES($1,$2,'Organization independent entry',$3,'https://organization-journey.example.test/callback','https://organization-journey.example.test/',

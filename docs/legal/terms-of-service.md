@@ -36,7 +36,7 @@ AccessLobby is under active development. Some features described in our document
 
 ## 4. Organisations
 
-You can create an organisation and invite existing AccessLobby users. The person who creates an organisation is its first owner. Owners and administrators manage members and invitations, and are responsible for whom they admit. An organisation's type and business category are **self-described** by the organisation. AccessLobby does not verify them, and a type does not by itself give any permission or approval. Verification of people and organisations across the ecosystem is handled by ZeroTrust Verify, a separate service, when it is connected; it is not connected yet.
+You can create an organisation and invite people by their AccessLobby ID or email address. Only invite people who would expect to hear from you. The person who creates an organisation is its first owner. Owners and administrators manage members and invitations, and are responsible for whom they admit. An organisation's type and business category are **self-described** by the organisation. AccessLobby does not verify them, and a type does not by itself give any permission or approval. Verification of people and organisations across the ecosystem is handled by ZeroTrust Verify, a separate service, when it is connected; it is not connected yet.
 
 Acting for an organisation does not give you authority you do not have. You must have the organisation's permission to act for it.
 

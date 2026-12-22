@@ -37,11 +37,13 @@ function AccountLinks({ active, itemClassName, mobile = false }: { active: Activ
     </Link>);
 }
 
-export function AppShell({ active, title, description, children, actions, contextName, loading = false, operatorVisible }: {
+export function AppShell({ active, title, description, children, actions, contextName, loading = false, operatorVisible, returnTo }: {
   active: ActiveSection; title: string; description: string; personStatus?: string; children: ReactNode;
   actions?: ReactNode; contextName?: string; loading?: boolean;
   /** Set only by a page that already checked operator access in this render, to skip a second identical check. */
   operatorVisible?: boolean;
+  /** Where the two-step reminder returns to. Set it when leaving this page would lose the task. */
+  returnTo?: string;
 }) {
   // Responsive placements share this render's request, never a cross-request cache.
   const operatorVisibility = loading ? null : operatorVisible !== undefined ? Promise.resolve(operatorVisible) : operatorNavigationVisible();
@@ -73,7 +75,7 @@ export function AppShell({ active, title, description, children, actions, contex
       </header>
       <nav className="tablet-nav" aria-label="Account sections"><AccountLinks active={active} itemClassName="tablet-nav-item" /></nav>
       <main className="app-main" id="main-content">{children}</main>
-      {!loading && <Suspense fallback={null}><TwoStepPrompt returnTo={enabledNavigation.find(item => item.key === active)?.href ?? '/account'} /></Suspense>}
+      {!loading && <Suspense fallback={null}><TwoStepPrompt returnTo={returnTo ?? enabledNavigation.find(item => item.key === active)?.href ?? '/account'} /></Suspense>}
     </div>
     <nav className="mobile-nav" aria-label="Mobile account navigation"><AccountLinks active={active} itemClassName="mobile-nav-item" mobile /><AccountMenu mobile operatorLink={operatorLink} /></nav>
   </div>;
