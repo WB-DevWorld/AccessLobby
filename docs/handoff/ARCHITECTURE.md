@@ -78,7 +78,8 @@ VERIFIED by the decorators in `apps/api/src/main.ts`. Authority details are in [
 | Health | `GET health/live`, `GET health/ready`, `GET health/alerts` |
 | Identity | `GET v1/me`, `GET v1/consumer-capabilities`, `POST v1/session/end`, `POST v1/backchannel-logout` |
 | Peer receipts | `POST v1/peer-sessions/status`, `POST v1/peer-sessions/end` |
-| Account | `GET v1/account/sessions`, `POST v1/account/sessions/:handle/end`, `POST v1/account/devices/end-others`, `GET v1/account/security-events`, `GET v1/account/export`, `GET`/`POST v1/account/deletion-request`, `POST v1/account/deletion-request/cancel`, `GET v1/account/application-access` |
+| Account | `GET v1/account/sessions`, `POST v1/account/sessions/:handle/end`, `POST v1/account/devices/end-others`, `GET v1/account/security-events`, `GET v1/account/export`, `GET`/`POST v1/account/deletion-request`, `POST v1/account/deletion-request/cancel`, `GET v1/account/recovery`, `POST v1/account/recovery/key`, `POST .../key/remove`, `POST .../cancel`, `GET v1/account/application-access` |
+| Account recovery, signed out | `POST v1/public/account-recovery`, `POST v1/public/account-recovery/status` |
 | Contexts | `GET v1/contexts`, `GET v1/my-organizations` |
 | Organizations | `POST v1/organizations`, `GET v1/organizations/:organizationId`, `GET .../overview`, `GET .../members`, `GET .../invitations`, `POST .../invitations`, `DELETE .../invitations/:invitationId`, `PATCH .../members/:personId`, `DELETE .../members/:personId` |
 | Invitations | `GET v1/invitations/:invitationId`, `POST v1/invitations/:invitationId/respond` |
@@ -147,6 +148,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `032_account_deletion_fulfilment` | Account deletion removal record (DAT-002): one fulfilment per completed request and one binding per captured sign-in link; verified only when every binding is confirmed. Evidence is never rewritten. |
 | `034_authority_events` | Authority events ([EVT-001](decisions/EVT-001.md)): every membership, role, organization status, entry grant, app status or owner, and person status change appends an ordered event in the same transaction; deliveries to enrolled apps are tracked separately. |
 | `036_organization_installations` | Customer installations and membership periods ([INST-001](decisions/INST-001.md)): a publisher organization offers its app, the customer confirms with a workspace reference; each stay in an organization is a period with its own ID. |
+| `044_account_recovery` | Account recovery without email (REC-001): `account_recovery_keys` (hash only), `account_recovery_requests` and `account_recovery_approvals` (one row per operator, so nobody approves twice). Gaps in the numbers are reserved for other open work. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

@@ -24,6 +24,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Company access with time periods** (audit EX07-EX10, restarted by the owner 22 December 15:12 UTC). Authority events ([EVT-001](decisions/EVT-001.md), 034) and customer installations with membership periods ([INST-001](decisions/INST-001.md), 036) in review; next direct and group assignments (EX09) and the access check for apps (EX10). Migrations 036-039 are reserved for them.
 
+- **Account recovery without email** ([REC-001](decisions/REC-001.md)). Source complete: a saved recovery key, a 7-day wait and two operators. Next: a walk through on staging with test accounts, which needs a second identity operator there and the support address below.
+
 - **Foundations for the unbuilt products.** Private app totals ([INS-001](decisions/INS-001.md)) come first, then identities for AI agents and services. Permissions by purpose, and anything for outside companies, wait for the owner's privacy and consent rules.
 
 - **Invitations by email** ([INV-001](decisions/INV-001.md)). Built with migration 035 and a private mail worker. Next: staging installs it, then the owner adds the mail account (below) and one invitation is sent to a test address.
@@ -54,7 +56,9 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - Production host for growth beyond the Matlao pilot (decision D8, options assessed 13 December). Needed before Matlao opens further.
 
-- Legal text for the terms box, the support address at `/admin/legal`, an authenticator for the owner's operator account, and a yes to search indexing on production.
+- Two recovery rules the coordinator set for now ([REC-001](decisions/REC-001.md)): a 7-day wait with two operators, and refusing people who have no recovery key until ZeroTrust Verify is ready. Also a second identity operator, without whom no recovery can be completed.
+
+- Legal text for the terms box, the support address at `/admin/legal` (recovery also needs it), an authenticator for the owner's operator account, and a yes to search indexing on production.
 
 - The [second app study](../runbooks/second-app-study.md) with real people (EA-002), and a screen reader and phone pass (EA-003).
 

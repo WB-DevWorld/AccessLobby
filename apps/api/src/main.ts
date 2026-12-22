@@ -5,7 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createDatabasePool } from './database.js';
 import { lockRequestAuthentication, RequestAuthenticationError } from './request-authentication.js';
 import { RequestBudgets, loadRequestBudgetConfig, type PrivateBudgetClass, type RequestBudgetDecision } from './request-budget.js';
-import { attemptCapability, authenticateBearer, sendRejection } from './request-budget-gate.js';
+import { attemptCapability, authenticateBearer, failedCredential, sendRejection } from './request-budget-gate.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { config } from './config.js';
 import { awaitDiscovery, tokenVerifier, type AuthenticatedSubject, type VerifyToken } from './auth.js';
@@ -30,6 +30,7 @@ import { AccountSessionsStore } from './account-sessions.js';
 import { AccountConnectionsStore } from './account-connections.js';
 import { AccountExportStore, accountExportFilename } from './account-export.js';
 import { AccountDeletionStore, AdminDeletionRequestsStore } from './account-deletion.js';
+import { AccountRecoveryStore, AdminRecoveryRequestsStore, PublicRecoveryStore } from './account-recovery.js';
 import { AccountDevicesStore } from './account-devices.js';
 import { accountSessionQuery } from './account-session-query.js';
 import { ApplicationLaunchStore } from './application-launch.js';
@@ -90,6 +91,9 @@ const accountSessions = new AccountSessionsStore(pool);
 const accountConnections = new AccountConnectionsStore(pool);
 const accountExport = new AccountExportStore(pool);
 const accountDeletion = new AccountDeletionStore(pool);
+const accountRecovery = new AccountRecoveryStore(pool);
+const publicRecovery = new PublicRecoveryStore(pool);
+const adminRecoveryRequests = new AdminRecoveryRequestsStore(pool, operators);
 const accountDevices = new AccountDevicesStore(pool);
 const applicationLaunch = new ApplicationLaunchStore(pool, operators);
 const applicationTransfers = new ApplicationTransferStore(pool);
@@ -182,6 +186,8 @@ class ApiController {
       catch { console.warn(JSON.stringify({ event: 'account.connection_record_failed', requestId })); }
       return {
       contract: 'accesslobby.identity.v0.1', person: { id, status: 'active' }, requestId,
+      // REC-001: only the AccessLobby website learns this, to warn the person on its own pages.
+      ...(actor.client === 'accesslobby-web' && await accountRecovery.isOpen(id) ? { accountRecoveryOpen: true } : {}),
       ...(req.headers['x-accesslobby-session-receipt'] === '1' ? { peerSession: await peerSessions.issue(actor, id) } : {}),
       };
     });
@@ -298,6 +304,25 @@ class ApiController {
     }, true, write, budgetClass);
   }
 
+  /** Only a refused key is charged to the shared socket, so a flood cannot block someone who holds a real one. */
+  private async withRecoveryKey(req: any, res: any, work: () => Promise<{ changed: boolean; request: { id: string } }>) {
+    const requestId = randomUUID();
+    res.setHeader('x-request-id', requestId); res.setHeader('cache-control', 'no-store');
+    try {
+      const result = await work();
+      if (result.changed) console.info(JSON.stringify({ event: 'account.recovery_requested', requestId, recoveryRequest: result.request.id }));
+      return res.json({ ...result, requestId });
+    } catch (error) {
+      if (error instanceof OperatorError) {
+        if (error.status !== 401) return res.status(error.status).json({ error: error.code, requestId });
+        console.warn(JSON.stringify({ event: 'account.recovery_key_refused', requestId }));
+        return sendRejection(res, failedCredential(requestBudgets, 'auth-resolution', req.socket?.remoteAddress, 401, error.code), requestId);
+      }
+      console.error(JSON.stringify({ event: 'account.recovery_unavailable', requestId }));
+      return res.status(503).json({ error: 'recovery_unavailable', requestId });
+    }
+  }
+
   private acceptBudget(res: any, decision: RequestBudgetDecision, requestId?: string): boolean {
     if (decision.allowed) return true;
     res.setHeader('cache-control', 'no-store');
@@ -360,6 +385,46 @@ class ApiController {
   @HttpCode(200)
   accountDeletionCancel(@Req() req: any, @Res() res: any, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => accountDeletion.cancel(id, actor, body), true);
+  }
+
+  /** REC-001: the person's own recovery key and any request to recover their account. */
+  @Get('v1/account/recovery')
+  accountRecoveryStatus(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_recovery_query');
+      return accountRecovery.status(id, actor);
+    }, true);
+  }
+
+  @Post('v1/account/recovery/key')
+  @HttpCode(200)
+  accountRecoveryKeyCreate(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountRecovery.createKey(id, actor, body ?? {}), true);
+  }
+
+  @Post('v1/account/recovery/key/remove')
+  @HttpCode(200)
+  accountRecoveryKeyRemove(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountRecovery.removeKey(id, actor, body ?? {}), true);
+  }
+
+  @Post('v1/account/recovery/cancel')
+  @HttpCode(200)
+  accountRecoveryCancel(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountRecovery.cancel(id, actor, body), true);
+  }
+
+  // REC-001: signed out, so the recovery key in the body is the credential.
+  @Post('v1/public/account-recovery')
+  @HttpCode(200)
+  publicRecoveryRequest(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withRecoveryKey(req, res, () => publicRecovery.request(body));
+  }
+
+  @Post('v1/public/account-recovery/status')
+  @HttpCode(200)
+  publicRecoveryStatus(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withRecoveryKey(req, res, () => publicRecovery.status(body));
   }
 
   @Post('v1/account/connections/:clientId/disconnect')
@@ -433,6 +498,17 @@ class ApiController {
   @HttpCode(200)
   operatorDeletionDecision(@Req() req: any, @Res() res: any, @Param('requestId') requestId: string, @Body() body: unknown) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminDeletionRequests.decide(id, requestId, body, actor));
+  }
+
+  @Get('v1/admin/recovery-requests')
+  operatorRecoveryRequests(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminRecoveryRequests.list(id, req.query, actor));
+  }
+
+  @Post('v1/admin/recovery-requests/:requestId/decision')
+  @HttpCode(200)
+  operatorRecoveryDecision(@Req() req: any, @Res() res: any, @Param('requestId') requestId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminRecoveryRequests.decide(id, requestId, body, actor));
   }
 
   /** DAT-002: confirm the private removal of each sign-in binding, or capture the current bindings. */

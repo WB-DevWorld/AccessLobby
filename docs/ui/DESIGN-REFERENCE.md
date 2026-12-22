@@ -31,6 +31,7 @@ Success is confirmed by the product that owns the result, never by the step befo
 | Register an app | Domain proven, reviewed and activated | The activation record | The request was submitted |
 | Verify or reset by email | The person uses the link | The sign-in service | The email was sent |
 | Ask for account deletion | An operator completes it | The deletion record | The request was saved |
+| Recover an account without its email | The wait ends, two operators approve and the email is changed | The recovery record, then the person's own sign-in | The request was saved, or one operator approved |
 | Sign out everywhere | Each app ends its own session | Each app | AccessLobby's own session ended |
 
 ## States
