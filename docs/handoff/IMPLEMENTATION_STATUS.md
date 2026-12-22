@@ -1,5 +1,7 @@
 # AccessLobby implementation status
 
+> **Archived on 22 December 2026 ([MEM-002](DECISIONS_LOG.md#mem-002)).** Current state is in [STATUS.md](STATUS.md); evidence is in each pull request. Kept unchanged for history; do not add to it.
+
 File 2 of 3 · [Master memory](README.md) · **Read [the decisions log](DECISIONS_LOG.md) next.** Updated 19 December 2026 UTC (15:40). Every session must compare this checkpoint to Git, CI and applicable operator evidence.
 
 | Scope | Disposition at this checkpoint | Evidence boundary |

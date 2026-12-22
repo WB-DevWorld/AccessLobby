@@ -1,3 +1,5 @@
+> **Archived on 22 December 2026 ([MEM-002](docs/handoff/DECISIONS_LOG.md#mem-002)).** Current state is in [docs/handoff/STATUS.md](docs/handoff/STATUS.md); execution evidence now goes in each pull request description. Kept unchanged for history; do not add to it.
+
 # Keycloak security patch: 26.8.4 and PAR switched off (21 December)
 
 **21 December 2026 UTC · No issue (owner request in the project thread: production's sign-in engine is unpatched, "work on this") · Branch `claude/project-thread-sj950q` · [IAM-PATCH-001](docs/handoff/DECISIONS_LOG.md#iam-patch-001)**
