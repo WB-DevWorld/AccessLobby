@@ -1,6 +1,6 @@
 # Public uptime checks
 
-`.github/workflows/public-uptime.yml` checks AccessLobby from outside every 15 minutes, from GitHub's runners. It runs `infra/scripts/staging_preflight.py` against the web home page, the API's health route and the Keycloak discovery and keys. It sends GET requests only, so it never posts a form or uses up a rate limit. It doesn't expect a particular release, so deploys don't make it fail.
+`.github/workflows/public-uptime.yml` checks AccessLobby from outside, from GitHub's runners. It is scheduled every 15 minutes. GitHub starts these scheduled runs late and drops many: 18 to 21 December 2026 had about five a day, with gaps up to nine and a half hours. It runs `infra/scripts/staging_preflight.py` against the web home page, the API's health route and the Keycloak discovery and keys. It sends GET requests only, so it never posts a form or uses up a rate limit. It doesn't expect a particular release, so deploys don't make it fail.
 
 ## What a failure means
 
@@ -12,8 +12,36 @@ GitHub emails a failed scheduled run to the person who last changed the workflow
 
 After the first production deploy passes its smoke test, set the repository variable `ACCESSLOBBY_PRODUCTION_UPTIME` to `true` (Settings → Secrets and variables → Actions → Variables). Until then the production job does nothing and passes.
 
+The same variable turns on the production alarm state and sign-in journey below.
+
+## Errors and failed sign-ins
+
+Each run also reads `/health/alerts` on the website and the API ([ADR 036](../adr/036-error-and-sign-in-alerts.md)) and fails when one reports too many problems within 30 minutes. An alarm that has ended is still reported for 12 hours, so a late run doesn't miss it. The run's summary names the cause:
+
+| Summary says | Look at |
+| --- | --- |
+| api: server errors | API container log, lines with `"event":"http.server_error"` (route and status) |
+| web: server errors | Web container log, lines with `"event":"web.server_error"` (route and digest) |
+| api: failed sign-ins | Keycloak's user events for the realm: many accounts from one address suggests guessing; one app or one error code suggests a broken setting |
+| Cannot currently be watched | The API has not reached Keycloak's private metrics for 10 minutes |
+
+One incident can raise several emails, one for each run in the 12 hours after it. Change the API's limits with `ALERT_SERVER_ERRORS` (default 5) and `ALERT_SIGN_IN_FAILURES` (default 30) in the deployment's environment.
+
+## Sign-in journey
+
+`.github/workflows/sign-in-journey.yml` is scheduled at 12 and 42 minutes past the hour, with the same delays. The log names the step that failed: `sign_in_page`, `sign_in`, `account_page` or `sign_out`.
+
+Without a test account it stops after the sign-in form and shows a warning. To check the whole journey, create one ordinary account per environment:
+
+1. Sign up at the environment's website with an address the owner controls, and confirm the email.
+2. Give it no organization, app or administrator role, and don't turn on two-step sign-in. Use a long random password that is used nowhere else.
+3. Store it as repository secrets (Settings → Secrets and variables → Actions → Secrets): `SYNTHETIC_STAGING_USERNAME` and `SYNTHETIC_STAGING_PASSWORD`, or `SYNTHETIC_PRODUCTION_USERNAME` and `SYNTHETIC_PRODUCTION_PASSWORD`.
+4. Run the workflow once by hand and check that all four steps pass.
+
+If the account is ever suspected to be exposed, change its password and the secret. It can open nothing but its own empty account.
+
 ## What it doesn't cover
 
 - Disk, memory, database and backup health on the hosts. Those need `infra/operations/monitor.py` installed on the host ([production-operations.md](production-operations.md)).
-- Sign-in, sign-up and email. Those are journey tests, run after each release.
-- Alerts within a few minutes. The schedule is every 15 minutes, and GitHub can delay scheduled runs under load.
+- Sign-up and email. Those are journey tests, run after each release.
+- Alerts within a few minutes. A short outage between two runs goes unseen. Prompt alerts need a monitoring service outside GitHub that reads the same addresses.

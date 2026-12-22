@@ -1,0 +1,58 @@
+name: Sign-in journey
+# Signs in to staging and production the way a person does, from GitHub's
+# runners (scheduled twice an hour; GitHub often starts it hours late). Until a test account is stored for a target it checks only
+# that the sign-in form appears. GitHub emails a failed scheduled run to the
+# person who last changed this schedule. Runbook: docs/runbooks/public-uptime.md.
+on:
+  schedule:
+    - cron: '12,42 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sign-in-journey
+  cancel-in-progress: false
+jobs:
+  journey:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: staging
+            web: https://staging.accesslobby.com
+            issuer: https://stagingiam.accesslobby.com/realms/accesslobby-first-party
+          - target: production
+            web: https://app.accesslobby.com
+            issuer: https://accounts.accesslobby.com/realms/accesslobby-first-party
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Sign in and out
+        env:
+          TARGET: ${{ matrix.target }}
+          PRODUCTION_ENABLED: ${{ vars.ACCESSLOBBY_PRODUCTION_UPTIME }}
+          WEB: ${{ matrix.web }}
+          ISSUER: ${{ matrix.issuer }}
+          # Named one by one, so the runner receives no other secret. A missing one
+          # stays empty and never falls back to the other environment's account.
+          SYNTHETIC_USERNAME: ${{ matrix.target == 'staging' && secrets.SYNTHETIC_STAGING_USERNAME || matrix.target == 'production' && secrets.SYNTHETIC_PRODUCTION_USERNAME || '' }}
+          SYNTHETIC_PASSWORD: ${{ matrix.target == 'staging' && secrets.SYNTHETIC_STAGING_PASSWORD || matrix.target == 'production' && secrets.SYNTHETIC_PRODUCTION_PASSWORD || '' }}
+        run: |
+          if [ "$TARGET" = production ] && [ "$PRODUCTION_ENABLED" != true ]; then
+            echo '::warning title=Production sign-in is not checked::Set the variable ACCESSLOBBY_PRODUCTION_UPTIME to true.'
+            exit 0
+          fi
+          if [ -z "$SYNTHETIC_USERNAME" ]; then
+            echo "::warning title=$TARGET sign-in is checked up to the form only::No test account is stored for it."
+          fi
+          # One retry, so a single dropped request or a deploy restart raises no alert.
+          for attempt in 1 2; do
+            if python3 infra/scripts/sign_in_journey.py --web-origin "$WEB" --issuer "$ISSUER"; then exit 0; fi
+            [ "$attempt" = 1 ] && sleep 60
+          done
+          echo "::error title=Sign-in to $TARGET is failing::The journey failed twice, 60 seconds apart. The log names the step."
+          exit 1

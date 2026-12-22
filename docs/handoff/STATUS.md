@@ -34,6 +34,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 - Legal text for the terms box, the support address at `/admin/legal`, an authenticator for the owner's operator account, and a yes to search indexing on production.
 - The [second app study](../runbooks/second-app-study.md) with real people (EA-002), and a screen reader and phone pass (EA-003).
 - Old staging retirement, after its remaining sites move.
+- For the alerts: one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)), and a choice of outside monitoring service, because GitHub runs its scheduled checks only a few times a day.
 
 ## Owner decisions 22 December
 

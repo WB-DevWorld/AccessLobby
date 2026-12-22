@@ -54,7 +54,7 @@ Local Compose (`infra/compose.local.yaml`) runs only `iam-db`, `identity-db`, `i
 
 `apps/api/src/main.ts` defines a single `ApiController` and wires stores at startup. There are no `*.module.ts` files. Introducing Nest modules would change this structure.
 
-Startup loads `config()`, creates the identity pool, discovers the issuer JWKS with a 5-second timeout (`apps/api/src/auth.ts`), and builds stores. `GET /health/live` returns `{status, version}` without the database. `version` is `GIT_SHA` or `local` (`apps/api/src/config.ts`). `GET /health/ready` runs `SELECT 1` and returns 503 when the pool fails.
+Startup loads `config()`, creates the identity pool, discovers the issuer JWKS with a 5-second timeout (`apps/api/src/auth.ts`), and builds stores. `GET /health/live` returns `{status, version}` without the database. `version` is `GIT_SHA` or `local` (`apps/api/src/config.ts`). `GET /health/ready` runs `SELECT 1` and returns 503 when the pool fails. `GET /health/alerts` (`apps/api/src/alert-status.ts`, and the website's own route) gives the coarse alarm state read by the uptime workflow ([ADR 036](../adr/036-error-and-sign-in-alerts.md)).
 
 The required settings in `config()` are `OIDC_ISSUER` (HTTPS, or HTTP only for `localhost` / `127.0.0.1`, no trailing slash), `ALLOWED_CLIENT_IDS`, `OIDC_API_AUDIENCE`, `DATABASE_URL`. Optional settings include `PORT` (default 3001), `GIT_SHA`, `OPERATOR_MFA_REQUIRED` (`true` or `false` only).
 
@@ -75,7 +75,7 @@ VERIFIED by the decorators in `apps/api/src/main.ts`. Authority details are in [
 
 | Area | Methods and paths |
 | --- | --- |
-| Health | `GET health/live`, `GET health/ready` |
+| Health | `GET health/live`, `GET health/ready`, `GET health/alerts` |
 | Identity | `GET v1/me`, `GET v1/consumer-capabilities`, `POST v1/session/end`, `POST v1/backchannel-logout` |
 | Peer receipts | `POST v1/peer-sessions/status`, `POST v1/peer-sessions/end` |
 | Account | `GET v1/account/sessions`, `POST v1/account/sessions/:handle/end`, `POST v1/account/devices/end-others`, `GET v1/account/security-events`, `GET v1/account/export`, `GET`/`POST v1/account/deletion-request`, `POST v1/account/deletion-request/cancel`, `GET v1/account/application-access` |

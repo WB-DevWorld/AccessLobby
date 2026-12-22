@@ -77,7 +77,13 @@ services:
     expose: ["8080"]
     # Outbound DNS/HTTPS is required for signed logout delivery to registered peers.
     # This dedicated bridge is not the shared Dokploy proxy network. Publish no ports.
-    networks: [backend, iam-edge, iam-egress]
+    networks:
+      backend:
+        # The API reads /metrics here. It also joins the shared proxy network,
+        # where another project may answer to "iam", so it uses this name.
+        aliases: [accesslobby-iam]
+      iam-edge: {}
+      iam-egress: {}
     # Readiness on the private management port (KC_HEALTH_ENABLED). The image
     # has bash but no curl or wget, so the probe speaks HTTP over /dev/tcp.
     healthcheck:
@@ -183,6 +189,10 @@ services:
       OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
       # Same value as iam-config's: the registration answer never exceeds the realm (ADR 031/033).
       PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
+      # Alarm state for the uptime check (ADR 036): failures per half hour.
+      IAM_METRICS_URL: http://accesslobby-iam:9000/metrics
+      ALERT_SERVER_ERRORS: ${ALERT_SERVER_ERRORS:-5}
+      ALERT_SIGN_IN_FAILURES: ${ALERT_SIGN_IN_FAILURES:-30}
       GIT_SHA: ${GIT_SHA:?}
     volumes: ["api_database_url:/var/lib/accesslobby/database:ro"]
     mem_limit: 512m
