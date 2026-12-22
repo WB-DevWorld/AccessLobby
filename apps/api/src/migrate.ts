@@ -1,6 +1,7 @@
 import { Pool } from 'pg';
 import { applyMigrations, loadMigrationManifest } from './migration-runner.js';
 import { newRuntimePassword, storedRuntimePassword, storeRuntimeUrl } from './database-url.js';
+import { ensureWorkerSecret } from './worker-secret.js';
 import { ensureRuntimeLogin, grantRuntimeAccess, runtimeRoleName } from './runtime-role.js';
 
 let pool: Pool | undefined;
@@ -39,12 +40,16 @@ try {
     } catch (error) { await client.query('ROLLBACK').catch(() => {}); throw error; }
     finally { client.release(); }
   }
+  // iam-config and the worker start after this job and read the same file (ACT-002).
+  if (process.env.ACTIVATION_WORKER_SECRET_FILE) {
+    result.activationWorkerCredential = ensureWorkerSecret(process.env.ACTIVATION_WORKER_SECRET_FILE, process.env.ACTIVATION_WORKER_ENABLED);
+  }
   console.info(JSON.stringify(result));
 } catch (error) {
   // Driver errors may include connection details or actual failing-row data.
   // Retain only a fixed event and SQLSTATE, never raw error/SQL/URL values.
   const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' && /^[0-9A-Z]{5}$/.test(error.code) ? error.code : null;
-  const reason = error instanceof Error && /^(invalid_runtime_role|invalid_runtime_password|runtime_role_is_owner)$/.test(error.message) ? error.message : undefined;
+  const reason = error instanceof Error && /^(invalid_runtime_role|invalid_runtime_password|runtime_role_is_owner|invalid_worker_switch)$/.test(error.message) ? error.message : undefined;
   console.error(JSON.stringify({ event: 'migration.failed', sqlState: code, ...(reason ? { reason } : {}) }));
   process.exitCode = 1;
 } finally { await pool?.end(); }

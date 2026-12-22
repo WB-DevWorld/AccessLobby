@@ -79,6 +79,8 @@ services:
       IAM_ACCESS_TOKEN_LIFESPAN: ${IAM_ACCESS_TOKEN_LIFESPAN:-900}
       IAM_PUBLIC_ORIGIN: ${IAM_PUBLIC_ORIGIN:?}
       IAM_OPTIONAL_SIGN_IN_METHODS: ${IAM_OPTIONAL_SIGN_IN_METHODS:-true}
+      # Same value as the API's: the website gets the sign-in steps the API asks for (MFA-001).
+      OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
     volumes: ["./keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro"]
     depends_on:
       iam: { condition: service_started }

@@ -84,7 +84,7 @@ export async function main() {
     assert(adminToken, 'Owned native engine did not become ready');
     const info = await request(base + '/admin/serverinfo', { headers: { authorization: 'Bearer ' + adminToken } });
     assert.equal(info.status, 200); const system = (await info.json()).systemInfo;
-    assert.equal(system?.version, '26.8.2'); report.engineVersion = system.version;
+    assert.equal(system?.version, '26.8.4'); report.engineVersion = system.version;
     if (typeof system.javaVersion === 'string' && /^[0-9.+_-]{1,64}$/.test(system.javaVersion)) report.javaVersion = system.javaVersion;
     phase = 'owned_admin_recipient';
     const users = await (await admin('/master/users?' + new URLSearchParams({ exact: 'true', username }))).json();

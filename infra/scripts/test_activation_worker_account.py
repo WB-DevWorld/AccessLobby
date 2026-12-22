@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "infra/keycloak/reconcile-realm.sh"
-SECRET = "s" * 40
+PLACEHOLDER = "s" * 40  # A made-up value of the right shape, never a real credential.
 ROLES = ["manage-clients", "manage-realm", "query-clients", "view-clients"]
 
 FAKE = r'''#!/usr/bin/env python3
@@ -58,7 +58,7 @@ else:
 '''
 
 
-def run(secret=None, **state_changes):
+def run(secret=None, from_file=None, **state_changes):
     with tempfile.TemporaryDirectory(prefix="worker-account-") as directory:
         fixture = Path(directory)
         state = {"clients": [{"id": "rm-uuid", "clientId": "realm-management"},
@@ -79,6 +79,9 @@ def run(secret=None, **state_changes):
         environment.pop("ACTIVATION_WORKER_CLIENT_SECRET", None)
         if secret is not None:
             environment["ACTIVATION_WORKER_CLIENT_SECRET"] = secret
+        environment["ACTIVATION_WORKER_SECRET_FILE"] = str(fixture / "client-secret")
+        if from_file is not None:
+            (fixture / "client-secret").write_text(from_file)
         result = subprocess.run(["bash", str(script)], env=environment, text=True, capture_output=True, timeout=15)
         calls = [json.loads(line) for line in (fixture / "calls.jsonl").read_text().splitlines()] \
             if (fixture / "calls.jsonl").exists() else []
@@ -101,14 +104,14 @@ class ActivationWorkerAccountTests(unittest.TestCase):
         self.assertIs(next(c for c in state["clients"] if c["id"] == "worker-uuid")["enabled"], False)
 
     def test_secret_creates_a_narrow_short_lived_service_account(self):
-        result, calls, state, leftovers = run(SECRET)
+        result, calls, state, leftovers = run(PLACEHOLDER)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Activation worker account: on", result.stdout)
-        self.assertNotIn(SECRET, result.stdout + result.stderr)
-        self.assertFalse(any(SECRET in " ".join(c["args"]) for c in calls), "secret never on a command line")
+        self.assertNotIn(PLACEHOLDER, result.stdout + result.stderr)
+        self.assertFalse(any(PLACEHOLDER in " ".join(c["args"]) for c in calls), "secret never on a command line")
         self.assertEqual(leftovers, [], "the representation file is removed")
         worker = next(c for c in state["clients"] if c["clientId"] == "accesslobby-activation-worker")
-        self.assertEqual(worker["secret"], SECRET)
+        self.assertEqual(worker["secret"], PLACEHOLDER)
         self.assertIs(worker["serviceAccountsEnabled"], True)
         self.assertIs(worker["publicClient"], False)
         for flow in ("standardFlowEnabled", "implicitFlowEnabled", "directAccessGrantsEnabled", "fullScopeAllowed"):
@@ -119,18 +122,28 @@ class ActivationWorkerAccountTests(unittest.TestCase):
         self.assertEqual(sorted(state["assigned"]), ROLES)
         self.assertEqual(state["scoped"], ROLES)
 
+    def test_the_file_the_migration_job_made_switches_the_account_on(self):
+        result, calls, state, _ = run(from_file=PLACEHOLDER + "\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        worker = next(c for c in state["clients"] if c["clientId"] == "accesslobby-activation-worker")
+        self.assertEqual(worker["secret"], PLACEHOLDER)
+        self.assertFalse(any(PLACEHOLDER in " ".join(c["args"]) for c in calls))
+        damaged, calls, _, _ = run(from_file="")
+        self.assertNotEqual(damaged.returncode, 0)
+        self.assertEqual(calls, [])
+
     def test_existing_account_is_updated_and_extra_roles_are_removed(self):
         existing = {"id": "worker-uuid", "clientId": "accesslobby-activation-worker", "enabled": False, "secret": "old"}
-        result, _, state, _ = run(SECRET, clients=[{"id": "rm-uuid", "clientId": "realm-management"}, existing],
+        result, _, state, _ = run(PLACEHOLDER, clients=[{"id": "rm-uuid", "clientId": "realm-management"}, existing],
                                   assigned=["manage-users", "view-clients"])
         self.assertEqual(result.returncode, 0, result.stderr)
         worker = next(c for c in state["clients"] if c["id"] == "worker-uuid")
         self.assertIs(worker["enabled"], True)
-        self.assertEqual(worker["secret"], SECRET)
+        self.assertEqual(worker["secret"], PLACEHOLDER)
         self.assertEqual(sorted(state["assigned"]), ROLES)
 
     def test_a_role_that_will_not_go_away_fails_the_deployment(self):
-        result, _, _, _ = run(SECRET, assigned=["manage-users"], removeIgnored=True)
+        result, _, _, _ = run(PLACEHOLDER, assigned=["manage-users"], removeIgnored=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("unexpected roles remain", result.stderr)
 
@@ -142,7 +155,7 @@ class ActivationWorkerAccountTests(unittest.TestCase):
                 self.assertEqual(calls, [])
 
     def test_an_unfiltered_client_list_never_picks_another_client(self):
-        result, _, state, _ = run(SECRET, ignoreQuery=True)
+        result, _, state, _ = run(PLACEHOLDER, ignoreQuery=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         web = next(c for c in state["clients"] if c["clientId"] == "accesslobby-web")
         self.assertNotIn("secret", web)

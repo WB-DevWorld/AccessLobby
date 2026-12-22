@@ -32,6 +32,10 @@ A converged realm sees only the existing realm settings write on each rerun. Inp
 
 If reconciliation refuses with *differs from the reviewed shape*, inspect the flow privately (requirements, order and the passkey condition config) and restore it, or roll back as below. Do not delete a bound flow.
 
+## When operator MFA is on
+
+With `OPERATOR_MFA_REQUIRED=true` ([MFA-001](../handoff/DECISIONS_LOG.md#mfa-001)) the website signs in through its own flow with the same steps. One thing changes for everyone who has a second step: adding another or removing one on `/security` asks for an existing second step first (authenticator code, security key or recovery code). A passkey sign-in alone is not enough for that. `IAM_OPTIONAL_SIGN_IN_METHODS=false` does not affect the website while operator MFA is on; switch both off to return it to the built-in flow.
+
 ## Rollback
 
 Set `IAM_OPTIONAL_SIGN_IN_METHODS=false` for `iam-config` and redeploy. The reconciler rebinds the engine's built-in `browser` flow and turns passkey sign-in off. It keeps the owned flow for review and does not delete anyone's credentials. In older realms the built-in flow still has its own conditional authenticator-app step, so people who set up an app keep being asked for a code. Passkey-only sign-in stops; those people use their password. The AccessLobby security page hides passkeys automatically, because the engine's account API stops offering that type.

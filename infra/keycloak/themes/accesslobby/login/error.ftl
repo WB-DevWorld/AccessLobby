@@ -1,7 +1,7 @@
 <#--
-  Derived from Keycloak 26.8.2 theme/base/login/error.ftl.
+  Derived from Keycloak 26.8.4 theme/base/login/error.ftl.
   SPDX-License-Identifier: Apache-2.0
-  Upstream: https://github.com/keycloak/keycloak/blob/26.8.2/themes/src/main/resources/theme/base/login/error.ftl
+  Upstream: https://github.com/keycloak/keycloak/blob/26.8.4/themes/src/main/resources/theme/base/login/error.ftl
   Every error page offers a next step. Without an app to return to (for example an
   expired or invalid email link), it links to the AccessLobby website's home page,
   the reviewed appLogoOrigin property (ADR 030), where the person can sign in again.
