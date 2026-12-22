@@ -11,12 +11,12 @@ test('privacy gate checks all surfaces and permits only independent minimal iden
   const a = exposure('a'), b = exposure('b');
   assert.equal(auditExternalPrivacy([a, b], ['internal-person-identifier']).passed, true);
   assert.equal(auditExternalPrivacy([a], []).passed, false);
-  b.accessToken.sub = a.subject;
+  b.accessToken!.sub = a.subject;
   b.userInfo.sub = a.subject;
   b.idToken.sid = a.idToken.sid = 'shared-session-identifier';
   b.userInfo.email = 'private@example.test';
-  a.accessToken.organization = { person: 'prefix-internal-person-identifier-suffix' };
-  a.accessToken.aud = ['external-api-pilot', 'accesslobby-api'];
+  a.accessToken!.organization = { person: 'prefix-internal-person-identifier-suffix' };
+  a.accessToken!.aud = ['external-api-pilot', 'accesslobby-api'];
   const audit = auditExternalPrivacy([a, b], ['internal-person-identifier']);
   assert.equal(audit.passed, false);
   for (const code of ['cross_client_identifier', 'undeclared_claim', 'internal_identifier_exposed', 'unexpected_audience', 'subject_contract_mismatch']) {
@@ -43,4 +43,13 @@ test('apps of one confirmed company share a subject but never a session identifi
   a.idToken.sid = 'shared-session-identifier';
   sister.idToken.sid = 'shared-session-identifier';
   assert(auditExternalPrivacy([a, sister, b], []).findings.some(f => f.code === 'cross_client_identifier' && f.claim === 'sid'));
+});
+
+test('an unreadable access token and an allowed claim pass, and an undeclared claim still fails', () => {
+  const a: ExternalExposure = { ...exposure('a'), apiAudience: undefined, accessToken: null, allowedClaims: ['email'] };
+  const b: ExternalExposure = { ...exposure('b'), apiAudience: undefined, accessToken: null };
+  a.userInfo.email = 'ama@example.test';
+  assert.equal(auditExternalPrivacy([a, b], []).passed, true);
+  b.userInfo.email = 'ama@example.test';
+  assert.deepEqual(auditExternalPrivacy([a, b], []).findings.map(f => [f.code, f.claim]), [['undeclared_claim', 'email']]);
 });
