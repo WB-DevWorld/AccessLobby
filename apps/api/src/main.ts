@@ -29,6 +29,7 @@ import { SessionInspectionStore } from './session-inspection.js';
 import { OrganizationInspectionStore } from './organization-inspection.js';
 import { AccountSessionsStore } from './account-sessions.js';
 import { AccountConnectionsStore } from './account-connections.js';
+import { AccountResponsibilitiesStore } from './account-responsibilities.js';
 import { OrganizationChoiceStore } from './organization-choices.js';
 import { AccountExportStore, accountExportFilename } from './account-export.js';
 import { AccountDeletionStore, AdminDeletionRequestsStore } from './account-deletion.js';
@@ -97,6 +98,7 @@ const sessionInspection = new SessionInspectionStore(pool, operators);
 const organizationInspection = new OrganizationInspectionStore(pool, operators);
 const accountSessions = new AccountSessionsStore(pool);
 const accountConnections = new AccountConnectionsStore(pool);
+const accountResponsibilities = new AccountResponsibilitiesStore(pool);
 const accountExport = new AccountExportStore(pool);
 const accountDeletion = new AccountDeletionStore(pool);
 const accountRecovery = new AccountRecoveryStore(pool);
@@ -385,8 +387,16 @@ class ApiController {
   @Get('v1/account/connections')
   accountConnectionList(@Req() req: any, @Res() res: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => {
-      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_account_connections_query');
-      return accountConnections.connections(id, actor);
+      return accountConnections.connections(id, actor, req.query);
+    }, true);
+  }
+
+  /** What the signed-in person looks after in AccessLobby, in one read. */
+  @Get('v1/account/responsibilities')
+  accountResponsibilityList(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_account_responsibilities_query');
+      return accountResponsibilities.responsibilities(id, actor);
     }, true);
   }
 

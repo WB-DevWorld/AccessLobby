@@ -38,6 +38,7 @@ Navigation items whose products are not implemented must be hidden, disabled wit
 | `/account` | Personal Account Overview | Wave 1, production route | Session + `/v1/me` |
 | `/organizations/[id]/structure` and `/structure/[unitId]` | Branches, departments and teams, and the people in one | Members see it, owners and administrators change it ([UNIT-001](../handoff/decisions/UNIT-001.md)) | `/v1/organizations/{id}/units` |
 | `/identity` | Identity Profile | Wave 1 | `/v1/me`; future typed profile adapter |
+| `/identity/responsibilities` | Organizations, apps and operator roles the person looks after | Signed in, read only | `GET /v1/account/responsibilities` |
 | `/recovery` | Recovery & Trusted Contacts | Wave 1 shell; feature-flagged/unavailable until API exists | Future recovery contract |
 | `/security` | Security Center | Later | Future session/security APIs |
 | `/apps` | Connected Apps | Later | Future app-registry/access contract |

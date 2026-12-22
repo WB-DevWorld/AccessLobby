@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
-import { AccountConnectionsStore } from '../src/account-connections.js';
+import { accountConnectionQuery, AccountConnectionsStore } from '../src/account-connections.js';
 import { PostgresIdentityStore } from '../src/identity.js';
 import { OperatorError } from '../src/operators.js';
 import { PeerSessions } from '../src/peer-sessions.js';
@@ -91,4 +91,46 @@ test('disconnect refuses unknown, first-party, malformed and other people\'s app
       refusal(401, 'account_session_unauthorized'), 'Only the AccessLobby web may disconnect');
     assert.equal((await store.connections(strangerPerson.id, stranger)).connections.length, 1);
   } finally { await f.close(); }
+});
+
+test('the list is read in pages, most recently active first, without skipping or repeating an app', async () => {
+  const { f, web, person, store } = await fixture();
+  try {
+    // Two apps share one exact time, and all times differ by less than a millisecond.
+    await f.pool.query(`INSERT INTO person_application_connections(person_id,client_id,first_connected_at,last_signed_in_at)
+      SELECT $1,'app-'||lpad(n::text,2,'0'),now(),'2026-12-20T10:00:00Z'::timestamptz+make_interval(secs => (n/2)*0.000001)
+      FROM generate_series(1,60) n`, [person.id]);
+    const seen: string[] = []; let after: string | null = null, pages = 0;
+    do {
+      const page: Awaited<ReturnType<typeof store.connections>> = await store.connections(person.id, web, after ? { after } : {});
+      seen.push(...page.connections.map(item => item.clientId)); after = page.nextCursor; pages++;
+      assert.equal(page.truncated, page.nextCursor !== null);
+    } while (after && pages < 10);
+    assert.equal(pages, 3); assert.equal(seen.length, 60); assert.equal(new Set(seen).size, 60);
+    assert.equal(seen[0], 'app-60');
+  } finally { await f.close(); }
+});
+
+test('search matches app names and client IDs literally, inside the person\'s own list', async () => {
+  const { f, web, person, store, issuer } = await fixture();
+  try {
+    const other = { ...web, subject: randomUUID(), sid: randomUUID(), issuer };
+    const otherPerson = await new PostgresIdentityStore(f.pool).resolve(other);
+    for (const client of ['matlao-web', 'enben_notes', 'enbenxnotes']) await store.record(person.id, { ...web, client });
+    await store.record(otherPerson.id, { ...other, client: 'matlao-other' });
+    const find = async (q: string) => (await store.connections(person.id, web, { q })).connections.map(item => item.clientId).sort();
+    assert.deepEqual(await find('MATLAO'), ['matlao-web']);
+    assert.deepEqual(await find('n_n'), ['enben_notes'], 'An underscore is not a wildcard');
+    assert.deepEqual(await find('%'), []);
+    assert.equal((await find('')).length, 3);
+  } finally { await f.close(); }
+});
+
+test('the connections query accepts only its own search and cursor', () => {
+  assert.deepEqual(accountConnectionQuery({ q: ' Matlao ', after: '2026-12-20T10:00:00.000001Z_enben_notes' }),
+    { q: 'Matlao', after: { at: '2026-12-20T10:00:00.000001Z', clientId: 'enben_notes' } });
+  for (const bad of [{ page: '2' }, { q: ['a', 'b'] }, { q: 'x'.repeat(81) }, { q: 'a\u0000' }, { after: '' }, { after: 'matlao-web' },
+    { after: '2026-02-30T10:00:00.000001Z_matlao-web' }, { after: '2026-12-20T25:00:00.000001Z_matlao-web' }, [], 'q']) {
+    assert.throws(() => accountConnectionQuery(bad), refusal(400, 'invalid_account_connections_query'));
+  }
 });
