@@ -188,9 +188,33 @@ if command == "config":
         pathlib.Path(config).write_text("private-fixture-state")
     sys.exit(0)
 
+if command == "create" and path.startswith("realms/") and path.endswith("/partial-export"):
+    # A read: every sign-in step setting, printed as kcadm prints the export
+    # (Jackson: "[ {" opens a list, "}, {" splits entries, two spaces a level).
+    if state.get("exportExit"):
+        sys.exit(state["exportExit"])
+    entries = []
+    for identifier, value in configs.items():
+        body = {"id": identifier, **value}
+        if state.get("exportMasked") == "all" or identifier in state.get("exportMasked", []):
+            body = {**body, "config": {key: "**********" for key in value.get("config", {})}}
+        text = json.dumps(body, indent=2, separators=(",", " : "))
+        entries.append("\n".join("  " + line for line in text.splitlines()[1:-1]))
+    print('{\n  "realm" : "accesslobby-first-party",')
+    if entries:
+        print('  "authenticatorConfig" : [ {\n' + "\n  }, {\n".join(entries) + "\n  } ],")
+    else:
+        print('  "authenticatorConfig" : [ ],')
+    print('  "enabled" : true\n}')
+    sys.exit(0)
+
 # --- Behaviours the rest of the reconciler needs (main's realm safety tests). ---
 if path == EMAIL_ACTION:
     if command == "update":
+        # "emailActionAfter": what the engine holds once the update succeeded.
+        if not state.get("emailActionExit") and "emailActionAfter" in state:
+            state["emailAction"] = state.pop("emailActionAfter")
+            save()
         sys.exit(state.get("emailActionExit", 0))
     emit_json(state.get("emailAction", {"alias": "UPDATE_EMAIL", "enabled": True, "defaultAction": False,
                                         "config": {"verifyEmail": "true"}}))

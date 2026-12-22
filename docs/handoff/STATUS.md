@@ -32,6 +32,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Automatic dependency updates** ([DEP-002](DECISIONS_LOG.md#dep-002)). [Runbook](../runbooks/dependency-updates.md). Next: watch Dependabot's first pull request through CI, then start the daily merge task.
 
+- **Deploy downtime back under 90 s.** PR 257 merged (`b9351a8`). `7e3e5ed` measured 131–137 s (run 50993947870); the realm setup step had gone from 32 to 66 engine calls. PR 257 cuts it to 38, gives the job 2 CPUs, and checks gateway, API and website health every 5 s. On one CPU it now takes 24 s. Next: the staging install report.
+
 - **Split the API's 900-line controller.** After the organization-app pull requests.
 
 ## Waiting on the owner

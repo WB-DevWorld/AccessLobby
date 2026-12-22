@@ -108,7 +108,9 @@ class Fixture:
 
 
 def writes(calls):
-    return [(row["command"], row["path"]) for row in calls if row["command"] in WRITES]
+    # The realm's partial export is a read, though kcadm sends it as a create.
+    return [(row["command"], row["path"]) for row in calls
+            if row["command"] in WRITES and not row["path"].endswith("/partial-export")]
 
 
 class OptionalSignInMethodsTests(unittest.TestCase):

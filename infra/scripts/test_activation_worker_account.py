@@ -38,6 +38,26 @@ elif command == "update" and path.startswith("clients/"):
     for i, a in enumerate(args):
         if a == "-s": key, value = args[i + 1].split("=", 1); target[key] = value == "true" if value in ("true", "false") else value
     save()
+elif command == "get" and path.startswith("clients/") and path.count("/") == 1:
+    # The engine's document, printed as kcadm (Jackson) prints it.
+    def jackson(value, depth=0):
+        pad = "  " * depth
+        if isinstance(value, dict):
+            if not value:
+                return "{ }"
+            body = ",\n".join(f'{pad}  {json.dumps(k)} : {jackson(v, depth + 1)}' for k, v in value.items())
+            return "{\n" + body + "\n" + pad + "}"
+        if isinstance(value, list):
+            return "[ " + ", ".join(jackson(v, depth) for v in value) + " ]" if value else "[ ]"
+        return json.dumps(value)
+    target = next(c for c in clients if c["id"] == path.split("/")[1])
+    shown = dict(target)
+    if "defaultClientScopes" in shown:
+        shown["defaultClientScopes"] = ["service_account", *shown["defaultClientScopes"]]
+    shown["access"] = {"view": True, "manage": True}
+    print(jackson(shown))
+elif command == "get" and "/scope-mappings/" in path:
+    print(json.dumps([{"name": n} for n in state.get("scoped", [])], indent=2))
 elif command == "get" and path.endswith("/service-account-user"):
     print(json.dumps({"id": "account-uuid"}))
 elif command == "get" and "/roles/" in path:
@@ -74,7 +94,7 @@ def run(secret=None, from_file=None, **state_changes):
         script = fixture / "worker.sh"
         script.write_text("set -euo pipefail\nrealm=accesslobby-first-party\numask 077\n"
                           f"kcadm_config_dir=$(mktemp -d {directory}/kc.XXXXXX)\n"
-                          f'kcadm_run() {{ {fake} "$@"; }}\n' + source[start:end])
+                          f'kcadm_run() {{ {fake} "$@"; }}\nkcadm_live() {{ {fake} "$@"; }}\n' + source[start:end])
         environment = dict(os.environ, WORKER_FIXTURE=str(fixture))
         environment.pop("ACTIVATION_WORKER_CLIENT_SECRET", None)
         if secret is not None:
@@ -141,6 +161,49 @@ class ActivationWorkerAccountTests(unittest.TestCase):
         self.assertIs(worker["enabled"], True)
         self.assertEqual(worker["secret"], PLACEHOLDER)
         self.assertEqual(sorted(state["assigned"]), ROLES)
+
+    def converged_worker(self, **changes):
+        worker = {"id": "worker-uuid", "clientId": "accesslobby-activation-worker",
+                  "name": "AccessLobby activation worker", "enabled": True, "protocol": "openid-connect",
+                  "publicClient": False, "clientAuthenticatorType": "client-secret", "secret": PLACEHOLDER,
+                  "serviceAccountsEnabled": True, "standardFlowEnabled": False, "implicitFlowEnabled": False,
+                  "directAccessGrantsEnabled": False, "fullScopeAllowed": False,
+                  "defaultClientScopes": ["roles", "kc-admin-api"], "optionalClientScopes": [],
+                  "attributes": {"access.token.lifespan": "120", "use.refresh.tokens": "false",
+                                 "client_credentials.use_refresh_token": "false"}}
+        worker.update(changes)
+        return [{"id": "rm-uuid", "clientId": "realm-management"}, worker]
+
+    def test_an_unchanged_account_is_only_read(self):
+        # Every deploy after the first: the same secret, settings and roles.
+        result, calls, state, _ = run(PLACEHOLDER, clients=self.converged_worker(), assigned=ROLES, scoped=ROLES)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Activation worker account: on", result.stdout)
+        self.assertEqual({c["command"] for c in calls}, {"get"})
+        self.assertFalse(any(PLACEHOLDER in " ".join(c["args"]) for c in calls))
+        self.assertNotIn(PLACEHOLDER, result.stdout + result.stderr)
+
+    def test_any_difference_takes_the_full_path(self):
+        cases = {
+            "new secret": dict(clients=self.converged_worker(secret="t" * 40)),
+            "switched off": dict(clients=self.converged_worker(enabled=False)),
+            "public": dict(clients=self.converged_worker(publicClient=True)),
+            "long tokens": dict(clients=self.converged_worker(attributes={"access.token.lifespan": "3600"})),
+            "extra scope": dict(clients=self.converged_worker(defaultClientScopes=["roles", "kc-admin-api", "email"])),
+            "missing scope": dict(clients=self.converged_worker(defaultClientScopes=["roles"])),
+            "role scope missing": dict(clients=self.converged_worker(), scoped=ROLES[:3]),
+            "extra role": dict(clients=self.converged_worker(), assigned=ROLES + ["manage-users"]),
+        }
+        for name, changes in cases.items():
+            with self.subTest(name):
+                state_changes = {"assigned": list(ROLES), "scoped": list(ROLES), **changes}
+                result, calls, state, _ = run(PLACEHOLDER, **state_changes)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("update", {c["command"] for c in calls})
+                worker = next(c for c in state["clients"] if c["id"] == "worker-uuid")
+                self.assertEqual(worker["secret"], PLACEHOLDER)
+                self.assertEqual(sorted(state["assigned"]), ROLES)
+                self.assertEqual(sorted(state["scoped"]), ROLES)
 
     def test_a_role_that_will_not_go_away_fails_the_deployment(self):
         result, _, _, _ = run(PLACEHOLDER, assigned=["manage-users"], removeIgnored=True)
