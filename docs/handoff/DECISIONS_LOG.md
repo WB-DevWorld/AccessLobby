@@ -608,6 +608,16 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Ask the owner for the three values per deployment (a secret to copy, and off until done); a fixed default password (not a secret).
 - **Risks and reversal.** `compose.dokploy.yaml` and the API image must come from the same release: an older image does not read the file. Rolling back means the older commit as well as its digests. Emergency only: `API_DATABASE_URL` overrides the file.
 
+## MFA-001
+
+**21 December 2026 UTC · Accepted · Owner (same request; authenticator codes for operators approved earlier) · Each deploy gives the website the sign-in steps that operator MFA needs**
+
+- **Problem.** `OPERATOR_MFA_REQUIRED` only made the API refuse operators without level 2. Nothing in the deployed realm could grant level 2, so switching it on would have locked every operator out, and governance actions (ADR 031), which always need level 2, could not be used at all. The separate helper (`privileged_mfa.py`) needs a private host session per deployment.
+- **Decision.** With the switch on, `reconcile-realm.sh` builds the owned `accesslobby-step-up` flow and binds it to the `accesslobby-web` client only; with it off, it removes the binding. Compose gives the API and `iam-config` the same variable. Level 1 is the ordinary sign-in. Level 2 is a second step done in that request (authenticator code, security key or recovery code), never remembered; an operator with none sets up an authenticator app. One done moments earlier in the same sign-in counts.
+- **Consequence for everyone.** The engine now protects second steps with the same levels: removing one, or adding another, on the website asks for an existing one first. Without this, an open operator session could swap the authenticator and pass. A recovery code satisfies it, so a lost phone does not block recovery; someone with neither needs an operator.
+- **Alternatives.** Run the private helper by hand per deployment (stays off); authenticator codes only at level 2 (people who lost a phone could not remove it, found by the sign-in smoke); a separate operator client (the swap stays possible through the website client).
+- **Risks and reversal.** Set the variable to `false` and redeploy: the website returns to the realm flow and nobody's credentials change. A bound flow that differs from the reviewed shape stops the deploy instead of being rewritten.
+
 ## REL-001
 
 **21 December 2026 UTC · Implemented in source · Owner request ("do everything that do not need me", failed releases) · Only the newest main commit publishes**
@@ -616,6 +626,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Decision.** The publishing jobs run only when the commit CI tested is still main's tip (`workflow_run.head_sha == github.sha`); otherwise the run is skipped. CI refuses pending image exceptions, so approval comes before the merge.
 - **Alternatives.** Accept a publisher run filed under a different commit (weakens the identity binding the audit exists for); keep one merge per publish run by hand (people forget, and it slows merging).
 - **Risks and reversal.** If the newer commit's CI fails, the older one has no audited images until main is fixed; staging never installed such commits anyway, because promotion takes only main's tip. Revert the two conditions to go back.
+
+## ACT-002
+
+**21 December 2026 UTC · Accepted · Owner ("Everything that is already switched off should be turned on now") · The activation worker is on by default, with a secret nobody handles; amends [ACT-001](#act-001)**
+
+- **Problem.** The worker shipped off until someone generated a secret and stored it in Dokploy for each deployment. It also connected to the database as its owner.
+- **Decision.** The migration job makes the secret once on a volume that only it (write), `iam-config` and the worker (read-only) mount, so `iam-config` now waits for `migrate`. The worker uses the API's least-privilege database role ([SEC-004](#sec-004)). The console switch, hourly limit, role check and audit trail are unchanged.
+- **Alternatives.** A secret per deployment in Dokploy (off until someone acts; readable by every Dokploy user).
+- **Risks and reversal.** A failed migration now also stops the sign-in settings from being reconciled, so the previous containers keep running. `ACTIVATION_WORKER_ENABLED=false` and a redeploy remove the secret and switch the account off; switching back on makes a new one.
 
 ## How to append
 
