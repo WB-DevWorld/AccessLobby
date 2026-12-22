@@ -14,7 +14,9 @@
 //   code lets someone who lost their phone remove it;
 // - an operator may use a security key or a passkey instead, set up before the
 //   first console visit, and signing in with a passkey already counts;
-// - returning to the website asks for nothing, and an app keeps the realm flow.
+// - returning to the website asks for nothing, and an app keeps the realm flow;
+// - a password reset ends in an ordinary sign-in with the methods the person
+//   already has (RST-001).
 //
 // CI only (or IAM_STEP_UP_SMOKE_LOCAL=1 against a disposable local engine).
 // Creates disposable people and an app, never prints passwords, codes, secrets
@@ -23,6 +25,7 @@ import assert from 'node:assert/strict';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { createServer as createMailServer } from 'node:net';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 
@@ -44,7 +47,10 @@ const tag = randomBytes(4).toString('hex');
 const peer = `al-step-up-peer-${tag}`;
 const report = { contract: 'accesslobby.iam-operator-step-up.v1', realm, passed: false, checks: [] };
 const people = [];
-let browser, callbackServer, peerId;
+// Where the engine reaches this script's mailbox; a container needs its host's address.
+const mailHost = process.env.IAM_STEP_UP_SMOKE_MAIL_HOST ?? '127.0.0.1';
+let browser, callbackServer, mailServer, realmMail, peerId;
+const mails = [];
 const awaiting = [];
 
 const b64url = bytes => Buffer.from(bytes).toString('base64url');
@@ -159,8 +165,76 @@ async function newPage() {
   return page;
 }
 
+/** Just enough SMTP to receive the engine's own messages. */
+function receiveMail(socket) {
+  let received = '', message = false;
+  socket.on('error', () => {}).write('220 smoke\r\n');
+  socket.on('data', data => {
+    received += data;
+    for (;;) {
+      const mark = message ? '\r\n.\r\n' : '\r\n', end = received.indexOf(mark);
+      if (end < 0) return;
+      const part = received.slice(0, end);
+      received = received.slice(end + mark.length);
+      if (message) mails.push(part.replaceAll('\r\n..', '\r\n.')); // SMTP doubles a leading dot.
+      message = !message && /^DATA/i.test(part);
+      socket.write(message ? '354 go\r\n' : /^QUIT/i.test(part) ? '221 bye\r\n' : '250 ok\r\n');
+    }
+  });
+}
+// The engine sends one person at most one reset message every 30 seconds.
+const lastReset = new Map();
+async function resetLink(person) {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const mail = mails.findLast(text => text.includes(`${person.username}@example.test`));
+    const link = mail?.replaceAll('=\r\n', '').replaceAll('=3D', '=').match(/https?:\/\/[^\s"<>]*\/login-actions\/action-token[^\s"<>]*/);
+    if (link) return link[0].replaceAll('&amp;', '&');
+    await new Promise(done => setTimeout(done, 200));
+  }
+  throw new Error('no reset message arrived');
+}
+/** Resets with the message only, then returns a new browser at the ordinary sign-in with the new password entered. */
+async function resetPassword(person, { level, device } = {}) {
+  const methods = async () => (await admin(`/users/${person.id}/credentials`)).filter(item => item.type !== 'password').map(item => item.id).sort();
+  const before = await methods();
+  const wait = (lastReset.get(person.id) ?? 0) + 31_000 - Date.now();
+  if (wait > 0) await new Promise(done => setTimeout(done, wait));
+  mails.splice(0, mails.length, ...mails.filter(text => !text.includes(`${person.username}@example.test`)));
+  let page = await newPage();
+  const abandoned = await start(page);
+  let answered = false;
+  abandoned.callback.then(() => { answered = true; });
+  await page.click('a[href*="reset-credentials"]');
+  await page.fill('#kc-reset-password-form #username', person.username);
+  await page.click('#kc-reset-password-form button[type="submit"]');
+  const link = await resetLink(person);
+  lastReset.set(person.id, Date.now());
+  await page.goto(link);
+  await page.waitForSelector('#password-new');
+  person.password = b64url(randomBytes(18));
+  await page.fill('#password-new', person.password);
+  await page.fill('#password-confirm', person.password);
+  await page.click('#kc-submit');
+  await page.waitForSelector('#kc-info-message');
+  assert.equal(answered, false, 'a reset must not finish the sign-in');
+  // The same browser is not signed in either.
+  assert.ok((await returned(page, await start(page, { prompt: 'none' }))).searchParams.get('error'), 'a reset must leave nobody signed in');
+  assert.deepEqual(await methods(), before, 'a reset must not change the other sign-in methods');
+  await page.context().close();
+  page = await newPage();
+  const flow = await start(page, { level });
+  await password(page, person);
+  // Only now: a passkey on the device could sign in before the password is tried.
+  if (device) await virtualAuthenticator(page, device);
+  return { page, flow };
+}
+
 async function prepare() {
   browser = await chromium.launch();
+  mailServer = createMailServer(receiveMail);
+  await new Promise((resolve, reject) => mailServer.once('error', reject).listen(0, resolve));
+  realmMail = (await admin('')).smtpServer ?? {};
+  await admin('', { method: 'PUT', body: JSON.stringify({ smtpServer: { host: mailHost, port: String(mailServer.address().port), from: 'smoke@example.test' } }) });
   callbackServer = createServer((request, response) => {
     const url = new URL(request.url, redirectUri);
     response.end('ok');
@@ -186,6 +260,10 @@ async function codes() {
   result = await finish(page, await start(page, { client: peer }));
   assert.equal(result.sub, ordinary.id);
   check('ordinary website sign-in needs a password only, returning needs nothing, and an app shares the sign-in');
+  await page.context().close();
+  ({ page, flow } = await resetPassword(ordinary));
+  assert.equal((await finish(page, flow)).sub, ordinary.id);
+  check('after a password reset, a person without a second step signs in with the new password');
   await page.context().close();
 
   // First operator visit: password, then authenticator setup.
@@ -270,6 +348,12 @@ async function codes() {
   await page.check('#kcRecoveryCodesConfirmationCheck');
   await page.click('#saveRecoveryAuthnCodesBtn');
   await finish(page, flow);
+  let after = await resetPassword(operator, { level: '2' });
+  await code(after.page, '000000');
+  await code(after.page, await freshCode(secret));
+  assert.deepEqual((({ sub, acr }) => [sub, acr])(await finish(after.page, after.flow)), [operator.id, '2']);
+  check('after a password reset, the console still asks for a code from the authenticator app set up before');
+  await after.page.context().close();
   flow = await start(page, { action: `delete_credential:${authenticator}` });
   await page.waitForSelector('#kc-otp-login-form');
   await page.click('#try-another-way');
@@ -284,7 +368,10 @@ async function codes() {
   assert.ok(!(await admin(`/users/${operator.id}/credentials`)).some(item => item.type === 'otp'));
   check('an open session cannot replace an authenticator, and a recovery code removes a lost one');
   await page.context().close();
-
+  after = await resetPassword(operator);
+  await after.page.waitForSelector('#recoveryCodeInput');
+  check('after a password reset, a person with recovery codes only is asked for one');
+  await after.page.context().close();
 }
 
 /** Any second step will do: a security key alone, or a passkey alone. */
@@ -293,6 +380,7 @@ async function keys() {
   let saved;
   for (const [name, action, passkey] of [['security key', 'webauthn-register', false], ['passkey', 'webauthn-register-passwordless', true]]) {
     const person = await createPerson(passkey ? 'passkey' : 'key');
+    let latest;
     page = await newPage();
     await password(page, (flow = await start(page), person));
     await finish(page, flow);
@@ -311,13 +399,19 @@ async function keys() {
       const fresh = await newPage();
       flow = await start(fresh, { level: '2' });
       await fresh.waitForSelector('#username');
-      await virtualAuthenticator(fresh, { passkey, credentials });
+      saved = await virtualAuthenticator(fresh, { passkey, credentials });
       await fresh.click('#authenticateWebAuthnButton', { timeout: 5_000 }).catch(() => {});
       result = await finish(fresh, flow);
       assert.deepEqual([result.sub, result.acr], [person.id, '2']);
       check('signing in with a passkey for the console needs nothing more');
+      latest = await saved(); // The engine refuses a copy whose use counter is behind.
       await fresh.context().close();
     }
+    const after = await resetPassword(person, { level: '2', device: { passkey, credentials: latest ?? await saved() } });
+    await useKey(after.page);
+    assert.deepEqual((({ sub, acr }) => [sub, acr])(await finish(after.page, after.flow)), [person.id, '2']);
+    check(`after a password reset, the console still asks for the person's ${name}`);
+    await after.page.context().close();
     await page.context().close();
   }
 }
@@ -335,6 +429,8 @@ try {
 } finally {
   await browser?.close().catch(() => {});
   callbackServer?.close();
+  mailServer?.close();
+  if (realmMail) await admin('', { method: 'PUT', body: JSON.stringify({ smtpServer: realmMail }) }).catch(() => { report.cleanup = 'incomplete'; process.exitCode = 1; });
   const paths = [...people.map(person => `/users/${person.id}`), ...(peerId ? [`/clients/${peerId}`] : [])];
   for (const path of paths) await admin(path, { method: 'DELETE' }).catch(() => { report.cleanup = 'incomplete'; process.exitCode = 1; });
   await mkdir(output, { recursive: true });

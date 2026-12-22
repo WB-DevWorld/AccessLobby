@@ -43,9 +43,14 @@ test('create and profile bodies require exact keys', () => {
   assert.throws(() => parseOrganizationCreateBody({ name: 'Shop', organizationType: 'supplier' }), denied(400, 'invalid_organization_type'));
   assert.deepEqual(parseOrganizationProfileBody({ organizationType: 'cooperative', businessCategory: null }),
     { organizationType: 'cooperative', businessCategory: null });
+  assert.deepEqual(parseOrganizationProfileBody({ organizationType: 'cooperative', businessCategory: null, expected: { organizationType: null, businessCategory: 'Salon' } }),
+    { organizationType: 'cooperative', businessCategory: null, expected: { organizationType: null, businessCategory: 'Salon' } });
   for (const bad of [{}, { organizationType: 'business' }, { businessCategory: 'Salon' },
     { organizationType: 'business', businessCategory: null, typeStatus: 'verified' },
-    { organizationType: 'business', businessCategory: null, name: 'Rename' }, null, []]) {
+    { organizationType: 'business', businessCategory: null, name: 'Rename' },
+    { organizationType: 'business', businessCategory: null, expected: null }, { organizationType: 'business', businessCategory: null, expected: undefined },
+    { organizationType: 'business', businessCategory: null, expected: { organizationType: 'business' } },
+    { organizationType: 'business', expected: { organizationType: 'business', businessCategory: null } }, null, []]) {
     assert.throws(() => parseOrganizationProfileBody(bad), denied(400, 'invalid_organization_request'), JSON.stringify(bad));
   }
   assert.equal(membershipsContract(undefined), 'accesslobby.memberships.v0.1');
@@ -105,7 +110,16 @@ test('owner declares type and category; admin, member and outsider cannot; chang
       assert.equal(declared.type_declared_by, people.coowner);
       const unchanged = await store.updateProfile(people.owner!, created.id, change, actors.owner);
       assert.equal(unchanged.changed, false);
-      const cleared = await store.updateProfile(people.owner!, created.id, { organizationType: null, businessCategory: null }, actors.owner);
+      // Two owners on the same page: the later save is refused and nothing is written.
+      const seen = { organizationType: 'sole_proprietor' as const, businessCategory: 'Barber' };
+      await assert.rejects(store.updateProfile(people.owner!, created.id, { organizationType: 'nonprofit', businessCategory: 'Barber', expected: seen }, actors.owner),
+        denied(409, 'stale_organization_profile'));
+      await assert.rejects(store.updateProfile(people.owner!, created.id, { ...change, businessCategory: 'Salon', expected: { ...change, businessCategory: 'Barber' } }, actors.owner),
+        denied(409, 'stale_organization_profile'));
+      assert.equal((await store.detail(people.owner!, created.id, actors.owner)).organizationType, 'business');
+      // A repeated submission finds what it asked for; it is not a conflict.
+      assert.equal((await store.updateProfile(people.owner!, created.id, { ...change, expected: seen }, actors.owner)).changed, false);
+      const cleared = await store.updateProfile(people.owner!, created.id, { organizationType: null, businessCategory: null, expected: change }, actors.owner);
       assert.deepEqual(cleared, { organizationId: created.id, organizationType: null, typeStatus: 'self_described', businessCategory: null, changed: true });
       assert.deepEqual((await pool.query('SELECT type_declared_by,type_declared_at FROM organizations WHERE id=$1', [created.id])).rows[0],
         { type_declared_by: null, type_declared_at: null });

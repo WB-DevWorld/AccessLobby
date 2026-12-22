@@ -13,6 +13,7 @@ export type OrganizationType = typeof organizationTypes[number];
 export const organizationTypeStatuses = Object.freeze(['self_described', 'pending', 'verified', 'rejected'] as const);
 export type OrganizationTypeStatus = typeof organizationTypeStatuses[number];
 export type OrganizationProfileInput = { organizationType: OrganizationType | null; businessCategory: string | null };
+export type OrganizationProfileChange = OrganizationProfileInput & { expected?: OrganizationProfileInput };
 export type OrganizationProfile = OrganizationProfileInput & { typeStatus: OrganizationTypeStatus };
 
 const fail = (status: number, code: string): never => { throw new OrganizationError(status, code); };
@@ -45,16 +46,20 @@ export function parseOrganizationCreateBody(body: unknown): { name: unknown; pro
     businessCategory: parseBusinessCategory(body.businessCategory) } };
 }
 
-/** PATCH /v1/organizations/:id/profile replaces both fields. Each key is
- * required (null clears it) so a missing field is never mistaken for a change. */
-export function parseOrganizationProfileBody(body: unknown): OrganizationProfileInput {
-  const keys = plain(body) ? Object.keys(body) : null;
-  if (!keys || keys.length !== 2 || !keys.includes('organizationType') || !keys.includes('businessCategory')) {
+function exactProfile(value: unknown): OrganizationProfileInput {
+  if (!plain(value) || Object.keys(value).length !== 2 || value.organizationType === undefined || value.businessCategory === undefined) {
     return fail(400, 'invalid_organization_request');
   }
-  const value = body as Record<string, unknown>;
-  if (value.organizationType === undefined || value.businessCategory === undefined) return fail(400, 'invalid_organization_request');
   return { organizationType: parseOrganizationType(value.organizationType), businessCategory: parseBusinessCategory(value.businessCategory) };
+}
+
+/** PATCH /v1/organizations/:id/profile replaces both fields. Each key is
+ * required (null clears it) so a missing field is never mistaken for a change.
+ * Optional `expected` holds the two values the person was looking at. */
+export function parseOrganizationProfileBody(body: unknown): OrganizationProfileChange {
+  if (!plain(body)) return fail(400, 'invalid_organization_request');
+  const { expected, ...change } = body;
+  return { ...exactProfile(change), ...(Object.hasOwn(body, 'expected') ? { expected: exactProfile(expected) } : {}) };
 }
 
 export type OrganizationProfileRow = { organization_type: OrganizationType | null; type_status: OrganizationTypeStatus;
