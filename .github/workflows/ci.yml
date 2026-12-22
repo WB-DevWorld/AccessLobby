@@ -1209,6 +1209,10 @@ jobs:
           done
       - name: Verify the operator registration switch at the gateway
         run: python3 infra/scripts/registration_gate_smoke.py accesslobby-iam-gateway:ci
+      - name: Holding page answers only while the real route is gone
+        env:
+          HOLDING_PAGE_IMAGE: accesslobby-iam-gateway:ci
+        run: timeout 180 python3 infra/scripts/holding_page_smoke.py
       - name: Verify excluded SAML, registration and broker surfaces and the supported OIDC paths
         run: |
           set -euo pipefail
