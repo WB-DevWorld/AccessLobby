@@ -2,15 +2,15 @@
 
 import { useState } from 'react';
 import type { AvailableApplication } from '@/lib/applications';
-import { applicationLaunchLink } from '@/lib/application-launch';
+import { applicationLaunchLink, needsEntryGrant } from '@/lib/application-launch';
 
 export function entryDescription(app: AvailableApplication) {
   // The entry policy decides first: a current grant admits even when sign-up is closed.
   if (app.admission === 'grant_required') {
     if (app.admitted) return 'Entry granted to you';
-    if (app.grantEnded === 'expired') return 'Your entry grant has expired. Ask the app’s administrator to renew it.';
-    if (app.grantEnded === 'revoked') return 'Your entry grant was removed. Ask the app’s administrator if you still need access.';
-    return 'Ask the app’s administrator for an entry grant.';
+    if (app.grantEnded === 'expired') return 'Your entry grant has expired. Ask the team that runs this app to renew it.';
+    if (app.grantEnded === 'revoked') return 'Your entry grant was removed. Ask the team that runs this app if you still need access.';
+    return 'You can’t enter yet. The team that runs this app decides who can.';
   }
   if (app.signupClosed) return 'Not taking new members right now. Only people who have entered before can enter.';
   if (app.membersOnly) return 'You can enter because you joined earlier. New sign-up is closed.';
@@ -38,6 +38,7 @@ export function AppCards({ applications, compact = false, initialQuery = '' }: {
         <span className="app-monogram" aria-hidden="true">{app.name.slice(0, 1).toUpperCase()}</span>
         <div><strong>{app.name}</strong><small>{entryDescription(app)}</small>
           {launchUrl ? <a className="text-link" href={launchUrl} rel="noreferrer">Open {app.name}</a> :
+            needsEntryGrant(app) ? <a className="text-link" href={compact ? '/apps#getting-in' : '#getting-in'}>How to get into {app.name}</a> :
             app.admitted === true && <small>Use the app’s usual sign-in page.</small>}
         </div>
       </li>;

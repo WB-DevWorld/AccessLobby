@@ -148,7 +148,7 @@ test('app cards give the reason that applies to this person', () => {
   };
   // A current grant admits even when sign-up is closed, so the grant is the next step.
   for (const closed of [{}, { signupClosed: true }]) {
-    assert.equal(card(closed), 'Ask the app’s administrator for an entry grant.');
+    assert.equal(card(closed), 'You can’t enter yet. The team that runs this app decides who can.');
     assert.match(card({ ...closed, grantEnded: 'expired' })!, /has expired.*renew/);
     assert.match(card({ ...closed, grantEnded: 'revoked' })!, /was removed/);
   }

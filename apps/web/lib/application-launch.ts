@@ -27,6 +27,11 @@ export function safeApplicationLaunchUrl(value: unknown): string | null {
   return url && !url.search && !String(value).includes('?') && !url.pathname.includes('//') &&
     !/%2f|%5c|%0[0-9a-f]|%1[0-9a-f]|%7f/i.test(url.pathname) ? url.href : null;
 }
+/** Listed, but this person cannot enter until the app's own team lets them in. A grant also admits when sign-up is closed. */
+export function needsEntryGrant(app: { admission: string; admitted?: boolean }): boolean {
+  return app.admission === 'grant_required' && !app.admitted;
+}
+
 export function applicationLaunchLink(app: { admission: string; admitted?: boolean; launchUrl?: unknown }): string | null {
   if (app.admitted !== undefined && app.admitted !== true) return null;
   return app.admission === 'authenticated_open' || (app.admission === 'grant_required' && app.admitted === true) ?

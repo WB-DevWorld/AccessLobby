@@ -36,6 +36,8 @@ The first two cases used synthetic input and mocked transport. The third is work
 
 The GitHub query returned 20 open issues. Refresh [the live list](https://github.com/WB-DevWorld/AccessLobby/issues?q=is%3Aissue+is%3Aopen) before acting. [Protect main](https://github.com/WB-DevWorld/AccessLobby/settings/rules/23998346) required a PR and successful `verify` and `iam-smoke` checks, with zero required approving reviews and no listed bypass. Recheck reviewer availability before any proposed policy change. See issue 2.
 
+**Update, 21 December 2026.** Issues 72, 74, 76, 85 and 90 were replaced by [issue 237](https://github.com/WB-DevWorld/AccessLobby/issues/237), which holds only their open acceptance checks. Draft PR 60 was closed unmerged ([ADR 013](../adr/013-wordpress-first-party-consolidation.md) records what was kept). The table below is the 11 December list. Known experience gaps are in the [experience audit](../ui/EXPERIENCE-AUDIT.md).
+
 | Issue | Subject |
 | --- | --- |
 | [2](https://github.com/WB-DevWorld/AccessLobby/issues/2) | Repository bootstrap and branch protection. Reconcile approval policy with the observed rule below. |
