@@ -28,7 +28,8 @@ Navigation items whose products are not implemented must be hidden, disabled wit
 |---|---|---|---|
 | `/` | Public AccessLobby landing/sign-in | Existing; restyle without breaking auth | Existing OIDC handoff |
 | `/products` | The seven product families and what works today | Public ([PRD-002](../handoff/decisions/PRD-002.md)) | `apps/web/lib/products.ts` |
-| `/directory` | Public app directory, search by name | Public ([DIR-001](../handoff/decisions/DIR-001.md)) | `GET /v1/public/applications` |
+| `/directory` | Public app directory, search by name | Public ([DIR-001](../handoff/decisions/DIR-001.md)) | `GET /v1/public/applications`; `GET /v1/applications/directory` when it is closed to visitors |
+| `/admin/directory` | Show or hide the app directory for people who are not signed in | Operators; three roles may change it | `/v1/admin/directory` |
 | `/apps/manage/[id]/listing` | An app's short description and public listing | App owner | `/v1/applications/:id/listing` |
 | `/account` | Personal Account Overview | Wave 1, production route | Session + `/v1/me` |
 | `/identity` | Identity Profile | Wave 1 | `/v1/me`; future typed profile adapter |

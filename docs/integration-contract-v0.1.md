@@ -89,8 +89,11 @@ Decision [DIR-001](handoff/decisions/DIR-001.md). `POST /v1/applications` accept
 
 | Route | Who | Contract and behavior |
 | --- | --- | --- |
-| `GET /v1/public/applications?q=&after=` | Anyone, without a token | `accesslobby.application-directory.v0.1`; up to 25 apps by name with `clientId`, `name`, `description`, `signupOpen`, `logo`, `launchUrl`, and an opaque `nextCursor`. `q` matches the name only. No count, owner or internal ID is returned. |
-| `GET /v1/applications/:id/listing` | The app's current owner, through `accesslobby-web` | `accesslobby.application-listing.v0.1`; description, the owner's choice, whether the public sees the app now, and the reason when it cannot (`hidden`, `restricted`, `inactive`, `protected`) |
+| `GET /v1/public/applications?q=&after=` | Anyone, without a token | `accesslobby.application-directory.v0.1`; up to 25 apps by name with `clientId`, `name`, `description`, `signupOpen`, `logo`, `launchUrl`, and an opaque `nextCursor`. `q` matches the name only. No count, owner or internal ID is returned. While operators keep the directory for signed-in people, every valid request gets 403 `directory_sign_in_required`. |
+| `GET /v1/applications/directory?q=&after=` | A signed-in person, through `accesslobby-web` | The same answer, also while the directory is closed to visitors |
+| `GET /v1/admin/directory` | Any operator | `accesslobby.admin.v0.1` with `directory`: `openToEveryone`, `version`, `reference`, `changedAt` |
+| `POST /v1/admin/directory` | Platform owner, platform administrator or application operator, with a second sign-in step | Exactly `{openToEveryone:boolean,reference,expectedVersion}`; 409 `stale_directory_change` on an old version |
+| `GET /v1/applications/:id/listing` | The app's current owner, through `accesslobby-web` | `accesslobby.application-listing.v0.1`; description, the owner's choice, whether the directory shows the app now (`shown`), whether visitors can read the directory (`openToEveryone`), and the reason when it cannot (`hidden`, `restricted`, `inactive`, `protected`) |
 | `POST /v1/applications/:id/listing` | Same | Exactly `{description:string\|null,listed:boolean,expectedVersion}`; 409 `stale_application_listing` on an old version; the same change sent twice is confirmed with `changed:false` |
 
 An app is public only while its owner has chosen it and it is active, first-party, discoverable and open to every signed-in person, and its owner (person or organization) is active. An app that fails any of these gives the same answer as one that does not exist. A change of owner, visibility or entry policy turns the choice off, and it must be made again.

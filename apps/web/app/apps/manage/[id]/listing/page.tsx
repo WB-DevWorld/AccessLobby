@@ -34,9 +34,9 @@ export default async function ApplicationListingPage({ params, searchParams }: {
   const success = typeof key === 'string' && listingNoticeSucceeded(key), canList = listing.block === null || listing.listed;
   return <AppShell active="apps" title={app.name} description="What people read about your app, and who can find it." actions={back}>
     {notice && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{notice}</p>}
-    <div className="context-grid"><SurfaceCard title="Public directory">
+    <div className="context-grid"><SurfaceCard title="App directory">
       <p><StatusBadge tone={state.tone}>{state.label}</StatusBadge></p>
-      <p>{state.detail}{listing.public && <> <Link className="text-link" href="/directory">See the app directory</Link></>}</p>
+      <p>{state.detail}{listing.shown && <> <Link className="text-link" href="/directory">See the app directory</Link></>}</p>
       {listing.changedAt && <p className="hero-note">Last changed <LocalTime value={listing.changedAt} />{listing.changedAutomatically ? ', automatically' : ''}.</p>}
     </SurfaceCard>
     <SurfaceCard title="Description and listing">
@@ -48,9 +48,9 @@ export default async function ApplicationListingPage({ params, searchParams }: {
         {canList ? <>
           <label htmlFor="listing-choice">Public app directory</label>
           <select id="listing-choice" name="listed" defaultValue={String(listing.listed)} aria-describedby="listing-choice-help">
-            <option value="false">Do not list this app</option><option value="true">List this app for everyone</option>
+            <option value="false">Do not list this app</option><option value="true">List this app</option>
           </select>
-          <small id="listing-choice-help">When listed, anyone can read the app’s name, client ID, description, logo, link and whether it takes new members, without signing in. Copies made by other sites may remain after you stop listing it.</small>
+          <small id="listing-choice-help">When listed, anyone can read the app’s name, client ID, description, logo, link and whether it takes new members, without signing in{listing.openToEveryone ? '' : ', whenever AccessLobby opens the directory to visitors'}. Copies made by other sites may remain after you stop listing it.</small>
         </> : <input type="hidden" name="listed" value="false" />}
         <button className="button button-primary" type="submit">Save</button>
       </ActionForm> : <p>{app.status === 'cancelled' ? 'Resubmit this request to change its description.' : 'This app’s listing cannot be changed.'}</p>}

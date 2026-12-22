@@ -144,7 +144,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `029_membership_terms` | Membership terms (MEM-001): append-only `organization_membership_terms`; a trigger archives a left or removed membership when it is reopened. |
 | `030_organization_owned_applications` | Organization-owned apps (OWN-001): `applications.owner_organization_id`; the organization's owners and administrators manage the app. |
 | `031_application_transfers` | App transfers to an organization (OWN-002): one pending request per app, 7 days, the organization's owners or administrators accept. |
-| `033_application_directory` | `application_directory_entries` (DIR-001): an app's short description and its owner's choice to be listed publicly, with a trigger that turns the listing off when the owner, visibility or entry policy changes. |
+| `033_application_directory` | `application_directory_entries` (DIR-001): an app's short description and its owner's choice to be listed publicly, with a trigger that turns the listing off when the owner, visibility or entry policy changes. `platform_directory_setting`: whether visitors who are not signed in may read the directory. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

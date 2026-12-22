@@ -9,7 +9,7 @@ const description = 'Order lunch from places near you.';
 const app = { clientId: 'lunch', name: 'Lunch', description, signupOpen: true, logo: false, launchUrl: 'https://lunch.example.org/' };
 const directory = (change = {}) => ({ contract: 'accesslobby.application-directory.v0.1', query: '', applications: [app], nextCursor: null, ...change });
 const listing = (change = {}, top = {}) => ({ contract: 'accesslobby.application-listing.v0.1', application: { id, name: 'Lunch', status: 'active' }, canChange: true,
-  listing: { description, listed: true, public: true, block: null, version: '3', changedAt: '2026-12-22T15:00:00.000Z', changedAutomatically: false, ...change }, ...top });
+  listing: { description, listed: true, shown: true, openToEveryone: true, block: null, version: '3', changedAt: '2026-12-22T15:00:00.000Z', changedAutomatically: false, ...change }, ...top });
 
 test('the directory page accepts only complete public entries for the search it asked for', () => {
   assert.deepEqual(parseApplicationDirectory(directory(), ''), { applications: [app], nextCursor: null });
@@ -25,24 +25,41 @@ test('search links are bounded and an outage is not an empty directory', async (
   assert.deepEqual(directoryQuery({ q: ' lunch ' }), { q: 'lunch', after: null });
   for (const bad of [{ q: ['a', 'b'] }, { q: 'x'.repeat(81) }, { after: 'a b' }, { after: ['a'] }]) assert.equal(directoryQuery(bad), null);
   assert.equal(directoryHref({ q: 'a&b', after: 'abc' }), '/directory?q=a%26b&after=abc');
+  const nobody = async () => { assert.fail('an open directory needs no session'); };
   const answer = (status: number, body: unknown) => (async (_url: string, init: RequestInit) => {
     assert.equal(init.headers, undefined, 'no token goes with an anonymous read');
     return Response.json(body, { status });
   }) as unknown as typeof fetch;
-  assert.equal(await getApplicationDirectory({ q: '', after: null }, answer(503, {})), null);
-  assert.equal(await getApplicationDirectory({ q: '', after: null }, answer(429, {})), null);
-  assert.deepEqual(await getApplicationDirectory({ q: '', after: null }, answer(200, directory({ applications: [] }))), { applications: [], nextCursor: null });
+  assert.equal(await getApplicationDirectory({ q: '', after: null }, nobody, answer(503, {})), null);
+  assert.equal(await getApplicationDirectory({ q: '', after: null }, nobody, answer(429, {})), null);
+  assert.deepEqual(await getApplicationDirectory({ q: '', after: null }, nobody, answer(200, directory({ applications: [] }))), { applications: [], nextCursor: null });
+});
+
+test('a directory closed to visitors asks them to sign in and shows it to signed-in people', async () => {
+  const read = (own: (path: string) => Promise<Response | null>, refusal: unknown = { error: 'directory_sign_in_required' }) =>
+    getApplicationDirectory({ q: 'lunch', after: null }, own, (async () => Response.json(refusal, { status: 403 })) as unknown as typeof fetch);
+  assert.equal(await read(async () => null), 'sign_in');
+  assert.equal(await read(async () => Response.json({}, { status: 401 })), 'sign_in');
+  let path = '';
+  assert.deepEqual(await read(async asked => { path = asked; return Response.json(directory({ query: 'lunch' })); }), { applications: [app], nextCursor: null });
+  assert.equal(path, '/v1/applications/directory?q=lunch');
+  // Trouble is not a request to sign in.
+  assert.equal(await read(async () => { throw new Error('identity_unavailable'); }), null);
+  assert.equal(await read(async () => Response.json({}, { status: 503 })), null);
+  assert.equal(await read(async () => null, { error: 'other' }), null);
 });
 
 test('the owner sees whether the app is public and why', () => {
   const state = (change = {}) => listingState(parseApplicationListing(listing(change))!);
   assert.equal(state().label, 'Public');
-  assert.match(state({ public: false, block: 'inactive' }).detail, /not shown while the app is not active/);
-  assert.match(state({ listed: false, public: false, block: 'hidden' }).detail, /hidden/);
-  assert.match(state({ listed: false, public: false, block: 'restricted' }).detail, /entry grant/);
-  assert.match(state({ listed: false, public: false, changedAutomatically: true }).detail, /turned off/);
+  assert.equal(state({ openToEveryone: false }).label, 'Listed');
+  assert.match(state({ openToEveryone: false }).detail, /^Signed-in people can find/);
+  assert.match(state({ shown: false, block: 'inactive' }).detail, /not shown while the app is not active/);
+  assert.match(state({ listed: false, shown: false, block: 'hidden' }).detail, /hidden/);
+  assert.match(state({ listed: false, shown: false, block: 'restricted' }).detail, /entry grant/);
+  assert.match(state({ listed: false, shown: false, changedAutomatically: true }).detail, /turned off/);
   // An answer that contradicts itself is never shown.
-  for (const bad of [{ public: false }, { block: 'hidden' }, { description: null }, { listed: false }, { block: 'other', public: false }]) {
+  for (const bad of [{ shown: false }, { block: 'hidden' }, { description: null }, { listed: false }, { block: 'other', shown: false }]) {
     assert.equal(parseApplicationListing(listing(bad)), null, JSON.stringify(bad));
   }
 });
@@ -57,8 +74,8 @@ test('saving a listing reports only what the API confirmed', async () => {
   const saved = await post(form, async (path, init) => { sent = [path, init.body]; return Response.json({ ...listing(), changed: true }); });
   assert.deepEqual(sent, [`/v1/applications/${id}/listing`, { description, listed: true, expectedVersion: '2' }]);
   assert.equal(notice(saved), 'listed');
-  assert.equal(notice(await post({ ...form, listed: 'false' }, async () => Response.json({ ...listing({ listed: false, public: false }), changed: true }))), 'saved');
-  assert.equal(notice(await post(form, async () => Response.json({ ...listing({ listed: false, public: false }), changed: true }))), 'unavailable');
+  assert.equal(notice(await post({ ...form, listed: 'false' }, async () => Response.json({ ...listing({ listed: false, shown: false }), changed: true }))), 'saved');
+  assert.equal(notice(await post(form, async () => Response.json({ ...listing({ listed: false, shown: false }), changed: true }))), 'unavailable');
   assert.equal(notice(await post(form, async () => { throw new Error('lost'); })), 'unavailable');
   for (const code of ['stale_application_listing', 'application_listing_restricted', 'application_description_required']) {
     assert(applicationListingNotices[code]);

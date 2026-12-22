@@ -35,4 +35,16 @@ CREATE TRIGGER applications_directory_unlist AFTER UPDATE ON applications
     OR OLD.admission IS DISTINCT FROM NEW.admission)
   EXECUTE FUNCTION unlist_changed_application();
 
+-- Who may read the directory: everyone, or only signed-in people. One row at
+-- most, saved by a platform owner, administrator or application operator. No
+-- row means everyone. It never lists an app its owner has not listed.
+CREATE TABLE IF NOT EXISTS platform_directory_setting (
+  singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+  open_to_everyone boolean NOT NULL,
+  version bigint NOT NULL CHECK (version >= 1),
+  reference text NOT NULL CHECK (reference ~ '^[A-Za-z0-9._:/-]{4,120}$'),
+  changed_by uuid NOT NULL REFERENCES persons(id) ON DELETE RESTRICT,
+  changed_at timestamptz NOT NULL DEFAULT now()
+);
+
 INSERT INTO schema_migrations(version) VALUES ('033_application_directory') ON CONFLICT (version) DO NOTHING;

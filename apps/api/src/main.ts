@@ -46,6 +46,7 @@ import { InvitationLinksStore } from './invitation-links.js';
 import { OwnedApplicationPageStore } from './owned-application-page.js';
 import { OwnerApplicationProgressStore } from './owner-application-progress.js';
 import { PlatformRoleStore } from './platform-roles.js';
+import { PlatformDirectoryStore } from './platform-directory.js';
 import { PlatformRegistrationStore, registrationOpen } from './platform-registration.js';
 import { ApplicationSignupStore, validSignupClientId } from './application-signup.js';
 import { ApplicationDirectoryStore } from './application-directory.js';
@@ -108,6 +109,7 @@ const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
 const applicationDirectory = new ApplicationDirectoryStore(pool);
+const platformDirectory = new PlatformDirectoryStore(pool, operators);
 const alerts = new AlertStatus(alertSettings(process.env, settings.issuer));
 alerts.start();
 
@@ -472,6 +474,18 @@ class ApiController {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformRegistration.change(id, body, actor));
   }
 
+  // DIR-001: whether people can read the app directory without signing in.
+  @Get('v1/admin/directory')
+  operatorDirectory(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformDirectory.detail(id, actor));
+  }
+
+  @Post('v1/admin/directory')
+  @HttpCode(200)
+  operatorDirectoryChange(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformDirectory.change(id, body, actor));
+  }
+
   // ADR 033: app sign-up, for platform owners, admins and application operators. Changes need step-up.
   @Get('v1/admin/application-signups')
   operatorApplicationSignups(@Req() req: any, @Res() res: any, @Query('after') after?: string) {
@@ -702,6 +716,12 @@ class ApiController {
   @Post('v1/applications/:applicationId/verify-origin')
   verifyApplicationOrigin(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => applications.verifyOrigin(id, appId, actor), true);
+  }
+
+  /** DIR-001. The same directory for a signed-in person, also while it is closed to visitors. */
+  @Get('v1/applications/directory')
+  signedInDirectory(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, () => applicationDirectory.published(req.query, true), true);
   }
 
   @Get('v1/applications/visible')

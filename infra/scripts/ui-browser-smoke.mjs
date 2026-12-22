@@ -28,7 +28,7 @@ const appId = '55555555-5555-4555-8555-555555555555';
 const key = Buffer.alloc(32, 32);
 const mutations = [], pageWeights = [], failures = [], consoleErrors = [];
 let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = false, sectionsUnavailable = false, empty = false, membership = true, organizationRole = 'owner';
-let grantStatus = 'active';
+let grantStatus = 'active', directoryOpen = true;
 const recordedAt = '2026-12-01T00:00:00.000Z';
 const ownedApp = { id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', platform: 'web',
   status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: recordedAt, organization: null };
@@ -41,7 +41,12 @@ const publicApps = [
 const listing = { description: null, listed: false, version: 0 };
 const listingAnswer = () => ({ contract: 'accesslobby.application-listing.v0.1',
   application: { id: appId, name: 'Owned sample app', status: 'active' }, canChange: true, listing: { description: listing.description, listed: listing.listed,
-    public: listing.listed, block: null, version: String(listing.version), changedAt: listing.version ? recordedAt : null, changedAutomatically: false } });
+    shown: listing.listed, openToEveryone: directoryOpen, block: null, version: String(listing.version), changedAt: listing.version ? recordedAt : null, changedAutomatically: false } });
+const directoryAnswer = url => {
+  const q = url.searchParams.get('q') ?? '';
+  return { contract: 'accesslobby.application-directory.v0.1', query: q, nextCursor: null,
+    applications: empty ? [] : publicApps.filter(app => app.name.toLowerCase().includes(q.toLowerCase())) };
+};
 const api = createServer(async (req, res) => {
   const requestUrl = new URL(req.url, apiOrigin);
   const json = value => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(value)); };
@@ -51,9 +56,8 @@ const api = createServer(async (req, res) => {
   if (requestUrl.pathname === '/v1/public/applications') {
     // Anonymous by contract: the website must not send anyone's token here.
     if (unavailable || req.headers.authorization) { res.statusCode = 503; return json({ error: 'directory_unavailable' }); }
-    const q = requestUrl.searchParams.get('q') ?? '';
-    return json({ contract: 'accesslobby.application-directory.v0.1', query: q, nextCursor: null,
-      applications: empty ? [] : publicApps.filter(app => app.name.toLowerCase().includes(q.toLowerCase())) });
+    if (!directoryOpen) { res.statusCode = 403; return json({ error: 'directory_sign_in_required' }); }
+    return json(directoryAnswer(requestUrl));
   }
   if (req.headers.authorization !== 'Bearer ui-test-only') { res.statusCode = 401; return json({ error: 'fixture_token_required' }); }
   if (req.method !== 'GET') {
@@ -94,6 +98,7 @@ const api = createServer(async (req, res) => {
   if (operatorRecords && req.url.startsWith('/v1/admin/')) { res.statusCode = operatorRecords; return json({ error: 'fixture_record' }); }
   if (unavailable || (sectionsUnavailable && req.url !== '/v1/me')) { res.statusCode = 503; return json({ error: 'unavailable' }); }
   if (req.url === '/v1/me') return json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' } });
+  if (requestUrl.pathname === '/v1/applications/directory') return json(directoryAnswer(requestUrl));
   if (req.url === '/v1/contexts') return json({ person: { id: personId }, contexts: [{ type: 'personal' }, ...(membership ? [{ type: 'organization', id: organizationId, name: 'Sample organization', role: 'owner' }] : [])], invitations: [] });
   if (req.url === `/v1/organizations/${organizationId}`) return json({ id: organizationId, name: 'Sample organization', role: organizationRole, members: [{ personId, role: 'owner' }, { personId: otherId, role: 'member' }], invitations: [] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/overview`) return json({
@@ -224,6 +229,18 @@ try {
       await page.goto(`${origin}/directory`); await page.getByRole('heading', { name: 'The directory could not be checked', exact: true }).waitFor();
       assert.equal(await page.getByText('No apps are listed yet').count(), 0);
     } finally { unavailable = false; }
+    // Operators can keep the directory for signed-in people. Visitors are told nothing about what is listed.
+    directoryOpen = false;
+    try {
+      for (const width of [390, 1366]) {
+        await page.setViewportSize({ width, height: 900 }); await page.goto(`${origin}/directory?q=lunch`);
+        await page.getByRole('heading', { name: 'Sign in to see the app directory', exact: true }).waitFor();
+        assert.equal(await page.locator('.directory-list, .directory-search').count(), 0);
+        await page.screenshot({ path: resolve(artifacts, `directory-closed-${width}.png`), fullPage: true });
+      }
+      assert.equal(await page.locator('.directory').getByRole('link', { name: 'Sign in', exact: true }).getAttribute('href'), '/auth/login?returnTo=%2Fdirectory');
+      assert.match(await page.locator('meta[name="robots"]').first().getAttribute('content'), /noindex/);
+    } finally { directoryOpen = true; }
   });
   await check('protected routes do not assert identity without a session', async () => {
     for (const path of ['/account', '/apps', '/apps/manage', '/identity', '/contexts', `/organizations/${organizationId}`, '/sign-out']) {
@@ -246,6 +263,11 @@ try {
   const token = await new EncryptJWT({ accessToken: 'ui-test-only' }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('1h').encrypt(key);
   const session = () => context.addCookies([{ name: 'al-session', value: token, url: origin, httpOnly: true, sameSite: 'Lax' }]);
   await session();
+  await check('a directory closed to visitors still opens for signed-in people', async () => {
+    directoryOpen = false;
+    try { await page.goto(`${origin}/directory`); await page.getByRole('heading', { name: 'Lunch finder', exact: true }).waitFor(); }
+    finally { directoryOpen = true; }
+  });
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/products', '/directory', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
@@ -424,7 +446,7 @@ try {
   });
   await check('an app owner describes the app and chooses to list it publicly', async () => {
     await page.goto(`${origin}/apps/manage/${appId}/listing`);
-    await page.getByText('Not public', { exact: true }).filter({ visible: true }).waitFor();
+    await page.getByText('Not listed', { exact: true }).filter({ visible: true }).waitFor();
     assert.equal(await page.getByLabel('Public app directory', { exact: true }).inputValue(), 'false');
     await page.getByLabel('Short description', { exact: true }).fill('Keeps sample records for a sample team.');
     await page.getByLabel('Public app directory', { exact: true }).selectOption('true');

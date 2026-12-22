@@ -65,7 +65,7 @@ export const productFamilies: readonly ProductFamily[] = [
     slug: 'discovery', name: 'Discovery', state: 'partial',
     summary: 'Find apps that work with your account.',
     audience: 'For everyone',
-    now: ['Browse apps in the public app directory and search by name', 'See after you sign in whether you can enter an app',
+    now: ['Browse the app directory and search by name', 'See after you sign in whether you can enter an app',
       'Describe your app and choose whether to list it'],
     later: ['Search across apps and organizations'],
     action: { href: '/directory', label: 'Open the app directory' },

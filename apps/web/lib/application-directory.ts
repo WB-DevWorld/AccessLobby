@@ -45,12 +45,22 @@ export function directoryHref({ q, after }: DirectoryQuery): string {
   return `/directory${query.size ? `?${query}` : ''}`;
 }
 
-/** Null when the directory could not be checked, which is never shown as empty. */
-export async function getApplicationDirectory({ q, after }: DirectoryQuery, fetcher: typeof fetch = fetch): Promise<ApplicationDirectory | null> {
-  const query = new URLSearchParams({ ...(q ? { q } : {}), ...(after ? { after } : {}) });
+/** Null when the directory could not be checked, which is never shown as empty.
+ * `signedIn` reads with the person's session, or gives null without one. It is
+ * used only when operators keep the directory for signed-in people. */
+export async function getApplicationDirectory({ q, after }: DirectoryQuery, signedIn: (path: string) => Promise<Response | null>,
+  fetcher: typeof fetch = fetch): Promise<ApplicationDirectory | 'sign_in' | null> {
+  const query = new URLSearchParams({ ...(q ? { q } : {}), ...(after ? { after } : {}) }), search = query.size ? `?${query}` : '';
   try {
-    const response = await fetcher(`${process.env.API_INTERNAL_URL}/v1/public/applications${query.size ? `?${query}` : ''}`,
+    let response = await fetcher(`${process.env.API_INTERNAL_URL}/v1/public/applications${search}`,
       { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5_000) });
+    if (response.status === 403) {
+      const refusal: unknown = await response.json();
+      if (!record(refusal) || refusal.error !== 'directory_sign_in_required') return null;
+      const own = await signedIn(`/v1/applications/directory${search}`);
+      if (!own || own.status === 401) return 'sign_in';
+      response = own;
+    }
     return response.ok ? parseApplicationDirectory(await response.json(), q) : null;
   } catch { return null; }
 }
@@ -59,7 +69,7 @@ const blocks = ['protected', 'hidden', 'restricted', 'inactive'] as const;
 export type ListingBlock = typeof blocks[number];
 export type ApplicationListing = {
   application: { id: string; name: string; status: 'requested' | 'active' | 'suspended' | 'cancelled' };
-  listing: { description: string | null; listed: boolean; public: boolean; block: ListingBlock | null; version: string;
+  listing: { description: string | null; listed: boolean; shown: boolean; openToEveryone: boolean; block: ListingBlock | null; version: string;
     changedAt: string | null; changedAutomatically: boolean };
   canChange: boolean;
 };
@@ -70,23 +80,26 @@ export function parseApplicationListing(value: unknown): ApplicationListing | nu
       typeof value.canChange !== 'boolean') return null;
   const app = value.application, l = value.listing;
   if (!adminUuid(app.id) || !appName(app.name) || !['requested', 'active', 'suspended', 'cancelled'].includes(String(app.status)) ||
-      !(l.description === null || validDescription(l.description)) || typeof l.listed !== 'boolean' || typeof l.public !== 'boolean' ||
+      !(l.description === null || validDescription(l.description)) || typeof l.listed !== 'boolean' || typeof l.shown !== 'boolean' ||
+      typeof l.openToEveryone !== 'boolean' ||
       !(l.block === null || blocks.includes(l.block as ListingBlock)) || !version(l.version) || typeof l.changedAutomatically !== 'boolean' ||
       !(l.changedAt === null || (typeof l.changedAt === 'string' && Number.isFinite(Date.parse(l.changedAt)))) ||
-      // Public is never claimed against the reasons that prevent it.
-      l.public !== (l.listed && l.block === null) || (l.listed && l.description === null)) return null;
+      // Being shown is never claimed against the reasons that prevent it.
+      l.shown !== (l.listed && l.block === null) || (l.listed && l.description === null)) return null;
   return { application: { id: app.id.toLowerCase(), name: app.name, status: app.status as ApplicationListing['application']['status'] },
-    listing: { description: l.description as string | null, listed: l.listed, public: l.public, block: l.block as ListingBlock | null,
+    listing: { description: l.description as string | null, listed: l.listed, shown: l.shown, openToEveryone: l.openToEveryone, block: l.block as ListingBlock | null,
       version: l.version, changedAt: l.changedAt as string | null, changedAutomatically: l.changedAutomatically }, canChange: value.canChange };
 }
 
-/** Whether the public sees the app now, and why. */
+/** Who finds the app in the directory now, and why. */
 export function listingState({ listing }: ApplicationListing): { tone: 'success' | 'neutral' | 'warning'; label: string; detail: string } {
-  if (listing.public) return { tone: 'success', label: 'Public', detail: 'Anyone can find this app in the app directory without signing in.' };
-  const tone = listing.listed ? 'warning' as const : 'neutral' as const, label = 'Not public';
+  if (listing.shown) return listing.openToEveryone
+    ? { tone: 'success', label: 'Public', detail: 'Anyone can find this app in the app directory without signing in.' }
+    : { tone: 'success', label: 'Listed', detail: 'Signed-in people can find this app in the app directory. AccessLobby has closed the directory to visitors who are not signed in.' };
+  const tone = listing.listed ? 'warning' as const : 'neutral' as const, label = 'Not listed';
   switch (listing.block) {
-    case 'hidden': return { tone, label, detail: 'This app is hidden from app lists, so it cannot be in the public directory.' };
-    case 'restricted': return { tone, label, detail: 'Each person needs an entry grant for this app, so it cannot be in the public directory.' };
+    case 'hidden': return { tone, label, detail: 'This app is hidden from app lists, so it cannot be in the app directory.' };
+    case 'restricted': return { tone, label, detail: 'Each person needs an entry grant for this app, so it cannot be in the app directory.' };
     case 'inactive': return { tone, label, detail: listing.listed ? 'You chose to list this app. It is not shown while the app is not active.'
       : 'You can list this app once it is active.' };
     case 'protected': return { tone, label, detail: 'AccessLobby’s own services are not listed.' };
@@ -97,10 +110,10 @@ export function listingState({ listing }: ApplicationListing): { tone: 'success'
 }
 
 export const applicationListingNotices: Record<string, string> = {
-  listed: 'Saved. The app is in the public directory now.',
-  saved: 'Saved. The app is not in the public directory.',
+  listed: 'Saved. The app is in the app directory now.',
+  saved: 'Saved. The app is not in the app directory.',
   unchanged: 'Nothing changed: these details were already saved.',
-  application_description_required: 'Write a short description first. The public directory shows it under the app’s name.',
+  application_description_required: 'Write a short description first. The app directory shows it under the app’s name.',
   invalid_application_description: 'Use 10 to 280 characters of plain text for the short description. Nothing was saved.',
   stale_application_listing: 'Someone changed these details after the page loaded. Review them and make your change again.',
   application_listing_hidden: 'A hidden app cannot be listed publicly. Nothing was saved.',
@@ -140,7 +153,7 @@ export async function handleListingChange(request: Request, expectedOrigin: stri
       // Only the exact change asked for is reported as saved.
       const saved = parseApplicationListing(result);
       if (saved?.application.id === id && saved.listing.listed === (listed === 'true') && saved.listing.description === (description || null)) {
-        notice = !result.changed ? 'unchanged' : saved.listing.public ? 'listed' : 'saved';
+        notice = !result.changed ? 'unchanged' : saved.listing.shown ? 'listed' : 'saved';
       }
     } else if (!response.ok && Object.hasOwn(applicationListingNotices, code)) notice = code;
     else if (response.status === 403) return error('Current account access required', 403);

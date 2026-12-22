@@ -5,6 +5,7 @@ import { lockApplicationManager } from './application-managers.js';
 import { authenticateApplicationOwnerRead, lockApplicationOwnerReadClient } from './application-owner-read.js';
 import { ApplicationError, applicationDescription, wellFormed } from './applications.js';
 import { validId } from './organizations.js';
+import { directoryOpenToEveryone } from './platform-directory.js';
 
 /** DIR-001: app descriptions and the public app directory. An app is public
  * only while its owner has chosen it AND the app itself is open to be found
@@ -33,10 +34,10 @@ export function listingBlock(app: Pick<ListingRow, 'client_id' | 'status' | 'tru
   return app.status === 'active' && app.trust_class === 'first_party' ? null : 'inactive';
 }
 
-function view(app: ListingRow, entry: EntryRow | undefined) {
+function view(app: ListingRow, entry: EntryRow | undefined, openToEveryone: boolean) {
   const block = listingBlock(app), listed = entry?.listed ?? false;
   return { contract: applicationListingContract, application: { id: app.id, name: app.name, status: app.status },
-    listing: { description: entry?.description ?? null, listed, public: listed && block === null, block,
+    listing: { description: entry?.description ?? null, listed, shown: listed && block === null, openToEveryone, block,
       version: entry?.version ?? '0', changedAt: entry?.changed_at.toISOString() ?? null,
       changedAutomatically: entry !== undefined && entry.changed_by === null },
     canChange: app.status !== 'cancelled' && block !== 'protected' };
@@ -66,12 +67,14 @@ export function parseDirectoryQuery(value: unknown): { q: string; after: { key: 
 export class ApplicationDirectoryStore {
   constructor(private readonly pool: Pool) {}
 
-  /** Anonymous. Every condition is in the one statement that selects rows, so
+  /** Without signing in, unless operators keep the directory for signed-in
+   * people. Either way nobody is told more. Every condition is in the one statement that selects rows, so
    * an unlisted, hidden, restricted or inactive app gives the same answer as
    * one that does not exist. Apps whose owner can no longer act are left out,
    * because nobody could take them down. */
-  async published(value: unknown) {
+  async published(value: unknown, signedIn = false) {
     const { q, after } = parseDirectoryQuery(value);
+    if (!signedIn && !await directoryOpenToEveryone(this.pool)) return fail(403, 'directory_sign_in_required');
     const search = q.replace(/[\\%_]/g, '\\$&');
     const rows = (await this.pool.query<{ id: string; client_id: string; name: string; description: string; signup_open: boolean;
       redirect_uri: string; launch_url: string | null; logo: boolean; sort_key: string }>(`SELECT a.id,a.client_id,a.name,e.description,a.signup_open,
@@ -125,7 +128,8 @@ export class ApplicationDirectoryStore {
   }
 
   async detail(actor: string, appId: string, auth: AuthenticatedSubject) {
-    return this.transaction(actor, appId, auth, 'SHARE', async (db, app) => view(app, await this.entry(db, app.id)));
+    return this.transaction(actor, appId, auth, 'SHARE', async (db, app) =>
+      view(app, await this.entry(db, app.id), await directoryOpenToEveryone(db)));
   }
 
   async change(actor: string, appId: string, input: unknown, auth: AuthenticatedSubject) {
@@ -145,7 +149,8 @@ export class ApplicationDirectoryStore {
       // The same change sent twice is confirmed, not repeated.
       const retry = same && entry?.changed_by === actor.toLowerCase() && BigInt(version) === BigInt(expectedVersion) + 1n;
       if (version !== expectedVersion && !retry) return fail(409, 'stale_application_listing');
-      if (same) return { ...view(app, entry), changed: false };
+      const openToEveryone = await directoryOpenToEveryone(db);
+      if (same) return { ...view(app, entry, openToEveryone), changed: false };
       const block = listingBlock(app);
       // Turning a listing off, or editing the text of one already chosen, always stays possible.
       if (listed && !entry?.listed && block !== null) return fail(409, `application_listing_${block}`);
@@ -156,7 +161,7 @@ export class ApplicationDirectoryStore {
       const actions = [...((entry?.description ?? null) !== description ? ['application.description_changed'] : []),
         ...((entry?.listed ?? false) !== listed ? [listed ? 'application.listed_publicly' : 'application.unlisted'] : [])];
       for (const action of actions) await db.query('INSERT INTO application_events(application_id,actor_person_id,action) VALUES($1,$2,$3)', [app.id, actor, action]);
-      return { ...view(app, saved), changed: true };
+      return { ...view(app, saved, openToEveryone), changed: true };
     });
   }
 }

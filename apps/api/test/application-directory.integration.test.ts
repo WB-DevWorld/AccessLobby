@@ -5,7 +5,10 @@ import type { Pool } from 'pg';
 import { ApplicationDirectoryStore, listingBlock, parseDirectoryQuery } from '../src/application-directory.js';
 import { ApplicationError, ApplicationStore, applicationDescription } from '../src/applications.js';
 import type { AuthenticatedSubject } from '../src/auth.js';
+import { manageOperatorRole } from '../src/manage-operator.js';
+import { OperatorError, OperatorStore } from '../src/operators.js';
 import { OrganizationStore } from '../src/organizations.js';
+import { PlatformDirectoryStore } from '../src/platform-directory.js';
 import { openIsolatedDatabase } from './isolated-database.js';
 
 const live = { skip: !process.env.TEST_DATABASE_URL };
@@ -62,7 +65,7 @@ test('an app is public only while its owner chooses it and it is open to everyon
     // Discoverable to signed-in people is not a choice to be public.
     assert.deepEqual(await names(), []);
     const before = await directory.detail(owner.id, lunch.id, owner.actor);
-    assert.deepEqual([before.listing.listed, before.listing.public, before.listing.block, before.listing.version], [false, false, null, '0']);
+    assert.deepEqual([before.listing.listed, before.listing.shown, before.listing.block, before.listing.version], [false, false, null, '0']);
 
     // Only the owner, from the AccessLobby website, with a description.
     await assert.rejects(change(lunch.id, { description, listed: true, expectedVersion: '0' }, stranger), refused(404, 'application_not_found'));
@@ -80,7 +83,7 @@ test('an app is public only while its owner chooses it and it is open to everyon
     assert.equal(signedIn && 'description' in signedIn && signedIn.description, description);
 
     const listed = await change(lunch.id, { description, listed: true, expectedVersion: '1' });
-    assert.deepEqual([listed.changed, listed.listing.public, listed.listing.version], [true, true, '2']);
+    assert.deepEqual([listed.changed, listed.listing.shown, listed.listing.version], [true, true, '2']);
     assert.equal((await change(lunch.id, { description, listed: true, expectedVersion: '1' })).changed, false, 'same request sent twice');
     await assert.rejects(change(lunch.id, { description, listed: false, expectedVersion: '1' }), refused(409, 'stale_application_listing'));
     assert.deepEqual((await pool.query('SELECT action FROM application_events WHERE application_id=$1 ORDER BY id', [lunch.id])).rows.map(row => row.action),
@@ -130,7 +133,7 @@ test('hidden, restricted and inactive apps cannot be listed, shown or guessed', 
       // Even a stored choice, however it got there, publishes nothing.
       await pool.query('INSERT INTO application_directory_entries(application_id,description,listed,changed_by) VALUES($1,$2,true,$3)', [secret.id, description, owner.id]);
       const detail = await directory.detail(owner.id, secret.id, owner.actor);
-      assert.deepEqual([detail.listing.listed, detail.listing.public, detail.listing.block], [true, false, block]);
+      assert.deepEqual([detail.listing.listed, detail.listing.shown, detail.listing.block], [true, false, block]);
       // The answer to a search for its exact name, client ID or position equals the answer for an app that never existed.
       assert.deepEqual(await directory.published({ q: 'Secret pilot' }), missing);
       assert.deepEqual((await directory.published({ q: secret.clientId })).applications, []);
@@ -204,7 +207,7 @@ test('an owner describes an app when adding it, and that alone never lists it', 
     const saved = await store.request(owner.id, { ...input('described-app'), description: '  Order lunch\r\nfrom places near you. ' }, owner.actor);
     assert.equal(saved.description, description);
     const { listing } = await directory.detail(owner.id, saved.id, owner.actor);
-    assert.deepEqual([listing.description, listing.listed, listing.public, listing.version, listing.changedAutomatically], [description, false, false, '1', false]);
+    assert.deepEqual([listing.description, listing.listed, listing.shown, listing.version, listing.changedAutomatically], [description, false, false, '1', false]);
     assert.deepEqual((await directory.published({})).applications, []);
 
     // A refused description saves nothing, so the client ID stays free.
@@ -217,5 +220,56 @@ test('an owner describes an app when adding it, and that alone never lists it', 
     const older = await store.request(owner.id, input('older-caller'), owner.actor);
     assert.equal('description' in older, false);
     assert.equal((await directory.detail(owner.id, older.id, owner.actor)).listing.version, '0');
+  } finally { await close(); }
+});
+
+test('operators close the directory to visitors and open it again, without listing anything', live, async () => {
+  const { pool, close } = await openIsolatedDatabase(), directory = new ApplicationDirectoryStore(pool);
+  const setting = new PlatformDirectoryStore(pool, new OperatorStore(pool));
+  const denied = (status: number, code: string) => (error: unknown) => error instanceof OperatorError && error.status === status && error.code === code;
+  try {
+    const owner = await person(pool), lunch = await app(pool, owner.id, 'Lunch'), hidden = await app(pool, owner.id, 'Secret', { visibility: 'hidden' });
+    await directory.change(owner.id, lunch.id, { description, listed: true, expectedVersion: '0' }, owner.actor);
+    const roles = ['platform_owner', 'platform_admin', 'application_operator', 'support_reader', 'identity_operator', 'application_reviewer'] as const;
+    const staff = new Map<string, string>();
+    for (const role of roles) {
+      const { id } = await person(pool); staff.set(role, id);
+      await manageOperatorRole(pool, id, 'grant', role, 'directory-fixture');
+    }
+    const closing = { openToEveryone: false, reference: 'close-001', expectedVersion: '0' };
+
+    // The default is open; reading the setting needs an operator role.
+    assert.deepEqual((await setting.detail(staff.get('support_reader')!)).directory, { openToEveryone: true, version: '0', reference: null, changedAt: null });
+    await assert.rejects(setting.detail(owner.id), denied(403, 'operator_access_denied'));
+    for (const id of [owner.id, staff.get('support_reader')!, staff.get('identity_operator')!, staff.get('application_reviewer')!]) {
+      await assert.rejects(setting.change(id, closing), denied(403, 'operator_access_denied'));
+    }
+    await assert.rejects(setting.change(staff.get('platform_owner')!, closing, { client: 'accesslobby-web', acr: '1' } as unknown as AuthenticatedSubject), denied(403, 'operator_step_up_required'));
+    for (const body of [null, {}, { ...closing, openToEveryone: 'no' }, { ...closing, reference: 'a b' }, { ...closing, extra: 1 }]) {
+      await assert.rejects(setting.change(staff.get('platform_owner')!, body), denied(400, 'invalid_directory_change'));
+    }
+    assert.equal((await directory.published({})).applications.length, 1, 'a refused change changes nothing');
+
+    // Closed: visitors get one answer whatever they ask, signed-in people see the listed app only.
+    const closed = await setting.change(staff.get('application_operator')!, closing);
+    assert.deepEqual([closed.changed, closed.directory.openToEveryone, closed.directory.version], [true, false, '1']);
+    assert.equal((await setting.change(staff.get('application_operator')!, closing)).changed, false, 'the same change sent twice is confirmed');
+    for (const query of [{}, { q: 'Lunch' }, { q: 'Secret' }, { q: 'nothing' }]) {
+      await assert.rejects(directory.published(query), refused(403, 'directory_sign_in_required'));
+    }
+    assert.deepEqual((await directory.published({}, true)).applications.map(row => row.name), ['Lunch']);
+    assert.deepEqual((await directory.published({ q: 'Secret' }, true)).applications, []);
+    const seen = (await directory.detail(owner.id, lunch.id, owner.actor)).listing;
+    assert.deepEqual([seen.listed, seen.shown, seen.openToEveryone], [true, true, false]);
+
+    // A stale page cannot undo it; another allowed role opens it, and no owner's choice moved.
+    await assert.rejects(setting.change(staff.get('platform_admin')!, { openToEveryone: true, reference: 'open-001', expectedVersion: '0' }), denied(409, 'stale_directory_change'));
+    assert.equal((await setting.change(staff.get('platform_owner')!, { openToEveryone: true, reference: 'open-001', expectedVersion: '1' })).directory.version, '2');
+    assert.deepEqual((await directory.published({})).applications.map(row => row.name), ['Lunch']);
+    assert.equal((await directory.detail(owner.id, hidden.id, owner.actor)).listing.listed, false);
+    const audit = await pool.query("SELECT actor_person_id,action,target_type,reference FROM operator_audit_events WHERE target_id='app_directory' ORDER BY id");
+    assert.deepEqual(audit.rows, [
+      { actor_person_id: staff.get('application_operator'), action: 'operator.directory.closed', target_type: 'platform_setting', reference: 'close-001' },
+      { actor_person_id: staff.get('platform_owner'), action: 'operator.directory.opened', target_type: 'platform_setting', reference: 'open-001' }]);
   } finally { await close(); }
 });
