@@ -303,7 +303,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.candidate.outputs.source }}
           persist-credentials: false
@@ -317,7 +317,7 @@ jobs:
         run: |
           python3 infra/operations/release_journey.py --source "$SOURCE_SHA" --tree "$SOURCE_TREE" \
             --receipt "$RUNNER_TEMP/journey.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: accesslobby-staging-journey-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/journey.json
