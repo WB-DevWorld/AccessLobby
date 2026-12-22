@@ -33,6 +33,7 @@ import { AccountDeletionStore, AdminDeletionRequestsStore } from './account-dele
 import { AccountDevicesStore } from './account-devices.js';
 import { accountSessionQuery } from './account-session-query.js';
 import { ApplicationLaunchStore } from './application-launch.js';
+import { ApplicationTransferStore } from './application-transfers.js';
 import { ApplicationLogoStore } from './application-logo.js';
 import { AuditToolsStore, auditCsvFilename } from './audit-tools.js';
 import { ApplicationGrantsStore, applicationGrantsCsvFilename } from './application-grants.js';
@@ -89,6 +90,7 @@ const accountExport = new AccountExportStore(pool);
 const accountDeletion = new AccountDeletionStore(pool);
 const accountDevices = new AccountDevicesStore(pool);
 const applicationLaunch = new ApplicationLaunchStore(pool, operators);
+const applicationTransfers = new ApplicationTransferStore(pool);
 const applicationLogo = new ApplicationLogoStore(pool, operators);
 const auditTools = new AuditToolsStore(pool, operators);
 const applicationGrants = new ApplicationGrantsStore(pool);
@@ -713,6 +715,34 @@ class ApiController {
   @HttpCode(200)
   ownerApplicationSignupChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationSignup.ownerChange(id, appId, body, actor), true);
+  }
+
+  // OWN-002: hand a personal app to an organization, which accepts or declines.
+  @Get('v1/applications/:applicationId/transfer')
+  applicationTransfer(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationTransfers.forApplication(id, appId, actor), true);
+  }
+
+  @Post('v1/applications/:applicationId/transfer')
+  requestApplicationTransfer(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationTransfers.request(id, appId, body, actor), true);
+  }
+
+  @Post('v1/applications/:applicationId/transfer/cancel')
+  @HttpCode(200)
+  cancelApplicationTransfer(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationTransfers.cancel(id, appId, actor), true);
+  }
+
+  @Get('v1/organizations/:organizationId/application-transfers')
+  organizationApplicationTransfers(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationTransfers.incoming(id, orgId, actor), true);
+  }
+
+  @Post('v1/application-transfers/:transferId/decision')
+  @HttpCode(200)
+  decideApplicationTransfer(@Req() req: any, @Res() res: any, @Param('transferId') transferId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationTransfers.decide(id, transferId, body, actor), true);
   }
 
   @Get('v1/applications/:applicationId')

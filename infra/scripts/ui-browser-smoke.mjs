@@ -31,7 +31,7 @@ let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = fals
 let grantStatus = 'active', emailDelivery = 'on';
 const recordedAt = '2026-12-01T00:00:00.000Z';
 const ownedApp = { id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', platform: 'web',
-  status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: recordedAt };
+  status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: recordedAt, organization: null };
 const apps = Array.from({ length: 8 }, (_, i) => ({ id: `60000000-0000-4000-8000-00000000000${i}`, name: `Sample app ${i + 1}`, admission: i % 2 ? 'grant_required' : 'authenticated_open' }));
 const api = createServer(async (req, res) => {
   const requestUrl = new URL(req.url, apiOrigin);
@@ -102,10 +102,15 @@ const api = createServer(async (req, res) => {
   if (requestUrl.pathname === '/v1/applications/mine-page') {
     const q = requestUrl.searchParams.get('q') ?? '', status = requestUrl.searchParams.get('status') || null,
       after = requestUrl.searchParams.get('after');
-    return json({ contract: 'accesslobby.owned-applications-page.v0.1', query: { q, status }, nextCursor: null,
+    return json({ contract: 'accesslobby.owned-applications-page.v0.1', query: { q, status }, nextCursor: null, registrationOrganizations: [],
       applications: (!status || status === ownedApp.status) && (!after || ownedApp.id > after) &&
         (!q || `${ownedApp.name} ${ownedApp.clientId}`.toLowerCase().includes(q.toLowerCase())) ? [ownedApp] : [] });
   }
+  // OWN-002: a personal app with no pending request, and no requests waiting for the organization.
+  if (requestUrl.pathname === `/v1/applications/${appId}/transfer`) return json({ contract: 'accesslobby.application-transfers.v0.1',
+    applicationId: appId, owner: { kind: 'person' }, transfer: null, eligibleOrganizations: [] });
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/application-transfers`) return json({
+    contract: 'accesslobby.application-transfers.v0.1', organizationId, transfers: [] });
   if (requestUrl.pathname === `/v1/applications/${appId}/grants`) return json({
     contract: 'accesslobby.application-grants.v0.1', application: { id: appId, clientId: ownedApp.clientId,
       name: ownedApp.name, status: 'active', trustClass: 'first_party', admission: 'grant_required' }, nextCursor: null,

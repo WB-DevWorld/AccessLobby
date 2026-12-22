@@ -4,7 +4,7 @@ export type InvitationState = 'pending' | 'expired' | 'accepted' | 'declined' | 
 export type MemberFilters = { role?: OrganizationRole; personIdPrefix?: string; after?: string };
 export type InvitationFilters = { role?: InvitationRole; personIdPrefix?: string; status?: InvitationState; after?: string; invitationId?: string };
 export type WorkspaceQuery = { section: 'overview' | 'members' | 'invitations' | 'email-invitations';
-  members: MemberFilters; invitations: InvitationFilters; emailInvitations?: { after?: string; status?: InvitationState }; error?: string; notice?: string };
+  members: MemberFilters; invitations: InvitationFilters; emailInvitations?: { after?: string; status?: InvitationState }; error?: string; notice?: string; transfer?: string };
 /** ADR 023 version-1 organisation type codes. Labels live in organization-profile.ts.
  * Kept here, dependency-free, because smoke scripts import this module directly. */
 export const organizationTypeCodes = ['business', 'sole_proprietor', 'nonprofit', 'educational_institution', 'association',
@@ -83,9 +83,9 @@ export function parseWorkspaceQuery(value: unknown): WorkspaceQuery | null {
   if (!plain(value)) return null;
   const section = value.section ?? 'overview';
   if (!['overview', 'members', 'invitations', 'email-invitations'].includes(String(section)) || typeof section !== 'string' ||
-      Object.keys(value).some(key => !['section', 'role', 'personIdPrefix', 'after', 'status', 'invitationId', 'error', 'notice'].includes(key)) ||
-      ['error', 'notice'].some(key => value[key] !== undefined && typeof value[key] !== 'string')) return null;
-  const source = Object.fromEntries(Object.entries(value).filter(([key]) => !['section', 'error', 'notice'].includes(key)));
+      Object.keys(value).some(key => !['section', 'role', 'personIdPrefix', 'after', 'status', 'invitationId', 'error', 'notice', 'transfer'].includes(key)) ||
+      ['error', 'notice', 'transfer'].some(key => value[key] !== undefined && typeof value[key] !== 'string')) return null;
+  const source = Object.fromEntries(Object.entries(value).filter(([key]) => !['section', 'error', 'notice', 'transfer'].includes(key)));
   if (section === 'overview' && Object.keys(source).length) return null;
   const members = section === 'members' ? filters(source, false) : {};
   const invitations = section === 'invitations' ? filters(source, true) : {};
@@ -94,7 +94,8 @@ export function parseWorkspaceQuery(value: unknown): WorkspaceQuery | null {
   const byEmail = section === 'email-invitations' ? filters(source, true) : null;
   if (section === 'email-invitations' && (!byEmail || Object.keys(source).some(key => key !== 'after' && key !== 'status'))) return null;
   return { section: section as WorkspaceQuery['section'], members, invitations, ...(byEmail ? { emailInvitations: byEmail } : {}),
-    ...(typeof value.error === 'string' ? { error: value.error } : {}), ...(typeof value.notice === 'string' ? { notice: value.notice } : {}) };
+    ...(typeof value.error === 'string' ? { error: value.error } : {}), ...(typeof value.notice === 'string' ? { notice: value.notice } : {}),
+    ...(typeof value.transfer === 'string' ? { transfer: value.transfer } : {}) };
 }
 
 export function workspacePath(id: unknown): string | null { return workspaceUuid(id) ? `/organizations/${id.toLowerCase()}` : null; }

@@ -10,6 +10,7 @@ import { applicationSignupNotices, effectiveSignup, signupChangeEffect, parseApp
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { applicationLifecycleNotices, lifecycleUuid, ownerApplicationState, parseApplicationLifecycle } from '@/lib/application-lifecycle';
 import { ownerProgressCopy, parseOwnerApplicationProgress, type OwnerApplicationProgress } from '@/lib/owner-application-progress';
+import { applicationTransferNotices, parseApplicationTransferState, type ApplicationTransferState } from '@/lib/application-transfers';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Manage application request', robots: { index: false, follow: false } };
@@ -52,8 +53,51 @@ function SignupCard({ appId, detail, noticeKey }: { appId: string; detail: Appli
   </SurfaceCard></section>;
 }
 
+/** OWN-002: who owns the app, and handing a personal app to an
+ * organization. States: unavailable, organization-owned, request waiting,
+ * no organization to offer, and the form. Nothing changes until the
+ * organization accepts, and the copy says so. */
+function OwnerCard({ appId, appName, state, noticeKey }: { appId: string; appName: string; state: ApplicationTransferState | null; noticeKey?: string }) {
+  const notice = typeof noticeKey === 'string' && Object.hasOwn(applicationTransferNotices, noticeKey) ? applicationTransferNotices[noticeKey] : null;
+  const success = ['requested', 'cancelled'].includes(noticeKey ?? '');
+  const action = `/apps/manage/${appId}/transfer/action`;
+  return <section id="owner"><SurfaceCard title="Owner">
+    {notice && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{notice}</p>}
+    {!state ? <p className="context-alert" role="alert">The owner could not be checked. <a className="text-link" href={`/apps/manage/${appId}#owner`}>Try again</a></p>
+    : state.owner.kind === 'organization' ? <>
+      <p><StatusBadge tone="success">Organization</StatusBadge></p>
+      <p><strong>{state.owner.organizationName}</strong> owns this app. Its owners and administrators manage it, so it stays with the organization when people join or leave.</p>
+    </> : state.transfer ? <>
+      <p><StatusBadge tone="warning">Waiting for {state.transfer.organizationName}</StatusBadge></p>
+      <p>You asked <strong>{state.transfer.organizationName}</strong> to take this app. You still own it until one of their owners or administrators accepts. The request ends <LocalTime value={state.transfer.expiresAt} />.</p>
+      <ActionForm action={action} method="post" pendingLabel="Withdrawing request…">
+        <input type="hidden" name="intent" value="cancel" />
+        <button className="button button-secondary" type="submit" data-confirm={`Withdraw the request to ${state.transfer.organizationName}? ${appName} stays yours.`}>Withdraw request</button>
+      </ActionForm>
+    </> : <>
+      <p><StatusBadge tone="neutral">Personal</StatusBadge></p>
+      <p>You own this app personally. Only you can manage it.</p>
+      {state.eligibleOrganizations.length === 0 ? <p>To hand it to a company, first join or <Link className="text-link" href="/organizations/create">create an organization</Link>.</p> :
+        <ActionForm className="context-form" action={action} method="post" pendingLabel="Sending request…">
+          <input type="hidden" name="intent" value="request" />
+          <label htmlFor="transfer-organization">Hand this app to</label>
+          <select id="transfer-organization" name="organizationId" required defaultValue={state.eligibleOrganizations.length === 1 ? state.eligibleOrganizations[0]!.id : ''}>
+            {state.eligibleOrganizations.length > 1 && <option value="" disabled>Choose an organization</option>}
+            {state.eligibleOrganizations.map(org => <option key={org.id} value={org.id}>{org.name}</option>)}
+          </select>
+          <button className="button button-secondary" type="submit"
+            data-confirm={`Ask this organization to take ${appName}? Once an owner or administrator accepts, they manage it and you keep access only through your role there.`}>Send request</button>
+        </ActionForm>}
+      <details className="information-details"><summary>What handing over changes</summary>
+        <p>The organization’s owners or administrators have 7 days to accept. Until then nothing changes and you can withdraw the request.</p>
+        <p>After they accept, people who use the app see no change. The organization’s owners and administrators manage it, and you manage it only while you hold one of those roles. A request that is waiting for review needs a fresh review.</p>
+      </details>
+    </>}
+  </SurfaceCard></section>;
+}
+
 export default async function ApplicationRequest({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string; signup?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string; signup?: string; transfer?: string }>;
 }) {
   const { id } = await params;
   if (!lifecycleUuid(id)) notFound();
@@ -72,10 +116,11 @@ export default async function ApplicationRequest({ params, searchParams }: {
     <AvailabilityPanel title="The application request could not be loaded" description="Your access may have changed, or the registry may be unavailable. Try again." action={<RetryButton />} />
   </AppShell>;
   const app = application;
-  // Progress and sign-up are independent reads of the same app: start both now.
+  // Progress, sign-up and owner are independent reads of the same app: start all three now.
   // Each settles to a Response or the thrown error so the checks below keep their order.
   const settle = (path: string) => identityApi(path).catch((error: unknown) => error);
-  const [progressRead, signupRead] = [settle(`/v1/applications/${id}/progress`), settle(`/v1/applications/${id}/signup`)];
+  const [progressRead, signupRead, ownerRead] = [settle(`/v1/applications/${id}/progress`), settle(`/v1/applications/${id}/signup`),
+    settle(`/v1/applications/${id}/transfer`)];
   let progress: OwnerApplicationProgress | null = null;
   try {
     const checked = await progressRead;
@@ -93,6 +138,15 @@ export default async function ApplicationRequest({ params, searchParams }: {
     if (checked.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
     if (checked.ok) signup = parseApplicationSignupDetail(await checked.json());
     if (signup && signup.application.id !== app.id.toLowerCase()) signup = null;
+  } catch (error) {
+    if (error instanceof Error && error.message === 'signed_out') return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
+  }
+  let ownerState: ApplicationTransferState | null = null;
+  try {
+    const checked = await ownerRead;
+    if (!(checked instanceof Response)) throw checked;
+    if (checked.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
+    if (checked.ok) ownerState = parseApplicationTransferState(await checked.json(), app.id);
   } catch (error) {
     if (error instanceof Error && error.message === 'signed_out') return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
   }
@@ -136,6 +190,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
       <details className="information-details"><summary>What this progress means</summary><p>These are stored registry facts. The operator rechecks DNS and IAM at activation. Active registration does not prove that app sign-in or local permissions work.</p></details>
     </SurfaceCard>
     <SignupCard appId={app.id} detail={signup} noticeKey={query.signup} />
+    <OwnerCard appId={app.id} appName={app.name} state={ownerState} noticeKey={query.transfer} />
     <section className="context-grid" aria-label="Application request details">
       <SurfaceCard title="Current request"><dl>
         <DataRow label="Application ID" mono>{app.id}</DataRow><DataRow label="Client ID" mono>{app.clientId}</DataRow>

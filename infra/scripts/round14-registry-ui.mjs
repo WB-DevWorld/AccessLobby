@@ -17,10 +17,12 @@ const { EncryptJWT } = await import(pathToFileURL(requireWeb.resolve('jose')).hr
 const origin = 'http://127.0.0.1:3437', apiOrigin = 'http://127.0.0.1:3237';
 const key = Buffer.alloc(32, 64), personId = '11111111-1111-4111-8111-111111111111', targetPerson = '44444444-4444-4444-8444-444444444444';
 const id = n => `70000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-const hash = 'a'.repeat(64), at = '2026-12-01T19:00:00.000Z';
+const hash = 'a'.repeat(64), at = '2026-12-01T19:00:00.000Z', organizationId = '55555555-5555-4555-8555-555555555555';
 const applications = Array.from({ length: 31 }, (_, i) => ({ id: id(i + 1), clientId: `portfolio-${i + 1}`,
   name: i === 0 ? 'Guided integration' : i === 1 ? 'Granted portal' : `Portfolio app ${i + 1}`,
-  platform: 'web', status: i === 0 ? 'requested' : i === 1 ? 'active' : 'cancelled', visibility: 'hidden', admission: 'grant_required', createdAt: at }));
+  platform: 'web', status: i === 0 ? 'requested' : i === 1 ? 'active' : 'cancelled', visibility: 'hidden', admission: 'grant_required', createdAt: at,
+  // OWN-001: the granted portal belongs to an organization; the rest are personal.
+  organization: i === 1 ? { id: organizationId, name: 'Fixture company' } : null }));
 let mode = 'domain', unavailable = false, legacyReads = 0;
 const mutations = [], results = [], pageErrors = [];
 let heldGrantRead = null, nativeRedirectStreamHeld = false, passed = false, activeCheck = null;
@@ -42,7 +44,8 @@ const api = createServer(async (req, res) => {
     const filtered = applications.filter(app => (!status || app.status === status) && `${app.name} ${app.clientId}`.toLowerCase().includes(q.toLowerCase()));
     const remaining = filtered.filter(app => !after || app.id > after), page = remaining.slice(0, 25);
     return json({ contract: 'accesslobby.owned-applications-page.v0.1', applications: page,
-      nextCursor: remaining.length > 25 ? page.at(-1).id : null, query: { q, status } });
+      nextCursor: remaining.length > 25 ? page.at(-1).id : null, query: { q, status },
+      registrationOrganizations: [{ id: organizationId, name: 'Fixture company' }] });
   }
   const app = applications.find(item => path === `/v1/applications/${item.id}` || path.startsWith(`/v1/applications/${item.id}/`));
   if (!app) return json({ error: 'fixture_missing' }, 404);
@@ -63,6 +66,11 @@ const api = createServer(async (req, res) => {
       review: approved ? { recordedDecision: 'approved', configurationMatches: true, independent: true, authorizationCurrent: current } : null,
       approvalCurrent: current, activation: mode === 'queued' && app.id === id(1) ? { state: 'queued', configurationMatches: true, current: true } : null,
       canManageEntry: app.status === 'active', freshDnsChecked: false, consumerUsabilityChecked: false });
+  }
+  if (path.endsWith('/transfer')) {
+    return json({ contract: 'accesslobby.application-transfers.v0.1', applicationId: app.id,
+      owner: app.organization ? { kind: 'organization', organizationId: app.organization.id, organizationName: app.organization.name } : { kind: 'person' },
+      transfer: null, eligibleOrganizations: app.organization ? [] : [{ id: organizationId, name: 'Fixture company' }] });
   }
   if (path.endsWith('/grants')) {
     if (heldGrantRead) { heldGrantRead.started(); await heldGrantRead.released; }

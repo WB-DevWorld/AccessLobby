@@ -5,8 +5,12 @@ export const ownerApplicationStatuses = ['requested', 'active', 'suspended', 'ca
 type Status = typeof ownerApplicationStatuses[number];
 export type OwnedApplicationFilters = { q: string; status: Status | ''; after?: string };
 export type OwnedApplication = { id: string; clientId: string; name: string; platform: 'web' | 'wordpress';
-  status: Status; visibility: 'discoverable' | 'hidden'; admission: 'authenticated_open' | 'grant_required'; createdAt: string };
-export type OwnedApplicationPage = { applications: OwnedApplication[]; nextCursor: string | null };
+  status: Status; visibility: 'discoverable' | 'hidden'; admission: 'authenticated_open' | 'grant_required'; createdAt: string;
+  organization: { id: string; name: string } | null };
+/** registrationOrganizations: organizations the person may register an app for (OWN-001). */
+export type OwnedApplicationPage = { applications: OwnedApplication[]; nextCursor: string | null;
+  registrationOrganizations: { id: string; name: string }[] };
+const organization = (v: unknown): v is { id: string; name: string } => record(v) && lifecycleUuid(v.id) && text(v.name, 1, 120);
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown, min: number, max: number): v is string => typeof v === 'string' && v.length >= min && v.length <= max && !/[\x00-\x1f\x7f]/.test(v);
 const utc = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v) &&
@@ -44,10 +48,12 @@ export function parseOwnedApplicationPage(value: unknown, filters: OwnedApplicat
         !ownerApplicationStatuses.includes(row.status as Status) ||
         (row.visibility !== 'discoverable' && row.visibility !== 'hidden') ||
         (row.admission !== 'authenticated_open' && row.admission !== 'grant_required') || !utc(row.createdAt) ||
-        (filters.status && row.status !== filters.status) || (filters.after && row.id <= filters.after)) return null;
+        (filters.status && row.status !== filters.status) || (filters.after && row.id <= filters.after) ||
+        (row.organization !== null && !organization(row.organization))) return null;
     applications.push({ id: row.id, clientId: row.clientId, name: row.name, platform: row.platform as OwnedApplication['platform'],
       status: row.status as Status, visibility: row.visibility as OwnedApplication['visibility'],
-      admission: row.admission as OwnedApplication['admission'], createdAt: row.createdAt });
+      admission: row.admission as OwnedApplication['admission'], createdAt: row.createdAt,
+      organization: row.organization === null ? null : { id: (row.organization as { id: string }).id.toLowerCase(), name: (row.organization as { name: string }).name } });
   }
   if (new Set(applications.map(row => row.id)).size !== applications.length ||
       (value.nextCursor !== null && (applications.length !== 25 || applications.at(-1)?.id !== value.nextCursor))) return null;
@@ -55,5 +61,8 @@ export function parseOwnedApplicationPage(value: unknown, filters: OwnedApplicat
     const previous = applications[i - 1]!, current = applications[i]!;
     if (previous.id >= current.id) return null;
   }
-  return { applications, nextCursor: value.nextCursor };
+  const registrationOrganizations = value.registrationOrganizations;
+  if (!Array.isArray(registrationOrganizations) || registrationOrganizations.length > 50 || !registrationOrganizations.every(organization)) return null;
+  return { applications, nextCursor: value.nextCursor,
+    registrationOrganizations: registrationOrganizations.map(org => ({ id: org.id.toLowerCase(), name: org.name })) };
 }

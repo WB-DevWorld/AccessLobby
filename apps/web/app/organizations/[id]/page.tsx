@@ -13,6 +13,7 @@ import { OrganizationProfileCard } from '@/components/organization-profile';
 import { emailInvitationsHref, loadEmailInvitations } from '@/lib/email-invitations';
 import { invitationUrl } from '@/lib/invitation-links';
 import { origin } from '@/lib/oidc';
+import { applicationTransferNotices, parseIncomingTransfers, type ApplicationTransfer } from '@/lib/application-transfers';
 import { invitationState, loadOrganizationOverview, loadOrganizationMembers, loadOrganizationInvitations,
   parseWorkspaceQuery, workspaceHref, workspacePath, workspaceUuid, type InvitationFilters, type MemberFilters,
   type OrganizationInvitation, type OrganizationRole } from '@/lib/organization-workspace';
@@ -95,6 +96,28 @@ function InvitationRow({ id, item, legacy }: { id: string; item: OrganizationInv
   </li>;
 }
 
+/** OWN-002: apps people asked this organization to take. Shown to owners
+ * and administrators only when something waits, or when the list can't be checked. */
+function IncomingTransfers({ id, name, transfers }: { id: string; name: string; transfers: ApplicationTransfer[] | null }) {
+  if (transfers?.length === 0) return null;
+  return <section id="app-transfers"><SurfaceCard title="Apps waiting for your decision">
+    {!transfers ? <AvailabilityPanel title="App requests could not be checked" description="Refresh to see whether anyone asked this organization to take an app." action={<RetryButton />} /> : <>
+      <p>Accepting makes {name} the owner. Its owners and administrators then manage the app, and the person who asked keeps access only through their role here.</p>
+      <ul className="context-list">{transfers.map(item => <li key={item.id}>
+        <div><strong>{item.applicationName}</strong> · <code>{item.clientId}</code><br />Asked by <code>{item.fromPersonId}</code></div>
+        <p>Asked <LocalTime value={item.createdAt} /> · Ends <LocalTime value={item.expiresAt} /></p>
+        <ActionForm className="context-actions" action={`${workspacePath(id)}/transfers/action`} method="post" pendingLabel="Recording decision…">
+          <input type="hidden" name="transferId" value={item.id} />
+          <button className="button button-primary" name="decision" value="accept" type="submit"
+            data-confirm={`Take ${item.applicationName} into ${name}? Its owners and administrators will manage it.`}>Accept</button>
+          <button className="button button-secondary" name="decision" value="decline" type="submit"
+            data-confirm={`Decline ${item.applicationName}? It stays with the person who asked.`}>Decline</button>
+        </ActionForm>
+      </li>)}</ul>
+    </>}
+  </SurfaceCard></section>;
+}
+
 export default async function OrganizationPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
@@ -117,11 +140,19 @@ export default async function OrganizationPage({ params, searchParams }: {
   const listsMembers = query?.section === 'overview' || query?.section === 'members',
     listsInvitations = manager && (query?.section === 'overview' || query?.section === 'invitations'),
     listsEmail = manager && (query?.section === 'overview' || query?.section === 'email-invitations');
-  const [memberResult, invitationResult, emailResult] = await Promise.all([
+  const [memberResult, invitationResult, emailResult, transferResult] = await Promise.all([
     listsMembers ? loadOrganizationMembers(id, identity.person.id, memberQuery, identityApi) : null,
     listsInvitations ? loadOrganizationInvitations(id, identity.person.id, invitationQuery, identityApi) : null,
     listsEmail ? loadEmailInvitations(id, query?.emailInvitations ?? { status: 'pending' }, identityApi) : null,
+    // Only owners and administrators decide; the read is skipped for members.
+    manager ? identityApi(`/v1/organizations/${id}/application-transfers`).catch((error: unknown) => error) : null,
   ]);
+  if (transferResult instanceof Error && transferResult.message === 'signed_out') return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
+  if (transferResult instanceof Response && transferResult.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
+  let transfers: ApplicationTransfer[] | null = null;
+  if (transferResult instanceof Response && transferResult.ok) {
+    try { transfers = parseIncomingTransfers(await transferResult.json(), id); } catch { /* Show the retry state. */ }
+  }
   if (memberResult?.state === 'signed-out' || invitationResult?.state === 'signed-out' || emailResult?.state === 'signed-out') {
     return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
   }
@@ -129,11 +160,16 @@ export default async function OrganizationPage({ params, searchParams }: {
     invitations = invitationResult?.state === 'ready' && invitationResult.data.viewerRole === role ? invitationResult.data : null;
   const error = query?.error === 'replacement_unavailable' ? 'This invitation changed or cannot be replaced. Check its current status before creating another.' : contextError(query?.error);
   const notice = contextNotice(query?.notice), legacy = query?.section === 'overview';
+  const transferKey = query?.transfer;
+  const transferNotice = typeof transferKey === 'string' && Object.hasOwn(applicationTransferNotices, transferKey) ? applicationTransferNotices[transferKey] : null;
+  const transferSuccess = ['accepted', 'declined'].includes(transferKey ?? '');
   return <AppShell active="contexts" returnTo={path} title={overview.data.organization.name} description={manager ? 'Manage this organization’s members and invitations.' : 'View the people in this organization.'}
     personStatus={identity.person.status} actions={<Link className="button button-secondary button-compact" href="/contexts">Personal & organizations</Link>}>
     {error && <p className="context-alert" role="alert">{error}</p>}
     {notice && <p className="context-alert context-success" role="status">{notice}</p>}
+    {transferNotice && <p className={`context-alert${transferSuccess ? ' context-success' : ''}`} role={transferSuccess ? 'status' : 'alert'}>{transferNotice}</p>}
     <p className="hero-note">Your role: <strong>{role}</strong>.</p>
+    {manager && <IncomingTransfers id={id} name={overview.data.organization.name} transfers={transfers} />}
     <nav className="context-actions" aria-label="Organization views">
       <Link className="text-link" href={path}>Overview</Link>
       <Link className="text-link" href={workspaceHref(id, 'members')!}>Find members</Link>
