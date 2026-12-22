@@ -525,6 +525,8 @@ jobs:
           assert str(iam_config['IAM_VERIFY_EMAIL']).lower() == 'false'
           assert str(iam_config['IAM_RESET_PASSWORD_ENABLED']).lower() == 'false'
           assert str(iam_config['IAM_TERMS_ACCEPTANCE_REQUIRED']).lower() == 'false'
+          assert iam_config['COMPANY_SIGN_IN_PROVIDERS'] == '', 'Company sign-in is off unless the owner approves a company'
+          assert [name for name, service in config['services'].items() if 'COMPANY_SIGN_IN_PROVIDERS' in (service.get('environment') or {})] == ['iam-config'], 'Only this job holds company secrets'
           for compose_path in ('compose.dokploy.yaml', 'infra/compose.production.yaml'):
               for supplied, expected_mfa in ((None, 'false'), ('false', 'false'), ('true', 'true'), ('invalid', 'invalid')):
                   environment = dict(os.environ)
@@ -1110,6 +1112,35 @@ jobs:
           path: artifacts/iam-operator-step-up/
           if-no-files-found: warn
           retention-days: 7
+      # A second realm on the same engine plays the company (SSO-001). Off, on, on again, off.
+      - name: Verify company sign-in for an approved company, then without the approval
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        env:
+          CI: 'true'
+          IAM_SIGN_IN_SMOKE_BASE: http://localhost:8080
+          IAM_SIGN_IN_SMOKE_ADMIN_USERNAME: ci-admin
+          IAM_SIGN_IN_SMOKE_ADMIN_PASSWORD: ci-admin-password
+        run: |
+          IAM_COMPANY_SMOKE_SECRET=$(openssl rand -hex 24)
+          echo "::add-mask::$IAM_COMPANY_SMOKE_SECRET"
+          export IAM_COMPANY_SMOKE_SECRET
+          reconcile() {
+            COMPANY_SIGN_IN_PROVIDERS="$1" docker run --rm --network host \
+              -v "$PWD/infra/keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro" \
+              -e IAM_INTERNAL_URL=http://127.0.0.1:8080 -e IAM_REALM=accesslobby-first-party \
+              -e IAM_ADMIN_USERNAME=ci-admin -e IAM_ADMIN_PASSWORD=ci-admin-password \
+              -e PUBLIC_REGISTRATION_ENABLED=true -e IAM_ALLOW_UNVERIFIED_REGISTRATION=true \
+              -e IAM_RESET_PASSWORD_ENABLED=true -e OPERATOR_MFA_REQUIRED=true -e COMPANY_SIGN_IN_PROVIDERS \
+              --entrypoint /bin/bash accesslobby-iam:ci /opt/accesslobby/reconcile-realm.sh
+          }
+          node infra/scripts/iam-company-sign-in-smoke.mjs prepare
+          approved="acme|Acme Ltd|http://localhost:8080/realms/acme|accesslobby|$IAM_COMPANY_SMOKE_SECRET|acme.test,staff.acme.test|CI-fixture"
+          reconcile "$approved" | grep -F ' company_sign_in=1 '
+          node infra/scripts/iam-company-sign-in-smoke.mjs on
+          reconcile "$approved" | grep -F ' company_sign_in=1 '
+          reconcile '' | grep -F ' company_sign_in=0 '
+          node infra/scripts/iam-company-sign-in-smoke.mjs off
       - name: Verify genuine registration, reset and protected recovery in an owned IAM
         if: ${{ !cancelled() }}
         env:
@@ -1277,7 +1308,10 @@ jobs:
             "$realm/protocol/saml;x=1/descriptor" "$realm/protocol%3Bx=1/saml/descriptor" \
             "$realm/clients-registrations/openid-connect" "$realm/clients-registrations/default" \
             "$realm/Clients-Registrations/openid-connect" \
-            "$realm/broker/after-first-broker-login" "$realm/broker/example/endpoint" "$realm/BROKER/example/login" \
+            "$realm/broker/example/endpoint" "$realm/BROKER/example/login" "$realm/broker/company-acme/token" \
+            "$realm/broker/company-acme/link" "$realm/broker/company-acme/endpoint/logout_response" \
+            "$realm/broker/company-acme/login/" "$realm/broker/COMPANY-acme/login" "$realm/broker/company-acme;x=1/login" \
+            "$realm/broker/company-acme/endpoint/../token" "$realm/broker/company-acme/%6cink" "$realm/broker/after-first-broker-login/x" \
             "$realm/protocol/openid-connect/ext/par/request" "$realm/protocol/OpenID-Connect/ext/PAR/request" \
             "$realm/protocol//openid-connect/ext//par/request" "$realm/protocol/openid-connect/ext/%70ar/request"; do
             observed=$(status "$gateway$path" -H 'Host: iam.example.test')
@@ -1289,6 +1323,16 @@ jobs:
           done
           observed=$(status -X POST -d 'client_id=reference-consumer' "$gateway$realm/protocol/openid-connect/ext/par/request" -H 'Host: iam.example.test')
           if [ "$observed" != 404 ]; then echo "Excluded PAR POST returned $observed"; exit 1; fi
+          # SSO-001: the four company sign-in paths reach the engine, which has no such company here. GET only.
+          for path in "$realm/broker/company-acme/login" "$realm/broker/company-acme/endpoint" \
+            "$realm/broker/after-first-broker-login" "$realm/broker/after-post-broker-login"; do
+            engine=$(status "$direct$path")
+            observed=$(status "$gateway$path" -H 'Host: iam.example.test')
+            refused=$(status -X POST -d x=1 "$gateway$path" -H 'Host: iam.example.test')
+            if [ "$observed" != "$engine" ] || [ "$observed" = 404 ] || [ "$observed" = 200 ] || [ "$refused" != 403 ]; then
+              echo "Company path $path returned $observed (engine $engine, POST $refused)"; exit 1
+            fi
+          done
           # Supported OIDC, login and resource paths keep the engine's own status.
           auth="$realm/protocol/openid-connect/auth?client_id=reference-consumer&redirect_uri=http%3A%2F%2Flocalhost%3A4000%2Fcallback&response_type=code&scope=openid&code_challenge_method=S256&code_challenge=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
           for path in "$realm/.well-known/openid-configuration" "$realm/protocol/openid-connect/certs" "$auth"; do
