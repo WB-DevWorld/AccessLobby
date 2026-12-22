@@ -187,7 +187,7 @@ try {
   phase = 'migration_apply';
   assert(migrationFiles.length >= 20); // The manifest is the source; no fixed count to edit per migration.
   for (const file of migrationFiles) {
-    assert(/^(?:00[1-6]|0(?:09|[12][0-9]))_[a-z_]+\.sql$/.test(file), 'Expected current retained migration manifest');
+    assert(/^(?:00[1-6]|0(?:09|[1-9][0-9]))_[a-z_]+\.sql$/.test(file), 'Expected current retained migration manifest');
     await pool.query(readFileSync(join(apiRoot, 'apps/api/migrations', file), 'utf8'));
   }
   report.migrationsApplied = migrationFiles.length;
