@@ -87,12 +87,12 @@ test('the inviter gets the same answer whether or not the address has an account
     const existing = await f.signIn('existing@example.test');
     const byId = await f.organizations.invite(f.owner.id, f.org.id, existing.id, 'member', f.owner.auth);
     await f.links.respond(existing.id, existing.auth, byId.id, { decision: 'accept' });
-    const shape = async (email: string) => {
-      const { id, email: sent, expiresAt, ...rest } = await f.invitations.create(f.owner.id, f.org.id, { email, role: 'member' }, f.owner.auth);
-      return rest;
-    };
+    // Everything except what differs between any two invitations.
+    const own = { id: null, email: null, createdAt: null, expiresAt: null };
+    const shape = async (email: string) =>
+      ({ ...await f.invitations.create(f.owner.id, f.org.id, { email, role: 'member' }, f.owner.auth), ...own });
     assert.deepEqual(await shape('existing@example.test'), await shape('nobody@example.test'));
-    const rows = (await f.invitations.list(f.owner.id, f.org.id, {}, f.owner.auth)).invitations.map(({ id, email, createdAt, expiresAt, ...rest }) => rest);
+    const rows = (await f.invitations.list(f.owner.id, f.org.id, {}, f.owner.auth)).invitations.map(row => ({ ...row, ...own }));
     assert.deepEqual(rows[0], rows[1]);
     // The member is not asked again, and opening the link says so.
     assert.deepEqual((await f.organizations.list(existing.id, existing.auth)).invitations, []);
