@@ -36,6 +36,8 @@ const notices: Record<string, string> = {
   application_grants_unavailable: 'Grants can be managed only for an active, grant-required application.',
   grant_not_found: 'There is no active grant for that person.',
   invalid_expiry: 'Use a future UTC date such as 2027-01-01T18:30:00Z, or leave expiry blank.',
+  organization_permission_denied: 'Only the organization’s owners and administrators can register an app for it. Choose “Me”, or ask one of them.',
+  invalid_organization: 'Choose yourself or one of your organizations as the owner.',
   identity_unavailable: 'The result could not be confirmed. Check the current request before trying again.'
 };
 
@@ -75,6 +77,7 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
             <div className="context-grid">{data.applications.map(app => <SurfaceCard title={app.name} key={app.id}>
               <p><strong>{ownerApplicationState(app.status)}</strong> · {app.admission === 'grant_required' ? 'Grant required' : 'Open to signed-in people'}</p>
               <p><code>{app.clientId}</code></p>
+              <p>Owner: {app.organization ? <strong>{app.organization.name}</strong> : 'You'}</p>
               <p><Link className="text-link" href={`/apps/manage/${app.id}`}>{app.status === 'requested' || app.status === 'cancelled' ? 'Manage request and progress' : 'View connection'}</Link></p>
               {app.status === 'active' && app.admission === 'grant_required' && <p><Link className="text-link" href={`/apps/manage/${app.id}/grants`}>Manage entry grants</Link></p>}
               <small>{app.platform === 'wordpress' ? 'WordPress' : 'Web application'} · {app.visibility === 'hidden' ? 'Hidden' : 'Discoverable'}</small>
@@ -90,6 +93,16 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
         <p>Domain verification and first-party approval are required before activation.</p>
         <ActionForm className="context-form" action="/apps/action" method="post">
           <input type="hidden" name="intent" value="request" />
+          {data && data.registrationOrganizations.length > 0 ? <fieldset className="choice-group">
+            <legend>Who owns this app?</legend>
+            {data.registrationOrganizations.map((org, index) => <label key={org.id}>
+              <input type="radio" name="owner" value={org.id} defaultChecked={index === 0} required /> {org.name}</label>)}
+            <label><input type="radio" name="owner" value="me" required /> Me</label>
+            <small>An organization’s owners and administrators manage its apps, so the app stays with the organization when people join or leave. Only you manage an app you own yourself; you can hand it to an organization later.</small>
+          </fieldset> : <>
+            <input type="hidden" name="owner" value="me" />
+            <p>You will own this app. To register it for a company, <Link className="text-link" href="/organizations/create">create an organization</Link> or ask to become an administrator of one first.</p>
+          </>}
           <label htmlFor="app-name">Application name</label><input id="app-name" name="name" required minLength={2} maxLength={120} />
           <label htmlFor="app-description">Short description</label>
           <textarea id="app-description" name="description" rows={3} required minLength={10} maxLength={280} aria-describedby="description-help" />

@@ -50,17 +50,25 @@ export class OwnedApplicationPageStore {
         [owner, query.after, query.status, search])).rows[0];
         if (!anchor) throw new ApplicationError(400, 'invalid_owned_application_cursor');
       }
-      const result = await db.query<ApplicationRow>(`SELECT id,client_id,name,platform,status,visibility,admission,created_at
+      const result = await db.query<ApplicationRow & { organization_id: string | null; organization_name: string | null }>(
+        `SELECT id,client_id,name,platform,status,visibility,admission,created_at,owner_organization_id AS organization_id,
+          (SELECT o.name FROM organizations o WHERE o.id=applications.owner_organization_id) AS organization_name
         FROM applications WHERE ${managedApplicationPredicate('applications', '$1')} AND ($2::text IS NULL OR status=$2)
           AND ($3::text='' OR name ILIKE '%' || $3 || '%' ESCAPE '\\' OR client_id ILIKE '%' || $3 || '%' ESCAPE '\\')
           AND ($4::uuid IS NULL OR id>$4::uuid)
         ORDER BY id ASC LIMIT $5`,
       [owner, query.status, search, query.after, ownedApplicationPageSize + 1]);
+      // OWN-001: organizations the person may register an app for (owner or administrator), for the page's form.
+      const registrable = (await db.query<{ id: string; name: string }>(`SELECT o.id,o.name FROM organization_memberships m
+        JOIN organizations o ON o.id=m.organization_id WHERE m.person_id=$1 AND m.status='active'
+          AND m.role IN ('owner','administrator') AND o.status='active' ORDER BY o.name,o.id LIMIT 50`, [owner])).rows;
       await authenticateApplicationOwnerRead(db, owner, actor);
       const rows = result.rows.slice(0, ownedApplicationPageSize);
       const response = { contract: ownedApplicationPageContract,
         applications: rows.map(row => ({ id: row.id, clientId: row.client_id, name: row.name, platform: row.platform,
-          status: row.status, visibility: row.visibility, admission: row.admission, createdAt: row.created_at.toISOString() })),
+          status: row.status, visibility: row.visibility, admission: row.admission, createdAt: row.created_at.toISOString(),
+          organization: row.organization_id ? { id: row.organization_id, name: row.organization_name } : null })),
+        registrationOrganizations: registrable.map(org => ({ id: org.id, name: org.name })),
         nextCursor: result.rows.length > ownedApplicationPageSize ? rows.at(-1)!.id : null,
         query: { q: query.q, status: query.status } };
       await db.query('COMMIT');

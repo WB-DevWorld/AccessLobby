@@ -98,3 +98,25 @@ test('a new app request carries the owner’s short description and confirms the
   assert.equal((await send(description, { ...requestReply, description: 'Something else entirely.' })).notice, 'identity_unavailable');
   assert.equal((await send('', { error: 'invalid_application_description' })).notice, 'invalid_application_description');
 });
+
+test('registering for an organization sends its ID and needs the same organization in the reply (OWN-001)', async () => {
+  const organizationId = '5a1e7d3c-2b4f-4c6d-8e9f-0a1b2c3d4e5f';
+  const send = (owner: string, reply: object) => {
+    const bodies: unknown[] = [];
+    return handleApplicationGrantAction(new Request(origin + '/apps/action', { method: 'POST',
+      headers: { origin, 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ intent: 'request', owner, ...fields }) }), origin, {
+      hasSession: async () => true, api: async (_path, init) => { bodies.push(init?.body); return Response.json(reply); },
+    }).then(response => ({ location: response.headers.get('location'), status: response.status, bodies }));
+  };
+  const owned = await send(organizationId.toUpperCase(), { ...requestReply, organizationId });
+  assert.equal(owned.location, `${origin}/apps/manage?notice=requested`);
+  assert.equal((owned.bodies[0] as { organizationId?: string }).organizationId, organizationId);
+  // A personal reply to an organization request, or the reverse, is not success.
+  assert.equal((await send(organizationId, { ...requestReply, organizationId: null })).location, `${origin}/apps/manage?notice=identity_unavailable`);
+  assert.equal((await send('me', { ...requestReply, organizationId })).location, `${origin}/apps/manage?notice=identity_unavailable`);
+  const personal = await send('me', { ...requestReply, organizationId: null });
+  assert.equal(personal.location, `${origin}/apps/manage?notice=requested`);
+  assert.equal(Object.hasOwn(personal.bodies[0] as object, 'organizationId'), false);
+  assert.equal((await send('not-an-id', requestReply)).status, 400);
+});
