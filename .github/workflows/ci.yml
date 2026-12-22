@@ -1057,7 +1057,10 @@ jobs:
               -e IAM_RESET_PASSWORD_ENABLED=true -e "OPERATOR_MFA_REQUIRED=$1" \
               --entrypoint /bin/bash accesslobby-iam:ci /opt/accesslobby/reconcile-realm.sh
           }
-          reconcile true | grep -F ' operator_mfa=true '
+          reconcile true | grep -F ' operator_mfa=true ' | grep -F ' password_reset=sign_in_again '
+          # The engine sends reset messages from its container to this script on the host.
+          IAM_STEP_UP_SMOKE_MAIL_HOST=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+          export IAM_STEP_UP_SMOKE_MAIL_HOST
           node infra/scripts/iam-operator-step-up-smoke.mjs
           reconcile false | grep -F ' operator_mfa=false '
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

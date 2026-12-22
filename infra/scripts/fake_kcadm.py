@@ -18,7 +18,7 @@ state_path = fixture / "state.json"
 state = json.loads(state_path.read_text())
 args = sys.argv[1:]
 command = args[0] if args else ""
-path = args[1] if len(args) > 1 and not args[1].startswith("-") else ""
+path = (args[1] if len(args) > 1 and not args[1].startswith("-") else "").replace("%20", " ")
 
 
 def option(name):
@@ -137,6 +137,27 @@ if state.pop("amrPreset", True) and not state.get("amrPresetDone"):
     save()
 else:
     state["amrPresetDone"] = True
+    save()
+
+if not state.get("resetFlowSeeded"):
+    # The engine's built-in password reset flow. Realms already carry the settings of
+    # RST-001 unless a test says otherwise ("resetFlow": "engine" or "cooldown").
+    kind = state.get("resetFlow", "reconciled")
+    email = {"id": str(uuid.uuid4()), "requirement": "REQUIRED", "provider": "reset-credential-email", "priority": 20}
+    settings = {"reconciled": {"force-login": "true"}, "cooldown": {"emailResendCooldownSeconds": "45"}}.get(kind)
+    if settings:
+        email["config"] = str(uuid.uuid4())
+        state.setdefault("configs", {})[email["config"]] = {"alias": "reset-email", "config": settings}
+    state.setdefault("flows", {})["Reset - Conditional OTP"] = {"id": str(uuid.uuid4()), "topLevel": False, "executions": [
+        {"id": str(uuid.uuid4()), "requirement": "REQUIRED", "provider": "conditional-user-configured", "priority": 10},
+        {"id": str(uuid.uuid4()), "requirement": "REQUIRED", "provider": "reset-otp", "priority": 20}]}
+    state["flows"]["reset credentials"] = {"id": str(uuid.uuid4()), "topLevel": True, "executions": [
+        {"id": str(uuid.uuid4()), "requirement": "REQUIRED", "provider": "reset-credentials-choose-user", "priority": 10}, email,
+        {"id": str(uuid.uuid4()), "requirement": "REQUIRED", "provider": "reset-password", "priority": 30},
+        {"id": str(uuid.uuid4()), "requirement": "DISABLED" if kind == "reconciled" else "CONDITIONAL",
+         "flow": "Reset - Conditional OTP", "priority": 40}]}
+    state["realm"].setdefault("resetCredentialsFlow", "reset credentials")
+    state["resetFlowSeeded"] = True
     save()
 
 realm = state["realm"]
@@ -382,6 +403,12 @@ if command == "update":
         identifier = path.rsplit("/", 1)[1]
         if identifier not in configs:
             fail()
+        if option("-b") is None:  # kcadm -s: read, set one entry, write back.
+            for key, value in setters().items():
+                if not ignored(path):
+                    configs[identifier]["config"][key.removeprefix('config."').removesuffix('"')] = value
+            save()
+            sys.exit(0)
         body = json.loads(option("-b"))
         log({"command": "sign-in-body", "path": path, "body": body})
         if not state.get("amrIgnoreWrites"):
