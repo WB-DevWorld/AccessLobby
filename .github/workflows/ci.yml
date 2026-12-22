@@ -140,7 +140,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '24.22.3'
+          node-version: '24.24.0'
       - name: Install pnpm
         run: npm install -g pnpm@11.19.0
       - run: pnpm install --frozen-lockfile
@@ -777,7 +777,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '24.22.3'
+          node-version: '24.24.0'
       - name: Install private-helper dependencies
         run: |
           npm install -g pnpm@11.19.0
@@ -1296,7 +1296,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '24.22.3'
+          node-version: '24.24.0'
       - name: Install native fixture dependencies
         run: |
           npm install -g pnpm@11.19.0

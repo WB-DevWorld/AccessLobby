@@ -541,10 +541,10 @@ class InvocationTests(unittest.TestCase):
         def docker(*args, **kwargs):
             calls.append((args, kwargs))
             if args[0] == "run":
-                return 0, b"v24.22.3\n", b""
+                return 0, b"v24.24.0\n", b""
             return 0, b"", b""
         instance.docker = docker
-        self.assertEqual(instance.runtime("api", IMAGE)["version"], "24.22.3")
+        self.assertEqual(instance.runtime("api", IMAGE)["version"], "24.24.0")
         run = calls[0][0]
         for option, value in (("--network", "none"), ("--pull", "never"), ("--cap-drop", "ALL"),
                               ("--security-opt", "no-new-privileges"), ("--entrypoint", "node")):
@@ -575,9 +575,9 @@ class InvocationTests(unittest.TestCase):
         calls = []
         def docker(*args, **kwargs):
             calls.append(args)
-            return (0, b"", b"nginx version: nginx/1.31.10\n") if args[0] == "run" else (0, b"", b"")
+            return (0, b"", b"nginx version: nginx/1.31.11\n") if args[0] == "run" else (0, b"", b"")
         instance.docker = docker
-        self.assertEqual(instance.runtime("iam-gateway", IMAGE)["version"], "1.31.10")
+        self.assertEqual(instance.runtime("iam-gateway", IMAGE)["version"], "1.31.11")
         self.assertEqual(calls[0][-2:], (IMAGE, "-v"))
         self.assertNotIn("-V", calls[0])
 

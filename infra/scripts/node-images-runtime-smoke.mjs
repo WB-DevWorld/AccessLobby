@@ -46,8 +46,8 @@ console.log(JSON.stringify({nodeVersion:process.version,builtinUndici:process.ve
 export const inventoryProgram = inventoryProgramForFilesystem('/');
 
 export function validateInventory(value) {
-  assert.equal(value.nodeVersion, 'v24.22.3', 'node_runtime_changed');
-  assert.equal(value.builtinUndici, '7.30.2', 'builtin_fetch_runtime_changed');
+  assert.equal(value.nodeVersion, 'v24.24.0', 'node_runtime_changed');
+  assert.equal(value.builtinUndici, '7.30.4', 'builtin_fetch_runtime_changed');
   assert.equal(value.fetchAvailable, true, 'builtin_fetch_missing');
   assert.deepEqual(value.managerPresence, Object.fromEntries([...managerPaths, 'yarnDistribution'].map(name => [name, false])), 'global_package_manager_or_cache_present');
 }

@@ -25,7 +25,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 | Release proof report and deploy timing ([REL-002](DECISIONS_LOG.md#rel-002)) | PR 247 | Open. Next: feed in the PR 242 sign-in check, then timed no-change and rollback runs on staging |
 | Keycloak image without NSS and SQLite ([IAM-PATCH-002](DECISIONS_LOG.md#iam-patch-002)) | Clears CVE-2026-149235, which blocks every merge | Next: new staging installs it; check one sign-in, then it joins the production list |
 | Next.js 16.5.3 ([DEP-001](DECISIONS_LOG.md#dep-001)) | On main `4006ac9` | Needs a signed-in look on new staging, then the production list |
-| Automatic dependency updates ([DEP-002](DECISIONS_LOG.md#dep-002)) | [Runbook](../runbooks/dependency-updates.md) | Next: watch Dependabot's first pull request through CI, then start the daily merge task |
+| Automatic dependency updates ([DEP-002](DECISIONS_LOG.md#dep-002)) | [Runbook](../runbooks/dependency-updates.md) | The daily merge task runs from 23 December. Next: Node 24.24.0 and nginx 1.31.11 (security fixes), then the first minor package, lint and WordPress updates |
 | Merges wait for the previous staging install ([DEL-002](DECISIONS_LOG.md#del-002)) | `release-slot` CI job, then the queue set to merge up to three together with a 180-minute limit | Until it merges, the coordinator spaces queue merges by hand |
 | Split the API's 900-line controller | After the organization-app PRs | Waiting |
 

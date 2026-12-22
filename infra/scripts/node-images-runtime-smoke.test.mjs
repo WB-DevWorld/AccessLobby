@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { collectManagerPresence, inventoryProgram, inventoryProgramForFilesystem, managerPaths, validateInventory, startupProgram, probePublicStartup } from './node-images-runtime-smoke.mjs';
 
-const cleanInventory = () => ({nodeVersion: 'v24.22.3', builtinUndici: '7.30.2', fetchAvailable: true,
+const cleanInventory = () => ({nodeVersion: 'v24.24.0', builtinUndici: '7.30.4', fetchAvailable: true,
   managerPresence: Object.fromEntries([...managerPaths, 'yarnDistribution'].map(name => [name, false]))});
 
 test('actual filesystem collection distinguishes a missing manager, real directory and dangling launcher', () => {

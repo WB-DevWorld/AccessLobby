@@ -6,7 +6,7 @@ Use only a disposable local environment for these commands. The [work record](..
 
 ## Prerequisites
 
-The [root guide](../../README.md) calls for Node 24, pnpm 11.19.0, Docker Compose, Python 3. Dockerfiles pin Node `24.22.3`. CI uses `ubuntu-24.04` or `ubuntu-latest` and PostgreSQL `17.12`. WordPress work needs PHP 8.3+ and Composer inside `integrations/wordpress/`. Actionlint `1.7.12` is what CI installs for workflow lint.
+The [root guide](../../README.md) calls for Node 24, pnpm 11.19.0, Docker Compose, Python 3. Dockerfiles pin Node `24.24.0`. CI uses `ubuntu-24.04` or `ubuntu-latest` and PostgreSQL `17.12`. WordPress work needs PHP 8.3+ and Composer inside `integrations/wordpress/`. Actionlint `1.7.12` is what CI installs for workflow lint.
 
 ## Configure
 
