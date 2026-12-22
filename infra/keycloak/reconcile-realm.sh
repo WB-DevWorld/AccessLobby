@@ -123,6 +123,46 @@ kcadm_jvm_options="-XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:+AutoCreateShare
 kcadm_live() {
   KC_OPTS="$kcadm_jvm_options" "$kcadm" "$@" --config "$kcadm_config_dir/config"
 }
+kcadm_cache_key() {
+  local key
+  key=$(printf '%s\0' "$@" | sha256sum)
+  printf '%s' "$kcadm_read_cache/${key%% *}"
+}
+# Sign-in step settings are read one by one (authentication/config/<id>), up
+# to about twenty per run. The realm's partial export lists all of them in one
+# read, so the first such read since the last write loads every one into this
+# run's copies, under the same key as its own read. The export is a read: it
+# changes nothing. Any write clears these copies like every other, so a check
+# after a write reads the engine again. An entry the export masks, or one it
+# does not list, is read on its own as before.
+kcadm_load_step_settings() {
+  # kcadm prints the export indented two spaces per level: the list opens on
+  # `  "authenticatorConfig" : [ {`, entries are split by `  }, {` and it
+  # closes on `  } ]`. Each entry's own fields are indented four spaces.
+  local export line in_list=false entry="" id=""
+  if ! export=$(kcadm_live create "realms/$realm/partial-export" -o 2>/dev/null); then
+    : >"$kcadm_read_cache/step-settings-loaded"
+    return 0
+  fi
+  while IFS= read -r line; do
+    if [[ "$in_list" != true ]]; then
+      [[ "$line" == '  "authenticatorConfig" : [ {' ]] && in_list=true
+      continue
+    fi
+    if [[ "$line" == '  }'* ]]; then
+      if [[ -n "$id" && "$entry" != *'**********'* ]]; then
+        printf '{\n%s}\n' "$entry" >"$(kcadm_cache_key get "authentication/config/$id" -r "$realm")"
+      fi
+      entry="" id=""
+      [[ "$line" == '  }, {' ]] || break
+      continue
+    fi
+    [[ "$line" == '    '* ]] || break
+    entry+="$line"$'\n'
+    if [[ -z "$id" && "$line" =~ ^\ {4}\"id\"\ :\ \"([A-Za-z0-9-]+)\" ]]; then id="${BASH_REMATCH[1]}"; fi
+  done <<<"$export"
+  : >"$kcadm_read_cache/step-settings-loaded"
+}
 kcadm_run() {
   local key output
   if [[ "${1:-}" != get ]]; then
@@ -130,8 +170,11 @@ kcadm_run() {
     kcadm_live "$@"
     return
   fi
-  key=$(printf '%s\0' "$@" | sha256sum)
-  key="$kcadm_read_cache/${key%% *}"
+  key=$(kcadm_cache_key "$@")
+  if [[ ! -f "$key" && $# -eq 4 && "$2" == authentication/config/* && "$3" == -r && "$4" == "$realm" &&
+        ! -f "$kcadm_read_cache/step-settings-loaded" ]]; then
+    kcadm_load_step_settings
+  fi
   if [[ -f "$key" ]]; then
     cat -- "$key"
     return 0
@@ -777,14 +820,21 @@ reconcile_terms_step
 # apps then refuse the person, and a mistyped address locks them out. The step
 # also needs a recent password. It has no off switch. "verifyEmail" here is the
 # step's own "Force Email Verification", for realms without IAM_VERIFY_EMAIL.
+confirmed_email_step_on() {
+  grep -Eq '"enabled"[[:space:]]*:[[:space:]]*true' <<<"$1" &&
+    grep -Eq '"defaultAction"[[:space:]]*:[[:space:]]*false' <<<"$1" &&
+    grep -Eq '"verifyEmail"[[:space:]]*:[[:space:]]*"true"' <<<"$1"
+}
 require_confirmed_email_changes() {
   local action=authentication/required-actions/UPDATE_EMAIL document
+  # Already on: no write, so this run's other reads stay valid.
+  if document=$(kcadm_run get "$action" -r "$realm" 2>/dev/null) && confirmed_email_step_on "$document"; then
+    return 0
+  fi
   if ! kcadm_run update "$action" -r "$realm" -s enabled=true -s defaultAction=false \
       -s 'config.verifyEmail=true' >/dev/null 2>&1 ||
      ! document=$(kcadm_run get "$action" -r "$realm" 2>/dev/null) ||
-     ! grep -Eq '"enabled"[[:space:]]*:[[:space:]]*true' <<<"$document" ||
-     ! grep -Eq '"defaultAction"[[:space:]]*:[[:space:]]*false' <<<"$document" ||
-     ! grep -Eq '"verifyEmail"[[:space:]]*:[[:space:]]*"true"' <<<"$document"; then
+     ! confirmed_email_step_on "$document"; then
     echo 'Realm reconciliation mismatch for confirmed email changes; expected the UPDATE_EMAIL step to be on' >&2
     exit 1
   fi
@@ -1079,9 +1129,11 @@ json_id() {
 
 # The internal ID of the client whose clientId is exactly $1, or nothing.
 # Fails when the client list cannot be read.
+# It reads the same client list as read_wide_apps, so between writes the
+# lookups share one read instead of one each.
 client_uuid() {
   local rows line id="" client=""
-  rows=$(kcadm_run get clients -r "$realm" -q "clientId=$1" --fields id,clientId 2>/dev/null) || return 1
+  rows=$(kcadm_run get clients -r "$realm" --fields id,clientId,standardFlowEnabled,fullScopeAllowed 2>/dev/null) || return 1
   while IFS= read -r line; do
     if [[ "$line" =~ \"id\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9-]+)\" ]]; then id="${BASH_REMATCH[1]}"; fi
     if [[ "$line" =~ \"clientId\"[[:space:]]*:[[:space:]]*\"([^\"]+)\" ]]; then client="${BASH_REMATCH[1]}"; fi
@@ -1090,6 +1142,46 @@ client_uuid() {
       id="" client=""
     fi
   done <<<"$rows"
+}
+
+# True when $1 (role names as kcadm prints them) is exactly the worker's roles.
+worker_roles_exact() {
+  local role
+  for role in "${worker_roles[@]}"; do
+    grep -Eq "\"name\"[[:space:]]*:[[:space:]]*\"$role\"" <<<"$1" || return 1
+  done
+  (( $(grep -Ec '"name"' <<<"$1") == ${#worker_roles[@]} ))
+}
+
+# True when the worker account $1 already holds exactly what the full path
+# below would write: the same settings and secret, and exactly its roles as
+# both service-account roles and scope. Then an ordinary deploy reads five
+# times instead of writing three times and reading again. Anything else, or
+# any doubt, takes the full path. The client document holds the secret, so it
+# is read live and never kept in this run's copies.
+activation_worker_converged() {
+  local document field scopes scope management account
+  document=$(kcadm_live get "clients/$1" -r "$realm" 2>/dev/null) || return 1
+  [[ "$document" == *"\"secret\" : \"$worker_secret\","* ]] || return 1
+  for field in '"clientId" : "accesslobby-activation-worker",' '"name" : "AccessLobby activation worker",' \
+      '"enabled" : true,' '"clientAuthenticatorType" : "client-secret",' '"publicClient" : false,' \
+      '"standardFlowEnabled" : false,' '"implicitFlowEnabled" : false,' '"directAccessGrantsEnabled" : false,' \
+      '"serviceAccountsEnabled" : true,' '"protocol" : "openid-connect",' '"fullScopeAllowed" : false,' \
+      '"access.token.lifespan" : "120"' '"use.refresh.tokens" : "false"' \
+      '"client_credentials.use_refresh_token" : "false"' '"optionalClientScopes" : [ ]'; do
+    [[ "$document" == *"$field"* ]] || return 1
+  done
+  # The engine adds service_account to the two scopes the full path sets.
+  [[ "$document" =~ \"defaultClientScopes\"\ :\ \[([^]]*)\] ]] || return 1
+  scopes=${BASH_REMATCH[1]}
+  [[ "$scopes" == *'"roles"'* && "$scopes" == *'"kc-admin-api"'* ]] || return 1
+  for scope in ${scopes//,/ }; do
+    case "$scope" in '"roles"'|'"kc-admin-api"'|'"service_account"') ;; *) return 1 ;; esac
+  done
+  management=$(client_uuid realm-management) && [[ -n "$management" ]] || return 1
+  account=$(json_id "$(kcadm_run get "clients/$1/service-account-user" -r "$realm" --fields id)") && [[ -n "$account" ]] || return 1
+  worker_roles_exact "$(kcadm_run get "users/$account/role-mappings/clients/$management" -r "$realm" --fields name)" || return 1
+  worker_roles_exact "$(kcadm_run get "clients/$1/scope-mappings/clients/$management" -r "$realm" --fields name)"
 }
 
 reconcile_activation_worker() {
@@ -1109,6 +1201,10 @@ reconcile_activation_worker() {
     else
       echo 'Activation worker account: not set up (no secret set)'
     fi
+    return 0
+  fi
+  if [[ -n "$client_id" ]] && activation_worker_converged "$client_id"; then
+    echo 'Activation worker account: on'
     return 0
   fi
   representation="$kcadm_config_dir/worker-client.json"
