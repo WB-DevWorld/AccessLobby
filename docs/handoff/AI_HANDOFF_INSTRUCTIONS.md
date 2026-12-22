@@ -1,6 +1,6 @@
 # How to find the right source for a task
 
-[Shared memory](README.md) · [Current evidence](IMPLEMENTATION_STATUS.md) · [Decisions](DECISIONS_LOG.md)
+[Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](DECISIONS_LOG.md)
 
 Use the [root policy](../../AGENTS.md) and [mandatory instructions for the next AI agent](README.md#mandatory-instructions-for-the-next-ai-agent) for every handoff. This is a lookup table to use after [SESSION START](README.md#session-start). The [tracker](IMPLEMENTATION_STATUS.md#next-action) selects the first unresolved task.
 

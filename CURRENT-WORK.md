@@ -1,12 +1,4 @@
-# Next.js 16.5.3, and release rehearsals that allow dependency updates (21 December)
-
-**21 December 2026 UTC · No issue (ownership review finding; owner's 21 December 19:32 UTC "keep building, merging and deploying") · Branch `claude/project-thread-78osly` · [DEP-001](docs/handoff/DECISIONS_LOG.md#dep-001) · Nothing deployed yet**
-
-- **Why.** The 15 December Next.js security release fixes 16.0.0 to 16.5.1 only in 16.5.2 and later; 16.4 gets no patch. 16.5.3 is the current release.
-- **Changed.** `next` 16.4.6 to 16.5.3 in `apps/web` and `infra/lint` (with `eslint-config-next`). No application code change was needed.
-- **Rehearsals.** The migration rehearsal and the web rollback rehearsal compared this checkout's lockfile to release `8f63578` byte for byte, which blocked every package update. They now install that release's own locked packages in their temporary copy (`previous-release-dependencies.mjs`, no install scripts), so the old binary is tested with the packages it shipped with.
-- **Checks (local).** `pnpm audit --prod` clean; web tests 387/387, type check, ESLint and `next build` pass; `ui-browser-smoke` passes on the 16.5.3 production build; the previous release builds from its own lock; the migration rehearsal passes every check on a local PostgreSQL 16 with only its version assertion relaxed.
-- **Next action.** Hosted CI, merge, install on new staging, signed-in look; then the production list.
+> **Archived on 22 December 2026 ([MEM-002](docs/handoff/DECISIONS_LOG.md#mem-002)).** Current state is in [docs/handoff/STATUS.md](docs/handoff/STATUS.md); execution evidence now goes in each pull request description. Kept unchanged for history; do not add to it.
 
 # Keycloak security patch: 26.8.4 and PAR switched off (21 December)
 
@@ -27,8 +19,10 @@
 - **Operator step-up.** `infra/keycloak/reconcile-realm.sh` builds, checks and binds the `accesslobby-step-up` flow on `accesslobby-web` when `OPERATOR_MFA_REQUIRED=true`, and unbinds it when `false`. Both Compose files pass the switch to `iam-config`. New `test_operator_step_up.py` and `iam-operator-step-up-smoke.mjs` (CI `iam-smoke`).
 - **Checks (local).** Real Keycloak 26.8.2 and 26.8.4 with the repository realm: switch on, rerun, off, on again; a changed bound flow is refused; the step-up smoke passes, including first setup, one code per fresh sign-in, no carry-over, no silent step-up, and removing a lost authenticator with a recovery code. Reconciler suites pass. Hosted CI passed.
 - **Worker credential.** `migrate` makes the activation worker's secret on its own volume (`apps/api/src/worker-secret.ts`); `iam-config` and the worker read it read-only, and the worker uses the API's limited database role. `ACTIVATION_WORKER_CLIENT_SECRET` is no longer used; `ACTIVATION_WORKER_ENABLED=false` switches the worker off. Checked locally: the secret is created once, kept, and removed when switched off; the worker signed in to a real Keycloak and reported `idle`.
-- **Not verified.** Any deployment; an operator's real enrolment.
-- **Next action.** Merge, install on staging, check that `iam-config` prints `Activation worker account: on` and `/admin/activations` reads **On**. Then set `OPERATOR_MFA_REQUIRED` to `true` on staging, owner sets up an authenticator on the next console visit there.
+- **Staging.** The first automatic install put `be7463a` on staging (22 December, 00:43 to 00:47 UTC, [run 50937732298](https://github.com/WB-DevWorld/AccessLobby/actions/runs/50937732298)): both backups done, deploy done, public checks passed, and `/health/ready` reports `be7463a`. Its public log showed the service's Dokploy address and identifier, so both are now environment secrets. The installer also sets `OPERATOR_MFA_REQUIRED=true` from the next release on.
+- **Any kind of second step (22 December, owner's D3 answer).** Before staging turns it on: level 2 also accepts a passkey (`reconcile-realm.sh`), and the first console visit offers an authenticator app, a security key or a passkey (`apps/web/app/admin/_step-up.tsx`), returning a new key or passkey to the same console page. Checked locally on real Keycloak 26.8.4 (security key alone, passkey alone, passkey sign-in straight to the console), in the browser smoke at 320 and 1280 pixels, light and dark, and in the web suite.
+- **Not verified.** The worker's status on staging; an operator's real enrolment.
+- **Next action.** Check that `iam-config` prints `Activation worker account: on` and `/admin/activations` reads **On** on staging. The owner chooses a second step on the next console visit there.
 
 # PostgreSQL 17.12 security update, pinned by digest (21 December)
 

@@ -24,7 +24,7 @@ const servers = [], contexts = [], privateValues = new Set(), codes = new Map(),
 const sessionKey = randomBytes(32), person = randomUUID(), subject = 'private-step-up-subject-' + randomUUID(), sid = randomUUID();
 privateValues.add(subject); privateValues.add(sid);
 let browser, webChild, origin, issuer, apiOrigin, phase = 'setup', runtimeErrors = 0;
-let issueMode = '1', role = true, apiMode = 'normal', authorizations = 0, exchanges = 0, negotiated = 0, dataReads = 0;
+let issueMode = '1', role = true, apiMode = 'normal', methods = null, authorizations = 0, exchanges = 0, negotiated = 0, dataReads = 0;
 let lastAuthorization, lastCallback;
 const hash = value => createHash('sha256').update(value).digest('base64url');
 function json(response, status, value) {
@@ -74,6 +74,8 @@ try {
       if (url.pathname.endsWith('/.well-known/openid-configuration')) return json(response, 200, { issuer,
         authorization_endpoint: issuer + '/authorize', token_endpoint: issuer + '/token', jwks_uri: issuer + '/jwks', end_session_endpoint: issuer + '/logout' });
       if (url.pathname.endsWith('/jwks')) return json(response, 200, { keys: [jwk] });
+      // The person's own methods; unreadable (null) must keep the plain request.
+      if (url.pathname.endsWith('/account/credentials') && methods) return json(response, 200, methods);
       if (url.pathname.endsWith('/authorize')) {
         assert.equal(url.searchParams.get('client_id'), 'accesslobby-web'); assert.equal(url.searchParams.get('response_type'), 'code');
         assert.equal(url.searchParams.get('redirect_uri'), origin + '/auth/callback'); assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
@@ -83,6 +85,9 @@ try {
         codes.set(code, { nonce: url.searchParams.get('nonce'), challenge: url.searchParams.get('code_challenge'), mode: issueMode });
         lastCallback = new URL(origin + '/auth/callback'); lastCallback.searchParams.set('state', url.searchParams.get('state'));
         if (issueMode === 'cancel') lastCallback.searchParams.set('error', 'access_denied'); else lastCallback.searchParams.set('code', code);
+        const action = url.searchParams.get('kc_action');
+        if (action) { methods = methods.map(item => item.type === 'webauthn' && action === 'webauthn-register' ? { ...item, userCredentialMetadatas: [{ credential: { id: randomUUID(), type: 'webauthn', createdDate: Date.now() } }] } : item);
+          lastCallback.searchParams.set('kc_action', action); lastCallback.searchParams.set('kc_action_status', 'success'); }
         response.writeHead(302, { location: lastCallback.href, 'cache-control': 'no-store' }); response.end(); return;
       }
       if (url.pathname.endsWith('/token')) {
@@ -194,6 +199,38 @@ try {
     await item.page.getByRole('heading', { name: 'Verify operator access', exact: true }).waitFor();
     const href = new URL(await item.page.getByRole('link', { name: 'Verify access', exact: true }).getAttribute('href'), origin);
     assert.equal(href.searchParams.get('returnTo'), path); noPrivate(await item.page.content());
+  });
+  await check('an operator without a second step chooses one, and a new security key returns to the same console page', async () => {
+    methods = ['password', 'otp', 'webauthn', 'webauthn-passwordless', 'recovery-authn-codes'].map(type => ({ type, userCredentialMetadatas: [] }));
+    issueMode = '1';
+    for (const [name, viewport, colorScheme] of [['mobile-light', { width: 320, height: 720 }, 'light'], ['desktop-dark', { width: 1280, height: 900 }, 'dark']]) {
+      const item = await context({ viewport, colorScheme }); await item.context.addCookies([weakCookie]);
+      await item.page.goto(origin + '/admin/people', { waitUntil: 'networkidle' });
+      await item.page.getByRole('heading', { name: 'Set up a second sign-in step', exact: true }).waitFor();
+      assert.equal(await item.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no sideways scrolling');
+      const links = await item.page.locator('.operator-setup-choices a').evaluateAll(all => all.map(link => ({ href: link.getAttribute('href'), height: link.getBoundingClientRect().height })));
+      assert.deepEqual(links.map(link => link.href), ['/auth/login?intent=operator&returnTo=%2Fadmin%2Fpeople',
+        '/auth/login?action=add-security-key&returnTo=%2Fadmin%2Fpeople', '/auth/login?action=add-passkey&returnTo=%2Fadmin%2Fpeople']);
+      assert(links.every(link => link.height >= 44)); noPrivate(await item.page.content());
+      await mkdir(output, { recursive: true }); await item.page.screenshot({ path: resolve(output, `first-second-step-${name}.png`), fullPage: true });
+      if (name !== 'desktop-dark') continue;
+      // Twice the text size still fits, and the choice works from the keyboard with a visible focus ring.
+      await item.page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      assert.equal(await item.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, '200% text fits');
+      await item.page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+      const key = item.page.getByRole('link', { name: /^Security key/ });
+      for (let tabs = 0; tabs < 12 && !await key.evaluate(link => link === document.activeElement); tabs++) await item.page.keyboard.press('Tab');
+      assert.notEqual(await key.evaluate(link => getComputedStyle(link).outlineStyle), 'none', 'focus is visible');
+      await item.page.keyboard.press('Enter');
+      await item.page.waitForURL(origin + '/admin/people');
+      await item.page.getByRole('heading', { name: 'Verify operator access', exact: true }).waitFor();
+      assert.equal(lastAuthorization.searchParams.get('kc_action'), 'webauthn-register'); assert.equal(lastAuthorization.searchParams.has('acr_values'), false);
+      await item.page.getByText('Confirm it is you with your security key.').waitFor();
+      await item.page.screenshot({ path: resolve(output, `verify-with-own-methods-${name}.png`), fullPage: true });
+      issueMode = '2'; await item.page.getByRole('link', { name: 'Verify access', exact: true }).click();
+      await item.page.getByRole('heading', { name: 'People', exact: true }).waitFor();
+    }
+    methods = null;
   });
   await check('role denial and dependency failure never masquerade as a verification success', async () => {
     role = false; await ordinary.page.goto(origin + '/admin', { waitUntil: 'networkidle' });

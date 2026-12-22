@@ -1,6 +1,6 @@
 # Project overview
 
-[Shared memory](README.md) · [Current evidence](IMPLEMENTATION_STATUS.md) · [Decisions](DECISIONS_LOG.md)
+[Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](DECISIONS_LOG.md)
 
 The baseline for this guide is `850c95a`. See the [constitution](../../PROJECT-CONSTITUTION.md) for ownership and the [integration contract](../integration-contract-v0.1.md) for the protocol.
 

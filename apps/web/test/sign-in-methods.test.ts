@@ -17,6 +17,8 @@ import { parseSignInAction, signInActionHref, signInActionNotice, signInMethodNo
 import * as signInMethodsModule from '../lib/sign-in-methods';
 import { parseSignInMethods, readSignInMethods, removableCredential, type SignInMethods } from '../lib/sign-in-methods';
 import { SignInMethodsSection } from '../app/security/sign-in-methods';
+import { OperatorStepUpPanel } from '../app/admin/_step-up';
+import { operatorSetupHref } from '../lib/sign-in-actions';
 
 const own = { otp: 'c499df04-de2b-484f-b793-e3592389193c', passkey: 'd3b4ee28-7b66-48ee-ba9d-2c12710914c0',
   codes: '7b50eb10-02f3-4e8a-8726-69981b0fc448', firstStep: '6aa85bbd-982e-4fd8-a40f-518ed24fca63' };
@@ -54,13 +56,13 @@ test('action links are a finite list of document navigations to the OIDC route',
 
 test('only exact known actions map to engine actions; every other request is refused', () => {
   const parse = (query: string) => parseSignInAction(new URLSearchParams(query));
-  assert.deepEqual(parse('action=add-authenticator-app'), { action: 'add-authenticator-app', kcAction: 'CONFIGURE_TOTP', credential: null });
-  assert.deepEqual(parse('action=add-passkey'), { action: 'add-passkey', kcAction: 'webauthn-register-passwordless', credential: null });
-  assert.deepEqual(parse('action=add-security-key'), { action: 'add-security-key', kcAction: 'webauthn-register', credential: null });
-  assert.deepEqual(parse('action=change-password'), { action: 'change-password', kcAction: 'UPDATE_PASSWORD', credential: null });
-  assert.deepEqual(parse(`action=remove&credential=${own.otp}`), { action: 'remove', kcAction: `delete_credential:${own.otp}`, credential: own.otp });
+  assert.deepEqual(parse('action=add-authenticator-app'), { action: 'add-authenticator-app', kcAction: 'CONFIGURE_TOTP', credential: null, consoleReturn: null });
+  assert.deepEqual(parse('action=add-passkey'), { action: 'add-passkey', kcAction: 'webauthn-register-passwordless', credential: null, consoleReturn: null });
+  assert.deepEqual(parse('action=add-security-key'), { action: 'add-security-key', kcAction: 'webauthn-register', credential: null, consoleReturn: null });
+  assert.deepEqual(parse('action=change-password'), { action: 'change-password', kcAction: 'UPDATE_PASSWORD', credential: null, consoleReturn: null });
+  assert.deepEqual(parse(`action=remove&credential=${own.otp}`), { action: 'remove', kcAction: `delete_credential:${own.otp}`, credential: own.otp, consoleReturn: null });
   for (const query of ['action=CONFIGURE_TOTP', 'action=delete_credential', 'action=add-passkey&action=add-passkey',
-    'action=add-passkey&returnTo=%2Fadmin', 'action=add-passkey&intent=switch', 'action=add-passkey&kc_action=UPDATE_EMAIL',
+    'action=add-passkey&returnTo=%2Faccount', 'action=add-passkey&intent=switch', 'action=add-passkey&kc_action=UPDATE_EMAIL',
     'action=remove', `action=remove&credential=${own.otp.toUpperCase()}`, `action=remove&credential=${own.otp}&credential=${own.otp}`,
     'action=remove&credential=otp-id', `action=add-passkey&credential=${own.otp}`, `action=remove&credential=${own.otp}:x`, 'action=']) {
     assert.equal(parse(query), null, query);
@@ -233,7 +235,7 @@ test('signed-out, unknown or foreign-credential actions contact no issuer and se
   response = await unreadable.GET(document('/auth/login?action=add-passkey'));
   assert.equal(response.headers.get('location'), 'http://localhost:3000/security');
   const signedIn = loginRoute({ token: jwt({ sub: 'subject-of-this-session' }), methods: parseSignInMethods(accountResponse()) });
-  for (const path of ['/auth/login?action=CONFIGURE_TOTP', '/auth/login?action=add-passkey&returnTo=%2Fadmin', '/auth/login?action=add-passkey&intent=operator']) {
+  for (const path of ['/auth/login?action=CONFIGURE_TOTP', '/auth/login?action=add-passkey&returnTo=%2Faccount', '/auth/login?action=change-password&returnTo=%2Fadmin', '/auth/login?action=add-passkey&intent=operator']) {
     response = await signedIn.GET(document(path));
     assert.equal(response.headers.get('location'), 'http://localhost:3000/security?notice=sign_in_method_not_changed', path);
     assert.equal(response.headers.get('set-cookie'), null);
@@ -330,4 +332,44 @@ test('an engine page completed as another person never replaces this web session
     assert.equal(refused.headers.get('location'), 'http://localhost:3000/?error=login_failed');
     assert.equal(refused.cookies.get('al-session'), undefined);
   }
+});
+
+test('an operator may add a key or passkey from one console page, and only those', () => {
+  const parse = (query: string) => parseSignInAction(new URLSearchParams(query));
+  assert.equal(operatorSetupHref('add-security-key', '/admin/people'), '/auth/login?action=add-security-key&returnTo=%2Fadmin%2Fpeople');
+  assert.equal(operatorSetupHref('add-passkey', 'https://attacker.example/admin'), '/auth/login?action=add-passkey&returnTo=%2Fadmin');
+  assert.throws(() => operatorSetupHref('remove' as never, '/admin'));
+  assert.equal(parse('action=add-passkey&returnTo=%2Fadmin%2Fpeople')?.consoleReturn, '/admin/people');
+  for (const query of ['action=add-passkey&returnTo=%2Faccount', 'action=add-passkey&returnTo=', 'action=add-passkey&returnTo=%2Fadmin&returnTo=%2Fadmin',
+    'action=add-passkey&returnTo=%2Fadmin%2Faudit%2Fexport', 'action=add-passkey&returnTo=https%3A%2F%2Fattacker.example%2Fadmin',
+    'action=add-passkey&returnTo=%2Fadmin&intent=operator', 'action=create-recovery-codes&returnTo=%2Fadmin',
+    `action=remove&credential=${own.otp}&returnTo=%2Fadmin`]) assert.equal(parse(query), null, query);
+});
+
+test('the console page is sealed with the action and used only after the key or passkey is added', async () => usingIssuer(async () => {
+  const response = await loginRoute({ token: jwt({ sub: 'operator' }) }).GET(document('/auth/login?action=add-security-key&returnTo=%2Fadmin%2Fpeople'));
+  const flow = await oidc.unseal(response.cookies.get('al-flow')!.value);
+  assert.deepEqual([flow.returnTo, flow.kcAction, flow.consoleReturn], ['/security', 'webauthn-register', '/admin/people']);
+  const back = async (pending: object, subject: string, status: string) => (await callbackRoute({ returnTo: '/security', kcAction: 'webauthn-register',
+    expectedSubject: 'operator', consoleReturn: '/admin/people', ...pending }, subject).GET(callbackRequest(`&kc_action=webauthn-register&kc_action_status=${status}`))).headers.get('location');
+  assert.equal(await back({}, 'operator', 'success'), 'http://localhost:3000/admin/people');
+  assert.equal(await back({}, 'operator', 'cancelled'), 'http://localhost:3000/security?notice=sign_in_method_unchanged');
+  assert.equal(await back({}, 'someone-else', 'success'), 'http://localhost:3000/security?notice=sign_in_method_person_changed');
+  assert.equal(await back({ consoleReturn: 'https://attacker.example/admin' }, 'operator', 'success'), 'http://localhost:3000/security?notice=security_key_added');
+}));
+
+test('the console offers every kind of first second step, then names the ones a person has', () => {
+  const render = (methods: SignInMethods | null) => renderToStaticMarkup(createElement(OperatorStepUpPanel, { methods, returnTo: '/admin/people' }));
+  const none = render(parseSignInMethods(accountResponse({ otp: false, passkey: false, codes: false })));
+  assert.match(none, /<h1>Set up a second sign-in step<\/h1>/);
+  for (const href of ['/auth/login?intent=operator&amp;returnTo=%2Fadmin%2Fpeople', '/auth/login?action=add-security-key&amp;returnTo=%2Fadmin%2Fpeople',
+    '/auth/login?action=add-passkey&amp;returnTo=%2Fadmin%2Fpeople']) assert(none.includes(`href="${href}"`), href);
+  assert.doesNotMatch(none, /Verify access/);
+  const withoutPasskeys = render(parseSignInMethods(accountResponse({ otp: false, codes: false }).filter(item => item.type !== 'webauthn-passwordless')));
+  assert.doesNotMatch(withoutPasskeys, /add-passkey/);
+  const passkeyOnly = render(parseSignInMethods(accountResponse({ otp: false, codes: false })));
+  assert.match(passkeyOnly, /<h1>Verify operator access<\/h1>/); assert.match(passkeyOnly, /with your passkey\./); assert.match(passkeyOnly, />Verify access</);
+  assert.match(render(parseSignInMethods(accountResponse())), /with your authenticator app, your passkey or a recovery code\./);
+  const unknown = render(null);
+  assert.match(unknown, /<h1>Verify operator access<\/h1>/); assert.match(unknown, />Verify access</); assert.doesNotMatch(unknown, /Set up/);
 });
