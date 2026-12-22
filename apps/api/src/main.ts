@@ -36,6 +36,7 @@ import { AccountDevicesStore } from './account-devices.js';
 import { accountSessionQuery } from './account-session-query.js';
 import { ApplicationLaunchStore } from './application-launch.js';
 import { ApplicationTransferStore } from './application-transfers.js';
+import { OrganizationInstallationStore } from './organization-installations.js';
 import { ApplicationLogoStore } from './application-logo.js';
 import { AuditToolsStore, auditCsvFilename } from './audit-tools.js';
 import { ApplicationGrantsStore, applicationGrantsCsvFilename } from './application-grants.js';
@@ -98,6 +99,7 @@ const adminRecoveryRequests = new AdminRecoveryRequestsStore(pool, operators);
 const accountDevices = new AccountDevicesStore(pool);
 const applicationLaunch = new ApplicationLaunchStore(pool, operators);
 const applicationTransfers = new ApplicationTransferStore(pool);
+const organizationInstallations = new OrganizationInstallationStore(pool);
 const applicationLogo = new ApplicationLogoStore(pool, operators);
 const auditTools = new AuditToolsStore(pool, operators);
 const applicationGrants = new ApplicationGrantsStore(pool);
@@ -839,6 +841,39 @@ class ApiController {
   @HttpCode(200)
   decideApplicationTransfer(@Req() req: any, @Res() res: any, @Param('transferId') transferId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationTransfers.decide(id, transferId, body, actor), true);
+  }
+
+  // INST-001: a publisher organization offers its app; the customer organization confirms or declines.
+  @Post('v1/applications/:applicationId/installations')
+  offerInstallation(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.offer(id, appId, body, actor), true);
+  }
+
+  @Get('v1/applications/:applicationId/installations')
+  applicationInstallations(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.forApplication(id, appId, actor), true);
+  }
+
+  @Get('v1/organizations/:organizationId/installations')
+  organizationInstallationList(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.forOrganization(id, orgId, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/confirmation')
+  @HttpCode(200)
+  decideInstallation(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.decide(id, installationId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/end')
+  @HttpCode(200)
+  endInstallation(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.end(id, installationId, body, actor), true);
+  }
+
+  @Get('v1/organization-installations/:installationId/members/:personId/term')
+  installationMemberTerm(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('personId') personId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.currentTerm(id, installationId, personId, actor), true);
   }
 
   @Get('v1/applications/:applicationId')
