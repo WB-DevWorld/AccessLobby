@@ -40,6 +40,7 @@ import { ApplicationLaunchStore } from './application-launch.js';
 import { ApplicationTransferStore } from './application-transfers.js';
 import { OrganizationInstallationStore } from './organization-installations.js';
 import { OrganizationAssignmentStore } from './organization-assignments.js';
+import { OrganizationAccessCheck } from './organization-access.js';
 import { ApplicationLogoStore } from './application-logo.js';
 import { AuditToolsStore, auditCsvFilename } from './audit-tools.js';
 import { ApplicationGrantsStore, applicationGrantsCsvFilename } from './application-grants.js';
@@ -121,6 +122,7 @@ const organizationChoices = new OrganizationChoiceStore(pool, applicationLaunch)
 const applicationTransfers = new ApplicationTransferStore(pool);
 const organizationInstallations = new OrganizationInstallationStore(pool);
 const organizationAssignments = new OrganizationAssignmentStore(pool);
+const organizationAccess = new OrganizationAccessCheck(pool);
 const applicationLogo = new ApplicationLogoStore(pool, operators);
 const auditTools = new AuditToolsStore(pool, operators);
 const applicationGrants = new ApplicationGrantsStore(pool);
@@ -935,6 +937,13 @@ class ApiController {
       const { id, actor } = value as { id: string; actor: AuthenticatedSubject };
       return res.json({ contract: 'accesslobby.applications.v0.1', applications: await applications.visible(id, actor, true) });
     });
+  }
+
+  // ACCESS-001: an app asks whether the signed-in person may use one capability in its installation, now.
+  @Post('v1/my-organization-access/check')
+  @HttpCode(200)
+  myOrganizationAccessCheck(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withPerson(req, res, (id, requestId, actor) => organizationAccess.check(id, body, actor, requestId), false, undefined, 'private-read');
   }
 
   @Get('v1/application-entry')
