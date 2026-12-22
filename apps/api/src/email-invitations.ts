@@ -1,0 +1,128 @@
+import { randomUUID } from 'node:crypto';
+import type { AuthenticatedSubject } from './auth.js';
+import { OrganizationError, validId, type OrganizationStore } from './organizations.js';
+
+/**
+ * INV-001: inviting people to an organization by email address.
+ *
+ * AccessLobby's identity database knows no one's email address, so nothing here
+ * can tell the inviter whether an address already has an account. The answer is
+ * the same either way. Only a signed-in person whose current sign-in carries
+ * the address as verified can open or answer the invitation (invitation-links.ts).
+ */
+export const emailInvitationsContract = 'accesslobby.organization-email-invitations.v0.1' as const;
+export const emailInvitationLimits = {
+  /** Unanswered and unexpired, per organization. */
+  pendingPerOrganization: 100,
+  createdPerOrganizationPerDay: 50,
+  createdPerInviterPerDay: 50,
+} as const;
+const pageSize = 25;
+const fail = (status: number, code: string): never => { throw new OrganizationError(status, code); };
+type Role = 'administrator' | 'member';
+type State = 'pending' | 'expired' | 'accepted' | 'declined' | 'revoked';
+
+/** Trimmed, lower-case plain address, or null. Quoted local parts, display
+ * names, lists and control characters are refused, so a value is one recipient. */
+export function invitationEmail(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length > 320) return null;
+  const email = value.trim().toLowerCase();
+  const match = /^([a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*)@((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9])$/.exec(email);
+  return match && match[1]!.length <= 64 && email.length <= 254 ? email : null;
+}
+
+export function parseEmailInvitationBody(value: unknown): { email: string; role: Role } {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(400, 'invalid_email_invitation');
+  const body = value as Record<string, unknown>, email = invitationEmail(body.email);
+  if (Object.keys(body).some(key => key !== 'email' && key !== 'role') || !email ||
+      (body.role !== 'administrator' && body.role !== 'member')) return fail(400, 'invalid_email_invitation');
+  return { email, role: body.role };
+}
+
+export function parseEmailInvitationQuery(value: unknown): { after?: string; status?: State } {
+  const query: { after?: string; status?: State } = {};
+  for (const [key, source] of Object.entries(value ?? {})) {
+    if (key === 'after' && validId(source)) query.after = source.toLowerCase();
+    else if (key === 'status' && ['pending', 'expired', 'accepted', 'declined', 'revoked'].includes(source as string)) query.status = source as State;
+    else return fail(400, 'invalid_organization_query');
+  }
+  return query;
+}
+
+interface Row {
+  id: string; email: string | null; role: Role; status: Exclude<State, 'expired'>; created_at: Date; expires_at: Date;
+  decided_at: Date | null; answered_by: string | null; delivery: 'queued' | 'sent' | 'failed' | 'not_sent'; expired: boolean;
+}
+
+export class EmailInvitationStore {
+  constructor(private readonly organizations: OrganizationStore) {}
+
+  async create(actor: string, orgId: string, input: unknown, auth?: AuthenticatedSubject) {
+    const { email, role } = parseEmailInvitationBody(input);
+    if (auth?.verifiedEmail === email) return fail(400, 'cannot_invite_self');
+    return this.organizations.manageWorkspace(actor, orgId, auth, async (db, actorRole, event) => {
+      if (role === 'administrator' && actorRole !== 'owner') return fail(403, 'membership_permission_denied');
+      // The organization row is already locked; this also serializes one inviter across organizations.
+      await db.query("SELECT pg_advisory_xact_lock(hashtextextended('accesslobby.email-invitation:' || $1::text, 0))", [actor.toLowerCase()]);
+      await db.query(`UPDATE organization_email_invitations SET status='revoked',decided_at=clock_timestamp()
+        WHERE organization_id=$1 AND email=$2 AND status='pending' AND expires_at<=clock_timestamp()`, [orgId, email]);
+      const counts = (await db.query<{ pending: number; organization_day: number; inviter_day: number }>(`SELECT
+        (SELECT count(*)::int FROM organization_email_invitations WHERE organization_id=$1 AND status='pending' AND expires_at>clock_timestamp()) AS pending,
+        (SELECT count(*)::int FROM organization_email_invitations WHERE organization_id=$1 AND created_at>clock_timestamp()-interval '1 day') AS organization_day,
+        (SELECT count(*)::int FROM organization_email_invitations WHERE invited_by=$2 AND created_at>clock_timestamp()-interval '1 day') AS inviter_day`,
+      [orgId, actor])).rows[0]!;
+      if ((await db.query("SELECT 1 FROM organization_email_invitations WHERE organization_id=$1 AND email=$2 AND status='pending'",
+        [orgId, email])).rowCount) return fail(409, 'email_invitation_pending');
+      if (counts.pending >= emailInvitationLimits.pendingPerOrganization) return fail(429, 'pending_invitation_limit');
+      if (counts.organization_day >= emailInvitationLimits.createdPerOrganizationPerDay ||
+          counts.inviter_day >= emailInvitationLimits.createdPerInviterPerDay) return fail(429, 'daily_invitation_limit');
+      const id = randomUUID();
+      // Without a mail account nothing is queued, so an old invitation is never
+      // sent by surprise on the day email is switched on.
+      const row = (await db.query<{ delivery: string; expires_at: Date }>(`INSERT INTO organization_email_invitations
+        (id,organization_id,email,role,invited_by,status,expires_at,delivery)
+        SELECT $1,$2,$3,$4,$5,'pending',clock_timestamp()+interval '7 days',
+          CASE WHEN EXISTS(SELECT 1 FROM mail_worker_status WHERE state<>'not_set_up') THEN 'queued' ELSE 'not_sent' END
+        RETURNING delivery,expires_at`, [id, orgId, email, role, actor])).rows[0]!;
+      await event('invitation.created');
+      return { id, organizationId: orgId.toLowerCase(), email, role, expiresAt: row.expires_at.toISOString(), delivery: row.delivery };
+    });
+  }
+
+  async revoke(actor: string, orgId: string, invitationId: string, auth?: AuthenticatedSubject) {
+    return this.organizations.manageWorkspace(actor, orgId, auth, async (db, actorRole, event) => {
+      const row = (await db.query<{ role: Role }>(`SELECT role FROM organization_email_invitations
+        WHERE id=$1 AND organization_id=$2 AND status='pending' FOR UPDATE`, [invitationId, orgId])).rows[0];
+      if (!row) return fail(404, 'invitation_not_found');
+      if (actorRole !== 'owner' && row.role === 'administrator') return fail(403, 'membership_permission_denied');
+      await db.query("UPDATE organization_email_invitations SET status='revoked',decided_at=clock_timestamp() WHERE id=$1", [invitationId]);
+      await event('invitation.revoked');
+      return { revoked: true };
+    });
+  }
+
+  /** Newest first. The page says whether email is switched on, never why or where. */
+  async list(personId: string, orgId: string, source: unknown, auth?: AuthenticatedSubject) {
+    const query = parseEmailInvitationQuery(source);
+    return this.organizations.readWorkspace(personId, orgId, true, auth, async (db, viewerRole) => {
+      const result = await db.query<Row>(`SELECT * FROM (SELECT i.id,i.email,i.role,i.status,i.created_at,i.expires_at,i.decided_at,
+          i.answered_by,i.delivery,(i.status='pending' AND i.expires_at<=statement_timestamp()) AS expired
+        FROM organization_email_invitations i WHERE i.organization_id=$1
+          AND ($2::uuid IS NULL OR (i.created_at,i.id)<(SELECT c.created_at,c.id FROM organization_email_invitations c
+            WHERE c.id=$2::uuid AND c.organization_id=$1))) page
+        WHERE $3::text IS NULL OR CASE WHEN expired THEN 'expired' ELSE status END=$3
+        ORDER BY created_at DESC,id DESC LIMIT $4`, [orgId, query.after ?? null, query.status ?? null, pageSize + 1]);
+      const mail = await db.query("SELECT 1 FROM mail_worker_status WHERE state<>'not_set_up'");
+      const rows = result.rows.slice(0, pageSize);
+      return { contract: emailInvitationsContract, organizationId: orgId.toLowerCase(), viewerRole,
+        emailDelivery: mail.rowCount ? 'on' as const : 'off' as const,
+        invitations: rows.map(row => ({ id: row.id, email: row.email, role: row.role, status: row.expired ? 'expired' as const : row.status,
+          createdAt: row.created_at.toISOString(), expiresAt: row.expires_at.toISOString(), decidedAt: row.decided_at?.toISOString() ?? null,
+          delivery: row.delivery,
+          // Accepting makes the person a visible member; a refusal never names the account behind it.
+          memberPersonId: row.status === 'accepted' ? row.answered_by : null,
+          canRevoke: row.status === 'pending' && !row.expired && (viewerRole === 'owner' || row.role === 'member') })),
+        nextCursor: result.rows.length > pageSize ? rows.at(-1)!.id : null };
+    });
+  }
+}
