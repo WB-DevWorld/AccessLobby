@@ -1,13 +1,14 @@
 # Weekly update pull requests. How each one is merged: docs/runbooks/dependency-updates.md.
 # Only groups named "patch" may be merged without a person reading them.
 # Security fixes arrive separately, straight away, without the cooldown.
+# Each kind has its own day, so the checks do not hold up other work.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly, day: monday, time: "03:00", timezone: Etc/UTC }
     cooldown: { default-days: 7 }
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 2
     groups:
       patch: { update-types: [patch] }
       minor: { update-types: [minor] }
@@ -17,7 +18,7 @@ updates:
       - { dependency-name: "*", update-types: ["version-update:semver-major"] }
   - package-ecosystem: npm
     directory: /infra/lint
-    schedule: { interval: weekly, day: monday, time: "03:00", timezone: Etc/UTC }
+    schedule: { interval: weekly, day: wednesday, time: "03:00", timezone: Etc/UTC }
     cooldown: { default-days: 7 }
     open-pull-requests-limit: 1
     groups:
@@ -27,7 +28,7 @@ updates:
       - { dependency-name: "*", update-types: ["version-update:semver-major"] }
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly, day: monday, time: "03:00", timezone: Etc/UTC }
+    schedule: { interval: weekly, day: wednesday, time: "03:00", timezone: Etc/UTC }
     cooldown: { default-days: 7 }
     open-pull-requests-limit: 2
     groups:
@@ -39,7 +40,7 @@ updates:
   # or Keycloak version also needs its exact version guard; CI fails until it has one.
   - package-ecosystem: docker
     directories: [/apps/api, /apps/web, /examples/reference-consumer, /infra/iam-gateway]
-    schedule: { interval: weekly, day: monday, time: "03:00", timezone: Etc/UTC }
+    schedule: { interval: weekly, day: tuesday, time: "03:00", timezone: Etc/UTC }
     cooldown: { default-days: 3 }
     open-pull-requests-limit: 2
     groups:
@@ -48,14 +49,14 @@ updates:
       - { dependency-name: "*", update-types: ["version-update:semver-major"] }
   - package-ecosystem: docker
     directory: /infra/keycloak
-    schedule: { interval: weekly, day: monday, time: "03:00", timezone: Etc/UTC }
+    schedule: { interval: weekly, day: tuesday, time: "03:00", timezone: Etc/UTC }
     open-pull-requests-limit: 2
     ignore:
       - { dependency-name: "*", update-types: ["version-update:semver-major"] }
   # PostgreSQL. test_postgres_image.py lists the other places to move with it.
   - package-ecosystem: docker-compose
     directories: [/, /infra]
-    schedule: { interval: weekly, day: monday, time: "03:00", timezone: Etc/UTC }
+    schedule: { interval: weekly, day: thursday, time: "03:00", timezone: Etc/UTC }
     open-pull-requests-limit: 1
     groups:
       postgresql: { patterns: ["*"] }
@@ -63,7 +64,7 @@ updates:
       - { dependency-name: "*", update-types: ["version-update:semver-major"] }
   - package-ecosystem: composer
     directory: /integrations/wordpress
-    schedule: { interval: weekly, day: monday, time: "03:00", timezone: Etc/UTC }
+    schedule: { interval: weekly, day: thursday, time: "03:00", timezone: Etc/UTC }
     cooldown: { default-days: 7 }
     open-pull-requests-limit: 1
     groups:

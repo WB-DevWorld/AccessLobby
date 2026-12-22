@@ -22,7 +22,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Organization-owned apps** ([D6](#owner-decisions-22-december)). Membership terms merged (PR 234); next organization owners (migration 030), then transfers (031).
 
-- **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next EA-008 on the sign-in pages, and a signed-in load test (EA-009).
+- **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next conflicting organization changes (EA-017), and a signed-in load test (EA-009).
 
 - **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002)). Report merged (PR 247); next feed in the sign-in journey check from PR 242, then timed no-change and rollback runs on staging.
 
@@ -30,7 +30,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Next.js 16.5.3** ([DEP-001](DECISIONS_LOG.md#dep-001)). On main since `4006ac9`; needs a signed-in look on new staging, then the production list.
 
-- **Automatic dependency updates** ([DEP-002](DECISIONS_LOG.md#dep-002)). [Runbook](../runbooks/dependency-updates.md). Next: watch Dependabot's first pull request through CI, then start the daily merge task.
+- **Automatic dependency updates** ([DEP-002](DECISIONS_LOG.md#dep-002)). [Runbook](../runbooks/dependency-updates.md). The daily merge task runs from 23 December. Next: Node 24.24.0 and nginx 1.31.11 (security fixes), then the first minor package, lint and WordPress updates.
 
 - **Deploy downtime back under 90 s.** PR 257 merged (`b9351a8`). `7e3e5ed` measured 131–137 s (run 50993947870); the realm setup step had gone from 32 to 66 engine calls. PR 257 cuts it to 38, gives the job 2 CPUs, and checks gateway, API and website health every 5 s. On one CPU it now takes 24 s. Next: the staging install report.
 

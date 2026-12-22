@@ -115,7 +115,7 @@ test('actual Node TLS reader bounds native public endpoints and categorical outp
       mode = 'positive';
       const file = await run(), stdin = await run({ stdin: true });
       assert.deepEqual(stdin, file); assert.equal(file.code, 0); assert.equal(file.result.passed, true);
-      assert.equal(file.result.runtimeVersion, '24.22.3'); assert.equal(file.result.exactTestedRuntime, true);
+      assert.equal(file.result.runtimeVersion, '24.24.0'); assert.equal(file.result.exactTestedRuntime, true);
       assert.equal(file.result.runtimeSecurityQualified, false); assert.equal(file.result.iamEngineVersion, 'NOT_OBSERVED');
       assert.equal(file.result.requests, 4); assert.equal(requests.length, 4);
     });
