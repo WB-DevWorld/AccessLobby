@@ -21,6 +21,7 @@ class AutoInstallTests(unittest.TestCase):
         settings = {"WEB_BASE_URL": release.WEB, "OIDC_ISSUER": release.ISSUER,
                     "IAM_PUBLIC_ORIGIN": release.ISSUER.split("/realms/")[0], "GIT_SHA": OLD,
                     "SESSION_SECRET": "not-shown", **{key: "true" for key in release.POLICY_FLAGS},
+                    "OPERATOR_MFA_REQUIRED": "false",
                     **{key: image(role, "1") for role, key in release.KEYS.items()}}
         self.row = {"composeId": "service-id", "composeType": "docker-compose", "sourceType": "git",
                     "customGitUrl": "https://github.com/WB-DevWorld/AccessLobby.git", "customGitBranch": "main",
@@ -63,7 +64,8 @@ class AutoInstallTests(unittest.TestCase):
         self.assertEqual(self.install(), "installed")
         self.assertEqual(self.posts, ["backup.manualBackupCompose"] * 2 + ["compose.update", "compose.deploy"])
         after, _ = release.dotenv(self.row["env"], {})
-        self.assertEqual({k for k in after if before[k] != after[k]}, {"GIT_SHA", *auto.PINS})
+        self.assertEqual({k for k in after if before[k] != after[k]}, {"GIT_SHA", *auto.PINS, "OPERATOR_MFA_REQUIRED"})
+        self.assertEqual(after["OPERATOR_MFA_REQUIRED"], "true")
         self.assertEqual(self.row["customGitBranch"], release.TAG_PREFIX + NEW)
         self.check.assert_called_once_with(NEW)
         self.assertEqual(self.install(), "already-installed")
@@ -83,7 +85,7 @@ class AutoInstallTests(unittest.TestCase):
         for change in ({"composeId": "other"}, {"autoDeploy": True}, {"composePath": "other.yaml"},
                        {"customGitUrl": "https://github.com/other/AccessLobby.git"},
                        {"env": good["env"].replace(release.WEB, "https://app.accesslobby.com")},
-                       {"env": good["env"].replace("OPERATOR_MFA_REQUIRED=true", "OPERATOR_MFA_REQUIRED=")}):
+                       {"env": good["env"].replace("OPERATOR_MFA_REQUIRED=false", "OPERATOR_MFA_REQUIRED=")}):
             with self.subTest(change=list(change)):
                 self.row = {**copy.deepcopy(good), **change}
                 with self.assertRaises(OpsError):
@@ -120,7 +122,7 @@ class AutoInstallTests(unittest.TestCase):
     def test_failed_deployment_is_retried_by_the_next_run(self):
         self.row["composeStatus"] = "error"
         self.row["env"] = release.dotenv(self.row["env"], {"GIT_SHA": NEW, **{
-            key: self.images[role]["reference"] for role, key in release.KEYS.items()}})[1]
+            key: self.images[role]["reference"] for role, key in release.KEYS.items()}, **auto.SWITCHES})[1]
         self.assertEqual(self.install(), "installed")
 
     def test_public_check_is_retried_before_failing(self):

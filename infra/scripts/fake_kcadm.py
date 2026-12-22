@@ -126,6 +126,7 @@ if state.pop("amrPreset", True) and not state.get("amrPresetDone"):
     for flow in state.get("flows", {}).values():
         for execution in flow["executions"]:
             kind = {"auth-username-password-form": "pwd", "auth-otp-form": "otp", "webauthn-authenticator": "hwk",
+                    "webauthn-authenticator-passwordless": "hwk",
                     "auth-recovery-authn-code-form": "otp"}.get(execution.get("provider"))
             if kind and not execution.get("config"):
                 identifier = str(uuid.uuid4())
@@ -148,6 +149,7 @@ DISPLAY = {"auth-cookie": "Cookie", "auth-username-password-form": "Username Pas
            "conditional-user-configured": "Condition - user configured",
            "conditional-credential": "Condition - credential", "auth-otp-form": "OTP Form",
            "webauthn-authenticator": "WebAuthn Authenticator",
+           "webauthn-authenticator-passwordless": "WebAuthn Passwordless Authenticator",
            "auth-recovery-authn-code-form": "Recovery Authentication Code Form"}
 
 

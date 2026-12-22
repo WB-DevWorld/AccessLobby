@@ -1,14 +1,4 @@
-# Membership terms: rejoining keeps the earlier membership on record (21 December)
-
-**21 December 2026 UTC · Relates to the audit's EX05 (owner request in the project thread, 18:59 UTC: "lets work on these") · Branch `claude/project-thread-k6pahb` from main `e738302` · [MEM-001](docs/handoff/DECISIONS_LOG.md#mem-001)**
-
-- **Found.** `invitation-links.ts` accepted an invitation with `INSERT ... ON CONFLICT (organization_id, person_id) DO UPDATE`, reopening a left or removed membership and overwriting its role, start and end.
-- **Changed.** Migration `029_membership_terms`, expand-only: new append-only `organization_membership_terms` and a trigger that archives the ended row when a left or removed membership is reopened (works for the previous release too). The data export includes archived terms. `organization_membership_terms` joins the runtime role's no-delete history tables.
-- **First attempt replaced.** A new primary key on `organization_memberships` failed CI's production migration rehearsal (run 50877609055: previous schema objects must stay unchanged for rollback).
-- **Checks (local, PostgreSQL 16, Node 22).** API `tsc` clean; API tests pass (new `rejoining keeps the earlier membership term on record`); production migration rehearsal 9/9 with the PostgreSQL 17.11 version check relaxed locally (no PostgreSQL 17 here).
-- **Renumbered.** PR 218 merged first with `028_activation_automation`, so this migration is now `029_membership_terms`.
-- **Not verified.** Hosted CI on PostgreSQL 17.11; install on new staging.
-- **Next action.** Hosted CI, merge, then organization-owned apps (EX03) on the same thread.
+> **Archived on 22 December 2026 ([MEM-002](docs/handoff/DECISIONS_LOG.md#mem-002)).** Current state is in [docs/handoff/STATUS.md](docs/handoff/STATUS.md); execution evidence now goes in each pull request description. Kept unchanged for history; do not add to it.
 
 # Keycloak security patch: 26.8.4 and PAR switched off (21 December)
 
@@ -29,9 +19,10 @@
 - **Operator step-up.** `infra/keycloak/reconcile-realm.sh` builds, checks and binds the `accesslobby-step-up` flow on `accesslobby-web` when `OPERATOR_MFA_REQUIRED=true`, and unbinds it when `false`. Both Compose files pass the switch to `iam-config`. New `test_operator_step_up.py` and `iam-operator-step-up-smoke.mjs` (CI `iam-smoke`).
 - **Checks (local).** Real Keycloak 26.8.2 and 26.8.4 with the repository realm: switch on, rerun, off, on again; a changed bound flow is refused; the step-up smoke passes, including first setup, one code per fresh sign-in, no carry-over, no silent step-up, and removing a lost authenticator with a recovery code. Reconciler suites pass. Hosted CI passed.
 - **Worker credential.** `migrate` makes the activation worker's secret on its own volume (`apps/api/src/worker-secret.ts`); `iam-config` and the worker read it read-only, and the worker uses the API's limited database role. `ACTIVATION_WORKER_CLIENT_SECRET` is no longer used; `ACTIVATION_WORKER_ENABLED=false` switches the worker off. Checked locally: the secret is created once, kept, and removed when switched off; the worker signed in to a real Keycloak and reported `idle`.
-- **Not verified.** Any deployment; an operator's real enrolment.
-- **Next action.** Merge, install on staging, check that `iam-config` prints `Activation worker account: on` and `/admin/activations` reads **On**. Then set `OPERATOR_MFA_REQUIRED` to `true` on staging, owner sets up an authenticator on the next console visit there.
-
+- **Staging.** The first automatic install put `be7463a` on staging (22 December, 00:43 to 00:47 UTC, [run 50937732298](https://github.com/WB-DevWorld/AccessLobby/actions/runs/50937732298)): both backups done, deploy done, public checks passed, and `/health/ready` reports `be7463a`. Its public log showed the service's Dokploy address and identifier, so both are now environment secrets. The installer also sets `OPERATOR_MFA_REQUIRED=true` from the next release on.
+- **Any kind of second step (22 December, owner's D3 answer).** Before staging turns it on: level 2 also accepts a passkey (`reconcile-realm.sh`), and the first console visit offers an authenticator app, a security key or a passkey (`apps/web/app/admin/_step-up.tsx`), returning a new key or passkey to the same console page. Checked locally on real Keycloak 26.8.4 (security key alone, passkey alone, passkey sign-in straight to the console), in the browser smoke at 320 and 1280 pixels, light and dark, and in the web suite.
+- **Not verified.** The worker's status on staging; an operator's real enrolment.
+- **Next action.** Check that `iam-config` prints `Activation worker account: on` and `/admin/activations` reads **On** on staging. The owner chooses a second step on the next console visit there.
 
 # PostgreSQL 17.12 security update, pinned by digest (21 December)
 

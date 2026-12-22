@@ -7,7 +7,13 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 AGENTS = ROOT / "AGENTS.md"
 HANDOFF = ROOT / "docs/handoff"
-MEMORY = [HANDOFF / "README.md", HANDOFF / "IMPLEMENTATION_STATUS.md", HANDOFF / "DECISIONS_LOG.md"]
+STATUS = HANDOFF / "STATUS.md"
+DECISIONS = HANDOFF / "DECISIONS_LOG.md"
+MASTER = HANDOFF / "README.md"
+# MEM-002 (22 December 2026): AGENTS.md links status first, then the decisions log and the map.
+MEMORY = [STATUS, DECISIONS, MASTER]
+ARCHIVES = [HANDOFF / "IMPLEMENTATION_STATUS.md", ROOT / "CURRENT-WORK.md"]
+STATUS_MAX_LINES = 200
 
 
 def headings(path):
@@ -39,26 +45,37 @@ class ProjectMemoryTests(unittest.TestCase):
         self.assertIn("SESSION START", policy)
         self.assertIn("SESSION END", policy)
         self.assertIn("No project session is considered properly handed over", policy)
-        self.assertIn("Next action", headings(MEMORY[1]))
-        self.assertIn("Session checkpoint", headings(MEMORY[1]))
-        self.assertIn("How to append", headings(MEMORY[2]))
+        for title in ("Live versions", "In progress", "Waiting on the owner", "Next action"):
+            self.assertIn(title, headings(STATUS))
+        self.assertIn("How to append", headings(DECISIONS))
+
+    def test_status_stays_short(self):
+        lines = STATUS.read_text(encoding="utf-8").splitlines()
+        self.assertLessEqual(len(lines), STATUS_MAX_LINES, "STATUS.md holds current state only (MEM-002)")
+
+    def test_archives_are_marked(self):
+        for path in ARCHIVES:
+            with self.subTest(path=path):
+                head = path.read_text(encoding="utf-8")[:600]
+                self.assertIn("Archived on 22 December 2026", head)
+                self.assertIn("STATUS.md", head)
 
     def test_master_instructions(self):
-        sections = headings(MEMORY[0])
+        sections = headings(MASTER)
         for title in ("SESSION START", "SESSION END", "MANDATORY INSTRUCTIONS FOR THE NEXT AI AGENT"):
             self.assertIn(title, sections)
-        master_links = set(local_links(MEMORY[0]))
-        for path in MEMORY[1:]:
+        master_links = set(local_links(MASTER))
+        for path in (STATUS, DECISIONS, *ARCHIVES):
             self.assertIn(path, master_links)
 
     def test_supplementary_guides_share_one_index(self):
-        master_links = set(local_links(MEMORY[0]))
+        master_links = set(local_links(MASTER))
         for name in ("PROJECT_OVERVIEW", "ARCHITECTURE", "DEVELOPMENT_GUIDE",
                      "ISSUES_AND_KNOWN_LIMITATIONS", "NEXT_STEPS", "AI_HANDOFF_INSTRUCTIONS"):
             path = HANDOFF / (name + ".md")
             with self.subTest(guide=name):
                 self.assertIn(path, master_links)
-                self.assertIn(MEMORY[0], set(local_links(path)))
+                self.assertIn(MASTER, set(local_links(path)))
         workspace = ROOT / "WORKSPACE-GUIDE.md"
         self.assertIn(workspace, master_links)
         self.assertIn(AGENTS, set(local_links(workspace)))
@@ -91,8 +108,9 @@ class ProjectMemoryTests(unittest.TestCase):
     def test_pr_checklist(self):
         template = (ROOT / ".github/pull_request_template.md").read_text(encoding="utf-8")
         checks = "\n".join(re.findall(r"(?m)^\s*[-*] \[ \] (.+)$", template))
-        for path in (AGENTS, *MEMORY, ROOT / "CURRENT-WORK.md"):
+        for path in (AGENTS, STATUS, DECISIONS):
             self.assertIn(path.name, checks)
+        self.assertNotIn("CURRENT-WORK.md", checks)
 
 
 if __name__ == "__main__":
