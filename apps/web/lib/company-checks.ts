@@ -17,7 +17,7 @@ export type CompanyState = typeof states[number];
 export type Need = typeof needs[number];
 export type CompanyCheck = { id: string; legalName: string; website: string; websiteProven: boolean; privacyNoticeUrl: string; privacyContact: string;
   submittedAt: string; status: typeof decisions[number]; confirmBy: string | null };
-export type AppRequest = { id: string; purposeCode: string; version: number; purpose: string; name: Need; email: Need; status: typeof decisions[number] };
+export type AppRequest = { id: string; purposeCode: string; version: number; purpose: string; name: Need; email: Need; work: Need; status: typeof decisions[number] };
 type Named = { id: string; name: string };
 const named = (value: unknown): value is Record<string, unknown> & Named => record(value) && sharingAppId(value.id) && text(value.name, 120);
 
@@ -29,8 +29,8 @@ function parseCheck(value: unknown): CompanyCheck | null {
 }
 function parseRequest(value: unknown): AppRequest | null {
   if (!record(value) || !sharingAppId(value.id) || !text(value.purposeCode, 40) || !Number.isSafeInteger(value.version) || !text(value.purpose, 300) ||
-      !oneOf(value.name, needs) || !oneOf(value.email, needs) || !oneOf(value.status, decisions)) return null;
-  return { id: value.id, purposeCode: value.purposeCode, version: value.version as number, purpose: value.purpose, name: value.name, email: value.email, status: value.status };
+      !oneOf(value.name, needs) || !oneOf(value.email, needs) || !oneOf(value.work, needs) || !oneOf(value.status, decisions)) return null;
+  return { id: value.id, purposeCode: value.purposeCode, version: value.version as number, purpose: value.purpose, name: value.name, email: value.email, work: value.work, status: value.status };
 }
 
 const count = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
@@ -93,6 +93,11 @@ type Notice = { text: string; good: boolean };
 export const companyNotices: Record<string, Notice> = {
   submitted: { text: 'Sent. An AccessLobby reviewer checks it next.', good: true },
   proposed: { text: 'Sent. An AccessLobby reviewer checks what your app asks for next.', good: true },
+  offered: { text: 'Offer sent. The organization’s owners and administrators can accept it within 14 days.', good: true },
+  invalid_installation_offer: { text: 'Not sent. Paste the organization’s AccessLobby ID.', good: false },
+  organization_not_found: { text: 'Not sent. No active organization has this ID.', good: false },
+  installation_exists: { text: 'Not sent. This organization already uses the app or has an open offer.', good: false },
+  application_not_active: { text: 'Not sent. The app is not active yet.', good: false },
   invalid_legal_name: { text: 'Not sent. Enter the company’s legal name, 2 to 200 characters.', good: false },
   invalid_website: { text: 'Not sent. Enter the website name only, such as shop.example.', good: false },
   invalid_privacy_notice: { text: 'Not sent. The privacy notice must be an https address on the website you entered.', good: false },

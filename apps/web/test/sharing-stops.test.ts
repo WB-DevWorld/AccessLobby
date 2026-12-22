@@ -7,14 +7,14 @@ import { parseSharingStops, parseStopValue, stopValue, toDelete } from '../lib/s
 const origin = 'https://web.example.test', organization = 'c81b1db0-98b3-4e61-9922-e1bedfefba12', app = 'd81b1db0-98b3-4e61-9922-e1bedfefba13';
 const contract = 'accesslobby.sharing-stops.v0.1', path = `/organizations/${organization}/outside-apps/stopped`;
 const stop = { applicationId: app, app: 'Shop', purposeCode: 'orders', version: 2, subject: `alx_${'a'.repeat(43)}`, stoppedAt: '2026-12-01T10:00:00.000Z', deleteBy: '2026-12-31T10:00:00.000Z',
-  overdue: false, everything: false, name: true, email: true };
+  overdue: false, everything: false, name: true, email: true, work: false };
 const answer = { contract, organization: { id: organization, name: 'Outside shop' }, deletionDays: 30, truncated: false, stops: [stop] };
 
 test('stops are checked before they are shown, and name what to delete', () => {
   assert.equal(parseSharingStops(answer, organization)?.stops.length, 1);
   assert.equal(parseSharingStops(answer, app), null);
   for (const bad of [{ subject: app }, { version: 0 }, { name: false, email: false }, { deleteBy: 'soon' }, { overdue: 'no' }]) assert.equal(parseSharingStops({ ...answer, stops: [{ ...stop, ...bad }] }, organization), null, JSON.stringify(bad));
-  assert.equal(toDelete(stop), 'Name and Email address');
+  assert.equal(toDelete(stop), 'Name, Email address');
   assert.match(toDelete({ ...stop, everything: true }), /^Everything/);
   assert.equal(accountLoginReturn(path), path);
 });

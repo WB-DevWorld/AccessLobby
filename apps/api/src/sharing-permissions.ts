@@ -10,6 +10,7 @@ import { requestAppSignOut } from './external-session-endings.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import { OperatorError, OperatorStore, validOperatorReference } from './operators.js';
 import { validId } from './organizations.js';
+import { workDetailsStand } from './organization-sharing-sql.js';
 import { deletionDays, endedPermissions } from './sharing-ended.js';
 
 /**
@@ -27,9 +28,9 @@ export const sharingPermissionsContract = 'accesslobby.sharing-permissions.v0.1'
 export const outsideAppsEnabled = (value = process.env.OUTSIDE_APPS_ENABLED) => value === 'true';
 
 export type Need = 'none' | 'optional' | 'needed';
-export interface SharingRequestInput { purposeCode: string; purpose: string; name: Need; email: Need; neededReason: string | null }
+export interface SharingRequestInput { purposeCode: string; purpose: string; name: Need; email: Need; work: Need; neededReason: string | null }
 /** `allowed` is the only state in which anything may leave AccessLobby. */
-export type SharingState = 'allowed' | 'not_asked' | 'refused' | 'withdrawn' | 'request_changed' | 'confirm_again' | 'app_unavailable';
+export type SharingState = 'allowed' | 'not_asked' | 'refused' | 'withdrawn' | 'request_changed' | 'confirm_again' | 'app_unavailable' | 'organization_ended';
 
 const fail = (status: number, code: string): never => { throw new OperatorError(status, code); };
 const exactly = (value: unknown, keys: string[]): value is Record<string, unknown> =>
@@ -44,20 +45,21 @@ const purposeCode = (value: unknown): value is string => typeof value === 'strin
 
 export function parseSharingRequest(input: unknown): SharingRequestInput {
   const invalid = () => fail(400, 'invalid_sharing_request');
-  if (!exactly(input, ['purposeCode', 'purpose', 'name', 'email', 'neededReason'])) return invalid();
-  const purpose = plain(input.purpose, 10, 300), needed = input.name === 'needed' || input.email === 'needed';
+  if (!exactly(input, ['purposeCode', 'purpose', 'name', 'email', 'work', 'neededReason'])) return invalid();
+  const purpose = plain(input.purpose, 10, 300), needed = input.name === 'needed' || input.email === 'needed' || input.work === 'needed';
   const neededReason = input.neededReason === null ? null : plain(input.neededReason, 10, 500);
-  if (!purposeCode(input.purposeCode) || !purpose || !needs(input.name) || !needs(input.email) || needed !== (neededReason !== null) ||
+  if (!purposeCode(input.purposeCode) || !purpose || !needs(input.name) || !needs(input.email) || !needs(input.work) || needed !== (neededReason !== null) ||
       (input.neededReason !== null && !neededReason)) return invalid();
-  return { purposeCode: input.purposeCode, purpose, name: input.name, email: input.email, neededReason };
+  return { purposeCode: input.purposeCode, purpose, name: input.name, email: input.email, work: input.work, neededReason };
 }
 
-export interface WordingFacts { company: string; app: string; website: string; purpose: string; name: Need; email: Need; sharedWith?: string[] }
+export interface WordingFacts { company: string; app: string; website: string; purpose: string; name: Need; email: Need; work?: Need; sharedWith?: string[] }
 /** Rule 5. AccessLobby writes the permission screen; a company supplies only its purpose. */
 export function permissionWording(facts: WordingFacts, limits: SharingLimits): string {
   const item = (label: string, need: Need) => need === 'none' ? [] :
     [`${label} (${need === 'needed' ? 'needed to use this app' : 'optional: you can sign in without it'})`];
-  const items = [...item('Your name', facts.name), ...item('Your email address', facts.email)];
+  const items = [...item('Your name', facts.name), ...item('Your email address', facts.email),
+    ...item('Your work details: the name of one organization you choose, and your role in it', facts.work ?? 'none')];
   return [
     `${facts.company} asks for your permission for ${facts.app} (${facts.website}).`,
     `Purpose, in the company’s words: ${facts.purpose}`,
@@ -74,11 +76,11 @@ export function permissionWording(facts: WordingFacts, limits: SharingLimits): s
 export const wordingHash = (wording: string) => createHash('sha256').update(wording, 'utf8').digest('hex');
 
 interface RequestRow {
-  id: string; application_id: string; purpose_code: string; version: number; purpose: string; name_need: Need; email_need: Need;
+  id: string; application_id: string; purpose_code: string; version: number; purpose: string; name_need: Need; email_need: Need; work_need: Need;
   company: string; privacy_notice_url: string; app: string; redirect_uri: string;
 }
 /** The newest approved request of an app that may really ask: external, active, and still owned by the same active organization. */
-const currentRequest = `SELECT r.id,r.application_id,r.purpose_code,r.version,r.purpose,r.name_need,r.email_need,k.legal_name AS company,k.privacy_notice_url,a.name AS app,a.redirect_uri
+export const currentRequest = `SELECT r.id,r.application_id,r.purpose_code,r.version,r.purpose,r.name_need,r.email_need,r.work_need,k.legal_name AS company,k.privacy_notice_url,a.name AS app,a.redirect_uri
   FROM sharing_requests r JOIN applications a ON a.id=r.application_id JOIN organizations o ON o.id=r.owner_organization_id
   JOIN company_checks k ON k.organization_id=o.id AND k.status='approved' AND NOT EXISTS(SELECT 1 FROM company_checks l WHERE l.organization_id=k.organization_id AND l.status='approved' AND l.version>k.version)
   WHERE r.application_id=$1 AND r.purpose_code=$2 AND r.status='approved' AND a.status='active' AND a.trust_class='external'
@@ -94,6 +96,7 @@ const decisionState = (limit: string, terms: string) => `CASE
   WHEN NOT EXISTS(SELECT 1 FROM sharing_requests r JOIN applications a ON a.id=r.application_id WHERE r.id=d.request_id AND r.owner_organization_id=a.owner_organization_id
     AND NOT EXISTS(SELECT 1 FROM sharing_requests n WHERE n.application_id=r.application_id AND n.purpose_code=r.purpose_code
       AND n.status='approved' AND n.version>r.version)) THEN 'request_changed'
+  WHEN EXISTS(SELECT 1 FROM sharing_requests r WHERE r.id=d.request_id AND r.work_need='needed') AND NOT ${workDetailsStand('d.share_organization_id', 'd.person_id', 'd.request_id')} THEN 'organization_ended'
   WHEN d.ask_again_at IS NOT NULL AND (d.ask_again_at<=clock_timestamp() OR
     greatest(d.decided_at,(SELECT u.last_used_at FROM sharing_uses u WHERE u.person_id=d.person_id AND u.application_id=d.application_id AND u.purpose_code=d.purpose_code))
       <=clock_timestamp()-make_interval(days=>${limit}::int)) THEN 'confirm_again'
@@ -101,7 +104,9 @@ const decisionState = (limit: string, terms: string) => `CASE
 const latest = `NOT EXISTS(SELECT 1 FROM sharing_decisions n WHERE n.person_id=d.person_id AND n.application_id=d.application_id
   AND n.purpose_code=d.purpose_code AND n.version>d.version)`;
 
-interface DecisionRow { request_id: string; version: number; choice: string; share_name: boolean; share_email: boolean; wording: string; language: string; state: SharingState }
+/** The company knows the organization by the workspace reference that the organization gave it, never by an AccessLobby ID. */
+export interface WorkDetails { organization: string; role: string; workspace: string }
+interface DecisionRow { request_id: string; version: number; choice: string; share_name: boolean; share_email: boolean; share_organization_id: string | null; wording: string; language: string; state: SharingState }
 
 export class SharingPermissionStore extends AccountSessionsStore {
   constructor(private readonly sharingPool: Pool, private readonly operators: OperatorStore, private readonly limits: SharingLimits = defaultSharingLimits) {
@@ -141,9 +146,9 @@ export class SharingPermissionStore extends AccountSessionsStore {
         WHERE application_id=$1 AND purpose_code=$2 ORDER BY version DESC LIMIT 1`, [app.id, request.purposeCode])).rows[0];
       if (last?.status === 'requested') return fail(409, 'sharing_request_open');
       const id = randomUUID(), version = (last?.version ?? 0) + 1;
-      await db.query(`INSERT INTO sharing_requests(id,application_id,owner_organization_id,purpose_code,version,purpose,name_need,email_need,needed_reason,created_by)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, [id, app.id, app.owner_organization_id, request.purposeCode, version, request.purpose,
-        request.name, request.email, request.neededReason, personId]);
+      await db.query(`INSERT INTO sharing_requests(id,application_id,owner_organization_id,purpose_code,version,purpose,name_need,email_need,work_need,needed_reason,created_by)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, [id, app.id, app.owner_organization_id, request.purposeCode, version, request.purpose,
+        request.name, request.email, request.work, request.neededReason, personId]);
       return { contract: sharingPermissionsContract, id, version, status: 'requested' as const };
     }, actor.expiresAt);
   }
@@ -187,12 +192,12 @@ export class SharingPermissionStore extends AccountSessionsStore {
     const sharedWith = (await db.query<{ name: string }>(`SELECT a.name FROM external_space_applications mine JOIN external_space_applications other ON other.space_id=mine.space_id
       AND other.application_id<>mine.application_id JOIN applications a ON a.id=other.application_id WHERE mine.application_id=$1 ORDER BY a.name,a.id`, [applicationId])).rows.map(app => app.name);
     const wording = permissionWording({ company: row.company, app: row.app, website: new URL(row.redirect_uri).hostname,
-      purpose: row.purpose, name: row.name_need, email: row.email_need, sharedWith }, this.limits);
+      purpose: row.purpose, name: row.name_need, email: row.email_need, work: row.work_need, sharedWith }, this.limits);
     return { row, wording };
   }
 
   private async last(db: PoolClient, personId: string, applicationId: string, code: string) {
-    return (await db.query<DecisionRow>(`SELECT d.request_id,d.version,d.choice,d.share_name,d.share_email,d.wording,d.language,${decisionState('$4', '$5')} AS state
+    return (await db.query<DecisionRow>(`SELECT d.request_id,d.version,d.choice,d.share_name,d.share_email,d.share_organization_id,d.wording,d.language,${decisionState('$4', '$5')} AS state
       FROM sharing_decisions d WHERE d.person_id=$1 AND d.application_id=$2 AND d.purpose_code=$3 ORDER BY d.version DESC LIMIT 1`,
       [personId, applicationId, code, this.limits.unusedDays, companyTerms.version])).rows[0];
   }
@@ -203,25 +208,31 @@ export class SharingPermissionStore extends AccountSessionsStore {
       const { row, wording } = await this.current(db, applicationId, code);
       await this.person(db, personId, actor, 'share');
       const state: SharingState = (await this.last(db, personId, row.application_id, row.purpose_code))?.state ?? 'not_asked';
+      // Rule 3: only organizations of this person that allowed exactly this request can be picked.
+      const organizations = row.work_need === 'none' ? [] : (await db.query<{ id: string; name: string; role: string }>(`SELECT o.id,o.name,m.role FROM organization_memberships m
+        JOIN organizations o ON o.id=m.organization_id WHERE m.person_id=$1 AND ${workDetailsStand('o.id', '$1', '$2')} ORDER BY o.name,o.id LIMIT 50`, [personId, row.id])).rows;
       return { contract: sharingPermissionsContract, applicationId: row.application_id, purposeCode: row.purpose_code, company: row.company, privacyNoticeUrl: row.privacy_notice_url, app: row.app,
-        requestId: row.id, language: 'en', wording, wordingHash: wordingHash(wording), name: row.name_need, email: row.email_need, state };
+        requestId: row.id, language: 'en', wording, wordingHash: wordingHash(wording), name: row.name_need, email: row.email_need, work: row.work_need, organizations, state };
     }, actor.expiresAt);
   }
 
   /** The person's answer to exactly the wording they saw. A changed screen is refused, never assumed. */
   async decide(personId: string, actor: AuthenticatedSubject, applicationId: unknown, code: unknown, input: unknown) {
-    if (!exactly(input, ['requestId', 'wordingHash', 'choice', 'name', 'email']) || (input.choice !== 'allowed' && input.choice !== 'refused') ||
-        typeof input.name !== 'boolean' || typeof input.email !== 'boolean' || (input.choice === 'refused' && (input.name || input.email))) return fail(400, 'invalid_sharing_decision');
-    const { choice, name, email } = input;
+    if (!exactly(input, ['requestId', 'wordingHash', 'choice', 'name', 'email', 'organizationId']) || (input.choice !== 'allowed' && input.choice !== 'refused') ||
+        typeof input.name !== 'boolean' || typeof input.email !== 'boolean' || (input.organizationId !== null && !validId(input.organizationId)) ||
+        (input.choice === 'refused' && (input.name || input.email || input.organizationId !== null))) return fail(400, 'invalid_sharing_decision');
+    const { choice, name, email } = input, organizationId = input.organizationId === null ? null : (input.organizationId as string).toLowerCase();
     return this.transaction(async db => {
       const { row, wording } = await this.current(db, applicationId, code);
       await this.person(db, personId, actor, 'update');
       if (input.requestId !== row.id || input.wordingHash !== wordingHash(wording)) return fail(409, 'sharing_request_changed');
-      if ((name && row.name_need === 'none') || (email && row.email_need === 'none')) return fail(400, 'invalid_sharing_decision');
-      if (choice === 'allowed' && ((row.name_need === 'needed' && !name) || (row.email_need === 'needed' && !email))) return fail(400, 'needed_item_missing');
+      if ((name && row.name_need === 'none') || (email && row.email_need === 'none') || (organizationId && row.work_need === 'none')) return fail(400, 'invalid_sharing_decision');
+      if (choice === 'allowed' && ((row.name_need === 'needed' && !name) || (row.email_need === 'needed' && !email) || (row.work_need === 'needed' && !organizationId))) return fail(400, 'needed_item_missing');
+      if (organizationId && !(await db.query<{ stands: boolean }>(`SELECT ${workDetailsStand('$1::uuid', '$2::uuid', '$3::uuid')} AS stands`,
+        [organizationId, personId, row.id])).rows[0]!.stands) return fail(409, 'organization_not_allowed');
       const last = await this.last(db, personId, row.application_id, row.purpose_code);
-      if (last && last.request_id === row.id && last.state === choice && last.share_name === name && last.share_email === email) return { contract: sharingPermissionsContract, state: choice as SharingState, changed: false };
-      await this.record(db, personId, row, choice, name, email, wording, 'en', (last?.version ?? 0) + 1);
+      if (last && last.request_id === row.id && last.state === choice && last.share_name === name && last.share_email === email && last.share_organization_id === organizationId) return { contract: sharingPermissionsContract, state: choice as SharingState, changed: false };
+      await this.record(db, personId, row, choice, name, email, organizationId, wording, 'en', (last?.version ?? 0) + 1);
       if (choice === 'refused' && last?.choice === 'allowed') await requestAppSignOut(db, personId, row.application_id);
       await this.person(db, personId, actor, 'update');
       return { contract: sharingPermissionsContract, state: choice as SharingState, changed: true };
@@ -229,10 +240,10 @@ export class SharingPermissionStore extends AccountSessionsStore {
   }
 
   private async record(db: PoolClient, personId: string, request: { id: string; application_id: string; purpose_code: string },
-    choice: 'allowed' | 'refused' | 'withdrawn', name: boolean, email: boolean, wording: string, language: string, version: number) {
-    await db.query(`INSERT INTO sharing_decisions(person_id,application_id,purpose_code,version,request_id,choice,share_name,share_email,wording,language,decided_at,ask_again_at)
-      SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,t.now,CASE WHEN $7::boolean OR $8::boolean THEN t.now+make_interval(days=>$11::int) END FROM (SELECT clock_timestamp() AS now) t`,
-      [personId, request.application_id, request.purpose_code, version, request.id, choice, name, email, wording, language, this.limits.confirmAgainDays]);
+    choice: 'allowed' | 'refused' | 'withdrawn', name: boolean, email: boolean, organizationId: string | null, wording: string, language: string, version: number) {
+    await db.query(`INSERT INTO sharing_decisions(person_id,application_id,purpose_code,version,request_id,choice,share_name,share_email,wording,language,decided_at,ask_again_at,share_organization_id)
+      SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,t.now,CASE WHEN $7::boolean OR $8::boolean OR $12::uuid IS NOT NULL THEN t.now+make_interval(days=>$11::int) END,$12::uuid FROM (SELECT clock_timestamp() AS now) t`,
+      [personId, request.application_id, request.purpose_code, version, request.id, choice, name, email, wording, language, this.limits.confirmAgainDays, organizationId]);
   }
 
   /** Rule 8. Stopping always works, also when the app or its company is suspended or has changed. */
@@ -244,7 +255,7 @@ export class SharingPermissionStore extends AccountSessionsStore {
       const last = await this.last(db, personId, applicationId, code);
       if (!last) return fail(404, 'sharing_permission_not_found');
       if (last.choice !== 'allowed') return { contract: sharingPermissionsContract, state: last.state, changed: false };
-      await this.record(db, personId, { id: last.request_id, application_id: applicationId, purpose_code: code }, 'withdrawn', false, false,
+      await this.record(db, personId, { id: last.request_id, application_id: applicationId, purpose_code: code }, 'withdrawn', false, false, null,
         last.wording, last.language, last.version + 1);
       await requestAppSignOut(db, personId, applicationId);
       await this.person(db, personId, actor, 'update');
@@ -257,15 +268,15 @@ export class SharingPermissionStore extends AccountSessionsStore {
     return this.transaction(async db => {
       await this.person(db, personId, actor, 'share');
       const rows = (await db.query<{ application_id: string; app: string; company: string; purpose_code: string; purpose: string; share_name: boolean; share_email: boolean;
-        state: SharingState; decided_at: Date; ask_again_at: Date | null; privacy_contact: string | null; delete_by: Date | null; confirmed_at: Date | null }>(`SELECT d.application_id,a.name AS app,o.name AS company,d.purpose_code,r.purpose,d.share_name,d.share_email,
+        state: SharingState; decided_at: Date; ask_again_at: Date | null; privacy_contact: string | null; delete_by: Date | null; confirmed_at: Date | null; organization: string | null }>(`SELECT d.application_id,a.name AS app,o.name AS company,d.purpose_code,r.purpose,d.share_name,d.share_email,
           ${decisionState('$2', '$3')} AS state,d.decided_at,d.ask_again_at,(SELECT k.privacy_contact FROM company_checks k WHERE k.organization_id=o.id AND k.status='approved' ORDER BY k.version DESC LIMIT 1) AS privacy_contact,
-          t.delete_by,t.confirmed_at FROM sharing_decisions d JOIN sharing_requests r ON r.id=d.request_id
+          t.delete_by,t.confirmed_at,(SELECT w.name FROM organizations w WHERE w.id=d.share_organization_id) AS organization FROM sharing_decisions d JOIN sharing_requests r ON r.id=d.request_id
           JOIN applications a ON a.id=d.application_id JOIN organizations o ON o.id=r.owner_organization_id
           LEFT JOIN (${endedPermissions('d.person_id=$1')}) t ON t.everything AND t.application_id=d.application_id AND t.purpose_code=d.purpose_code AND d.choice<>'allowed'
           WHERE d.person_id=$1 AND ${latest} ORDER BY d.decided_at DESC,d.application_id,d.purpose_code LIMIT 201`, [personId, this.limits.unusedDays, companyTerms.version])).rows;
       await this.person(db, personId, actor, 'share');
       return { contract: sharingPermissionsContract, truncated: rows.length > 200, permissions: rows.slice(0, 200).map(row => ({ applicationId: row.application_id, app: row.app, company: row.company,
-        purposeCode: row.purpose_code, purpose: row.purpose, name: row.share_name, email: row.share_email, state: row.state,
+        purposeCode: row.purpose_code, purpose: row.purpose, name: row.share_name, email: row.share_email, organization: row.organization, state: row.state,
         decidedAt: row.decided_at.toISOString(), askAgainAt: row.ask_again_at?.toISOString() ?? null,
         privacyContact: row.privacy_contact, deleteBy: row.delete_by?.toISOString() ?? null, deletedAt: row.confirmed_at?.toISOString() ?? null })) };
     }, actor.expiresAt);
@@ -277,17 +288,21 @@ export class SharingPermissionStore extends AccountSessionsStore {
    * route. Anything but `allowed` means: release nothing. An allowed answer
    * counts as use. The private ID comes from its own store, never from here.
    */
-  async release(personId: string, applicationId: string, code: string): Promise<{ state: SharingState; name: boolean; email: boolean }> {
+  async release(personId: string, applicationId: string, code: string): Promise<{ state: SharingState; name: boolean; email: boolean; work: WorkDetails | null }> {
     if (!validId(personId) || !validId(applicationId) || !purposeCode(code)) return fail(404, 'sharing_permission_not_found');
     return this.transaction(async db => {
       await db.query('SELECT 1 FROM applications WHERE id=$1 FOR SHARE', [applicationId]);
       const person = (await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR UPDATE', [personId])).rows[0];
       if (person?.status !== 'active') return fail(403, 'identity_suspended');
       const last = await this.last(db, personId, applicationId, code);
-      if (last?.state !== 'allowed') return { state: last?.state ?? 'not_asked', name: false, email: false };
+      if (last?.state !== 'allowed') return { state: last?.state ?? 'not_asked', name: false, email: false, work: null };
       await db.query(`INSERT INTO sharing_uses(person_id,application_id,purpose_code) VALUES($1,$2,$3)
         ON CONFLICT (person_id,application_id,purpose_code) DO UPDATE SET last_used_at=clock_timestamp()`, [personId, applicationId, code]);
-      return { state: 'allowed' as const, name: last.share_name, email: last.share_email };
+      // Work details are read live: leaving the organization, or its withdrawal, ends them at once.
+      const work = last.share_organization_id === null ? null : (await db.query<WorkDetails>(`SELECT o.name AS organization,m.role,i.workspace_binding_ref AS workspace
+        FROM organizations o JOIN organization_memberships m ON m.organization_id=o.id AND m.person_id=$1 JOIN organization_installations i ON i.organization_id=o.id AND i.application_id=$2 AND i.state='confirmed'
+        WHERE o.id=$3 AND ${workDetailsStand('o.id', '$1', '$4')}`, [personId, applicationId, last.share_organization_id, last.request_id])).rows[0] ?? null;
+      return { state: 'allowed' as const, name: last.share_name, email: last.share_email, work };
     });
   }
 }

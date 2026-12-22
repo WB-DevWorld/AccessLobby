@@ -79,7 +79,7 @@ import { ApplicationKeyStore } from './application-keys.js';
 import { ApplicationGroupStore } from './application-groups.js';
 import { ApplicationSupportStore } from './application-support.js';
 import { AdminMachineIdentityStore } from './machine-identities.js';
-import { SharingStopStore } from './sharing-stops.js';
+import { OrganizationSharingStore } from './organization-sharing.js';
 import { outsideAppsEnabled, SharingPermissionStore } from './sharing-permissions.js';
 import { MachineSignInStore, machineClientId, machineEntry, machineTokenVerifier } from './machine-sign-in.js';
 import { LegalLinksStore } from './legal-links.js';
@@ -172,7 +172,7 @@ const applicationConnection = new ApplicationConnectionStore(pool);
 const connectionSignals = new ConnectionSignals(pool);
 const machineIdentities = new MachineSignInStore(pool);
 const sharingPermissions = new SharingPermissionStore(pool, operators);
-const companyChecks = new SharingStopStore(pool, operators);
+const companyChecks = new OrganizationSharingStore(pool, operators);
 const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
 const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
@@ -1114,6 +1114,18 @@ class ApiController {
   @Post('v1/organizations/:organizationId/company-checks')
   submitCompanyCheck(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string, @Body() body: any) {
     return this.withSharing(req, res, (id, actor) => companyChecks.submit(id, actor, organizationId, body));
+  }
+
+  /** CNS-004: the outside apps an organization uses, and whether they may ask its members for work details. */
+  @Get('v1/organizations/:organizationId/outside-apps')
+  organizationOutsideApps(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withSharing(req, res, (id, actor) => companyChecks.outsideApps(id, actor, organizationId));
+  }
+
+  @Post('v1/organizations/:organizationId/sharing-decisions')
+  @HttpCode(200)
+  organizationSharingDecision(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string, @Body() body: any) {
+    return this.withSharing(req, res, (id, actor) => companyChecks.decideForOrganization(id, actor, organizationId, body));
   }
 
   /** CNS-003: people who stopped sharing, by private ID, and what the company says it deleted. */

@@ -5,6 +5,7 @@ import { companyChecksContract, companyNotices, companyPath, companyReviewNotice
 import { formBody } from './machine-identity-action';
 import { machineReference } from './machine-identities';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
+import { installationsContract } from './organization-sharing';
 import { sharingAppId, sharingContract } from './sharing-permissions';
 
 type Api = (path: string, init: { method: string; body: object }) => Promise<Response>;
@@ -13,7 +14,7 @@ const headers = { 'cache-control': 'private, no-store, max-age=0' };
 const error = (text: string, status: number) => actionFailurePage(text, status, headers);
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const back = (path: string, notice: string, origin: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(`${path}?notice=${notice}`, origin).href } });
-const contracts: unknown[] = [companyChecksContract, sharingContract];
+const contracts: unknown[] = [companyChecksContract, sharingContract, installationsContract];
 
 /** POST /organizations/{id}/outside-apps/action: send the company's details, or what one app asks for. */
 export async function handleCompanyAction(request: Request, organizationId: string, expectedOrigin: string,
@@ -30,10 +31,13 @@ export async function handleCompanyAction(request: Request, organizationId: stri
   if (form && intent === 'check' && only('intent', 'legalName', 'website', 'privacyNoticeUrl', 'privacyContact', 'acceptedTerms')) {
     path = `/v1/organizations/${organizationId}/company-checks`; done = 'submitted';
     body = Object.fromEntries(['legalName', 'website', 'privacyNoticeUrl', 'privacyContact', 'acceptedTerms'].map(key => [key, form.get(key)]));
-  } else if (form && intent === 'request' && sharingAppId(form.get('applicationId')) && only('intent', 'applicationId', 'purposeCode', 'purpose', 'name', 'email', 'neededReason')) {
+  } else if (form && intent === 'request' && sharingAppId(form.get('applicationId')) && only('intent', 'applicationId', 'purposeCode', 'purpose', 'name', 'email', 'work', 'neededReason')) {
     path = `/v1/applications/${form.get('applicationId')}/sharing-requests`; done = 'proposed';
-    body = { purposeCode: form.get('purposeCode'), purpose: form.get('purpose')?.replace(/\s+/g, ' '), name: form.get('name'), email: form.get('email'),
+    body = { purposeCode: form.get('purposeCode'), purpose: form.get('purpose')?.replace(/\s+/g, ' '), name: form.get('name'), email: form.get('email'), work: form.get('work'),
       neededReason: form.get('neededReason')?.replace(/\s+/g, ' ').trim() || null };
+  } else if (form && intent === 'offer' && sharingAppId(form.get('applicationId')) && only('intent', 'applicationId', 'customerOrganizationId')) {
+    path = `/v1/applications/${form.get('applicationId')}/installations`; done = 'offered';
+    body = { customerOrganizationId: form.get('customerOrganizationId')?.trim() };
   } else return error('Invalid company action', 400);
   let notice = 'unavailable';
   try {

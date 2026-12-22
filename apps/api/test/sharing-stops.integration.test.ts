@@ -42,12 +42,12 @@ async function fixture() {
     return id;
   };
   const ask = async (applicationId: string) => {
-    const { id } = await store.propose(owner.id, owner.actor, applicationId, { purposeCode: 'orders', purpose: 'Send you news about your own orders.', name: 'optional', email: 'optional', neededReason: null });
+    const { id } = await store.propose(owner.id, owner.actor, applicationId, { purposeCode: 'orders', purpose: 'Send you news about your own orders.', name: 'optional', email: 'optional', work: 'none', neededReason: null });
     await store.review(reviewer.id, id, { decision: 'approved', reference: 'ticket:1' }, reviewer.actor);
   };
   const answer = async (applicationId: string, choice: 'allowed' | 'refused', name = false, email = false) => {
     const screen = await store.screen(person.id, person.actor, applicationId, 'orders');
-    return store.decide(person.id, person.actor, applicationId, 'orders', { requestId: screen.requestId, wordingHash: screen.wordingHash, choice, name, email });
+    return store.decide(person.id, person.actor, applicationId, 'orders', { requestId: screen.requestId, wordingHash: screen.wordingHash, choice, name, email, organizationId: null });
   };
   const list = async () => (await stops.stops(owner.id, owner.actor, company.id)).stops;
   const reference = (stop: Awaited<ReturnType<typeof list>>[number]) => ({ applicationId: stop.applicationId, purposeCode: stop.purposeCode, version: stop.version, subject: stop.subject });
