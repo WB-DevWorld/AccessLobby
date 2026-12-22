@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { handleContextAction } from '../lib/context-action';
+import { contextError } from '../lib/context-errors';
 import type { CurrentIdentityResult } from '../lib/current-identity-model';
 const notSaved = (base: string, page: string) => `${base}/?${new URLSearchParams({ notice: 'action_not_saved', returnTo: page })}`;
 
@@ -26,6 +27,8 @@ test('native organization actions forward only their deliberate exact target and
       reply: { revoked: true }, destination: `/organizations/${organizationId}?notice=revoke` },
     { fields: { intent: 'role', organizationId, personId: target, role: 'administrator' }, path: `/v1/organizations/${organizationId}/members/${target}`, method: 'PATCH', body: { role: 'administrator' },
       reply: { personId: target, role: 'administrator' }, destination: `/organizations/${organizationId}?notice=role` },
+    { fields: { intent: 'role', organizationId, personId: target, role: 'administrator', expectedRole: 'member' }, path: `/v1/organizations/${organizationId}/members/${target}`, method: 'PATCH',
+      body: { role: 'administrator', expectedRole: 'member' }, reply: { personId: target, role: 'administrator' }, destination: `/organizations/${organizationId}?notice=role` },
     { fields: { intent: 'remove', organizationId, personId: target }, path: `/v1/organizations/${organizationId}/members/${target}`, method: 'DELETE',
       reply: { personId: target, status: 'removed' }, destination: `/organizations/${organizationId}?notice=remove` },
     { fields: { intent: 'leave', organizationId, personId }, path: `/v1/organizations/${organizationId}/members/${personId}`, method: 'DELETE',
@@ -62,6 +65,7 @@ test('CSRF, stale account, exact fields, bounded encoding and claimed leave scop
     { ...valid, role: 'owner' }, { ...valid, personId: 'person@example.test' }, { ...valid, organizationId: '../admin' },
     { ...valid, actor: personId }, { ...valid, auth: 'bearer' }, { ...valid, returnTo: 'https://attacker.invalid' },
     { intent: 'leave', organizationId, personId: target }, { intent: 'remove', organizationId, personId },
+    { ...valid, expectedRole: 'member' }, { ...valid, intent: 'role', expectedRole: '' }, { ...valid, intent: 'role', expectedRole: 'root' },
     { intent: 'create', name: 'Bad\nname' }, { intent: 'create', name: 'a' }, { intent: '__proto__' },
   ];
   for (const field of ['intent', 'organizationId', 'personId', 'role']) {
@@ -103,6 +107,9 @@ test('changed authority, last-owner failures and uncertain upstream data have sa
   const last = await handleContextAction(request(fields), origin, { getIdentity: async () => identity, select,
     api: async () => Response.json({ error: 'last_owner' }, { status: 409 }) });
   assert.equal(last.headers.get('location'), `${origin}/organizations/${organizationId}?error=last_owner`);
+  const stale = await handleContextAction(request(fields), origin, { getIdentity: async () => identity, select, api: async () => Response.json({ error: 'stale_member_role' }, { status: 409 }) });
+  assert.equal(stale.headers.get('location'), `${origin}/organizations/${organizationId}?error=stale_member_role`);
+  assert.match(contextError('stale_member_role')!, /was not saved/);
   const expired = await handleContextAction(request(fields), origin, { getIdentity: async () => identity, select, api: async () => new Response(null, { status: 401 }) });
   assert.equal(expired.headers.get('location'), notSaved(origin, `/organizations/${organizationId}`));
   const blocked = await handleContextAction(request(fields), origin, { getIdentity: async () => identity, select, api: async () => new Response(null, { status: 403 }) });
