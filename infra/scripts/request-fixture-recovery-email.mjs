@@ -150,7 +150,7 @@ function validateConfig(input) {
   exact(input, ['contract', 'profile', 'base', 'issuer', 'engineVersion', 'target', 'approval', 'sessionFile', 'stateDirectory', 'operationId']);
   exact(input.target, ['id', 'username', 'email']); exact(input.approval, ['reference', 'quiescentFixture']);
   if (input.contract !== CONFIG_CONTRACT || !['live-first-party', 'owned-native-fixture'].includes(input.profile) ||
-      !['26.7.4', '26.8.2'].includes(input.engineVersion) || !UUID.test(input.target.id) || input.target.username !== USERNAME ||
+      !['26.7.4', '26.8.2', '26.8.4'].includes(input.engineVersion) || !UUID.test(input.target.id) || input.target.username !== USERNAME ||
       !UUID.test(input.operationId) || !/^[A-Z0-9][A-Z0-9._-]{0,95}$/.test(input.approval.reference) || input.approval.quiescentFixture !== true ||
       !present(input.target.email) || input.target.email.length > 254 || !/^[^\s<>@,;]+@[^\s<>@,;]+\.[A-Za-z0-9.-]+$/.test(input.target.email)) fail('invalid_recovery_target');
   let base, issuer;

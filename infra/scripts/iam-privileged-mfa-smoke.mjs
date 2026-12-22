@@ -296,7 +296,7 @@ function client(clientId) {
       config: { 'included.client.audience': 'accesslobby-api', 'access.token.claim': 'true', 'id.token.claim': 'false' } }] } : {}) };
 }
 
-// Match the canonical realm's non-interactive resource client. Keycloak26.8.2
+// Match the canonical realm's non-interactive resource client. Keycloak26.8.4
 // emits an included-client audience only while that target exists and is enabled.
 const apiAudienceClient = { clientId: 'accesslobby-api', name: 'AccessLobby API audience', enabled: true, protocol: 'openid-connect',
   publicClient: false, standardFlowEnabled: false, implicitFlowEnabled: false, directAccessGrantsEnabled: false, serviceAccountsEnabled: false };
@@ -374,7 +374,7 @@ try {
     await new Promise(done => setTimeout(done, 500));
   }
   const info = await fetch(`${base}/admin/serverinfo`, { headers: { authorization: `Bearer ${await token()}` }, signal: AbortSignal.timeout(8000) });
-  assert.equal((await info.json()).systemInfo?.version, '26.8.2'); report.engineVersion = '26.8.2';
+  assert.equal((await info.json()).systemInfo?.version, '26.8.4'); report.engineVersion = '26.8.4';
   phase = 'owned_realm_create';
   await fetch(`${base}/admin/realms`, { method: 'POST', headers: { authorization: `Bearer ${await token()}`, 'content-type': 'application/json' },
     body: JSON.stringify({ realm, enabled: true, sslRequired: 'none', registrationAllowed: false, resetPasswordAllowed: false, bruteForceProtected: true, loginTheme: 'accesslobby',
