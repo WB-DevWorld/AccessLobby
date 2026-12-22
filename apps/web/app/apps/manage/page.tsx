@@ -58,7 +58,7 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
   const noticeKey = typeof query.notice === 'string' ? query.notice : '';
   const notice = Object.hasOwn(notices, noticeKey) ? notices[noticeKey] : null;
   return <AppShell active="apps" title="Developer tools"
-    description="Connect and manage applications you own." actions={<Link className="button button-secondary button-compact" href="/apps">Back to apps</Link>}
+    description="Connect and manage applications you own." actions={<><Link className="button button-secondary button-compact" href="/developers">Developer guide</Link><Link className="button button-secondary button-compact" href="/apps">Back to apps</Link></>}
     personStatus={identity.person.status}>
     {notice && <p className="context-alert" role={["requested", "verified", "granted", "revoked"].includes(noticeKey) ? "status" : "alert"}>{notice}</p>}
     <section aria-label="Applications you manage">

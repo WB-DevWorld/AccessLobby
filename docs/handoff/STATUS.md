@@ -30,6 +30,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Seven product families** ([PRD-002](decisions/PRD-002.md)). Named on the home page, the signed-in home page and `/products`, each with its real state. Next: a public app directory, and app descriptions.
 
+- **Developer documentation and tools.** Public guide and API reference at `/developers` ([DEV-001](decisions/DEV-001.md)). Node.js and Next.js kit in `packages/node-kit`, not on npm ([DEV-005](decisions/DEV-005.md)). Next: a connection health page for app owners, then owner-managed keys.
+
 - **Sign-in for outside companies** ([PRV-001](decisions/PRV-001.md)). The 12 privacy and consent rules are adopted; nothing is open. Next: build the parts PRV-001 lists.
 
 - **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002)). Report, sign-in check and timing runs done (PRs 247 and 253; [REL-003](decisions/REL-003.md)). On 22 December three no-change runs showed no interruption. The 11 deployments that changed the release since PR 257 took sign-in down for at most 67 to 82 seconds, except one step forward after a rollback at 93 (budget 90, cause unknown). Next: a full sign-in, which waits on the staging test account below.

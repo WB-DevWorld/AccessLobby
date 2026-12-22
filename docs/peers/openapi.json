@@ -1,10 +1,10 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "AccessLobby peer-facing API",
+    "title": "AccessLobby API for connected apps",
     "version": "0.1.0",
-    "summary": "Endpoints a peer (relying-party) app calls. MVP-PROVISIONAL contract v0.1.",
-    "description": "Peer-facing subset of the AccessLobby identity API, derived from `apps/api/src/main.ts` at main `a610a43` (11 December 2026). First-party portal, owner and operator routes are deliberately excluded. Start with the quick start (docs/peers/README.md); every error code is explained in docs/peers/errors.md. The authoritative contract is docs/integration-contract-v0.1.md. Items marked PROPOSED or PENDING are not on main. Moderation duties, signals and the PROPOSED referral, standing and verification-result contracts (not on main, so not listed here) are in docs/peers/moderation.md and ADR 024."
+    "summary": "The endpoints a connected app calls. Provisional contract v0.1.",
+    "description": "What an app calls to let people sign in with AccessLobby. Routes for the AccessLobby website, app owners and operators are left out. Guide: /developers/connect on the AccessLobby website. Error codes: /developers/api. Version 0.1 may still gain optional fields and new error codes; ignore fields you do not know and never read an unknown code as permission. A test checks every path, contract name and error code here against the API source."
   },
   "externalDocs": {
     "description": "Peer quick start",
@@ -120,7 +120,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted (no requestId in this body). Codes: `request_budget_exceeded`. See errors.md.",
+            "description": "Request budget exhausted (no requestId in this body). Codes: `request_budget_exceeded`.",
             "x-error-codes": [
               "request_budget_exceeded"
             ],
@@ -161,7 +161,7 @@
             "name": "x-accesslobby-session-receipt",
             "in": "header",
             "required": false,
-            "description": "Send `1` to request an optional `accesslobby.peer-session.v0.1` receipt. Any other value is ignored. A future `2` (v0.2) is PROPOSED in draft ADR 022 and not implemented.",
+            "description": "Send `1` to request an optional `accesslobby.peer-session.v0.1` receipt. Any other value is ignored.",
             "schema": {
               "type": "string",
               "enum": [
@@ -200,7 +200,7 @@
             }
           },
           "400": {
-            "description": "Receipt cannot be issued for this token (no sid, wrong issuer or expired). Codes: `session_receipt_unavailable`. See errors.md.",
+            "description": "Receipt cannot be issued for this token (no sid, wrong issuer or expired). Codes: `session_receipt_unavailable`.",
             "x-error-codes": [
               "session_receipt_unavailable"
             ],
@@ -221,7 +221,7 @@
             }
           },
           "401": {
-            "description": "Bearer missing, invalid or ended; or receipt refused (client/person not admitted). Codes: `unauthorized`, `session_ended`, `invalid_peer_session`. See errors.md.",
+            "description": "Bearer missing, invalid or ended; or receipt refused (client/person not admitted). Codes: `unauthorized`, `session_ended`, `invalid_peer_session`.",
             "x-error-codes": [
               "unauthorized",
               "session_ended",
@@ -244,7 +244,7 @@
             }
           },
           "403": {
-            "description": "Person suspended. Codes: `identity_suspended`. See errors.md. End local sessions and hide the person's public content while suspended (owner decision, docs/peers/moderation.md).",
+            "description": "Person suspended. Codes: `identity_suspended`. End local sessions and hide the person's public content while suspended.",
             "x-error-codes": [
               "identity_suspended"
             ],
@@ -265,7 +265,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted, or 64 live receipts already exist for this sid and client. Codes: `request_budget_exceeded`, `session_receipt_limit`. See errors.md.",
+            "description": "Request budget exhausted, or 64 live receipts already exist for this sid and client. Codes: `request_budget_exceeded`, `session_receipt_limit`.",
             "x-error-codes": [
               "request_budget_exceeded",
               "session_receipt_limit"
@@ -290,7 +290,7 @@
             }
           },
           "503": {
-            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`. See errors.md.",
+            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`.",
             "x-error-codes": [
               "identity_unavailable"
             ],
@@ -358,7 +358,7 @@
             }
           },
           "401": {
-            "description": "Bearer missing, invalid or ended. Codes: `unauthorized`, `session_ended`. See errors.md.",
+            "description": "Bearer missing, invalid or ended. Codes: `unauthorized`, `session_ended`.",
             "x-error-codes": [
               "unauthorized",
               "session_ended"
@@ -380,7 +380,7 @@
             }
           },
           "403": {
-            "description": "Suspended person, no current grant, no active first-party registry row, or the app's sign-up is closed and this person is not a member yet (ADR 033). Codes: `identity_suspended`, `application_entry_denied`, `application_unavailable`, `application_signup_closed`. See errors.md.",
+            "description": "Suspended person, no current grant, no active first-party registry row, or the app's sign-up is closed and this person is not a member yet. Codes: `identity_suspended`, `application_entry_denied`, `application_unavailable`, `application_signup_closed`.",
             "x-error-codes": [
               "identity_suspended",
               "application_entry_denied",
@@ -404,7 +404,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`. See errors.md.",
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
             "x-error-codes": [
               "request_budget_exceeded"
             ],
@@ -428,7 +428,7 @@
             }
           },
           "503": {
-            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`. See errors.md.",
+            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`.",
             "x-error-codes": [
               "identity_unavailable"
             ],
@@ -463,7 +463,7 @@
           }
         ],
         "summary": "Read-only active memberships of the signed-in person (optional)",
-        "description": "For display and context choice only. Grants no entry, role or permission; recheck before context-sensitive actions. Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to also receive each organization's status and ADR 023 profile (`organizationStatus`, `organizationType`, `typeStatus`, `businessCategory`); v0.2 also lists memberships in suspended organizations. Without the header the response is exactly v0.1.",
+        "description": "For display and context choice only. Grants no entry, role or permission; recheck before context-sensitive actions. Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to also receive each organization's status and profile (`organizationStatus`, `organizationType`, `typeStatus`, `businessCategory`); v0.2 also lists memberships in suspended organizations. Without the header the response is exactly v0.1.",
         "parameters": [
           {
             "name": "x-accesslobby-memberships-contract",
@@ -516,7 +516,7 @@
             }
           },
           "400": {
-            "description": "Unsupported `x-accesslobby-memberships-contract` value. Codes: `unsupported_memberships_contract`. See errors.md.",
+            "description": "Unsupported `x-accesslobby-memberships-contract` value. Codes: `unsupported_memberships_contract`.",
             "x-error-codes": [
               "unsupported_memberships_contract"
             ],
@@ -537,7 +537,7 @@
             }
           },
           "401": {
-            "description": "Bearer missing, invalid or ended. Codes: `unauthorized`, `session_ended`. See errors.md.",
+            "description": "Bearer missing, invalid or ended. Codes: `unauthorized`, `session_ended`.",
             "x-error-codes": [
               "unauthorized",
               "session_ended"
@@ -559,7 +559,7 @@
             }
           },
           "403": {
-            "description": "Person suspended. Codes: `identity_suspended`. See errors.md.",
+            "description": "Person suspended. Codes: `identity_suspended`.",
             "x-error-codes": [
               "identity_suspended"
             ],
@@ -580,7 +580,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`. See errors.md.",
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
             "x-error-codes": [
               "request_budget_exceeded"
             ],
@@ -604,7 +604,7 @@
             }
           },
           "503": {
-            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`. See errors.md.",
+            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`.",
             "x-error-codes": [
               "identity_unavailable"
             ],
@@ -661,7 +661,7 @@
             }
           },
           "401": {
-            "description": "Receipt header malformed, unknown, for another client, removed, or (end) no longer active; or a body was sent. Codes: `invalid_peer_session`. See errors.md.",
+            "description": "Receipt header malformed, unknown, for another client, removed, or (end) no longer active; or a body was sent. Codes: `invalid_peer_session`.",
             "x-error-codes": [
               "invalid_peer_session"
             ],
@@ -682,7 +682,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`. See errors.md.",
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
             "x-error-codes": [
               "request_budget_exceeded"
             ],
@@ -706,7 +706,7 @@
             }
           },
           "503": {
-            "description": "Session store or client registry unavailable. Codes: `session_service_unavailable`. See errors.md.",
+            "description": "Session store or client registry unavailable. Codes: `session_service_unavailable`.",
             "x-error-codes": [
               "session_service_unavailable"
             ],
@@ -763,7 +763,7 @@
             }
           },
           "401": {
-            "description": "Receipt header malformed, unknown, for another client, removed, or (end) no longer active; or a body was sent. Codes: `invalid_peer_session`. See errors.md.",
+            "description": "Receipt header malformed, unknown, for another client, removed, or (end) no longer active; or a body was sent. Codes: `invalid_peer_session`.",
             "x-error-codes": [
               "invalid_peer_session"
             ],
@@ -784,7 +784,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`. See errors.md.",
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
             "x-error-codes": [
               "request_budget_exceeded"
             ],
@@ -808,7 +808,7 @@
             }
           },
           "503": {
-            "description": "Session store or client registry unavailable. Codes: `session_service_unavailable`. See errors.md.",
+            "description": "Session store or client registry unavailable. Codes: `session_service_unavailable`.",
             "x-error-codes": [
               "session_service_unavailable"
             ],
@@ -864,7 +864,7 @@
             }
           },
           "401": {
-            "description": "Bearer missing/invalid, body present, no sid, or session ended. Codes: `unauthorized`, `missing_session`, `session_ended`. See errors.md.",
+            "description": "Bearer missing/invalid, body present, no sid, or session ended. Codes: `unauthorized`, `missing_session`, `session_ended`.",
             "x-error-codes": [
               "unauthorized",
               "missing_session",
@@ -887,7 +887,7 @@
             }
           },
           "403": {
-            "description": "Person suspended. Codes: `identity_suspended`. See errors.md.",
+            "description": "Person suspended. Codes: `identity_suspended`.",
             "x-error-codes": [
               "identity_suspended"
             ],
@@ -908,7 +908,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`. See errors.md.",
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
             "x-error-codes": [
               "request_budget_exceeded"
             ],
@@ -932,7 +932,7 @@
             }
           },
           "503": {
-            "description": "Session store or client registry unavailable. Codes: `session_service_unavailable`. See errors.md.",
+            "description": "Session store or client registry unavailable. Codes: `session_service_unavailable`.",
             "x-error-codes": [
               "session_service_unavailable"
             ],
@@ -984,7 +984,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted (no requestId in this body). Codes: `request_budget_exceeded`. See errors.md.",
+            "description": "Request budget exhausted (no requestId in this body). Codes: `request_budget_exceeded`.",
             "x-error-codes": [
               "request_budget_exceeded"
             ],
@@ -1121,7 +1121,7 @@
           "error": {
             "type": "string",
             "pattern": "^[a-z_]+$",
-            "description": "Stable code; see docs/peers/errors.md. Treat unknown codes as unexpected, never as permission."
+            "description": "Stable code. Treat unknown codes as unexpected, never as permission."
           },
           "requestId": {
             "type": "string"
@@ -1441,7 +1441,7 @@
         }
       },
       "MembershipProfile": {
-        "description": "A membership with the ADR 023 organisation profile (`accesslobby.memberships.v0.2` only). The profile is display context: it grants nothing in AccessLobby or in your app. Show `self_described` as self-described and say \"verified\" only for `verified`.",
+        "description": "A membership with the organization profile (`accesslobby.memberships.v0.2` only). The profile is display context: it grants nothing in AccessLobby or in your app. Show `self_described` as self-described and say \"verified\" only for `verified`.",
         "allOf": [
           {
             "$ref": "#/components/schemas/Membership"
