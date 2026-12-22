@@ -18,9 +18,8 @@ on:
         type: choice
         options: [https://staging.accesslobby.com, https://accesslobby.realjanelove.com]
       expected_web_sha:
-        description: Full source SHA of the web image currently deployed to staging
-        required: true
-        default: 9e719b47e9cd5c03d684c7974e0bf4b4f4437fdd
+        description: Full source SHA the web image must have (empty means the version the new staging API reports)
+        required: false
         type: string
       recovery_mode:
         description: Exact deployed recovery page profile
@@ -38,12 +37,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      EXPECTED_WEB_SHA: ${{ inputs.expected_web_sha || '9e719b47e9cd5c03d684c7974e0bf4b4f4437fdd' }}
       PWA_ORIGIN: ${{ inputs.origin || 'https://staging.accesslobby.com' }}
       PWA_RECOVERY_MODE: ${{ inputs.recovery_mode || 'public-help' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24.22.3'
       - name: Install locked browser-test dependencies
@@ -51,11 +49,26 @@ jobs:
           npm install -g pnpm@11.19.0
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
+      # Staging installs main by itself, so a revision written here would go stale.
+      - name: Find the revision staging runs
+        env:
+          REQUESTED_SHA: ${{ inputs.expected_web_sha }}
+        run: |
+          sha="$REQUESTED_SHA"
+          if [ -z "$sha" ]; then
+            if [ "$PWA_ORIGIN" != https://staging.accesslobby.com ]; then
+              echo '::error::Give expected_web_sha for this origin.'
+              exit 1
+            fi
+            sha=$(curl -fsS --retry 5 --retry-all-errors --max-time 20 https://stagingapi.accesslobby.com/health/ready | jq -er .version)
+          fi
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]] || { echo '::error::Not a full source SHA.'; exit 1; }
+          echo "EXPECTED_WEB_SHA=$sha" >> "$GITHUB_ENV"
       - name: Test the deployed PWA in a disposable Chromium desktop profile
         env:
           PWA_REPORT_DIR: ${{ runner.temp }}/accesslobby-pwa-browser
         run: xvfb-run -a node infra/scripts/pwa-staging-browser.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-pwa-staging-browser

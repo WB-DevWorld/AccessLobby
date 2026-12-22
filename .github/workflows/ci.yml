@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -54,7 +54,7 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
           sparse-checkout: infra/scripts/release_slot.py
@@ -72,7 +72,7 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       # Reads the live PR description, so an edit plus "Re-run failed jobs" is enough.
@@ -96,7 +96,7 @@ jobs:
           --health-cmd "pg_isready -U accesslobby -d accesslobby"
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -107,7 +107,7 @@ jobs:
           python3 infra/operations/ci_native_postgres_inspection.py \
             --container '${{ job.services.postgres.id }}' \
             --output artifacts/native-postgres-inspection/report.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-native-postgres-inspection
@@ -134,11 +134,11 @@ jobs:
       TEST_DATABASE_URL: postgres://accesslobby:test-only-password@127.0.0.1:5432/accesslobby
       NEXT_TELEMETRY_DISABLED: 1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24.22.3'
       - name: Install pnpm
@@ -149,7 +149,7 @@ jobs:
         run: |
           mkdir -p artifacts/operations
           python3 infra/operations/ci_postgres_backup.py --container '${{ job.services.postgres.id }}' > artifacts/operations/report.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-operations-postgresql
@@ -199,7 +199,7 @@ jobs:
         run: node infra/scripts/check-activation-pins.mjs
       - name: Verify small actual HTTP request budgets with an independent control
         run: node infra/scripts/request-budgets-smoke.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-request-budgets
@@ -208,7 +208,7 @@ jobs:
           retention-days: 7
       - name: Rehearse exact previous and current API binaries and migrations
         run: node infra/scripts/production-migration-rehearsal.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-production-migration
@@ -222,7 +222,7 @@ jobs:
         if: ${{ !cancelled() && steps.production_build.outcome == 'success' && steps.chromium_setup.outcome == 'success' }}
         timeout-minutes: 15
         run: node infra/scripts/round14-experience-browser.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         timeout-minutes: 3
         with:
@@ -234,7 +234,7 @@ jobs:
         if: ${{ !cancelled() && steps.production_build.outcome == 'success' && steps.chromium_setup.outcome == 'success' }}
         timeout-minutes: 15
         run: node infra/scripts/round14-account-browser-smoke.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         timeout-minutes: 3
         with:
@@ -246,7 +246,7 @@ jobs:
         if: ${{ !cancelled() && steps.production_build.outcome == 'success' && steps.chromium_setup.outcome == 'success' }}
         timeout-minutes: 15
         run: node infra/scripts/round15-account-pwa-browser.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         timeout-minutes: 3
         with:
@@ -258,7 +258,7 @@ jobs:
         if: ${{ !cancelled() && steps.production_build.outcome == 'success' }}
         timeout-minutes: 15
         run: node infra/scripts/round16-web-auth-smoke.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         timeout-minutes: 3
         with:
@@ -270,7 +270,7 @@ jobs:
         if: ${{ !cancelled() && steps.production_build.outcome == 'success' && steps.chromium_setup.outcome == 'success' }}
         timeout-minutes: 15
         run: node infra/scripts/round14-registry-ui.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         timeout-minutes: 3
         with:
@@ -293,7 +293,7 @@ jobs:
         run: node infra/scripts/operator-console-smoke.mjs
       - name: Verify explicit operator verification, nested return and native navigation
         run: node infra/scripts/operator-step-up-smoke.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-operator-step-up
@@ -302,7 +302,7 @@ jobs:
           retention-days: 7
       - name: Verify real receipt outage, expiry and recovery deadlines
         run: node infra/scripts/production-receipt-failure.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-production-receipt-failure
@@ -311,7 +311,7 @@ jobs:
           retention-days: 7
       - name: Rehearse actual old and current web binaries and receipt rollback
         run: node infra/scripts/production-web-rollback.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-production-web-rollback
@@ -322,28 +322,28 @@ jobs:
         run: node infra/scripts/operator-round2-smoke.mjs
       - name: Verify suspension, participating sessions and organization investigation
         run: node infra/scripts/operator-round3-smoke.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-operator-round3
           path: artifacts/operator-round3/
           if-no-files-found: warn
           retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-operator-round2
           path: artifacts/operator-round2/
           if-no-files-found: warn
           retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-operator-console
           path: artifacts/operator-console/
           if-no-files-found: warn
           retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-ui-refinement
@@ -533,7 +533,7 @@ jobs:
         run: |
           node --test infra/scripts/api-image-runtime-smoke.test.mjs
           node infra/scripts/api-image-runtime-smoke.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-api-image-runtime
@@ -545,7 +545,7 @@ jobs:
         run: |
           node --test infra/scripts/node-images-runtime-smoke.test.mjs
           node infra/scripts/node-images-runtime-smoke.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-node-images-runtime
@@ -650,7 +650,7 @@ jobs:
           with open(__import__('os').environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
               summary.write(text + '\n')
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-container-image-audit
@@ -703,7 +703,7 @@ jobs:
       - name: Remove the owned verified audit Go toolchain
         if: always()
         run: python3 infra/scripts/audit_go_toolchain.py --cleanup
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-audit-go-toolchain
@@ -772,10 +772,10 @@ jobs:
           --health-cmd "pg_isready -U accesslobby -d accesslobby_iam_lifecycle"
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24.22.3'
       - name: Install private-helper dependencies
@@ -791,7 +791,7 @@ jobs:
           CI: 'true'
           GITHUB_ACTIONS: 'true'
         run: node infra/scripts/iam-smtp-tls-smoke.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-iam-smtp-tls
@@ -803,7 +803,7 @@ jobs:
         env:
           CI: 'true'
         run: node infra/scripts/iam-private-client-token-smoke.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-iam-private-provision
@@ -1030,7 +1030,7 @@ jobs:
           IAM_SIGN_IN_SMOKE_ADMIN_PASSWORD: ci-admin-password
           IAM_SIGN_IN_SMOKE_OUTPUT: artifacts/iam-sign-in-methods
         run: node infra/scripts/iam-sign-in-methods-smoke.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-iam-sign-in-methods
@@ -1060,7 +1060,7 @@ jobs:
           reconcile true | grep -F ' operator_mfa=true '
           node infra/scripts/iam-operator-step-up-smoke.mjs
           reconcile false | grep -F ' operator_mfa=false '
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-iam-operator-step-up
@@ -1074,7 +1074,7 @@ jobs:
           IAM_IMAGE: accesslobby-iam:ci
           IAM_HUMAN_OUTPUT: ${{ runner.temp }}/accesslobby-human-recovery
         run: node infra/scripts/iam-human-recovery-smoke.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-iam-human-recovery
@@ -1093,7 +1093,7 @@ jobs:
         run: |
           node --test infra/scripts/iam-privileged-mfa-api.test.mjs
           node infra/scripts/iam-privileged-mfa-smoke.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-iam-privileged-mfa
@@ -1162,7 +1162,7 @@ jobs:
           node --test infra/scripts/iam-database-recovery.test.mjs
           python3 infra/scripts/iam-database-recovery-storage.test.py
           node infra/scripts/iam-database-recovery.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-iam-database-recovery
@@ -1277,7 +1277,7 @@ jobs:
         run: |
           docker stop accesslobby-ci-iam
           python3 infra/scripts/iam_network_smoke.py --iam-image accesslobby-iam:ci --output artifacts/iam-network/report.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: iam-network-smoke
@@ -1291,10 +1291,10 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: 1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24.22.3'
       - name: Install native fixture dependencies
@@ -1312,14 +1312,14 @@ jobs:
         run: node infra/scripts/private-iam-console-live-smoke.mjs
       - name: Verify protected certificate-manager source under real Docker
         run: python3 infra/scripts/private-iam-manager-source-live-smoke.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-private-iam-console
           path: artifacts/private-iam-console/
           if-no-files-found: warn
           retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-private-iam-manager-source
