@@ -26,6 +26,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Seven product families** ([PRD-002](decisions/PRD-002.md)). Named on the home page, the signed-in home page and `/products`, each with its real state. Next: a public app directory, app descriptions and invitations by email.
 
+- **Sign-in for outside companies** ([PRV-001](decisions/PRV-001.md)). The 12 privacy and consent rules are adopted; nothing is open. Next: build the parts PRV-001 lists.
+
 - **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002)). Report merged (PR 247); next feed in the sign-in journey check from PR 242, then timed no-change and rollback runs on staging.
 
 - **Keycloak image without NSS and SQLite** ([IAM-PATCH-002](DECISIONS_LOG.md#iam-patch-002)). Clears CVE-2026-149235, which blocked every merge. Next: new staging installs it; check one sign-in, then it joins the production list.
@@ -45,6 +47,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 - Legal text for the terms box, the support address at `/admin/legal`, an authenticator for the owner's operator account, and a yes to search indexing on production.
 
 - The [second app study](../runbooks/second-app-study.md) with real people (EA-002), and a screen reader and phone pass (EA-003).
+
+- A lawyer's check of the outside-company rules ([PRV-001](decisions/PRV-001.md)) before any outside company joins.
 
 - Old staging retirement, after its remaining sites move.
 
