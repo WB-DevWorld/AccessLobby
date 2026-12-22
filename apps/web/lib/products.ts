@@ -1,0 +1,84 @@
+/**
+ * AccessLobby's seven product families, as people see them (decision PRD-002).
+ * This is the one place their names, state and limits are written. Move an item
+ * from `later` to `now` only in the change that makes it work in this release.
+ */
+export type ProductState = 'available' | 'partial' | 'planned';
+
+export type ProductFamily = {
+  slug: string; name: string; state: ProductState;
+  /** One plain line that says what a person gets, readable without the name. */
+  summary: string;
+  audience: string;
+  now: readonly string[];
+  later: readonly string[];
+  /** Where a person does it today. The page itself asks for sign-in when needed. */
+  action?: { href: string; label: string };
+};
+
+export const productStateLabel: Record<ProductState, string> = {
+  available: 'Available', partial: 'Partly available', planned: 'Not yet available',
+};
+
+export const productFamilies: readonly ProductFamily[] = [
+  {
+    slug: 'accounts', name: 'Accounts', state: 'available',
+    summary: 'One personal account for signing in to supported apps.',
+    audience: 'For everyone',
+    now: ['Sign in to supported apps with one account and one lasting ID', 'Add two-step sign-in or a passkey',
+      'See recorded app sessions and sign out other devices', 'Reset a forgotten password by email'],
+    later: ['Another way back in if you lose your email address'],
+    action: { href: '/account', label: 'Open your account' },
+  },
+  {
+    slug: 'organizations', name: 'Organizations', state: 'partial',
+    summary: 'A shared place for a company or team, its people and their roles.',
+    audience: 'For companies, associations and teams',
+    now: ['Create an organization and choose when you act for it', 'Invite people by their AccessLobby ID',
+      'Make people owners, administrators or members, and remove them'],
+    later: ['Invitations by email address', 'Giving staff an app through their organization',
+      'Branches, departments and teams', 'Choosing which organization to share with an app'],
+    action: { href: '/contexts', label: 'Open your organizations' },
+  },
+  {
+    slug: 'identity-infrastructure', name: 'Identity Infrastructure', state: 'partial',
+    summary: 'AccessLobby sign-in for the apps and websites you run.',
+    audience: 'For developers and app owners',
+    now: ['Request a connection for a web app', 'Prove your domain and follow the review',
+      'Decide who may enter your app'],
+    later: ['WordPress sites: the plugin has only been tested on training sites',
+      'Apps from outside publishers: every app needs AccessLobby’s approval first', 'Ready-made code kits for developers',
+      'Managed services for large companies'],
+    action: { href: '/apps/manage', label: 'Open developer tools' },
+  },
+  {
+    slug: 'trust-and-governance', name: 'Trust and Governance', state: 'partial',
+    summary: 'See and control who has access, and what is held about you.',
+    audience: 'For people, app owners and organizations',
+    now: ['See the apps connected to you and disconnect them', 'Give, end or set an end date for entry to an app you manage',
+      'Download your data and ask for your account to be deleted'],
+    later: ['A report of who has access across an organization', 'Regular access reviews', 'A record of what you agreed to share',
+      'Results of identity and business checks'],
+    action: { href: '/apps/connected', label: 'See your connected apps' },
+  },
+  {
+    slug: 'discovery', name: 'Discovery', state: 'partial',
+    summary: 'Find apps that work with your account.',
+    audience: 'For everyone',
+    now: ['See listed apps after you sign in, and whether you can enter', 'Open an app from the list'],
+    later: ['An app directory you can read without signing in', 'Search across apps and organizations'],
+    action: { href: '/apps', label: 'See apps' },
+  },
+  {
+    slug: 'intelligence', name: 'Intelligence', state: 'planned',
+    summary: 'Reports on how people find and use apps.',
+    audience: 'For app owners and organizations',
+    now: [], later: ['Search and visibility reports', 'Usage and market insights'],
+  },
+  {
+    slug: 'machine-identity', name: 'Machine Identity', state: 'planned',
+    summary: 'Separate identities for software, services and AI agents.',
+    audience: 'For developers and organizations',
+    now: [], later: ['Identities for services and AI agents', 'Limits on what an agent may do for a person'],
+  },
+];
