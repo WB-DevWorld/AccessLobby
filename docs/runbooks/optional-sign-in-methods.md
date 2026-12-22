@@ -34,7 +34,7 @@ If reconciliation refuses with *differs from the reviewed shape*, inspect the fl
 
 ## When operator MFA is on
 
-With `OPERATOR_MFA_REQUIRED=true` ([MFA-001](../handoff/DECISIONS_LOG.md#mfa-001)) the website signs in through its own flow with the same steps. One thing changes for everyone who has a second step: adding another or removing one on `/security` asks for an existing second step first (authenticator code, security key or recovery code). A passkey sign-in alone is not enough for that. `IAM_OPTIONAL_SIGN_IN_METHODS=false` does not affect the website while operator MFA is on; switch both off to return it to the built-in flow.
+With `OPERATOR_MFA_REQUIRED=true` ([MFA-001](../handoff/DECISIONS_LOG.md#mfa-001)) the website signs in through its own flow with the same steps. One thing changes for everyone who has a second step: adding another or removing one on `/security` asks for an existing one first (authenticator code, security key, passkey or recovery code). Someone with only a passkey is asked for the passkey. `IAM_OPTIONAL_SIGN_IN_METHODS=false` does not affect the website while operator MFA is on; switch both off to return it to the built-in flow.
 
 ## Rollback
 

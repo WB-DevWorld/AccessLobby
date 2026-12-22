@@ -12,6 +12,8 @@
 // - a wrong code gives no access;
 // - an open session alone cannot add or remove an authenticator, while a recovery
 //   code lets someone who lost their phone remove it;
+// - an operator may use a security key or a passkey instead, set up before the
+//   first console visit, and signing in with a passkey already counts;
 // - returning to the website asks for nothing, and an app keeps the realm flow.
 //
 // CI only (or IAM_STEP_UP_SMOKE_LOCAL=1 against a disposable local engine).
@@ -42,7 +44,8 @@ const tag = randomBytes(4).toString('hex');
 const peer = `al-step-up-peer-${tag}`;
 const report = { contract: 'accesslobby.iam-operator-step-up.v1', realm, passed: false, checks: [] };
 const people = [];
-let browser, callbackServer, awaitingCallback = null, peerId;
+let browser, callbackServer, peerId;
+const awaiting = new Map();
 
 const b64url = bytes => Buffer.from(bytes).toString('base64url');
 const check = name => { report.checks.push({ name, passed: true }); console.info(`ok - ${name}`); };
@@ -97,13 +100,14 @@ async function start(page, { client = 'accesslobby-web', level, prompt, action }
   if (level) url.searchParams.set('acr_values', level);
   if (prompt) url.searchParams.set('prompt', prompt);
   if (action) url.searchParams.set('kc_action', action);
-  const callback = new Promise(resolve => { awaitingCallback = resolve; });
+  const callback = new Promise(resolve => awaiting.set(state, resolve));
   await page.goto(url.href);
   return { callback, verifier, state, nonce, client };
 }
 async function returned(page, flow) {
   const url = await Promise.race([flow.callback, page.waitForTimeout(15_000).then(() => { throw new Error(`no callback from ${page.url().split('?')[0]}`); })]);
   assert.equal(url.searchParams.get('state'), flow.state);
+  await page.waitForURL(url.href); // The next request must not interrupt this page.
   return url;
 }
 async function finish(page, flow) {
@@ -129,23 +133,46 @@ async function code(page, value) {
   await page.fill('#otp', value);
   await page.click('#kc-login');
 }
+/** A device that checks the person, or a plain key that only proves touch. */
+async function virtualAuthenticator(page, { passkey, credentials = [] }) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2',
+    transport: passkey ? 'internal' : 'usb', hasResidentKey: passkey, hasUserVerification: passkey, isUserVerified: passkey, automaticPresenceSimulation: true } });
+  for (const credential of credentials) await cdp.send('WebAuthn.addCredential', { authenticatorId, credential });
+  return async () => (await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials;
+}
+async function register(page, action) {
+  const flow = await start(page, { action });
+  await page.waitForSelector('#registerWebAuthn');
+  await page.click('#registerWebAuthn');
+  return finish(page, flow);
+}
+async function useKey(page) {
+  await page.waitForSelector('#authenticateWebAuthnButton');
+  assert.equal(await page.locator('#password').count(), 0, 'only the second step is asked');
+  await page.click('#authenticateWebAuthnButton');
+}
 async function newPage() {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })).newPage();
   page.on('dialog', dialog => dialog.accept('Smoke passkey'));
   return page;
 }
 
-async function main() {
+async function prepare() {
   browser = await chromium.launch();
   callbackServer = createServer((request, response) => {
     const url = new URL(request.url, redirectUri);
     response.end('ok');
-    if (url.pathname === '/auth/callback') awaitingCallback?.(url);
+    if (url.pathname === '/auth/callback') awaiting.get(url.searchParams.get('state'))?.(url);
   });
   await new Promise((resolve, reject) => callbackServer.once('error', reject).listen(3000, 'localhost', resolve));
   await admin('/clients', { method: 'POST', body: JSON.stringify({ clientId: peer, enabled: true, protocol: 'openid-connect', publicClient: true,
     standardFlowEnabled: true, directAccessGrantsEnabled: false, redirectUris: [redirectUri] }) });
   peerId = (await admin(`/clients?clientId=${peer}`))[0].id;
+}
+
+async function codes() {
   const ordinary = await createPerson('ordinary'), operator = await createPerson('operator');
 
   // Ordinary people notice nothing.
@@ -257,13 +284,51 @@ async function main() {
   assert.ok(!(await admin(`/users/${operator.id}/credentials`)).some(item => item.type === 'otp'));
   check('an open session cannot replace an authenticator, and a recovery code removes a lost one');
   await page.context().close();
-  report.passed = true;
+
+}
+
+/** Any second step will do: a security key alone, or a passkey alone. */
+async function keys() {
+  let page, flow, result;
+  let saved;
+  for (const [name, action, passkey] of [['security key', 'webauthn-register', false], ['passkey', 'webauthn-register-passwordless', true]]) {
+    const person = await createPerson(passkey ? 'passkey' : 'key');
+    page = await newPage();
+    await password(page, (flow = await start(page), person));
+    await finish(page, flow);
+    saved = await virtualAuthenticator(page, { passkey });
+    assert.notEqual((await register(page, action)).acr, '2', 'setting one up opens nothing by itself');
+    flow = await start(page, { level: '2' });
+    await useKey(page);
+    result = await finish(page, flow);
+    assert.deepEqual([result.sub, result.acr], [person.id, '2']);
+    // An open session alone cannot add another method for this person either.
+    await start(page, { action: 'CONFIGURE_TOTP' });
+    await page.waitForSelector('#authenticateWebAuthnButton');
+    check(`a ${name} alone opens operator access and protects the account's other methods`);
+    if (passkey) {
+      const credentials = await saved();
+      const fresh = await newPage();
+      flow = await start(fresh, { level: '2' });
+      await fresh.waitForSelector('#username');
+      await virtualAuthenticator(fresh, { passkey, credentials });
+      await fresh.click('#authenticateWebAuthnButton', { timeout: 5_000 }).catch(() => {});
+      result = await finish(fresh, flow);
+      assert.deepEqual([result.sub, result.acr], [person.id, '2']);
+      check('signing in with a passkey for the console needs nothing more');
+      await fresh.context().close();
+    }
+    await page.context().close();
+  }
 }
 
 // Engine and page text stays in the job log; the saved report has only our own words.
 let failure;
 try {
-  await main();
+  await prepare();
+  // Codes work once per half minute, so the scenarios without codes run beside them.
+  await Promise.all([codes(), keys()]);
+  report.passed = true;
 } catch (error) {
   failure = error instanceof Error ? error.message.split('\n')[0] : 'operator step-up smoke failed';
   process.exitCode = 1;
