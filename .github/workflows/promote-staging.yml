@@ -295,9 +295,38 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  # Separate from the install, so the test account and the Dokploy key never meet.
+  sign-in:
+    needs: [candidate, install]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.candidate.outputs.source }}
+          persist-credentials: false
+      - name: Sign in to the installed release
+        shell: bash
+        env:
+          SYNTHETIC_USERNAME: ${{ secrets.SYNTHETIC_STAGING_USERNAME }}
+          SYNTHETIC_PASSWORD: ${{ secrets.SYNTHETIC_STAGING_PASSWORD }}
+          SOURCE_SHA: ${{ needs.candidate.outputs.source }}
+          SOURCE_TREE: ${{ needs.candidate.outputs.tree }}
+        run: |
+          python3 infra/operations/release_journey.py --source "$SOURCE_SHA" --tree "$SOURCE_TREE" \
+            --receipt "$RUNNER_TEMP/journey.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: accesslobby-staging-journey-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/journey.json
+          if-no-files-found: ignore
+          retention-days: 30
+
   # Always the last word on the run: a green run with a skipped install says so.
   report:
-    needs: [candidate, qualify-private, pin, install]
+    needs: [candidate, qualify-private, pin, install, sign-in]
     if: ${{ !cancelled() && needs.candidate.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -326,10 +355,11 @@ jobs:
           latest() { { ls -d "$receipts/$1-$GITHUB_RUN_ID-"* 2>/dev/null || true; } | sort -V | tail -n 1; }
           staging="$(latest accesslobby-staging-receipt)"
           private="$(latest accesslobby-private-qualification)"
+          journey="$(latest accesslobby-staging-journey)"
           python3 infra/operations/release_report.py --run "$run" --jobs "$jobs" \
             --tree "$(git rev-parse 'HEAD^{tree}')" \
             --installation "$staging/installation.json" --running "$staging/running.json" \
-            --downtime "$staging/downtime.json" \
+            --downtime "$staging/downtime.json" --journey "$journey/journey.json" \
             --qualification "$private/qualification.json" \
             --output "$RUNNER_TEMP/release-report.json" --summary "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -1,0 +1,80 @@
+name: Time a staging deployment
+# By hand only. Measures how long staging is down when the installed release is
+# deployed again, or when staging goes back one release and forward again.
+# Runbook: docs/runbooks/staging-delivery-workflow.md#time-a-deployment.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Deploy the installed release again, or go back one release and forward again
+        required: true
+        type: choice
+        options: [no-change, rollback]
+      previous:
+        description: "Rollback only: full commit of the earlier release"
+        required: false
+        type: string
+
+permissions: {}
+
+jobs:
+  # Outside the install lock. GitHub keeps one waiting job per lock, so joining it
+  # while an automatic install waits would cancel that install.
+  ready:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Refuse to start while a release is on its way
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash infra/operations/main_is_quiet.sh
+
+  timing:
+    needs: ready
+    environment: accesslobby-staging
+    runs-on: ubuntu-latest
+    # Two deployments with their backups and checks. Stopping between them would
+    # leave staging on the older release.
+    timeout-minutes: 90
+    # The same lock as the automatic installs.
+    concurrency:
+      group: accesslobby-existing-dokploy-staging
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check again now that the lock is held
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash infra/operations/main_is_quiet.sh
+      - name: Deploy and measure
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DOKPLOY_ORIGIN: ${{ secrets.DOKPLOY_ORIGIN }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_STAGING_COMPOSE_ID: ${{ secrets.DOKPLOY_STAGING_COMPOSE_ID }}
+          MODE: ${{ inputs.mode }}
+          PREVIOUS: ${{ inputs.previous }}
+        run: |
+          python3 infra/operations/staging_timing.py --mode "$MODE" --installed "$GITHUB_SHA" \
+            --previous "$PREVIOUS" --receipt "$RUNNER_TEMP/timing.json" --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: accesslobby-staging-timing-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/timing.json
+          if-no-files-found: warn
+          retention-days: 90

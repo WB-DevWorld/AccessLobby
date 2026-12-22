@@ -1,12 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
-import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
-import { RetryButton } from '@/components/retry-button';
-import { getAdminContext, getAdminData } from '@/lib/admin';
+import { DataRow, SurfaceCard } from '@/components/ui';
+import { getAdminContext, getAdminRecord } from '@/lib/admin';
 import { adminUuid } from '@/lib/admin-model';
 import { applicationSuspensionNotices, parseApplicationSuspensionDetail } from '@/lib/application-suspension-model';
-import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../../../_components';
+import { AdminAccessState, AdminDate, AdminFrame, AdminRecordUnavailable, adminMetadata } from '../../../_components';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { ...adminMetadata, title: 'Application suspension · Operator console' };
@@ -16,9 +15,9 @@ export default async function ApplicationSuspension({ params, searchParams }: {
   const context = await getAdminContext();
   if (context.state !== 'ready') return <AdminAccessState returnTo={`/admin/applications/${(await params).id}/suspension`} context={context} />;
   const { id } = await params; if (!adminUuid(id)) notFound();
-  const detail = await getAdminData(`/v1/admin/applications/${id}/suspension`, parseApplicationSuspensionDetail);
+  const { data: detail, missing } = await getAdminRecord(`/v1/admin/applications/${id}/suspension`, parseApplicationSuspensionDetail);
   if (!detail) return <AdminFrame active="applications" title="Application suspension" description="Manage this app’s AccessLobby access.">
-    <AvailabilityPanel title="This application cannot be viewed" description="The record may be unavailable or your access may have changed." action={<RetryButton />} />
+    <AdminRecordUnavailable name="application" missing={missing} />
   </AdminFrame>;
   const app = detail.application, noticeKey = (await searchParams).notice;
   const notice = typeof noticeKey === 'string' && Object.hasOwn(applicationSuspensionNotices, noticeKey) ? applicationSuspensionNotices[noticeKey] : null;

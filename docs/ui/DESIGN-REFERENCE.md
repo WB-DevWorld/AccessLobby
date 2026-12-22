@@ -1,6 +1,6 @@
 # AccessLobby design reference
 
-**Version 1.0 · 22 December 2026 · Owner: the AccessLobby product owner · Decision: [XQG-002](../handoff/DECISIONS_LOG.md#xqg-002)**
+**Version 1.1 · 22 December 2026 · Owner: the AccessLobby product owner · Decision: [XQG-002](../handoff/DECISIONS_LOG.md#xqg-002)**
 
 The one maintained description of how AccessLobby should look, sound and behave. It applies to the website, the sign-in pages, emails, the operator console and the WordPress connector's screens. Product architecture and permissions stay with their own documents; this page links to them.
 
@@ -63,7 +63,7 @@ Design each one that can occur. They must read differently from each other.
 7. **Keyboard, names and order.** Everything works without a mouse, focus is visible, and headings and status messages reach a screen reader. The target is WCAG 2.2 AA.
 8. **Size.** Pages work at 320 CSS px and with 200% text. Targets are at least 24 by 24 px.
 9. **Colour is never the only signal.** Light, dark and reduced motion all hold.
-10. **Speed targets for pages people visit,** at the 75th percentile: largest paint 2.5 s, interaction 200 ms, layout shift 0.1. These are targets; real visits are [not measured](EXPERIENCE-AUDIT.md) (EA-006).
+10. **Weight and speed.** A first visit to a main page stays under 200 KB compressed; CI checks it. Speed targets for pages people visit, at the 75th percentile: largest paint 2.5 s, interaction 200 ms, layout shift 0.1. These are targets; real visits are [not measured](EXPERIENCE-AUDIT.md) (EA-006).
 11. **Personal and organization context is always explicit.** What a screen shows never decides what a person may do; the API does.
 
 ## Look, components and words
@@ -94,4 +94,5 @@ Where an older page in the UI pack disagrees with this one about look, words or 
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.1 | 22 December 2026 | Page weight budget added to rule 10 |
 | 1.0 | 22 December 2026 | First version, gathered from the UI pack and the screen rules the owner adopted |

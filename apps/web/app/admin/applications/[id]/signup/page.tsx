@@ -2,13 +2,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
 import { OperatorVerificationAction } from '@/components/operator-verification-action';
-import { AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
-import { RetryButton } from '@/components/retry-button';
-import { getAdminContext, getAdminData } from '@/lib/admin';
+import { DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
+import { getAdminContext, getAdminRecord } from '@/lib/admin';
 import { isPublicRegistrationEnabled } from '@/lib/features';
 import { adminUuid } from '@/lib/admin-model';
 import { applicationSignupNotices, effectiveSignup, signupChangeEffect, parseApplicationSignupDetail } from '@/lib/application-signup';
-import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../../../_components';
+import { AdminAccessState, AdminDate, AdminFrame, AdminRecordUnavailable, adminMetadata } from '../../../_components';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { ...adminMetadata, title: 'App sign-up · Operator console' };
@@ -21,9 +20,9 @@ export default async function ApplicationSignup({ params, searchParams }: {
   const context = await getAdminContext();
   if (context.state !== 'ready') return <AdminAccessState returnTo={`/admin/applications/${(await params).id}/signup`} context={context} />;
   const { id } = await params; if (!adminUuid(id)) notFound();
-  const detail = await getAdminData(`/v1/admin/applications/${id}/signup`, parseApplicationSignupDetail);
+  const { data: detail, missing } = await getAdminRecord(`/v1/admin/applications/${id}/signup`, parseApplicationSignupDetail);
   if (!detail || detail.application.id !== id.toLowerCase()) return <AdminFrame active="applications" title="App sign-up" description="Whether new people can join this app.">
-    <AvailabilityPanel title="This app’s sign-up cannot be viewed" description="The record may be unavailable or your access may have changed." action={<RetryButton />} />
+    <AdminRecordUnavailable name="application" missing={missing} />
   </AdminFrame>;
   const app = detail.application, open = app.signup.open, noticeKey = (await searchParams).notice;
   const notice = typeof noticeKey === 'string' && Object.hasOwn(applicationSignupNotices, noticeKey) ? applicationSignupNotices[noticeKey] : null;

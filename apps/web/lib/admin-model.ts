@@ -140,3 +140,8 @@ export function applicationState(app: Pick<AdminApplication, 'status' | 'reviewD
   if (app.status === 'suspended') return 'Suspended';
   return app.reviewDecision === 'approved' ? 'Approved · awaiting private activation' : app.reviewDecision === 'rejected' ? 'Review rejected' : 'Awaiting review';
 }
+
+export type AdminRecordMissing = 'not-found' | 'forbidden' | 'unavailable';
+export function adminRecordMissing(status: number): AdminRecordMissing {
+  return status === 404 ? 'not-found' : status === 403 ? 'forbidden' : 'unavailable';
+}

@@ -86,6 +86,22 @@ def watch(address, samples, stop, check=available, interval=INTERVAL, settle=SET
             stop.wait(max(0, interval - (time.monotonic() - started)))
 
 
+def start():
+    """Begin sampling every surface. The returned function stops and summarizes."""
+    stop, found = threading.Event(), {name: [] for name in SURFACES}
+    threads = [threading.Thread(target=watch, args=(address, found[name], stop), daemon=True)
+               for name, address in SURFACES.items()]
+    for thread in threads:
+        thread.start()
+
+    def finish():
+        stop.set()
+        for thread in threads:
+            thread.join()
+        return {name: summarize(samples) for name, samples in found.items()}
+    return finish
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("source", "tree", "receipt"):
@@ -93,15 +109,11 @@ def main():
     args = parser.parse_args()
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
-    found = {name: [] for name in SURFACES}
-    threads = [threading.Thread(target=watch, args=(address, found[name], stop)) for name, address in SURFACES.items()]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join()
+    finish = start()
+    stop.wait()
     receipt = {"contract": "accesslobby.staging-downtime.v1", "target": "staging", "source": args.source,
                "tree": args.tree, "intervalSeconds": INTERVAL, "budgetSeconds": BUDGET,
-               "surfaces": {name: summarize(samples) for name, samples in found.items()}, "observedAt": timestamp()}
+               "surfaces": finish(), "observedAt": timestamp()}
     Path(args.receipt).write_text(json.dumps(receipt, sort_keys=True))
     print(json.dumps(receipt, sort_keys=True))
     return 0
