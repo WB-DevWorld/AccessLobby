@@ -41,6 +41,22 @@ export class OrganizationStore {
     });
   }
 
+  /** Owner or administrator change under the organization's write lock, with the
+   * same authentication checks before and after as every other membership writer. */
+  async manageWorkspace<T>(personId: string, orgId: string, auth: AuthenticatedSubject | undefined,
+    work: (db: PoolClient, role: 'owner' | 'administrator', event: (action: string) => Promise<void>) => Promise<T>): Promise<T> {
+    if (!auth) return fail(401, 'session_ended');
+    if (!validId(orgId)) return fail(404, 'organization_not_found');
+    return this.transaction(auth, async db => {
+      const role = await this.membership(db, orgId, personId, 'update');
+      const { person } = await this.people(db, personId, auth);
+      if (role === 'member') return fail(403, 'membership_permission_denied');
+      const result = await work(db, role, action => this.event(db, orgId, personId, action));
+      await this.current(db, person, auth);
+      return result;
+    });
+  }
+
   private async transaction<T>(auth: AuthenticatedSubject | undefined, work: (db: PoolClient) => Promise<T>): Promise<T> {
     const db = await this.pool.connect();
     try {
@@ -119,9 +135,19 @@ export class OrganizationStore {
       const memberships = await db.query<{ id: string; name: string; role: OrganizationRole }>(
         "SELECT o.id, o.name, m.role FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id WHERE m.person_id = $1 AND m.status = 'active' AND o.status = 'active' ORDER BY o.name, o.id",
         [personId]);
+      // Invitations sent to this person's ID, and those sent to the verified
+      // address of this sign-in (INV-001). Joined organizations are left out
+      // of the second kind: the inviter could not know the person had joined.
       const invitations = await db.query<{ id: string; organizationId: string; organizationName: string; role: string; expiresAt: string }>(
-        "SELECT i.id, i.organization_id AS \"organizationId\", o.name AS \"organizationName\", i.role, i.expires_at AS \"expiresAt\" FROM organization_invitations i JOIN organizations o ON o.id = i.organization_id WHERE i.invited_person_id = $1 AND i.status = 'pending' AND i.expires_at > clock_timestamp() AND o.status = 'active' AND " + inviterAuthorityPredicate + " ORDER BY i.created_at",
-        [personId]);
+        `SELECT i.id, i.organization_id AS "organizationId", o.name AS "organizationName", i.role, i.expires_at AS "expiresAt" FROM (
+            SELECT id, organization_id, role, invited_by, expires_at, created_at FROM organization_invitations
+              WHERE invited_person_id = $1 AND status = 'pending'
+            UNION ALL SELECT e.id, e.organization_id, e.role, e.invited_by, e.expires_at, e.created_at FROM organization_email_invitations e
+              WHERE e.email = $2::text AND e.status = 'pending' AND NOT EXISTS (SELECT 1 FROM organization_memberships em
+                WHERE em.organization_id = e.organization_id AND em.person_id = $1 AND em.status = 'active')) i
+          JOIN organizations o ON o.id = i.organization_id WHERE i.expires_at > clock_timestamp() AND o.status = 'active'
+            AND ${inviterAuthorityPredicate} ORDER BY i.created_at LIMIT 1000`,
+        [personId, auth?.verifiedEmail ?? null]);
       await this.current(db, person, auth);
       return { person: { id: personId }, contexts: [{ type: 'personal' as const },
         ...memberships.rows.map(row => ({ type: 'organization' as const, ...row }))], invitations: invitations.rows };
@@ -294,6 +320,9 @@ export class OrganizationStore {
     for (const row of [...revoked.rows].sort((a, b) => a.invited_person_id.localeCompare(b.invited_person_id))) {
       await this.event(db, orgId, actor, 'invitation.revoked', row.invited_person_id);
     }
+    const byEmail = await db.query(`UPDATE organization_email_invitations SET status = 'revoked', decided_at = clock_timestamp()
+      WHERE organization_id = $1 AND invited_by = $2 AND status = 'pending' AND role = ANY($3::text[])`, [orgId, inviter, roles]);
+    for (let i = 0; i < (byEmail.rowCount ?? 0); i++) await this.event(db, orgId, actor, 'invitation.revoked');
   }
 
   private async otherOwners(db: PoolClient, orgId: string, personId: string): Promise<string[]> {

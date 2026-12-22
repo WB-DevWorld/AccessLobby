@@ -33,7 +33,7 @@ function SignupCard({ appId, detail, noticeKey }: { appId: string; detail: Appli
     <p><StatusBadge tone={state.tone}>{state.label}</StatusBadge></p>
     <p>{state.detail}</p>
     <dl>
-      <DataRow label="Members">{detail.members === 1 ? '1 person has joined' : `${detail.members} people have joined`}</DataRow>
+      <DataRow label="People on record">{detail.members === 1 ? '1 person' : `${detail.members} people`} so far. Counts everyone who has entered or been given access, also if they no longer use the app.</DataRow>
       {app.signup.changedAt && <DataRow label="Last changed"><LocalTime value={app.signup.changedAt} /> by {app.signup.changedAs === 'operator' ? 'an AccessLobby administrator' : 'the app owner'}</DataRow>}
     </dl>
     {detail.canChange ? <ActionForm className="context-form" action={`/apps/manage/${app.id}/signup/action`} method="post"

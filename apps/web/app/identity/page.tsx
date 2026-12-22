@@ -58,7 +58,7 @@ export default async function IdentityProfile({ searchParams }: { searchParams: 
   return <AppShell active="identity" title="Your identity" description="Your AccessLobby ID, status and account settings." personStatus={identity.person.status}>
     <section className="identity-hero compact-identity"><div className="identity-avatar" aria-hidden="true">AL</div><div className="identity-hero-copy"><h2>Your personal identity</h2><StatusBadge>{formatIdentityStatus(identity.person.status)}</StatusBadge></div><CopyIdentifier label="AccessLobby ID" value={identity.person.id} description="Your lasting ID, separate from app account IDs." /></section>
     <section className="context-grid">
-      <SurfaceCard title="Identity details"><dl className="data-list"><DataRow label="Identity type">Individual</DataRow><DataRow label="Identity owner">AccessLobby</DataRow></dl></SurfaceCard>
+      <SurfaceCard title="Identity details"><dl className="data-list"><DataRow label="Identity type">Individual</DataRow><DataRow label="Managed by">AccessLobby</DataRow></dl></SurfaceCard>
     </section>
     <section id="account-settings" className="context-grid" aria-labelledby="account-settings-heading">
       <h2 id="account-settings-heading" className="sr-only">Account settings</h2>

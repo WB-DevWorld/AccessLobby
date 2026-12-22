@@ -4,7 +4,10 @@ import type { Config } from './config.js';
 /** `issuedAt` is the token's `iat`; `authTime` is the signed OIDC
  * `auth_time` (the sign-in itself), which a refresh or SSO reuse never advances. */
 export interface AuthenticatedSubject { issuer: string; subject: string; client: string; sid?: string; expiresAt?: number; issuedAt?: number;
-  authTime?: number; acr?: string }
+  authTime?: number; acr?: string;
+  /** Lower-case address, only when the signed token says it is verified (INV-001).
+   * Matches email invitations; never an identity key and never logged. */
+  verifiedEmail?: string }
 export type VerifyToken = (token: string) => Promise<AuthenticatedSubject>;
 
 /** The sign-in service could not be reached or did not answer yet. Worth retrying. */
@@ -109,5 +112,7 @@ export function validateClaims(payload: JWTPayload, settings: Config, allowed?: 
     ...(Number.isSafeInteger(payload.iat) && payload.iat! >= 0 ? { issuedAt: payload.iat } : {}),
     ...(Number.isSafeInteger(signedAuthTime) && (signedAuthTime as number) >= 0 ? { authTime: signedAuthTime as number } : {}),
     ...(typeof payload.acr === 'string' ? { acr: payload.acr } : {}),
+    ...(payload.email_verified === true && typeof payload.email === 'string' && payload.email && payload.email.length <= 254
+      ? { verifiedEmail: payload.email.toLowerCase() } : {}),
     expiresAt: payload.exp! };
 }

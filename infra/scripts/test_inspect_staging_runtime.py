@@ -40,6 +40,8 @@ def complete_inventory(manifest):
             networks.append(MAIN + "_registration-gate")
         if service == "activation-worker":
             networks.append(MAIN + "_activation-egress")
+        if service == "mail-worker":
+            networks.append(MAIN + "_mail-egress")
         main.append(container(MAIN, service, image, job=service in inspector.JOBS,
                               health="healthy" if service.endswith("-db") else None,
                               networks=networks))
@@ -52,7 +54,7 @@ def complete_network_inventory():
     return [{"name": MAIN + "_" + name, "driver": "bridge", "internal": internal, "peerCount": peers}
             for name, internal, peers in (("backend", True, 6), ("iam-edge", True, 2),
                                           ("iam-egress", False, 1), ("registration-gate", True, 2),
-                                          ("activation-egress", False, 1))]
+                                          ("activation-egress", False, 1), ("mail-egress", False, 1))]
 
 
 class RuntimeInventoryTests(unittest.TestCase):
@@ -67,7 +69,7 @@ class RuntimeInventoryTests(unittest.TestCase):
         report = self.assess(complete_inventory(self.manifest))
         self.assertTrue(report["passed"])
         self.assertTrue(report["networkPolicyPassed"])
-        self.assertEqual(len(report["services"]), 10)
+        self.assertEqual(len(report["services"]), 11)
         self.assertNotIn("never-export-this", json.dumps(report))
 
     def test_registration_gate_joins_only_the_gateway_and_api(self):

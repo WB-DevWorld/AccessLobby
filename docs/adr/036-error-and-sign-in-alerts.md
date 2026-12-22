@@ -34,7 +34,7 @@ change them for the API per deployment; the website's limit is fixed at 5.
 ## Risks and reversal
 
 - GitHub starts these scheduled runs late and drops many: 18 to 21 December 2026 had about five a day, with gaps up to nine and a half hours.
-  An alert can therefore arrive hours late. An outside monitoring service would fix that; it needs an account the owner chooses.
+  An alert can therefore arrive hours late. The owner's own monitoring stack fixes that ([ALR-002](../handoff/decisions/ALR-002.md)).
 - Someone can raise the failed sign-in alarm by failing on purpose. That costs an email and exposes nothing.
 - Counts restart with a container, so an incident just before a restart can be missed. Mixed web replicas count separately.
 - Event metrics are a build option of the IAM image. With an older IAM image the API sees no failures and stays `ok`.
