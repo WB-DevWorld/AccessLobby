@@ -10,6 +10,10 @@ export const companyAppsContract = 'accesslobby.company-apps.v0.1';
 export const assignmentsContract = 'accesslobby.organization-assignments.v0.1';
 export const accessRequestsContract = 'accesslobby.access-requests.v0.1';
 export const installationsContract = 'accesslobby.organization-installations.v0.1';
+export const delegationsContract = 'accesslobby.delegations.v0.1';
+export const accessReviewsContract = 'accesslobby.access-reviews.v0.1';
+export const jobRulesContract = 'accesslobby.job-rules.v0.1';
+export const participantsContract = 'accesslobby.external-participants.v0.1';
 
 export const capabilities = ['finance', 'sales.read', 'project.read', 'studio.read', 'studio.write', 'studio.publish'] as const;
 export type Capability = typeof capabilities[number];
@@ -31,8 +35,10 @@ export type CompanyInstallation = { id: string; applicationName: string; clientI
 export type MyAccess = { installationId: string; capability: Capability; sourceKind: keyof typeof sourceLabels; expiresAt: string };
 export type MyRequest = { id: string; installationId: string; capability: Capability; reason: string; days: number;
   state: 'requested' | 'approved' | 'declined' | 'cancelled' | 'expired'; requestedAt: string; decidedAt?: string; note?: string };
+export type MyDelegation = { id: string; installationId: string; capability: Capability; direction: 'given' | 'received'; otherPersonId: string;
+  startsAt: string; endsAt: string };
 export type CompanyAppsPage = { organizationId: string; organizationName: string; viewerRole: string; canManage: boolean;
-  installations: CompanyInstallation[]; myAccess: MyAccess[]; myRequests: MyRequest[] };
+  installations: CompanyInstallation[]; myAccess: MyAccess[]; myRequests: MyRequest[]; myDelegations: MyDelegation[] };
 
 const requestStates = ['requested', 'approved', 'declined', 'cancelled', 'expired'] as const;
 
@@ -40,7 +46,8 @@ export function parseCompanyApps(value: unknown, organizationId: string): Compan
   if (!record(value) || value.contract !== companyAppsContract || value.organizationId !== organizationId.toLowerCase() ||
       !text(value.organizationName) || !['owner', 'administrator', 'member'].includes(value.viewerRole as string) ||
       typeof value.canManage !== 'boolean' || !Array.isArray(value.installations) || value.installations.length > 100 ||
-      !Array.isArray(value.myAccess) || value.myAccess.length > 600 || !Array.isArray(value.myRequests) || value.myRequests.length > 50) return null;
+      !Array.isArray(value.myAccess) || value.myAccess.length > 600 || !Array.isArray(value.myRequests) || value.myRequests.length > 50 ||
+      !Array.isArray(value.myDelegations) || value.myDelegations.length > 50) return null;
   const installations: CompanyInstallation[] = [];
   for (const item of value.installations) {
     if (!record(item) || !id(item.id) || !text(item.applicationName) || typeof item.clientId !== 'string' || !/^[a-z0-9_-]{1,80}$/.test(item.clientId) ||
@@ -68,8 +75,15 @@ export function parseCompanyApps(value: unknown, organizationId: string): Compan
       days: item.days as number, state: item.state as MyRequest['state'], requestedAt: item.requestedAt,
       ...(item.decidedAt ? { decidedAt: item.decidedAt as string } : {}), ...(item.note ? { note: item.note as string } : {}) });
   }
+  const myDelegations: MyDelegation[] = [];
+  for (const item of value.myDelegations) {
+    if (!record(item) || !id(item.id) || !id(item.installationId) || !isCapability(item.capability) ||
+        (item.direction !== 'given' && item.direction !== 'received') || !id(item.otherPersonId) || !instant(item.startsAt) || !instant(item.endsAt)) return null;
+    myDelegations.push({ id: item.id.toLowerCase(), installationId: item.installationId.toLowerCase(), capability: item.capability, direction: item.direction,
+      otherPersonId: item.otherPersonId.toLowerCase(), startsAt: item.startsAt, endsAt: item.endsAt });
+  }
   return { organizationId: value.organizationId as string, organizationName: value.organizationName, viewerRole: value.viewerRole as string,
-    canManage: value.canManage, installations, myAccess, myRequests };
+    canManage: value.canManage, installations, myAccess, myRequests, myDelegations };
 }
 
 export type Assignment = { id: string; termId: string; personId: string; capability: Capability; sourceKind: 'direct' | 'group';
@@ -168,6 +182,36 @@ export const companyAccessNotices: Record<string, string> = {
   installation_closed: 'This offer is no longer open.',
   workspace_already_bound: 'That workspace reference is already linked to another organization. Check it with the app’s team.',
   group_follows_unit: 'This group follows a branch, department or team. Change who is in that instead.',
+  lent: 'Lent. They can use it from the start date until it ends, while you still have it yourself.',
+  lend_ended: 'Ended. They can no longer use what you lent.',
+  invalid_delegation: 'Choose a colleague’s AccessLobby ID, what to lend, and up to 30 days, starting within 90 days.',
+  capability_not_held: 'You can only lend what you have yourself, given directly or through a group.',
+  delegate_not_found: 'That person is not a current member of this organization.',
+  too_many_delegations: 'You already lend 3 things. End one before lending more.',
+  delegation_not_found: 'This is no longer available.',
+  review_started: 'Review started. Keep or end each line before the due date.',
+  review_item_kept: 'Kept.', review_item_ended: 'Ended. The app is told straight away.',
+  review_closed: 'Review closed.',
+  access_review_open: 'A review is already open for this app. Finish or close it first.',
+  access_review_incomplete: 'Some lines still need a decision, and the due date has not come yet.',
+  access_review_closed: 'This review is closed.',
+  own_access_review: 'You can’t review your own access. Another owner or administrator needs to decide.',
+  review_item_decided: 'This line was already decided.',
+  access_review_too_large: 'This app has more than 2,000 lines of access; a review this size is not supported yet.',
+  rule_added: 'Rule added. Everyone with that job now has it.',
+  rule_retired: 'Rule retired. What it gave has ended.',
+  job_rule_exists: 'This job already has a rule for that group.',
+  job_rule_not_found: 'This rule is no longer available.',
+  job_rule_too_large: 'More than 500 people have this job; a rule that size is not supported yet.',
+  group_not_found: 'That group is no longer available.',
+  job_set: 'Job saved. Rules for that job apply now.',
+  job_cleared: 'Job cleared. What job rules gave has ended.',
+  participation_set: 'Saved. Their access stops at the end date unless you extend it.',
+  participation_cleared: 'Saved. They are an ordinary member again.',
+  sponsor_not_eligible: 'The sponsor must be another current owner or administrator.',
+  participant_has_admin_role: 'Owners and administrators can’t be guests or suppliers. Change their role first.',
+  member_not_found: 'No current member has that AccessLobby ID.',
+  organization_not_found: 'Only the organization’s owners and administrators can do this.',
   invalid: 'Check the details and try again.',
   installation_not_found: 'This app is no longer available to this organization.',
   unavailable: 'The result could not be confirmed. Reload the page to see the current state before trying again.',
@@ -233,6 +277,20 @@ export async function handleCompanyAppsAction(request: Request, expectedOrigin: 
     const requestId = form.get('requestId')!.toLowerCase();
     result = await forward(dependencies.api, `/v1/organization-installations/${installationId.toLowerCase()}/access-requests/${requestId}/cancel`,
       undefined, accessRequestsContract, value => record(value.request) && value.request.id === requestId && value.request.state === 'cancelled' ? 'request_cancelled' : null);
+  } else if (intent === 'lend' && exactFields(form, ['intent', 'installationId', 'personId', 'capability', 'days'], ['startsOn']) && adminUuid(installationId)) {
+    const personId = form.get('personId')!.trim().toLowerCase(), capability = form.get('capability'), length = days(form.get('days'));
+    const startsOn = form.get('startsOn') || null;
+    const start = startsOn && /^\d{4}-\d{2}-\d{2}$/.test(startsOn) ? Date.parse(`${startsOn}T00:00:00Z`) : startsOn ? NaN : Date.now();
+    if (!adminUuid(personId) || !isCapability(capability) || !length || length > 30 || !Number.isFinite(start)) return redirect(`${page}?notice=invalid_delegation#lend`, expectedOrigin);
+    const startsAt = Math.max(start, Date.now() + 1000);
+    result = await forward(dependencies.api, `/v1/organization-installations/${installationId.toLowerCase()}/delegations`,
+      { delegatePersonId: personId, capability, ...(startsOn ? { startsAt: new Date(startsAt).toISOString() } : {}),
+        endsAt: new Date(startsAt + length * 86_400_000 - 60_000).toISOString() }, delegationsContract,
+      value => value.changed === true && record(value.delegation) && value.delegation.delegatePersonId === personId ? 'lent' : null);
+  } else if (intent === 'end-lend' && exactFields(form, ['intent', 'installationId', 'delegationId']) && adminUuid(installationId) && adminUuid(form.get('delegationId'))) {
+    const delegationId = form.get('delegationId')!.toLowerCase();
+    result = await forward(dependencies.api, `/v1/organization-installations/${installationId.toLowerCase()}/delegations/${delegationId}/end`, undefined,
+      delegationsContract, value => value.id === delegationId ? 'lend_ended' : null);
   } else if ((intent === 'accept' || intent === 'decline') && adminUuid(installationId) && revision(form.get('revision')) &&
       exactFields(form, intent === 'accept' ? ['intent', 'installationId', 'revision', 'workspaceBindingRef'] : ['intent', 'installationId', 'revision'])) {
     const workspace = form.get('workspaceBindingRef')?.trim();
