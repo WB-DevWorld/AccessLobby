@@ -49,6 +49,7 @@ import { OwnerApplicationProgressStore } from './owner-application-progress.js';
 import { PlatformRoleStore } from './platform-roles.js';
 import { PlatformRegistrationStore, registrationOpen } from './platform-registration.js';
 import { ApplicationSignupStore, validSignupClientId } from './application-signup.js';
+import { ApplicationInsightsStore } from './application-insights.js';
 import { LegalLinksStore } from './legal-links.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
@@ -104,6 +105,7 @@ const ownerApplicationProgress = new OwnerApplicationProgressStore(pool);
 const platformRoles = new PlatformRoleStore(pool);
 const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
+const applicationInsights = new ApplicationInsightsStore(pool);
 const legalLinks = new LegalLinksStore(pool, operators);
 const alerts = new AlertStatus(alertSettings(process.env, settings.issuer));
 alerts.start();
@@ -688,6 +690,15 @@ class ApiController {
   @Get('v1/applications/:applicationId/progress')
   myApplicationProgress(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => ownerApplicationProgress.detail(id, appId, actor), true);
+  }
+
+  /** INS-001: private totals for the app's own managers; never a person or an exact small number. */
+  @Get('v1/applications/:applicationId/insights')
+  myApplicationInsights(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new ApplicationError(400, 'invalid_insights_query');
+      return applicationInsights.detail(id, appId, actor);
+    }, true);
   }
 
   @Post('v1/applications/:applicationId/verify-origin')
