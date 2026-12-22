@@ -21,8 +21,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 | Staging checks before the production list | New staging, `6d5046e` | Left: an operator sign-in with a second step, the activation worker's status, and the database versions read from the running services. Then one production list goes to the owner |
 | Organization-owned apps ([D6](#owner-decisions-22-december)) | PR 234 (membership terms, migration 029), then organization owners (030) and transfers (031) | PR 234 open |
 | Open experience gaps ([XQG-002](DECISIONS_LOG.md#xqg-002)) | [Experience audit](../ui/EXPERIENCE-AUDIT.md) | Next: EA-008 on the operator console and sign-in pages, then the EA-009 speed baseline |
-| Error, failed-release and sign-in journey alerts | PR 242 | Open |
-| Release proof report and deploy timing ([REL-002](DECISIONS_LOG.md#rel-002)) | PR 247 | Open. Next: feed in the PR 242 sign-in check, then timed no-change and rollback runs on staging |
+| Release proof report and deploy timing ([REL-002](DECISIONS_LOG.md#rel-002)) | PR 247 | Open. Next: feed in the sign-in check (live since PR 242), then timed no-change and rollback runs on staging |
 | Next.js 16.5.3 ([DEP-001](DECISIONS_LOG.md#dep-001)) and Dependabot | Next.js in PR 244; Dependabot and commit-pinned actions in the PR after it | Next.js needs a signed-in look on new staging, then the production list |
 | Merges wait for the previous staging install ([DEL-002](DECISIONS_LOG.md#del-002)) | `release-slot` CI job, then the queue set to merge up to three together with a 180-minute limit | Until it merges, the coordinator spaces queue merges by hand |
 | Split the API's 900-line controller | After the organization-app PRs | Waiting |
@@ -34,7 +33,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 - Legal text for the terms box, the support address at `/admin/legal`, an authenticator for the owner's operator account, and a yes to search indexing on production.
 - The [second app study](../runbooks/second-app-study.md) with real people (EA-002), and a screen reader and phone pass (EA-003).
 - Old staging retirement, after its remaining sites move.
-- For the alerts: one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)), and a choice of outside monitoring service, because GitHub runs its scheduled checks only a few times a day.
+- For the alerts (watching staging since 22 December; production starts with its next install): one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)), and a choice of outside monitoring service, because GitHub runs its scheduled checks only a few times a day.
 
 ## Owner decisions 22 December
 
