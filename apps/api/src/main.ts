@@ -42,6 +42,7 @@ import { OrganizationInstallationStore } from './organization-installations.js';
 import { OrganizationAssignmentStore } from './organization-assignments.js';
 import { OrganizationAccessCheck } from './organization-access.js';
 import { AccessRequestStore } from './access-requests.js';
+import { AccessReviewStore } from './access-reviews.js';
 import { CompanyAppsPage } from './company-apps.js';
 import { ApplicationLogoStore } from './application-logo.js';
 import { AuditToolsStore, auditCsvFilename } from './audit-tools.js';
@@ -130,6 +131,7 @@ const organizationInstallations = new OrganizationInstallationStore(pool);
 const organizationAssignments = new OrganizationAssignmentStore(pool);
 const organizationAccess = new OrganizationAccessCheck(pool);
 const accessRequests = new AccessRequestStore(pool);
+const accessReviews = new AccessReviewStore(pool);
 const companyApps = new CompanyAppsPage(pool);
 const applicationLogo = new ApplicationLogoStore(pool, operators);
 const auditTools = new AuditToolsStore(pool, operators);
@@ -1100,6 +1102,29 @@ class ApiController {
   @HttpCode(200)
   cancelInstallationAccess(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('requestId') requestId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => accessRequests.cancel(id, installationId, requestId, actor), true);
+  }
+
+  // AREV-001: the customer's owners and administrators keep or end every open reason by a due date.
+  @Get('v1/organization-installations/:installationId/access-reviews')
+  installationAccessReviews(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.listReviews(id, installationId, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/access-reviews')
+  startInstallationAccessReview(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.start(id, installationId, body, actor), true);
+  }
+
+  @Get('v1/organization-installations/:installationId/access-reviews/:reviewId')
+  installationAccessReview(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('reviewId') reviewId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.reviewDetail(id, installationId, reviewId, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/access-reviews/:reviewId/items/:assignmentId/decision')
+  @HttpCode(200)
+  decideInstallationAccessReviewItem(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('reviewId') reviewId: string,
+    @Param('assignmentId') assignmentId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.decideItem(id, installationId, reviewId, assignmentId, body, actor), true);
   }
 
   // One read for an organization's Apps page: installations and the caller's own access and requests.
