@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { accountDeletionContract, handleAccountDeletionAction, parseAccountDeletion } from '../lib/account-deletion';
-import { adminDeletionRequestsContract, handleDeletionDecision, parseAdminDeletionRequests } from '../lib/admin-deletion-requests';
+import { adminDeletionRequestsContract, handleDeletionDecision, handleDeletionFulfilment, parseAdminDeletionRequests } from '../lib/admin-deletion-requests';
 
 const origin = 'https://accesslobby.example.test';
 const personId = 'c76d5f6b-f8f6-413b-b06b-19bfc95ff187';
@@ -74,4 +74,49 @@ test('the operator queue parser refuses malformed rows', () => {
   assert.equal(parseAdminDeletionRequests(value)?.requests.length, 1);
   assert.equal(parseAdminDeletionRequests({ ...value, requests: [{ ...row, personId: 'x' }] }), null);
   assert.equal(parseAdminDeletionRequests({ ...value, nextCursor: 'drop table' }), null);
+});
+
+const closedRow = { ...open, status: 'completed', closedAt: '2026-12-17T22:00:00.000Z', personId, personStatus: 'suspended', protectedOperator: false,
+  organizationCount: 0, ownedOrganizationCount: 0, applicationCount: 0, closedBy: personId, reference: 'ticket:del-1' };
+const binding = { issuer: 'https://id.example.test/realms/a', subject: 'sub-1', confirmedAt: null, confirmation: null };
+
+test('a removal reads as verified only when every binding is confirmed and no link is left outside them (DAT-002)', () => {
+  const page = (fulfilment: unknown, status = 'unverified') => parseAdminDeletionRequests({ contract: adminDeletionRequestsContract, status, canManage: true,
+    dueDays: 30, requests: [{ ...closedRow, fulfilment }], nextCursor: null });
+  assert.equal(page({ state: 'iam_pending', verifiedAt: null, unboundLink: false, bindings: [binding] })?.requests[0]?.fulfilment?.state, 'iam_pending');
+  const confirmed = { ...binding, confirmedAt: '2026-12-22T01:00:00.000Z', confirmation: 'kc:removed-1' };
+  assert.equal(page({ state: 'verified', verifiedAt: '2026-12-22T01:00:00.000Z', unboundLink: false, bindings: [confirmed] })?.requests[0]?.fulfilment?.state, 'verified');
+  assert.equal(page({ state: 'verified', verifiedAt: '2026-12-22T01:00:00.000Z', unboundLink: false, bindings: [binding] }), null, 'An unconfirmed binding is never verified');
+  assert.equal(page({ state: 'verified', verifiedAt: '2026-12-22T01:00:00.000Z', unboundLink: true, bindings: [confirmed] }), null, 'An uncaptured link is never verified');
+  assert.equal(page({ state: 'verified', verifiedAt: '2026-12-22T01:00:00.000Z', unboundLink: false, bindings: [] }), null, 'No evidence is never verified');
+  assert.equal(page({ state: 'legacy_unknown', verifiedAt: null, unboundLink: false, bindings: [] })?.requests[0]?.fulfilment?.state, 'legacy_unknown');
+  assert.equal(page(null), null, 'A completed request always carries its removal state');
+  assert.equal(page({ state: 'deleted', verifiedAt: null, unboundLink: false, bindings: [] }), null);
+});
+
+test('recording a removal sends the exact binding and reports only what the reply shows (DAT-002)', async () => {
+  let sent: { path: string; body: object } | null = null;
+  const api = (reply: object, status = 200) => async (path: string, init: { method: string; body: object }) => { sent = { path, body: init.body }; return Response.json(reply, { status }); };
+  const reply = (state: string, changed = true, bindings: object[] = [{ ...binding, confirmedAt: '2026-12-22T01:00:00.000Z', confirmation: 'kc:removed-1' }]) =>
+    ({ contract: adminDeletionRequestsContract, changed, request: { ...closedRow }, fulfilment: { state, verifiedAt: state === 'verified' ? '2026-12-22T01:00:00.000Z' : null, unboundLink: false, bindings } });
+  const form = { requestId, intent: 'confirm', issuer: binding.issuer, subject: binding.subject, confirmation: 'kc:removed-1' };
+  const path = '/admin/deletion-requests/fulfilment';
+  assert.equal((await handleDeletionFulfilment(post(form, path), origin, { getAccess: async () => access(false), api: api(reply('verified')) })).status, 403);
+  assert.equal(sent, null);
+  assert.equal((await handleDeletionFulfilment(post(form, path, 'https://evil.example'), origin, { getAccess: async () => access(true), api: api(reply('verified')) })).status, 403);
+  assert.equal((await handleDeletionFulfilment(post({ ...form, intent: 'erase' }, path), origin, { getAccess: async () => access(true), api: api(reply('verified')) })).status, 400);
+  assert.equal(notice(await handleDeletionFulfilment(post({ ...form, confirmation: 'free text' }, path), origin, { getAccess: async () => access(true), api: api(reply('verified')) })), 'invalid_deletion_fulfilment');
+  assert.equal(notice(await handleDeletionFulfilment(post(form, path), origin, { getAccess: async () => access(true), api: api(reply('verified')) })), 'verified');
+  assert.deepEqual(sent, { path: `/v1/admin/deletion-requests/${requestId}/fulfilment`, body: { issuer: binding.issuer, subject: binding.subject, confirmation: 'kc:removed-1' } });
+  assert.equal(notice(await handleDeletionFulfilment(post(form, path), origin, { getAccess: async () => access(true),
+    api: api(reply('iam_pending', true, [{ ...binding, confirmedAt: '2026-12-22T01:00:00.000Z', confirmation: 'kc:removed-1' }, { ...binding, subject: 'sub-2' }])) })), 'binding_confirmed');
+  assert.equal(notice(await handleDeletionFulfilment(post(form, path), origin, { getAccess: async () => access(true), api: api(reply('verified', false)) })), 'fulfilment_unchanged');
+  assert.equal(notice(await handleDeletionFulfilment(post(form, path), origin, { getAccess: async () => access(true), api: api({ error: 'deletion_binding_confirmed' }, 409) })), 'deletion_binding_confirmed');
+  assert.equal(notice(await handleDeletionFulfilment(post(form, path), origin, { getAccess: async () => access(true),
+    api: api({ ...reply('verified'), fulfilment: { state: 'verified', verifiedAt: '2026-12-22T01:00:00.000Z', unboundLink: false, bindings: [binding] } }) })), 'unavailable', 'A reply that contradicts itself is not reported as verified');
+  const capture = await handleDeletionFulfilment(post({ requestId, intent: 'capture', reference: 'ticket:del-2' }, path), origin,
+    { getAccess: async () => access(true), api: api(reply('iam_pending', true, [binding])) });
+  assert.equal(notice(capture), 'captured'); assert.deepEqual((sent as { body: object } | null)?.body, { capture: true, reference: 'ticket:del-2' });
+  assert.equal((await handleDeletionFulfilment(post({ requestId, intent: 'capture', reference: 'ticket:del-2', issuer: 'x' }, path), origin,
+    { getAccess: async () => access(true), api: api(reply('iam_pending')) })).status, 400);
 });

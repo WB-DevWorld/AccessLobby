@@ -429,6 +429,13 @@ class ApiController {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminDeletionRequests.decide(id, requestId, body, actor));
   }
 
+  /** DAT-002: confirm the private removal of each sign-in binding, or capture the current bindings. */
+  @Post('v1/admin/deletion-requests/:requestId/fulfilment')
+  @HttpCode(200)
+  operatorDeletionFulfilment(@Req() req: any, @Res() res: any, @Param('requestId') requestId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminDeletionRequests.fulfil(id, requestId, body, actor));
+  }
+
   @Post('v1/admin/people/:personId/status')
   @HttpCode(200)
   operatorPersonStatus(@Req() req: any, @Res() res: any, @Param('personId') personId: string, @Body() body: any) {
