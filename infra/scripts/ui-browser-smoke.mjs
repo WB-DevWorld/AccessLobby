@@ -32,7 +32,8 @@ let grantStatus = 'active', emailDelivery = 'on';
 const recordedAt = '2026-12-01T00:00:00.000Z';
 const ownedApp = { id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', platform: 'web',
   status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: recordedAt, organization: null };
-const apps = Array.from({ length: 8 }, (_, i) => ({ id: `60000000-0000-4000-8000-00000000000${i}`, name: `Sample app ${i + 1}`, admission: i % 2 ? 'grant_required' : 'authenticated_open' }));
+const apps = Array.from({ length: 8 }, (_, i) => ({ id: `60000000-0000-4000-8000-00000000000${i}`, name: `Sample app ${i + 1}`, admission: i % 2 ? 'grant_required' : 'authenticated_open',
+  ...(i === 0 || i === 2 ? { launchUrl: `https://app${i}.shop.com/` } : {}) }));
 const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/api'];
 const api = createServer(async (req, res) => {
   const requestUrl = new URL(req.url, apiOrigin);
@@ -238,7 +239,7 @@ try {
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/products', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/security/history'];
+      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/switch', '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/security/history'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       for (const path of [...developerPaths, ...paths]) {
@@ -310,11 +311,17 @@ try {
     await page.screenshot({ path: resolve(artifacts, 'app-insights-phone.png'), fullPage: true });
     await page.setViewportSize({ width: 1366, height: 900 });
   });
+  await check('quick switch: only apps this person can open now, one tap each', async () => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(`${origin}/switch`);
+    await page.screenshot({ path: resolve(artifacts, 'switch-390.png'), fullPage: true });
+    assert.deepEqual(await page.locator('.switch-list a').evaluateAll(links => links.map(link => link.href)), ['https://app0.shop.com/', 'https://app2.shop.com/']);
+  });
   await check('an outage never reads as empty, and a refusal never reads as an outage', async () => {
     sectionsUnavailable = true;
     try {
       for (const path of ['/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/manage', `/apps/manage/${appId}`,
-        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/security', '/security/history', `/organizations/${organizationId}`]) {
+        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`]) {
         await page.goto(`${origin}${path}`);
         await page.getByText(/could not be (checked|loaded|confirmed)|cannot be checked/).filter({ visible: true }).first().waitFor();
         await page.getByRole('button', { name: /^(Try|Check) again$/ }).filter({ visible: true }).first().waitFor();
@@ -530,7 +537,7 @@ try {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/privacy']) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, '/switch', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);
