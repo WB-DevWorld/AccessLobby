@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { lockApplicationManager } from './application-managers.js';
 import { ApplicationError, currentGrantOwnerAuthentication, lockApplicationOwnerClientAuthentication } from './applications.js';
 import { validId } from './organizations.js';
 import type { AuthenticatedSubject } from './auth.js';
@@ -45,9 +46,9 @@ export class ApplicationGrantsStore {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout='5000ms'");
       await lockApplicationOwnerClientAuthentication(db, auth);
-      const app = (await db.query<{ owner_person_id: string; status: string; trust_class: string; admission: string }>(
-        'SELECT owner_person_id,status,trust_class,admission FROM applications WHERE id=$1 FOR SHARE', [appId])).rows[0];
-      if (!app || app.owner_person_id !== actor.toLowerCase()) return fail(404, 'application_not_found');
+      const app = (await db.query<{ owner_person_id: string; owner_organization_id: string | null; status: string; trust_class: string; admission: string }>(
+        'SELECT owner_person_id,owner_organization_id,status,trust_class,admission FROM applications WHERE id=$1 FOR SHARE', [appId])).rows[0];
+      if (!app || !await lockApplicationManager(db, app, actor)) return fail(404, 'application_not_found');
       const owner = (await db.query<{ status: string; session_not_before: string }>(
         'SELECT status,session_not_before FROM persons WHERE id=$1 FOR SHARE', [actor])).rows[0];
       if (!owner) return fail(403, 'application_owner_unavailable');
@@ -78,9 +79,9 @@ export class ApplicationGrantsStore {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout='5000ms'");
       await lockApplicationOwnerClientAuthentication(db, auth);
-      const app = (await db.query<{ id: string; client_id: string; name: string; status: string; trust_class: string; admission: string; owner_person_id: string }>(
-        'SELECT id,client_id,name,status,trust_class,admission,owner_person_id FROM applications WHERE id=$1 FOR SHARE', [appId])).rows[0];
-      if (!app || app.owner_person_id !== actor.toLowerCase()) return fail(404, 'application_not_found');
+      const app = (await db.query<{ id: string; client_id: string; name: string; status: string; trust_class: string; admission: string; owner_person_id: string; owner_organization_id: string | null }>(
+        'SELECT id,client_id,name,status,trust_class,admission,owner_person_id,owner_organization_id FROM applications WHERE id=$1 FOR SHARE', [appId])).rows[0];
+      if (!app || !await lockApplicationManager(db, app, actor)) return fail(404, 'application_not_found');
       const owner = (await db.query<{ status: string; session_not_before: string }>('SELECT status,session_not_before FROM persons WHERE id=$1 FOR SHARE', [actor])).rows[0];
       if (!owner) return fail(403, 'application_owner_unavailable');
       await currentGrantOwnerAuthentication(db, actor, owner, auth);
