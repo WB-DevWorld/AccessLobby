@@ -12,6 +12,7 @@ const referencePattern = /^[A-Za-z0-9._:/-]{4,120}$/;
 
 export interface ReviewApplicationRow {
   id: string; client_id: string; name: string; owner_person_id: string;
+  owner_organization_id?: string | null;
   status: string; trust_class: string; platform: 'web' | 'wordpress';
   redirect_uri: string; logout_uri: string; backchannel_logout_uri: string | null;
   visibility: string; admission: string; origin_challenge: string;
@@ -32,6 +33,9 @@ export function applicationConfigurationHash(row: ReviewApplicationRow): string 
     row.visibility, row.admission, row.origin_challenge,
     row.origin_verified_host, row.origin_verified_at?.toISOString() ?? null,
     String(row.review_revision),
+    // OWN-001: appended only for an organization's app, so the hash of
+    // every personal app (and of existing reviews) is unchanged.
+    ...(row.owner_organization_id ? [row.owner_organization_id] : []),
   ])).digest('hex');
 }
 function summary(row: ReviewApplicationRow) {

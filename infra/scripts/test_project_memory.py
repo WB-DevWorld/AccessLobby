@@ -14,6 +14,10 @@ MASTER = HANDOFF / "README.md"
 MEMORY = [STATUS, DECISIONS, MASTER]
 ARCHIVES = [HANDOFF / "IMPLEMENTATION_STATUS.md", ROOT / "CURRENT-WORK.md"]
 STATUS_MAX_LINES = 200
+# MEM-003 (22 December 2026): new decisions are files in this folder; the log takes no
+# new entries. LOG_LAST_ENTRY is the log's final entry when it was closed.
+DECISION_DIR = HANDOFF / "decisions"
+LOG_LAST_ENTRY = "DEP-002"
 
 
 def headings(path):
@@ -53,6 +57,33 @@ class ProjectMemoryTests(unittest.TestCase):
         lines = STATUS.read_text(encoding="utf-8").splitlines()
         self.assertLessEqual(len(lines), STATUS_MAX_LINES, "STATUS.md holds current state only (MEM-002)")
 
+    def test_decisions_are_one_file_each(self):
+        self.assertIn(DECISION_DIR / "README.md", set(local_links(AGENTS)))
+        log_ids = set(re.findall(r"(?m)^## ([A-Z][A-Z0-9]*-\d{3})\s*$", DECISIONS.read_text(encoding="utf-8")))
+        for path in sorted(DECISION_DIR.glob("*.md")):
+            if path.name == "README.md":
+                continue
+            with self.subTest(decision=path.name):
+                ident = path.stem
+                self.assertRegex(ident, r"^[A-Z][A-Z0-9]*-\d{3}$")
+                self.assertEqual(path.read_text(encoding="utf-8").splitlines()[0], "# " + ident)
+                self.assertNotIn(ident, log_ids, "decision ID already used in DECISIONS_LOG.md")
+
+    def test_decisions_log_takes_no_new_entries(self):
+        entries = re.findall(r"(?m)^## (.+?)\s*$", DECISIONS.read_text(encoding="utf-8"))
+        self.assertEqual(entries[-2:], [LOG_LAST_ENTRY, "How to append"],
+                         "Add new decisions as files in docs/handoff/decisions/ (MEM-003)")
+
+    def test_status_bullets_merge_cleanly(self):
+        # Adjacent edited lines conflict in Git; a blank line between bullets keeps
+        # pull requests that change different bullets mergeable (MEM-003).
+        text = STATUS.read_text(encoding="utf-8")
+        for title in ("In progress", "Waiting on the owner"):
+            section = re.search(r"(?ms)^## " + title + r"\s*$(.*?)(?=^## )", text).group(1)
+            with self.subTest(section=title):
+                self.assertNotIn("\n| ", section, "use bullets, not a table")
+                self.assertNotRegex(section, r"(?m)^- .*\n- ", "leave a blank line between bullets")
+
     def test_archives_are_marked(self):
         for path in ARCHIVES:
             with self.subTest(path=path):
@@ -84,7 +115,7 @@ class ProjectMemoryTests(unittest.TestCase):
                              "Reconcile duplicate handoff files with the shared memory")
 
     def test_local_links(self):
-        for path in [AGENTS, ROOT / "WORKSPACE-GUIDE.md", *sorted(HANDOFF.glob("*.md"))]:
+        for path in [AGENTS, ROOT / "WORKSPACE-GUIDE.md", *sorted(HANDOFF.glob("*.md")), *sorted(DECISION_DIR.glob("*.md"))]:
             with self.subTest(source=path):
                 self.assertTrue(path.is_file())
                 for target in sorted(set(local_links(path))):
