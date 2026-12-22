@@ -82,3 +82,19 @@ test('request acknowledgement supports the existing default-web, registered-back
     assert.equal(response.headers.get('location'), `${origin}/apps/manage?notice=requested`);
   }
 });
+
+test('a new app request carries the owner’s short description and confirms the one saved', async () => {
+  const send = async (typed: string, reply: object) => {
+    let sent: unknown;
+    const response = await handleApplicationGrantAction(new Request(origin + '/apps/action', { method: 'POST',
+      headers: { origin, 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ intent: 'request', ...fields, description: typed }) }), origin, { hasSession: async () => true,
+      api: async (_path, init) => { sent = init.body; return Response.json(reply, { status: 'error' in reply ? 400 : 201 }); } });
+    return { sent, notice: new URL(response.headers.get('location')!).searchParams.get('notice') };
+  };
+  const description = 'Order lunch from places near you.';
+  assert.deepEqual(await send(' Order lunch\r\nfrom places near you. ', { ...requestReply, description }), { sent: { ...fields, description }, notice: 'requested' });
+  assert.equal((await send(description, requestReply)).notice, 'identity_unavailable', 'a missing description is not reported as saved');
+  assert.equal((await send(description, { ...requestReply, description: 'Something else entirely.' })).notice, 'identity_unavailable');
+  assert.equal((await send('', { error: 'invalid_application_description' })).notice, 'invalid_application_description');
+});

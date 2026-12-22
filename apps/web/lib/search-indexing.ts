@@ -3,7 +3,7 @@
  * opts in with WEB_SEARCH_INDEXING=allow (production). Staging, previews and
  * any unset deployment stay out of search results.
  */
-export const publicIndexablePaths = ['/', '/products', '/help', '/privacy'] as const;
+export const publicIndexablePaths = ['/', '/products', '/directory', '/help', '/privacy'] as const;
 
 export function searchIndexingAllowed(env: Record<string, string | undefined> = process.env): boolean {
   return env.WEB_SEARCH_INDEXING === 'allow';

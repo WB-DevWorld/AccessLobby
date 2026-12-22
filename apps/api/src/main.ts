@@ -47,11 +47,15 @@ import { OwnerApplicationProgressStore } from './owner-application-progress.js';
 import { PlatformRoleStore } from './platform-roles.js';
 import { PlatformRegistrationStore, registrationOpen } from './platform-registration.js';
 import { ApplicationSignupStore, validSignupClientId } from './application-signup.js';
+import { ApplicationDirectoryStore } from './application-directory.js';
 import { LegalLinksStore } from './legal-links.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
 const settings = config();
 const requestBudgets = new RequestBudgets(loadRequestBudgetConfig());
+// Same limits, own counters: people browsing the public directory cannot use up
+// the anonymous allowance of the capability document and the legal links.
+const directoryBudgets = new RequestBudgets(loadRequestBudgetConfig());
 const pool = createDatabasePool(settings.databaseUrl, event => console.error(JSON.stringify(event)));
 const jwksUri = await awaitDiscovery(settings.issuer, {
   waitMs: (settings.discoveryWaitSeconds ?? 180) * 1000, log: event => console.error(JSON.stringify(event))
@@ -101,6 +105,7 @@ const platformRoles = new PlatformRoleStore(pool);
 const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
+const applicationDirectory = new ApplicationDirectoryStore(pool);
 const alerts = new AlertStatus(alertSettings(process.env, settings.issuer));
 alerts.start();
 
@@ -163,6 +168,19 @@ class ApiController {
     } catch {
       res.setHeader('cache-control', 'no-store');
       return res.status(503).json({ error: 'legal_links_unavailable', requestId: randomUUID() });
+    }
+  }
+
+  /** DIR-001. Public, unauthenticated: only apps whose owner chose to be listed.
+   * Never stored by shared caches, so taking an app down shows at once. */
+  @Get('v1/public/applications')
+  async publicApplications(@Req() req: any, @Res() res: any) {
+    res.setHeader('cache-control', 'no-store');
+    if (!this.acceptBudget(res, directoryBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
+    try { return res.json(await applicationDirectory.published(req.query)); }
+    catch (error) {
+      if (error instanceof ApplicationError) return res.status(error.status).json({ error: error.code });
+      return res.status(503).json({ error: 'directory_unavailable', requestId: randomUUID() });
     }
   }
 
@@ -711,6 +729,18 @@ class ApiController {
   @HttpCode(200)
   ownerApplicationSignupChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationSignup.ownerChange(id, appId, body, actor), true);
+  }
+
+  // DIR-001: the app owner's description and public listing.
+  @Get('v1/applications/:applicationId/listing')
+  ownerApplicationListing(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.detail(id, appId, actor), true);
+  }
+
+  @Post('v1/applications/:applicationId/listing')
+  @HttpCode(200)
+  ownerApplicationListingChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.change(id, appId, body, actor), true);
   }
 
   @Get('v1/applications/:applicationId')

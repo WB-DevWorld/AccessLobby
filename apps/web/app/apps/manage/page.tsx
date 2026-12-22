@@ -26,6 +26,7 @@ const notices: Record<string, string> = {
   invalid_application_platform: 'Choose Web application or WordPress.',
   invalid_client_id: 'Choose a unique lowercase client ID with letters, digits, hyphen or underscore.',
   invalid_application_name: 'Use an application name between 2 and 120 characters.',
+  invalid_application_description: 'Use 10 to 280 characters of plain text for the short description. Nothing was saved.',
   invalid_visibility: 'Choose a valid visibility setting.',
   invalid_admission: 'Choose a valid entry policy.',
   client_id_taken: 'That client ID is already in use.',
@@ -90,6 +91,9 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
         <ActionForm className="context-form" action="/apps/action" method="post">
           <input type="hidden" name="intent" value="request" />
           <label htmlFor="app-name">Application name</label><input id="app-name" name="name" required minLength={2} maxLength={120} />
+          <label htmlFor="app-description">Short description</label>
+          <textarea id="app-description" name="description" rows={3} required minLength={10} maxLength={280} aria-describedby="description-help" />
+          <small id="description-help">10 to 280 characters. Say what people can do with the app. Saving this does not list the app publicly: you choose that on the app’s own page.</small>
           <label htmlFor="app-client">Client ID</label><input id="app-client" name="clientId" required pattern="[a-z0-9_\-]+" maxLength={80} autoCapitalize="none" spellCheck={false} aria-describedby="client-help" /><small id="client-help">Lowercase letters, numbers, hyphens and underscores.</small>
           <label htmlFor="app-platform">Platform</label><select id="app-platform" name="platform">
             <option value="web">Web application</option><option value="wordpress">WordPress</option>

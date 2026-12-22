@@ -1,4 +1,5 @@
 import { actionFailurePage } from './action-failure';
+import { plainDescription } from './application-directory';
 import { actionNotSavedRedirect } from './auth-return';
 import { applicationLifecycleContract, applicationLifecycleNotices, lifecycleHash, lifecycleUuid } from './application-lifecycle';
 
@@ -7,7 +8,7 @@ const error = (text: string, status: number) => actionFailurePage(text, status, 
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { location: new URL(path, origin).href, 'cache-control': 'private, no-store, max-age=0' } });
 const originalErrors = new Set(['invalid_application_url', 'application_origin_mismatch', 'application_path_mismatch', 'invalid_application_platform',
   'invalid_client_id', 'client_id_taken', 'too_many_application_requests', 'invalid_application_name', 'invalid_visibility', 'invalid_admission',
-  'person_not_found', 'application_not_found', 'application_grants_unavailable', 'grant_not_found', 'origin_proof_missing',
+  'invalid_application_description', 'person_not_found', 'application_not_found', 'application_grants_unavailable', 'grant_not_found', 'origin_proof_missing',
   'origin_verification_unavailable', 'application_verification_unavailable', 'public_domain_required']);
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -43,16 +44,18 @@ export async function handleApplicationAction(request: Request, expectedOrigin: 
   const value = (key: string) => data.get(key)?.trim() ?? '';
   const intent = value('intent'), appId = value('applicationId').toLowerCase(), personId = value('personId').toLowerCase();
   const lifecycle = ['edit', 'cancel', 'resubmit'].includes(intent);
-  const keys = intent === 'request' ? ['intent', 'name', 'clientId', 'platform', 'redirectUri', 'logoutUri', 'backchannelLogoutUri', 'visibility', 'admission'] :
+  const keys = intent === 'request' ? ['intent', 'name', 'description', 'clientId', 'platform', 'redirectUri', 'logoutUri', 'backchannelLogoutUri', 'visibility', 'admission'] :
     intent === 'verify' ? ['intent', 'applicationId'] : ['grant', 'revoke'].includes(intent) ? ['intent', 'applicationId', 'personId'] :
     lifecycle ? ['intent', 'applicationId', 'expectedConfigurationHash', 'reference', ...(intent === 'edit' ? ['name', 'platform', 'redirectUri', 'logoutUri', 'backchannelLogoutUri', 'visibility', 'admission'] : [])] : [];
   if (!keys.length || [...data.keys()].some(key => !keys.includes(key))) return error('Invalid app action', 400);
   let path: string, method = 'POST', body: object | undefined;
+  // DIR-001: a page opened before descriptions existed does not send this field.
+  const description = data.has('description') ? plainDescription(value('description')) : undefined;
   if (intent === 'request') {
     path = '/v1/applications';
     body = { name: value('name'), clientId: value('clientId'), platform: value('platform') || 'web',
       redirectUri: value('redirectUri'), logoutUri: value('logoutUri'), backchannelLogoutUri: value('backchannelLogoutUri'),
-      visibility: value('visibility'), admission: value('admission') };
+      visibility: value('visibility'), admission: value('admission'), ...(description === undefined ? {} : { description }) };
   } else if (intent === 'verify' && lifecycleUuid(appId)) path = `/v1/applications/${appId}/verify-origin`;
   else if (['grant', 'revoke'].includes(intent) && lifecycleUuid(appId) && lifecycleUuid(personId)) {
     path = `/v1/applications/${appId}/grants${intent === 'revoke' ? `/${personId}` : ''}`;
@@ -79,6 +82,7 @@ export async function handleApplicationAction(request: Request, expectedOrigin: 
       if (!lifecycleUuid(result.id) || result.clientId !== value('clientId') || result.name !== value('name') ||
           result.platform !== (value('platform') || 'web') || result.visibility !== value('visibility') ||
           result.admission !== value('admission') || result.status !== 'requested' ||
+          result.description !== description ||
           result.backchannelLogoutUri !== (value('backchannelLogoutUri') || null) ||
           result.originVerificationHost !== `_accesslobby-verify.${new URL(value('redirectUri')).hostname}` ||
           typeof result.originVerificationValue !== 'string' || !/^accesslobby-verify=[A-Za-z0-9_-]{43}$/.test(result.originVerificationValue)) notice = 'identity_unavailable';

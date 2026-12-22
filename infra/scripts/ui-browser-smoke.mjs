@@ -33,12 +33,28 @@ const recordedAt = '2026-12-01T00:00:00.000Z';
 const ownedApp = { id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', platform: 'web',
   status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: recordedAt };
 const apps = Array.from({ length: 8 }, (_, i) => ({ id: `60000000-0000-4000-8000-00000000000${i}`, name: `Sample app ${i + 1}`, admission: i % 2 ? 'grant_required' : 'authenticated_open' }));
+const publicApps = [
+  { clientId: 'lunch-finder', name: 'Lunch finder', description: 'Order lunch from places near you and pay when it arrives.', signupOpen: true, logo: false, launchUrl: 'https://lunch.example.org/' },
+  { clientId: 'shop-ledger', name: 'Shop ledger with a longer name for small businesses', signupOpen: false, logo: false, launchUrl: null,
+    description: 'Record sales, purchases and what customers owe. Share the books with your accountant, and see at the end of each day what came in, what went out and which bills are due this week.' },
+];
+const listing = { description: null, listed: false, version: 0 };
+const listingAnswer = () => ({ contract: 'accesslobby.application-listing.v0.1',
+  application: { id: appId, name: 'Owned sample app', status: 'active' }, canChange: true, listing: { description: listing.description, listed: listing.listed,
+    public: listing.listed, block: null, version: String(listing.version), changedAt: listing.version ? recordedAt : null, changedAutomatically: false } });
 const api = createServer(async (req, res) => {
   const requestUrl = new URL(req.url, apiOrigin);
   const json = value => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(value)); };
   if (req.url === '/iam/.well-known/openid-configuration') return json({ issuer: `${apiOrigin}/iam`, authorization_endpoint: `${apiOrigin}/iam/auth`, token_endpoint: `${apiOrigin}/iam/token`, jwks_uri: `${apiOrigin}/iam/certs`, end_session_endpoint: `${apiOrigin}/iam/logout` });
   if (req.url?.startsWith('/iam/logout')) { res.end('Synthetic issuer sign-out endpoint'); return; }
   if (!req.url?.startsWith('/v1/')) { res.statusCode = 404; return json({ error: 'fixture_route_missing' }); }
+  if (requestUrl.pathname === '/v1/public/applications') {
+    // Anonymous by contract: the website must not send anyone's token here.
+    if (unavailable || req.headers.authorization) { res.statusCode = 503; return json({ error: 'directory_unavailable' }); }
+    const q = requestUrl.searchParams.get('q') ?? '';
+    return json({ contract: 'accesslobby.application-directory.v0.1', query: q, nextCursor: null,
+      applications: empty ? [] : publicApps.filter(app => app.name.toLowerCase().includes(q.toLowerCase())) });
+  }
   if (req.headers.authorization !== 'Bearer ui-test-only') { res.statusCode = 401; return json({ error: 'fixture_token_required' }); }
   if (req.method !== 'GET') {
     let data = ''; for await (const chunk of req) data += chunk;
@@ -47,11 +63,16 @@ const api = createServer(async (req, res) => {
     if (req.url === '/v1/session/end' && req.method === 'POST') return json({ contract: 'accesslobby.browser-session.v0.1', ended: true });
     if (req.url === '/v1/applications' && req.method === 'POST') {
       const body = mutations.at(-1).body;
-      return json({ id: appId, clientId: body.clientId, name: body.name, platform: body.platform,
+      return json({ id: appId, clientId: body.clientId, name: body.name, description: body.description, platform: body.platform,
         visibility: body.visibility, admission: body.admission, status: 'requested',
         backchannelLogoutUri: body.backchannelLogoutUri || null,
         originVerificationHost: `_accesslobby-verify.${new URL(body.redirectUri).hostname}`,
         originVerificationValue: 'accesslobby-verify=' + 'p'.repeat(43) });
+    }
+    if (req.url === `/v1/applications/${appId}/listing` && req.method === 'POST') {
+      const { description, listed } = mutations.at(-1).body;
+      Object.assign(listing, { description, listed, version: listing.version + 1 });
+      return json({ ...listingAnswer(), changed: true });
     }
     if (req.url === `/v1/applications/${appId}/grants` && req.method === 'POST') {
       res.statusCode = 201;
@@ -87,6 +108,7 @@ const api = createServer(async (req, res) => {
       viewerRole: organizationRole, asOf: recordedAt, invitations: [], nextCursor: null });
   }
   if (req.url === '/v1/account/connections') return json({ contract: 'accesslobby.account-connections.v0.1', truncated: false, connections: empty ? [] : [{ clientId: 'connected-sample-app', applicationName: 'Connected sample app with a longer name', firstConnectedAt: '2026-12-01T10:00:00.000Z', lastSignedInAt: '2026-12-13T10:00:00.000Z', currentSessions: 2, version: 1 }] });
+  if (requestUrl.pathname === `/v1/applications/${appId}/listing`) return json(listingAnswer());
   if (req.url === '/v1/applications/visible') return json({ contract: 'accesslobby.applications.v0.1', applications: empty ? [] : apps });
   if (req.url === '/v1/applications/mine') return json({ contract: 'accesslobby.applications.v0.1', applications: [{ id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', status: 'active', visibility: 'hidden', admission: 'grant_required' }] });
   if (requestUrl.pathname === '/v1/applications/mine-page') {
@@ -123,9 +145,9 @@ async function openAppManagement(page) {
 }
 
 async function checkManagementLabels(page) {
-  const controls = await page.locator('input:not([type="hidden"]), select').evaluateAll(elements =>
+  const controls = await page.locator('input:not([type="hidden"]), select, textarea').evaluateAll(elements =>
     elements.map(el => ({ id: el.id, labelled: el.labels.length > 0 })));
-  for (const id of ['owned-app-search', 'owned-app-status', 'app-name', 'app-client', 'app-platform',
+  for (const id of ['owned-app-search', 'owned-app-status', 'app-name', 'app-description', 'app-client', 'app-platform',
     'app-callback', 'app-logout', 'app-backchannel', 'app-visibility', 'app-admission']) {
     const matching = controls.filter(control => control.id === id);
     assert.equal(matching.length, 1, `Expected exactly one #${id}`);
@@ -178,6 +200,26 @@ try {
       await page.screenshot({ path: resolve(artifacts, `products-${width}.png`), fullPage: true });
     }
   });
+  await check('app directory: visitors browse and search without signing in, and an outage is not an empty list', async () => {
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 900 }); await page.goto(`${origin}/directory`);
+      await page.getByRole('heading', { name: 'Lunch finder', exact: true }).waitFor();
+      await page.screenshot({ path: resolve(artifacts, `directory-${width}.png`), fullPage: true });
+    }
+    assert.equal(await page.getByRole('link', { name: 'Open Lunch finder (lunch.example.org)', exact: true }).getAttribute('href'), 'https://lunch.example.org/');
+    await page.getByRole('searchbox', { name: 'App name', exact: true }).fill('ledger'); await page.getByRole('searchbox').press('Enter');
+    await page.waitForURL(`${origin}/directory?q=ledger`);
+    assert.equal(await page.locator('.directory-list li').count(), 1);
+    assert.match(await page.locator('meta[name="robots"]').first().getAttribute('content'), /noindex/);
+    await page.goto(`${origin}/directory?q=secret`); await page.getByRole('heading', { name: 'No listed app has “secret” in its name', exact: true }).waitFor();
+    await page.goto(`${origin}/directory?after=not%20a%20cursor`); await page.getByText('This directory link is not valid.').waitFor();
+    empty = true; await page.goto(`${origin}/directory`); await page.getByRole('heading', { name: 'No apps are listed yet', exact: true }).waitFor(); empty = false;
+    unavailable = true;
+    try {
+      await page.goto(`${origin}/directory`); await page.getByRole('heading', { name: 'The directory could not be checked', exact: true }).waitFor();
+      assert.equal(await page.getByText('No apps are listed yet').count(), 0);
+    } finally { unavailable = false; }
+  });
   await check('protected routes do not assert identity without a session', async () => {
     for (const path of ['/account', '/apps', '/apps/manage', '/identity', '/contexts', `/organizations/${organizationId}`, '/sign-out']) {
       // Signed-out /sign-out deliberately keeps shared sign-out reachable instead of a sign-in gate.
@@ -201,8 +243,8 @@ try {
   await session();
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
-    const paths = ['/', '/products', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/security/history'];
+    const paths = ['/', '/products', '/directory', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
+      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/listing`, '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/security/history'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       for (const path of paths) {
@@ -269,7 +311,7 @@ try {
     sectionsUnavailable = true;
     try {
       for (const path of ['/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/manage', `/apps/manage/${appId}`,
-        `/apps/manage/${appId}/grants`, '/security', '/security/history', `/organizations/${organizationId}`]) {
+        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/listing`, '/security', '/security/history', `/organizations/${organizationId}`]) {
         await page.goto(`${origin}${path}`);
         await page.getByText(/could not be (checked|loaded|confirmed)|cannot be checked/).filter({ visible: true }).first().waitFor();
         await page.getByRole('button', { name: /^(Try|Check) again$/ }).filter({ visible: true }).first().waitFor();
@@ -298,7 +340,7 @@ try {
     // Compressed bytes on a cold cache. Raise a budget only with a reason in the pull request.
     // Baseline 22 December 2026: 166 to 178 KB, of which 147 to 152 KB is script.
     const budget = 200_000;
-    for (const path of ['/', '/products', '/account', '/apps', '/security']) {
+    for (const path of ['/', '/products', '/directory', '/account', '/apps', '/security']) {
       const cold = await browser.newContext({ serviceWorkers: 'block' });
       if (path !== '/') await cold.addCookies(await context.cookies());
       const visit = await cold.newPage(), requests = [];
@@ -315,7 +357,7 @@ try {
     await openAppManagement(page);
     const applicationAccess = page.getByRole('region', { name: 'Application access', exact: true }); await applicationAccess.getByRole('button', { name: 'Save app request', exact: true }).click();
     assert.equal(mutations.length, 0); await page.getByText('Check these fields', { exact: true }).waitFor();
-    await applicationAccess.locator('#app-name').fill('New sample app'); await applicationAccess.locator('#app-client').fill('new-sample-app');
+    await applicationAccess.locator('#app-name').fill('New sample app'); await applicationAccess.locator('#app-description').fill('Keeps new sample records.'); await applicationAccess.locator('#app-client').fill('new-sample-app');
     await applicationAccess.locator('#app-callback').fill('https://example.test/auth/callback'); await applicationAccess.locator('#app-logout').fill('https://example.test');
     await applicationAccess.locator('#app-backchannel').evaluate(el => { el.value = 'bad URL'; });
     await applicationAccess.getByRole('button', { name: 'Save app request', exact: true }).click();
@@ -326,6 +368,7 @@ try {
     await applicationAccess.getByRole('button', { name: 'Save app request', exact: true }).click();
     await page.waitForURL('**/apps/manage?notice=requested');
     assert.equal(mutations.length, 1); assert.equal(mutations[0].body.clientId, 'new-sample-app');
+    assert.equal(mutations[0].body.description, 'Keeps new sample records.');
     assert.equal(mutations[0].body.backchannelLogoutUri, '');
     assert.equal(mutations[0].body.platform, 'web');
   });
@@ -359,7 +402,7 @@ try {
     await openAppManagement(page);
     const applicationAccess = page.getByRole('region', { name: 'Application access', exact: true });
     await applicationAccess.locator('#app-platform').selectOption('wordpress');
-    await applicationAccess.locator('#app-name').fill('WordPress fixture'); await applicationAccess.locator('#app-client').fill('wordpress-fixture');
+    await applicationAccess.locator('#app-name').fill('WordPress fixture'); await applicationAccess.locator('#app-description').fill('A shop that runs on WordPress.'); await applicationAccess.locator('#app-client').fill('wordpress-fixture');
     const callback = 'https://wordpress.example.test/gh/wp-login.php?action=al_callback';
     const logout = 'https://wordpress.example.test/gh/wp-login.php?action=al_signed_out';
     const backchannel = 'https://wordpress.example.test/gh/?rest_route=/accesslobby/v1/backchannel-logout';
@@ -373,6 +416,23 @@ try {
     assert.deepEqual({ platform: mutations.at(-1).body.platform, callback: mutations.at(-1).body.redirectUri,
       logout: mutations.at(-1).body.logoutUri, backchannel: mutations.at(-1).body.backchannelLogoutUri },
     { platform: 'wordpress', callback, logout, backchannel });
+  });
+  await check('an app owner describes the app and chooses to list it publicly', async () => {
+    await page.goto(`${origin}/apps/manage/${appId}/listing`);
+    await page.getByText('Not public', { exact: true }).filter({ visible: true }).waitFor();
+    assert.equal(await page.getByLabel('Public app directory', { exact: true }).inputValue(), 'false');
+    await page.getByLabel('Short description', { exact: true }).fill('Keeps sample records for a sample team.');
+    await page.getByLabel('Public app directory', { exact: true }).selectOption('true');
+    await page.screenshot({ path: resolve(artifacts, 'listing-form.png'), fullPage: true });
+    const count = mutations.length;
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.waitForURL('**/listing?notice=listed');
+    await page.getByText('Public', { exact: true }).filter({ visible: true }).waitFor();
+    assert.equal(mutations.length, count + 1);
+    assert.deepEqual(mutations.at(-1).body, { description: 'Keeps sample records for a sample team.', listed: true, expectedVersion: '0' });
+    await page.screenshot({ path: resolve(artifacts, 'listing-saved.png'), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 }); await page.screenshot({ path: resolve(artifacts, 'listing-phone.png'), fullPage: true });
+    await page.setViewportSize({ width: 1366, height: 900 });
   });
   await check('keyboard menus, 200% text resize, labels and narrow identity', async () => {
     await page.goto(`${origin}/account`); await page.getByText('Sample app 4', { exact: true }).filter({ visible: true }).waitFor();
@@ -453,7 +513,7 @@ try {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/privacy']) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/directory', `/apps/manage/${appId}/listing`, '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);

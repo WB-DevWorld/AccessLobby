@@ -28,4 +28,6 @@ export const migrationFiles = [
   '028_activation_automation.sql',
   '029_membership_terms.sql',
   '030_organization_owned_applications.sql',
+  // 031 and 032 are taken by application transfers and account deletion records.
+  '033_application_directory.sql',
 ] as const;
