@@ -10,7 +10,7 @@ parser.add_argument("--output", type=Path, required=True)
 args = parser.parse_args()
 allowed = ["accesslobby-sso.php", "autoload.php", "functions.php", "uninstall.php", "readme.txt", "LICENSE", "CHANGELOG.md"]
 files = [root / name for name in allowed]
-for name in ["src", "assets", "blocks", "vendor-prefixed", "docs"]:
+for name in ["src", "assets", "blocks", "languages", "vendor-prefixed", "docs"]:
     files.extend(p for p in (root / name).rglob("*") if p.is_file())
 assert (root / "vendor-prefixed/jwt/JWT.php").is_file(), "Run locked dependency prefix step first"
 args.output.parent.mkdir(parents=True, exist_ok=True)

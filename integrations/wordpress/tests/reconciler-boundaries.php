@@ -30,6 +30,7 @@ namespace {
 	}
 	function wp_get_session_token() { return 'owned-wordpress-token'; }
 	function wp_doing_cron() { return false; }
+	function wp_doing_ajax() { return 'following_heartbeat' === $GLOBALS['alwp_case']; }
 	function did_action( $name ) { return 0; }
 	function wp_generate_uuid4() { return '00000000-0000-4000-8000-000000000001'; }
 	function wp_clear_auth_cookie() {}
@@ -48,8 +49,16 @@ namespace {
 		if ( in_array( $case, array( 'grace_89', 'grace_90', 'grace_91', 'expires_during_failed_status' ), true ) ) {
 			throw new \RuntimeException( 'owned fixture service unavailable' );
 		}
+		$GLOBALS['alwp_activity'] = $args['headers']['x-accesslobby-session-activity'] ?? '';
 		$body = array( 'contract' => 'accesslobby.peer-session.v0.1', 'active' => true,
 			'expiresAt' => $GLOBALS['alwp_status_expiry'], 'checkAfterSeconds' => 30 );
+		if ( str_starts_with( $case, 'following_' ) ) {
+			$body['contract'] = 'accesslobby.peer-session.v0.2';
+			$body['idleExpiresAt'] = $GLOBALS['alwp_clock'] + 7200;
+			if ( 'following_idle_missing' === $case ) { unset( $body['idleExpiresAt'] ); }
+			if ( 'following_idle_too_long' === $case ) { $body['idleExpiresAt'] += 3600; }
+			if ( 'following_other_contract' === $case ) { $body['contract'] = 'accesslobby.peer-session.v0.1'; }
+		}
 		if ( 'status_missing_expiry' === $case || 'status_invalid_within_grace' === $case ) { unset( $body['expiresAt'] ); }
 		if ( 'status_string_expiry' === $case ) { $body['expiresAt'] = (string) $body['expiresAt']; }
 		if ( 'status_extends_expiry' === $case ) { ++$body['expiresAt']; }
@@ -135,7 +144,21 @@ namespace {
 		case 'status_shortens_expiry':
 		case 'status_shortens_interval':
 			$expected = 7; $requests = 1; break;
+		case 'following_renews':
+		case 'following_heartbeat':
+			$expected = 7; $requests = 1; break;
+		case 'following_idle_passed':
+			$data['last_checked'] = $now - 5; $data['last_attempt'] = $now - 5; break;
+		case 'following_idle_missing':
+		case 'following_idle_too_long':
+		case 'following_other_contract':
+			$data['last_checked'] = $now - 90; $requests = 1; break;
 		default: throw new \RuntimeException( 'Unknown owned fixture case' );
+	}
+	if ( str_starts_with( $GLOBALS['alwp_case'], 'following_' ) ) {
+		$data['peer_session'] = array( 'contract' => 'accesslobby.peer-session.v0.2', 'receipt' => str_repeat( 'a', 43 ),
+			'expiresAt' => $now + 40000, 'idleExpiresAt' => $now + ( 'following_idle_passed' === $GLOBALS['alwp_case'] ? 0 : 60 ) );
+		if ( 'following_heartbeat' === $GLOBALS['alwp_case'] ) { $_REQUEST['action'] = 'heartbeat'; }
 	}
 	$GLOBALS['alwp_status_expiry'] = $data['peer_session']['expiresAt'] ?? $now + 600;
 	$db = new wpdb();
@@ -160,6 +183,11 @@ namespace {
 		$passed = $passed && ( 'status_shortens_expiry' === $GLOBALS['alwp_case']
 			? 0 === $next && 1 === $GLOBALS['alwp_requests']
 			: 7 === $next && 2 === $GLOBALS['alwp_requests'] );
+	}
+	if ( in_array( $GLOBALS['alwp_case'], array( 'following_renews', 'following_heartbeat' ), true ) ) {
+		$after = Security::open( $db->row['sealed_token'] )['peer_session'];
+		$passed = $passed && $now + 7200 === $after['idleExpiresAt'] && $now + 40000 === $after['expiresAt'] &&
+			( 'following_heartbeat' === $GLOBALS['alwp_case'] ? 'background' : '' ) === $GLOBALS['alwp_activity'];
 	}
 	echo json_encode( array( 'case' => $GLOBALS['alwp_case'], 'expectedUser' => $expected,
 		'actualUser' => $result, 'expectedRequests' => $requests, 'actualRequests' => $initial_requests, 'followup' => $followup,

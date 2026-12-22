@@ -37,6 +37,7 @@ final class Surfaces {
 		add_filter( 'lostpassword_url', fn( $url ) => 'enforced' === Config::get()['mode'] ? Config::route( 'start' ) : $url );
 		add_action( 'template_redirect', array( $this, 'frontend_redirect' ), 1 );
 		add_action( 'template_redirect', array( $this, 'private_surfaces' ), 0 );
+		add_filter( 'wp_auth_check_same_domain', array( $this, 'expired_dialog_in_page' ) );
 		self::register_password_policy( $this );
 		add_action( 'wp_enqueue_scripts', array( $this, 'assets' ) );
 		add_action( 'login_enqueue_scripts', array( $this, 'assets' ) );
@@ -174,6 +175,18 @@ final class Surfaces {
 			return $url;
 		}
 		return add_query_arg( 'redirect_to', Security::destination( $redirect, home_url( '/' ), site_url( '/' ) ), Config::route( 'start' ) );
+	}
+
+	/**
+	 * The dashboard's "session expired" dialog loads sign-in in a frame, which AccessLobby refuses.
+	 * WordPress then offers its built-in alternative: sign in on a new tab and come back.
+	 */
+	public function expired_dialog_in_page( mixed $same_domain ): bool {
+		if ( 'enforced' === Config::get()['mode'] ) {
+			return false;
+		}
+		$meta = \WP_Session_Tokens::get_instance( get_current_user_id() )->get( wp_get_session_token() );
+		return is_array( $meta ) && ! empty( $meta['accesslobby_sso'] ) ? false : (bool) $same_domain;
 	}
 
 	private function dedicated_login_page(): bool {

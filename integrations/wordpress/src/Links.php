@@ -85,6 +85,7 @@ final class Links {
 				'administrator'  => __( 'A site administrator removed it.', 'accesslobby-sso' ),
 				'host'           => __( 'The site host removed it.', 'accesslobby-sso' ),
 				'password_reset' => __( 'Your site password was reset, which removes the connection.', 'accesslobby-sso' ),
+				'privacy'        => __( 'A site administrator removed it to complete a personal data request.', 'accesslobby-sso' ),
 			);
 			/* translators: %s: site name. */
 			$subject = sprintf( __( '[%s] AccessLobby sign-in was removed from your account', 'accesslobby-sso' ), $site );
@@ -212,7 +213,7 @@ final class Links {
 		echo '<h2 id="accesslobby-links">' . esc_html__( 'Account links', 'accesslobby-sso' ) . '</h2>';
 		if ( in_array( $result, self::RESULTS, true ) ) {
 			$class = 'removed' === $result ? 'notice-success' : 'notice-error';
-			$text  = 'removed' === $result ? __( 'The link was removed. A notice was sent to the account holder if this site can send email.', 'accesslobby-sso' ) : __( 'The link was not removed: ', 'accesslobby-sso' ) . $result;
+			$text  = 'removed' === $result ? __( 'The link was removed. A notice was sent to the account holder if this site can send email.', 'accesslobby-sso' ) : __( 'The link was not removed. ', 'accesslobby-sso' ) . Messages::link_removal( $result );
 			echo '<div class="notice ' . esc_attr( $class ) . '"><p>' . esc_html( $text ) . '</p></div>';
 		}
 		echo '<p>' . esc_html__( 'Only site administrators and the host can remove links; account holders cannot. Removing a link ends the account\'s AccessLobby sessions on this site and emails the account holder. The WordPress account, its orders and roles are not changed. A new link still needs fresh proof of both accounts.', 'accesslobby-sso' ) . '</p>';
@@ -223,12 +224,34 @@ final class Links {
 			echo '<p>' . esc_html__( 'No account links.', 'accesslobby-sso' ) . '</p>';
 			return;
 		}
-		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'User', 'accesslobby-sso' ) . '</th><th>' . esc_html__( 'State', 'accesslobby-sso' ) . '</th><th>' . esc_html__( 'Created by', 'accesslobby-sso' ) . '</th><th>' . esc_html__( 'Last changed (UTC)', 'accesslobby-sso' ) . '</th><th></th></tr></thead><tbody>';
+		$heads = array(
+			__( 'User', 'accesslobby-sso' ),
+			__( 'State', 'accesslobby-sso' ),
+			__( 'How it was connected', 'accesslobby-sso' ),
+			__( 'Last changed (UTC)', 'accesslobby-sso' ),
+			__( 'Action', 'accesslobby-sso' ),
+		);
+		// Explicit roles keep this a table for screen readers when a phone stacks its cells.
+		echo '<table class="widefat striped accesslobby-links" role="table" aria-labelledby="accesslobby-links"><thead role="rowgroup"><tr role="row">';
+		foreach ( $heads as $head ) {
+			echo '<th scope="col" role="columnheader">' . esc_html( $head ) . '</th>';
+		}
+		echo '</tr></thead><tbody role="rowgroup">';
 		foreach ( $rows as $row ) {
 			$id    = (int) $row['user_id'];
 			$user  = get_userdata( $id );
 			$label = $user ? $user->user_login . ' (#' . $id . ')' : '#' . $id . ' ' . __( '(deleted account)', 'accesslobby-sso' );
-			echo '<tr><td>' . esc_html( $label ) . '</td><td>' . esc_html( (string) $row['link_state'] ) . '</td><td>' . esc_html( (string) $row['provenance'] ) . '</td><td>' . esc_html( gmdate( 'Y-m-d H:i', (int) $row['updated_at'] ) ) . '</td><td>';
+			$cells = array(
+				$label,
+				'active' === $row['link_state'] ? __( 'Connected', 'accesslobby-sso' ) : __( 'Removed', 'accesslobby-sso' ),
+				'dual_proof' === $row['provenance'] ? __( 'By the account holder', 'accesslobby-sso' ) : __( 'New account at first sign-in', 'accesslobby-sso' ),
+				gmdate( 'Y-m-d H:i', (int) $row['updated_at'] ),
+			);
+			echo '<tr role="row">';
+			foreach ( $cells as $index => $cell ) {
+				echo '<td role="cell" data-label="' . esc_attr( $heads[ $index ] ) . '">' . esc_html( $cell ) . '</td>';
+			}
+			echo '<td role="cell">';
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="alwp_revoke_link"><input type="hidden" name="user" value="' . esc_attr( (string) $id ) . '">';
 			wp_nonce_field( 'alwp_revoke_link_' . $id );
 			echo '<button type="submit" class="button">' . esc_html__( 'Remove link', 'accesslobby-sso' ) . '</button></form></td></tr>';
