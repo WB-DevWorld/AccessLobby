@@ -28,6 +28,7 @@ Navigation items whose products are not implemented must be hidden, disabled wit
 |---|---|---|---|
 | `/` | Public AccessLobby landing/sign-in | Existing; restyle without breaking auth | Existing OIDC handoff |
 | `/products` | The seven product families and what works today | Public ([PRD-002](../handoff/decisions/PRD-002.md)) | `apps/web/lib/products.ts` |
+| `/developers`, `/developers/connect`, `/developers/kits`, `/developers/api`, `/developers/openapi.json` | Public guide, endpoint and error reference, and the OpenAPI file | Public ([DEV-001](../handoff/decisions/DEV-001.md)) | `apps/web/lib/peer-openapi.json` |
 | `/account` | Personal Account Overview | Wave 1, production route | Session + `/v1/me` |
 | `/organizations/[id]/structure` and `/structure/[unitId]` | Branches, departments and teams, and the people in one | Members see it, owners and administrators change it ([UNIT-001](../handoff/decisions/UNIT-001.md)) | `/v1/organizations/{id}/units` |
 | `/identity` | Identity Profile | Wave 1 | `/v1/me`; future typed profile adapter |
