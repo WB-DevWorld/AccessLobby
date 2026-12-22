@@ -80,7 +80,7 @@ export async function effectiveReasons(db: PoolClient, installationId: string, t
 export class OrganizationAssignmentStore {
   constructor(private readonly pool: Pool) {}
 
-  private async transaction<T>(actor: string, auth: AuthenticatedSubject | undefined, work: (db: PoolClient) => Promise<T>): Promise<T> {
+  protected async transaction<T>(actor: string, auth: AuthenticatedSubject | undefined, work: (db: PoolClient) => Promise<T>): Promise<T> {
     if (!validId(actor)) return fail(401, 'session_ended');
     const db = await this.pool.connect();
     try {
@@ -99,7 +99,7 @@ export class OrganizationAssignmentStore {
   }
 
   /** A confirmed installation that the actor administers as the customer. Others learn nothing. */
-  private async installation(db: PoolClient, installationId: string, actor: string, lock: 'SHARE' | 'UPDATE' = 'SHARE') {
+  protected async installation(db: PoolClient, installationId: string, actor: string, lock: 'SHARE' | 'UPDATE' = 'SHARE') {
     if (!validId(installationId)) return fail(404, 'installation_not_found');
     const row = (await db.query<{ id: string; organization_id: string; state: string; revision: string }>(
       `SELECT id,organization_id,state,revision::text AS revision FROM organization_installations WHERE id=$1 FOR ${lock}`, [installationId])).rows[0];
@@ -108,14 +108,14 @@ export class OrganizationAssignmentStore {
     return row;
   }
 
-  private async streamRevision(db: PoolClient, installationId: string) {
+  protected async streamRevision(db: PoolClient, installationId: string) {
     // Locks the installation's stream so the expected revision holds until commit.
     const row = (await db.query<{ revision: string }>(`SELECT revision::text AS revision FROM authority_streams
       WHERE scope_kind='installation' AND scope_id=$1 FOR UPDATE`, [installationId])).rows[0];
     return row?.revision ?? '0';
   }
 
-  private async openTerm(db: PoolClient, organizationId: string, termId: string) {
+  protected async openTerm(db: PoolClient, organizationId: string, termId: string) {
     const term = (await db.query<{ person_id: string }>(`SELECT person_id FROM organization_membership_periods
       WHERE id=$1 AND organization_id=$2 AND ended_at IS NULL FOR SHARE`, [termId, organizationId])).rows[0];
     if (!term) return fail(409, 'term_not_current');
