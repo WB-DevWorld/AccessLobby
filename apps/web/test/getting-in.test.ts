@@ -30,7 +30,7 @@ test('signing in again can return to every signed-in page', () => {
   const excluded = new Set(['/', '/products', '/help', '/privacy', '/recovery', '/sign-out']);
   const pages = readdirSync(new URL('../app', import.meta.url), { recursive: true, encoding: 'utf8' })
     .map(file => file.replaceAll('\\', '/')).filter(file => /(^|\/)page\.tsx$/.test(file))
-    .map(file => `/${file.replace(/\/?page\.tsx$/, '')}`.replace('[id]', id)).filter(path => !excluded.has(path));
+    .map(file => `/${file.replace(/\/?page\.tsx$/, '')}`.replace('[id]', id).replace('[unitId]', id)).filter(path => !excluded.has(path));
   assert(pages.length > 30);
   assert.deepEqual(pages.filter(path => !(invitationLoginReturn(path) ?? accountLoginReturn(path) ?? operatorLoginReturn(path))), []);
 });

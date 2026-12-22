@@ -333,3 +333,12 @@ p { text-wrap: pretty; }
 .admin-binding-list .data-row { display: block; padding: .4rem 0; }
 .admin-binding-list .data-row dt { margin-bottom: .15rem; }
 .admin-binding-list .data-row dd { margin: 0; overflow-wrap: anywhere; word-break: normal; }
+/* UNIT-001: branches, departments and teams, nested as deep as six levels. */
+.unit-tree { list-style: none; margin: .75rem 0 0; padding: 0; }
+.unit-tree .unit-tree { margin: 0 0 0 .35rem; padding-left: clamp(.6rem, 2.5vw, 1.1rem); border-left: 1px solid var(--border); }
+.unit-row { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .75rem; padding: .5rem 0; }
+.unit-row .text-link { display: inline-flex; align-items: center; min-height: 1.75rem; overflow-wrap: anywhere; min-width: 0; }
+.unit-row > span:not(.status-badge) { color: var(--text-soft); font-size: .85rem; }
+.context-form .unit-choices input[type="checkbox"] { width: 1.5rem; min-height: 1.5rem; height: 1.5rem; margin: 0; padding: 0; flex: none; accent-color: var(--primary); }
+.unit-choices { min-width: 0; }
+.unit-choices code { overflow-wrap: anywhere; }

@@ -41,6 +41,22 @@ export class OrganizationStore {
     });
   }
 
+  /** Owners and administrators changing something inside their organization.
+   * Holds the organization FOR UPDATE, as every organization writer does. */
+  async changeWorkspace<T>(personId: string, orgId: string, auth: AuthenticatedSubject | undefined,
+    work: (db: PoolClient) => Promise<T>): Promise<T> {
+    if (!auth) return fail(401, 'session_ended');
+    if (!validId(orgId)) return fail(404, 'organization_not_found');
+    return this.transaction(auth, async db => {
+      const role = await this.membership(db, orgId, personId, 'update');
+      const { person } = await this.people(db, personId, auth);
+      if (role === 'member') return fail(403, 'membership_permission_denied');
+      const result = await work(db);
+      await this.current(db, person, auth);
+      return result;
+    });
+  }
+
   private async transaction<T>(auth: AuthenticatedSubject | undefined, work: (db: PoolClient) => Promise<T>): Promise<T> {
     const db = await this.pool.connect();
     try {
