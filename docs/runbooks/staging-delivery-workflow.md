@@ -65,6 +65,24 @@ The receipt reports public source revisions, comparison categories and status. I
 * **Install** runs in the protected environment and serializes writes to the existing staging service. It rechecks main, tag, artifact bytes and publisher attempt after waiting. The adapter joins the approved host policy to the actual current installation, journal, frozen component pins and selected application images, then verifies a completed deployment and runtime. An ambiguous response requires private journal reconciliation. The detailed installation history stays with the authorized operator. The uploaded installation receipt exposes only the public source/tree, target, decision and categorical status.
 * **Public readback** runs from a separate hosted runner after a successful host observation. It checks the expected API revision, issuer, public web, PWA worker and protected-page cache headers. It produces a separate public HTTP report for that exact revision. A subsequent deployment may supersede a completed installation before this independent read; compare both receipts to that revision. User, operator, WordPress and physical-device acceptance continue to require their actual clients.
 
+## Read the release report
+
+Every run ends with a **report** job. Its verdict is on the run's summary page and in the artifact `accesslobby-release-report-<run>-<attempt>`. A green run is not a verdict.
+
+| Verdict | Meaning | Next step |
+| --- | --- | --- |
+| `no_candidate` | No release was selected, for example because a newer commit landed | None if a newer run exists |
+| `candidate_only` | Built and audited. The install was skipped | Check the delivery switch, or whether a newer release replaced it |
+| `install_unconfirmed` | The install's evidence is missing | Read the install job, then what staging runs |
+| `install_failed` | The install failed | The detail column has the reason code |
+| `evidence_mismatch` | A receipt is about another release, target or time, or a running image differs | Treat the release as unproven and inspect staging privately |
+| `running_unconfirmed` | Installed, but the running containers could not be read | Check the Dokploy key's permission to read containers |
+| `journey_failed` | A sign-in or connected-app check failed | Try a sign-in yourself, then fix forward |
+| `journey_pending` | Installed and running. No full fresh sign-in is proven | Needs a sign-in with a test account and an action in a connected app |
+| `verified` | All of the above are proven for this exact release | None |
+
+The report holds revisions, run numbers and fixed codes only. It never authorizes a deployment. A release installed by hand has no report; record it in `CURRENT-WORK.md`. To classify an older run, save its run and jobs JSON with `gh api` and pass them as `--run` and `--jobs`.
+
 ## Pause and resume
 
 Set `ACCESSLOBBY_STAGING_CD_ENABLED=false` to pause **new** promotions while CI and durable publication continue. Check GitHub Actions for any installation already queued, waiting for approval or in flight. Stop a queued job before host mutation, or allow/reconcile an in-flight deployment with its private journal before another writer takes over. Snapshot the last installed receipt and reference; retain the qualified private recovery/operation evidence under its custody controls. Rotating or revoking a key is an independent containment operation. To resume, verify the current host, journal, recovery evidence, tool compatibility and source against the selected cohort before turning the switch back on.
