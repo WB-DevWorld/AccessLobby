@@ -1,6 +1,8 @@
 export type CurrentPerson = Readonly<{
   id: string;
   status: string;
+  /** REC-001: someone used this person's recovery key and the request is still open. */
+  accountRecoveryOpen?: true;
 }>;
 
 export type CurrentIdentityResult =
@@ -24,7 +26,7 @@ export function parseCurrentPersonResponse(value: unknown): CurrentPerson | null
   if (typeof id !== 'string' || id.trim().length === 0) return null;
   if (typeof status !== 'string' || status.trim().length === 0) return null;
 
-  return { id: id.trim(), status: status.trim() };
+  return { id: id.trim(), status: status.trim(), ...(value.accountRecoveryOpen === true ? { accountRecoveryOpen: true as const } : {}) };
 }
 
 export function formatIdentityStatus(status: string): string {

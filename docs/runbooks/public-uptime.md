@@ -12,6 +12,8 @@ They also read `/health/alerts` on the API and website every minute ([ALR-002](.
 
 A run fails only if the checks fail twice, 60 seconds apart. The run's summary names the target (`staging` or `production`), and the `uptime-<target>` artifact holds the JSON report for each attempt, showing which check failed and the HTTP status.
 
+The step "Check that plain http leads to https" asks each address over http, up to three times a minute apart. A 503 there means the [holding page](holding-page.md) is answering while AccessLobby is up: delete that Dokploy service.
+
 GitHub emails a failed scheduled run to the person who last changed the workflow's schedule. To send the alerts somewhere else, that person changes it, or the owner adds a notification rule in their GitHub settings. GitHub turns off scheduled workflows after 60 days without repository activity. A pushed commit turns them back on.
 
 ## Turning on production

@@ -26,8 +26,9 @@ export const productFamilies: readonly ProductFamily[] = [
     summary: 'One personal account for signing in to supported apps.',
     audience: 'For everyone',
     now: ['Sign in to supported apps with one account and one lasting ID', 'Add two-step sign-in or a passkey',
-      'See recorded app sessions and sign out other devices', 'Reset a forgotten password by email'],
-    later: ['Another way back in if you lose your email address'],
+      'See recorded app sessions and sign out other devices', 'Reset a forgotten password by email',
+      'Save a recovery key in case you lose your email address'],
+    later: ['Getting back in without your email or a saved recovery key'],
     action: { href: '/account', label: 'Open your account' },
   },
   {
