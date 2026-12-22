@@ -11,7 +11,7 @@ import { GET } from '../app/auth/login/route';
 import { unseal } from '../lib/oidc';
 
 const id = 'A81B1DB0-98B3-4E61-9922-E1BEDFEFBA11';
-const staticPages = ['/account', '/identity', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/manage', '/security', '/security/history'];
+const staticPages = ['/account', '/identity', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/manage', '/switch', '/security', '/security/history'];
 
 test('account continuation accepts only its finite GET pages and exact UUID detail routes', () => {
   for (const path of staticPages) {

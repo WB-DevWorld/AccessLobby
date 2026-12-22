@@ -67,11 +67,16 @@ export class AccountExportStore extends AccountSessionsStore {
           LEFT JOIN organizations o ON o.id=c.organization_id WHERE c.person_id=$1 ORDER BY c.chosen_at,c.client_id,c.version LIMIT $2`, [personId, limit]);
       const roles = await db.query<{ role: string; granted_at: Date; revoked_at: Date | null }>(
         'SELECT role,granted_at,revoked_at FROM platform_operator_roles WHERE person_id=$1 ORDER BY granted_at,role LIMIT $2', [personId, limit]);
+      // REC-001: that a key exists or was asked for, never the key, its hash or an address.
+      const recoveryKeys = await db.query<{ status: string; created_at: Date; ended_at: Date | null }>(
+        'SELECT status,created_at,ended_at FROM account_recovery_keys WHERE person_id=$1 ORDER BY created_at,id LIMIT $2', [personId, limit]);
+      const recoveryRequests = await db.query<{ id: string; status: string; requested_at: Date; closed_at: Date | null }>(
+        'SELECT id,status,requested_at,closed_at FROM account_recovery_requests WHERE person_id=$1 ORDER BY requested_at,id LIMIT $2', [personId, limit]);
       await this.person(db, personId, actor, 'share');
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       const list = <T, R>(rows: T[], map: (row: T) => R) => rows.slice(0, accountExportListLimit).map(map);
-      const truncated = [links, memberships, invitations, connections, grants, members, owned, sessions, events, roles, choices]
+      const truncated = [links, memberships, invitations, connections, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices]
         .some(result => result.rows.length > accountExportListLimit);
       return {
         contract: accountExportContract,
@@ -96,6 +101,8 @@ export class AccountExportStore extends AccountSessionsStore {
         securityHistory: list(events.rows, row => ({ action: row.action, clientId: row.client_id, sessionsEnded: row.receipt_count, occurredAt: iso(row.occurred_at) })),
         organizationChoicesForApps: list(choices.rows, row => ({ clientId: row.client_id, organizationId: row.organization_id,
           organizationName: row.name, chosenAt: iso(row.chosen_at) })),
+        recoveryKeys: list(recoveryKeys.rows, row => ({ status: row.status, createdAt: iso(row.created_at), endedAt: iso(row.ended_at) })),
+        recoveryRequests: list(recoveryRequests.rows, row => ({ requestId: row.id, status: row.status, requestedAt: iso(row.requested_at), closedAt: iso(row.closed_at) })),
         operatorRoles: list(roles.rows, row => ({ role: row.role, grantedAt: iso(row.granted_at), revokedAt: iso(row.revoked_at) })),
       };
     } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
