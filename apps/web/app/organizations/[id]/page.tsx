@@ -103,8 +103,10 @@ export default async function OrganizationPage({ params, searchParams }: {
   if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo={path} />;
   const overview = await loadOrganizationOverview(id, identity.person.id, identityApi), query = parseWorkspaceQuery(await searchParams);
   if (overview.state === 'signed-out') return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
-  if (overview.state !== 'ready') return <AppShell active="contexts" title="Organization unavailable" description="Manage members and invitations.">
-    <AvailabilityPanel title="Organization unavailable" description="You may no longer be a member, or the service may be unavailable." action={<RetryButton />} />
+  if (overview.state !== 'ready') return <AppShell active="contexts" title="Organization" description="Manage members and invitations.">
+    {overview.state === 'not-found' || overview.state === 'forbidden'
+      ? <AvailabilityPanel title="You cannot open this organization" description="You are not a member of it now, or it no longer exists. If you still need access, ask one of its owners for an invitation." />
+      : <AvailabilityPanel title="Organization could not be checked" description="Nothing has changed. Please try again." action={<RetryButton />} />}
     <Link className="text-link" href="/contexts">Personal & organizations</Link>
   </AppShell>;
   const role = overview.data.viewerRole, manager = role !== 'member';

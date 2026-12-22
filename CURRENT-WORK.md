@@ -1,3 +1,11 @@
+# Refusals and outages read differently (22 December)
+
+**22 December 2026 UTC · Relates to [issue 27](https://github.com/WB-DevWorld/AccessLobby/issues/27) · Branch `claude/project-thread-fus5yf` · Website wording and checks; staging installs it after merge**
+
+- **Changed.** A restricted account links to help instead of naming an unknown administrator. The organization page separates "you cannot open this" from "could not be checked" (EA-013).
+- **Checked locally.** Web typecheck and tests, production build, `ui-browser-smoke.mjs` with axe, including a new check that an outage never reads as empty on 11 account pages. Test data only.
+- **Next action.** Hosted CI and merge. Then EA-008 for the operator console and sign-in pages, and EA-009.
+
 # Experience Standard adopted, and first gaps closed (22 December)
 
 **22 December 2026 UTC · Relates to [issue 27](https://github.com/WB-DevWorld/AccessLobby/issues/27) · Branch `claude/project-thread-fus5yf` · [XQG-002](docs/handoff/DECISIONS_LOG.md#xqg-002) · Website change; staging installs it after merge**

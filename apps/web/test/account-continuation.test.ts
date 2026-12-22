@@ -42,6 +42,8 @@ test('signed-out and restricted account gates preserve only a validated read des
   assert(!signedOut.includes('intent=switch'));
   const restricted = renderToStaticMarkup(createElement(AccountAccessState, { result: { state: 'restricted' }, returnTo: '/security' }));
   assert.doesNotMatch(restricted, /continue to your app sessions/);
+  assert.match(restricted, /href="\/help#support">Get help</);
+  assert(!signedOut.includes('Get help'));
   assert.match(restricted, /href="\/auth\/login\?intent=switch&amp;returnTo=%2Fsecurity"/);
   const applicationId = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
   assert.equal(accountLoginDestination(`/apps/manage/${applicationId}`), 'the application request');
