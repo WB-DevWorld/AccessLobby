@@ -207,7 +207,11 @@ export async function assertNativeOtpRefusal(page, response, issuer, { enrollmen
   const error = page.locator(enrollment ? '#input-error-otp-code' : '#input-error-otp');
   assert(await error.count() === 1 && await error.isVisible(), 'Expected a visible native OTP refusal');
   const text = (await error.innerText()).trim();
-  assert(['That code did not work. Enter the newest 6-digit code from your authenticator app.', 'Enter the 6-digit code from your authenticator app.'].includes(text), 'Expected the native OTP refusal reason');
+  // As for passwords: master keeps its stock theme, the platform realm uses AccessLobby's own words.
+  const expected = new URL(issuer).pathname === '/realms/master'
+    ? ['Invalid authenticator code.', 'Please specify authenticator code.']
+    : ['That code did not work. Enter the newest 6-digit code from your authenticator app.', 'Enter the 6-digit code from your authenticator app.'];
+  assert(expected.includes(text), 'Expected the native OTP refusal reason');
 }
 
 /** Fixed boolean/status diagnostics for an owned fixture only. Do not return

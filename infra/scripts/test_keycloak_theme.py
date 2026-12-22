@@ -131,8 +131,9 @@ class KeycloakThemeTests(unittest.TestCase):
         self.assertIn('<#if pageId == "login" && messagesPerField?? && messagesPerField.existsError("username", "password")>',
                       template)
         self.assertIn("15 minutes", values["accesslobbyTryNote"])
-        # The engine shows this above the sign-in form, so it must not talk about an email link.
-        self.assertNotIn("link", values["expiredActionMessage"])
+        # The engine shows this above the sign-in form and for an email link that was already used.
+        self.assertNotIn("email", values["expiredActionMessage"])
+        self.assertIn("already used", values["expiredActionMessage"])
         for key in ("clientNotFoundMessage", "clientDisabledMessage", "cookieNotFoundMessage"):
             self.assertNotIn("client", values[key].lower(), key)
         for key in ("accountDisabledMessage", "emailSendErrorMessage"):
