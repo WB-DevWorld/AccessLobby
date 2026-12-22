@@ -19,7 +19,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 | Work | Where | State |
 | --- | --- | --- |
 | Staging checks before the production list | New staging, `6d5046e` | Left: an operator sign-in with a second step, the activation worker's status, and the database versions read from the running services. Then one production list goes to the owner |
-| Organization-owned apps ([D6](#owner-decisions-22-december)) and the account deletion removal record (audit EX04) | Membership terms merged (PR 234, migration 029); organization owners (030) in review; then transfers with the "me or my organization" registration form (031) and the removal record (DAT-002, 032) | Built and tested; one pull request at a time |
+| Organization-owned apps ([D6](#owner-decisions-22-december)) | PR 234 (membership terms, migration 029), then organization owners (030) and transfers (031) | PR 234 open |
 | Open experience gaps ([XQG-002](DECISIONS_LOG.md#xqg-002)) | [Experience audit](../ui/EXPERIENCE-AUDIT.md) | Next: conflicting organization changes (EA-017), and a signed-in load test (EA-009) |
 | Error, failed-release and sign-in journey alerts | PR 242 | Open |
 | Release proof report and deploy timing ([REL-002](DECISIONS_LOG.md#rel-002)) | PR 247 | Open. Next: feed in the PR 242 sign-in check, then timed no-change and rollback runs on staging |
