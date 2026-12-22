@@ -763,4 +763,6 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 
 ## How to append
 
+**From 22 December 2026, add no entries here.** Each new decision is its own file in [decisions/](decisions/README.md) ([MEM-003](decisions/MEM-003.md)), so pull requests that add decisions never conflict. The rules below are kept for the record.
+
 Use a unique ID, UTC date, status and decision maker. Describe the problem, options considered, selected approach, rationale, impact, risks and reversal conditions. Link the issue, ADR, affected files and evidence. Identify any superseded decision by ID and state what survives. If the choice is unresolved, mark it proposed or open and name the evidence or owner action required. Never invent rationale for an earlier choice. Update the [tracker](IMPLEMENTATION_STATUS.md) separately for implementation and verification.
