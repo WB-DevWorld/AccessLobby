@@ -14,6 +14,7 @@
   "bruteForceProtected": true,
   "passwordPolicy": "length(12) and maxLength(128) and notUsername and notEmail",
   "accessTokenLifespan": 900,
+  "accessCodeLifespanUserAction": 1800,
   "revokeRefreshToken": true,
   "refreshTokenMaxReuse": 0,
   "rememberMe": true,

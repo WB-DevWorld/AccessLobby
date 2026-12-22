@@ -33,6 +33,12 @@ verify_link_lifespan=1800
 # or a sign-in AccessLobby ended could work again. Keep equal to
 # realm.template.json and to the number in the login theme's rememberMe text.
 remembered_session=2592000
+# How long a person may take over one setup step, such as scanning an
+# authenticator app's QR code (MFA-002). The engine's 5 minutes was too short:
+# the step then starts again with a new QR code. 1800 is also the engine's limit
+# for a whole sign-in, so a longer value has no effect. Keep equal to
+# realm.template.json.
+setup_step_lifespan=1800
 # Rules for every new or changed password (A3 in the 13 December launch review).
 # Existing passwords keep working; the rules apply when one is set. Keep equal to
 # realm.template.json and to the hint in the login theme's messages.
@@ -670,6 +676,7 @@ kcadm_run update "realms/$realm" \
   -s adminEventsDetailsEnabled=false \
   -s "attributes.\"actionTokenGeneratedByUserLifespan.verify-email\"=$verify_link_lifespan" \
   -s "accessTokenLifespan=$access_token_lifespan" \
+  -s "accessCodeLifespanUserAction=$setup_step_lifespan" \
   -s revokeRefreshToken=true \
   -s refreshTokenMaxReuse=0 \
   -s rememberMe=true \
@@ -693,7 +700,7 @@ kcadm_run update "realms/$realm" \
 ensure_sign_in_methods
 
 settings=$(kcadm_run get "realms/$realm" \
-  --fields realm,displayName,displayNameHtml,loginTheme,emailTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,duplicateEmailsAllowed,bruteForceProtected,passwordPolicy,eventsEnabled,eventsExpiration,adminEventsEnabled,adminEventsDetailsEnabled,accessTokenLifespan,revokeRefreshToken,refreshTokenMaxReuse,rememberMe,ssoSessionIdleTimeoutRememberMe,ssoSessionMaxLifespanRememberMe,browserFlow,otpPolicyType,otpPolicyAlgorithm,otpPolicyDigits,otpPolicyPeriod,otpPolicyLookAheadWindow,otpPolicyCodeReusable,webAuthnPolicyRpEntityName,webAuthnPolicyRpId,webAuthnPolicyPasswordlessRpEntityName,webAuthnPolicyPasswordlessRpId,webAuthnPolicyPasswordlessUserVerificationRequirement,webAuthnPolicyPasswordlessResidentKey,webAuthnPolicyPasswordlessPasskeysEnabled,webAuthnPolicyPasswordlessMediation)
+  --fields realm,displayName,displayNameHtml,loginTheme,emailTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,duplicateEmailsAllowed,bruteForceProtected,passwordPolicy,eventsEnabled,eventsExpiration,adminEventsEnabled,adminEventsDetailsEnabled,accessTokenLifespan,accessCodeLifespanUserAction,revokeRefreshToken,refreshTokenMaxReuse,rememberMe,ssoSessionIdleTimeoutRememberMe,ssoSessionMaxLifespanRememberMe,browserFlow,otpPolicyType,otpPolicyAlgorithm,otpPolicyDigits,otpPolicyPeriod,otpPolicyLookAheadWindow,otpPolicyCodeReusable,webAuthnPolicyRpEntityName,webAuthnPolicyRpId,webAuthnPolicyPasswordlessRpEntityName,webAuthnPolicyPasswordlessRpId,webAuthnPolicyPasswordlessUserVerificationRequirement,webAuthnPolicyPasswordlessResidentKey,webAuthnPolicyPasswordlessPasskeysEnabled,webAuthnPolicyPasswordlessMediation)
 
 expect_boolean() {
   local key="$1" expected="$2"
@@ -739,6 +746,7 @@ expect_integer eventsExpiration "$events_expiration"
 expect_boolean adminEventsEnabled true
 expect_boolean adminEventsDetailsEnabled false
 expect_integer accessTokenLifespan "$access_token_lifespan"
+expect_integer accessCodeLifespanUserAction "$setup_step_lifespan"
 expect_boolean revokeRefreshToken true
 expect_integer refreshTokenMaxReuse 0
 expect_boolean rememberMe true

@@ -18,7 +18,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 
 Workstreams that span several pull requests, one bullet each, with a blank line between bullets. Open pull requests are not listed: GitHub's list is the record.
 
-- **Staging checks before the production list.** New staging runs `6d5046e` or later. Left: an operator sign-in with a second step, the activation worker's status, and the database versions read from the running services. Then one production list goes to the owner.
+- **Staging checks before the production list.** Seen on `ddae1b9`, 22 December: both databases on the PostgreSQL 17.12 image, Keycloak 26.8.4, the activation worker healthy and "On" in the console, and an operator sign-in with an authenticator app. Left: the longer time for a setup step ([MFA-002](decisions/MFA-002.md)) on staging, and one password-reset email. Then one production list goes to the owner.
 
 - **Organization-owned apps** ([D6](#owner-decisions-22-december)). Membership terms (PR 234, migration 029) and organization owners ([OWN-001](decisions/OWN-001.md), 030) merged; transfers of a personal app to an organization ([OWN-002](decisions/OWN-002.md), 031) in review; then the account removal record (audit EX04, 032).
 
