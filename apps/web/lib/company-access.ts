@@ -74,7 +74,7 @@ export function parseCompanyApps(value: unknown, organizationId: string): Compan
 
 export type Assignment = { id: string; termId: string; personId: string; capability: Capability; sourceKind: 'direct' | 'group';
   groupId: string | null; startsAt: string; expiresAt: string; expired: boolean };
-export type AssignmentGroup = { id: string; label: string; revision: string; termIds: string[] };
+export type AssignmentGroup = { id: string; label: string; revision: string; termIds: string[]; followsUnit: boolean };
 export type InstallationAccess = { installationId: string; authorityRevision: string; groups: AssignmentGroup[]; assignments: Assignment[] };
 
 export function parseInstallationAccess(value: unknown, installationId: string): InstallationAccess | null {
@@ -84,7 +84,8 @@ export function parseInstallationAccess(value: unknown, installationId: string):
   const groups: AssignmentGroup[] = [];
   for (const item of value.groups) {
     if (!record(item) || !id(item.id) || !text(item.label, 70) || !revision(item.revision) || !Array.isArray(item.termIds) || !item.termIds.every(id)) return null;
-    groups.push({ id: item.id.toLowerCase(), label: item.label, revision: item.revision, termIds: (item.termIds as string[]).map(t => t.toLowerCase()) });
+    groups.push({ id: item.id.toLowerCase(), label: item.label, revision: item.revision, termIds: (item.termIds as string[]).map(t => t.toLowerCase()),
+      followsUnit: item.followsUnit === true });
   }
   const assignments: Assignment[] = [];
   for (const item of value.assignments) {
@@ -166,6 +167,7 @@ export const companyAccessNotices: Record<string, string> = {
   not_in_group: 'This person is not in that group.',
   installation_closed: 'This offer is no longer open.',
   workspace_already_bound: 'That workspace reference is already linked to another organization. Check it with the app’s team.',
+  group_follows_unit: 'This group follows a branch, department or team. Change who is in that instead.',
   invalid: 'Check the details and try again.',
   installation_not_found: 'This app is no longer available to this organization.',
   unavailable: 'The result could not be confirmed. Reload the page to see the current state before trying again.',

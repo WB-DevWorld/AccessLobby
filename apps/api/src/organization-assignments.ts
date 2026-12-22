@@ -122,6 +122,12 @@ export class OrganizationAssignmentStore {
     return term;
   }
 
+  /** A branch's, department's or team's own group (UNIT-002) holds exactly the
+   * unit's people, so nobody is added, removed or given more through it by hand. */
+  protected async notUnitGroup(db: PoolClient, groupId: string) {
+    if ((await db.query('SELECT 1 FROM organization_unit_app_rules WHERE group_id=$1 LIMIT 1', [groupId])).rowCount) return fail(409, 'group_follows_unit');
+  }
+
   async createGroup(actor: string, installationId: string, value: unknown, auth?: AuthenticatedSubject) {
     const input = groupInput(value);
     return this.transaction(actor, auth, async db => {
@@ -147,6 +153,7 @@ export class OrganizationAssignmentStore {
       const group = (await db.query<{ revision: string }>(`SELECT revision::text AS revision FROM assignment_groups
         WHERE id=$1 AND installation_id=$2 FOR UPDATE`, [groupId, installation.id])).rows[0];
       if (!group) return fail(404, 'group_not_found');
+      await this.notUnitGroup(db, groupId);
       if (group.revision !== input.expected) return fail(409, 'stale_group');
       let changed: boolean;
       if (input.operation === 'add') {
@@ -178,6 +185,7 @@ export class OrganizationAssignmentStore {
           WHERE gm.group_id=$1 AND g.installation_id=$2 AND gm.term_id=$3 AND gm.ended_at IS NULL FOR SHARE OF gm`,
         [input.groupId, installation.id, input.termId])).rows[0];
         if (!stay) return fail(409, 'not_in_group');
+        await this.notUnitGroup(db, input.groupId);
         groupMember = stay.id;
       }
       const id = randomUUID();
@@ -213,8 +221,9 @@ export class OrganizationAssignmentStore {
     return this.transaction(actor, auth, async db => {
       const installation = await this.installation(db, installationId, actor);
       const authorityRevision = await this.streamRevision(db, installation.id);
-      const groups = (await db.query<{ id: string; label: string; revision: string; members: string[] }>(
-        `SELECT g.id,g.label,g.revision::text AS revision,COALESCE(array_agg(gm.term_id ORDER BY gm.term_id) FILTER (WHERE gm.id IS NOT NULL),'{}') AS members
+      const groups = (await db.query<{ id: string; label: string; revision: string; members: string[]; follows_unit: boolean }>(
+        `SELECT g.id,g.label,g.revision::text AS revision,COALESCE(array_agg(gm.term_id ORDER BY gm.term_id) FILTER (WHERE gm.id IS NOT NULL),'{}') AS members,
+            EXISTS (SELECT 1 FROM organization_unit_app_rules r WHERE r.group_id=g.id) AS follows_unit
           FROM assignment_groups g LEFT JOIN assignment_group_members gm ON gm.group_id=g.id AND gm.ended_at IS NULL
           WHERE g.installation_id=$1 GROUP BY g.id ORDER BY lower(g.label),g.id LIMIT 100`, [installation.id])).rows;
       const reasons = (await db.query<{ id: string; term_id: string; person_id: string; capability: string; source_kind: string; group_id: string | null; starts_at: Date; expires_at: Date }>(
@@ -222,7 +231,7 @@ export class OrganizationAssignmentStore {
           JOIN organization_membership_periods p ON p.id=a.term_id LEFT JOIN assignment_group_members gm ON gm.id=a.group_member_id
           WHERE a.installation_id=$1 AND a.ended_at IS NULL ORDER BY p.person_id,a.capability,a.id LIMIT 500`, [installation.id])).rows;
       return { contract: organizationAssignmentsContract, installationId: installation.id, authorityRevision,
-        groups: groups.map(g => ({ id: g.id, label: g.label, revision: g.revision, termIds: g.members })),
+        groups: groups.map(g => ({ id: g.id, label: g.label, revision: g.revision, termIds: g.members, followsUnit: g.follows_unit })),
         assignments: reasons.map(r => ({ id: r.id, termId: r.term_id, personId: r.person_id, capability: r.capability, sourceKind: r.source_kind,
           groupId: r.group_id, startsAt: r.starts_at.toISOString(), expiresAt: r.expires_at.toISOString(),
           expired: r.expires_at.getTime() <= Date.now() })) };

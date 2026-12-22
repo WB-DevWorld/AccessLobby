@@ -5,8 +5,9 @@ import { OrganizationError, validId, type OrganizationRole, type OrganizationSto
 
 /** UNIT-001. Branches, departments and teams of one organization. Every active
  * member can see them; owners and administrators arrange them. A unit, or
- * leading one, gives no organization role and no app access. Every change holds
- * the organization row FOR UPDATE, so checks on the tree cannot race. */
+ * leading one, gives no organization role and no app access by itself;
+ * a rule (UNIT-002) can give an installed app to everyone in one. Every change
+ * holds the organization row FOR UPDATE, so checks on the tree cannot race. */
 export const organizationUnitsContract = 'accesslobby.organization-units.v0.1' as const;
 export const unitKinds = ['branch', 'department', 'team'] as const;
 export type UnitKind = typeof unitKinds[number];
@@ -152,7 +153,7 @@ export class OrganizationUnitStore {
         revision=revision+1 WHERE id=$1 RETURNING revision::text AS revision`, [unit.id, actor])).rows[0]!.revision;
       await this.event(db, organizationId, unit.id, actor, 'unit.closed');
       return this.result(organizationId, unit.id, revision, true);
-    });
+    }, db => this.lockGivenApps(db, unitId));
   }
 
   /** All of the people change, or none do. Someone already in the asked state counts as unchanged. */
@@ -183,7 +184,14 @@ export class OrganizationUnitStore {
       const action = { add: 'member.added', remove: 'member.removed', set_lead: 'lead.set', clear_lead: 'lead.cleared' }[change];
       for (const personId of changed.sort()) await this.event(db, organizationId, unit.id, actor, action, personId);
       return { contract: organizationUnitsContract, organizationId: organizationId.toLowerCase(), unitId: unit.id, change, changed: changed.length };
-    });
+    }, db => this.lockGivenApps(db, unitId));
+  }
+
+  /** Installations come before the organization in the lock order, so a change that
+   * starts or ends access through this unit cannot deadlock with ending an installation. */
+  private async lockGivenApps(db: PoolClient, unitId: string) {
+    if (validId(unitId)) await db.query(`SELECT 1 FROM organization_installations WHERE id IN
+      (SELECT installation_id FROM organization_unit_app_rules WHERE unit_id=$1 AND ended_at IS NULL) ORDER BY id FOR KEY SHARE`, [unitId]);
   }
 
   private async unit(db: PoolClient, organizationId: string, unitId: string): Promise<UnitRow> {

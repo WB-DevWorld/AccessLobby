@@ -14,6 +14,7 @@ import { logoutVerifier, SessionRevocations } from './logout.js';
 import { OrganizationError, OrganizationStore, validId } from './organizations.js';
 import { OrganizationWorkspaceStore } from './organization-workspace.js';
 import { OrganizationUnitStore } from './organization-units.js';
+import { UnitAppRuleStore } from './unit-app-rules.js';
 import { membershipsContract, membershipsContractHeader, parseOrganizationCreateBody,
   parseOrganizationProfileBody } from './organization-profile.js';
 import { ApplicationError, ApplicationStore, ClientRegistryUnavailable } from './applications.js';
@@ -105,6 +106,7 @@ const staffImportOn = staffImportSettings();
 const staffImport = new StaffImportStore(organizations, staffImportOn);
 const organizationContacts = new OrganizationContactsStore(organizations);
 const memberChanges = new MemberChangesStore(organizations);
+const unitAppRules = new UnitAppRuleStore(pool);
 const operators = new OperatorStore(pool);
 const adminStaffImport = new AdminStaffImportStore(pool, operators, staffImportOn);
 const staffScim = staffImportHandler(staffImportOn && new StaffDirectory(pool, organizations, staffImportOn), staffImportOn, requestBudgets);
@@ -1436,6 +1438,23 @@ class ApiController {
   @HttpCode(200)
   changeOrganizationUnitPeople(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.changeMembers(id, this.id(orgId), this.id(unitId), body, actor), true);
+  }
+
+  // UNIT-002: give an installed app to everyone in a branch, department or team.
+  @Get('v1/organizations/:organizationId/units/:unitId/app-rules')
+  organizationUnitAppRules(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => unitAppRules.listForUnit(id, orgId, unitId, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/units/:unitId/app-rules')
+  addOrganizationUnitAppRule(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => unitAppRules.addToUnit(id, orgId, unitId, body, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/units/:unitId/app-rules/:ruleId/retire')
+  @HttpCode(200)
+  retireOrganizationUnitAppRule(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Param('ruleId') ruleId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => unitAppRules.retireFromUnit(id, orgId, unitId, ruleId, actor), true);
   }
 
   private id(value: string) {

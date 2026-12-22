@@ -38,7 +38,7 @@ Navigation items whose products are not implemented must be hidden, disabled wit
 | `/developers`, `/developers/connect`, `/developers/kits`, `/developers/api`, `/developers/openapi.json` | Public guide, endpoint and error reference, and the OpenAPI file | Public ([DEV-001](../handoff/decisions/DEV-001.md)) | `apps/web/lib/peer-openapi.json` |
 | `/developers/wordpress` | WordPress plugin download, setup steps and fixes; the plugin links on to the request form with its addresses filled in | Public ([WPP-001](../handoff/decisions/WPP-001.md)) | `apps/web/public/downloads/wordpress/latest.json` |
 | `/account` | Personal Account Overview | Wave 1, production route | Session + `/v1/me` |
-| `/organizations/[id]/structure` and `/structure/[unitId]` | Branches, departments and teams, and the people in one | Members see it, owners and administrators change it ([UNIT-001](../handoff/decisions/UNIT-001.md)) | `/v1/organizations/{id}/units` |
+| `/organizations/[id]/structure` and `/structure/[unitId]` | Branches, departments and teams, and the people in one | Members see it, owners and administrators change it and can give an app to everyone in one ([UNIT-001](../handoff/decisions/UNIT-001.md), [UNIT-002](../handoff/decisions/UNIT-002.md)) | `/v1/organizations/{id}/units`, `…/units/{unitId}/app-rules` |
 | `/identity` | Identity Profile | Wave 1 | `/v1/me`; future typed profile adapter |
 | `/identity/responsibilities` | Organizations, apps and operator roles the person looks after | Signed in, read only | `GET /v1/account/responsibilities` |
 | `/recovery` | Recovery & Trusted Contacts | Wave 1 shell; feature-flagged/unavailable until API exists | Future recovery contract |

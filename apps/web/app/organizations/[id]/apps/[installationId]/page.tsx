@@ -90,7 +90,7 @@ function Groups({ action, installationRevision, groups }: { action: string; inst
     <p>A group is a named list of people, such as “Sales team”. Groups are only for this app and never come from organization roles.</p>
     {groups.length > 0 && <ul className="context-list">{groups.map(group => <li key={group.id}>
       <div><strong>{group.label}</strong> · {group.termIds.length} {group.termIds.length === 1 ? 'person' : 'people'}</div>
-      <ActionForm className="context-form" action={action} method="post" pendingLabel="Updating group…">
+      {group.followsUnit ? <p>Follows a branch, department or team: people join and leave it there.</p> : <ActionForm className="context-form" action={action} method="post" pendingLabel="Updating group…">
         <input type="hidden" name="groupId" value={group.id} /><input type="hidden" name="groupRevision" value={group.revision} />
         <label htmlFor={`group-person-${group.id}`}>AccessLobby ID</label>
         <input id={`group-person-${group.id}`} name="personId" required pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" autoComplete="off" />
@@ -99,7 +99,7 @@ function Groups({ action, installationRevision, groups }: { action: string; inst
           <button className="button button-secondary" name="intent" value="group-remove" type="submit"
             data-confirm={`Remove this person from ${group.label}? Access they had through it ends.`}>Remove from group</button>
         </div>
-      </ActionForm>
+      </ActionForm>}
     </li>)}</ul>}
     <ActionForm className="context-form" action={action} method="post" pendingLabel="Creating group…">
       <input type="hidden" name="intent" value="create-group" /><input type="hidden" name="installationRevision" value={installationRevision} />
@@ -141,10 +141,13 @@ export default async function InstallationAccessPage({ params, searchParams }: {
     description={`Who in ${apps.data.organizationName} can do what in ${installation.applicationName}.`} personStatus={identity.person.status} actions={back}>
     {key && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{companyAccessNotices[key]}</p>}
     <p className="hero-note">From {installation.publisherName} · Workspace <code>{installation.workspaceBindingRef}</code></p>
+    <nav className="context-actions" aria-label="More for this app">
+      <Link className="button button-secondary button-compact" href={`${path}/structure`}>Give to a whole team</Link>
+    </nav>
     <section className="context-grid">
       <Requests action={action} self={identity.person.id} requests={requests.data.requests} />
       <People action={action} revision={access.data.authorityRevision} assignments={access.data.assignments} groups={access.data.groups} />
-      <Give action={action} revision={access.data.authorityRevision} groups={access.data.groups} />
+      <Give action={action} revision={access.data.authorityRevision} groups={access.data.groups.filter(group => !group.followsUnit)} />
       <Groups action={action} installationRevision={installation.revision!} groups={access.data.groups} />
     </section>
     <details className="information-details"><summary>How changes reach the app</summary>
