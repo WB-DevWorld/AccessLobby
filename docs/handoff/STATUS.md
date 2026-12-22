@@ -48,7 +48,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - Old staging retirement, after its remaining sites move.
 
-- For the alerts ([ADR 036](../adr/036-error-and-sign-in-alerts.md); watching staging since 22 December, production from its next install): one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)), and a choice of outside monitoring service, because GitHub runs its scheduled checks only a few times a day.
+- For the alerts ([ADR 036](../adr/036-error-and-sign-in-alerts.md); watching staging since 22 December, production from its next install): one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)). Also a yes to the monitoring stack reading `/health/alerts` ([ALR-002](decisions/ALR-002.md), [Monitoring-Stack PR 1](https://github.com/WB-DevWorld/Monitoring-Stack/pull/1)) and to its collector on the production server. The stack has checked the six public addresses every 30 seconds since 22 December.
 
 ## Owner decisions 22 December
 
