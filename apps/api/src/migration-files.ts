@@ -43,6 +43,7 @@ export const migrationFiles = [
   '045_long_descriptions.sql',
   '051_job_onboarding_rules.sql',
   '052_external_participants.sql',
+  '053_delegations.sql',
   '054_invitation_reports.sql',
   '055_organization_contacts.sql',
   '057_application_connection_signals.sql',

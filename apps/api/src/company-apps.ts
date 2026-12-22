@@ -33,6 +33,7 @@ export class CompanyAppsPage extends OrganizationAssignmentStore {
       if (member.term_id) {
         const pairs = (await db.query<{ installation_id: string; capability: string }>(`SELECT DISTINCT installation_id,capability FROM (
             SELECT installation_id,capability FROM organization_assignments WHERE term_id=$1 AND ended_at IS NULL AND expires_at>clock_timestamp()
+            UNION SELECT installation_id,capability FROM organization_delegations WHERE delegate_term_id=$1 AND ended_at IS NULL AND ends_at>clock_timestamp()
           ) c ORDER BY installation_id,capability LIMIT 200`, [member.term_id])).rows;
         for (const pair of pairs) {
           if (!isCapability(pair.capability)) continue;
