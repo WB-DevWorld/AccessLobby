@@ -158,6 +158,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `045_long_descriptions` | DIR-002: `application_long_descriptions`, the append-only `application_description_history`, and `application_description_jobs` for the private writer. |
 | `054_invitation_reports` | Invitation reports (INV-002): a nullable `inviter_name` on both invitation tables, and `organization_invitation_reports`. |
 | `055_organization_contacts` | Organization contacts (ORG-002): one billing, technical and security contact for each organization. |
+| `057_application_connection_signals` | `application_connection_signals`: when each app last used each part of the connection, and its last refusal code ([DEV-002](decisions/DEV-002.md)). One row per app and part, updated at most about once a minute; no person and no history. |
 | `063_operator_role_end_dates` | Operator roles that end by themselves ([ROL-001](decisions/ROL-001.md)): a nullable `expires_at` on `platform_operator_roles`, never on the owner role. |
 | `066_organization_units` | Branches, departments and teams of an organization, who is in them, and their history (UNIT-001). Ends unit stays when an organization membership ends. Grants nothing. |
 | `070_organization_choices` | `person_application_organization_choices`: which one organization, or none, a person lets a connected app see (ORG-001). Append-only versions; the newest counts. Only narrows `GET v1/my-organizations`; grants nothing. |

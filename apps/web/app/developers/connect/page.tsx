@@ -94,6 +94,7 @@ x-accesslobby-client-id: your-client-id`}</Code>
         <li>An outage says “try again”, never “no access”</li>
         <li>A second person on the same browser never sees the first person’s data</li>
       </ul>
+      <p>In developer tools, open your app and choose “Check this app’s connection” to see which steps AccessLobby has seen it take.</p>
       <p>Then register the app on production and repeat the first check there.</p></section>
   </DeveloperPage>;
 }
