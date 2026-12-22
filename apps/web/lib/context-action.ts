@@ -11,7 +11,7 @@ const error = (text: string, status: number) => actionFailurePage(text, status, 
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(path, origin).href } });
 const knownErrors = new Set(['invalid_organization_name', 'invalid_invitation', 'person_not_found', 'already_a_member',
   'invitation_pending', 'invitation_not_found', 'membership_permission_denied', 'member_not_found', 'last_owner',
-  'organization_not_found', 'invalid_role', 'cannot_invite_self']);
+  'organization_not_found', 'invalid_role', 'stale_member_role', 'cannot_invite_self']);
 type Dependencies = { getIdentity: () => Promise<CurrentIdentityResult>;
   api: (path: string, init?: { method?: string; body?: object }) => Promise<Response>;
   select: (personId: string, organizationId: string) => Promise<Response> };
@@ -46,12 +46,13 @@ export async function handleContextAction(request: Request, expectedOrigin: stri
   if (!form || [...new Set(form.keys())].some(key => form.getAll(key).length !== 1)) return error('Invalid account action', 400);
   const field = (key: string) => form.get(key)?.trim() ?? '';
   const intent = field('intent'), orgId = field('organizationId').toLowerCase(), personId = field('personId').toLowerCase(),
-    invitationId = field('invitationId').toLowerCase(), role = field('role');
+    invitationId = field('invitationId').toLowerCase(), role = field('role'), expectedRole = field('expectedRole');
   const fields: Record<string, string[]> = { select: ['intent', 'organizationId'], create: ['intent', 'name'],
     invite: ['intent', 'organizationId', 'personId', 'role'], accept: ['intent', 'invitationId'], decline: ['intent', 'invitationId'],
     revoke: ['intent', 'organizationId', 'invitationId'], role: ['intent', 'organizationId', 'personId', 'role'],
     remove: ['intent', 'organizationId', 'personId'], leave: ['intent', 'organizationId', 'personId'] };
-  if (!Object.hasOwn(fields, intent) || [...form.keys()].some(key => !fields[intent]!.includes(key)) ||
+  // The role the page showed. Optional, so a page opened before this field existed still works.
+  if (!Object.hasOwn(fields, intent) || [...form.keys()].some(key => !fields[intent]!.includes(key) && !(intent === 'role' && key === 'expectedRole')) ||
       fields[intent]!.some(key => (intent !== 'select' || key !== 'organizationId') && !form.has(key))) return error('Invalid account action', 400);
   const detail = uuid(orgId) ? `/organizations/${orgId}` : '/contexts';
   const failure = (code: string) => redirect(`${detail}?error=${encodeURIComponent(code)}`, expectedOrigin);
@@ -83,8 +84,9 @@ export async function handleContextAction(request: Request, expectedOrigin: stri
       if (!uuid(orgId) || !uuid(invitationId)) return error('Invalid account action', 400);
       path = `/v1/organizations/${orgId}/invitations/${invitationId}`; method = 'DELETE'; break;
     case 'role':
-      if (!uuid(orgId) || !uuid(personId) || !['owner', 'administrator', 'member'].includes(role)) return error('Invalid account action', 400);
-      path = `/v1/organizations/${orgId}/members/${personId}`; method = 'PATCH'; body = { role }; break;
+      if (!uuid(orgId) || !uuid(personId) || !['owner', 'administrator', 'member'].includes(role) ||
+          form.has('expectedRole') && !['owner', 'administrator', 'member'].includes(expectedRole)) return error('Invalid account action', 400);
+      path = `/v1/organizations/${orgId}/members/${personId}`; method = 'PATCH'; body = { role, ...(expectedRole ? { expectedRole } : {}) }; break;
     case 'remove': case 'leave':
       if (!uuid(orgId) || !uuid(personId) || (intent === 'leave') !== (personId === identity.person.id.toLowerCase())) return error('Invalid account action', 400);
       path = `/v1/organizations/${orgId}/members/${personId}`; method = 'DELETE'; break;

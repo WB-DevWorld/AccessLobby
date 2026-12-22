@@ -31,6 +31,7 @@ export function AccountMenu({ mobile = false, operatorLink }: { mobile?: boolean
       <Link prefetch={false} href="/recovery">Recovery & help</Link>
       <Link prefetch={false} href="/apps/manage">Developer tools</Link>
       {operatorLink}
+      <Link prefetch={false} href="/products">Products</Link>
       <Link prefetch={false} href="/help">Help</Link>
       <Link prefetch={false} href="/help#display">Display and data use</Link>
       <Link prefetch={false} href="/privacy">Privacy information</Link>

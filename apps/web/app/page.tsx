@@ -2,6 +2,7 @@ import { PublicNavigationLink as Link } from '@/components/browsing-preferences'
 import { cache, Suspense } from 'react';
 import { LegalLink, PublicShell } from '@/components/public-shell';
 import { getLegalLinks } from '@/lib/legal-links';
+import { ProductFamilyList } from '@/components/product-families';
 import { HomeNotice } from '@/components/home-notice';
 import { getCurrentIdentity } from '@/lib/current-identity';
 import { isRegistrationOpen } from '@/lib/registration';
@@ -42,6 +43,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       <article><span className="benefit-icon" aria-hidden="true">↗</span><h2>Easier access</h2><p>Use the same sign-in across supported apps.</p></article>
       <article><span className="benefit-icon" aria-hidden="true">◈</span><h2>An identity that lasts</h2><p>Keep your ID when your email changes.</p></article>
       <article><span className="benefit-icon" aria-hidden="true">✓</span><h2>Clear account choices</h2><p>Choose personal or organization use and how to sign out.</p></article>
+    </section>
+    <section className="products-section" id="products" aria-labelledby="products-title">
+      <div><p className="eyebrow">Products</p><h2 id="products-title">What AccessLobby offers.</h2><p>Some parts are ready and some are not. Each one says which.</p><Link className="text-link" href="/products">See what works today →</Link></div>
+      <ProductFamilyList />
     </section>
     <section className="how-section" id="how-it-works" aria-labelledby="how-title">
       <div><p className="eyebrow">How it works</p><h2 id="how-title">Sign in.<br />Get to your app.</h2></div>

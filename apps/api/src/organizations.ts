@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
 import { lockRequestClientAuthentication, RequestAuthenticationError } from './request-authentication.js';
-import { organizationProfile, organizationProfileColumns, type OrganizationProfileInput,
+import { organizationProfile, organizationProfileColumns, type OrganizationProfileChange, type OrganizationProfileInput,
   type OrganizationProfileRow } from './organization-profile.js';
 
 export type OrganizationRole = 'owner' | 'administrator' | 'member';
@@ -15,6 +15,7 @@ export const validId = (id: unknown): id is string => typeof id === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 const inviteRole = (role: unknown): role is 'administrator' | 'member' =>
   role === 'administrator' || role === 'member';
+const organizationRole = (role: unknown): role is OrganizationRole => role === 'owner' || role === 'administrator' || role === 'member';
 /** SQL form of the acceptance-time rule in invitation-links.ts for alias `i`. */
 const inviterAuthorityPredicate = `EXISTS (SELECT 1 FROM persons ip JOIN organization_memberships im
   ON im.person_id = ip.id AND im.organization_id = i.organization_id AND im.status = 'active'
@@ -171,8 +172,10 @@ export class OrganizationStore {
   }
 
   /** Owner-only. Changing the type always returns it to self_described; the
-   * category is a separate, unverified description. Unchanged fields write nothing. */
-  async updateProfile(actor: string, orgId: string, input: OrganizationProfileInput, auth?: AuthenticatedSubject) {
+   * category is a separate, unverified description. Unchanged fields write nothing.
+   * With `expected`, a change made from an older view is refused, unless the
+   * record already holds what was asked for (a repeated submission). */
+  async updateProfile(actor: string, orgId: string, input: OrganizationProfileChange, auth?: AuthenticatedSubject) {
     return this.transaction(auth, async db => {
       if (await this.membership(db, orgId, actor, 'update') !== 'owner') return fail(403, 'membership_permission_denied');
       const { person } = await this.people(db, actor, auth);
@@ -180,6 +183,8 @@ export class OrganizationStore {
       if (!current) return fail(404, 'organization_not_found');
       const typeChanged = current.organization_type !== input.organizationType,
         categoryChanged = current.business_category !== input.businessCategory;
+      if (input.expected && (typeChanged || categoryChanged) && (current.organization_type !== input.expected.organizationType ||
+          current.business_category !== input.expected.businessCategory)) return fail(409, 'stale_organization_profile');
       if (typeChanged) {
         await db.query(`UPDATE organizations SET organization_type = $2, type_status = 'self_described',
           type_declared_by = CASE WHEN $2::text IS NULL THEN NULL ELSE $3::uuid END,
@@ -255,13 +260,16 @@ export class OrganizationStore {
     });
   }
 
-  async changeRole(actor: string, orgId: string, target: string, role: unknown, auth?: AuthenticatedSubject) {
-    if (!validId(target) || (role !== 'owner' && role !== 'administrator' && role !== 'member')) return fail(400, 'invalid_role');
+  /** With `expectedRole`, a change made from an older view is refused, unless
+   * the person already has the role asked for (a repeated submission). */
+  async changeRole(actor: string, orgId: string, target: string, role: unknown, auth?: AuthenticatedSubject, expectedRole?: unknown) {
+    if (!validId(target) || !organizationRole(role) || (expectedRole !== undefined && !organizationRole(expectedRole))) return fail(400, 'invalid_role');
     return this.transaction(auth, async db => {
       if (await this.membership(db, orgId, actor, 'update') !== 'owner') return fail(403, 'membership_permission_denied');
       const member = await db.query<{ role: OrganizationRole }>(
         "SELECT role FROM organization_memberships WHERE organization_id = $1 AND person_id = $2 AND status = 'active'", [orgId, target]);
       if (!member.rows[0]) return fail(404, 'member_not_found');
+      if (expectedRole !== undefined && member.rows[0].role !== expectedRole && member.rows[0].role !== role) return fail(409, 'stale_member_role');
       const owners = member.rows[0].role === 'owner' && role !== 'owner' ? await this.otherOwners(db, orgId, target) : [];
       const { person, people } = await this.people(db, actor, auth, [target, ...owners]);
       if (people.find(person => person.id === target.toLowerCase())?.status !== 'active') return fail(404, 'member_not_found');

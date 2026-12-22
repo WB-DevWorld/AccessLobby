@@ -22,7 +22,9 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Organization-owned apps** ([D6](#owner-decisions-22-december)). Membership terms (PR 234, migration 029) and organization owners ([OWN-001](decisions/OWN-001.md), 030) merged; transfers of a personal app to an organization ([OWN-002](decisions/OWN-002.md), 031) in review; then the account removal record (audit EX04, 032).
 
-- **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next conflicting organization changes (EA-017), and a signed-in load test (EA-009).
+- **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next a readable page while a release installs (EA-018), a signed-in load test (EA-009), and a staging recheck of the signed-in pages (EA-013 to EA-017).
+
+- **Seven product families** ([PRD-002](decisions/PRD-002.md)). Named on the home page, the signed-in home page and `/products`, each with its real state. Next: a public app directory, app descriptions and invitations by email.
 
 - **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002)). Report merged (PR 247); next feed in the sign-in journey check from PR 242, then timed no-change and rollback runs on staging.
 
@@ -50,7 +52,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 ## Owner decisions 22 December
 
-D1 [GOV-001](DECISIONS_LOG.md#gov-001) autonomy model; D2 Keycloak and PostgreSQL patches on production once staging passes; D3 operator two-step in production once each operator has an authenticator, with several kinds of second step allowed; D4 [DEL-001](DECISIONS_LOG.md#del-001) merge queue, strict ruleset and automatic staging install; D5 [MEM-002](DECISIONS_LOG.md#mem-002) this file; D6 organization-owned apps next, audit items EX07 to EX16 parked; D7 Chameleon experience audit and PR quality gate. D8 (host) is open.
+D1 [GOV-001](DECISIONS_LOG.md#gov-001) autonomy model; D2 Keycloak and PostgreSQL patches on production once staging passes; D3 operator two-step in production once each operator has an authenticator, with several kinds of second step allowed; D4 [DEL-001](DECISIONS_LOG.md#del-001) merge queue, strict ruleset and automatic staging install; D5 [MEM-002](DECISIONS_LOG.md#mem-002) this file; D6 organization-owned apps next; audit items EX07 to EX10 (company access with time periods) unparked by the owner at 15:12 UTC to follow them, EX11 to EX16 still parked; D7 Chameleon experience audit and PR quality gate. D8 (host) is open.
 
 ## Next action
 

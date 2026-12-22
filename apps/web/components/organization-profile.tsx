@@ -45,6 +45,8 @@ export function OrganizationProfileCard({ id, profile, owner }: { id: string; pr
       <p className="hero-note">Self-described means an organization owner chose this type. AccessLobby has not verified it.</p>}
     {owner ? <details className="information-details"><summary>Change type or category</summary>
       <ActionForm action={`/organizations/${id}/profile/action`} method="post" className="context-form" pendingLabel="Saving…">
+        <input type="hidden" name="expectedType" value={profile.organizationType ?? ''} />
+        <input type="hidden" name="expectedCategory" value={profile.businessCategory ?? ''} />
         <OrganizationTypeFields prefix="organization-profile" profile={profile} />
         <p className="hero-note">Only owners can change these. Changing the type marks it as self-described again.</p>
         <button className="button button-secondary" type="submit">Save organization type</button>
